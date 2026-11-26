@@ -1,0 +1,14 @@
+* @henrysachs
+
+/mise.toml @henrysachs
+/tsconfig.base.json @henrysachs
+/tsconfig.json @henrysachs
+/oxlint.config.ts @henrysachs
+/tools/oxlint/** @henrysachs
+/.oxfmtrc.json @henrysachs
+/.dependency-cruiser.cjs @henrysachs
+/scripts/guard.mjs @henrysachs
+/scripts/guard/** @henrysachs
+/scripts/guard.test.mjs @henrysachs
+/.github/** @henrysachs
+/docs/decisions/** @henrysachs

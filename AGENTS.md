@@ -1,0 +1,71 @@
+# AGENTS.md
+
+Du arbeitest am Fitness-Tracker für Henry. Ein Cloudflare Worker mit D1 speichert Training und Körpergewicht. Ein Coach-Bot spricht JSON. Henry sieht ein deutsches Dashboard. Die App ist noch nicht gebaut. `src/index.ts` antwortet mit 501.
+
+Lies zuerst diese Datei, dann [PLAN.md](PLAN.md) und [docs/09-tooling.md](docs/09-tooling.md).
+
+## Drei harte Regeln
+
+1. Vor dem Abschluss jeder Aufgabe muss `mise run check` grün sein. Rot ist nicht fertig.
+2. Leitplanken nicht lockern. Das gilt für `oxlint.config.ts`, `tools/oxlint/**`, `tsconfig*.json`, `.dependency-cruiser.cjs`, `.oxfmtrc.json`, `mise.toml`, `scripts/guard.mjs`, `scripts/guard/**` und `.github/**`. Kein Abschwächen einer Regel, auch keiner anti-slop-Regel. Kein `@ts-ignore`, kein `@ts-nocheck`, kein `oxlint-disable` ohne `-- Begründung`. Eine Änderung an diesen Dateien braucht einen ADR und Henrys Freigabe (`CODEOWNERS`).
+3. Keine neue Abhängigkeit ohne ADR und ohne Zeile in `docs/dependencies.md`.
+
+## Wo was steht
+
+| Thema                             | Datei                                   |
+| --------------------------------- | --------------------------------------- |
+| Umsetzung, Schema, API, Phasen    | `PLAN.md`                               |
+| Tooling und Modulgrenzen          | `docs/09-tooling.md`                    |
+| Warum die Leitplanken so aussehen | `docs/decisions/ADR-001-leitplanken.md` |
+| Abhängigkeiten                    | `docs/dependencies.md`                  |
+| OpenAPI-Entwurf                   | `openapi.json`                          |
+| JSON-Formen ohne Verhalten        | `src/types.ts`                          |
+| D1-Entwurf                        | `migrations/0001_init.sql`              |
+
+## Layout
+
+```
+src/index.ts       Worker-Einstieg. Heute nur der 501-Stub. Einziger Default-Export.
+src/types.ts       JSON-Formen aus PLAN.md
+src/domain/        reine Funktionen. Kein Hono, kein D1
+src/db/            SQL. Kein Hono, keine Routen
+src/routes/        HTTP
+src/dashboard/     HTML. Kein D1-Modul, kein Hono
+migrations/        D1
+tools/oxlint/anti-slop/   vendored, nicht anfassen
+```
+
+dependency-cruiser erzwingt die Grenzen. Namen der Regeln: `domain-pure`, `db-not-http`, `dashboard-not-storage`, `no-circular`, `no-orphans`, `not-to-dev-dep`, `not-to-unresolvable`.
+
+## Architektur, kurz
+
+1. Ein Besitzer pro Fakt. Sätze liegen in D1. Wochen, Bestleistungen, Progression und der Gewichtstrend sind reine Funktionen in `src/domain`.
+2. JSON, Formulare und D1-Zeilen werden an der Grenze mit Zod gelesen. Danach nur die Typen aus `src/types.ts`. Kein `unknown` als Parameter, kein `typeof` zum Sortieren von Rohdaten, kein `as` ohne `// SAFETY:`.
+3. `API_TOKEN` und `DASHBOARD_PASSWORD` sind Secrets. Vergleich über SHA-256 und `crypto.subtle.timingSafeEqual`. Nicht mit `===`.
+4. Der Worker-Einstieg darf als einziger Modul-Default-Export bleiben, weil die Runtime das verlangt.
+5. Kein `vi.mock`. Tests laufen im Workers-Vitest-Pool gegen D1.
+
+## Befehle
+
+```bash
+mise install
+mise run install
+mise run dev
+mise run fix
+mise run check
+```
+
+`mise run check` ist Format, Oxlint mit anti-slop, Typecheck, dependency-cruiser, Guard und Vitest. Lokal und in CI derselbe Befehl.
+
+## Ablauf pro Phase
+
+Die Phasen stehen in `PLAN.md`. Eine Phase endet mit grünem `mise run check` und einem Haken in der Checkliste derselben Datei. Commits auf Englisch, Conventional Commits (`feat:`, `fix:`, `docs:`). Code und Bezeichner Englisch. Die spätere README und das Dashboard Deutsch. `PLAN.md` bleibt Englisch, damit der Umsetzungsvertrag eine Sprache hat.
+
+Nicht deployen. Keine Cloudflare-Anmeldung. Kein Secret auf der Kommandozeile.
+
+## Definition of Done für eine Phase
+
+- [ ] `mise run check` grün.
+- [ ] Die Done-Kriterien der Phase in `PLAN.md` sind belegt.
+- [ ] Keine gelockerte Regel, keine neue Abhängigkeit ohne ADR.
+- [ ] Checkliste in `PLAN.md` aktualisiert.

@@ -1,0 +1,8 @@
+node_modules/**
+dist/**
+.wrangler/**
+tools/oxlint/anti-slop/**
+docs/decisions/**
+worker-configuration.d.ts
+pnpm-lock.yaml
+decisions.tsv
