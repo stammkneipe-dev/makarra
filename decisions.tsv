@@ -1,0 +1,9 @@
+ts	phase	decision	why	evidence	result
+2026-11-26T16:43:50Z	start	this run started the fitness tracker from an empty repo	the log covers the plan and the implementation that follows it	branch cursor/fitness-tracker-0099	open
+2026-11-26T16:44:30Z	frame	defined done as a local test suite against the Worker and D1, a matching OpenAPI file, and a German dashboard that stays closed without the password	Henry asked for a deploy-ready Worker and said not to deploy from here	PLAN.md	open
+2026-11-26T16:45:00Z	design	skipped a three-model design bakeoff	the runtime, storage, auth secret, language, and OpenAPI requirement were already fixed, so a bakeoff would restate them	PLAN.md	skipped
+2026-11-26T16:45:30Z	design	chose relational sessions, exercise entries, and sets, and rejected a JSON document per session	the coach queries one exercise and edits one set, which a document would rewrite in full	PLAN.md	chosen
+2026-11-26T16:45:40Z	design	chose one resource API and rejected a parallel /api/coach tree	two ways to read the same history would drift	PLAN.md	chosen
+2026-11-26T16:45:50Z	design	chose server-rendered HTML and rejected a separate frontend build	one Worker deploy, and the browser password never has to sit in JavaScript	PLAN.md	chosen
+2026-11-26T16:46:00Z	design	split API_TOKEN and DASHBOARD_PASSWORD	the bot credential should not be the password Henry types on his phone	PLAN.md	chosen
+2026-11-26T16:46:10Z	design	bike sessions do not count toward the weekly strength target	Henry rides on Zwift in addition to two or three upper-body days	PLAN.md	chosen
