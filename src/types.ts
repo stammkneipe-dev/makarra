@@ -1,0 +1,125 @@
+export type DateString = string;
+
+export type Exercise = {
+  id: string;
+  name: string;
+  muscle_group: string;
+  kind: "strength" | "bike";
+  created_at: string;
+};
+
+export type SetEntry = {
+  id: string;
+  set_number: number;
+  reps: number;
+  weight_kg: number;
+};
+
+export type SessionExercise = {
+  id: string;
+  exercise_id: string;
+  exercise_name: string;
+  position: number;
+  notes: string | null;
+  sets: SetEntry[];
+};
+
+type SessionBase = {
+  id: string;
+  client_request_id: string | null;
+  performed_on: DateString;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type StrengthSession = SessionBase & {
+  type: "strength";
+  exercises: SessionExercise[];
+};
+
+export type BikeSession = SessionBase & {
+  type: "bike";
+  duration_min: number;
+  distance_km: number | null;
+  kcal: number | null;
+};
+
+export type Session = StrengthSession | BikeSession;
+
+export type Bodyweight = {
+  id: string;
+  measured_on: DateString;
+  weight_kg: number;
+  notes: string | null;
+  created_at: string;
+};
+
+export type Profile = {
+  name: string;
+  height_cm: number;
+  weekly_strength_target: number;
+  latest_bodyweight: { measured_on: DateString; weight_kg: number } | null;
+};
+
+export type SetSnapshot = {
+  weight_kg: number;
+  reps: number;
+  performed_on: DateString;
+  session_id: string;
+  set_number: number;
+};
+
+export type PersonalBest = {
+  exercise_id: string;
+  best_weight: SetSnapshot | null;
+  best_reps: SetSnapshot | null;
+  best_epley: (SetSnapshot & { epley_1rm: number }) | null;
+};
+
+export type Progression =
+  | { kind: "no_history"; sets: 3; reps: 8 }
+  | { kind: "add_weight"; weight_kg: number; reps: 8; sets: number }
+  | { kind: "add_reps"; weight_kg: number; targets: { set_number: number; reps: number }[] }
+  | { kind: "repeat"; sets: { set_number: number; reps: number; weight_kg: number }[] };
+
+export type WeekStat = {
+  week_start: DateString;
+  week_end: DateString;
+  strength_sessions: number;
+  bike_sessions: number;
+  met_target: boolean;
+};
+
+export type WeeksResponse = { target: number; weeks: WeekStat[] };
+
+export type TrendPoint = {
+  id: string;
+  measured_on: DateString;
+  weight_kg: number;
+  notes: string | null;
+};
+
+export type TrendResponse = {
+  from: DateString;
+  to: DateString;
+  points: TrendPoint[];
+  latest: TrendPoint | null;
+  delta_kg: number | null;
+  window_delta_kg: number | null;
+  slope_kg_per_week: number | null;
+};
+
+export type ErrorCode = "unauthorized" | "validation" | "not_found" | "conflict" | "internal";
+
+export type ErrorBody = {
+  error: {
+    code: ErrorCode;
+    message: string;
+    details?: {
+      id?: string;
+      reason?: string;
+      issues?: { path: string; message: string }[];
+    };
+  };
+};
