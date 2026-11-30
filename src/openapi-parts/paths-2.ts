@@ -1,0 +1,198 @@
+export const paths2 = {
+  "/api/profile": {
+    get: {
+      summary: "The requesting user's profile",
+      security: [
+        {
+          bearerAuth: [],
+        },
+      ],
+      responses: {
+        "200": {
+          description: "Profile",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Profile",
+              },
+            },
+          },
+        },
+        "401": {
+          description: "Unauthorized",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+      },
+    },
+    patch: {
+      summary: "Update display_name, height_cm, or weekly_strength_target",
+      security: [
+        {
+          bearerAuth: [],
+        },
+      ],
+      requestBody: {
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              properties: {
+                display_name: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 80,
+                },
+                height_cm: {
+                  type: ["integer", "null"],
+                  minimum: 100,
+                  maximum: 250,
+                },
+                weekly_strength_target: {
+                  type: "integer",
+                  minimum: 1,
+                  maximum: 14,
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        "200": {
+          description: "Updated profile",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Profile",
+              },
+            },
+          },
+        },
+        "400": {
+          description: "Validation",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+        "401": {
+          description: "Unauthorized",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  "/api/tokens": {
+    get: {
+      summary: "List the user's API tokens. Values are never returned.",
+      security: [
+        {
+          bearerAuth: [],
+        },
+      ],
+      responses: {
+        "200": {
+          description: "Token list",
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["tokens"],
+                properties: {
+                  tokens: {
+                    type: "array",
+                    items: {
+                      $ref: "#/components/schemas/ApiTokenInfo",
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        "401": {
+          description: "Unauthorized",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+      },
+    },
+    post: {
+      summary: "Mint an API token. The value is shown exactly once.",
+      security: [
+        {
+          bearerAuth: [],
+        },
+      ],
+      requestBody: {
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              required: ["name"],
+              properties: {
+                name: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 80,
+                },
+              },
+            },
+          },
+        },
+      },
+      responses: {
+        "201": {
+          description: "Created token with its one-time value",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/ApiTokenCreated",
+              },
+            },
+          },
+        },
+        "400": {
+          description: "Validation",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+        "401": {
+          description: "Unauthorized",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+};

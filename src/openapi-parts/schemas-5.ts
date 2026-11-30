@@ -1,0 +1,149 @@
+export const schemas5 = {
+  WeekStat: {
+    type: "object",
+    required: ["week_start", "week_end", "strength_sessions", "bike_sessions", "met_target"],
+    properties: {
+      week_start: {
+        type: "string",
+        format: "date",
+      },
+      week_end: {
+        type: "string",
+        format: "date",
+      },
+      strength_sessions: {
+        type: "integer",
+      },
+      bike_sessions: {
+        type: "integer",
+      },
+      met_target: {
+        type: "boolean",
+      },
+    },
+  },
+  TrendPoint: {
+    type: "object",
+    required: ["id", "measured_on", "weight_kg", "notes"],
+    properties: {
+      id: {
+        type: "string",
+      },
+      measured_on: {
+        type: "string",
+        format: "date",
+      },
+      weight_kg: {
+        type: "number",
+      },
+      notes: {
+        type: ["string", "null"],
+      },
+    },
+  },
+  PlanSet: {
+    type: "object",
+    required: ["id", "set_number", "reps", "weight_kg", "rest_seconds"],
+    properties: {
+      id: {
+        type: "string",
+      },
+      set_number: {
+        type: "integer",
+      },
+      reps: {
+        type: "integer",
+      },
+      weight_kg: {
+        type: ["number", "null"],
+      },
+      rest_seconds: {
+        type: "integer",
+        description: "Rest after this set; the app starts a timer with it. Default 120.",
+      },
+    },
+  },
+  PlanExercise: {
+    type: "object",
+    required: ["id", "exercise_id", "exercise_name", "position", "notes", "sets"],
+    properties: {
+      id: {
+        type: "string",
+      },
+      exercise_id: {
+        type: "string",
+      },
+      exercise_name: {
+        type: "string",
+      },
+      position: {
+        type: "integer",
+      },
+      notes: {
+        type: ["string", "null"],
+      },
+      sets: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/PlanSet",
+        },
+      },
+    },
+  },
+  Plan: {
+    type: "object",
+    required: [
+      "id",
+      "client_request_id",
+      "planned_on",
+      "title",
+      "notes",
+      "status",
+      "session_id",
+      "exercises",
+      "created_at",
+      "updated_at",
+    ],
+    properties: {
+      id: {
+        type: "string",
+      },
+      client_request_id: {
+        type: ["string", "null"],
+      },
+      planned_on: {
+        type: "string",
+        format: "date",
+      },
+      title: {
+        type: "string",
+      },
+      notes: {
+        type: ["string", "null"],
+      },
+      status: {
+        type: "string",
+        enum: ["planned", "done", "skipped"],
+      },
+      session_id: {
+        type: ["string", "null"],
+      },
+      exercises: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/PlanExercise",
+        },
+      },
+      created_at: {
+        type: "string",
+        format: "date-time",
+      },
+      updated_at: {
+        type: "string",
+        format: "date-time",
+      },
+    },
+    description:
+      "A training plan a coach agent writes ahead of time. The app works through it and links the finished strength session.",
+  },
+};

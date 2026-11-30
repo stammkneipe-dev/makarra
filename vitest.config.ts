@@ -1,4 +1,6 @@
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
 import { defineConfig } from "vitest/config";
@@ -23,6 +25,7 @@ export default defineConfig(async () => {
         miniflare: {
           bindings: {
             TEST_MIGRATIONS: migrations,
+            TEST_OPENAPI_JSON: readFileSync("openapi.json", "utf8"),
             OIDC_PROVIDERS: "test",
             OIDC_TEST_ISSUER,
             OIDC_TEST_CLIENT_ID: "test-client",

@@ -1,0 +1,154 @@
+export const schemas1 = {
+  Error: {
+    type: "object",
+    required: ["error"],
+    properties: {
+      error: {
+        type: "object",
+        required: ["code", "message"],
+        properties: {
+          code: {
+            type: "string",
+            enum: ["unauthorized", "validation", "not_found", "conflict", "internal"],
+          },
+          message: {
+            type: "string",
+          },
+          details: {
+            $ref: "#/components/schemas/ErrorDetails",
+          },
+        },
+      },
+    },
+  },
+  ErrorDetails: {
+    type: "object",
+    properties: {
+      id: {
+        type: "string",
+      },
+      reason: {
+        type: "string",
+      },
+      issues: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["path", "message"],
+          properties: {
+            path: {
+              type: "string",
+            },
+            message: {
+              type: "string",
+            },
+          },
+        },
+      },
+    },
+  },
+  Deleted: {
+    type: "object",
+    required: ["deleted", "id"],
+    properties: {
+      deleted: {
+        const: true,
+      },
+      id: {
+        type: "string",
+      },
+    },
+  },
+  User: {
+    type: "object",
+    required: ["id", "email", "created_at"],
+    properties: {
+      id: {
+        type: "string",
+      },
+      email: {
+        type: "string",
+        format: "email",
+      },
+      created_at: {
+        type: "string",
+        format: "date-time",
+      },
+    },
+  },
+  Exercise: {
+    type: "object",
+    required: ["id", "user_id", "name", "muscle_group", "kind", "video_url", "created_at"],
+    properties: {
+      id: {
+        type: "string",
+      },
+      user_id: {
+        type: ["string", "null"],
+        description: "Null for global catalog rows, the owning user's id for custom ones.",
+      },
+      name: {
+        type: "string",
+      },
+      muscle_group: {
+        type: "string",
+      },
+      kind: {
+        type: "string",
+        enum: ["strength", "bike"],
+      },
+      video_url: {
+        type: ["string", "null"],
+      },
+      created_at: {
+        type: "string",
+        format: "date-time",
+      },
+    },
+  },
+  Set: {
+    type: "object",
+    required: ["id", "set_number", "reps", "weight_kg"],
+    properties: {
+      id: {
+        type: "string",
+      },
+      set_number: {
+        type: "integer",
+      },
+      reps: {
+        type: "integer",
+      },
+      weight_kg: {
+        type: "number",
+      },
+    },
+  },
+  SessionExercise: {
+    type: "object",
+    required: ["id", "exercise_id", "exercise_name", "position", "notes", "sets"],
+    properties: {
+      id: {
+        type: "string",
+      },
+      exercise_id: {
+        type: "string",
+      },
+      exercise_name: {
+        type: "string",
+      },
+      position: {
+        type: "integer",
+      },
+      notes: {
+        type: ["string", "null"],
+      },
+      sets: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/Set",
+        },
+      },
+    },
+  },
+};
