@@ -41,7 +41,7 @@ Done means all of the following are true:
 - [x] Phase 0r. Revision: multi-user, OIDC, per-user tokens (ADR-002), seed source pinned
 - [x] Phase 0c. Align drafts: migration, types, OpenAPI, `wrangler.jsonc`, `.dev.vars.example`, seed importer
 - [x] Phase 1. Hono skeleton, public `GET /api/health`, test infra on D1
-- [ ] Phase 2. Domain functions and their tests
+- [x] Phase 2. Domain functions and their tests
 - [ ] Phase 3. OIDC login, sessions, API tokens
 - [ ] Phase 4. User-scoped API, aggregates, seed import, generated OpenAPI
 - [ ] Phase 5. German dashboard
