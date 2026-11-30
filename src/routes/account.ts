@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { deleteUser, findProfile, findUser, listIdentities } from "../db/account";
 import { allBodyweight } from "../db/bodyweight";
 import { ownExercises } from "../db/exercises";
+import { allPlans } from "../db/plans";
 import { allSessions } from "../db/sessions";
 import { validationError } from "../http";
 import { accountDeleteSchema, zodIssues } from "../schemas";
@@ -13,18 +14,19 @@ async function accountExport(
   db: Readonly<D1Database>,
   userId: string,
 ): Promise<AccountExport | undefined> {
-  const [user, profile, identities, exercises, sessions, bodyweight] = await Promise.all([
+  const [user, profile, identities, exercises, sessions, bodyweight, plans] = await Promise.all([
     findUser(db, userId),
     findProfile(db, userId),
     listIdentities(db, userId),
     ownExercises(db, userId),
     allSessions(db, userId),
     allBodyweight(db, userId),
+    allPlans(db, userId),
   ]);
 
   if (user === undefined || profile === undefined) return undefined;
 
-  return { user, profile, identities, exercises, sessions, bodyweight };
+  return { user, profile, identities, exercises, sessions, bodyweight, plans };
 }
 
 export function accountRoutes(): Hono<TrainingEnv> {

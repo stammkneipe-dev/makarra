@@ -1,0 +1,74 @@
+import { z } from "zod";
+import { dateSchema, exerciseIdSchema, liftSchema, notesSchema, repsSchema } from "./schemas";
+
+const planStatusSchema = z.enum(["planned", "done", "skipped"]);
+const planTitleSchema = z.string().trim().min(1).max(120);
+
+export const planSetCreateSchema = z
+  .strictObject({
+    reps: repsSchema,
+    weight_kg: liftSchema.nullable().optional(),
+    rest_seconds: z.number().int().min(0).max(900).optional(),
+  })
+  .readonly();
+
+export const planExerciseCreateSchema = z
+  .strictObject({
+    exercise_id: exerciseIdSchema,
+    notes: notesSchema.optional(),
+    sets: z.array(planSetCreateSchema).min(1).max(20).readonly(),
+  })
+  .readonly();
+
+export const planCreateSchema = z
+  .strictObject({
+    client_request_id: z.string().trim().min(1).max(200).optional(),
+    planned_on: dateSchema,
+    title: planTitleSchema,
+    notes: notesSchema.optional(),
+    exercises: z.array(planExerciseCreateSchema).min(1).max(30).readonly(),
+  })
+  .readonly();
+
+export const planPatchSchema = z.strictObject({
+  planned_on: dateSchema.optional(),
+  title: planTitleSchema.optional(),
+  notes: notesSchema.optional(),
+  status: planStatusSchema.optional(),
+  session_id: z.string().min(1).max(80).nullable().optional(),
+});
+
+export const planListQuerySchema = z.object({
+  from: dateSchema.optional(),
+  to: dateSchema.optional(),
+});
+
+export const planRowSchema = z.object({
+  id: z.string(),
+  client_request_id: z.string().nullable(),
+  planned_on: z.string(),
+  title: z.string(),
+  notes: z.string().nullable(),
+  status: planStatusSchema,
+  session_id: z.string().nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+
+export const planExerciseRowSchema = z.object({
+  id: z.string(),
+  plan_id: z.string(),
+  exercise_id: z.string(),
+  exercise_name: z.string(),
+  position: z.number(),
+  notes: z.string().nullable(),
+});
+
+export const planSetRowSchema = z.object({
+  id: z.string(),
+  plan_exercise_id: z.string(),
+  set_number: z.number(),
+  reps: z.number(),
+  weight_kg: z.number().nullable(),
+  rest_seconds: z.number(),
+});
