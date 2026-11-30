@@ -18,6 +18,20 @@ export async function listExercises(db: Readonly<D1Database>, userId: string): P
   return exercises;
 }
 
+/** Only the user's custom exercises, ordered by name. */
+export async function ownExercises(db: Readonly<D1Database>, userId: string): Promise<Exercise[]> {
+  const result = await db
+    .prepare(EXERCISE_SELECT + " WHERE user_id = ?1 ORDER BY name, id")
+    .bind(userId)
+    .all();
+
+  const exercises: Exercise[] = [];
+
+  for (const raw of result.results) exercises.push(exerciseRowSchema.parse(raw));
+
+  return exercises;
+}
+
 /** Finds a global or own exercise; another user's custom exercise reads as missing. */
 export async function findExercise(
   db: Readonly<D1Database>,

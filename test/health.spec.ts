@@ -9,7 +9,7 @@ describe("GET /api/health", () => {
   });
 
   it("keeps every other path at 501", async () => {
-    const response = await exports.default.fetch("http://localhost/api/profile");
+    const response = await exports.default.fetch("http://localhost/api/no-such-route");
     expect(response.status).toBe(501);
     expect(await response.json()).toEqual({
       error: { code: "not_implemented", message: "Not implemented." },

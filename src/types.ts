@@ -128,6 +128,21 @@ export type TrendResponse = {
   slope_kg_per_week: number | null;
 };
 
+export type HistoryEntry = { session_id: string; performed_on: DateString; sets: SetEntry[] };
+
+export type ExerciseHistory = { exercise: Exercise; entries: HistoryEntry[] };
+
+export type Identity = { issuer: string; subject: string; email: string | null };
+
+export type AccountExport = {
+  user: User;
+  profile: Profile;
+  identities: Identity[];
+  exercises: Exercise[];
+  sessions: Session[];
+  bodyweight: Bodyweight[];
+};
+
 export type ErrorCode = "unauthorized" | "validation" | "not_found" | "conflict" | "internal";
 
 export type ErrorBody = {
