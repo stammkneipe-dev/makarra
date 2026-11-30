@@ -1,0 +1,152 @@
+# iOS-App — Plan & Design (zur Freigabe)
+
+Status: Entwurf, nur Planung. Kein Xcode-Projekt, kein Code. Vertrag für diesen Plan sind `PLAN.md`, `docs/decisions/ADR-002-oidc-multi-user.md` und `openapi.json`. Die App spricht ausschließlich `/api/*` mit einem per-user Bearer-Token; alles andere (OIDC, Dashboard-HTML, Cookies) bleibt Sache des Browsers.
+
+Design-Tabellen (Farben, Typo, Spacing, Symbole, Motion) stehen kompakt in [design-tokens.md](design-tokens.md). Dieser Text hier ist die narrative Quelle; bei Widerspruch gilt dieser.
+
+## 1. Produktbild
+
+Die App ist Henrys Trainingslogbuch am iPhone: ein Blick zeigt, ob das Kraft-Ziel der Woche erreicht ist, wie die letzten acht Wochen liefen, wohin das Körpergewicht driftet und was zuletzt geleistet wurde. Sie liest dieselben `/api/*`-Daten, die auch der Coach-Bot sieht — ein Cloudflare-Worker auf `fit.stammkneipe.dev`, D1 dahinter — und meldet sich mit einem persönlichen API-Token aus dem Schlüsselbund an. Neue Sessions und Wiegungen erfasst Henry unterwegs selbst oder lässt sie den Bot schreiben; die App zeigt beides sofort und gespiegelt auch offline.
+
+## 2. Auth-Strategie für native
+
+Fest steht aus ADR-002: OIDC-Login ist ein Browser-Flow (HttpOnly `ft_session`-Cookie, Cloudflare Access davor), API-Tokens sind opake per-user Bearer-Werte (`ft_…`, einmalig angezeigt, serverseitig nur SHA-256). Die App bekommt das Cookie nie zu sehen. Drei Optionen:
+
+### (a) ASWebAuthenticationSession + bestehender OIDC-Flow + Custom-URL-Scheme
+
+Öffnet den OIDC-Flow im System-Webview; nach dem Callback müsste der Worker auf ein URL-Scheme (`fit://callback`) umleiten und dabei etwas an die App übergeben. Das Cookie nützt der App nichts — der Worker bräuchte eine neue Route, die aus der Browser-Session einen kurzlebigen Code mintet, und eine zweite, die den Code gegen ein API-Token tauscht. Das ist echte Backend-Arbeit (neue Endpoints, neue Missbrauchsfläche), plus Scheme-Hijacking-Risiko ohne Universal Links. Möglich, aber nicht im aktuellen Vertrag.
+
+### (b) Web-Login + Token minten + in die App einfügen
+
+Henry meldet sich im Browser an (der normale OIDC-Flow), legt im Dashboard einen Token an (`POST /tokens` bzw. `POST /api/tokens`, Wert wird genau einmal angezeigt), kopiert ihn und fügt ihn in der App ein. Null Backend-Änderung; die App ist einfach ein weiterer Token-Client wie der Coach-Bot — genau das Datenmodell, das ADR-002 gebaut hat.
+
+### (c) Nur direkte Token-Eingabe
+
+Die App zeigt nur ein Eingabefeld, wie man an einen Token kommt, ist Henrys Problem. Identische Technik wie (b), aber ohne geführten Fluss: erster Start ohne Erklärung, jede Unterstützung endet bei „Token besorgen Sie irgendwo".
+
+### Empfehlung: (b), ausgebaut zum geführten Erst-Login
+
+(b) mit (c) als Fallback-Feld. Der exakte Flow:
+
+1. Erster Start: Willkommensansicht (deutsch), ein Button „Anmeldung im Browser öffnen" → `openURL` mit `https://fit.stammkneipe.dev/login` (bewusst der externe Browser, nicht eingebettet: Access-Cookies bleiben in Henrys Safari persistent, nicht im Wegwerf-Webview der App).
+2. Henry meldet sich per Cloudflare Access an, öffnet im Dashboard den Abschnitt API-Token, legt einen Token an (Vorschlag für den Namen: `iPhone`) und kopiert den einmalig angezeigten Wert.
+3. Zurück in der App: Paste-Feld; iOS bietet die Standard-Einfügen-Aktion an. Alternativ tippt Henry manuell.
+4. Die App prüft den Token mit `GET /api/profile`: `200` → speichern, `401` → Fehlermeldung „Token ungültig oder widerrufen" und erneut.
+5. Ab hier trägt jeder Request `Authorization: Bearer <token>`.
+
+**Keychain-Speicherung:** `kSecClassGenericPassword`, service `dev.stammkneipe.fit.api-token`, account `default`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, `kSecAttrSynchronizable = false`. Der Token liegt nie in `UserDefaults`, nie in SwiftData, nie in Logs. Jeder `401` aus `/api/*` löscht den Token aus der Keychain und stellt die App auf die Willkommensansicht zurück (Nachricht: „Token ungültig oder widerrufen — neu anmelden").
+
+**Abmelden/Widerruf, auf das Backend gemappt:**
+
+| Backend-Aktion                                                                 | App-Verhalten                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /logout` (Cookie-Session)                                                | Irrelevant für die App — sie hat nie ein Cookie.                                                                                                                                                 |
+| Token anlegen (`POST /api/tokens`, einmalige Anzeige)                          | Schritt 2 des Erst-Logins.                                                                                                                                                                       |
+| Token widerrufen (`DELETE /api/tokens/:id`, `POST /tokens/:id/revoke`)         | Einstellungen → API-Token → „widerrufen". Die App ruft `DELETE /api/tokens/:id` auf, sobald sie die eigene Token-Id kennt (siehe offene Frage 1); bis dahin verlinkt der Button ins Dashboard.   |
+| `DELETE /api/account` (E-Mail-Bestätigung, Kaskade inkl. des benutzten Tokens) | Einstellungen → Konto → „Konto löschen": ConfirmationDialog mit E-Mail-Eingabe, dann `DELETE /api/account` mit `{"email": …}`; danach Keychain und Mirror leeren, zurück zur Willkommensansicht. |
+
+„Abmelden" in der App heißt also: Token aus der Keychain löschen (dieses Gerät vergisst), optional sofort widerrufen (Token stirbt serverseitig). App und Bot bekommen getrennte Tokens, damit „Abmelden nur lokal" nie versehentlich den Bot mit rauswirft.
+
+## 3. Optik
+
+Eigene Handschrift statt „clean & modern": **„Eisenbuch"** — ein Analog-Logbuch im Kraftraum. Hellmodus ist warmes Papier (Logbuchseite), Dunkelmodus ist Kreide auf schwarzem Eisen (Kraftstationstafel). Kein Glas, keine Schatten, keine Verläufe: Karten sind flache Flächen mit Haarlinie, Kontrast kommt aus Typo und drei Signal-Farben, eine pro Datenwelt — Signalorange für **Kraft**, Voltgrün für **Rad**, Stahlblau für **Gewicht**. Kennzahlen stehen in SF Pro **Rounded**, Text in SF Pro Text — die gerundeten Ziffern sind das typografische Markenzeichen der App.
+
+### Farbpalette (semantisch, Hell/Dunkel)
+
+Vollständige Tabelle mit Verwendung in [design-tokens.md](design-tokens.md). Kurz: `paper`, `surface`, `ink`, `inkSecondary`, `inkTertiary`, `hairline`, plus pro Akzent eine Haupt- und eine Weichfläche: `kraft` `#D9481C`/`#FF6A3D`, `rad` `#4E7D1A`/`#C6F03C`, `stahl` `#35698F`/`#7FB2D9` und `danger` für destruktive Aktionen. Regel: Akzentfarben nur für Flächen ab 17 pt fett, Grafiken und Badges — nie für Fließtext.
+
+### Typo, Spacing, Radien, Motion
+
+- **Typo:** SF Pro; alle Kennzahlen zusätzlich SF Pro Rounded mit `tabular`-Ziffern. Rollen: `display` 40 (Wochen-Zähler, Gewicht-Hauptzahl), `title` 28, `sectionHead` 20, `metric` 28 Rounded, `body` 17, `callout` 16, `subhead` 15 (inkSecondary), `footnote` 13 (Badges), `caption` 12 (Metadaten). Tabelle in design-tokens.md.
+- **Spacing:** 4-pt-Raster. Screen-Rand 20, Karten-Innenpolster 16, Karten-Abstand 12, Abschnitts-Abstand 24, Zeilen-Innenabstand 8.
+- **Radien:** Karte 16, Control 12, Badge/Chip 8, Chart-Balken 3.
+- **Karten:** `surface`-Fläche, 1-pt-`hairline`-Stroke, kein Schatten.
+- **Motion:** Standard-Spring (`response 0.35, dampingFraction 0.85`); Ring füllt sich beim Erscheinen (0,6 s easeOut), Balken wachsen gestaffelt auf (0,4 s, 0,03 s Stagger), Zahlenwechsel mit `.numericText()`. Haptik: `.success` nach gespeicherter Session/Wiegung, `.warning` bei 401. Keine Parallax, kein Blur.
+
+### Struktur: fünf Tabs
+
+Die fünf Daten-Sektionen des Dashboards werden vier Daten-Tabs plus Einstellungen — die deutschen Namen bleiben:
+
+| Tab               | Sektionen aus dem Dashboard                          | Datenquelle                                                                                          |
+| ----------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Kraft**         | Wochenziel, letzte 8 Wochen, Stärke-Progression      | `GET /api/stats/weeks`, `GET /api/exercises/:id/progression`, `GET /api/exercises/:id/personal-best` |
+| **Rad**           | Rad-Fahrten (Zwift): Woche, Liste, Wochenpunkte      | `GET /api/sessions?type=bike`, `/api/stats/weeks` (bike_sessions)                                    |
+| **Gewicht**       | Körpergewicht-Trend + Wiegungen                      | `GET /api/bodyweight/trend?weeks=`, `GET /api/bodyweight`                                            |
+| **Verlauf**       | Recent sessions, beide Typen, Filter Alle/Kraft/Rad  | `GET /api/sessions?limit=&type=&before=`                                                             |
+| **Einstellungen** | API-Token, Konto (Profil, Export, Löschen, Abmelden) | `GET/PATCH /api/profile`, `GET /api/tokens`                                                          |
+
+Tab-Symbole: `dumbbell`, `bicycle`, `scalemass`, `list.bullet.rectangle`, `gearshape` (aktiv `.fill` wo vorhanden).
+
+### Screens, konkret genug für SwiftUI
+
+**Kraft (Startpunkt der App).** Scrollansicht, oben `title` „Kraft". (1) **Wochenring**: 120x120, 10-pt-Track in `hairline`, Fortschritt in `kraft`, Start oben, im Uhrzeigersinn; Zentrum `display` „2/3" Rounded-tabular, darunter `subhead` „Kraft diese Woche". Bei `metTarget`: Ring voll, darunter `footnote` „Ziel erreicht" in `kraft`. Daneben der **Rad-Chip**: `bicycle.fill` in `rad` + Zahl der Fahrten diese Woche (`metric` klein). (2) **Karte „Letzte 8 Wochen"**: Swift-Charts-`BarMark` (x: Wochenstart als Datum, y: `strength_sessions`), Höhe ~120, `kraft`, aktuelle Woche voll gedeckt, vergangene bei 45 % Opacity; `RuleMark` beim Zielwert, gestrichelt 1-pt `inkSecondary`, Beschriftung „Ziel 3" `caption`; Achsen ausgeblendet bis auf KW-Ziffern (`caption` `inkTertiary`) unter den Balken; Auswahl per Drag mit Datum+Zahl als Overlay. Rad-Fahrten als Punktreihe (max. 3 Punkte a 4 pt in `rad`) unter jedem Balken — manuell gerendert, nicht als zweite Chart-Serie. (3) **Progressionskarte**: `sectionHead` „Progression" + `Menu` zur Übungswahl (Katalog aus `GET /api/exercises`, nach `muscle_group` gruppiert). Chart Höhe 140: `LineMark`+`PointMark` über `performed_on` (letzte 12 Sessions), y = schwerster Satz `weight_kg`; `PointMark` `kraft`, 8 pt; reps des Satzes als `annotation(position: .top)` in `footnote`. y-Achse kurz (`footnote`), x-Achse 3-4 Monats-Ticks. Darunter die **Vorschlagszeile** auf `kraftSoft`, Radius 12: Icon + Text je `kind` — `no_history` „Noch keine Sätze — Start: 3x8, Gewicht frei", `add_weight` „+2,5 kg bei 3x8" (`arrow.up.right`), `add_reps` „Gleiches Gewicht, +1 WH bis 12" (`arrow.up`), `repeat` „Letzte Sätze wiederholen" (`arrow.uturn.backward`). Tap öffnet den Session-Editor mit diesen Sätzen vorbelegt. (4) darunter kompakt die **Personal-Best-Zeile** derselben Übung: `metric` bestes Gewicht + `caption` Datum.
+
+**Rad.** `title` „Rad". Oben Kartenzeile: zwei `metric`-Werte — Fahrten diese Woche (aus `weeks`) und Minuten diese Woche (lokal aus der Session-Liste gesammelt). Dann die Wochenpunkte-Reihe wie auf dem Kraft-Tab, aber in `rad`. Dann `List` der Fahrten: **Fahrtenzeile** — links `footnote` Datum, Badge `RAD` (`radSoft`/`rad`), rechts `subhead` „62 min · 28,4 km · 640 kcal" (leere Felder entfallen). Tap → Detail mit `duration_min`, `distance_km`, `kcal`, `notes`. Erfassen-Button (`bicycle.fill`, Toolbar) → Sheet „Neue Fahrt": Datum (heute), `duration_min` Pflicht, `distance_km`, `kcal`, Notiz → `POST /api/sessions` mit `client_request_id`.
+
+**Gewicht.** `title` „Gewicht". Oben **Trendkarte**: `LineMark` 2-pt `stahl` über `measured_on` (Standardfenster 26 Wochen), `AreaMark` `stahl`→transparenter Verlauf nach unten, letzter Punkt 8 pt mit `annotation` „84,2 kg" (`metric` Rounded). Darunter Zeile: `window_delta_kg` und `slope_kg_per_week` als Chips (`caption`), z. B. „+1,2 kg im Fenster · ca. +0,1 kg/Woche" — neutral in `inkSecondary`, keine Bewertung durch die App. Dann `List` der **Wiegezeilen**: `footnote` Datum links, `body` „84,2 kg" tabular, `subhead` Notiz rechts; Swipe-to-delete → `DELETE /api/bodyweight/:id`. Toolbar `scalemass.fill` → Sheet „Wiegen": Zahlentastatur, Datum (Default heute), Notiz; `409` (Datum existiert) → Alert mit „Bearbeiten"-Option zur bestehenden Zeile.
+
+**Verlauf.** `List` aller Sessions, oben `Segmented` Alle/Kraft/Rad (mappt auf `?type=`). **Sessionzeile**: links `footnote` Datum + Badge `KRAFT` (`kraftSoft`/`kraft`) bzw. `RAD`; rechts für Kraft `subhead` Übungsnamen (eine Zeile, Ellipse: „Bankdrücken · Kniebeuge · Rudern"), für Rad die min/km/kcal-Zeile. Tap → Detail: Metadaten, Sätze als Tabelle (`caption` Satznummer, reps x kg tabular), `notes`; Rad entsprechend. Leere Abschnitte sagen „Noch nichts geloggt" — wie im Dashboard.
+
+**Einstellungen.** Gruppen: (1) **Profil**: `display_name`, `height_cm`, `weekly_strength_target` als Stepper 1-14 → `PATCH /api/profile`. (2) **API-Token**: `List` aus `GET /api/tokens` — `body` Name, `caption` angelegt/zuletzt genutzt, widerrufene durchgestrichen mit `footnote` „widerrufen"; Zeilen-Swipe ruft `DELETE /api/tokens/:id`; Button „Neuen Token im Browser anlegen" öffnet das Dashboard. Hinweiszeile, dass App und Bot getrennte Tokens bekommen. (3) **Konto**: Export-Link (öffnet `GET /export` im Browser; die Seite nutzt das Session-Cookie, `GET /api/export` bräuchte den Bearer-Token), „Konto löschen" destruktiv (`danger`) mit E-Mail-Bestätigung, „Abmelden" (nur lokal). Oben der Zugangsstatus: „Angemeldet als <display_name> (<email>)" aus `GET /api/profile`.
+
+**Session-Editor (Kraft)**, als Sheet von Kraft/Verlauf: `title` „Neue Session", Datum (`DatePicker` compact, Default heute). Pro Übung eine `Section`: Übungswahl als `Menu` mit Suchfeld (Katalog, nach Muskelgruppe), darunter Satz-Zeilen (`footnote` „Satz 1", `reps`-Stepper 1-100, `weight_kg`-Feld Decimal-Pad mit ±2,5-Quick-Buttons), „+ Satz" und „+ Übung". Absenden → `POST /api/sessions` mit `exercises: [{exercise_id, sets: [{reps, weight_kg}]}]` und frischem `client_request_id`; `200` mit `X-Idempotent-Replay` wird still akzeptiert. Erfolg: `.success`-Haptik, Sheet zu, Refresh. Validierungs-`issues` landen als rote Feldhinweise (`danger`).
+
+## 4. Architektur-Skizze
+
+**Ziel:** iOS 26 (nur Henrys Telefon, kein Backport), Swift 6, strict concurrency. Null Third-Party-Dependencies — URLSession, SwiftUI, SwiftData, Swift Charts reichen (analog zur Repo-Regel „keine neue Abhängigkeit ohne ADR").
+
+```
+Fit/
+  App/FitApp.swift          @main, RootSwitch: Welcome | Main
+  App/AppModel.swift        @Observable: Auth-Zustand, Sync-Trigger
+  Models/                  Codable, 1:1 aus openapi.json
+  Services/
+    APIClient.swift         einziger HTTP-Layer gegen /api/*
+    TokenStore.swift        Keychain-Wrapper
+    SyncService.swift       Fetch → SwiftData-Mirror
+  Storage/
+    FitData.swift           SwiftData-Container + Entities
+  Features/
+    Kraft/ Rad/ Gewicht/ Verlauf/ Einstellungen/
+    SessionEditor/          Kraft + Rad Sheets
+```
+
+- **SwiftUI + Observation**: `@Observable AppModel` injiziert über `Environment`; pro Tab ein `@Observable` View-Model, das aus dem Mirror liest und per `SyncService` auffrischt. Keine `ObservableObject`, keine `@Published`.
+- **APIClient**: eine Klasse, generisch: `func request<T: Decodable>(_ path: String, method:, query:, body:) async throws -> T`. Base-URL: Release `https://fit.stammkneipe.dev`, Debug `http://127.0.0.1:8787` (ATS-Ausnahme nur im Debug-Build). Setzt den Bearer-Header aus `TokenStore`. Decodiert bei Nicht-2xx zuerst `ErrorBody` und wirft `APIError`.
+- **Typen aus openapi.json**: `Exercise`, `SetEntry`, `SessionExercise`, `Bodyweight`, `Profile`, `ApiTokenInfo`, `AuthConfig` — Feldnamen identisch, snake_case → camelCase über `.convertFromSnakeCase`. Sessions als Diskriminierte Union, damit illegale Zustände unrepräsentierbar sind:
+
+```swift
+enum Session: Codable {
+  case strength(StrengthSession)
+  case bike(BikeSession)
+  // decodiert über "type"; strength ohne exercises-Feld wird abgelehnt
+}
+```
+
+Annahme: `PersonalBest`, `Progression`, `WeeksResponse`, `TrendResponse` sind im openapi-Entwurf noch leere Objekte; die App modelliert sie nach den Domain-Regeln in PLAN.md (`WeekStat` mit `strength_sessions`, `bike_sessions`, `met_target`; `Progression.kind` als Enum; Trend mit `delta_kg`, `window_delta_kg`, `slope_kg_per_week`) und pinnt sie gegen das in Phase 4 generierte `openapi.json`.
+
+- **Fehlerfläche**: `APIError` spiegelbildlich zu `error.code`:
+
+| `error.code`   | HTTP | App-Verhalten                                                                      |
+| -------------- | ---- | ---------------------------------------------------------------------------------- |
+| `unauthorized` | 401  | Keychain leeren, Root → Willkommen, Hinweis „Token ungültig oder widerrufen"       |
+| `validation`   | 400  | `issues` → Feldfehler im Formular, sonst Alert mit `message`                       |
+| `not_found`    | 404  | Leere Ansicht bzw. zurück zur Liste (fremde Ids sind 404, nicht 403 — kein Leaken) |
+| `conflict`     | 409  | Alert mit `message` (Gewichtstag existiert, Replay, globale Übung)                 |
+| `internal`     | 500  | Generischer Fehler, „Erneut"-Button                                                |
+
+Netzwerkfehler (`URLError`) zeigen den Offline-Zustand an; die Mirror-Daten bleiben lesbar.
+
+- **Refresh**: v1 bei `scenePhase == .active` und per Pull-to-Refresh; `GET /api/health` als Online-Indikator für die Statuszeile. `BGAppRefreshTask` ist v2.
+- **Offline-first**: SwiftData-Mirror (`SessionEntity`, `SetEntity`, `BodyweightEntity`, `ExerciseEntity`, `ProfileEntity`) wird nach jedem erfolgreichen Fetch ersetzt; die UI liest ausschließlich aus dem Mirror. Schreiben bleibt in v1 online (keine Queue); der bestehende `client_request_id`-Mechanismus macht die spätere Offline-Queue idempotent — als v2 notiert.
+- **Nicht in v1**: Apple Watch, Widgets, Live Activities, HealthKit-Import, Push, Universal-Links-Handoff fürs Token, Offline-Schreib-Queue, Multi-Account-Wechsel im UI, iPad-Layout, deutsche Übungsnamen (Backend-Datenänderung, siehe PLAN).
+
+## 5. Offene Fragen
+
+1. `GET /api/tokens/current` ergänzen, damit die App „ihren" Token selbst widerrufen kann — ja?
+2. Token-Übergabe per Universal Link statt Copy/Paste — v2 wert?
+3. iOS 26 als Minimum ok?
+4. App schreibt selbst (Sessions/Wiegungen erfassen) in v1 — oder v1 read-only und nur der Bot schreibt?
+5. HealthKit (Körpergewicht von der Waage) in v1?
+6. Rad braucht Minuten pro Woche — reicht lokale Aggregation, oder eigener Aggregate-Endpoint?
+7. Debug-Build gegen `http://127.0.0.1:8787` nötig (ATS-Ausnahme nur Debug) — oder nur gegen Produktion?
