@@ -7,6 +7,8 @@ import { tokenCreateSchema, zodIssues } from "../schemas";
 import type { ApiTokenInfo } from "../types";
 import type { Clock } from "./training-support";
 import { userApiRoutes } from "./user-api";
+import { planRoutes } from "./plans";
+import { requireUser } from "./training-support";
 
 /**
  * The token's public id is its stored SHA-256 hash: the schema has no separate
@@ -31,6 +33,9 @@ export function apiRoutes(clock: Clock): Hono<{ Bindings: Env }> {
   app.route("/", tokenDeleteRoutes());
 
   app.route("/", userApiRoutes(clock));
+
+  app.use("/api/plans/*", requireUser);
+  app.route("/", planRoutes());
 
   return app;
 }
