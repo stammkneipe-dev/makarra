@@ -1,0 +1,8 @@
+import { paths8 } from "./paths-8";
+import { paths9 } from "./paths-9";
+import { paths10 } from "./paths-10";
+import { paths11 } from "./paths-11";
+import { paths12 } from "./paths-12";
+import { paths13 } from "./paths-13";
+
+export const pathsb = { ...paths8, ...paths9, ...paths10, ...paths11, ...paths12, ...paths13 };

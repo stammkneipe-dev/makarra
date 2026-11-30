@@ -7,6 +7,7 @@ import { tokenCreateSchema, zodIssues } from "../schemas";
 import type { ApiTokenInfo } from "../types";
 import type { Clock } from "./training-support";
 import { userApiRoutes } from "./user-api";
+import { openApiDocument } from "../openapi";
 import { planRoutes } from "./plans";
 import { requireUser } from "./training-support";
 
@@ -33,6 +34,9 @@ export function apiRoutes(clock: Clock): Hono<{ Bindings: Env }> {
   app.route("/", tokenDeleteRoutes());
 
   app.route("/", userApiRoutes(clock));
+
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
+  app.get("/openapi.json", requireUser, (c) => c.json(openApiDocument));
 
   app.use("/api/plans/*", requireUser);
   app.route("/", planRoutes());

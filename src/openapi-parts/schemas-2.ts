@@ -1,0 +1,147 @@
+export const schemas2 = {
+  StrengthSession: {
+    type: "object",
+    required: ["id", "type", "performed_on", "notes", "exercises", "created_at", "updated_at"],
+    properties: {
+      id: {
+        type: "string",
+      },
+      client_request_id: {
+        type: ["string", "null"],
+      },
+      performed_on: {
+        type: "string",
+        format: "date",
+      },
+      type: {
+        const: "strength",
+      },
+      notes: {
+        type: ["string", "null"],
+      },
+      exercises: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/SessionExercise",
+        },
+      },
+      created_at: {
+        type: "string",
+        format: "date-time",
+      },
+      updated_at: {
+        type: "string",
+        format: "date-time",
+      },
+    },
+  },
+  BikeSession: {
+    type: "object",
+    required: ["id", "type", "performed_on", "notes", "duration_min", "created_at", "updated_at"],
+    properties: {
+      id: {
+        type: "string",
+      },
+      client_request_id: {
+        type: ["string", "null"],
+      },
+      performed_on: {
+        type: "string",
+        format: "date",
+      },
+      type: {
+        const: "bike",
+      },
+      notes: {
+        type: ["string", "null"],
+      },
+      duration_min: {
+        type: "integer",
+      },
+      distance_km: {
+        type: ["number", "null"],
+      },
+      kcal: {
+        type: ["integer", "null"],
+      },
+      created_at: {
+        type: "string",
+        format: "date-time",
+      },
+      updated_at: {
+        type: "string",
+        format: "date-time",
+      },
+    },
+  },
+  Session: {
+    oneOf: [
+      {
+        $ref: "#/components/schemas/StrengthSession",
+      },
+      {
+        $ref: "#/components/schemas/BikeSession",
+      },
+    ],
+  },
+  Bodyweight: {
+    type: "object",
+    required: ["id", "measured_on", "weight_kg", "notes", "created_at"],
+    properties: {
+      id: {
+        type: "string",
+      },
+      measured_on: {
+        type: "string",
+        format: "date",
+      },
+      weight_kg: {
+        type: "number",
+      },
+      notes: {
+        type: ["string", "null"],
+      },
+      created_at: {
+        type: "string",
+        format: "date-time",
+      },
+    },
+  },
+  Profile: {
+    type: "object",
+    required: ["display_name", "height_cm", "weekly_strength_target", "latest_bodyweight"],
+    properties: {
+      display_name: {
+        type: "string",
+      },
+      height_cm: {
+        type: ["integer", "null"],
+      },
+      weekly_strength_target: {
+        type: "integer",
+        minimum: 1,
+        maximum: 14,
+      },
+      latest_bodyweight: {
+        oneOf: [
+          {
+            type: "object",
+            required: ["measured_on", "weight_kg"],
+            properties: {
+              measured_on: {
+                type: "string",
+                format: "date",
+              },
+              weight_kg: {
+                type: "number",
+              },
+            },
+          },
+          {
+            type: "null",
+          },
+        ],
+      },
+    },
+  },
+};

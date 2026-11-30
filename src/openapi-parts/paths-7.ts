@@ -1,0 +1,201 @@
+export const paths7 = {
+  "/api/exercises/{id}/progression": {
+    parameters: [
+      {
+        name: "id",
+        in: "path",
+        required: true,
+        schema: {
+          type: "string",
+        },
+      },
+    ],
+    get: {
+      summary: "Next reps or next weight from the latest sets",
+      security: [
+        {
+          bearerAuth: [],
+        },
+      ],
+      responses: {
+        "200": {
+          description: "Suggestion",
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["exercise_id", "suggestion"],
+                properties: {
+                  exercise_id: {
+                    type: "string",
+                  },
+                  suggestion: {
+                    $ref: "#/components/schemas/Progression",
+                  },
+                },
+              },
+            },
+          },
+        },
+        "400": {
+          description: "Not a strength exercise",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+        "401": {
+          description: "Unauthorized",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+        "404": {
+          description: "Missing",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  "/api/sessions": {
+    get: {
+      summary: "Recent sessions, newest performed_on first",
+      security: [
+        {
+          bearerAuth: [],
+        },
+      ],
+      parameters: [
+        {
+          name: "limit",
+          in: "query",
+          schema: {
+            type: "integer",
+            minimum: 1,
+            maximum: 100,
+            default: 20,
+          },
+        },
+        {
+          name: "type",
+          in: "query",
+          schema: {
+            type: "string",
+            enum: ["strength", "bike"],
+          },
+        },
+        {
+          name: "before",
+          in: "query",
+          schema: {
+            type: "string",
+            format: "date",
+          },
+        },
+      ],
+      responses: {
+        "200": {
+          description: "Sessions",
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["sessions"],
+                properties: {
+                  sessions: {
+                    type: "array",
+                    items: {
+                      $ref: "#/components/schemas/Session",
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        "401": {
+          description: "Unauthorized",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+      },
+    },
+    post: {
+      summary: "Log a strength or bike session",
+      description:
+        "A repeated client_request_id returns 200 with the existing session and header X-Idempotent-Replay: true instead of inserting a second one.",
+      security: [
+        {
+          bearerAuth: [],
+        },
+      ],
+      responses: {
+        "200": {
+          description: "Idempotent replay",
+          headers: {
+            "X-Idempotent-Replay": {
+              schema: {
+                const: "true",
+              },
+            },
+          },
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Session",
+              },
+            },
+          },
+        },
+        "201": {
+          description: "Created",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Session",
+              },
+            },
+          },
+        },
+        "400": {
+          description: "Validation",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+        "401": {
+          description: "Unauthorized",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+};

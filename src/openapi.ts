@@ -1,0 +1,18 @@
+// The OpenAPI 3.1 contract, split into parts under 300 lines each. `pnpm openapi` writes openapi.json
+// from it, and a test fails when the committed file drifts. Change routes and these parts together.
+import { meta } from "./openapi-parts/meta";
+import { pathsa } from "./openapi-parts/paths-a";
+import { pathsb } from "./openapi-parts/paths-b";
+import { schemas } from "./openapi-parts/schemas";
+
+export const openApiDocument = {
+  openapi: meta.openapi,
+  info: meta.info,
+  security: meta.security,
+  components: { securitySchemes: meta.securitySchemes, schemas },
+  paths: { ...pathsa, ...pathsb },
+};
+
+export function openApiJson(): string {
+  return JSON.stringify(openApiDocument, null, 2) + "\n";
+}

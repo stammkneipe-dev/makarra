@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "test": "vitest run --passWithNoTests",
-    "types": "wrangler types"
+    "types": "wrangler types",
+    "openapi": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs scripts/openapi.mjs && oxfmt openapi.json"
   },
   "dependencies": {
     "hono": "4.13.22",
