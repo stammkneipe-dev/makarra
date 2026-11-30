@@ -9,13 +9,13 @@ enum APIServer: Sendable, Equatable {
     case loopback
     #endif
 
-    /// Loopback in Debug builds, production otherwise.
-    static var thisBuild: APIServer {
+    /// Production, unless a Debug build is launched with `FIT_SERVER=loopback` in its environment,
+    /// as the simulator run against `wrangler dev` does. A Debug build on the phone stays on production.
+    static var configured: APIServer {
         #if DEBUG
-        .loopback
-        #else
-        .production
+        if ProcessInfo.processInfo.environment["FIT_SERVER"] == "loopback" { return .loopback }
         #endif
+        return .production
     }
 
     /// A browser page on the same Worker. The app only opens these in Safari, where the

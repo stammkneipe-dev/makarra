@@ -1,0 +1,163 @@
+import Foundation
+import Observation
+
+/// The Einstellungen tab: profile, tokens, account (docs/ios/plan.md, "Einstellungen").
+/// Every request goes through `LoginState.send`, so a `401` here also ends the session.
+@MainActor
+@Observable
+final class SettingsModel {
+    struct Account: Sendable, Equatable {
+        var profile: Profile
+        /// From `GET /api/export`: `Profile` carries no email, and the delete must be confirmed with it.
+        var email: String
+        var tokens: [ApiTokenInfo]
+    }
+
+    enum Phase: Sendable, Equatable {
+        case loading
+        case loaded(Account)
+        case failed(APIError)
+    }
+
+    private(set) var phase: Phase = .loading
+    /// Field errors from the last profile save, keyed by `issues[].path`.
+    private(set) var profileIssues: [String: String] = [:]
+    private(set) var profileSaved = false
+    /// A failed revoke or save without field issues; shown as an alert.
+    var actionError: APIError?
+    /// A failed account delete, shown under the email field. A wrong email is `.validation`.
+    private(set) var deleteError: APIError?
+
+    @ObservationIgnored private let app: LoginState
+
+    init(app: LoginState) {
+        self.app = app
+    }
+
+    var account: Account? {
+        if case .loaded(let account) = phase { account } else { nil }
+    }
+
+    func load() async {
+        async let profile = result(.profile)
+        async let export = result(.export)
+        async let tokens = result(.tokens)
+        let loaded = await (profile, export, tokens)
+        do {
+            phase = .loaded(Account(profile: try loaded.0.get(), email: try loaded.1.get().user.email, tokens: try loaded.2.get().tokens))
+        } catch {
+            if account == nil { phase = .failed(error) } else { actionError = error }
+        }
+    }
+
+    func saveProfile(_ draft: ProfileDraft) async {
+        profileSaved = false
+        let update: ProfileUpdate
+        switch draft.parsed() {
+        case .invalid(let issues):
+            profileIssues = issues
+            return
+        case .valid(let parsed):
+            update = parsed
+        }
+        let endpoint: Endpoint<Profile>
+        do {
+            endpoint = try .updateProfile(update)
+        } catch {
+            actionError = .invalidRequest(error.detail)
+            return
+        }
+        do {
+            let profile = try await app.send(endpoint)
+            profileIssues = [:]
+            profileSaved = true
+            if var account { account.profile = profile; phase = .loaded(account) }
+        } catch {
+            if case .validation(_, let issues) = error, !issues.isEmpty {
+                profileIssues = Dictionary(issues.map { ($0.path, $0.message) }, uniquingKeysWith: { first, _ in first })
+            } else {
+                actionError = error
+            }
+        }
+    }
+
+    func revoke(_ token: ApiTokenInfo) async {
+        do {
+            _ = try await app.send(.revokeToken(id: token.id))
+            let list = try await app.send(.tokens)
+            if var account { account.tokens = list.tokens; phase = .loaded(account) }
+        } catch {
+            actionError = error
+        }
+    }
+
+    func deleteAccount(email: String) async {
+        deleteError = nil
+        do {
+            try await app.deleteAccount(email: email)
+        } catch {
+            deleteError = error
+        }
+    }
+
+    func clearDeleteError() {
+        deleteError = nil
+    }
+
+    func signOut() {
+        app.signOut()
+    }
+
+    private func result<Response>(_ endpoint: Endpoint<Response>) async -> Result<Response, APIError> {
+        do {
+            return .success(try await app.send(endpoint))
+        } catch {
+            return .failure(error)
+        }
+    }
+}
+
+/// The profile form's text, parsed into a `ProfileUpdate` only when every field is valid.
+/// Bounds match `PATCH /api/profile` in openapi.json.
+struct ProfileDraft: Sendable, Equatable {
+    static let targetRange = 1...14
+    static let heightRange = 100...250
+
+    var displayName: String
+    var heightText: String
+    var weeklyStrengthTarget: Int
+
+    init(_ profile: Profile) {
+        displayName = profile.displayName
+        heightText = profile.heightCm.map(String.init) ?? ""
+        weeklyStrengthTarget = profile.weeklyStrengthTarget
+    }
+
+    enum Parsed: Sendable, Equatable {
+        case valid(ProfileUpdate)
+        /// Messages keyed like the server's `issues[].path`.
+        case invalid([String: String])
+    }
+
+    func parsed() -> Parsed {
+        var issues: [String: String] = [:]
+        let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty || name.count > 80 {
+            issues["display_name"] = "1 bis 80 Zeichen."
+        }
+        let heightTrimmed = heightText.trimmingCharacters(in: .whitespaces)
+        var height: Int?
+        if !heightTrimmed.isEmpty {
+            if let value = Int(heightTrimmed), Self.heightRange.contains(value) {
+                height = value
+            } else {
+                issues["height_cm"] = "Ganze Zahl von 100 bis 250 cm, oder leer."
+            }
+        }
+        if !Self.targetRange.contains(weeklyStrengthTarget) {
+            issues["weekly_strength_target"] = "1 bis 14."
+        }
+        guard issues.isEmpty else { return .invalid(issues) }
+        return .valid(ProfileUpdate(displayName: name, heightCm: height, weeklyStrengthTarget: weeklyStrengthTarget))
+    }
+}

@@ -24,13 +24,37 @@ final class LoginState {
 
     init(
         vault: any TokenVault = KeychainTokenStore(),
-        makeClient: @escaping @Sendable (any TokenSource) -> APIClient = { APIClient(tokens: $0) }
+        makeClient: @escaping @Sendable (any TokenSource) -> APIClient = { APIClient(server: .configured, tokens: $0) }
     ) {
         self.vault = vault
         self.makeClient = makeClient
     }
 
     var client: APIClient { makeClient(vault) }
+
+    var server: APIServer { client.server }
+
+    /// Every signed-in request goes through here, so any `401` ends the session in one place.
+    func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Response {
+        do {
+            return try await client.send(endpoint)
+        } catch {
+            handle(error)
+            throw error
+        }
+    }
+
+    /// Deletes the account on the server, then forgets the token, which the server already killed.
+    func deleteAccount(email: String) async throws(APIError) {
+        let endpoint: Endpoint<Deleted>
+        do {
+            endpoint = try .deleteAccount(email: email)
+        } catch {
+            throw .invalidRequest(error.detail)
+        }
+        _ = try await send(endpoint)
+        signOut()
+    }
 
     /// Restores a stored token on launch. A token the server no longer accepts is removed.
     func restore() async {
