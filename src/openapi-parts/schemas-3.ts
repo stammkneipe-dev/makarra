@@ -1,0 +1,172 @@
+export const schemas3 = {
+  ApiTokenInfo: {
+    type: "object",
+    required: ["id", "name", "created_at", "last_used_at", "revoked_at"],
+    properties: {
+      id: {
+        type: "string",
+      },
+      name: {
+        type: "string",
+      },
+      created_at: {
+        type: "string",
+        format: "date-time",
+      },
+      last_used_at: {
+        type: ["string", "null"],
+        format: "date-time",
+      },
+      revoked_at: {
+        type: ["string", "null"],
+        format: "date-time",
+      },
+    },
+  },
+  ApiTokenCreated: {
+    allOf: [
+      {
+        $ref: "#/components/schemas/ApiTokenInfo",
+      },
+      {
+        type: "object",
+        required: ["token"],
+        properties: {
+          token: {
+            type: "string",
+            description: "The token value, shown exactly once.",
+          },
+        },
+      },
+    ],
+  },
+  AuthConfig: {
+    type: "object",
+    required: ["providers"],
+    properties: {
+      providers: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["id", "display_name"],
+          properties: {
+            id: {
+              type: "string",
+            },
+            display_name: {
+              type: "string",
+            },
+          },
+        },
+      },
+    },
+  },
+  Export: {
+    type: "object",
+    description:
+      "One JSON document with everything the user owns: user, profile, identities, custom exercises, all training sessions with entries and sets, all bodyweight rows, and all training plans.",
+    required: ["user"],
+    properties: {
+      user: {
+        $ref: "#/components/schemas/User",
+      },
+      profile: {
+        $ref: "#/components/schemas/Profile",
+      },
+      identities: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["issuer", "subject"],
+          properties: {
+            issuer: {
+              type: "string",
+            },
+            subject: {
+              type: "string",
+            },
+            email: {
+              type: ["string", "null"],
+            },
+          },
+        },
+      },
+      exercises: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/Exercise",
+        },
+      },
+      sessions: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/Session",
+        },
+      },
+      bodyweight: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/Bodyweight",
+        },
+      },
+      plans: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/Plan",
+        },
+      },
+    },
+  },
+  PersonalBest: {
+    type: "object",
+    required: ["exercise_id", "best_weight", "best_reps", "best_epley"],
+    properties: {
+      exercise_id: {
+        type: "string",
+      },
+      best_weight: {
+        oneOf: [
+          {
+            $ref: "#/components/schemas/SetSnapshot",
+          },
+          {
+            type: "null",
+          },
+        ],
+      },
+      best_reps: {
+        oneOf: [
+          {
+            $ref: "#/components/schemas/SetSnapshot",
+          },
+          {
+            type: "null",
+          },
+        ],
+      },
+      best_epley: {
+        oneOf: [
+          {
+            allOf: [
+              {
+                $ref: "#/components/schemas/SetSnapshot",
+              },
+              {
+                type: "object",
+                required: ["epley_1rm"],
+                properties: {
+                  epley_1rm: {
+                    type: "number",
+                  },
+                },
+              },
+            ],
+          },
+          {
+            type: "null",
+          },
+        ],
+      },
+    },
+  },
+};

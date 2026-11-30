@@ -1,0 +1,234 @@
+export const paths1 = {
+  "/login": {
+    get: {
+      summary: "Login page with one button per configured OIDC provider",
+      security: [],
+      responses: {
+        "200": {
+          description: "HTML login page. No training data.",
+        },
+      },
+    },
+  },
+  "/auth/oidc/{provider}/start": {
+    parameters: [
+      {
+        name: "provider",
+        in: "path",
+        required: true,
+        schema: {
+          type: "string",
+        },
+      },
+    ],
+    get: {
+      summary: "Begin the OIDC authorization code flow with PKCE",
+      description:
+        "Creates a one-time login transaction and redirects to the provider. Sets an HttpOnly ft_oidc cookie holding the state.",
+      security: [],
+      responses: {
+        "302": {
+          description: "Redirect to the provider's authorization endpoint",
+        },
+        "404": {
+          description: "Unknown provider, HTML error page",
+        },
+      },
+    },
+  },
+  "/auth/oidc/{provider}/callback": {
+    parameters: [
+      {
+        name: "provider",
+        in: "path",
+        required: true,
+        schema: {
+          type: "string",
+        },
+      },
+    ],
+    get: {
+      summary: "OIDC callback",
+      description:
+        "Exchanges the code with PKCE, verifies the ID token, requires a verified email, creates or reuses the user, sets ft_session, clears ft_oidc.",
+      security: [],
+      responses: {
+        "302": {
+          description: "Redirect to / on success, to /login?error=… on failure",
+        },
+      },
+    },
+  },
+  "/logout": {
+    post: {
+      summary: "Delete the login session and clear the cookie",
+      security: [],
+      responses: {
+        "302": {
+          description: "Redirect to /login",
+        },
+      },
+    },
+  },
+  "/": {
+    get: {
+      summary: "German dashboard",
+      security: [
+        {
+          cookieAuth: [],
+        },
+      ],
+      responses: {
+        "200": {
+          description: "HTML dashboard",
+        },
+        "302": {
+          description: "Redirect to /login without a valid session",
+        },
+      },
+    },
+  },
+  "/export": {
+    get: {
+      summary: "The JSON export as a download",
+      security: [
+        {
+          cookieAuth: [],
+        },
+      ],
+      responses: {
+        "200": {
+          description: "JSON export document",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Export",
+              },
+            },
+          },
+        },
+        "302": {
+          description: "Redirect to /login without a valid session",
+        },
+      },
+    },
+  },
+  "/account/delete": {
+    post: {
+      summary: "Delete the account from a browser form",
+      description:
+        "Form field email must match the account email. On a match the users row is deleted and every foreign key cascades.",
+      security: [
+        {
+          cookieAuth: [],
+        },
+      ],
+      responses: {
+        "302": {
+          description: "Redirect to /login after full erasure",
+        },
+        "400": {
+          description: "Email does not match the account",
+        },
+      },
+    },
+  },
+  "/tokens": {
+    post: {
+      summary: "Create an API token from a browser form",
+      description: "Form field name. The page shows the token value exactly once.",
+      security: [
+        {
+          cookieAuth: [],
+        },
+      ],
+      responses: {
+        "200": {
+          description: "HTML page showing the new token once",
+        },
+        "302": {
+          description: "Redirect to /login without a valid session",
+        },
+      },
+    },
+  },
+  "/tokens/{id}/revoke": {
+    parameters: [
+      {
+        name: "id",
+        in: "path",
+        required: true,
+        schema: {
+          type: "string",
+        },
+      },
+    ],
+    post: {
+      summary: "Revoke an API token from a browser form",
+      security: [
+        {
+          cookieAuth: [],
+        },
+      ],
+      responses: {
+        "200": {
+          description: "HTML page without the token",
+        },
+        "302": {
+          description: "Redirect to /login without a valid session",
+        },
+      },
+    },
+  },
+  "/openapi.json": {
+    get: {
+      summary: "This document",
+      security: [
+        {
+          bearerAuth: [],
+        },
+      ],
+      responses: {
+        "200": {
+          description: "OpenAPI document",
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                description: "This OpenAPI 3.1 document.",
+              },
+            },
+          },
+        },
+        "401": {
+          description: "Unauthorized",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  "/api/health": {
+    get: {
+      summary: "Liveness, the only public API route",
+      security: [],
+      responses: {
+        "200": {
+          description: "OK",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Health",
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+};

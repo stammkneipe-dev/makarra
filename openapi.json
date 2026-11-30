@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Fitness tracker",
-    "version": "0.0.0-draft",
-    "description": "Draft contract for the multi-user training log. Not served yet. PLAN.md is the narrative. Phase 4 generates this file from code. Browser routes are cookie-authenticated HTML, API routes answer JSON."
+    "version": "1.0.0",
+    "description": "Contract for the multi-user training log on fit.stammkneipe.dev. Generated from src/openapi.ts by pnpm openapi; a test fails when this file drifts. Browser routes are cookie-authenticated HTML, API routes answer JSON."
   },
   "security": [
     {
@@ -402,7 +402,7 @@
       },
       "Export": {
         "type": "object",
-        "description": "One JSON document with everything the user owns: user, profile, identities, custom exercises, all training sessions with entries and sets, and all bodyweight rows.",
+        "description": "One JSON document with everything the user owns: user, profile, identities, custom exercises, all training sessions with entries and sets, all bodyweight rows, and all training plans.",
         "required": ["user"],
         "properties": {
           "user": {
@@ -446,20 +446,223 @@
             "items": {
               "$ref": "#/components/schemas/Bodyweight"
             }
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Plan"
+            }
           }
         }
       },
       "PersonalBest": {
-        "type": "object"
+        "type": "object",
+        "required": ["exercise_id", "best_weight", "best_reps", "best_epley"],
+        "properties": {
+          "exercise_id": {
+            "type": "string"
+          },
+          "best_weight": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SetSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "best_reps": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SetSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "best_epley": {
+            "oneOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SetSnapshot"
+                  },
+                  {
+                    "type": "object",
+                    "required": ["epley_1rm"],
+                    "properties": {
+                      "epley_1rm": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       },
       "Progression": {
-        "type": "object"
+        "description": "Next work suggestion from the latest strength session that contains the exercise.",
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["kind", "sets", "reps"],
+            "properties": {
+              "kind": {
+                "const": "no_history"
+              },
+              "sets": {
+                "const": 3
+              },
+              "reps": {
+                "const": 8
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["kind", "weight_kg", "reps", "sets"],
+            "properties": {
+              "kind": {
+                "const": "add_weight"
+              },
+              "weight_kg": {
+                "type": "number"
+              },
+              "reps": {
+                "const": 8
+              },
+              "sets": {
+                "type": "integer"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["kind", "weight_kg", "targets"],
+            "properties": {
+              "kind": {
+                "const": "add_reps"
+              },
+              "weight_kg": {
+                "type": "number"
+              },
+              "targets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["set_number", "reps"],
+                  "properties": {
+                    "set_number": {
+                      "type": "integer"
+                    },
+                    "reps": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["kind", "sets"],
+            "properties": {
+              "kind": {
+                "const": "repeat"
+              },
+              "sets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["set_number", "reps", "weight_kg"],
+                  "properties": {
+                    "set_number": {
+                      "type": "integer"
+                    },
+                    "reps": {
+                      "type": "integer"
+                    },
+                    "weight_kg": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind"
+        }
       },
       "WeeksResponse": {
-        "type": "object"
+        "type": "object",
+        "required": ["target", "weeks"],
+        "properties": {
+          "target": {
+            "type": "integer"
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeekStat"
+            }
+          }
+        }
       },
       "TrendResponse": {
-        "type": "object"
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "points",
+          "latest",
+          "delta_kg",
+          "window_delta_kg",
+          "slope_kg_per_week"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrendPoint"
+            }
+          },
+          "latest": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TrendPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delta_kg": {
+            "type": ["number", "null"]
+          },
+          "window_delta_kg": {
+            "type": ["number", "null"]
+          },
+          "slope_kg_per_week": {
+            "type": ["number", "null"]
+          }
+        }
       },
       "Health": {
         "type": "object",
@@ -467,6 +670,272 @@
         "properties": {
           "ok": {
             "const": true
+          }
+        }
+      },
+      "SetSnapshot": {
+        "type": "object",
+        "required": ["weight_kg", "reps", "performed_on", "session_id", "set_number"],
+        "properties": {
+          "weight_kg": {
+            "type": "number"
+          },
+          "reps": {
+            "type": "integer"
+          },
+          "performed_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "set_number": {
+            "type": "integer"
+          }
+        }
+      },
+      "WeekStat": {
+        "type": "object",
+        "required": ["week_start", "week_end", "strength_sessions", "bike_sessions", "met_target"],
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date"
+          },
+          "week_end": {
+            "type": "string",
+            "format": "date"
+          },
+          "strength_sessions": {
+            "type": "integer"
+          },
+          "bike_sessions": {
+            "type": "integer"
+          },
+          "met_target": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TrendPoint": {
+        "type": "object",
+        "required": ["id", "measured_on", "weight_kg", "notes"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "measured_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "weight_kg": {
+            "type": "number"
+          },
+          "notes": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "PlanSet": {
+        "type": "object",
+        "required": ["id", "set_number", "reps", "weight_kg", "rest_seconds"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "set_number": {
+            "type": "integer"
+          },
+          "reps": {
+            "type": "integer"
+          },
+          "weight_kg": {
+            "type": ["number", "null"]
+          },
+          "rest_seconds": {
+            "type": "integer",
+            "description": "Rest after this set; the app starts a timer with it. Default 120."
+          }
+        }
+      },
+      "PlanExercise": {
+        "type": "object",
+        "required": ["id", "exercise_id", "exercise_name", "position", "notes", "sets"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "exercise_id": {
+            "type": "string"
+          },
+          "exercise_name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "notes": {
+            "type": ["string", "null"]
+          },
+          "sets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanSet"
+            }
+          }
+        }
+      },
+      "Plan": {
+        "type": "object",
+        "required": [
+          "id",
+          "client_request_id",
+          "planned_on",
+          "title",
+          "notes",
+          "status",
+          "session_id",
+          "exercises",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "client_request_id": {
+            "type": ["string", "null"]
+          },
+          "planned_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "title": {
+            "type": "string"
+          },
+          "notes": {
+            "type": ["string", "null"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["planned", "done", "skipped"]
+          },
+          "session_id": {
+            "type": ["string", "null"]
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanExercise"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A training plan a coach agent writes ahead of time. The app works through it and links the finished strength session."
+      },
+      "PlanCreate": {
+        "type": "object",
+        "required": ["planned_on", "title", "exercises"],
+        "properties": {
+          "client_request_id": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Idempotency key. Retry with the same key returns the existing plan with 200."
+          },
+          "planned_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "notes": {
+            "type": ["string", "null"],
+            "maxLength": 2000
+          },
+          "exercises": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "required": ["exercise_id", "sets"],
+              "properties": {
+                "exercise_id": {
+                  "type": "string",
+                  "description": "A global catalog id or the user's own exercise. Must be a strength exercise."
+                },
+                "notes": {
+                  "type": ["string", "null"],
+                  "maxLength": 2000
+                },
+                "sets": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 20,
+                  "items": {
+                    "type": "object",
+                    "required": ["reps"],
+                    "properties": {
+                      "reps": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      "weight_kg": {
+                        "type": ["number", "null"],
+                        "minimum": 0,
+                        "maximum": 500
+                      },
+                      "rest_seconds": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 900,
+                        "default": 120
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlanPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "planned_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "notes": {
+            "type": ["string", "null"],
+            "maxLength": 2000
+          },
+          "status": {
+            "type": "string",
+            "enum": ["planned", "done", "skipped"]
+          },
+          "session_id": {
+            "type": ["string", "null"],
+            "description": "The user's own strength session that fulfilled this plan."
           }
         }
       }
@@ -665,7 +1134,8 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "description": "This OpenAPI 3.1 document."
                 }
               }
             }
@@ -1349,7 +1819,35 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": ["exercise", "entries"],
+                  "properties": {
+                    "exercise": {
+                      "$ref": "#/components/schemas/Exercise"
+                    },
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["session_id", "performed_on", "sets"],
+                        "properties": {
+                          "session_id": {
+                            "type": "string"
+                          },
+                          "performed_on": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "sets": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/Set"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -1473,7 +1971,16 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": ["exercise_id", "suggestion"],
+                  "properties": {
+                    "exercise_id": {
+                      "type": "string"
+                    },
+                    "suggestion": {
+                      "$ref": "#/components/schemas/Progression"
+                    }
+                  }
                 }
               }
             }
@@ -1553,7 +2060,16 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": ["sessions"],
+                  "properties": {
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Session"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -2115,7 +2631,16 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": ["entries"],
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Bodyweight"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -2411,6 +2936,317 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans": {
+      "get": {
+        "summary": "Training plans, oldest planned_on first",
+        "description": "Both date bounds are inclusive. The app reads today's plan with from=to=today.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plans",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["plans"],
+                  "properties": {
+                    "plans": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Plan"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a training plan",
+        "description": "For a coach agent planning a session ahead of time. Only global or own strength exercises can be planned: unknown ids are 404, bike exercises 409. A repeated client_request_id returns 200 with the existing plan and header X-Idempotent-Replay: true.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Idempotent replay",
+            "headers": {
+              "X-Idempotent-Replay": {
+                "schema": {
+                  "const": "true"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown exercise",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not a strength exercise",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read a plan",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update a plan, or mark it done with its session",
+        "description": "Omitted fields stay. A linked session_id must be the user's own strength session, otherwise 400.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a plan with its exercises and sets",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
             "content": {
               "application/json": {
                 "schema": {

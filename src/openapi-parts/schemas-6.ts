@@ -1,0 +1,101 @@
+export const schemas6 = {
+  PlanCreate: {
+    type: "object",
+    required: ["planned_on", "title", "exercises"],
+    properties: {
+      client_request_id: {
+        type: "string",
+        maxLength: 200,
+        description: "Idempotency key. Retry with the same key returns the existing plan with 200.",
+      },
+      planned_on: {
+        type: "string",
+        format: "date",
+      },
+      title: {
+        type: "string",
+        minLength: 1,
+        maxLength: 120,
+      },
+      notes: {
+        type: ["string", "null"],
+        maxLength: 2000,
+      },
+      exercises: {
+        type: "array",
+        minItems: 1,
+        maxItems: 30,
+        items: {
+          type: "object",
+          required: ["exercise_id", "sets"],
+          properties: {
+            exercise_id: {
+              type: "string",
+              description:
+                "A global catalog id or the user's own exercise. Must be a strength exercise.",
+            },
+            notes: {
+              type: ["string", "null"],
+              maxLength: 2000,
+            },
+            sets: {
+              type: "array",
+              minItems: 1,
+              maxItems: 20,
+              items: {
+                type: "object",
+                required: ["reps"],
+                properties: {
+                  reps: {
+                    type: "integer",
+                    minimum: 1,
+                    maximum: 100,
+                  },
+                  weight_kg: {
+                    type: ["number", "null"],
+                    minimum: 0,
+                    maximum: 500,
+                  },
+                  rest_seconds: {
+                    type: "integer",
+                    minimum: 0,
+                    maximum: 900,
+                    default: 120,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    additionalProperties: false,
+  },
+  PlanPatch: {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      planned_on: {
+        type: "string",
+        format: "date",
+      },
+      title: {
+        type: "string",
+        minLength: 1,
+        maxLength: 120,
+      },
+      notes: {
+        type: ["string", "null"],
+        maxLength: 2000,
+      },
+      status: {
+        type: "string",
+        enum: ["planned", "done", "skipped"],
+      },
+      session_id: {
+        type: ["string", "null"],
+        description: "The user's own strength session that fulfilled this plan.",
+      },
+    },
+  },
+};
