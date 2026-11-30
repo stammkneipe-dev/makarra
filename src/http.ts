@@ -1,0 +1,55 @@
+import type { ErrorBody, ErrorCode } from "./types";
+
+export function errorBody(code: ErrorCode, message: string): ErrorBody {
+  return { error: { code, message } };
+}
+
+export function unauthorizedBody(): ErrorBody {
+  return errorBody("unauthorized", "A valid bearer token or session is required.");
+}
+
+export function validationError(
+  message: string,
+  issues: readonly { readonly path: string; readonly message: string }[],
+): ErrorBody {
+  return { error: { code: "validation", message, details: { issues: [...issues] } } };
+}
+
+export function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+export function htmlPage(title: string, body: string): string {
+  const safeTitle = escapeHtml(title);
+
+  return [
+    "<!doctype html>",
+    '<html lang="de"><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${safeTitle}</title></head>`,
+    `<body><main>${body}</main></body></html>`,
+  ].join("");
+}
+
+export function htmlResponse(body: string, status = 200): Response {
+  return new Response(body, {
+    status,
+    headers: { "content-type": "text/html; charset=utf-8" },
+  });
+}
+
+export type LoginErrorReason =
+  | "email_not_verified"
+  | "expired"
+  | "invalid_callback"
+  | "provider"
+  | "state";
+
+export function loginRedirect(reason: LoginErrorReason): Response {
+  return new Response(null, { status: 302, headers: { location: `/login?error=${reason}` } });
+}

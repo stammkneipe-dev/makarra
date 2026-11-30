@@ -1,10 +1,16 @@
 import { Hono } from "hono";
+import { errorBody } from "./http";
+import { apiRoutes } from "./routes/api";
+import { pageRoutes } from "./routes/pages";
 
 export function createApp(): Hono<{ Bindings: Env }> {
   const app = new Hono<{ Bindings: Env }>();
 
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
-  app.get("/api/health", (c) => c.json({ ok: true }));
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the onError contract; its Context is a mutable router type that no readonly mapping can express.
+  app.onError((_error, c) => c.json(errorBody("internal", "Unexpected failure."), 500));
+
+  app.route("/", pageRoutes());
+  app.route("/", apiRoutes());
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.all("*", (c) =>
