@@ -1,0 +1,245 @@
+import Foundation
+
+// Aggregate shapes. openapi.json still lists PersonalBest, Progression, WeeksResponse, and
+// TrendResponse as bare objects; these follow PLAN.md "Domain rules" and src/types.ts, and get
+// pinned against the generated openapi.json when phase 4 lands.
+
+struct WeekStat: Codable, Sendable, Equatable {
+    let weekStart: CalendarDate
+    let weekEnd: CalendarDate
+    let strengthSessions: Int
+    let bikeSessions: Int
+    let metTarget: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case weekStart = "week_start"
+        case weekEnd = "week_end"
+        case strengthSessions = "strength_sessions"
+        case bikeSessions = "bike_sessions"
+        case metTarget = "met_target"
+    }
+}
+
+struct WeeksResponse: Codable, Sendable, Equatable {
+    let target: Int
+    let weeks: [WeekStat]
+}
+
+struct TrendPoint: Codable, Sendable, Equatable, Identifiable {
+    let id: String
+    let measuredOn: CalendarDate
+    let weightKg: Double
+    @Nullable var notes: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case measuredOn = "measured_on"
+        case weightKg = "weight_kg"
+        case notes
+    }
+}
+
+struct TrendResponse: Codable, Sendable, Equatable {
+    let from: CalendarDate
+    let to: CalendarDate
+    let points: [TrendPoint]
+    @Nullable var latest: TrendPoint?
+    /// Null with fewer than two points.
+    @Nullable var deltaKg: Double?
+    @Nullable var windowDeltaKg: Double?
+    /// Null with fewer than two distinct dates.
+    @Nullable var slopeKgPerWeek: Double?
+
+    enum CodingKeys: String, CodingKey {
+        case from
+        case to
+        case points
+        case latest
+        case deltaKg = "delta_kg"
+        case windowDeltaKg = "window_delta_kg"
+        case slopeKgPerWeek = "slope_kg_per_week"
+    }
+}
+
+struct SetSnapshot: Codable, Sendable, Equatable {
+    let weightKg: Double
+    let reps: Int
+    let performedOn: CalendarDate
+    let sessionID: String
+    let setNumber: Int
+
+    enum CodingKeys: String, CodingKey {
+        case weightKg = "weight_kg"
+        case reps
+        case performedOn = "performed_on"
+        case sessionID = "session_id"
+        case setNumber = "set_number"
+    }
+}
+
+/// A `SetSnapshot` plus its Epley estimate, `weight_kg * (1 + reps / 30)` rounded to 2 decimals.
+struct EpleySnapshot: Codable, Sendable, Equatable {
+    let set: SetSnapshot
+    let epley1RM: Double
+
+    private enum CodingKeys: String, CodingKey {
+        case epley1RM = "epley_1rm"
+    }
+
+    init(set: SetSnapshot, epley1RM: Double) {
+        self.set = set
+        self.epley1RM = epley1RM
+    }
+
+    init(from decoder: any Decoder) throws {
+        set = try SetSnapshot(from: decoder)
+        epley1RM = try decoder.container(keyedBy: CodingKeys.self).decode(Double.self, forKey: .epley1RM)
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        try set.encode(to: encoder)
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(epley1RM, forKey: .epley1RM)
+    }
+}
+
+struct PersonalBest: Codable, Sendable, Equatable {
+    let exerciseID: String
+    @Nullable var bestWeight: SetSnapshot?
+    @Nullable var bestReps: SetSnapshot?
+    @Nullable var bestEpley: EpleySnapshot?
+
+    enum CodingKeys: String, CodingKey {
+        case exerciseID = "exercise_id"
+        case bestWeight = "best_weight"
+        case bestReps = "best_reps"
+        case bestEpley = "best_epley"
+    }
+}
+
+/// `Progression`, the suggestion for the next session, as an enum over `kind`.
+enum Progression: Codable, Sendable, Equatable {
+    struct RepTarget: Codable, Sendable, Equatable {
+        let setNumber: Int
+        let reps: Int
+
+        enum CodingKeys: String, CodingKey {
+            case setNumber = "set_number"
+            case reps
+        }
+    }
+
+    struct PlannedSet: Codable, Sendable, Equatable {
+        let setNumber: Int
+        let reps: Int
+        let weightKg: Double
+
+        enum CodingKeys: String, CodingKey {
+            case setNumber = "set_number"
+            case reps
+            case weightKg = "weight_kg"
+        }
+    }
+
+    /// No history: 3 sets of 8, the lifter picks the load.
+    case noHistory(sets: Int, reps: Int)
+    /// Every set reached 12 reps: same set count, `weightKg` is already the raised load.
+    case addWeight(weightKg: Double, reps: Int, sets: Int)
+    /// Same weight, at least one set below 12 reps.
+    case addReps(weightKg: Double, targets: [RepTarget])
+    /// Mixed weights: copy the latest sets.
+    case `repeat`(sets: [PlannedSet])
+
+    enum Kind: String, Codable, Sendable, CaseIterable {
+        case noHistory = "no_history"
+        case addWeight = "add_weight"
+        case addReps = "add_reps"
+        case `repeat`
+    }
+
+    var kind: Kind {
+        switch self {
+        case .noHistory: .noHistory
+        case .addWeight: .addWeight
+        case .addReps: .addReps
+        case .repeat: .repeat
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case kind
+        case sets
+        case reps
+        case weightKg = "weight_kg"
+        case targets
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        switch try container.decode(Kind.self, forKey: .kind) {
+        case .noHistory:
+            self = .noHistory(
+                sets: try container.decode(Int.self, forKey: .sets),
+                reps: try container.decode(Int.self, forKey: .reps))
+        case .addWeight:
+            self = .addWeight(
+                weightKg: try container.decode(Double.self, forKey: .weightKg),
+                reps: try container.decode(Int.self, forKey: .reps),
+                sets: try container.decode(Int.self, forKey: .sets))
+        case .addReps:
+            self = .addReps(
+                weightKg: try container.decode(Double.self, forKey: .weightKg),
+                targets: try container.decode([RepTarget].self, forKey: .targets))
+        case .repeat:
+            self = .repeat(sets: try container.decode([PlannedSet].self, forKey: .sets))
+        }
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(kind, forKey: .kind)
+        switch self {
+        case .noHistory(let sets, let reps):
+            try container.encode(sets, forKey: .sets)
+            try container.encode(reps, forKey: .reps)
+        case .addWeight(let weightKg, let reps, let sets):
+            try container.encode(weightKg, forKey: .weightKg)
+            try container.encode(reps, forKey: .reps)
+            try container.encode(sets, forKey: .sets)
+        case .addReps(let weightKg, let targets):
+            try container.encode(weightKg, forKey: .weightKg)
+            try container.encode(targets, forKey: .targets)
+        case .repeat(let sets):
+            try container.encode(sets, forKey: .sets)
+        }
+    }
+}
+
+/// `GET /api/exercises/:id/progression`.
+struct ProgressionResponse: Codable, Sendable, Equatable {
+    let exerciseID: String
+    let suggestion: Progression
+
+    enum CodingKeys: String, CodingKey {
+        case exerciseID = "exercise_id"
+        case suggestion
+    }
+}
+
+/// `GET /api/exercises/:id/history`, newest first.
+struct ExerciseHistory: Codable, Sendable, Equatable {
+    struct Entry: Codable, Sendable, Equatable {
+        let sessionID: String
+        let performedOn: CalendarDate
+        let sets: [SetEntry]
+
+        enum CodingKeys: String, CodingKey {
+            case sessionID = "session_id"
+            case performedOn = "performed_on"
+            case sets
+        }
+    }
+
+    let exercise: Exercise
+    let entries: [Entry]
+}
