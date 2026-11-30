@@ -1,0 +1,116 @@
+# Coach-Agent: Trainingsplan anlegen
+
+Diese Anleitung ist für den Agenten, der Henrys Training plant. Sie beschreibt, wie er über die API einen Plan für einen Tag anlegt. Henry arbeitet den Plan dann in der App ab.
+
+Die vollständige Schnittstelle steht in `openapi.json` und hinter dem Token unter `https://fit.stammkneipe.dev/openapi.json`.
+
+## Zugang
+
+- Basis-URL: `https://fit.stammkneipe.dev`
+- Jede Anfrage braucht den Header `Authorization: Bearer <token>`.
+- Den Token legt Henry auf der Website mit „Token anlegen" an. Er wird nur einmal angezeigt. Henry gibt dem Agenten einen eigenen Token, nicht den der App.
+- Ohne gültigen Token antwortet die API mit `401`.
+
+```sh
+export BASE=https://fit.stammkneipe.dev
+export TOKEN=ft_…   # von Henry
+```
+
+## 1. Übungen finden
+
+`GET /api/exercises` liefert den Katalog: 740 Übungen mit englischen Namen, Muskelgruppe und Video-Link, dazu Henrys eigene. Für einen Plan zählt die `id`.
+
+```sh
+curl -s -H "Authorization: Bearer $TOKEN" "$BASE/api/exercises" \
+  | jq -r '.exercises[] | select(.muscle_group == "chest") | "\(.id)\t\(.name)"'
+```
+
+Muskelgruppen: `chest`, `back`, `shoulders`, `arms`, `core`, `legs`, `cardio`. Pläne können nur Kraftübungen enthalten. Eine Radübung wie `ergometer` wird mit `409` abgelehnt, eine unbekannte `id` mit `404`.
+
+Gängige IDs für Oberkörper:
+
+| Übung                      | id                                |
+| -------------------------- | --------------------------------- |
+| Bankdrücken                | `barbell-bench-press-medium-grip` |
+| Kurzhantel-Bankdrücken     | `dumbbell-bench-press`            |
+| Schrägbank Kurzhantel      | `incline-dumbbell-press`          |
+| Klimmzüge                  | `pullups`                         |
+| Latzug breit               | `wide-grip-lat-pulldown`          |
+| Langhantelrudern           | `bent-over-barbell-row`           |
+| Kurzhantelrudern einarmig  | `one-arm-dumbbell-row`            |
+| Kabelrudern sitzend        | `seated-cable-rows`               |
+| Schulterdrücken stehend    | `standing-military-press`         |
+| Kurzhantel-Schulterdrücken | `dumbbell-shoulder-press`         |
+| Seitheben                  | `side-lateral-raise`              |
+| Face Pull                  | `face-pull`                       |
+| Langhantel-Curl            | `barbell-curl`                    |
+| Hammer-Curl                | `hammer-curls`                    |
+| Trizepsdrücken am Kabel    | `triceps-pushdown`                |
+| Dips Trizeps               | `dips-triceps-version`            |
+| Unterarmstütz              | `plank`                           |
+| Crunches                   | `crunches`                        |
+
+## 2. Verlauf und Vorschlag lesen
+
+Bevor der Agent Gewichte festlegt, liest er, was Henry zuletzt geschafft hat:
+
+```sh
+curl -s -H "Authorization: Bearer $TOKEN" "$BASE/api/exercises/barbell-bench-press-medium-grip/history?limit=5"
+curl -s -H "Authorization: Bearer $TOKEN" "$BASE/api/exercises/barbell-bench-press-medium-grip/progression"
+```
+
+`progression` antwortet mit einem von vier Vorschlägen:
+
+- `no_history`: noch keine Sätze. Der Agent wählt ein Startgewicht, der Vorschlag ist 3 × 8.
+- `add_weight`: Alle Sätze hatten 12 Wiederholungen. 2,5 kg mehr, zurück auf 8.
+- `add_reps`: gleiches Gewicht, eine Wiederholung mehr pro Satz, bis 12.
+- `repeat`: Die Gewichte waren gemischt. Die letzten Sätze wiederholen.
+
+## 3. Plan anlegen
+
+`POST /api/plans` legt den Plan für ein Datum an. Jede Übung hat Zielsätze mit `reps`, optional `weight_kg` und `rest_seconds`. Die Pause ist standardmäßig 120 Sekunden. Die App startet nach jedem erledigten Satz einen Timer mit dieser Pause.
+
+`client_request_id` sollte immer gesetzt sein. Schickt der Agent denselben Plan nach einem Fehler erneut, entsteht kein zweiter Plan. Die API antwortet dann mit `200` und dem bestehenden Plan.
+
+```sh
+curl -s -X POST "$BASE/api/plans" \
+  -H "Authorization: Bearer $TOKEN" -H "content-type: application/json" \
+  -d '{
+    "client_request_id": "coach-2026-12-02",
+    "planned_on": "2026-12-02",
+    "title": "Oberkörper A",
+    "notes": "Aufwärmen 5 Minuten Rad.",
+    "exercises": [
+      { "exercise_id": "barbell-bench-press-medium-grip",
+        "sets": [ { "reps": 8, "weight_kg": 60, "rest_seconds": 150 },
+                  { "reps": 8, "weight_kg": 60, "rest_seconds": 150 },
+                  { "reps": 8, "weight_kg": 60, "rest_seconds": 150 } ] },
+      { "exercise_id": "bent-over-barbell-row",
+        "sets": [ { "reps": 10, "weight_kg": 50 }, { "reps": 10, "weight_kg": 50 }, { "reps": 10, "weight_kg": 50 } ] },
+      { "exercise_id": "dumbbell-shoulder-press",
+        "sets": [ { "reps": 10, "weight_kg": 16 }, { "reps": 10, "weight_kg": 16 }, { "reps": 10, "weight_kg": 16 } ] },
+      { "exercise_id": "wide-grip-lat-pulldown",
+        "sets": [ { "reps": 12, "weight_kg": 45 }, { "reps": 12, "weight_kg": 45 } ] },
+      { "exercise_id": "hammer-curls",
+        "sets": [ { "reps": 12, "weight_kg": 12, "rest_seconds": 90 }, { "reps": 12, "weight_kg": 12, "rest_seconds": 90 } ] },
+      { "exercise_id": "triceps-pushdown",
+        "sets": [ { "reps": 12, "weight_kg": 25, "rest_seconds": 90 }, { "reps": 12, "weight_kg": 25, "rest_seconds": 90 } ] },
+      { "exercise_id": "plank",
+        "sets": [ { "reps": 1, "rest_seconds": 60 }, { "reps": 1, "rest_seconds": 60 } ],
+        "notes": "45 Sekunden halten." }
+    ]
+  }'
+```
+
+Antwort: `201` mit dem Plan, Status `planned`. Grenzen: höchstens 30 Übungen pro Plan, 1 bis 20 Sätze pro Übung, `reps` 1 bis 100, `weight_kg` 0 bis 500, `rest_seconds` 0 bis 900. Ein Verstoß gibt `400` mit `error.details.issues`.
+
+## 4. Pläne lesen und ändern
+
+```sh
+curl -s -H "Authorization: Bearer $TOKEN" "$BASE/api/plans?from=2026-12-01&to=2026-12-07"
+curl -s -X PATCH "$BASE/api/plans/<id>" -H "Authorization: Bearer $TOKEN" \
+  -H "content-type: application/json" -d '{ "planned_on": "2026-12-03" }'
+curl -s -X DELETE "$BASE/api/plans/<id>" -H "Authorization: Bearer $TOKEN"
+```
+
+Nach dem Training setzt die App den Plan auf `done` und verknüpft das Training über `session_id`. Am nächsten Planungstag liest der Agent damit, was tatsächlich gemacht wurde. Die Übungen eines Plans lassen sich nicht einzeln ändern. Für eine andere Zusammenstellung löscht der Agent den Plan und legt ihn neu an.
