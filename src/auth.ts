@@ -167,8 +167,12 @@ export async function resolveUserIdentity(
 
   if (known !== undefined) return { kind: "user", userId: known.userId };
 
-  if (requireEmailVerified && identity.email_verified !== true)
+  if (requireEmailVerified && identity.email_verified !== true) {
+    // Names the failed check, never the address: without it a refused first login leaves empty logs.
+    console.warn("oidc login refused: email_verified is not true");
+
     return { kind: "email_not_verified" };
+  }
 
   const userId = crypto.randomUUID();
   await createUserWithIdentity(db, {
