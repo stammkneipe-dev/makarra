@@ -1,0 +1,119 @@
+import Foundation
+
+// Account, token, and bookkeeping shapes from openapi.json, components.schemas.
+
+struct Bodyweight: Codable, Sendable, Equatable, Identifiable {
+    let id: String
+    let measuredOn: CalendarDate
+    let weightKg: Double
+    @Nullable var notes: String?
+    let createdAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case measuredOn = "measured_on"
+        case weightKg = "weight_kg"
+        case notes
+        case createdAt = "created_at"
+    }
+}
+
+struct Profile: Codable, Sendable, Equatable {
+    struct LatestBodyweight: Codable, Sendable, Equatable {
+        let measuredOn: CalendarDate
+        let weightKg: Double
+
+        enum CodingKeys: String, CodingKey {
+            case measuredOn = "measured_on"
+            case weightKg = "weight_kg"
+        }
+    }
+
+    let displayName: String
+    @Nullable var heightCm: Int?
+    let weeklyStrengthTarget: Int
+    @Nullable var latestBodyweight: LatestBodyweight?
+
+    enum CodingKeys: String, CodingKey {
+        case displayName = "display_name"
+        case heightCm = "height_cm"
+        case weeklyStrengthTarget = "weekly_strength_target"
+        case latestBodyweight = "latest_bodyweight"
+    }
+}
+
+struct ApiTokenInfo: Codable, Sendable, Equatable, Identifiable {
+    let id: String
+    let name: String
+    let createdAt: Date
+    @Nullable var lastUsedAt: Date?
+    @Nullable var revokedAt: Date?
+
+    var isRevoked: Bool { revokedAt != nil }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case createdAt = "created_at"
+        case lastUsedAt = "last_used_at"
+        case revokedAt = "revoked_at"
+    }
+}
+
+/// `ApiTokenCreated`: `ApiTokenInfo` plus the value, which the server shows exactly once.
+struct ApiTokenCreated: Decodable, Sendable, Equatable {
+    let info: ApiTokenInfo
+    let token: String
+
+    private enum CodingKeys: String, CodingKey {
+        case token
+    }
+
+    init(from decoder: any Decoder) throws {
+        info = try ApiTokenInfo(from: decoder)
+        token = try decoder.container(keyedBy: CodingKeys.self).decode(String.self, forKey: .token)
+    }
+}
+
+struct AuthConfig: Codable, Sendable, Equatable {
+    struct Provider: Codable, Sendable, Equatable, Identifiable {
+        let id: String
+        let displayName: String
+
+        enum CodingKeys: String, CodingKey {
+            case id
+            case displayName = "display_name"
+        }
+    }
+
+    let providers: [Provider]
+}
+
+/// `Deleted`: `{ "deleted": true, "id": string }`.
+struct Deleted: Codable, Sendable, Equatable {
+    let deleted: TrueLiteral
+    let id: String
+}
+
+/// `Health`: `{ "ok": true }`.
+struct Health: Codable, Sendable, Equatable {
+    let ok: TrueLiteral
+}
+
+// Named list envelopes. Success JSON is the resource or an object with a named list.
+
+struct SessionList: Codable, Sendable, Equatable {
+    let sessions: [Session]
+}
+
+struct BodyweightList: Codable, Sendable, Equatable {
+    let entries: [Bodyweight]
+}
+
+struct ExerciseList: Codable, Sendable, Equatable {
+    let exercises: [Exercise]
+}
+
+struct TokenList: Codable, Sendable, Equatable {
+    let tokens: [ApiTokenInfo]
+}

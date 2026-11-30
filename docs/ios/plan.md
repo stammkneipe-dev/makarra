@@ -34,7 +34,7 @@ Die App zeigt nur ein Eingabefeld, wie man an einen Token kommt, ist Henrys Prob
 4. Die App prüft den Token mit `GET /api/profile`: `200` → speichern, `401` → Fehlermeldung „Token ungültig oder widerrufen" und erneut.
 5. Ab hier trägt jeder Request `Authorization: Bearer <token>`.
 
-**Keychain-Speicherung:** `kSecClassGenericPassword`, service `dev.stammkneipe.fit.api-token`, account `default`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, `kSecAttrSynchronizable = false`. Der Token liegt nie in `UserDefaults`, nie in SwiftData, nie in Logs. Jeder `401` aus `/api/*` löscht den Token aus der Keychain und stellt die App auf die Willkommensansicht zurück (Nachricht: „Token ungültig oder widerrufen — neu anmelden").
+**Keychain-Speicherung:** `kSecClassGenericPassword`, service `dev.stammkneipe.fit.token`, account `default`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, `kSecAttrSynchronizable = false`. Der Token liegt nie in `UserDefaults`, nie in SwiftData, nie in Logs. Jeder `401` aus `/api/*` löscht den Token aus der Keychain und stellt die App auf die Willkommensansicht zurück (Nachricht: „Token ungültig oder widerrufen — neu anmelden").
 
 **Abmelden/Widerruf, auf das Backend gemappt:**
 

@@ -1,0 +1,70 @@
+import Foundation
+
+/// `Error` from openapi.json: the body of every non-2xx response.
+struct ErrorBody: Codable, Sendable, Equatable {
+    enum Code: String, Codable, Sendable, CaseIterable {
+        case unauthorized
+        case validation
+        case notFound = "not_found"
+        case conflict
+        case `internal`
+    }
+
+    struct Issue: Codable, Sendable, Equatable {
+        let path: String
+        let message: String
+    }
+
+    /// `ErrorDetails`. Every field is optional in the contract, and `details` itself may be absent.
+    struct Details: Codable, Sendable, Equatable {
+        let id: String?
+        let reason: String?
+        let issues: [Issue]?
+    }
+
+    struct Payload: Codable, Sendable, Equatable {
+        let code: Code
+        let message: String
+        let details: Details?
+    }
+
+    let error: Payload
+}
+
+/// Everything `APIClient` can throw. The first five cases mirror `error.code`.
+enum APIError: Error, Sendable, Equatable {
+    /// 401: missing, unknown, or revoked token.
+    case unauthorized(message: String)
+    /// 400: `issues` name the fields to mark in a form.
+    case validation(message: String, issues: [ErrorBody.Issue])
+    /// 404, including ids that belong to another user.
+    case notFound(message: String, id: String?)
+    /// 409: bodyweight date taken (`id` is the existing row), exercise in use, global exercise.
+    case conflict(message: String, id: String?)
+    /// 500.
+    case server(message: String)
+    /// A non-2xx response whose body is not an `ErrorBody`, for example a proxy's HTML page.
+    case unexpectedStatus(Int, MalformedPayload)
+    /// A 2xx response whose body does not match the expected schema.
+    case malformedResponse(MalformedPayload)
+    /// The request never got an HTTP response.
+    case transport(URLError.Code)
+    /// The endpoint needs a bearer token and the keychain has none.
+    case missingToken
+    /// The keychain could not be read.
+    case tokenStore(TokenStoreError)
+    /// The request could not be built: an unencodable body or an unrepresentable URL.
+    case invalidRequest(String)
+
+    init(_ body: ErrorBody) {
+        let message = body.error.message
+        let details = body.error.details
+        switch body.error.code {
+        case .unauthorized: self = .unauthorized(message: message)
+        case .validation: self = .validation(message: message, issues: details?.issues ?? [])
+        case .notFound: self = .notFound(message: message, id: details?.id)
+        case .conflict: self = .conflict(message: message, id: details?.id)
+        case .internal: self = .server(message: message)
+        }
+    }
+}
