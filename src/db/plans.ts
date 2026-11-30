@@ -1,0 +1,280 @@
+import type { z } from "zod";
+import { planExerciseRowSchema, planRowSchema, planSetRowSchema } from "../plan-schemas";
+import type { Plan, PlanExercise, PlanSet, PlanStatus } from "../types";
+
+type PlanRow = z.infer<typeof planRowSchema>;
+
+export interface NewPlanSet {
+  readonly reps: number;
+  readonly weight_kg?: number | null | undefined;
+  readonly rest_seconds?: number | undefined;
+}
+
+export interface NewPlanExercise {
+  readonly exercise_id: string;
+  readonly notes?: string | null | undefined;
+  readonly sets: readonly NewPlanSet[];
+}
+
+export interface NewPlan {
+  readonly id: string;
+  readonly userId: string;
+  readonly clientRequestId: string | null;
+  readonly plannedOn: string;
+  readonly title: string;
+  readonly notes: string | null;
+  readonly exercises: readonly NewPlanExercise[];
+  readonly nowIso: string;
+}
+
+export interface PlanChanges {
+  readonly planned_on: string;
+  readonly title: string;
+  readonly notes: string | null;
+  readonly status: PlanStatus;
+  readonly session_id: string | null;
+}
+
+const DEFAULT_REST_SECONDS = 120;
+
+const PLAN_SELECT =
+  "SELECT id, client_request_id, planned_on, title, notes, status, session_id, created_at," +
+  " updated_at FROM plans";
+
+function groupPlanSets(rows: readonly unknown[]): Map<string, PlanSet[]> {
+  const setsByExercise = new Map<string, PlanSet[]>();
+
+  for (const raw of rows) {
+    const row = planSetRowSchema.parse(raw);
+    const list = setsByExercise.get(row.plan_exercise_id) ?? [];
+    list.push({
+      id: row.id,
+      set_number: row.set_number,
+      reps: row.reps,
+      weight_kg: row.weight_kg,
+      rest_seconds: row.rest_seconds,
+    });
+    setsByExercise.set(row.plan_exercise_id, list);
+  }
+
+  return setsByExercise;
+}
+
+async function loadPlanExercises(
+  db: Readonly<D1Database>,
+  planIds: readonly string[],
+): Promise<Map<string, PlanExercise[]>> {
+  const ids = JSON.stringify(planIds);
+
+  const [exerciseResult, setResult] = await Promise.all([
+    db
+      .prepare(
+        "SELECT pe.id, pe.plan_id, pe.exercise_id, pe.position, pe.notes, e.name AS exercise_name" +
+          " FROM plan_exercises pe JOIN exercises e ON e.id = pe.exercise_id" +
+          " WHERE pe.plan_id IN (SELECT value FROM json_each(?1)) ORDER BY pe.position",
+      )
+      .bind(ids)
+      .all(),
+    db
+      .prepare(
+        "SELECT ps.id, ps.plan_exercise_id, ps.set_number, ps.reps, ps.weight_kg, ps.rest_seconds" +
+          " FROM plan_sets ps JOIN plan_exercises pe ON pe.id = ps.plan_exercise_id" +
+          " WHERE pe.plan_id IN (SELECT value FROM json_each(?1)) ORDER BY ps.set_number",
+      )
+      .bind(ids)
+      .all(),
+  ]);
+
+  const setsByExercise = groupPlanSets(setResult.results);
+
+  const byPlan = new Map<string, PlanExercise[]>();
+
+  for (const raw of exerciseResult.results) {
+    const row = planExerciseRowSchema.parse(raw);
+    const list = byPlan.get(row.plan_id) ?? [];
+    list.push({
+      id: row.id,
+      exercise_id: row.exercise_id,
+      exercise_name: row.exercise_name,
+      position: row.position,
+      notes: row.notes,
+      sets: setsByExercise.get(row.id) ?? [],
+    });
+    byPlan.set(row.plan_id, list);
+  }
+
+  return byPlan;
+}
+
+async function toPlans(
+  db: Readonly<D1Database>,
+  rows: readonly Readonly<PlanRow>[],
+): Promise<Plan[]> {
+  const exercises =
+    rows.length === 0
+      ? new Map<string, PlanExercise[]>()
+      : await loadPlanExercises(
+          db,
+          rows.map((row) => row.id),
+        );
+
+  return rows.map((row) => ({ ...row, exercises: exercises.get(row.id) ?? [] }));
+}
+
+async function plansWhere(
+  db: Readonly<D1Database>,
+  where: string,
+  values: readonly (string | null)[],
+): Promise<Plan[]> {
+  const result = await db
+    .prepare(PLAN_SELECT + " WHERE " + where + " ORDER BY planned_on, created_at, id")
+    .bind(...values)
+    .all();
+
+  const rows: PlanRow[] = [];
+
+  for (const raw of result.results) rows.push(planRowSchema.parse(raw));
+
+  return toPlans(db, rows);
+}
+
+/** Oldest planned_on first; both bounds are inclusive. */
+export function listPlans(
+  db: Readonly<D1Database>,
+  userId: string,
+  from: string | null,
+  to: string | null,
+): Promise<Plan[]> {
+  return plansWhere(
+    db,
+    "user_id = ?1 AND (?2 IS NULL OR planned_on >= ?2) AND (?3 IS NULL OR planned_on <= ?3)",
+    [userId, from, to],
+  );
+}
+
+export function allPlans(db: Readonly<D1Database>, userId: string): Promise<Plan[]> {
+  return plansWhere(db, "user_id = ?1", [userId]);
+}
+
+export async function findPlan(
+  db: Readonly<D1Database>,
+  id: string,
+  userId: string,
+): Promise<Plan | undefined> {
+  const [plan] = await plansWhere(db, "id = ?2 AND user_id = ?1", [userId, id]);
+
+  return plan;
+}
+
+export async function findPlanByRequest(
+  db: Readonly<D1Database>,
+  clientRequestId: string,
+  userId: string,
+): Promise<Plan | undefined> {
+  const [plan] = await plansWhere(db, "client_request_id = ?2 AND user_id = ?1", [
+    userId,
+    clientRequestId,
+  ]);
+
+  return plan;
+}
+
+function exerciseStatements(
+  db: Readonly<D1Database>,
+  planId: string,
+  exercises: readonly NewPlanExercise[],
+): D1PreparedStatement[] {
+  return exercises.flatMap((exercise, index) => {
+    const exerciseRowId = crypto.randomUUID();
+
+    return [
+      db
+        .prepare(
+          "INSERT INTO plan_exercises (id, plan_id, exercise_id, position, notes)" +
+            " VALUES (?1, ?2, ?3, ?4, ?5)",
+        )
+        .bind(exerciseRowId, planId, exercise.exercise_id, index + 1, exercise.notes ?? null),
+      ...exercise.sets.map((set, setIndex) =>
+        db
+          .prepare(
+            "INSERT INTO plan_sets (id, plan_exercise_id, set_number, reps, weight_kg, rest_seconds)" +
+              " VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+          )
+          .bind(
+            crypto.randomUUID(),
+            exerciseRowId,
+            setIndex + 1,
+            set.reps,
+            set.weight_kg ?? null,
+            set.rest_seconds ?? DEFAULT_REST_SECONDS,
+          ),
+      ),
+    ];
+  });
+}
+
+/** One batch, so the plan, its exercises, and its sets land together or not at all. */
+export async function insertPlan(db: Readonly<D1Database>, plan: Readonly<NewPlan>): Promise<void> {
+  await db.batch([
+    db
+      .prepare(
+        "INSERT INTO plans (id, user_id, client_request_id, planned_on, title, notes, created_at," +
+          " updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
+      )
+      .bind(
+        plan.id,
+        plan.userId,
+        plan.clientRequestId,
+        plan.plannedOn,
+        plan.title,
+        plan.notes,
+        plan.nowIso,
+      ),
+    ...exerciseStatements(db, plan.id, plan.exercises),
+  ]);
+}
+
+export async function updatePlan(
+  db: Readonly<D1Database>,
+  id: string,
+  userId: string,
+  changes: Readonly<PlanChanges>,
+  nowIso: string,
+): Promise<void> {
+  await db
+    .prepare(
+      "UPDATE plans SET planned_on = ?3, title = ?4, notes = ?5, status = ?6, session_id = ?7," +
+        " updated_at = ?8 WHERE id = ?1 AND user_id = ?2",
+    )
+    .bind(
+      id,
+      userId,
+      changes.planned_on,
+      changes.title,
+      changes.notes,
+      changes.status,
+      changes.session_id,
+      nowIso,
+    )
+    .run();
+}
+
+export async function deletePlan(
+  db: Readonly<D1Database>,
+  id: string,
+  userId: string,
+): Promise<void> {
+  await db.prepare("DELETE FROM plans WHERE id = ?1 AND user_id = ?2").bind(id, userId).run();
+}
+
+export async function exerciseInPlan(
+  db: Readonly<D1Database>,
+  exerciseId: string,
+): Promise<boolean> {
+  const raw = await db
+    .prepare("SELECT 1 AS used FROM plan_exercises WHERE exercise_id = ?1 LIMIT 1")
+    .bind(exerciseId)
+    .first();
+
+  return raw !== null;
+}

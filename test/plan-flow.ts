@@ -1,0 +1,73 @@
+import { z } from "zod";
+
+import { GLOBAL_EXERCISE_ID, send } from "./training-flow";
+
+export const PlanSetSchema = z.strictObject({
+  id: z.string(),
+  set_number: z.number(),
+  reps: z.number(),
+  weight_kg: z.number().nullable(),
+  rest_seconds: z.number(),
+});
+
+export const PlanSchema = z.strictObject({
+  id: z.string(),
+  client_request_id: z.string().nullable(),
+  planned_on: z.string(),
+  title: z.string(),
+  notes: z.string().nullable(),
+  status: z.enum(["planned", "done", "skipped"]),
+  session_id: z.string().nullable(),
+  exercises: z.array(
+    z.strictObject({
+      id: z.string(),
+      exercise_id: z.string(),
+      exercise_name: z.string(),
+      position: z.number(),
+      notes: z.string().nullable(),
+      sets: z.array(PlanSetSchema),
+    }),
+  ),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+
+export const PlanListSchema = z.strictObject({ plans: z.array(PlanSchema) });
+
+/** Three sets on the global exercise: the last one without a weight and with a longer rest. */
+const PLAN_EXERCISES = [
+  {
+    exercise_id: GLOBAL_EXERCISE_ID,
+    sets: [
+      { reps: 8, weight_kg: 60 },
+      { reps: 8, weight_kg: 60 },
+      { reps: 10, rest_seconds: 180 },
+    ],
+  },
+];
+
+export function planBody(plannedOn: string): string {
+  return JSON.stringify({
+    planned_on: plannedOn,
+    title: "Oberkörper A",
+    exercises: PLAN_EXERCISES,
+  });
+}
+
+export function replayablePlanBody(plannedOn: string, requestId: string): string {
+  return JSON.stringify({
+    client_request_id: requestId,
+    planned_on: plannedOn,
+    title: "Oberkörper A",
+    exercises: PLAN_EXERCISES,
+  });
+}
+
+export async function createPlan(
+  token: string,
+  plannedOn: string,
+): Promise<z.infer<typeof PlanSchema>> {
+  const response = await send(token, "POST", "/api/plans", planBody(plannedOn));
+
+  return PlanSchema.parse(await response.json());
+}

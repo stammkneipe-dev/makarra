@@ -134,6 +134,38 @@ export type ExerciseHistory = { exercise: Exercise; entries: HistoryEntry[] };
 
 export type Identity = { issuer: string; subject: string; email: string | null };
 
+export type PlanStatus = "planned" | "done" | "skipped";
+
+export type PlanSet = {
+  id: string;
+  set_number: number;
+  reps: number;
+  weight_kg: number | null;
+  rest_seconds: number;
+};
+
+export type PlanExercise = {
+  id: string;
+  exercise_id: string;
+  exercise_name: string;
+  position: number;
+  notes: string | null;
+  sets: PlanSet[];
+};
+
+export type Plan = {
+  id: string;
+  client_request_id: string | null;
+  planned_on: DateString;
+  title: string;
+  notes: string | null;
+  status: PlanStatus;
+  session_id: string | null;
+  exercises: PlanExercise[];
+  created_at: string;
+  updated_at: string;
+};
+
 export type AccountExport = {
   user: User;
   profile: Profile;
@@ -141,6 +173,7 @@ export type AccountExport = {
   exercises: Exercise[];
   sessions: Session[];
   bodyweight: Bodyweight[];
+  plans: Plan[];
 };
 
 export type ErrorCode = "unauthorized" | "validation" | "not_found" | "conflict" | "internal";

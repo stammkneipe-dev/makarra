@@ -303,6 +303,12 @@ A strength session body must not include `duration_min`, `distance_km`, or `kcal
 - Bearer auth hashes the presented token, looks up `api_tokens`, rejects revoked rows with the same `401` body as unknown tokens, resolves `user_id`, and updates `last_used_at` at most once per minute per token.
 - Timing: token and session lookups compare SHA-256 digests. No secret or token value is ever stored in plaintext, logged, or returned twice.
 
+## Training plans
+
+A coach agent writes a plan ahead of time; the app works through it on the day. Migration `0003_plans.sql` adds `plans` (per user, `client_request_id` unique per user, `planned_on`, `title`, `notes`, `status` `planned | done | skipped`, `session_id` of the finished strength session, set to null if that session is deleted), `plan_exercises`, and `plan_sets` (`reps`, nullable `weight_kg`, `rest_seconds` default 120).
+
+`GET /api/plans?from=&to=` lists the user's plans oldest `planned_on` first, both bounds inclusive. `POST /api/plans` creates one; a repeated `client_request_id` returns `200` with `X-Idempotent-Replay: true`. `GET`, `PATCH` (`planned_on`, `title`, `notes`, `status`, `session_id`) and `DELETE /api/plans/:id`. Only global or own strength exercises can be planned: unknown is `404`, bike is `409`. A linked `session_id` must be the user's own strength session, otherwise `400`. Deleting an exercise a plan uses is `409`. Export includes plans, and account delete removes them through the cascade.
+
 ## Account lifecycle
 
 `GET /api/export` (bearer) and `GET /export` (session) return one JSON document with everything the user owns: user, profile, identities (issuer, subject, email), custom exercises, all training sessions with entries and sets, and all bodyweight rows. Not paginated, not rate limited in the first build.

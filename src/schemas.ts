@@ -30,12 +30,12 @@ export const apiTokenRowSchema = z.object({
   revoked_at: z.string().nullable(),
 });
 
-const dateSchema = z.iso.date();
-const notesSchema = z.string().max(2000).nullable();
-const repsSchema = z.number().int().min(1).max(100);
-const liftSchema = z.number().min(0).max(500);
+export const dateSchema = z.iso.date();
+export const notesSchema = z.string().max(2000).nullable();
+export const repsSchema = z.number().int().min(1).max(100);
+export const liftSchema = z.number().min(0).max(500);
 const kindSchema = z.enum(["strength", "bike"]);
-const exerciseIdSchema = z.string().trim().min(1).max(80);
+export const exerciseIdSchema = z.string().trim().min(1).max(80);
 const exerciseNameSchema = z.string().trim().min(1).max(80);
 const muscleGroupSchema = z.string().trim().min(1).max(40);
 
