@@ -91,6 +91,8 @@ Tab-Symbole: `dumbbell`, `bicycle`, `scalemass`, `list.bullet.rectangle`, `gears
 
 **Session-Editor (Kraft)**, als Sheet von Kraft/Verlauf: `title` „Neue Session", Datum (`DatePicker` compact, Default heute). Pro Übung eine `Section`: Übungswahl als `Menu` mit Suchfeld (Katalog, nach Muskelgruppe), darunter Satz-Zeilen (`footnote` „Satz 1", `reps`-Stepper 1-100, `weight_kg`-Feld Decimal-Pad mit ±2,5-Quick-Buttons), „+ Satz" und „+ Übung". Absenden → `POST /api/sessions` mit `exercises: [{exercise_id, sets: [{reps, weight_kg}]}]` und frischem `client_request_id`; `200` mit `X-Idempotent-Replay` wird still akzeptiert. Erfolg: `.success`-Haptik, Sheet zu, Refresh. Validierungs-`issues` landen als rote Feldhinweise (`danger`).
 
+**Live-Training mit Pausentimer.** Der Session-Editor ist zugleich der Trainingsmodus im Studio. Jede Satzzeile hat rechts einen runden Button „Satz erledigt" (`checkmark.circle`, 44 pt Trefferfläche). Ein Tipp hakt den Satz ab (Zeile in `kraftSoft`, Haken in `kraft`, `.success`-Haptik) und startet die Pause. Unten erscheint dann die Pausenleiste auf `surface` mit einer Haarlinie oben: links der Countdown „2:00" in `display` Rounded mit gleich breiten Ziffern, daneben ein dünner Fortschrittsbalken in `kraft`, rechts „Überspringen". Der Timer speichert nur seinen Endzeitpunkt. Deshalb stimmt er auch bei gesperrtem Bildschirm und im Hintergrund. Bei 0:00 kommt eine lokale Mitteilung mit Ton, im Vordergrund zusätzlich `.warning`-Haptik, und die Leiste verschwindet. Der nächste erledigte Satz startet die Pause neu. Das Training liegt als Entwurf in SwiftData und wird nach jeder Änderung gespeichert, ein Absturz verliert also nichts. Erst „Training beenden" schickt die ganze Session als ein `POST /api/sessions` mit der `client_request_id`, die beim Start entstand. Schlägt das Netz fehl, bleibt der Entwurf liegen und wird erneut gesendet. Die Idempotenz des Backends verhindert doppelte Sessions. Einzelne Sätze gehen nicht live über `POST /api/session-exercises/:id/sets`, weil dieser Endpunkt keinen Idempotenzschlüssel hat und ein Retry einen Satz doppelt eintragen würde.
+
 ## 4. Architektur-Skizze
 
 **Ziel:** iOS 26 (nur Henrys Telefon, kein Backport), Swift 6, strict concurrency. Null Third-Party-Dependencies — URLSession, SwiftUI, SwiftData, Swift Charts reichen (analog zur Repo-Regel „keine neue Abhängigkeit ohne ADR").
@@ -143,10 +145,11 @@ Netzwerkfehler (`URLError`) zeigen den Offline-Zustand an; die Mirror-Daten blei
 
 ## 5. Offene Fragen
 
+Entschieden am 30.11.2026: Mindestversion iOS 26, die App schreibt in v1 selbst (Sessions und Wiegungen), Live-Training mit 2-Minuten-Pausentimer, die App liegt in `ios/` dieses Repos.
+
 1. `GET /api/tokens/current` ergänzen, damit die App „ihren" Token selbst widerrufen kann — ja?
 2. Token-Übergabe per Universal Link statt Copy/Paste — v2 wert?
-3. iOS 26 als Minimum ok?
-4. App schreibt selbst (Sessions/Wiegungen erfassen) in v1 — oder v1 read-only und nur der Bot schreibt?
-5. HealthKit (Körpergewicht von der Waage) in v1?
-6. Rad braucht Minuten pro Woche — reicht lokale Aggregation, oder eigener Aggregate-Endpoint?
-7. Debug-Build gegen `http://127.0.0.1:8787` nötig (ATS-Ausnahme nur Debug) — oder nur gegen Produktion?
+3. Live Activity (Pausen-Countdown auf dem Sperrbildschirm) schon in v1?
+4. HealthKit (Körpergewicht von der Waage) in v1?
+5. Rad braucht Minuten pro Woche — reicht lokale Aggregation, oder eigener Aggregate-Endpoint?
+6. Debug-Build gegen `http://127.0.0.1:8787` nötig (ATS-Ausnahme nur Debug) — oder nur gegen Produktion?
