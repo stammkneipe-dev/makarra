@@ -172,6 +172,21 @@ Netzwerkfehler (`URLError`) zeigen den Offline-Zustand an; die Mirror-Daten blei
 - **Offline-first**: SwiftData-Mirror (`SessionEntity`, `SetEntity`, `BodyweightEntity`, `ExerciseEntity`, `ProfileEntity`) wird nach jedem erfolgreichen Fetch ersetzt; die UI liest ausschließlich aus dem Mirror. Schreiben bleibt in v1 online (keine Queue); der bestehende `client_request_id`-Mechanismus macht die spätere Offline-Queue idempotent — als v2 notiert.
 - **Nicht in v1**: Apple Watch, Widgets, Live Activities, HealthKit-Import, Push, Universal-Links-Handoff fürs Token, Offline-Schreib-Queue, Multi-Account-Wechsel im UI, iPad-Layout, deutsche Übungsnamen (Backend-Datenänderung, siehe PLAN).
 
+### Kennungen
+
+Gleiches Schema wie Ember (`dev.stammkneipe.ember`): ein Präfix pro App, alles darunter. Im Team `NFA76YYT27` gibt es so keine Kollisionen.
+
+| Zweck                                                                   | Kennung                                                                                        |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| App                                                                     | `dev.stammkneipe.fit`                                                                          |
+| Widget-Extension `FitWidgets` (Widgets, Live Activity, Kontrollzentrum) | `dev.stammkneipe.fit.widgets`                                                                  |
+| App Group (Widget-Schnappschuss)                                        | `group.dev.stammkneipe.fit`                                                                    |
+| Schlüsselbund-Service für den API-Token                                 | `dev.stammkneipe.fit.token`                                                                    |
+| Hintergrund-Sync (`BGAppRefreshTask`)                                   | `dev.stammkneipe.fit.refresh`                                                                  |
+| Watch-App, nur falls v2                                                 | `dev.stammkneipe.fit.watchkitapp`, Komplikation `dev.stammkneipe.fit.watchkitapp.complication` |
+
+Der Token liegt nur im Schlüsselbund der App, ohne gemeinsame Zugriffsgruppe. Widgets lesen nur den Schnappschuss in der App Group.
+
 ## 5. Offene Fragen
 
 Entschieden am 30.11.2026: Mindestversion iOS 26, die App schreibt in v1 selbst (Sessions und Wiegungen), Live-Training mit 2-Minuten-Pausentimer, die App liegt in `ios/` dieses Repos und nutzt die nativen Funktionen aus Abschnitt 3 (Live Activity, Apple Health, Widgets, App Intents, Kontrollzentrum, Wochen-Erinnerung).
