@@ -1,10 +1,18 @@
 export type DateString = string;
 
+export type User = {
+  id: string;
+  email: string;
+  created_at: string;
+};
+
 export type Exercise = {
   id: string;
+  user_id: string | null;
   name: string;
   muscle_group: string;
   kind: "strength" | "bike";
+  video_url: string | null;
   created_at: string;
 };
 
@@ -56,11 +64,21 @@ export type Bodyweight = {
 };
 
 export type Profile = {
-  name: string;
-  height_cm: number;
+  display_name: string;
+  height_cm: number | null;
   weekly_strength_target: number;
   latest_bodyweight: { measured_on: DateString; weight_kg: number } | null;
 };
+
+export type ApiTokenInfo = {
+  id: string;
+  name: string;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+};
+
+export type AuthConfig = { providers: { id: string; display_name: string }[] };
 
 export type SetSnapshot = {
   weight_kg: number;
