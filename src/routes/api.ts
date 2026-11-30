@@ -5,10 +5,8 @@ import { findApiToken, insertApiToken, listApiTokens, revokeApiToken } from "../
 import { errorBody, unauthorizedBody, validationError } from "../http";
 import { tokenCreateSchema, zodIssues } from "../schemas";
 import type { ApiTokenInfo } from "../types";
-import { exerciseRoutes } from "./exercises";
-import { sessionEntryRoutes } from "./session-entries";
-import { sessionRoutes } from "./sessions";
-import { requireUser } from "./training-support";
+import type { Clock } from "./training-support";
+import { userApiRoutes } from "./user-api";
 
 /**
  * The token's public id is its stored SHA-256 hash: the schema has no separate
@@ -24,7 +22,7 @@ function toApiTokenInfo(row: ApiTokenRow): ApiTokenInfo {
   };
 }
 
-export function apiRoutes(): Hono<{ Bindings: Env }> {
+export function apiRoutes(clock: Clock): Hono<{ Bindings: Env }> {
   const app = new Hono<{ Bindings: Env }>();
 
   app.route("/", healthRoutes());
@@ -32,18 +30,7 @@ export function apiRoutes(): Hono<{ Bindings: Env }> {
   app.route("/", tokenCreateRoutes());
   app.route("/", tokenDeleteRoutes());
 
-  // Hono's "/x/*" also matches "/x", so one guard covers each collection and its items.
-  for (const path of [
-    "/api/exercises/*",
-    "/api/sessions/*",
-    "/api/session-exercises/*",
-    "/api/sets/*",
-  ])
-    app.use(path, requireUser);
-
-  app.route("/", exerciseRoutes());
-  app.route("/", sessionRoutes());
-  app.route("/", sessionEntryRoutes());
+  app.route("/", userApiRoutes(clock));
 
   return app;
 }

@@ -110,6 +110,20 @@ export async function listSessions(
   return toSessions(db, rows);
 }
 
+/** Every session of the user, oldest performed_on first. */
+export async function allSessions(db: Readonly<D1Database>, userId: string): Promise<Session[]> {
+  const result = await db
+    .prepare(SESSION_SELECT + " WHERE user_id = ?1 ORDER BY performed_on, created_at, id")
+    .bind(userId)
+    .all();
+
+  const rows: TrainingSessionRow[] = [];
+
+  for (const raw of result.results) rows.push(trainingSessionRowSchema.parse(raw));
+
+  return toSessions(db, rows);
+}
+
 export async function findSession(
   db: Readonly<D1Database>,
   id: string,

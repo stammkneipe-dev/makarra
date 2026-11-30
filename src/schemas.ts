@@ -165,6 +165,91 @@ export const setRowSchema = z.object({
   weight_kg: z.number(),
 });
 
+const bodyweightKgSchema = z.number().min(30).max(300);
+
+export const bodyweightCreateSchema = z.strictObject({
+  measured_on: dateSchema,
+  weight_kg: bodyweightKgSchema,
+  notes: notesSchema.optional(),
+});
+
+export const bodyweightPatchSchema = z.strictObject({
+  measured_on: dateSchema.optional(),
+  weight_kg: bodyweightKgSchema.optional(),
+  notes: notesSchema.optional(),
+});
+
+export const listQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const trendQuerySchema = z.object({
+  weeks: z.coerce.number().int().min(1).max(104).default(26),
+});
+
+const weeklyTargetSchema = z.number().int().min(1).max(14);
+
+export const weeksQuerySchema = z.object({
+  weeks: z.coerce.number().int().min(1).max(52).default(8),
+  target: z.coerce.number().pipe(weeklyTargetSchema).optional(),
+});
+
+export const profilePatchSchema = z.strictObject({
+  display_name: z.string().trim().min(1).max(80).optional(),
+  height_cm: z.number().int().min(100).max(250).nullable().optional(),
+  weekly_strength_target: weeklyTargetSchema.optional(),
+});
+
+export const accountDeleteSchema = z.object({ email: z.string().trim().min(1).max(320) });
+
+export const bodyweightRowSchema = z.object({
+  id: z.string(),
+  measured_on: z.string(),
+  weight_kg: z.number(),
+  notes: z.string().nullable(),
+  created_at: z.string(),
+});
+
+export const profileRowSchema = z.object({
+  display_name: z.string(),
+  height_cm: z.number().nullable(),
+  weekly_strength_target: z.number(),
+  latest_measured_on: z.string().nullable(),
+  latest_weight_kg: z.number().nullable(),
+});
+
+export const userRowSchema = z.object({
+  id: z.string(),
+  email: z.string(),
+  created_at: z.string(),
+});
+
+export const identityExportRowSchema = z.object({
+  issuer: z.string(),
+  subject: z.string(),
+  email: z.string().nullable(),
+});
+
+export const setSnapshotRowSchema = z.object({
+  session_id: z.string(),
+  performed_on: z.string(),
+  set_number: z.number(),
+  reps: z.number(),
+  weight_kg: z.number(),
+});
+
+export const historyEntryRowSchema = z.object({
+  id: z.string(),
+  session_id: z.string(),
+  performed_on: z.string(),
+});
+
+export const dayCountRowSchema = z.object({
+  performed_on: z.string(),
+  type: kindSchema,
+  n: z.number(),
+});
+
 export function zodIssues(
   issues: readonly {
     readonly path: readonly (string | number | symbol)[];

@@ -62,6 +62,10 @@ export function isoWeekEnd(date: DateString): DateString {
   return formatIsoDate(parseIsoDate(isoWeekStart(date)) + 6 * DAY_MS);
 }
 
+export function addDays(date: DateString, days: number): DateString {
+  return formatIsoDate(parseIsoDate(date) + days * DAY_MS);
+}
+
 export function daysBetween(from: DateString, to: DateString): number {
   return (parseIsoDate(to) - parseIsoDate(from)) / DAY_MS;
 }
