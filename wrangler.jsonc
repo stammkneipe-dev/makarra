@@ -15,19 +15,29 @@
       "head_sampling_rate": 1,
     },
   },
+  "routes": [
+    {
+      "pattern": "fit.stammkneipe.dev",
+      "custom_domain": true,
+    },
+  ],
   "vars": {
-    "ATHLETE_NAME": "Henry",
-    "HEIGHT_CM": "185",
-    "WEEKLY_STRENGTH_TARGET": "3",
+    "OIDC_PROVIDERS": "access",
+    "OIDC_ACCESS_ISSUER": "https://cold-limit-f97e.cloudflareaccess.com",
+    "OIDC_ACCESS_CLIENT_ID": "808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607",
+    "OIDC_ACCESS_DISPLAY_NAME": "Cloudflare",
+    "OIDC_ACCESS_REDIRECT_URI": "https://fit.stammkneipe.dev/auth/oidc/access/callback",
+    "OIDC_ACCESS_REQUIRE_EMAIL_VERIFIED": "true",
+    "OIDC_ACCESS_ID_TOKEN_ALG": "RS256",
   },
   "secrets": {
-    "required": ["API_TOKEN", "DASHBOARD_PASSWORD"],
+    "required": ["OIDC_ACCESS_CLIENT_SECRET"],
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "fitness-tracker",
-      "database_id": "00000000-0000-0000-0000-000000000001",
+      "database_id": "b24e1f55-ba72-48a8-a313-94f93ff856ce",
       "migrations_dir": "migrations",
     },
   ],

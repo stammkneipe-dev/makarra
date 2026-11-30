@@ -6,6 +6,7 @@ Neue Pakete nur mit ADR. Versionen sind exakt gepinnt.
 | ------------------------- | -------------------------------------------------------------------------------------- | ------- |
 | hono                      | HTTP-Router für den Worker. Phase 1 setzt ihn ein.                                     | ADR-001 |
 | zod                       | Validierung an der JSON-, Formular- und D1-Grenze. Mindestens 4.5.                     | ADR-001 |
+| openid-client             | OIDC-Autorisierungscode-Flow mit PKCE gegen die Login-Provider. Phase 3 setzt ihn ein. Gleiche Version wie im Voltonaut. | ADR-002 |
 | wrangler                  | Lokale D1, Typen, Deploy.                                                              | ADR-001 |
 | typescript                | Typecheck. 6.0.3 wie im Voltonaut. dependency-cruiser 18.8 liest TypeScript 7.0 nicht. | ADR-001 |
 | vitest                    | Tests. 4.1, weil das Workers-Plugin diese Major verlangt.                              | ADR-001 |
