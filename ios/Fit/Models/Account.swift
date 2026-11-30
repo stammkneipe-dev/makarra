@@ -89,6 +89,25 @@ struct AuthConfig: Codable, Sendable, Equatable {
     let providers: [Provider]
 }
 
+/// `User`: the account row. Its `email` is what `DELETE /api/account` must be confirmed with.
+struct AccountUser: Codable, Sendable, Equatable, Identifiable {
+    let id: String
+    let email: String
+    let createdAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case email
+        case createdAt = "created_at"
+    }
+}
+
+/// `Export`, read only for `user`: `Profile` has no email, and the export is the one bearer route
+/// that returns it. The remaining keys are ignored, not validated.
+struct AccountExport: Decodable, Sendable, Equatable {
+    let user: AccountUser
+}
+
 /// `Deleted`: `{ "deleted": true, "id": string }`.
 struct Deleted: Codable, Sendable, Equatable {
     let deleted: TrueLiteral
@@ -102,8 +121,8 @@ struct Health: Codable, Sendable, Equatable {
 
 // Named list envelopes. Success JSON is the resource or an object with a named list.
 
-struct SessionList: Codable, Sendable, Equatable {
-    let sessions: [Session]
+struct WorkoutList: Codable, Sendable, Equatable {
+    let sessions: [Workout]
 }
 
 struct BodyweightList: Codable, Sendable, Equatable {

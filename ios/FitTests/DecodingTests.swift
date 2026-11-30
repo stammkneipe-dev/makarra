@@ -9,7 +9,7 @@ struct DecodingTests {
     }
 
     @Test func strengthSessionDecodesToTheStrengthCase() throws {
-        let session = try decode(Session.self, Fixture.strengthSession)
+        let session = try decode(Workout.self, Fixture.strengthSession)
         guard case .strength(let strength) = session else {
             Issue.record("expected .strength, got \(session)")
             return
@@ -27,7 +27,7 @@ struct DecodingTests {
     }
 
     @Test func bikeSessionDecodesToTheBikeCase() throws {
-        let session = try decode(Session.self, Fixture.bikeSession)
+        let session = try decode(Workout.self, Fixture.bikeSession)
         guard case .bike(let bike) = session else {
             Issue.record("expected .bike, got \(session)")
             return
@@ -42,7 +42,7 @@ struct DecodingTests {
     }
 
     @Test func bikeSessionWithoutOptionalFieldsDecodes() throws {
-        guard case .bike(let bike) = try decode(Session.self, Fixture.bikeSessionMinimal) else {
+        guard case .bike(let bike) = try decode(Workout.self, Fixture.bikeSessionMinimal) else {
             Issue.record("expected .bike")
             return
         }
@@ -52,14 +52,14 @@ struct DecodingTests {
     }
 
     @Test func sessionListKeepsOrderAndKinds() throws {
-        let list = try decode(SessionList.self, Fixture.sessionList)
+        let list = try decode(WorkoutList.self, Fixture.sessionList)
         #expect(list.sessions.map(\.id) == ["6b1f0c2e-1d4b-4b8a-9a51-0d6c7f3e2a11", "0e7b2d55-3c8e-4f8f-8f3a-5b9c2d1e4f60"])
     }
 
     @Test func sessionRoundTripsThroughItsDiscriminator() throws {
         for json in [Fixture.strengthSession, Fixture.bikeSession] {
-            let session = try decode(Session.self, json)
-            let again = try decode(Session.self, String(decoding: try FitJSON.encode(session), as: UTF8.self))
+            let session = try decode(Workout.self, json)
+            let again = try decode(Workout.self, String(decoding: try FitJSON.encode(session), as: UTF8.self))
             #expect(again == session)
         }
     }

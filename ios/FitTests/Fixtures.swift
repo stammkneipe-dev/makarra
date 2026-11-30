@@ -43,7 +43,7 @@ enum Fixture {
     }
     """
 
-    /// `client_request_id`, `distance_km`, and `kcal` are optional in BikeSession; a bot may omit them.
+    /// `client_request_id`, `distance_km`, and `kcal` are optional in BikeWorkout; a bot may omit them.
     static let bikeSessionMinimal = """
     {
       "id": "b-2",
