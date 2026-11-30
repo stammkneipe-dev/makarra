@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Du arbeitest am Fitness-Tracker für Henry. Ein Cloudflare Worker mit D1 speichert Training und Körpergewicht. Ein Coach-Bot spricht JSON. Henry sieht ein deutsches Dashboard. Die App ist noch nicht gebaut. `src/index.ts` antwortet mit 501.
+Du arbeitest am Fitness-Tracker. Ein Cloudflare Worker mit D1 speichert Nutzer, Training und Körpergewicht. Nutzer melden sich per OIDC an (ADR-002), jeder legt API-Tokens für seinen Coach-Bot an, und das Dashboard ist deutsch. Die App ist noch nicht gebaut. `src/index.ts` antwortet mit 501.
 
 Lies zuerst diese Datei, dann [PLAN.md](PLAN.md) und [docs/09-tooling.md](docs/09-tooling.md).
 
@@ -15,6 +15,7 @@ Lies zuerst diese Datei, dann [PLAN.md](PLAN.md) und [docs/09-tooling.md](docs/0
 | Thema                             | Datei                                   |
 | --------------------------------- | --------------------------------------- |
 | Umsetzung, Schema, API, Phasen    | `PLAN.md`                               |
+| Auth-Revision: Multi-User, OIDC, Tokens | `docs/decisions/ADR-002-oidc-multi-user.md` |
 | Tooling und Modulgrenzen          | `docs/09-tooling.md`                    |
 | Warum die Leitplanken so aussehen | `docs/decisions/ADR-001-leitplanken.md` |
 | Abhängigkeiten                    | `docs/dependencies.md`                  |
@@ -27,6 +28,8 @@ Lies zuerst diese Datei, dann [PLAN.md](PLAN.md) und [docs/09-tooling.md](docs/0
 ```
 src/index.ts       Worker-Einstieg. Heute nur der 501-Stub. Einziger Default-Export.
 src/types.ts       JSON-Formen aus PLAN.md
+src/auth.ts        Sessions, API-Tokens, Cookie-Handling
+src/oidc.ts        Provider-Konfiguration, Login-Flow
 src/domain/        reine Funktionen. Kein Hono, kein D1
 src/db/            SQL. Kein Hono, keine Routen
 src/routes/        HTTP
@@ -41,7 +44,7 @@ dependency-cruiser erzwingt die Grenzen. Namen der Regeln: `domain-pure`, `db-no
 
 1. Ein Besitzer pro Fakt. Sätze liegen in D1. Wochen, Bestleistungen, Progression und der Gewichtstrend sind reine Funktionen in `src/domain`.
 2. JSON, Formulare und D1-Zeilen werden an der Grenze mit Zod gelesen. Danach nur die Typen aus `src/types.ts`. Kein `unknown` als Parameter, kein `typeof` zum Sortieren von Rohdaten, kein `as` ohne `// SAFETY:`.
-3. `API_TOKEN` und `DASHBOARD_PASSWORD` sind Secrets. Vergleich über SHA-256 und `crypto.subtle.timingSafeEqual`. Nicht mit `===`.
+3. Auth nach ADR-002: OIDC-Login mit openid-client und PKCE. Sessions und API-Tokens sind opake Zufallswerte, in D1 liegt nur der SHA-256-Hash. Geheim ist nur das OIDC-Client-Secret. Vergleiche laufen über SHA-256 und `crypto.subtle.timingSafeEqual`. Nicht mit `===`.
 4. Der Worker-Einstieg darf als einziger Modul-Default-Export bleiben, weil die Runtime das verlangt.
 5. Kein `vi.mock`. Tests laufen im Workers-Vitest-Pool gegen D1.
 

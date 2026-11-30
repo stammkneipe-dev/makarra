@@ -1,2 +1,3 @@
-API_TOKEN=replace-with-a-long-random-string
-DASHBOARD_PASSWORD=replace-with-a-password
+OIDC_ACCESS_CLIENT_SECRET=replace-with-the-access-client-secret
+# Optional override for local development; wrangler dev serves on 127.0.0.1:8787
+# OIDC_ACCESS_REDIRECT_URI=http://localhost:8787/auth/oidc/access/callback
