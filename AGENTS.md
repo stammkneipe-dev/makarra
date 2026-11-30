@@ -12,16 +12,16 @@ Lies zuerst diese Datei, dann [PLAN.md](PLAN.md) und [docs/09-tooling.md](docs/0
 
 ## Wo was steht
 
-| Thema                             | Datei                                   |
-| --------------------------------- | --------------------------------------- |
-| Umsetzung, Schema, API, Phasen    | `PLAN.md`                               |
+| Thema                                   | Datei                                       |
+| --------------------------------------- | ------------------------------------------- |
+| Umsetzung, Schema, API, Phasen          | `PLAN.md`                                   |
 | Auth-Revision: Multi-User, OIDC, Tokens | `docs/decisions/ADR-002-oidc-multi-user.md` |
-| Tooling und Modulgrenzen          | `docs/09-tooling.md`                    |
-| Warum die Leitplanken so aussehen | `docs/decisions/ADR-001-leitplanken.md` |
-| Abhängigkeiten                    | `docs/dependencies.md`                  |
-| OpenAPI-Entwurf                   | `openapi.json`                          |
-| JSON-Formen ohne Verhalten        | `src/types.ts`                          |
-| D1-Entwurf                        | `migrations/0001_init.sql`              |
+| Tooling und Modulgrenzen                | `docs/09-tooling.md`                        |
+| Warum die Leitplanken so aussehen       | `docs/decisions/ADR-001-leitplanken.md`     |
+| Abhängigkeiten                          | `docs/dependencies.md`                      |
+| OpenAPI-Entwurf                         | `openapi.json`                              |
+| JSON-Formen ohne Verhalten              | `src/types.ts`                              |
+| D1-Entwurf                              | `migrations/0001_init.sql`                  |
 
 ## Layout
 

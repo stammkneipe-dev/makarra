@@ -3,7 +3,7 @@
   "info": {
     "title": "Fitness tracker",
     "version": "0.0.0-draft",
-    "description": "Draft contract for Henry's training log. Not served yet. PLAN.md is the narrative. Phase 3 generates this file from code."
+    "description": "Draft contract for the multi-user training log. Not served yet. PLAN.md is the narrative. Phase 4 generates this file from code. Browser routes are cookie-authenticated HTML, API routes answer JSON."
   },
   "security": [
     {
@@ -14,12 +14,14 @@
     "securitySchemes": {
       "bearerAuth": {
         "type": "http",
-        "scheme": "bearer"
+        "scheme": "bearer",
+        "description": "Per-user API token, minted via POST /api/tokens or the dashboard. Value is shown once."
       },
       "cookieAuth": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "ft_session"
+        "name": "ft_session",
+        "description": "Login session set by the OIDC callback."
       }
     },
     "schemas": {
@@ -83,12 +85,33 @@
           }
         }
       },
-      "Exercise": {
+      "User": {
         "type": "object",
-        "required": ["id", "name", "muscle_group", "kind", "created_at"],
+        "required": ["id", "email", "created_at"],
         "properties": {
           "id": {
             "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Exercise": {
+        "type": "object",
+        "required": ["id", "user_id", "name", "muscle_group", "kind", "video_url", "created_at"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": ["string", "null"],
+            "description": "Null for global catalog rows, the owning user's id for custom ones."
           },
           "name": {
             "type": "string"
@@ -99,6 +122,9 @@
           "kind": {
             "type": "string",
             "enum": ["strength", "bike"]
+          },
+          "video_url": {
+            "type": ["string", "null"]
           },
           "created_at": {
             "type": "string",
@@ -276,7 +302,152 @@
         }
       },
       "Profile": {
-        "type": "object"
+        "type": "object",
+        "required": ["display_name", "height_cm", "weekly_strength_target", "latest_bodyweight"],
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "height_cm": {
+            "type": ["integer", "null"]
+          },
+          "weekly_strength_target": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 14
+          },
+          "latest_bodyweight": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["measured_on", "weight_kg"],
+                "properties": {
+                  "measured_on": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "weight_kg": {
+                    "type": "number"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ApiTokenInfo": {
+        "type": "object",
+        "required": ["id", "name", "created_at", "last_used_at", "revoked_at"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_used_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          }
+        }
+      },
+      "ApiTokenCreated": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ApiTokenInfo"
+          },
+          {
+            "type": "object",
+            "required": ["token"],
+            "properties": {
+              "token": {
+                "type": "string",
+                "description": "The token value, shown exactly once."
+              }
+            }
+          }
+        ]
+      },
+      "AuthConfig": {
+        "type": "object",
+        "required": ["providers"],
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "display_name"],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "display_name": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Export": {
+        "type": "object",
+        "description": "One JSON document with everything the user owns: user, profile, identities, custom exercises, all training sessions with entries and sets, and all bodyweight rows.",
+        "required": ["user"],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/Profile"
+          },
+          "identities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["issuer", "subject"],
+              "properties": {
+                "issuer": {
+                  "type": "string"
+                },
+                "subject": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": ["string", "null"]
+                }
+              }
+            }
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Exercise"
+            }
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Session"
+            }
+          },
+          "bodyweight": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Bodyweight"
+            }
+          }
+        }
       },
       "PersonalBest": {
         "type": "object"
@@ -304,33 +475,68 @@
   "paths": {
     "/login": {
       "get": {
-        "summary": "Login form",
+        "summary": "Login page with one button per configured OIDC provider",
         "security": [],
         "responses": {
           "200": {
-            "description": "HTML form"
+            "description": "HTML login page. No training data."
           }
         }
-      },
-      "post": {
-        "summary": "Submit dashboard password",
+      }
+    },
+    "/auth/oidc/{provider}/start": {
+      "parameters": [
+        {
+          "name": "provider",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Begin the OIDC authorization code flow with PKCE",
+        "description": "Creates a one-time login transaction and redirects to the provider. Sets an HttpOnly ft_oidc cookie holding the state.",
         "security": [],
         "responses": {
-          "303": {
-            "description": "Redirect to /"
+          "302": {
+            "description": "Redirect to the provider's authorization endpoint"
           },
-          "401": {
-            "description": "Form again"
+          "404": {
+            "description": "Unknown provider, HTML error page"
+          }
+        }
+      }
+    },
+    "/auth/oidc/{provider}/callback": {
+      "parameters": [
+        {
+          "name": "provider",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "OIDC callback",
+        "description": "Exchanges the code with PKCE, verifies the ID token, requires a verified email, creates or reuses the user, sets ft_session, clears ft_oidc.",
+        "security": [],
+        "responses": {
+          "302": {
+            "description": "Redirect to / on success, to /login?error=… on failure"
           }
         }
       }
     },
     "/logout": {
       "post": {
-        "summary": "Clear the dashboard cookie",
+        "summary": "Delete the login session and clear the cookie",
         "security": [],
         "responses": {
-          "303": {
+          "302": {
             "description": "Redirect to /login"
           }
         }
@@ -346,10 +552,101 @@
         ],
         "responses": {
           "200": {
-            "description": "HTML"
+            "description": "HTML dashboard"
           },
-          "303": {
-            "description": "Redirect to /login"
+          "302": {
+            "description": "Redirect to /login without a valid session"
+          }
+        }
+      }
+    },
+    "/export": {
+      "get": {
+        "summary": "The JSON export as a download",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON export document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Export"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect to /login without a valid session"
+          }
+        }
+      }
+    },
+    "/account/delete": {
+      "post": {
+        "summary": "Delete the account from a browser form",
+        "description": "Form field email must match the account email. On a match the users row is deleted and every foreign key cascades.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to /login after full erasure"
+          },
+          "400": {
+            "description": "Email does not match the account"
+          }
+        }
+      }
+    },
+    "/tokens": {
+      "post": {
+        "summary": "Create an API token from a browser form",
+        "description": "Form field name. The page shows the token value exactly once.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTML page showing the new token once"
+          },
+          "302": {
+            "description": "Redirect to /login without a valid session"
+          }
+        }
+      }
+    },
+    "/tokens/{id}/revoke": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Revoke an API token from a browser form",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTML page without the token"
+          },
+          "302": {
+            "description": "Redirect to /login without a valid session"
           }
         }
       }
@@ -388,12 +685,8 @@
     },
     "/api/health": {
       "get": {
-        "summary": "Liveness",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
+        "summary": "Liveness, the only public API route",
+        "security": [],
         "responses": {
           "200": {
             "description": "OK",
@@ -404,23 +697,13 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
           }
         }
       }
     },
     "/api/profile": {
       "get": {
-        "summary": "Athlete profile",
+        "summary": "The requesting user's profile",
         "security": [
           {
             "bearerAuth": []
@@ -448,11 +731,77 @@
             }
           }
         }
+      },
+      "patch": {
+        "summary": "Update display_name, height_cm, or weekly_strength_target",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "display_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "height_cm": {
+                    "type": ["integer", "null"],
+                    "minimum": 100,
+                    "maximum": 250
+                  },
+                  "weekly_strength_target": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 14
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
-    "/api/exercises": {
+    "/api/tokens": {
       "get": {
-        "summary": "List exercises",
+        "summary": "List the user's API tokens. Values are never returned.",
         "security": [
           {
             "bearerAuth": []
@@ -460,11 +809,20 @@
         ],
         "responses": {
           "200": {
-            "description": "Exercise list",
+            "description": "Token list",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": ["tokens"],
+                  "properties": {
+                    "tokens": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ApiTokenInfo"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -482,12 +840,275 @@
         }
       },
       "post": {
-        "summary": "Create an exercise",
+        "summary": "Mint an API token. The value is shown exactly once.",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created token with its one-time value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiTokenCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tokens/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "delete": {
+        "summary": "Revoke an API token",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or another user's token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/export": {
+      "get": {
+        "summary": "One JSON document with everything the user owns",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Export document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Export"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account": {
+      "delete": {
+        "summary": "Delete the account after confirming the email",
+        "description": "Body { \"email\": string } must match the account email. On a match the users row is deleted and every foreign key cascades, including the token that made the request.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email"],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Email does not match the account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exercises": {
+      "get": {
+        "summary": "Global catalog rows plus the user's own exercises",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exercise list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["exercises"],
+                  "properties": {
+                    "exercises": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Exercise"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a custom exercise",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "muscle_group", "kind"],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "muscle_group": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": ["strength", "bike"]
+                  },
+                  "video_url": {
+                    "type": ["string", "null"]
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Created",
@@ -501,6 +1122,16 @@
           },
           "400": {
             "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -534,7 +1165,7 @@
         }
       ],
       "get": {
-        "summary": "Read an exercise",
+        "summary": "Read a global or own exercise",
         "security": [
           {
             "bearerAuth": []
@@ -547,6 +1178,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Exercise"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -564,7 +1205,7 @@
         }
       },
       "patch": {
-        "summary": "Rename an exercise. kind cannot change",
+        "summary": "Update an own exercise. Global rows answer 409. kind cannot change.",
         "security": [
           {
             "bearerAuth": []
@@ -591,8 +1232,28 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Global exercise",
             "content": {
               "application/json": {
                 "schema": {
@@ -604,7 +1265,7 @@
         }
       },
       "delete": {
-        "summary": "Delete an unused exercise",
+        "summary": "Delete an own, unused exercise. Global or in use: 409.",
         "security": [
           {
             "bearerAuth": []
@@ -621,6 +1282,16 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Missing",
             "content": {
@@ -632,7 +1303,7 @@
             }
           },
           "409": {
-            "description": "In use",
+            "description": "Global or still in use",
             "content": {
               "application/json": {
                 "schema": {
@@ -693,6 +1364,16 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Missing",
             "content": {
@@ -737,6 +1418,16 @@
           },
           "400": {
             "description": "Not a strength exercise",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -797,6 +1488,16 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Missing",
             "content": {
@@ -812,7 +1513,7 @@
     },
     "/api/sessions": {
       "get": {
-        "summary": "Recent sessions",
+        "summary": "Recent sessions, newest performed_on first",
         "security": [
           {
             "bearerAuth": []
@@ -871,6 +1572,7 @@
       },
       "post": {
         "summary": "Log a strength or bike session",
+        "description": "A repeated client_request_id returns 200 with the existing session and header X-Idempotent-Replay: true instead of inserting a second one.",
         "security": [
           {
             "bearerAuth": []
@@ -879,6 +1581,13 @@
         "responses": {
           "200": {
             "description": "Idempotent replay",
+            "headers": {
+              "X-Idempotent-Replay": {
+                "schema": {
+                  "const": "true"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -899,6 +1608,16 @@
           },
           "400": {
             "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -939,8 +1658,18 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Missing",
+            "description": "Missing or another user's session",
             "content": {
               "application/json": {
                 "schema": {
@@ -952,7 +1681,7 @@
         }
       },
       "patch": {
-        "summary": "Update session metadata. type cannot change",
+        "summary": "Update session metadata. type cannot change.",
         "security": [
           {
             "bearerAuth": []
@@ -979,8 +1708,18 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Missing",
+            "description": "Missing or another user's session",
             "content": {
               "application/json": {
                 "schema": {
@@ -1009,8 +1748,18 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Missing",
+            "description": "Missing or another user's session",
             "content": {
               "application/json": {
                 "schema": {
@@ -1053,6 +1802,16 @@
           },
           "400": {
             "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -1113,6 +1872,16 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Missing",
             "content": {
@@ -1149,6 +1918,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -1195,6 +1974,16 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Missing",
             "content": {
@@ -1237,6 +2026,16 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Missing",
             "content": {
@@ -1267,6 +2066,16 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Missing",
             "content": {
@@ -1282,7 +2091,7 @@
     },
     "/api/bodyweight": {
       "get": {
-        "summary": "Recent weigh-ins",
+        "summary": "Recent weigh-ins, newest measured_on first",
         "security": [
           {
             "bearerAuth": []
@@ -1310,11 +2119,21 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
       "post": {
-        "summary": "Log a weigh-in. One row per date",
+        "summary": "Log a weigh-in. One row per user and date.",
         "security": [
           {
             "bearerAuth": []
@@ -1331,8 +2150,28 @@
               }
             }
           },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "409": {
-            "description": "Date exists",
+            "description": "Date exists. Body includes the existing id.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1374,6 +2213,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1403,6 +2252,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Bodyweight"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -1437,8 +2296,8 @@
               }
             }
           },
-          "404": {
-            "description": "Missing",
+          "400": {
+            "description": "Validation",
             "content": {
               "application/json": {
                 "schema": {
@@ -1447,8 +2306,18 @@
               }
             }
           },
-          "409": {
-            "description": "Date exists",
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
             "content": {
               "application/json": {
                 "schema": {
@@ -1473,6 +2342,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -1514,7 +2393,7 @@
             "in": "query",
             "schema": {
               "type": "integer",
-              "minimum": 0,
+              "minimum": 1,
               "maximum": 14
             }
           }
@@ -1526,6 +2405,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WeeksResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
