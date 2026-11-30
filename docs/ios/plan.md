@@ -93,6 +93,35 @@ Tab-Symbole: `dumbbell`, `bicycle`, `scalemass`, `list.bullet.rectangle`, `gears
 
 **Live-Training mit Pausentimer.** Der Session-Editor ist zugleich der Trainingsmodus im Studio. Jede Satzzeile hat rechts einen runden Button „Satz erledigt" (`checkmark.circle`, 44 pt Trefferfläche). Ein Tipp hakt den Satz ab (Zeile in `kraftSoft`, Haken in `kraft`, `.success`-Haptik) und startet die Pause. Unten erscheint dann die Pausenleiste auf `surface` mit einer Haarlinie oben: links der Countdown „2:00" in `display` Rounded mit gleich breiten Ziffern, daneben ein dünner Fortschrittsbalken in `kraft`, rechts „Überspringen". Der Timer speichert nur seinen Endzeitpunkt. Deshalb stimmt er auch bei gesperrtem Bildschirm und im Hintergrund. Bei 0:00 kommt eine lokale Mitteilung mit Ton, im Vordergrund zusätzlich `.warning`-Haptik, und die Leiste verschwindet. Der nächste erledigte Satz startet die Pause neu. Das Training liegt als Entwurf in SwiftData und wird nach jeder Änderung gespeichert, ein Absturz verliert also nichts. Erst „Training beenden" schickt die ganze Session als ein `POST /api/sessions` mit der `client_request_id`, die beim Start entstand. Schlägt das Netz fehl, bleibt der Entwurf liegen und wird erneut gesendet. Die Idempotenz des Backends verhindert doppelte Sessions. Einzelne Sätze gehen nicht live über `POST /api/session-exercises/:id/sets`, weil dieser Endpunkt keinen Idempotenzschlüssel hat und ein Retry einen Satz doppelt eintragen würde.
 
+**Live Activity.** Läuft eine Pause, zeigt eine Live Activity den Countdown auf dem Sperrbildschirm und in der Dynamic Island. Sie nutzt `Text(timerInterval:countsDown:)` mit dem gespeicherten Endzeitpunkt. Das System zählt selbst herunter, die App schickt keine Updates und braucht keinen Push-Dienst. Sperrbildschirm: Übungsname in `sectionHead`, darunter `subhead` „Satz 2 von 3 erledigt", rechts der Countdown in `display` Rounded mit gleich breiten Ziffern, Akzent `kraft` auf `surface`. Dynamic Island kompakt: links `dumbbell.fill` in `kraft`, rechts der Countdown. Erweitert: zusätzlich „Überspringen", das über einen `LiveActivityIntent` die Pause beendet, ohne die App zu öffnen. Pro Training gibt es genau eine Activity. Der nächste erledigte Satz aktualisiert sie, statt eine neue zu starten. Bei 0:00 wechselt sie auf „Pause vorbei" (`staleDate` ist der Endzeitpunkt), „Training beenden" beendet sie. Technik: Widget-Extension `FitWidgets` mit ActivityKit, `NSSupportsLiveActivities` in der Info.plist der App, und die gemeinsamen `RestActivityAttributes` in einem Ordner, den beide Targets kompilieren.
+
+### Native Funktionen
+
+Die App nutzt, was iOS für ein Trainingslog mitbringt. Alles ist optional: Ohne Health-Freigabe oder Widget funktioniert die App genauso. Das Backend bleibt unverändert, weil `client_request_id` und das `409` beim doppelten Wiegedatum Dubletten schon abfangen.
+
+| Funktion                                   | Was Henry davon hat                                                                                           | Technik                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| Live Activity und Dynamic Island           | Pausen-Countdown auf Sperrbildschirm und Apple Watch, Überspringen ohne die App zu öffnen                     | ActivityKit in `FitWidgets` |
+| Apple Health                               | Zwift-Fahrten kommen von selbst ins Log, Krafttrainings zählen in Health, das Gewicht der Waage landet im Log | HealthKit                   |
+| Widgets                                    | Wochenring und Gewicht auf Home-Bildschirm, Sperrbildschirm und in StandBy                                    | WidgetKit, App Group        |
+| Siri, Kurzbefehle, Spotlight, Aktionstaste | „Wiegen 78,4", „Training starten", Übungen in der Suche                                                       | App Intents                 |
+| Kontrollzentrum                            | „Training starten" mit einem Tipp                                                                             | `ControlWidget`             |
+| Wochen-Erinnerung                          | Sonntag 18 Uhr ein Hinweis, wenn das Kraftziel noch offen ist                                                 | lokale Mitteilung           |
+
+**Apple Health.** Die App fragt erst im Zusammenhang um Freigabe: der Rad-Tab nach Trainings, der Gewicht-Tab nach Körpergewicht. Fahrt-Import: Radtrainings anderer Quellen wie Zwift kommen über eine Anchored Query. Jede neue Fahrt wird ein `POST /api/sessions` mit `type: bike` und `client_request_id` gleich `hk-` plus Workout-UUID. Ein zweiter Import derselben Fahrt ist dadurch ein harmloses `200`. Der Anker rückt erst nach erfolgreichem Senden vor. Gewicht-Import: Körpergewicht anderer Quellen, pro Berliner Kalendertag der letzte Wert, als `POST /api/bodyweight`. Ein `409` heißt, der Tag ist schon da. Export: Nach erfolgreichem „Training beenden" schreibt die App ein Workout (Krafttraining, Start bis Ende), und jede Wiegung aus der App geht als Körpergewicht nach Health. Importe überspringen Proben, deren Quelle diese App ist. So entsteht keine Schleife.
+
+**Widgets.** Widgets rufen nie die API auf und sehen nie den Token. Die App legt nach jedem Laden und Schreiben einen kleinen Schnappschuss in den App-Group-Container (Kraft diese Woche, Ziel, Fahrten, letztes Gewicht mit `delta_kg`, Zeitstempel) und lädt danach die Widget-Timelines neu. Familien: „Woche" klein, mittel und rund auf dem Sperrbildschirm, „Gewicht" klein und rechteckig auf dem Sperrbildschirm.
+
+**App Intents.** `LogWeightIntent` (kg, optional Datum) sendet denselben Body wie das Wiegen-Sheet. `StartWorkoutIntent` öffnet das Live-Training. `SkipRestIntent` beendet die Pause und ist derselbe Intent wie der Button in der Live Activity. Übungen sind ein `AppEntity` und in Spotlight auffindbar. Die Intents laufen im App-Prozess und lesen den Token aus dem Schlüsselbund. Ohne Token bitten sie, sich anzumelden.
+
+**Bewusst nicht in v1:**
+
+- Eigene Apple-Watch-App: eine zweite Oberfläche mit eigenem Testaufwand. Der Countdown erscheint über die Live Activity ohnehin im Smart Stack der Watch.
+- Push über APNs: bräuchte einen Push-Dienst im Backend und einen APNs-Schlüssel. Timer und Erinnerung laufen lokal.
+- iCloud und CloudKit: Die Daten gehören dem Backend.
+- Apple Intelligence für Freitext-Eingaben: Das kann der Coach-Bot schon über die API.
+- Kamera, ARKit, Vision zur Formkontrolle, StoreKit, CarPlay: kein Nutzen für diese App.
+
 ## 4. Architektur-Skizze
 
 **Ziel:** iOS 26 (nur Henrys Telefon, kein Backport), Swift 6, strict concurrency. Null Third-Party-Dependencies — URLSession, SwiftUI, SwiftData, Swift Charts reichen (analog zur Repo-Regel „keine neue Abhängigkeit ohne ADR").
@@ -145,11 +174,11 @@ Netzwerkfehler (`URLError`) zeigen den Offline-Zustand an; die Mirror-Daten blei
 
 ## 5. Offene Fragen
 
-Entschieden am 30.11.2026: Mindestversion iOS 26, die App schreibt in v1 selbst (Sessions und Wiegungen), Live-Training mit 2-Minuten-Pausentimer, die App liegt in `ios/` dieses Repos.
+Entschieden am 30.11.2026: Mindestversion iOS 26, die App schreibt in v1 selbst (Sessions und Wiegungen), Live-Training mit 2-Minuten-Pausentimer, die App liegt in `ios/` dieses Repos und nutzt die nativen Funktionen aus Abschnitt 3 (Live Activity, Apple Health, Widgets, App Intents, Kontrollzentrum, Wochen-Erinnerung).
 
 1. `GET /api/tokens/current` ergänzen, damit die App „ihren" Token selbst widerrufen kann — ja?
 2. Token-Übergabe per Universal Link statt Copy/Paste — v2 wert?
-3. Live Activity (Pausen-Countdown auf dem Sperrbildschirm) schon in v1?
-4. HealthKit (Körpergewicht von der Waage) in v1?
-5. Rad braucht Minuten pro Woche — reicht lokale Aggregation, oder eigener Aggregate-Endpoint?
-6. Debug-Build gegen `http://127.0.0.1:8787` nötig (ATS-Ausnahme nur Debug) — oder nur gegen Produktion?
+3. Rad braucht Minuten pro Woche — reicht lokale Aggregation, oder eigener Aggregate-Endpoint?
+4. Debug-Build gegen `http://127.0.0.1:8787` nötig (ATS-Ausnahme nur Debug) — oder nur gegen Produktion?
+5. Wochen-Erinnerung am Sonntag um 18 Uhr ok?
+6. Apple-Watch-App für v2 einplanen?
