@@ -1,3 +1,5 @@
+import { createApp } from "./app";
+
 export type {
   BikeSession,
   Bodyweight,
@@ -19,10 +21,6 @@ export type {
 } from "./types";
 
 export default {
-  fetch(): Response {
-    return Response.json(
-      { error: { code: "not_implemented", message: "Not implemented." } },
-      { status: 501 },
-    );
-  },
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the ExportedHandler contract fixes the runtime's mutable Request, Env, and ExecutionContext types.
+  fetch: (request, env, context) => createApp().fetch(request, env, context),
 } satisfies ExportedHandler<Env>;

@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023"],
+    "types": ["@cloudflare/vitest-plugin/types"],
+    "rootDir": "..",
+    "outDir": "../dist",
+    "emitDeclarationOnly": true
+  },
+  "include": ["../worker-configuration.d.ts", "./**/*.ts"]
+}
