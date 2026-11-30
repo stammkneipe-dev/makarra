@@ -26,7 +26,7 @@ struct Endpoint<Response: Decodable & Sendable>: Sendable {
 }
 
 /// `?type=` on `GET /api/sessions`.
-typealias SessionFilter = ExerciseKind
+typealias WorkoutFilter = ExerciseKind
 
 /// Request bodies. Create bodies omit ids and timestamps (PLAN.md, "Types").
 struct NewSet: Encodable, Sendable, Equatable {
@@ -39,7 +39,7 @@ struct NewSet: Encodable, Sendable, Equatable {
     }
 }
 
-struct NewSessionExercise: Encodable, Sendable, Equatable {
+struct NewWorkoutExercise: Encodable, Sendable, Equatable {
     let exerciseID: String
     let notes: String?
     let sets: [NewSet]
@@ -53,8 +53,8 @@ struct NewSessionExercise: Encodable, Sendable, Equatable {
 
 /// `POST /api/sessions`. `clientRequestID` is the idempotency key: a retry with the same key
 /// returns the existing session instead of a second one.
-enum NewSession: Encodable, Sendable, Equatable {
-    case strength(clientRequestID: String, performedOn: CalendarDate, notes: String?, exercises: [NewSessionExercise])
+enum NewWorkout: Encodable, Sendable, Equatable {
+    case strength(clientRequestID: String, performedOn: CalendarDate, notes: String?, exercises: [NewWorkoutExercise])
     case bike(clientRequestID: String, performedOn: CalendarDate, notes: String?, durationMin: Int, distanceKm: Double?, kcal: Int?)
 
     private enum CodingKeys: String, CodingKey {
@@ -112,12 +112,40 @@ private struct AccountDeletion: Encodable {
     let email: String
 }
 
+/// `PATCH /api/profile` with every editable field. `heightCm == nil` writes `null` and clears the height.
+struct ProfileUpdate: Encodable, Sendable, Equatable {
+    let displayName: String
+    let heightCm: Int?
+    let weeklyStrengthTarget: Int
+
+    enum CodingKeys: String, CodingKey {
+        case displayName = "display_name"
+        case heightCm = "height_cm"
+        case weeklyStrengthTarget = "weekly_strength_target"
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(displayName, forKey: .displayName)
+        try container.encode(heightCm, forKey: .heightCm)
+        try container.encode(weeklyStrengthTarget, forKey: .weeklyStrengthTarget)
+    }
+}
+
 extension Endpoint where Response == Health {
     static var health: Self { Endpoint(.get, ["api", "health"], requiresToken: false) }
 }
 
 extension Endpoint where Response == Profile {
     static var profile: Self { Endpoint(.get, ["api", "profile"]) }
+
+    static func updateProfile(_ update: ProfileUpdate) throws(UnencodableBody) -> Self {
+        Endpoint(.patch, ["api", "profile"], body: try FitJSON.encode(update))
+    }
+}
+
+extension Endpoint where Response == AccountExport {
+    static var export: Self { Endpoint(.get, ["api", "export"]) }
 }
 
 extension Endpoint where Response == TokenList {
@@ -146,8 +174,8 @@ extension Endpoint where Response == ProgressionResponse {
     }
 }
 
-extension Endpoint where Response == SessionList {
-    static func sessions(limit: Int? = nil, type: SessionFilter? = nil, before: CalendarDate? = nil) -> Self {
+extension Endpoint where Response == WorkoutList {
+    static func sessions(limit: Int? = nil, type: WorkoutFilter? = nil, before: CalendarDate? = nil) -> Self {
         var query: [URLQueryItem] = []
         if let limit { query.append(URLQueryItem(name: "limit", value: String(limit))) }
         if let type { query.append(URLQueryItem(name: "type", value: type.rawValue)) }
@@ -156,11 +184,11 @@ extension Endpoint where Response == SessionList {
     }
 }
 
-extension Endpoint where Response == Session {
+extension Endpoint where Response == Workout {
     static func session(id: String) -> Self { Endpoint(.get, ["api", "sessions", id]) }
 
     /// `201` on create, `200` on a replayed `client_request_id`; both decode to the session.
-    static func createSession(_ session: NewSession) throws(UnencodableBody) -> Self {
+    static func createSession(_ session: NewWorkout) throws(UnencodableBody) -> Self {
         Endpoint(.post, ["api", "sessions"], body: try FitJSON.encode(session))
     }
 }

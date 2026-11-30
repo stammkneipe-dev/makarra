@@ -33,20 +33,25 @@ enum AppTab: String, CaseIterable, Identifiable, Sendable {
 
     var emptyMessage: String {
         switch self {
-        case .einstellungen: "Anmeldung und Konto folgen."
         default: "Noch nichts geloggt"
         }
     }
 }
 
 struct MainTabs: View {
+    let session: LoginState
+    let profile: Profile
     @State private var selection: AppTab = .kraft
 
     var body: some View {
         TabView(selection: $selection) {
             ForEach(AppTab.allCases) { tab in
                 Tab(tab.title, systemImage: tab.symbol, value: tab) {
-                    EmptyTab(tab: tab)
+                    if tab == .einstellungen {
+                        SignedInSettings(session: session, profile: profile)
+                    } else {
+                        EmptyTab(tab: tab)
+                    }
                 }
             }
         }
@@ -85,6 +90,24 @@ private struct EmptyTab: View {
     }
 }
 
-#Preview {
-    MainTabs()
+/// Shows who is signed in and offers Abmelden. The full Einstellungen tab is issue #10.
+private struct SignedInSettings: View {
+    let session: LoginState
+    let profile: Profile
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Angemeldet als") {
+                    Text(profile.displayName).typeRole(.body)
+                }
+                Section {
+                    Button("Abmelden", role: .destructive) { session.signOut() }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Color.paper)
+            .navigationTitle(AppTab.einstellungen.title)
+        }
+    }
 }

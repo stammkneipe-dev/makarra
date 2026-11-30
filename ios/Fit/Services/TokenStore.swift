@@ -6,6 +6,12 @@ protocol TokenSource: Sendable {
     func token() throws(TokenStoreError) -> String?
 }
 
+/// A token source the app can also write: the login stores the token, a `401` and Abmelden remove it.
+protocol TokenVault: TokenSource {
+    func save(_ token: String) throws(TokenStoreError)
+    func delete() throws(TokenStoreError)
+}
+
 enum TokenStoreError: Error, Sendable, Equatable {
     case keychain(OSStatus)
     case notUTF8
@@ -13,9 +19,14 @@ enum TokenStoreError: Error, Sendable, Equatable {
 
 /// The API token in the app's own keychain, per docs/ios/plan.md section 2: generic password,
 /// this device only, not synchronized, no shared access group. Widgets never see it.
-struct KeychainTokenStore: TokenSource {
+struct KeychainTokenStore: TokenVault {
     private let service = AppIdentifiers.tokenKeychainService
-    private let account = "default"
+    private let account: String
+
+    /// The app always uses `default`; tests pass their own account so they never touch the app's item.
+    init(account: String = "default") {
+        self.account = account
+    }
 
     func token() throws(TokenStoreError) -> String? {
         var query = baseQuery

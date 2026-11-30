@@ -2,10 +2,26 @@ import SwiftUI
 
 @main
 struct FitApp: App {
+    @State private var session = LoginState()
+
     var body: some Scene {
         WindowGroup {
-            MainTabs()
+            RootView(session: session)
         }
+    }
+}
+
+struct RootView: View {
+    let session: LoginState
+
+    var body: some View {
+        Group {
+            switch session.state {
+            case .signedOut: TokenEntryView(session: session)
+            case .signedIn(let profile): MainTabs(session: session, profile: profile)
+            }
+        }
+        .task { await session.restore() }
     }
 }
 

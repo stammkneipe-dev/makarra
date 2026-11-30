@@ -9,14 +9,43 @@ enum APIServer: Sendable, Equatable {
     case loopback
     #endif
 
-    fileprivate var origin: (scheme: String, host: String, port: Int?) {
-        switch self {
+    /// Loopback in Debug builds, production otherwise.
+    static var thisBuild: APIServer {
+        #if DEBUG
+        .loopback
+        #else
+        .production
+        #endif
+    }
+
+    /// A browser page on the same Worker. The app only opens these in Safari, where the
+    /// `ft_session` cookie lives; the app itself never holds a session.
+    func pageURL(_ page: WebPage) -> URL? {
+        var components = originComponents
+        components.path = page.rawValue
+        return components.url
+    }
+
+    fileprivate var originComponents: URLComponents {
+        let origin: (scheme: String, host: String, port: Int?) = switch self {
         case .production: ("https", "fit.stammkneipe.dev", nil)
         #if DEBUG
         case .loopback: ("http", "127.0.0.1", 8787)
         #endif
         }
+        var components = URLComponents()
+        components.scheme = origin.scheme
+        components.host = origin.host
+        components.port = origin.port
+        return components
     }
+}
+
+/// Browser pages the app links to (PLAN.md, "Pages").
+enum WebPage: String, CaseIterable, Sendable {
+    case login = "/login"
+    case dashboard = "/"
+    case export = "/export"
 }
 
 /// Sends one request. `URLSession` in the app, a recorded stub in tests.
@@ -78,13 +107,9 @@ struct APIClient: Sendable {
     }
 
     func makeRequest<Response>(_ endpoint: Endpoint<Response>) throws(APIError) -> URLRequest {
-        let origin = server.origin
-        var components = URLComponents()
-        components.scheme = origin.scheme
-        components.host = origin.host
-        components.port = origin.port
+        let components = server.originComponents
         guard var url = components.url else {
-            throw .invalidRequest("no URL for \(origin.host)")
+            throw .invalidRequest("no URL for \(components.host ?? "")")
         }
         for segment in endpoint.path {
             url.append(component: segment)

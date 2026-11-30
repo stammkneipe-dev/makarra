@@ -44,7 +44,7 @@ struct SetEntry: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
-struct SessionExercise: Codable, Sendable, Equatable, Identifiable {
+struct WorkoutExercise: Codable, Sendable, Equatable, Identifiable {
     let id: String
     let exerciseID: String
     let exerciseName: String
@@ -62,13 +62,13 @@ struct SessionExercise: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
-/// `StrengthSession` without its `type` tag; `Session` owns the tag.
-struct StrengthSession: Codable, Sendable, Equatable, Identifiable {
+/// `StrengthWorkout` without its `type` tag; `Workout` owns the tag.
+struct StrengthWorkout: Codable, Sendable, Equatable, Identifiable {
     let id: String
     let clientRequestID: String?
     let performedOn: CalendarDate
     @Nullable var notes: String?
-    let exercises: [SessionExercise]
+    let exercises: [WorkoutExercise]
     let createdAt: Date
     let updatedAt: Date
 
@@ -83,8 +83,8 @@ struct StrengthSession: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
-/// `BikeSession` without its `type` tag; `Session` owns the tag.
-struct BikeSession: Codable, Sendable, Equatable, Identifiable {
+/// `BikeWorkout` without its `type` tag; `Workout` owns the tag.
+struct BikeWorkout: Codable, Sendable, Equatable, Identifiable {
     let id: String
     let clientRequestID: String?
     let performedOn: CalendarDate
@@ -108,11 +108,11 @@ struct BikeSession: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
-/// `Session`, the `oneOf` over `type`. A strength session without `exercises` or a bike
+/// `Workout`, the `oneOf` over `type`. A strength session without `exercises` or a bike
 /// session without `duration_min` cannot be built, so no view has to handle one.
-enum Session: Codable, Sendable, Equatable, Identifiable {
-    case strength(StrengthSession)
-    case bike(BikeSession)
+enum Workout: Codable, Sendable, Equatable, Identifiable {
+    case strength(StrengthWorkout)
+    case bike(BikeWorkout)
 
     var id: String {
         switch self {
@@ -135,8 +135,8 @@ enum Session: Codable, Sendable, Equatable, Identifiable {
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: TagKey.self)
         switch try container.decode(ExerciseKind.self, forKey: .type) {
-        case .strength: self = .strength(try StrengthSession(from: decoder))
-        case .bike: self = .bike(try BikeSession(from: decoder))
+        case .strength: self = .strength(try StrengthWorkout(from: decoder))
+        case .bike: self = .bike(try BikeWorkout(from: decoder))
         }
     }
 

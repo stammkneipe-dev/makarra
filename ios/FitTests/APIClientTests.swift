@@ -107,7 +107,7 @@ struct APIClientTests {
     @Test func createSessionSendsTheContractBody() throws {
         let (api, _) = client(.http(status: 201, body: Fixture.bikeSession))
         let date = try #require(CalendarDate("2026-11-29"))
-        let endpoint = try Endpoint<Session>.createSession(.bike(clientRequestID: "c-1", performedOn: date, notes: nil, durationMin: 62, distanceKm: 28.4, kcal: nil))
+        let endpoint = try Endpoint<Workout>.createSession(.bike(clientRequestID: "c-1", performedOn: date, notes: nil, durationMin: 62, distanceKm: 28.4, kcal: nil))
         let request = try api.makeRequest(endpoint)
         #expect(request.httpMethod == "POST")
         #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
