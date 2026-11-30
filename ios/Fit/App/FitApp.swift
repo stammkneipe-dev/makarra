@@ -18,7 +18,7 @@ struct RootView: View {
         Group {
             switch session.state {
             case .signedOut: TokenEntryView(session: session)
-            case .signedIn(let profile): MainTabs(session: session, profile: profile)
+            case .signedIn: MainTabs(session: session)
             }
         }
         .task { await session.restore() }

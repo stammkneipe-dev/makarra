@@ -87,4 +87,29 @@ struct SessionTests {
         #expect(vault.stored == nil)
         #expect(session.state == .signedOut)
     }
+
+    @Test func keepsTheAccountWhenTheDeleteEmailIsWrong() async {
+        let vault = MemoryVault()
+        let ok = makeSession(vault: vault, status: 200, body: profileJSON)
+        _ = await ok.signIn(pasted: validToken)
+        let refusing = makeSession(vault: vault, status: 400, body: #"{"error":{"code":"validation","message":"The email does not match this account.","details":{"issues":[{"path":"email","message":"Does not match."}]}}}"#)
+        do {
+            try await refusing.deleteAccount(email: "wrong@example.com")
+            Issue.record("delete should fail")
+        } catch {
+            guard case .validation = error else {
+                Issue.record("expected validation, got \(error)")
+                return
+            }
+        }
+        #expect(vault.stored == validToken)
+    }
+
+    @Test func forgetsTheTokenAfterTheAccountIsDeleted() async {
+        let vault = MemoryVault(validToken)
+        let session = makeSession(vault: vault, status: 200, body: #"{"deleted":true,"id":"u1"}"#)
+        try? await session.deleteAccount(email: "henry@example.com")
+        #expect(vault.stored == nil)
+        #expect(session.state == .signedOut)
+    }
 }

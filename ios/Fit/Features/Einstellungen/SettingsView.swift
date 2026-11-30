@@ -1,0 +1,227 @@
+import SwiftUI
+
+/// Einstellungen from docs/ios/plan.md: access status, Profil, API-Token, Konto.
+struct SettingsView: View {
+    @State private var settings: SettingsModel
+    @State private var draft: ProfileDraft?
+    @State private var confirmingDelete = false
+    @State private var deleteEmail = ""
+    @Environment(\.openURL) private var openURL
+
+    private let server: APIServer
+
+    init(app: LoginState) {
+        _settings = State(initialValue: SettingsModel(app: app))
+        server = app.server
+    }
+
+    var body: some View {
+        NavigationStack {
+            content
+                .scrollContentBackground(.hidden)
+                .background(Color.paper)
+                .navigationTitle(AppTab.einstellungen.title)
+                .task { await settings.load() }
+                .refreshable { await settings.load() }
+                .onChange(of: settings.account?.profile) { _, profile in
+                    if let profile { draft = ProfileDraft(profile) }
+                }
+                .alert("Fehler", isPresented: actionErrorShown, presenting: settings.actionError) { _ in
+                    Button("OK", role: .cancel) {}
+                } message: { error in
+                    Text(error.userMessage)
+                }
+                .alert("Konto löschen", isPresented: $confirmingDelete) {
+                    TextField("E-Mail", text: $deleteEmail)
+                        .textContentType(.emailAddress)
+                        .keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button("Endgültig löschen", role: .destructive) {
+                        Task { await settings.deleteAccount(email: deleteEmail) }
+                    }
+                    Button("Abbrechen", role: .cancel) {}
+                } message: {
+                    Text("Löscht alle Sessions, Wiegungen, Übungen und Tokens. Zur Bestätigung die E-Mail des Kontos eingeben.")
+                }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch settings.phase {
+        case .loading:
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .failed(let error):
+            ContentUnavailableView {
+                Label("Nicht geladen", systemImage: "wifi.exclamationmark")
+            } description: {
+                Text(error.userMessage)
+            } actions: {
+                Button("Erneut") { Task { await settings.load() } }
+                    .buttonStyle(.bordered)
+            }
+        case .loaded(let account):
+            List {
+                Section {
+                    Text("Angemeldet als \(account.profile.displayName) (\(account.email))")
+                        .typeRole(.subhead)
+                        .foregroundStyle(Color.inkSecondary)
+                        .listRowBackground(Color.surface)
+                }
+                profileSection
+                tokenSection(account.tokens)
+                accountSection
+                Section {
+                    Text(AppName.current)
+                        .typeRole(.caption)
+                        .foregroundStyle(Color.inkTertiary)
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var profileSection: some View {
+        if let binding = Binding($draft) {
+            Section("Profil") {
+                VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                    TextField("Anzeigename", text: binding.displayName)
+                        .typeRole(.body)
+                        .textContentType(.nickname)
+                    issue("display_name")
+                }
+                VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                    LabeledContent("Größe (cm)") {
+                        TextField("leer", text: binding.heightText)
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    .typeRole(.body)
+                    issue("height_cm")
+                }
+                VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                    Stepper(value: binding.weeklyStrengthTarget, in: ProfileDraft.targetRange) {
+                        LabeledContent("Kraft-Ziel pro Woche") {
+                            Text(binding.wrappedValue.weeklyStrengthTarget, format: .number)
+                                .typeRole(.metric)
+                                .contentTransition(.numericText())
+                        }
+                    }
+                    .typeRole(.body)
+                    issue("weekly_strength_target")
+                }
+                Button {
+                    let current = binding.wrappedValue
+                    Task { await settings.saveProfile(current) }
+                } label: {
+                    Label(settings.profileSaved ? "Gespeichert" : "Speichern", systemImage: settings.profileSaved ? "checkmark" : "square.and.arrow.down")
+                }
+            }
+            .listRowBackground(Color.surface)
+        }
+    }
+
+    private func tokenSection(_ tokens: [ApiTokenInfo]) -> some View {
+        Section {
+            ForEach(tokens) { token in
+                TokenRow(token: token)
+                    .swipeActions(edge: .trailing) {
+                        if !token.isRevoked {
+                            Button(role: .destructive) {
+                                Task { await settings.revoke(token) }
+                            } label: {
+                                Label("Widerrufen", systemImage: "xmark.circle")
+                            }
+                        }
+                    }
+            }
+            Button {
+                if let url = server.pageURL(.dashboard) { openURL(url) }
+            } label: {
+                Label("Neuen Token im Browser anlegen", systemImage: "safari")
+            }
+        } header: {
+            Text("API-Token")
+        } footer: {
+            Text("App und Coach-Bot bekommen getrennte Tokens. Abmelden in der App betrifft den Bot nie.")
+                .typeRole(.caption)
+                .foregroundStyle(Color.inkTertiary)
+        }
+        .listRowBackground(Color.surface)
+    }
+
+    private var accountSection: some View {
+        Section("Konto") {
+            Button {
+                if let url = server.pageURL(.export) { openURL(url) }
+            } label: {
+                Label("Daten exportieren", systemImage: "square.and.arrow.up")
+            }
+            VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                Button(role: .destructive) {
+                    deleteEmail = ""
+                    settings.clearDeleteError()
+                    confirmingDelete = true
+                } label: {
+                    Label("Konto löschen", systemImage: "trash")
+                        .foregroundStyle(Color.danger)
+                }
+                if let error = settings.deleteError {
+                    Text(error.userMessage)
+                        .typeRole(.footnote)
+                        .foregroundStyle(Color.danger)
+                }
+            }
+            Button("Abmelden") { settings.signOut() }
+        }
+        .listRowBackground(Color.surface)
+    }
+
+    @ViewBuilder
+    private func issue(_ path: String) -> some View {
+        if let message = settings.profileIssues[path] {
+            Text(message)
+                .typeRole(.footnote)
+                .foregroundStyle(Color.danger)
+        }
+    }
+
+    private var actionErrorShown: Binding<Bool> {
+        Binding(get: { settings.actionError != nil }, set: { if !$0 { settings.actionError = nil } })
+    }
+}
+
+private struct TokenRow: View {
+    let token: ApiTokenInfo
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.unit) {
+            HStack {
+                Text(token.name)
+                    .typeRole(.body)
+                    .strikethrough(token.isRevoked)
+                    .foregroundStyle(token.isRevoked ? Color.inkTertiary : Color.ink)
+                if token.isRevoked {
+                    Spacer()
+                    Text("widerrufen")
+                        .typeRole(.footnote)
+                        .foregroundStyle(Color.inkSecondary)
+                }
+            }
+            Text(caption)
+                .typeRole(.caption)
+                .foregroundStyle(Color.inkTertiary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var caption: String {
+        let created = "angelegt \(token.createdAt.formatted(date: .numeric, time: .omitted))"
+        guard let used = token.lastUsedAt else { return created + " · nie genutzt" }
+        return created + " · zuletzt genutzt \(used.formatted(date: .numeric, time: .shortened))"
+    }
+}

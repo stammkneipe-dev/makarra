@@ -32,7 +32,7 @@ struct TokenEntryView: View {
                         pasted = UIPasteboard.general.string ?? ""
                     }
                     if let failure {
-                        Text(message(for: failure))
+                        Text(failure.userMessage)
                             .typeRole(.footnote)
                             .foregroundStyle(Color.danger)
                     }
@@ -62,14 +62,5 @@ struct TokenEntryView: View {
         failure = await session.signIn(pasted: pasted)
         checking = false
         if failure == nil { pasted = "" }
-    }
-
-    private func message(for failure: LoginState.PasteFailure) -> String {
-        switch failure {
-        case .notAToken: "Das ist kein Token. Er beginnt mit ft_ und hat 46 Zeichen."
-        case .rejected: "Der Server kennt diesen Token nicht. Leg auf der Website einen neuen an."
-        case .unreachable: "Der Server ist nicht erreichbar. Prüfe die Verbindung."
-        case .keychain: "Der Token ließ sich nicht im Schlüsselbund speichern."
-        }
     }
 }
