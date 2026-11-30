@@ -30,6 +30,141 @@ export const apiTokenRowSchema = z.object({
   revoked_at: z.string().nullable(),
 });
 
+const dateSchema = z.iso.date();
+const notesSchema = z.string().max(2000).nullable();
+const repsSchema = z.number().int().min(1).max(100);
+const liftSchema = z.number().min(0).max(500);
+const kindSchema = z.enum(["strength", "bike"]);
+const exerciseIdSchema = z.string().trim().min(1).max(80);
+const exerciseNameSchema = z.string().trim().min(1).max(80);
+const muscleGroupSchema = z.string().trim().min(1).max(40);
+
+const videoUrlSchema = z
+  .url({ protocol: /^https$/u })
+  .max(500)
+  .nullable();
+
+export const exerciseCreateSchema = z.strictObject({
+  id: exerciseIdSchema.optional(),
+  name: exerciseNameSchema,
+  muscle_group: muscleGroupSchema,
+  kind: kindSchema,
+  video_url: videoUrlSchema.optional(),
+});
+
+export const exercisePatchSchema = z.strictObject({
+  name: exerciseNameSchema.optional(),
+  muscle_group: muscleGroupSchema.optional(),
+  video_url: videoUrlSchema.optional(),
+});
+
+export const setCreateSchema = z.strictObject({ reps: repsSchema, weight_kg: liftSchema });
+
+export const setPatchSchema = z.strictObject({
+  reps: repsSchema.optional(),
+  weight_kg: liftSchema.optional(),
+});
+
+export const entryCreateSchema = z
+  .strictObject({
+    exercise_id: exerciseIdSchema,
+    notes: notesSchema.optional(),
+    sets: z.array(setCreateSchema.readonly()).max(100).default([]).readonly(),
+  })
+  .readonly();
+
+export const entryPatchSchema = z.strictObject({
+  exercise_id: exerciseIdSchema.optional(),
+  notes: notesSchema.optional(),
+  position: z.number().int().min(1).max(1000).optional(),
+});
+
+const sessionCreateCommon = {
+  client_request_id: z.string().trim().min(1).max(200).optional(),
+  performed_on: dateSchema,
+  notes: notesSchema.optional(),
+};
+
+// Strict objects turn bike fields on a strength body, and exercises on a bike body, into 400s.
+export const sessionCreateSchema = z
+  .discriminatedUnion("type", [
+    z.strictObject({
+      ...sessionCreateCommon,
+      type: z.literal("strength"),
+      exercises: z.array(entryCreateSchema).max(50).default([]).readonly(),
+    }),
+    z.strictObject({
+      ...sessionCreateCommon,
+      type: z.literal("bike"),
+      duration_min: z.number().int().min(1).max(600),
+      distance_km: z.number().min(0).max(500).nullable().optional(),
+      kcal: z.number().int().min(0).max(10_000).nullable().optional(),
+    }),
+  ])
+  .readonly();
+
+export const sessionPatchSchema = z.strictObject({
+  performed_on: dateSchema.optional(),
+  notes: notesSchema.optional(),
+  duration_min: z.number().int().min(1).max(600).optional(),
+  distance_km: z.number().min(0).max(500).nullable().optional(),
+  kcal: z.number().int().min(0).max(10_000).nullable().optional(),
+});
+
+export const sessionListQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  type: kindSchema.optional(),
+  before: dateSchema.optional(),
+});
+
+export const exerciseRowSchema = z.object({
+  id: z.string(),
+  user_id: z.string().nullable(),
+  name: z.string(),
+  muscle_group: z.string(),
+  kind: kindSchema,
+  video_url: z.string().nullable(),
+  created_at: z.string(),
+});
+
+const trainingRowCommon = {
+  id: z.string(),
+  client_request_id: z.string().nullable(),
+  performed_on: z.string(),
+  notes: z.string().nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+};
+
+export const trainingSessionRowSchema = z.discriminatedUnion("type", [
+  z.object({ ...trainingRowCommon, type: z.literal("strength") }),
+  z.object({
+    ...trainingRowCommon,
+    type: z.literal("bike"),
+    duration_min: z.number(),
+    distance_km: z.number().nullable(),
+    kcal: z.number().nullable(),
+  }),
+]);
+
+export const entryRowSchema = z.object({
+  id: z.string(),
+  session_id: z.string(),
+  exercise_id: z.string(),
+  position: z.number(),
+  notes: z.string().nullable(),
+});
+
+export const namedEntryRowSchema = entryRowSchema.extend({ exercise_name: z.string() });
+
+export const setRowSchema = z.object({
+  id: z.string(),
+  session_exercise_id: z.string(),
+  set_number: z.number(),
+  reps: z.number(),
+  weight_kg: z.number(),
+});
+
 export function zodIssues(
   issues: readonly {
     readonly path: readonly (string | number | symbol)[];
