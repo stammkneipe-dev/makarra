@@ -42,7 +42,7 @@ Done means all of the following are true:
 - [x] Phase 0c. Align drafts: migration, types, OpenAPI, `wrangler.jsonc`, `.dev.vars.example`, seed importer
 - [x] Phase 1. Hono skeleton, public `GET /api/health`, test infra on D1
 - [x] Phase 2. Domain functions and their tests
-- [ ] Phase 3. OIDC login, sessions, API tokens
+- [x] Phase 3. OIDC login, sessions, API tokens
 - [ ] Phase 4. User-scoped API, aggregates, seed import, generated OpenAPI
 - [ ] Phase 5. German dashboard
 - [ ] Phase 6. README, local smoke test
@@ -76,7 +76,7 @@ OIDC authorization code flow with PKCE S256, driven by [openid-client](https://g
 
 Providers are configured the same way as voltonaut: a list of ids in `OIDC_PROVIDERS`, then per provider `OIDC_<ID>_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET`, `_REDIRECT_URI`, and optionally `_DISPLAY_NAME`, `_SCOPES` (default `openid email`), `_REQUIRE_EMAIL_VERIFIED` (default true), `_ID_TOKEN_ALG` (default RS256). The callback path is `/auth/oidc/<id>/callback`, registered exactly, no wildcard.
 
-The first provider is a new Cloudflare Access OIDC application in Henry's account (`access`), separate from the voltonaut pilot. It exists: "Fitness Tracker OIDC", app id `0f4327a5-cab1-4013-9b60-1bbb0ae9a443`, created 2026-11-30 via the Cloudflare MCP. Issuer `https://cold-limit-f97e.cloudflareaccess.com`, client id (aud) `808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607`, IdP is the account's Cloudflare One-Time Pin provider, behind the reusable allow-everyone policy "Fitness Tracker login". It is a confidential client: PKCE plus the client secret `OIDC_ACCESS_CLIENT_SECRET`.
+The first provider is a new Cloudflare Access OIDC application in Henry's account (`access`), separate from the voltonaut pilot. It exists: "Fitness Tracker OIDC", app id `0f4327a5-cab1-4013-9b60-1bbb0ae9a443`, created 2026-11-30 via the Cloudflare MCP. Issuer `https://cold-limit-f97e.cloudflareaccess.com/cdn-cgi/access/sso/oidc/808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607` (the per-app path; the team-domain root publishes no authorization or token endpoint), client id (aud) `808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607`, IdP is the account's Cloudflare One-Time Pin provider, behind the reusable allow-everyone policy "Fitness Tracker login". It is a confidential client: PKCE plus the client secret `OIDC_ACCESS_CLIENT_SECRET`.
 
 Registered redirect URIs: `https://fit.stammkneipe.dev/auth/oidc/access/callback` (production, the Worker's custom domain in zone `stammkneipe.dev`) and `http://localhost:8787/auth/oidc/access/callback` plus `http://127.0.0.1:8787/auth/oidc/access/callback` for `wrangler dev`; the local redirect is selected by overriding `OIDC_ACCESS_REDIRECT_URI` in `.dev.vars`. The D1 database `fitness-tracker` also exists (id `b24e1f55-ba72-48a8-a313-94f93ff856ce`) and `wrangler.jsonc` carries the real values. Who can register is controlled by the Access policy in front of Henry's IdP; on the application side, signup is open and requires a verified email.
 

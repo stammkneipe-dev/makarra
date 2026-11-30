@@ -23,7 +23,7 @@
   ],
   "vars": {
     "OIDC_PROVIDERS": "access",
-    "OIDC_ACCESS_ISSUER": "https://cold-limit-f97e.cloudflareaccess.com",
+    "OIDC_ACCESS_ISSUER": "https://cold-limit-f97e.cloudflareaccess.com/cdn-cgi/access/sso/oidc/808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607",
     "OIDC_ACCESS_CLIENT_ID": "808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607",
     "OIDC_ACCESS_DISPLAY_NAME": "Cloudflare",
     "OIDC_ACCESS_REDIRECT_URI": "https://fit.stammkneipe.dev/auth/oidc/access/callback",
