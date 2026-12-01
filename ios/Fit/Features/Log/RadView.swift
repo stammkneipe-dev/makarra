@@ -80,6 +80,7 @@ struct RadView: View {
 
     /// Imports new Health rides first, so they are in the list that loads next.
     private func refresh() async {
+        healthConnected = health.isConnected(.workouts)
         do {
             try await health.importRides()
         } catch {
