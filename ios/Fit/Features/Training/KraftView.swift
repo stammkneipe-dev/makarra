@@ -1,0 +1,133 @@
+import SwiftUI
+
+/// The Kraft tab: plans when idle, the live workout while one runs.
+struct KraftView: View {
+    @State private var training: TrainingModel
+
+    init(app: LoginState) {
+        _training = State(initialValue: TrainingModel(app: app))
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if training.draft != nil {
+                    LiveTrainingView(training: training)
+                } else {
+                    PlanOverview(training: training)
+                }
+            }
+            .background(Color.paper)
+        }
+    }
+}
+
+private struct PlanOverview: View {
+    let training: TrainingModel
+
+    var body: some View {
+        content
+            .navigationTitle(AppTab.kraft.title)
+            .task { await training.load() }
+            .refreshable { await training.load() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch training.phase {
+        case .loading:
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .failed(let error):
+            ContentUnavailableView {
+                Label("Nicht geladen", systemImage: "wifi.exclamationmark")
+            } description: {
+                Text(error.userMessage)
+            } actions: {
+                Button("Erneut") { Task { await training.load() } }
+                    .buttonStyle(.bordered)
+            }
+        case .loaded(let today, let upcoming):
+            List {
+                Section("Heute") {
+                    if today.isEmpty {
+                        Text("Kein Plan für heute.")
+                            .typeRole(.subhead)
+                            .foregroundStyle(Color.inkSecondary)
+                    }
+                    ForEach(today) { plan in
+                        PlanCard(plan: plan, showsDate: false) { training.start(plan: plan) }
+                    }
+                }
+                .listRowBackground(Color.surface)
+                if !upcoming.isEmpty {
+                    Section("Demnächst") {
+                        ForEach(upcoming) { plan in
+                            PlanCard(plan: plan, showsDate: true, start: nil)
+                        }
+                    }
+                    .listRowBackground(Color.surface)
+                }
+                Section {
+                    Button { training.startFree() } label: {
+                        Label("Freies Training", systemImage: "plus")
+                    }
+                }
+                .listRowBackground(Color.surface)
+            }
+            .scrollContentBackground(.hidden)
+        }
+    }
+}
+
+private struct PlanCard: View {
+    let plan: Plan
+    let showsDate: Bool
+    let start: (() -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.row) {
+            HStack {
+                Text(plan.title)
+                    .typeRole(.sectionHead)
+                Spacer()
+                if plan.status == .done {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Color.kraft)
+                        .accessibilityLabel("Erledigt")
+                }
+            }
+            if showsDate {
+                Text(plan.plannedOn.description)
+                    .typeRole(.caption)
+                    .foregroundStyle(Color.inkTertiary)
+            }
+            if let notes = plan.notes {
+                Text(notes)
+                    .typeRole(.subhead)
+                    .foregroundStyle(Color.inkSecondary)
+            }
+            ForEach(plan.exercises) { exercise in
+                HStack(alignment: .firstTextBaseline) {
+                    Text(exercise.exerciseName)
+                        .typeRole(.body)
+                    Spacer(minLength: Theme.Space.row)
+                    Text(exercise.setsSummary)
+                        .typeRole(.footnote)
+                        .foregroundStyle(Color.inkSecondary)
+                        .monospacedDigit()
+                }
+            }
+            if let start, plan.status == .planned {
+                Button(action: start) {
+                    Label("Training starten", systemImage: "play.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Color.kraft)
+                .padding(.top, Theme.Space.unit)
+            }
+        }
+        .padding(.vertical, Theme.Space.row)
+    }
+}
