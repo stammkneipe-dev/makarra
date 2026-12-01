@@ -33,6 +33,12 @@ struct ProjectTests {
         #expect(plist["NSPrivacyTracking"] as? Bool == false)
     }
 
+    @Test func registersTheLoginCallbackScheme() throws {
+        let types = try #require(Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]])
+        let schemes = types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
+        #expect(schemes == [AppLogin.callbackScheme])
+    }
+
     @Test func appDeclaresLiveActivities() {
         #expect(Bundle.main.object(forInfoDictionaryKey: "NSSupportsLiveActivities") as? Bool == true)
     }

@@ -24,8 +24,16 @@ export const paths1 = {
     get: {
       summary: "Begin the OIDC authorization code flow with PKCE",
       description:
-        "Creates a one-time login transaction and redirects to the provider. Sets an HttpOnly ft_oidc cookie holding the state.",
+        "Creates a one-time login transaction and redirects to the provider. Sets an HttpOnly ft_oidc cookie holding the state. client=ios makes the callback hand the app a code instead of a session cookie.",
       security: [],
+      parameters: [
+        {
+          name: "client",
+          in: "query",
+          required: false,
+          schema: { type: "string", enum: ["web", "ios"], default: "web" },
+        },
+      ],
       responses: {
         "302": {
           description: "Redirect to the provider's authorization endpoint",
@@ -54,7 +62,8 @@ export const paths1 = {
       security: [],
       responses: {
         "302": {
-          description: "Redirect to / on success, to /login?error=… on failure",
+          description:
+            "Redirect to / with ft_session on success (web), to makarra://auth/finish?code=… (ios), or to /login?error=… on failure",
         },
       },
     },

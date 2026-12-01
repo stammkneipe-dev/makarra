@@ -1,55 +1,67 @@
 import SwiftUI
 import UIKit
 
-/// First launch: get a token on the website, paste it here. Plan section 2, option (b).
+/// First launch: sign in with Cloudflare Access. Pasting a token stays as a fallback, for example
+/// when the coach bot's token should run the app.
 struct TokenEntryView: View {
     let session: LoginState
     @State private var pasted = ""
-    @State private var failure: LoginState.PasteFailure?
-    @State private var checking = false
-
-    private static let website = URL(string: "https://makarra.stammkneipe.dev")
+    @State private var failure: String?
+    @State private var busy = false
+    @State private var showsTokenEntry = false
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    Text("Melde dich auf der Website an, tippe auf „Token anlegen\" und kopiere den Token.")
-                        .typeRole(.subhead)
-                        .foregroundStyle(Color.inkSecondary)
-                    if let website = Self.website {
-                        Link("Website öffnen", destination: website)
+                    VStack(alignment: .leading, spacing: Theme.Space.row) {
+                        Text("Willkommen bei \(AppName.current)")
+                            .typeRole(.sectionHead)
+                            .foregroundStyle(Color.ink)
+                        Text("Du meldest dich einmal mit deiner E-Mail an und bekommst einen Code. Danach bleibt die App angemeldet.")
+                            .typeRole(.subhead)
+                            .foregroundStyle(Color.inkSecondary)
                     }
-                }
-
-                Section("API-Token") {
-                    TextField("ft_…", text: $pasted, axis: .vertical)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .font(.body.monospaced())
-                        .accessibilityLabel("API-Token")
-                    Button("Aus Zwischenablage einfügen") {
-                        pasted = UIPasteboard.general.string ?? ""
+                    .padding(.vertical, Theme.Space.unit)
+                    Button {
+                        Task { await browserLogin() }
+                    } label: {
+                        if busy {
+                            ProgressView().frame(maxWidth: .infinity)
+                        } else {
+                            Label("Anmelden", systemImage: "person.crop.circle.badge.checkmark")
+                                .frame(maxWidth: .infinity)
+                        }
                     }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color.kraft)
+                    .disabled(busy)
                     if let failure {
-                        Text(failure.userMessage)
+                        Text(failure)
                             .typeRole(.footnote)
                             .foregroundStyle(Color.danger)
                     }
                 }
+                .listRowBackground(Color.surface)
 
                 Section {
-                    Button {
-                        Task { await submit() }
-                    } label: {
-                        if checking {
-                            ProgressView()
-                        } else {
-                            Text("Anmelden")
+                    DisclosureGroup("Mit API-Token anmelden", isExpanded: $showsTokenEntry) {
+                        TextField("ft_…", text: $pasted, axis: .vertical)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .font(.body.monospaced())
+                            .accessibilityLabel("API-Token")
+                        Button("Aus Zwischenablage einfügen") {
+                            pasted = UIPasteboard.general.string ?? ""
                         }
+                        Button("Mit Token anmelden") {
+                            Task { await pasteLogin() }
+                        }
+                        .disabled(busy || pasted.isEmpty)
                     }
-                    .disabled(checking || pasted.isEmpty)
+                    .typeRole(.body)
                 }
+                .listRowBackground(Color.surface)
             }
             .scrollContentBackground(.hidden)
             .background(Color.paper)
@@ -57,10 +69,17 @@ struct TokenEntryView: View {
         }
     }
 
-    private func submit() async {
-        checking = true
-        failure = await session.signIn(pasted: pasted)
-        checking = false
+    private func browserLogin() async {
+        busy = true
+        defer { busy = false }
+        let device = UIDevice.current.name
+        failure = await session.signInWithBrowser(using: SystemWebAuthenticator(), deviceName: device)?.userMessage
+    }
+
+    private func pasteLogin() async {
+        busy = true
+        defer { busy = false }
+        failure = await session.signIn(pasted: pasted)?.userMessage
         if failure == nil { pasted = "" }
     }
 }

@@ -22,7 +22,7 @@ enum APIServer: Sendable, Equatable {
     /// `ft_session` cookie lives; the app itself never holds a session.
     func pageURL(_ page: WebPage) -> URL? {
         var components = originComponents
-        components.path = page.rawValue
+        components.path = page.path
         return components.url
     }
 
@@ -42,10 +42,21 @@ enum APIServer: Sendable, Equatable {
 }
 
 /// Browser pages the app links to (PLAN.md, "Pages").
-enum WebPage: String, CaseIterable, Sendable {
-    case login = "/login"
-    case dashboard = "/"
-    case export = "/export"
+enum WebPage: Equatable, Sendable {
+    case login
+    case dashboard
+    case export
+    /// Starts the OIDC flow; the app opens it in `ASWebAuthenticationSession`, not Safari.
+    case oidcStart(String)
+
+    var path: String {
+        switch self {
+        case .login: "/login"
+        case .dashboard: "/"
+        case .export: "/export"
+        case .oidcStart(let provider): "/auth/oidc/\(provider)/start"
+        }
+    }
 }
 
 /// Sends one request. `URLSession` in the app, a recorded stub in tests.
