@@ -4,6 +4,7 @@ import SwiftUI
 struct KraftView: View {
     @State private var training: TrainingModel
     @State private var stats: KraftStatsModel
+    private let router = IntentRouter.shared
 
     init(app: LoginState) {
         _training = State(initialValue: TrainingModel(app: app))
@@ -20,6 +21,11 @@ struct KraftView: View {
                 }
             }
             .background(Color.paper)
+        }
+        .onChange(of: router.pending, initial: true) { _, request in
+            guard request == .startWorkout else { return }
+            router.pending = nil
+            training.startFree()
         }
     }
 }
