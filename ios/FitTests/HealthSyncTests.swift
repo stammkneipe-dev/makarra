@@ -169,6 +169,18 @@ struct HealthSyncTests {
         #expect(defaults.data(forKey: HealthScope.bodyMass.anchorKey) == Data("a1".utf8))
     }
 
+    @Test func gewichtHidesTheConnectRowRightAfterConnecting() async throws {
+        let suite = "health-gewicht-row"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let transport = BodyTransport([(200, #"{"latest":null,"points":[],"window_delta_kg":null,"slope_kg_per_week":null}"#), (200, #"{"entries":[]}"#)])
+        let login = LoginState(vault: MemoryVault()) { tokens in APIClient(transport: transport, tokens: tokens) }
+        let model = WeightModel(app: login, health: HealthSync(app: login, store: FakeHealth(), defaults: defaults, now: { connectedAt }))
+        #expect(!model.healthConnected)
+        await model.connectHealth()
+        #expect(model.healthConnected)
+    }
+
     @Test func exportsOnlyWhileConnected() async throws {
         let health = FakeHealth()
         let (sync, _) = try await makeSync(BodyTransport([]), health, suite: "health-export")
