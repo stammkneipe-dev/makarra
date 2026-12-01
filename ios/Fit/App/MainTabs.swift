@@ -50,6 +50,12 @@ struct MainTabs: View {
                         SettingsView(app: session)
                     } else if tab == .kraft {
                         KraftView(app: session)
+                    } else if tab == .rad {
+                        RadView(app: session)
+                    } else if tab == .gewicht {
+                        GewichtView(app: session)
+                    } else if tab == .verlauf {
+                        VerlaufView(app: session)
                     } else {
                         EmptyTab(tab: tab)
                     }
