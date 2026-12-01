@@ -8,17 +8,24 @@ final class WeightModel {
     private(set) var trend: TrendResponse?
     private(set) var entries: [Bodyweight] = []
     private(set) var error: APIError?
+    /// Mirrors `health.isConnected(.bodyMass)`. HealthSync keeps it in UserDefaults, which SwiftUI
+    /// does not observe, so the connect row would stay until the next launch without this.
+    private(set) var healthConnected: Bool
 
     @ObservationIgnored private let app: LoginState
     @ObservationIgnored let health: HealthSync
 
     init(app: LoginState, health: HealthSync? = nil) {
         self.app = app
-        self.health = health ?? HealthSync(app: app)
+        let sync = health ?? HealthSync(app: app)
+        self.health = sync
+        healthConnected = sync.isConnected(.bodyMass)
     }
 
     /// Pulls new readings from Health, then reloads. Without a connection this is just a reload.
     func refresh() async {
+        // Picks up a "Trennen" from Einstellungen.
+        healthConnected = health.isConnected(.bodyMass)
         do {
             try await health.importWeights()
         } catch {
@@ -28,7 +35,9 @@ final class WeightModel {
     }
 
     func connectHealth() async {
-        if await health.connect(.bodyMass) { await refresh() }
+        guard await health.connect(.bodyMass) else { return }
+        healthConnected = true
+        await refresh()
     }
 
     func load() async {

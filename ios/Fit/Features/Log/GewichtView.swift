@@ -13,7 +13,7 @@ struct GewichtView: View {
     var body: some View {
         NavigationStack {
             List {
-                if weight.health.isAvailable, !weight.health.isConnected(.bodyMass) {
+                if weight.health.isAvailable, !weight.healthConnected {
                     HealthConnectRow(text: "Wiegungen deiner Waage aus Apple Health übernehmen") {
                         await weight.connectHealth()
                     }
