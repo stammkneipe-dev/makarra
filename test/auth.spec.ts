@@ -33,7 +33,7 @@ describe("oidc login flow", () => {
     });
 
     expect(dashboard.status).toBe(200);
-    expect(await dashboard.text()).toContain("Fitness-Tracker");
+    expect(await dashboard.text()).toContain("Makarra");
 
     const profile = await env.DB.prepare(
       "SELECT p.display_name, p.weekly_strength_target FROM auth_identities i" +

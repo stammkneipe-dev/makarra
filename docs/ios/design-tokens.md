@@ -1,4 +1,4 @@
-# Design-Tokens „Eisenbuch"
+# Design-Tokens „Makarra"
 
 Kompakte Tabellen zu [plan.md](plan.md), Abschnitt 3. Bei Widerspruch gilt plan.md. Namen sind die Asset-Catalog- und Swift-Bezeichner.
 

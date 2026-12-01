@@ -5,10 +5,10 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-DEVICE_NAME="${FIT_SIMULATOR:-Fit Check iPhone 17}"
-DEVICE_TYPE="${FIT_SIMULATOR_TYPE:-com.apple.CoreSimulator.SimDeviceType.iPhone-17}"
+DEVICE_NAME="${MAKARRA_SIMULATOR:-Makarra Check iPhone 17}"
+DEVICE_TYPE="${MAKARRA_SIMULATOR_TYPE:-com.apple.CoreSimulator.SimDeviceType.iPhone-17}"
 DERIVED_DATA="build/DerivedData"
-RESULT_BUNDLE="build/FitTests.xcresult"
+RESULT_BUNDLE="build/MakarraTests.xcresult"
 
 command -v xcodegen >/dev/null || { echo "check.sh: xcodegen not found (brew install xcodegen)" >&2; exit 1; }
 
@@ -39,8 +39,8 @@ rm -rf "$RESULT_BUNDLE"
 
 # Simulator builds sign ad hoc; no certificate or provisioning profile is needed or created.
 xcodebuild test \
-  -project Fit.xcodeproj \
-  -scheme Fit \
+  -project Makarra.xcodeproj \
+  -scheme Makarra \
   -configuration Debug \
   -destination "platform=iOS Simulator,id=$DEVICE_ID" \
   -derivedDataPath "$DERIVED_DATA" \

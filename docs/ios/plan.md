@@ -6,7 +6,7 @@ Design-Tabellen (Farben, Typo, Spacing, Symbole, Motion) stehen kompakt in [desi
 
 ## 1. Produktbild
 
-Die App ist Henrys Trainingslogbuch am iPhone: ein Blick zeigt, ob das Kraft-Ziel der Woche erreicht ist, wie die letzten acht Wochen liefen, wohin das Körpergewicht driftet und was zuletzt geleistet wurde. Sie liest dieselben `/api/*`-Daten, die auch der Coach-Bot sieht — ein Cloudflare-Worker auf `fit.stammkneipe.dev`, D1 dahinter — und meldet sich mit einem persönlichen API-Token aus dem Schlüsselbund an. Neue Sessions und Wiegungen erfasst Henry unterwegs selbst oder lässt sie den Bot schreiben; die App zeigt beides sofort und gespiegelt auch offline.
+Die App ist Henrys Trainingslogbuch am iPhone: ein Blick zeigt, ob das Kraft-Ziel der Woche erreicht ist, wie die letzten acht Wochen liefen, wohin das Körpergewicht driftet und was zuletzt geleistet wurde. Sie liest dieselben `/api/*`-Daten, die auch der Coach-Bot sieht — ein Cloudflare-Worker auf `makarra.stammkneipe.dev`, D1 dahinter — und meldet sich mit einem persönlichen API-Token aus dem Schlüsselbund an. Neue Sessions und Wiegungen erfasst Henry unterwegs selbst oder lässt sie den Bot schreiben; die App zeigt beides sofort und gespiegelt auch offline.
 
 ## 2. Auth-Strategie für native
 
@@ -28,13 +28,13 @@ Die App zeigt nur ein Eingabefeld, wie man an einen Token kommt, ist Henrys Prob
 
 (b) mit (c) als Fallback-Feld. Der exakte Flow:
 
-1. Erster Start: Willkommensansicht (deutsch), ein Button „Anmeldung im Browser öffnen" → `openURL` mit `https://fit.stammkneipe.dev/login` (bewusst der externe Browser, nicht eingebettet: Access-Cookies bleiben in Henrys Safari persistent, nicht im Wegwerf-Webview der App).
+1. Erster Start: Willkommensansicht (deutsch), ein Button „Anmeldung im Browser öffnen" → `openURL` mit `https://makarra.stammkneipe.dev/login` (bewusst der externe Browser, nicht eingebettet: Access-Cookies bleiben in Henrys Safari persistent, nicht im Wegwerf-Webview der App).
 2. Henry meldet sich per Cloudflare Access an, öffnet im Dashboard den Abschnitt API-Token, legt einen Token an (Vorschlag für den Namen: `iPhone`) und kopiert den einmalig angezeigten Wert.
 3. Zurück in der App: Paste-Feld; iOS bietet die Standard-Einfügen-Aktion an. Alternativ tippt Henry manuell.
 4. Die App prüft den Token mit `GET /api/profile`: `200` → speichern, `401` → Fehlermeldung „Token ungültig oder widerrufen" und erneut.
 5. Ab hier trägt jeder Request `Authorization: Bearer <token>`.
 
-**Keychain-Speicherung:** `kSecClassGenericPassword`, service `dev.stammkneipe.fit.token`, account `default`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, `kSecAttrSynchronizable = false`. Der Token liegt nie in `UserDefaults`, nie in SwiftData, nie in Logs. Jeder `401` aus `/api/*` löscht den Token aus der Keychain und stellt die App auf die Willkommensansicht zurück (Nachricht: „Token ungültig oder widerrufen — neu anmelden").
+**Keychain-Speicherung:** `kSecClassGenericPassword`, service `dev.stammkneipe.makarra.token`, account `default`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, `kSecAttrSynchronizable = false`. Der Token liegt nie in `UserDefaults`, nie in SwiftData, nie in Logs. Jeder `401` aus `/api/*` löscht den Token aus der Keychain und stellt die App auf die Willkommensansicht zurück (Nachricht: „Token ungültig oder widerrufen — neu anmelden").
 
 **Abmelden/Widerruf, auf das Backend gemappt:**
 
@@ -49,7 +49,7 @@ Die App zeigt nur ein Eingabefeld, wie man an einen Token kommt, ist Henrys Prob
 
 ## 3. Optik
 
-Eigene Handschrift statt „clean & modern": **„Eisenbuch"** — ein Analog-Logbuch im Kraftraum. Hellmodus ist warmes Papier (Logbuchseite), Dunkelmodus ist Kreide auf schwarzem Eisen (Kraftstationstafel). Kein Glas, keine Schatten, keine Verläufe: Karten sind flache Flächen mit Haarlinie, Kontrast kommt aus Typo und drei Signal-Farben, eine pro Datenwelt — Signalorange für **Kraft**, Voltgrün für **Rad**, Stahlblau für **Gewicht**. Kennzahlen stehen in SF Pro **Rounded**, Text in SF Pro Text — die gerundeten Ziffern sind das typografische Markenzeichen der App.
+Eigene Handschrift statt „clean & modern": **„Makarra"** — ein Analog-Logbuch im Kraftraum. Hellmodus ist warmes Papier (Logbuchseite), Dunkelmodus ist Kreide auf schwarzem Eisen (Kraftstationstafel). Kein Glas, keine Schatten, keine Verläufe: Karten sind flache Flächen mit Haarlinie, Kontrast kommt aus Typo und drei Signal-Farben, eine pro Datenwelt — Signalorange für **Kraft**, Voltgrün für **Rad**, Stahlblau für **Gewicht**. Kennzahlen stehen in SF Pro **Rounded**, Text in SF Pro Text — die gerundeten Ziffern sind das typografische Markenzeichen der App.
 
 ### Farbpalette (semantisch, Hell/Dunkel)
 
@@ -93,20 +93,20 @@ Tab-Symbole: `dumbbell`, `bicycle`, `scalemass`, `list.bullet.rectangle`, `gears
 
 **Live-Training mit Pausentimer.** Der Session-Editor ist zugleich der Trainingsmodus im Studio. Jede Satzzeile hat rechts einen runden Button „Satz erledigt" (`checkmark.circle`, 44 pt Trefferfläche). Ein Tipp hakt den Satz ab (Zeile in `kraftSoft`, Haken in `kraft`, `.success`-Haptik) und startet die Pause. Unten erscheint dann die Pausenleiste auf `surface` mit einer Haarlinie oben: links der Countdown „2:00" in `display` Rounded mit gleich breiten Ziffern, daneben ein dünner Fortschrittsbalken in `kraft`, rechts „Überspringen". Der Timer speichert nur seinen Endzeitpunkt. Deshalb stimmt er auch bei gesperrtem Bildschirm und im Hintergrund. Bei 0:00 kommt eine lokale Mitteilung mit Ton, im Vordergrund zusätzlich `.warning`-Haptik, und die Leiste verschwindet. Der nächste erledigte Satz startet die Pause neu. Das Training liegt als Entwurf in SwiftData und wird nach jeder Änderung gespeichert, ein Absturz verliert also nichts. Erst „Training beenden" schickt die ganze Session als ein `POST /api/sessions` mit der `client_request_id`, die beim Start entstand. Schlägt das Netz fehl, bleibt der Entwurf liegen und wird erneut gesendet. Die Idempotenz des Backends verhindert doppelte Sessions. Einzelne Sätze gehen nicht live über `POST /api/session-exercises/:id/sets`, weil dieser Endpunkt keinen Idempotenzschlüssel hat und ein Retry einen Satz doppelt eintragen würde.
 
-**Live Activity.** Läuft eine Pause, zeigt eine Live Activity den Countdown auf dem Sperrbildschirm und in der Dynamic Island. Sie nutzt `Text(timerInterval:countsDown:)` mit dem gespeicherten Endzeitpunkt. Das System zählt selbst herunter, die App schickt keine Updates und braucht keinen Push-Dienst. Sperrbildschirm: Übungsname in `sectionHead`, darunter `subhead` „Satz 2 von 3 erledigt", rechts der Countdown in `display` Rounded mit gleich breiten Ziffern, Akzent `kraft` auf `surface`. Dynamic Island kompakt: links `dumbbell.fill` in `kraft`, rechts der Countdown. Erweitert: zusätzlich „Überspringen", das über einen `LiveActivityIntent` die Pause beendet, ohne die App zu öffnen. Pro Training gibt es genau eine Activity. Der nächste erledigte Satz aktualisiert sie, statt eine neue zu starten. Bei 0:00 wechselt sie auf „Pause vorbei" (`staleDate` ist der Endzeitpunkt), „Training beenden" beendet sie. Technik: Widget-Extension `FitWidgets` mit ActivityKit, `NSSupportsLiveActivities` in der Info.plist der App, und die gemeinsamen `RestActivityAttributes` in einem Ordner, den beide Targets kompilieren.
+**Live Activity.** Läuft eine Pause, zeigt eine Live Activity den Countdown auf dem Sperrbildschirm und in der Dynamic Island. Sie nutzt `Text(timerInterval:countsDown:)` mit dem gespeicherten Endzeitpunkt. Das System zählt selbst herunter, die App schickt keine Updates und braucht keinen Push-Dienst. Sperrbildschirm: Übungsname in `sectionHead`, darunter `subhead` „Satz 2 von 3 erledigt", rechts der Countdown in `display` Rounded mit gleich breiten Ziffern, Akzent `kraft` auf `surface`. Dynamic Island kompakt: links `dumbbell.fill` in `kraft`, rechts der Countdown. Erweitert: zusätzlich „Überspringen", das über einen `LiveActivityIntent` die Pause beendet, ohne die App zu öffnen. Pro Training gibt es genau eine Activity. Der nächste erledigte Satz aktualisiert sie, statt eine neue zu starten. Bei 0:00 wechselt sie auf „Pause vorbei" (`staleDate` ist der Endzeitpunkt), „Training beenden" beendet sie. Technik: Widget-Extension `MakarraWidgets` mit ActivityKit, `NSSupportsLiveActivities` in der Info.plist der App, und die gemeinsamen `RestActivityAttributes` in einem Ordner, den beide Targets kompilieren.
 
 ### Native Funktionen
 
 Die App nutzt, was iOS für ein Trainingslog mitbringt. Alles ist optional: Ohne Health-Freigabe oder Widget funktioniert die App genauso. Das Backend bleibt unverändert, weil `client_request_id` und das `409` beim doppelten Wiegedatum Dubletten schon abfangen.
 
-| Funktion                                   | Was Henry davon hat                                                                                           | Technik                     |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| Live Activity und Dynamic Island           | Pausen-Countdown auf Sperrbildschirm und Apple Watch, Überspringen ohne die App zu öffnen                     | ActivityKit in `FitWidgets` |
-| Apple Health                               | Zwift-Fahrten kommen von selbst ins Log, Krafttrainings zählen in Health, das Gewicht der Waage landet im Log | HealthKit                   |
-| Widgets                                    | Wochenring und Gewicht auf Home-Bildschirm, Sperrbildschirm und in StandBy                                    | WidgetKit, App Group        |
-| Siri, Kurzbefehle, Spotlight, Aktionstaste | „Wiegen 78,4", „Training starten", Übungen in der Suche                                                       | App Intents                 |
-| Kontrollzentrum                            | „Training starten" mit einem Tipp                                                                             | `ControlWidget`             |
-| Wochen-Erinnerung                          | Sonntag 18 Uhr ein Hinweis, wenn das Kraftziel noch offen ist                                                 | lokale Mitteilung           |
+| Funktion                                   | Was Henry davon hat                                                                                           | Technik                         |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Live Activity und Dynamic Island           | Pausen-Countdown auf Sperrbildschirm und Apple Watch, Überspringen ohne die App zu öffnen                     | ActivityKit in `MakarraWidgets` |
+| Apple Health                               | Zwift-Fahrten kommen von selbst ins Log, Krafttrainings zählen in Health, das Gewicht der Waage landet im Log | HealthKit                       |
+| Widgets                                    | Wochenring und Gewicht auf Home-Bildschirm, Sperrbildschirm und in StandBy                                    | WidgetKit, App Group            |
+| Siri, Kurzbefehle, Spotlight, Aktionstaste | „Wiegen 78,4", „Training starten", Übungen in der Suche                                                       | App Intents                     |
+| Kontrollzentrum                            | „Training starten" mit einem Tipp                                                                             | `ControlWidget`                 |
+| Wochen-Erinnerung                          | Sonntag 18 Uhr ein Hinweis, wenn das Kraftziel noch offen ist                                                 | lokale Mitteilung               |
 
 **Apple Health.** Die App fragt erst im Zusammenhang um Freigabe: der Rad-Tab nach Trainings, der Gewicht-Tab nach Körpergewicht. Fahrt-Import: Radtrainings anderer Quellen wie Zwift kommen über eine Anchored Query. Jede neue Fahrt wird ein `POST /api/sessions` mit `type: bike` und `client_request_id` gleich `hk-` plus Workout-UUID. Ein zweiter Import derselben Fahrt ist dadurch ein harmloses `200`. Der Anker rückt erst nach erfolgreichem Senden vor. Gewicht-Import: Körpergewicht anderer Quellen, pro Berliner Kalendertag der letzte Wert, als `POST /api/bodyweight`. Ein `409` heißt, der Tag ist schon da. Export: Nach erfolgreichem „Training beenden" schreibt die App ein Workout (Krafttraining, Start bis Ende), und jede Wiegung aus der App geht als Körpergewicht nach Health. Importe überspringen Proben, deren Quelle diese App ist. So entsteht keine Schleife.
 
@@ -143,7 +143,7 @@ Fit/
 ```
 
 - **SwiftUI + Observation**: `@Observable AppModel` injiziert über `Environment`; pro Tab ein `@Observable` View-Model, das aus dem Mirror liest und per `SyncService` auffrischt. Keine `ObservableObject`, keine `@Published`.
-- **APIClient**: eine Klasse, generisch: `func request<T: Decodable>(_ path: String, method:, query:, body:) async throws -> T`. Base-URL: Release `https://fit.stammkneipe.dev`, Debug `http://127.0.0.1:8787` (ATS-Ausnahme nur im Debug-Build). Setzt den Bearer-Header aus `TokenStore`. Decodiert bei Nicht-2xx zuerst `ErrorBody` und wirft `APIError`.
+- **APIClient**: eine Klasse, generisch: `func request<T: Decodable>(_ path: String, method:, query:, body:) async throws -> T`. Base-URL: Release `https://makarra.stammkneipe.dev`, Debug `http://127.0.0.1:8787` (ATS-Ausnahme nur im Debug-Build). Setzt den Bearer-Header aus `TokenStore`. Decodiert bei Nicht-2xx zuerst `ErrorBody` und wirft `APIError`.
 - **Typen aus openapi.json**: `Exercise`, `SetEntry`, `SessionExercise`, `Bodyweight`, `Profile`, `ApiTokenInfo`, `AuthConfig` — Feldnamen identisch, snake_case → camelCase über `.convertFromSnakeCase`. Sessions als Diskriminierte Union, damit illegale Zustände unrepräsentierbar sind:
 
 ```swift
@@ -176,14 +176,14 @@ Netzwerkfehler (`URLError`) zeigen den Offline-Zustand an; die Mirror-Daten blei
 
 Gleiches Schema wie Ember (`dev.stammkneipe.ember`): ein Präfix pro App, alles darunter. Im Team `NFA76YYT27` gibt es so keine Kollisionen.
 
-| Zweck                                                                   | Kennung                                                                                        |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| App                                                                     | `dev.stammkneipe.fit`                                                                          |
-| Widget-Extension `FitWidgets` (Widgets, Live Activity, Kontrollzentrum) | `dev.stammkneipe.fit.widgets`                                                                  |
-| App Group (Widget-Schnappschuss)                                        | `group.dev.stammkneipe.fit`                                                                    |
-| Schlüsselbund-Service für den API-Token                                 | `dev.stammkneipe.fit.token`                                                                    |
-| Hintergrund-Sync (`BGAppRefreshTask`)                                   | `dev.stammkneipe.fit.refresh`                                                                  |
-| Watch-App, nur falls v2                                                 | `dev.stammkneipe.fit.watchkitapp`, Komplikation `dev.stammkneipe.fit.watchkitapp.complication` |
+| Zweck                                                                       | Kennung                                                                                                |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| App                                                                         | `dev.stammkneipe.makarra`                                                                              |
+| Widget-Extension `MakarraWidgets` (Widgets, Live Activity, Kontrollzentrum) | `dev.stammkneipe.makarra.widgets`                                                                      |
+| App Group (Widget-Schnappschuss)                                            | `group.dev.stammkneipe.makarra`                                                                        |
+| Schlüsselbund-Service für den API-Token                                     | `dev.stammkneipe.makarra.token`                                                                        |
+| Hintergrund-Sync (`BGAppRefreshTask`)                                       | `dev.stammkneipe.makarra.refresh`                                                                      |
+| Watch-App, nur falls v2                                                     | `dev.stammkneipe.makarra.watchkitapp`, Komplikation `dev.stammkneipe.makarra.watchkitapp.complication` |
 
 Der Token liegt nur im Schlüsselbund der App, ohne gemeinsame Zugriffsgruppe. Widgets lesen nur den Schnappschuss in der App Group.
 

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Du arbeitest am Fitness-Tracker. Ein Cloudflare Worker mit D1 speichert Nutzer, Training und Körpergewicht. Nutzer melden sich per OIDC an (ADR-002), jeder legt API-Tokens für seinen Coach-Bot an, und das Dashboard ist deutsch. Die App ist noch nicht gebaut. `src/index.ts` antwortet mit 501.
+Du arbeitest am Makarra. Ein Cloudflare Worker mit D1 speichert Nutzer, Training und Körpergewicht. Nutzer melden sich per OIDC an (ADR-002), jeder legt API-Tokens für seinen Coach-Bot an, und das Dashboard ist deutsch. Die App ist noch nicht gebaut. `src/index.ts` antwortet mit 501.
 
 Lies zuerst diese Datei, dann [PLAN.md](PLAN.md) und [docs/09-tooling.md](docs/09-tooling.md).
 

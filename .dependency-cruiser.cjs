@@ -1,4 +1,4 @@
-/** Module boundaries for the fitness tracker. Every rule has severity "error". */
+/** Module boundaries for the Makarra. Every rule has severity "error". */
 module.exports = {
   options: {
     doNotFollow: { path: "node_modules" },

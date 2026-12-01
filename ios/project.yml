@@ -1,5 +1,5 @@
-# XcodeGen spec. `xcodegen generate --spec project.yml` writes Fit.xcodeproj, which is not committed.
-name: Fit
+# XcodeGen spec. `xcodegen generate --spec project.yml` writes Makarra.xcodeproj, which is not committed.
+name: Makarra
 options:
   deploymentTarget:
     iOS: "26.0"
@@ -15,68 +15,68 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     # Info.plist and entitlements read these, so each string is written once in the build config.
-    # Swift code has its own single copy in Shared/AppIdentifiers.swift; FitTests ties the two together.
-    FIT_APP_GROUP: group.dev.stammkneipe.fit
-    FIT_REFRESH_TASK_ID: dev.stammkneipe.fit.refresh
+    # Swift code has its own single copy in Shared/AppIdentifiers.swift; MakarraTests ties the two together.
+    MAKARRA_APP_GROUP: group.dev.stammkneipe.makarra
+    MAKARRA_REFRESH_TASK_ID: dev.stammkneipe.makarra.refresh
 targets:
-  Fit:
+  Makarra:
     type: application
     platform: iOS
     sources:
-      - path: Fit
+      - path: Makarra
       - path: Shared
     dependencies:
-      - target: FitWidgets
+      - target: MakarraWidgets
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.fit
+        PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra
         # The only place the visible app name is written. Code reads it from the bundle.
-        INFOPLIST_KEY_CFBundleDisplayName: Eisenbuch
+        INFOPLIST_KEY_CFBundleDisplayName: Makarra
         INFOPLIST_KEY_NSHealthShareUsageDescription: "Übernimmt Radtrainings aus Apps wie Zwift und das Gewicht deiner Waage ins Trainingslog."
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Trägt beendete Krafttrainings und Wiegungen aus der App in Apple Health ein."
         GENERATE_INFOPLIST_FILE: true
-        INFOPLIST_FILE: Fit/Support/Info.plist
+        INFOPLIST_FILE: Makarra/Support/Info.plist
         INFOPLIST_PREPROCESS: true
         INFOPLIST_KEY_UILaunchScreen_Generation: true
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: true
-        CODE_SIGN_ENTITLEMENTS: Fit/Support/Fit.entitlements
+        CODE_SIGN_ENTITLEMENTS: Makarra/Support/Makarra.entitlements
       configs:
         Debug:
-          # Turns on the loopback-only ATS exception in Fit/Support/Info.plist.
-          INFOPLIST_PREPROCESSOR_DEFINITIONS: FIT_LOOPBACK_HTTP=1
-  FitWidgets:
+          # Turns on the loopback-only ATS exception in Makarra/Support/Info.plist.
+          INFOPLIST_PREPROCESSOR_DEFINITIONS: MAKARRA_LOOPBACK_HTTP=1
+  MakarraWidgets:
     type: app-extension
     platform: iOS
     sources:
-      - path: FitWidgets
+      - path: MakarraWidgets
       - path: Shared
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.fit.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra.widgets
         GENERATE_INFOPLIST_FILE: true
-        INFOPLIST_FILE: FitWidgets/Support/Info.plist
-        CODE_SIGN_ENTITLEMENTS: FitWidgets/Support/FitWidgets.entitlements
+        INFOPLIST_FILE: MakarraWidgets/Support/Info.plist
+        CODE_SIGN_ENTITLEMENTS: MakarraWidgets/Support/MakarraWidgets.entitlements
         SKIP_INSTALL: true
-  FitTests:
+  MakarraTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: FitTests
+      - path: MakarraTests
     dependencies:
-      - target: Fit
+      - target: Makarra
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.fit.tests
+        PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra.tests
         GENERATE_INFOPLIST_FILE: true
 schemes:
-  Fit:
+  Makarra:
     build:
       targets:
-        Fit: all
-        FitTests: [test]
+        Makarra: all
+        MakarraTests: [test]
     test:
       config: Debug
       targets:
-        - FitTests
+        - MakarraTests
