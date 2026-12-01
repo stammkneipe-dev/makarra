@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Archives a Release build and uploads it to TestFlight with the App Store Connect API key.
+# The archive itself is signed for development (automatic signing); the export step re-signs it
+# with a distribution certificate and an App Store profile, which xcodebuild creates via the key.
+# Needs Henry's go for every upload. Usage: ios/scripts/testflight.sh [--validate-only]
+# The build number is the commit count, so each upload from main is unique and increasing.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+KEY_ID="C2FCS895DA"
+ISSUER_ID="c0544bd8-b655-4173-91f7-d933e1fbdba8"
+KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8"
+ARCHIVE="build/Makarra.xcarchive"
+EXPORT="build/export"
+BUILD_NUMBER="$(git rev-list --count HEAD)"
+
+[ -f "$KEY_PATH" ] || { echo "testflight.sh: API key missing at $KEY_PATH" >&2; exit 1; }
+[ -z "$(git status --porcelain)" ] || { echo "testflight.sh: working tree not clean" >&2; exit 1; }
+
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+xcodegen generate --spec project.yml --quiet
+rm -rf "$ARCHIVE" "$EXPORT"
+
+xcodebuild archive \
+  -project Makarra.xcodeproj \
+  -scheme Makarra \
+  -configuration Release \
+  -destination "generic/platform=iOS" \
+  -archivePath "$ARCHIVE" \
+  -allowProvisioningUpdates \
+  CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+  -quiet
+
+DESTINATION="upload"
+[ "${1:-}" = "--validate-only" ] && DESTINATION="export"
+
+cat > build/ExportOptions.plist <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>method</key><string>app-store-connect</string>
+	<key>destination</key><string>${DESTINATION}</string>
+	<key>teamID</key><string>NFA76YYT27</string>
+	<key>signingStyle</key><string>automatic</string>
+	<key>manageAppVersionAndBuildNumber</key><false/>
+	<key>testFlightInternalTestingOnly</key><true/>
+</dict>
+</plist>
+PLIST
+
+xcodebuild -exportArchive \
+  -archivePath "$ARCHIVE" \
+  -exportPath "$EXPORT" \
+  -exportOptionsPlist build/ExportOptions.plist \
+  -allowProvisioningUpdates \
+  -authenticationKeyPath "$KEY_PATH" \
+  -authenticationKeyID "$KEY_ID" \
+  -authenticationKeyIssuerID "$ISSUER_ID"
+
+echo "testflight.sh: build $BUILD_NUMBER ${DESTINATION}ed"
