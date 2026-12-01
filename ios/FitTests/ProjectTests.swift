@@ -25,6 +25,10 @@ struct ProjectTests {
         #expect(Array(domains.keys) == ["127.0.0.1"])
     }
 
+    @Test func appDeclaresLiveActivities() {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "NSSupportsLiveActivities") as? Bool == true)
+    }
+
     @Test func appNameComesFromTheBundle() {
         let configured = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
         #expect(configured?.isEmpty == false)

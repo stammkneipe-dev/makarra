@@ -1,0 +1,45 @@
+import ActivityKit
+import AppIntents
+import Foundation
+
+/// The rest countdown on the lock screen and in the Dynamic Island. The system counts down from
+/// `restEndsAt` itself, so the app sends no updates while a rest runs and needs no push service.
+struct RestActivityAttributes: ActivityAttributes {
+    struct ContentState: Codable, Hashable, Sendable {
+        /// The exercise with the next open set, or the last one when every set is done.
+        var exerciseName: String
+        var setsDone: Int
+        var setsTotal: Int
+        /// Nil once the rest is skipped or over.
+        var restEndsAt: Date?
+        var restSeconds: Int
+
+        var restStartsAt: Date? {
+            restEndsAt.map { $0.addingTimeInterval(-TimeInterval(restSeconds)) }
+        }
+    }
+
+    var title: String
+}
+
+/// "Überspringen" on the lock screen. A LiveActivityIntent runs in the app process, so the app
+/// installs the handler at launch; the widget extension only needs the type to draw the button.
+struct SkipRestIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Pause überspringen"
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        await RestSkip.run()
+        return .result()
+    }
+}
+
+@MainActor
+enum RestSkip {
+    static var handler: (@MainActor @Sendable () async -> Void)?
+
+    static func run() async {
+        await handler?()
+    }
+}

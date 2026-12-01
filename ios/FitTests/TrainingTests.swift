@@ -35,6 +35,12 @@ private final class RecordingNotifier: RestNotifier, @unchecked Sendable {
     func cancel() async { cancels += 1 }
 }
 
+@MainActor
+private final class RecordingActivity: RestActivityController {
+    var synced: [WorkoutDraft?] = []
+    func sync(_ draft: WorkoutDraft?) async { synced.append(draft) }
+}
+
 private final class MemoryVault: TokenVault, @unchecked Sendable {
     var stored: String? = validToken
     func token() throws(TokenStoreError) -> String? { stored }
@@ -64,9 +70,14 @@ private final class RouteTransport: HTTPTransport, @unchecked Sendable {
 }
 
 @MainActor
-private func makeModel(_ transport: RouteTransport, store: MemoryDraftStore = MemoryDraftStore(), notifier: RecordingNotifier = RecordingNotifier()) -> TrainingModel {
+private func makeModel(
+    _ transport: RouteTransport,
+    store: MemoryDraftStore = MemoryDraftStore(),
+    notifier: RecordingNotifier = RecordingNotifier(),
+    activity: RecordingActivity = RecordingActivity()
+) -> TrainingModel {
     let login = LoginState(vault: MemoryVault()) { tokens in APIClient(transport: transport, tokens: tokens) }
-    return TrainingModel(app: login, store: store, notifier: notifier, now: { start })
+    return TrainingModel(app: login, store: store, notifier: notifier, activity: activity, now: { start })
 }
 
 struct RestTimerTests {
@@ -202,6 +213,56 @@ struct TrainingModelTests {
         }
         #expect(todays.map(\.id) == ["p1"])
         #expect(upcoming.map(\.id) == ["p2"])
+    }
+}
+
+@MainActor
+struct RestActivityTests {
+    @Test func describesTheNextOpenSetAndTheRunningRest() throws {
+        var draft = WorkoutDraft.from(plan: try decodePlan(), performedOn: try #require(CalendarDate("2026-12-02")), clientRequestID: "app-1")
+        draft.exercises[0].sets[0].done = true
+        draft.exercises[0].sets[1].done = true
+        draft.rest.start(seconds: 150, now: start)
+        let state = draft.activityState
+        #expect(state.exerciseName == "Plank")
+        #expect(state.setsDone == 2)
+        #expect(state.setsTotal == 3)
+        #expect(state.restEndsAt == start.addingTimeInterval(150))
+        #expect(state.restStartsAt == start)
+    }
+
+    @Test func followsTheRestFromStartToSkipToFinish() async throws {
+        let activity = RecordingActivity()
+        let transport = RouteTransport([
+            "POST /api/sessions": (201, workoutJSON),
+            "PATCH /api/plans/p1": (200, planJSON),
+            "GET /api/plans": (200, #"{"plans":[]}"#),
+        ])
+        let model = makeModel(transport, activity: activity)
+        model.start(plan: try decodePlan())
+        let exercise = try #require(model.draft?.exercises.first)
+
+        await model.toggleSet(exerciseID: exercise.id, setID: exercise.sets[0].id)
+        await model.settleActivity()
+        #expect(activity.synced.last??.rest.endsAt == start.addingTimeInterval(150))
+
+        await model.skipRest()
+        await model.settleActivity()
+        #expect(activity.synced.last??.rest.endsAt == nil)
+        #expect(activity.synced.last??.activityState.setsDone == 1)
+
+        await model.finish()
+        await model.settleActivity()
+        #expect(activity.synced.last == .some(nil))
+    }
+
+    @Test func endsTheActivityWhenTheWorkoutIsDiscarded() async throws {
+        let activity = RecordingActivity()
+        let model = makeModel(RouteTransport([:]), activity: activity)
+        model.start(plan: try decodePlan())
+        await model.discard()
+        await model.settleActivity()
+        #expect(activity.synced.last == .some(nil))
     }
 }
 

@@ -23,18 +23,28 @@ final class TrainingModel {
     @ObservationIgnored private let store: any DraftStore
     @ObservationIgnored private let notifier: any RestNotifier
     @ObservationIgnored private let now: @Sendable () -> Date
+    @ObservationIgnored private let activity: any RestActivityController
+    @ObservationIgnored private var activitySync: Task<Void, Never>?
 
     init(
         app: LoginState,
         store: any DraftStore = FileDraftStore(),
         notifier: any RestNotifier = SystemRestNotifier(),
+        activity: any RestActivityController = SystemRestActivity(),
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.app = app
         self.store = store
         self.notifier = notifier
         self.now = now
+        self.activity = activity
         draft = store.load()
+        LiveTraining.model = self
+    }
+
+    /// Waits until the Live Activity reflects the latest draft.
+    func settleActivity() async {
+        await activitySync?.value
     }
 
     /// Today's plans and the next six days.
@@ -166,6 +176,12 @@ final class TrainingModel {
     private func update(_ next: WorkoutDraft?) {
         draft = next
         store.save(next)
+        // Chained so the activity sees the drafts in order even when updates come fast.
+        let previous = activitySync
+        activitySync = Task {
+            await previous?.value
+            await self.activity.sync(next)
+        }
     }
 
     private func indices(in draft: WorkoutDraft, exerciseID: UUID, setID: UUID) -> (exercise: Int, set: Int)? {
