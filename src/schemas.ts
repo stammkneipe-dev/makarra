@@ -4,10 +4,13 @@ export const tokenNameSchema = z.string().trim().min(1).max(80);
 
 export const tokenCreateSchema = z.object({ name: tokenNameSchema });
 
+export const loginClientSchema = z.enum(["web", "ios"]);
+
 export const loginTransactionRowSchema = z.object({
   provider_id: z.string(),
   nonce: z.string(),
   code_verifier: z.string(),
+  client: loginClientSchema,
 });
 
 export const identityRowSchema = z.object({

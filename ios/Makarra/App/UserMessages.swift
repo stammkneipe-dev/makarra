@@ -31,3 +31,14 @@ extension LoginState.PasteFailure {
         }
     }
 }
+
+extension LoginState.BrowserFailure {
+    var userMessage: String? {
+        switch self {
+        case .cancelled: nil
+        case .rejected: "Die Anmeldung wurde nicht angenommen. Versuch es noch einmal."
+        case .unreachable: "Der Server ist nicht erreichbar. Prüfe die Verbindung."
+        case .keychain: "Die Anmeldung ließ sich nicht im Schlüsselbund speichern."
+        }
+    }
+}

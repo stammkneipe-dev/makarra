@@ -18,6 +18,15 @@ final class LoginState {
         case keychain
     }
 
+    enum BrowserFailure: Error, Equatable {
+        /// Closed the sheet; not an error worth a message.
+        case cancelled
+        /// The callback had no code, or the server refused it.
+        case rejected
+        case unreachable
+        case keychain
+    }
+
     private(set) var state: State = .signedOut
     private let vault: any TokenVault
     private let makeClient: @Sendable (any TokenSource) -> APIClient
@@ -85,6 +94,38 @@ final class LoginState {
             return nil
         case .failure(let failure):
             return failure
+        }
+    }
+
+    /// Cloudflare Access in the system browser sheet, then the handoff code for an app token.
+    /// The token is checked against the profile before it is stored, like a pasted one.
+    func signInWithBrowser(using authenticator: any WebAuthenticator, deviceName: String) async -> BrowserFailure? {
+        guard let start = AppLogin.startURL(server: server) else { return .unreachable }
+        let callback: URL
+        do {
+            callback = try await authenticator.authenticate(url: start, callbackScheme: AppLogin.callbackScheme)
+        } catch {
+            return .cancelled
+        }
+        guard let code = AppLogin.handoffCode(from: callback) else { return .rejected }
+        let endpoint: Endpoint<IssuedToken>
+        do {
+            endpoint = try .exchangeHandoff(HandoffExchange(code: code, deviceName: deviceName))
+        } catch {
+            return .rejected
+        }
+        let issued: IssuedToken
+        do {
+            issued = try await client.send(endpoint)
+        } catch {
+            if case .unauthorized = error { return .rejected }
+            return .unreachable
+        }
+        switch await signIn(pasted: issued.token) {
+        case nil: return nil
+        case .keychain: return .keychain
+        case .unreachable: return .unreachable
+        case .notAToken, .rejected: return .rejected
         }
     }
 

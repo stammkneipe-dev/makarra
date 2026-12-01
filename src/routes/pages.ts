@@ -17,6 +17,7 @@ import {
   sha256Hex,
   stateBoundToBrowser,
 } from "../auth";
+import type { LoginClient } from "../db/users";
 import {
   deleteExpiredLoginTransactions,
   deleteSession,
@@ -35,9 +36,11 @@ import {
   validationError,
 } from "../http";
 import { findProvider, newLoginChecks, oidcVars, OidcClient, parseOidcProviders } from "../oidc";
-import { tokenNameSchema, zodIssues } from "../schemas";
+import { loginClientSchema, tokenNameSchema, zodIssues } from "../schemas";
+import { appHandoffRedirect } from "./app-login";
 
 const CallbackQuerySchema = z.object({ state: z.string().min(1), code: z.string().min(1) });
+const StartQuerySchema = z.object({ client: loginClientSchema.default("web") });
 
 // Fixed German texts per error reason; the raw query value is never reflected.
 const LOGIN_ERROR_TEXTS = new Map<string, string>([
@@ -75,6 +78,7 @@ export function pageRoutes(): Hono<{ Bindings: Env }> {
   const app = new Hono<{ Bindings: Env }>();
 
   app.route("/", loginRoutes());
+  app.route("/", startRoutes());
   app.route("/", callbackRoutes());
   app.route("/", sessionRoutes());
   app.route("/", tokenFormRoutes());
@@ -102,11 +106,21 @@ function loginRoutes(): Hono<{ Bindings: Env }> {
     return c.html(htmlPage("Anmeldung", loginErrorHint(c.req.query("error")) + buttons));
   });
 
+  return app;
+}
+
+function startRoutes(): Hono<{ Bindings: Env }> {
+  const app = new Hono<{ Bindings: Env }>();
+
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/auth/oidc/:provider/start", async (c) => {
     const provider = findProvider(oidcVars(c.env), c.req.param("provider"));
 
     if (provider === undefined) return providerNotFound();
+
+    const query = StartQuerySchema.safeParse(c.req.query());
+
+    if (!query.success) return providerNotFound();
 
     const checks = newLoginChecks();
     const location = await new OidcClient(provider).authorizationUrl(checks);
@@ -118,6 +132,7 @@ function loginRoutes(): Hono<{ Bindings: Env }> {
       providerId: provider.id,
       nonce: checks.nonce,
       codeVerifier: checks.verifier,
+      client: query.data.client,
       createdAt: nowIso,
       expiresAt: new Date(Date.now() + LOGIN_TRANSACTION_TTL_SECONDS * 1000).toISOString(),
     });
@@ -128,6 +143,29 @@ function loginRoutes(): Hono<{ Bindings: Env }> {
   });
 
   return app;
+}
+
+/** Where a verified identity goes: the browser gets a session cookie, the app a handoff code. */
+async function finishLogin(
+  db: Readonly<D1Database>,
+  userId: string,
+  client: LoginClient,
+  url: string,
+): Promise<Response> {
+  const secure = isSecure(url);
+  const nowIso = new Date().toISOString();
+  const headers = new Headers();
+
+  headers.append("Set-Cookie", clearedOidcStateCookie(secure));
+
+  if (client === "ios") {
+    headers.set("location", await appHandoffRedirect(db, userId, nowIso));
+  } else {
+    headers.append("Set-Cookie", sessionCookie(await issueSession(db, userId, nowIso), secure));
+    headers.set("location", "/");
+  }
+
+  return new Response(null, { status: 302, headers });
 }
 
 function callbackRoutes(): Hono<{ Bindings: Env }> {
@@ -166,14 +204,7 @@ function callbackRoutes(): Hono<{ Bindings: Env }> {
 
     if (resolution.kind === "email_not_verified") return loginRedirect("email_not_verified");
 
-    const sessionToken = await issueSession(c.env.DB, resolution.userId, nowIso);
-
-    const secure = isSecure(c.req.url);
-
-    c.header("Set-Cookie", clearedOidcStateCookie(secure), { append: true });
-    c.header("Set-Cookie", sessionCookie(sessionToken, secure), { append: true });
-
-    return c.redirect("/");
+    return finishLogin(c.env.DB, resolution.userId, transaction.client, c.req.url);
   });
 
   return app;
