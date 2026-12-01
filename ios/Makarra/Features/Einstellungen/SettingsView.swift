@@ -11,11 +11,13 @@ struct SettingsView: View {
 
     private let server: APIServer
     private let health: HealthSync
+    private let app: LoginState
 
     init(app: LoginState) {
         _settings = State(initialValue: SettingsModel(app: app))
         server = app.server
         health = HealthSync(app: app)
+        self.app = app
     }
 
     var body: some View {
@@ -75,6 +77,7 @@ struct SettingsView: View {
                 }
                 profileSection
                 trainingSection
+                ReminderSection(app: app)
                 HealthSettingsSection(health: health)
                 tokenSection(account.tokens)
                 accountSection

@@ -5,8 +5,10 @@ struct KraftView: View {
     @State private var training: TrainingModel
     @State private var stats: KraftStatsModel
     private let router = IntentRouter.shared
+    private let app: LoginState
 
     init(app: LoginState) {
+        self.app = app
         _training = State(initialValue: TrainingModel(app: app))
         _stats = State(initialValue: KraftStatsModel(app: app))
     }
@@ -17,7 +19,7 @@ struct KraftView: View {
                 if training.draft != nil {
                     LiveTrainingView(training: training)
                 } else {
-                    PlanOverview(training: training, stats: stats)
+                    PlanOverview(training: training, stats: stats, widgets: WidgetSync(app: app))
                 }
             }
             .background(Color.paper)
@@ -33,6 +35,7 @@ struct KraftView: View {
 private struct PlanOverview: View {
     let training: TrainingModel
     let stats: KraftStatsModel
+    let widgets: WidgetSync
 
     var body: some View {
         content
@@ -44,6 +47,7 @@ private struct PlanOverview: View {
     private func reload() async {
         await training.load()
         await stats.load()
+        await widgets.refresh()
     }
 
     @ViewBuilder

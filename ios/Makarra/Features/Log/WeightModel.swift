@@ -44,6 +44,7 @@ final class WeightModel {
         async let trendResult = result(.trend(weeks: 26))
         async let listResult = result(.bodyweight(limit: 100))
         let (loadedTrend, loadedList) = await (trendResult, listResult)
+        await WidgetSync(app: app).refresh()
         switch loadedTrend {
         case .success(let value): trend = value
         case .failure(let failure): error = failure
