@@ -18,6 +18,7 @@ struct MakarraApp: App {
 
 struct RootView: View {
     let session: LoginState
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
@@ -28,7 +29,16 @@ struct RootView: View {
         }
         .task { await session.restore() }
         .task(id: session.state) {
-            if case .signedIn = session.state { await ExerciseIndex.refresh(app: session) }
+            if case .signedIn = session.state {
+                await ExerciseIndex.refresh(app: session)
+                await WidgetSync(app: session).refresh()
+            } else {
+                await WidgetSync(app: session).clear()
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active, case .signedIn = session.state else { return }
+            Task { await WidgetSync(app: session).refresh() }
         }
     }
 }
