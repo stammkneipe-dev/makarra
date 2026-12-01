@@ -4,6 +4,7 @@ struct LiveTrainingView: View {
     let training: TrainingModel
     @State private var picking = false
     @State private var confirmingDiscard = false
+    @FocusState private var focusedWeight: UUID?
 
     var body: some View {
         if let draft = training.draft {
@@ -17,7 +18,7 @@ struct LiveTrainingView: View {
                 ForEach(draft.exercises) { exercise in
                     Section {
                         ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
-                            SetRow(training: training, exerciseID: exercise.id, set: set, number: index + 1)
+                            SetRow(training: training, exerciseID: exercise.id, set: set, number: index + 1, focused: $focusedWeight)
                         }
                     } header: {
                         Text(exercise.name)
@@ -29,9 +30,15 @@ struct LiveTrainingView: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(draft.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Fertig") { focusedWeight = nil }
+                        .bold()
+                }
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Verwerfen", role: .destructive) { confirmingDiscard = true }
                 }
@@ -80,6 +87,7 @@ private struct SetRow: View {
     let exerciseID: UUID
     let set: WorkoutDraft.DraftSet
     let number: Int
+    let focused: FocusState<UUID?>.Binding
 
     var body: some View {
         HStack(spacing: Theme.Space.cardGap) {
@@ -91,12 +99,9 @@ private struct SetRow: View {
                     .typeRole(.body)
                     .monospacedDigit()
             }
-            TextField("kg", value: weight, format: .number)
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .monospacedDigit()
-                .frame(width: 56)
+            WeightField(training: training, exerciseID: exerciseID, set: set, focused: focused)
             Button {
+                focused.wrappedValue = nil
                 Task { await training.toggleSet(exerciseID: exerciseID, setID: set.id) }
             } label: {
                 Image(systemName: set.done ? "checkmark.circle.fill" : "checkmark.circle")
@@ -115,8 +120,46 @@ private struct SetRow: View {
         Binding(get: { set.reps }, set: { training.setReps($0, exerciseID: exerciseID, setID: set.id) })
     }
 
-    private var weight: Binding<Double?> {
-        Binding(get: { set.weightKg }, set: { training.setWeight($0, exerciseID: exerciseID, setID: set.id) })
+}
+
+/// The weight with its unit always visible. The text is the field's own state, so typing "62,"
+/// is never rewritten mid-entry; every valid keystroke reaches the draft at once.
+private struct WeightField: View {
+    let training: TrainingModel
+    let exerciseID: UUID
+    let set: WorkoutDraft.DraftSet
+    let focused: FocusState<UUID?>.Binding
+    @State private var text = ""
+
+    var body: some View {
+        HStack(spacing: Theme.Space.unit) {
+            TextField("0", text: $text)
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                .focused(focused, equals: set.id)
+                .frame(minWidth: 40)
+                .foregroundStyle(WeightInput.parse(text) == .invalid ? Color.danger : Color.ink)
+                .accessibilityLabel("Gewicht in Kilogramm")
+            Text("kg")
+                .typeRole(.footnote)
+                .foregroundStyle(Color.inkSecondary)
+                .accessibilityHidden(true)
+        }
+        .frame(width: 76)
+        .contentShape(Rectangle())
+        .onTapGesture { focused.wrappedValue = set.id }
+        .onAppear { text = WeightInput.text(for: set.weightKg) }
+        .onChange(of: text) { _, new in
+            switch WeightInput.parse(new) {
+            case .empty: training.setWeight(nil, exerciseID: exerciseID, setID: set.id)
+            case .value(let weight): training.setWeight(weight, exerciseID: exerciseID, setID: set.id)
+            case .invalid: break
+            }
+        }
+        .onChange(of: focused.wrappedValue == set.id) { _, isFocused in
+            if !isFocused { text = WeightInput.text(for: set.weightKg) }
+        }
     }
 }
 

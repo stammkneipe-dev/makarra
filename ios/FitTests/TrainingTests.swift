@@ -77,7 +77,7 @@ private func makeModel(
     activity: RecordingActivity = RecordingActivity()
 ) -> TrainingModel {
     let login = LoginState(vault: MemoryVault()) { tokens in APIClient(transport: transport, tokens: tokens) }
-    return TrainingModel(app: login, store: store, notifier: notifier, activity: activity, now: { start })
+    return TrainingModel(app: login, store: store, notifier: notifier, activity: activity, now: { start }, defaultRest: { 90 })
 }
 
 struct RestTimerTests {
@@ -148,6 +148,17 @@ struct TrainingModelTests {
         await model.skipRest()
         #expect(model.draft?.rest.endsAt == nil)
         #expect(notifier.cancels == 1)
+    }
+
+    @Test func addedExercisesUseTheConfiguredRestAndPlanSetsKeepTheirs() async throws {
+        let exerciseJSON = #"{"id":"row","user_id":null,"name":"Row","muscle_group":"back","kind":"strength","video_url":null,"created_at":"2026-12-01T00:00:00.000Z"}"#
+        let exercise = try FitJSON.decode(Exercise.self, from: Data(exerciseJSON.utf8))
+        let model = makeModel(RouteTransport([:]))
+        model.start(plan: try decodePlan())
+        model.addExercise(exercise)
+        let draft = try #require(model.draft)
+        #expect(draft.exercises[0].sets.map(\.restSeconds) == [150, 150])
+        #expect(draft.exercises.last?.sets.map(\.restSeconds) == [90, 90, 90])
     }
 
     @Test func keepsTheDraftWhenTheSessionPostFails() async throws {
