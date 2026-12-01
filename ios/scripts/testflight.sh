@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Archives a Release build and uploads it to TestFlight with the App Store Connect API key.
-# The archive itself is signed for development (automatic signing); the export step re-signs it
-# with a distribution certificate and an App Store profile, which xcodebuild creates via the key.
+# The archive is signed for development (automatic signing). The export re-signs it with the
+# local "Apple Distribution" certificate and the App Store profiles "Makarra AppStore" and
+# "Makarra Widgets AppStore", created once through the API key. Cloud signing needs an Admin
+# key, and ours is App Manager, so the export signs locally.
 # Needs Henry's go for every upload. Usage: ios/scripts/testflight.sh [--validate-only]
 # The build number is the commit count, so each upload from main is unique and increasing.
 set -euo pipefail
@@ -43,7 +45,13 @@ cat > build/ExportOptions.plist <<PLIST
 	<key>method</key><string>app-store-connect</string>
 	<key>destination</key><string>${DESTINATION}</string>
 	<key>teamID</key><string>NFA76YYT27</string>
-	<key>signingStyle</key><string>automatic</string>
+	<key>signingStyle</key><string>manual</string>
+	<key>signingCertificate</key><string>Apple Distribution</string>
+	<key>provisioningProfiles</key>
+	<dict>
+		<key>dev.stammkneipe.makarra</key><string>Makarra AppStore</string>
+		<key>dev.stammkneipe.makarra.widgets</key><string>Makarra Widgets AppStore</string>
+	</dict>
 	<key>manageAppVersionAndBuildNumber</key><false/>
 	<key>testFlightInternalTestingOnly</key><true/>
 </dict>
