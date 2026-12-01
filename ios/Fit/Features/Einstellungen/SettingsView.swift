@@ -7,6 +7,7 @@ struct SettingsView: View {
     @State private var confirmingDelete = false
     @State private var deleteEmail = ""
     @Environment(\.openURL) private var openURL
+    @AppStorage(RestPreference.key) private var restSeconds = RestPreference.defaultSeconds
 
     private let server: APIServer
 
@@ -71,6 +72,7 @@ struct SettingsView: View {
                         .listRowBackground(Color.surface)
                 }
                 profileSection
+                trainingSection
                 tokenSection(account.tokens)
                 accountSection
                 Section {
@@ -148,6 +150,26 @@ struct SettingsView: View {
             Text("API-Token")
         } footer: {
             Text("App und Coach-Bot bekommen getrennte Tokens. Abmelden in der App betrifft den Bot nie.")
+                .typeRole(.caption)
+                .foregroundStyle(Color.inkTertiary)
+        }
+        .listRowBackground(Color.surface)
+    }
+
+    private var trainingSection: some View {
+        Section {
+            Stepper(value: $restSeconds, in: RestPreference.range, step: RestPreference.step) {
+                LabeledContent("Standardpause") {
+                    Text(RestPreference.label(restSeconds))
+                        .typeRole(.metric)
+                        .contentTransition(.numericText())
+                }
+            }
+            .typeRole(.body)
+        } header: {
+            Text("Training")
+        } footer: {
+            Text("Gilt für freies Training und hinzugefügte Übungen. Pläne bringen ihre eigene Pause mit.")
                 .typeRole(.caption)
                 .foregroundStyle(Color.inkTertiary)
         }
