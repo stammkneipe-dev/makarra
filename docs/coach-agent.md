@@ -2,7 +2,7 @@
 
 Diese Anleitung ist für den Agenten, der Henrys Training plant. Sie beschreibt, wie er über die API einen Plan für einen Tag anlegt. Henry arbeitet den Plan dann in der App ab.
 
-Die vollständige Schnittstelle steht in `openapi.json` und hinter dem Token unter `https://makarra.stammkneipe.dev/openapi.json`.
+Einen fertigen Prompt für einen Agenten, der planen, eintragen und lesen kann, gibt es in [agent-prompt.md](agent-prompt.md). Die vollständige Schnittstelle steht in `openapi.json` und hinter dem Token unter `https://makarra.stammkneipe.dev/openapi.json`.
 
 ## Zugang
 
