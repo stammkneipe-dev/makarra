@@ -1,0 +1,110 @@
+import Foundation
+import Observation
+
+/// The Gewicht tab: trend window, weigh-in list, create, edit, delete.
+@MainActor
+@Observable
+final class WeightModel {
+    private(set) var trend: TrendResponse?
+    private(set) var entries: [Bodyweight] = []
+    private(set) var error: APIError?
+
+    @ObservationIgnored private let app: LoginState
+
+    init(app: LoginState) {
+        self.app = app
+    }
+
+    func load() async {
+        async let trendResult = result(.trend(weeks: 26))
+        async let listResult = result(.bodyweight(limit: 100))
+        let (loadedTrend, loadedList) = await (trendResult, listResult)
+        switch loadedTrend {
+        case .success(let value): trend = value
+        case .failure(let failure): error = failure
+        }
+        switch loadedList {
+        case .success(let value): entries = value.entries
+        case .failure(let failure): error = failure
+        }
+    }
+
+    func create(on date: CalendarDate, weightKg: Double, notes: String?) async -> SaveOutcome {
+        let endpoint: Endpoint<Bodyweight>
+        do {
+            endpoint = try .createBodyweight(NewBodyweight(measuredOn: date, weightKg: weightKg, notes: notes))
+        } catch {
+            return .failed(.invalidRequest(error.detail))
+        }
+        return await save(endpoint)
+    }
+
+    func update(_ entry: Bodyweight, weightKg: Double, notes: String?) async -> SaveOutcome {
+        let endpoint: Endpoint<Bodyweight>
+        do {
+            endpoint = try .updateBodyweight(id: entry.id, BodyweightUpdate(weightKg: weightKg, notes: notes))
+        } catch {
+            return .failed(.invalidRequest(error.detail))
+        }
+        return await save(endpoint)
+    }
+
+    func delete(_ entry: Bodyweight) async {
+        do {
+            _ = try await app.send(.deleteBodyweight(id: entry.id))
+            await load()
+        } catch {
+            self.error = error
+        }
+    }
+
+    func entry(id: String) -> Bodyweight? {
+        entries.first { $0.id == id }
+    }
+
+    func clearError() {
+        error = nil
+    }
+
+    private func save(_ endpoint: Endpoint<Bodyweight>) async -> SaveOutcome {
+        do {
+            _ = try await app.send(endpoint)
+            await load()
+            return .saved
+        } catch {
+            if case .conflict(_, let id) = error { return .dateTaken(existingID: id) }
+            return .failed(error)
+        }
+    }
+
+    private func result<Response>(_ endpoint: Endpoint<Response>) async -> Result<Response, APIError> {
+        do {
+            return .success(try await app.send(endpoint))
+        } catch {
+            return .failure(error)
+        }
+    }
+}
+
+/// `PATCH /api/bodyweight/:id`. The date is fixed once a weigh-in exists; `notes == nil` clears it.
+struct BodyweightUpdate: Encodable, Sendable, Equatable {
+    let weightKg: Double
+    let notes: String?
+
+    enum CodingKeys: String, CodingKey {
+        case weightKg = "weight_kg"
+        case notes
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(weightKg, forKey: .weightKg)
+        try container.encode(notes, forKey: .notes)
+    }
+}
+
+extension Endpoint where Response == Bodyweight {
+    static func updateBodyweight(id: String, _ update: BodyweightUpdate) throws(UnencodableBody) -> Self {
+        Endpoint(.patch, ["api", "bodyweight", id], body: try FitJSON.encode(update))
+    }
+}
