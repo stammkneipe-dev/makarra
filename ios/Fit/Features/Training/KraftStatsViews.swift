@@ -53,10 +53,6 @@ private struct WeekSummary: View {
                         .typeRole(.footnote)
                         .foregroundStyle(Color.kraft)
                 }
-                Label("\(current.bikeSessions)", systemImage: "bicycle")
-                    .typeRole(.metric)
-                    .foregroundStyle(Color.rad)
-                    .accessibilityLabel("\(current.bikeSessions) Fahrten diese Woche")
             }
         }
         .padding(.vertical, Theme.Space.row)

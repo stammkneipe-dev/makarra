@@ -4,14 +4,25 @@ import SwiftUI
 struct RadView: View {
     @State private var history: WorkoutHistory
     @State private var adding = false
+    @State private var healthConnected: Bool
+    private let health: HealthSync
 
     init(app: LoginState) {
+        let health = HealthSync(app: app)
         _history = State(initialValue: WorkoutHistory(app: app, scope: .bike))
+        _healthConnected = State(initialValue: health.isConnected(.workouts))
+        self.health = health
     }
 
     var body: some View {
         NavigationStack {
             List {
+                if health.isAvailable, !healthConnected {
+                    HealthConnectRow(text: "Fahrten aus Zwift und anderen Apps übernehmen, Krafttrainings in Health eintragen") {
+                        healthConnected = await health.connect(.workouts)
+                        await refresh()
+                    }
+                }
                 if let today = CalendarDate.today(now: Date()) {
                     let weekStart = today.isoWeekStart
                     let rides = history.rides
@@ -58,13 +69,23 @@ struct RadView: View {
                     }
                 }
             }
-            .task { if history.workouts.isEmpty { await history.reload() } }
-            .refreshable { await history.reload() }
+            .task { if history.workouts.isEmpty { await refresh() } }
+            .refreshable { await refresh() }
             .sheet(isPresented: $adding) {
                 NewRideSheet(app: history) { await history.reload() }
             }
             .logErrorAlert(history.error) { history.clearError() }
         }
+    }
+
+    /// Imports new Health rides first, so they are in the list that loads next.
+    private func refresh() async {
+        do {
+            try await health.importRides()
+        } catch {
+            history.report(error)
+        }
+        await history.reload()
     }
 }
 

@@ -128,6 +128,10 @@ final class WorkoutHistory {
     func clearError() {
         error = nil
     }
+
+    func report(_ error: APIError) {
+        self.error = error
+    }
 }
 
 /// What a create sheet reports back: saved, or a day that already has a weigh-in.
