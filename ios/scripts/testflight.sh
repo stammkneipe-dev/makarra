@@ -5,7 +5,8 @@
 # "Makarra Widgets AppStore", created once through the API key. Cloud signing needs an Admin
 # key, and ours is App Manager, so the export signs locally.
 # Needs Henry's go for every upload. Usage: ios/scripts/testflight.sh [--validate-only]
-# The build number is the commit count, so each upload from main is unique and increasing.
+# The build number is the UTC time of the upload (YYYYMMDDHHMM): always higher than the last one,
+# and unrelated to the commit count, which squash merges keep flat.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -15,7 +16,7 @@ ISSUER_ID="c0544bd8-b655-4173-91f7-d933e1fbdba8"
 KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8"
 ARCHIVE="build/Makarra.xcarchive"
 EXPORT="build/export"
-BUILD_NUMBER="$(git rev-list --count HEAD)"
+BUILD_NUMBER="$(date -u +%Y%m%d%H%M)"
 
 [ -f "$KEY_PATH" ] || { echo "testflight.sh: API key missing at $KEY_PATH" >&2; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "testflight.sh: working tree not clean" >&2; exit 1; }
