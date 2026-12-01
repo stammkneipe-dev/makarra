@@ -1,10 +1,10 @@
 export const meta = {
   openapi: "3.1.0",
   info: {
-    title: "Fitness tracker",
+    title: "Makarra",
     version: "1.0.0",
     description:
-      "Contract for the multi-user training log on fit.stammkneipe.dev. Generated from src/openapi.ts by pnpm openapi; a test fails when this file drifts. Browser routes are cookie-authenticated HTML, API routes answer JSON.",
+      "Contract for the multi-user training log on makarra.stammkneipe.dev. Generated from src/openapi.ts by pnpm openapi; a test fails when this file drifts. Browser routes are cookie-authenticated HTML, API routes answer JSON.",
   },
   security: [
     {

@@ -1,0 +1,141 @@
+import Foundation
+
+/// Which Worker the client talks to. Loopback exists only in Debug builds, matching the
+/// Debug-only ATS exception for `127.0.0.1` in Makarra/Support/Info.plist.
+enum APIServer: Sendable, Equatable {
+    case production
+    #if DEBUG
+    /// `wrangler dev` on this Mac, reachable from the simulator.
+    case loopback
+    #endif
+
+    /// Production, unless a Debug build is launched with `MAKARRA_SERVER=loopback` in its environment,
+    /// as the simulator run against `wrangler dev` does. A Debug build on the phone stays on production.
+    static var configured: APIServer {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["MAKARRA_SERVER"] == "loopback" { return .loopback }
+        #endif
+        return .production
+    }
+
+    /// A browser page on the same Worker. The app only opens these in Safari, where the
+    /// `ft_session` cookie lives; the app itself never holds a session.
+    func pageURL(_ page: WebPage) -> URL? {
+        var components = originComponents
+        components.path = page.rawValue
+        return components.url
+    }
+
+    fileprivate var originComponents: URLComponents {
+        let origin: (scheme: String, host: String, port: Int?) = switch self {
+        case .production: ("https", "makarra.stammkneipe.dev", nil)
+        #if DEBUG
+        case .loopback: ("http", "127.0.0.1", 8787)
+        #endif
+        }
+        var components = URLComponents()
+        components.scheme = origin.scheme
+        components.host = origin.host
+        components.port = origin.port
+        return components
+    }
+}
+
+/// Browser pages the app links to (PLAN.md, "Pages").
+enum WebPage: String, CaseIterable, Sendable {
+    case login = "/login"
+    case dashboard = "/"
+    case export = "/export"
+}
+
+/// Sends one request. `URLSession` in the app, a recorded stub in tests.
+protocol HTTPTransport: Sendable {
+    func send(_ request: URLRequest) async throws -> (Data, URLResponse)
+}
+
+extension URLSession: HTTPTransport {
+    func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        try await data(for: request)
+    }
+}
+
+/// The only HTTP layer against `/api/*`. Every 2xx body decodes to the endpoint's type, and every
+/// non-2xx body maps `error.code` to an `APIError` case.
+struct APIClient: Sendable {
+    let server: APIServer
+    private let transport: any HTTPTransport
+    private let tokens: any TokenSource
+
+    init(server: APIServer = .production, transport: any HTTPTransport = URLSession.shared, tokens: any TokenSource = KeychainTokenStore()) {
+        self.server = server
+        self.transport = transport
+        self.tokens = tokens
+    }
+
+    func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Response {
+        let request = try makeRequest(endpoint)
+
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await transport.send(request)
+        } catch let error as URLError {
+            throw .transport(error.code)
+        } catch {
+            throw .transport(.unknown)
+        }
+
+        guard let http = response as? HTTPURLResponse else {
+            throw .transport(.badServerResponse)
+        }
+
+        guard (200..<300).contains(http.statusCode) else {
+            let body: ErrorBody
+            do {
+                body = try MakarraJSON.decode(ErrorBody.self, from: data)
+            } catch {
+                throw .unexpectedStatus(http.statusCode, error)
+            }
+            throw APIError(body)
+        }
+
+        do {
+            return try MakarraJSON.decode(Response.self, from: data)
+        } catch {
+            throw .malformedResponse(error)
+        }
+    }
+
+    func makeRequest<Response>(_ endpoint: Endpoint<Response>) throws(APIError) -> URLRequest {
+        let components = server.originComponents
+        guard var url = components.url else {
+            throw .invalidRequest("no URL for \(components.host ?? "")")
+        }
+        for segment in endpoint.path {
+            url.append(component: segment)
+        }
+        if !endpoint.query.isEmpty {
+            url.append(queryItems: endpoint.query)
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = endpoint.method.rawValue
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body = endpoint.body {
+            request.httpBody = body
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+
+        if endpoint.requiresToken {
+            let token: String?
+            do {
+                token = try tokens.token()
+            } catch {
+                throw .tokenStore(error)
+            }
+            guard let token, !token.isEmpty else { throw .missingToken }
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        return request
+    }
+}

@@ -1,4 +1,4 @@
-# Fitness tracker plan
+# Makarra plan
 
 Personal and shared training log. One Cloudflare Worker stores users, sessions, sets, and bodyweight in D1. Users log in through OIDC (Cloudflare Access first, more providers configurable). Each user can mint API tokens for a coach bot that reads and writes JSON. Users see a small German dashboard in the browser.
 
@@ -76,9 +76,9 @@ OIDC authorization code flow with PKCE S256, driven by [openid-client](https://g
 
 Providers are configured the same way as voltonaut: a list of ids in `OIDC_PROVIDERS`, then per provider `OIDC_<ID>_ISSUER`, `_CLIENT_ID`, `_CLIENT_SECRET`, `_REDIRECT_URI`, and optionally `_DISPLAY_NAME`, `_SCOPES` (default `openid email`), `_REQUIRE_EMAIL_VERIFIED` (default true; `false` for `access`, because the Access ID token carries no `email_verified` claim and every first login would be refused), `_ID_TOKEN_ALG` (default RS256). The callback path is `/auth/oidc/<id>/callback`, registered exactly, no wildcard.
 
-The first provider is a new Cloudflare Access OIDC application in Henry's account (`access`), separate from the voltonaut pilot. It exists: "Fitness Tracker OIDC", app id `0f4327a5-cab1-4013-9b60-1bbb0ae9a443`, created 2026-11-30 via the Cloudflare MCP. Issuer `https://cold-limit-f97e.cloudflareaccess.com/cdn-cgi/access/sso/oidc/808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607` (the per-app path; the team-domain root publishes no authorization or token endpoint), client id (aud) `808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607`, IdP is the account's Cloudflare One-Time Pin provider, behind the reusable allow-everyone policy "Fitness Tracker login". It is a confidential client: PKCE plus the client secret `OIDC_ACCESS_CLIENT_SECRET`.
+The first provider is a new Cloudflare Access OIDC application in Henry's account (`access`), separate from the voltonaut pilot. It exists: "Makarra OIDC", app id `0f4327a5-cab1-4013-9b60-1bbb0ae9a443`, created 2026-11-30 via the Cloudflare MCP. Issuer `https://cold-limit-f97e.cloudflareaccess.com/cdn-cgi/access/sso/oidc/808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607` (the per-app path; the team-domain root publishes no authorization or token endpoint), client id (aud) `808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607`, IdP is the account's Cloudflare One-Time Pin provider, behind the reusable allow-everyone policy "Fitness Tracker login". It is a confidential client: PKCE plus the client secret `OIDC_ACCESS_CLIENT_SECRET`.
 
-Registered redirect URIs: `https://fit.stammkneipe.dev/auth/oidc/access/callback` (production, the Worker's custom domain in zone `stammkneipe.dev`) and `http://localhost:8787/auth/oidc/access/callback` plus `http://127.0.0.1:8787/auth/oidc/access/callback` for `wrangler dev`; the local redirect is selected by overriding `OIDC_ACCESS_REDIRECT_URI` in `.dev.vars`. The D1 database `fitness-tracker` also exists (id `b24e1f55-ba72-48a8-a313-94f93ff856ce`) and `wrangler.jsonc` carries the real values. Who can register is controlled by the Access policy in front of Henry's IdP; on the application side, signup is open and requires a verified email.
+Registered redirect URIs: `https://makarra.stammkneipe.dev/auth/oidc/access/callback` (production, the Worker's custom domain in zone `stammkneipe.dev`) and `http://localhost:8787/auth/oidc/access/callback` plus `http://127.0.0.1:8787/auth/oidc/access/callback` for `wrangler dev`; the local redirect is selected by overriding `OIDC_ACCESS_REDIRECT_URI` in `.dev.vars`. The D1 database `fitness-tracker` also exists (id `b24e1f55-ba72-48a8-a313-94f93ff856ce`) and `wrangler.jsonc` carries the real values. Who can register is controlled by the Access policy in front of Henry's IdP; on the application side, signup is open and requires a verified email.
 
 Non-secret settings live in Wrangler `vars`. Secrets, never committed:
 
@@ -502,7 +502,7 @@ Empty sections say that nothing is logged yet. User-supplied notes and names are
 
 Rewrite `migrations/0001_init.sql` against the schema above. Extend `src/types.ts`. Align `openapi.json` with the endpoint list. Regenerate `worker-configuration.d.ts` after the `wrangler.jsonc` changes (the Access app values, custom domain, and real D1 id are already in). `wrangler.jsonc` and `.dev.vars.example` are done.
 
-Verification: `mise run check` green. `pnpm exec wrangler d1 migrations apply fitness-tracker --local` applies the new file.
+Verification: `mise run check` green. `pnpm exec wrangler d1 migrations apply makarra --local` applies the new file.
 
 ### Phase 1. Skeleton and health
 
@@ -542,7 +542,7 @@ Verification:
 - `GET /api/export` contains the user's sessions, sets, and bodyweight, and nothing of another user. `DELETE /api/account` with the wrong email is `400`; with the right email, every owned row is gone and the used token is dead.
 - The seed importer emits the catalog with slugs, `video_url`, and the `ergometer` row; re-running changes nothing.
 - `openapi.json` matches `src/openapi.ts`.
-- `pnpm exec wrangler d1 migrations apply fitness-tracker --local` applies `0001_init.sql`.
+- `pnpm exec wrangler d1 migrations apply makarra --local` applies `0001_init.sql`.
 
 ### Phase 5. Dashboard
 
@@ -554,8 +554,8 @@ Verification: a test loads `/login` without a cookie and sees provider buttons. 
 
 1. What the Worker does, in one short section, with the seed attribution.
 2. `mise install` and `mise run install`.
-3. `npx wrangler d1 migrations apply fitness-tracker --local` and the same command with `--remote`. The database `fitness-tracker` already exists; its id is in `wrangler.jsonc`.
-4. `npx wrangler secret put OIDC_ACCESS_CLIENT_SECRET`, plus `.dev.vars` for local. The Access app "Fitness Tracker OIDC" already exists with the registered redirect URIs.
+3. `npx wrangler d1 migrations apply makarra --local` and the same command with `--remote`. The database `makarra` already exists; its id is in `wrangler.jsonc`.
+4. `npx wrangler secret put OIDC_ACCESS_CLIENT_SECRET`, plus `.dev.vars` for local. The Access app "Makarra OIDC" already exists with the registered redirect URIs.
 5. `mise run check`, `mise run dev`, `pnpm exec wrangler deploy`.
 6. One `curl` per API endpoint, with `$TOKEN` and `$BASE`. State that the local base is `http://127.0.0.1:8787`.
 
@@ -572,7 +572,7 @@ Settled with ADR-002 and `decisions.tsv`:
 | Single user or multi user?        | Multi user.                                                                                               |
 | Login for the browser?            | OIDC, providers configurable, first provider a new Access app.                                            |
 | Who may register?                 | Anyone the provider admits, with a verified email.                                                        |
-| Domain?                           | `fit.stammkneipe.dev`.                                                                                    |
+| Domain?                           | `makarra.stammkneipe.dev`.                                                                                |
 | Bot credential?                   | Per-user API tokens, created and revoked by the user.                                                     |
 | Global catalog source?            | yuhonas/free-exercise-db pinned to PR #26 head, English names, video links.                               |
 | Legs in the catalog?              | Yes, `legs` muscle group added.                                                                           |
@@ -592,7 +592,7 @@ Open, to settle in `decisions.tsv` when they block work:
 mise install
 mise run install
 pnpm exec wrangler types
-pnpm exec wrangler d1 migrations apply fitness-tracker --local
+pnpm exec wrangler d1 migrations apply makarra --local
 mise run check
 mise run dev
 ```
@@ -600,9 +600,9 @@ mise run dev
 Deploy, the Cloudflare side is already prepared (Access app, policy, D1 database):
 
 ```sh
-pnpm exec wrangler d1 migrations apply fitness-tracker --remote
+pnpm exec wrangler d1 migrations apply makarra --remote
 pnpm exec wrangler secret put OIDC_ACCESS_CLIENT_SECRET
 pnpm exec wrangler deploy
 ```
 
-`wrangler secret put` reads the secret from the prompt. Do not pass the secret as a command argument. `wrangler deploy` attaches the custom domain `fit.stammkneipe.dev` on the first run.
+`wrangler secret put` reads the secret from the prompt. Do not pass the secret as a command argument. `wrangler deploy` attaches the custom domain `makarra.stammkneipe.dev` on the first run.
