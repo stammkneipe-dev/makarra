@@ -25,6 +25,7 @@ final class TrainingModel {
     @ObservationIgnored private let now: @Sendable () -> Date
     @ObservationIgnored private let activity: any RestActivityController
     @ObservationIgnored private let defaultRest: @MainActor () -> Int
+    @ObservationIgnored private let health: HealthSync
     @ObservationIgnored private var activitySync: Task<Void, Never>?
 
     init(
@@ -33,7 +34,8 @@ final class TrainingModel {
         notifier: any RestNotifier = SystemRestNotifier(),
         activity: any RestActivityController = SystemRestActivity(),
         now: @escaping @Sendable () -> Date = { Date() },
-        defaultRest: @escaping @MainActor () -> Int = { RestPreference.seconds() }
+        defaultRest: @escaping @MainActor () -> Int = { RestPreference.seconds() },
+        health: HealthSync? = nil
     ) {
         self.app = app
         self.store = store
@@ -41,6 +43,7 @@ final class TrainingModel {
         self.now = now
         self.activity = activity
         self.defaultRest = defaultRest
+        self.health = health ?? HealthSync(app: app)
         draft = store.load()
         LiveTraining.model = self
     }
@@ -66,12 +69,16 @@ final class TrainingModel {
 
     func start(plan: Plan) {
         guard draft == nil, let today = CalendarDate.today(now: now()) else { return }
-        update(.from(plan: plan, performedOn: today, clientRequestID: Self.newRequestID()))
+        var next = WorkoutDraft.from(plan: plan, performedOn: today, clientRequestID: Self.newRequestID())
+        next.startedAt = now()
+        update(next)
     }
 
     func startFree() {
         guard draft == nil, let today = CalendarDate.today(now: now()) else { return }
-        update(.free(performedOn: today, clientRequestID: Self.newRequestID()))
+        var next = WorkoutDraft.free(performedOn: today, clientRequestID: Self.newRequestID())
+        next.startedAt = now()
+        update(next)
     }
 
     func addExercise(_ exercise: Exercise) {
@@ -163,6 +170,8 @@ final class TrainingModel {
         }
         update(nil)
         await notifier.cancel()
+        let end = now()
+        await health.exportStrength(start: current.startedAt ?? end, end: end)
         await load()
     }
 

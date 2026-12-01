@@ -28,6 +28,9 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
     let performedOn: CalendarDate
     var exercises: [DraftExercise]
     var rest = RestTimer()
+    /// Set when the workout starts; the Health export runs from here to "Training beenden".
+    /// Optional so drafts saved before this field still load.
+    var startedAt: Date?
 
     static func from(plan: Plan, performedOn: CalendarDate, clientRequestID: String) -> WorkoutDraft {
         WorkoutDraft(

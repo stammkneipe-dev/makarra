@@ -10,9 +10,25 @@ final class WeightModel {
     private(set) var error: APIError?
 
     @ObservationIgnored private let app: LoginState
+    @ObservationIgnored let health: HealthSync
 
-    init(app: LoginState) {
+    init(app: LoginState, health: HealthSync? = nil) {
         self.app = app
+        self.health = health ?? HealthSync(app: app)
+    }
+
+    /// Pulls new readings from Health, then reloads. Without a connection this is just a reload.
+    func refresh() async {
+        do {
+            try await health.importWeights()
+        } catch {
+            self.error = error
+        }
+        await load()
+    }
+
+    func connectHealth() async {
+        if await health.connect(.bodyMass) { await refresh() }
     }
 
     func load() async {
@@ -29,14 +45,19 @@ final class WeightModel {
         }
     }
 
-    func create(on date: CalendarDate, weightKg: Double, notes: String?) async -> SaveOutcome {
+    /// `measuredAt` is the moment written to Health; edits are not re-exported.
+    func create(on date: CalendarDate, weightKg: Double, notes: String?, measuredAt: Date = Date()) async -> SaveOutcome {
         let endpoint: Endpoint<Bodyweight>
         do {
             endpoint = try .createBodyweight(NewBodyweight(measuredOn: date, weightKg: weightKg, notes: notes))
         } catch {
             return .failed(.invalidRequest(error.detail))
         }
-        return await save(endpoint)
+        let outcome = await save(endpoint)
+        if outcome == .saved {
+            await health.exportWeight(kg: weightKg, at: measuredAt)
+        }
+        return outcome
     }
 
     func update(_ entry: Bodyweight, weightKg: Double, notes: String?) async -> SaveOutcome {

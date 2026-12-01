@@ -10,10 +10,12 @@ struct SettingsView: View {
     @AppStorage(RestPreference.key) private var restSeconds = RestPreference.defaultSeconds
 
     private let server: APIServer
+    private let health: HealthSync
 
     init(app: LoginState) {
         _settings = State(initialValue: SettingsModel(app: app))
         server = app.server
+        health = HealthSync(app: app)
     }
 
     var body: some View {
@@ -73,6 +75,7 @@ struct SettingsView: View {
                 }
                 profileSection
                 trainingSection
+                HealthSettingsSection(health: health)
                 tokenSection(account.tokens)
                 accountSection
                 Section {

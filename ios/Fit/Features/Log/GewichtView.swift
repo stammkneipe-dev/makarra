@@ -13,6 +13,11 @@ struct GewichtView: View {
     var body: some View {
         NavigationStack {
             List {
+                if weight.health.isAvailable, !weight.health.isConnected(.bodyMass) {
+                    HealthConnectRow(text: "Wiegungen deiner Waage aus Apple Health übernehmen") {
+                        await weight.connectHealth()
+                    }
+                }
                 if let trend = weight.trend, !trend.points.isEmpty {
                     Section { TrendCard(trend: trend) }
                         .listRowBackground(Color.surface)
@@ -42,8 +47,8 @@ struct GewichtView: View {
                     Button { editing = .new } label: { Label("Wiegen", systemImage: "scalemass") }
                 }
             }
-            .task { await weight.load() }
-            .refreshable { await weight.load() }
+            .task { await weight.refresh() }
+            .refreshable { await weight.refresh() }
             .sheet(item: $editing) { target in
                 WeighInSheet(weight: weight, target: target) { next in editing = next }
             }
@@ -203,7 +208,7 @@ private struct WeighInSheet: View {
         switch target {
         case .new:
             guard let day = CalendarDate.today(now: date) else { return }
-            outcome = await weight.create(on: day, weightKg: kg, notes: note)
+            outcome = await weight.create(on: day, weightKg: kg, notes: note, measuredAt: date)
         case .edit(let entry):
             outcome = await weight.update(entry, weightKg: kg, notes: note)
         }
