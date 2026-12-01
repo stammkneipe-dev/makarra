@@ -34,6 +34,11 @@ final class LoginState {
 
     var server: APIServer { client.server }
 
+    /// Whether a well-formed token is stored. Intents check this before they touch the network.
+    var hasToken: Bool {
+        (try? vault.token()).flatMap { APIToken($0) } != nil
+    }
+
     /// Every signed-in request goes through here, so any `401` ends the session in one place.
     func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Response {
         do {

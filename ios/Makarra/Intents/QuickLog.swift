@@ -1,0 +1,72 @@
+import Foundation
+
+/// The logic behind the Siri and Shortcuts intents, apart from the AppIntents runtime so tests can
+/// drive it. Every answer is a sentence Siri can speak.
+@MainActor
+struct QuickLog {
+    enum WeighInOutcome: Equatable {
+        case saved(kg: Double, on: CalendarDate)
+        case dateTaken(on: CalendarDate)
+        case outOfRange
+        case signedOut
+        case failed(String)
+    }
+
+    let app: LoginState
+    let now: @Sendable () -> Date
+
+    init(app: LoginState, now: @escaping @Sendable () -> Date = { Date() }) {
+        self.app = app
+        self.now = now
+    }
+
+    /// The same body as the Wiegen sheet: 30–300 kg, rounded to 0.1 kg, today in Berlin by default.
+    func logWeight(_ kg: Double, on date: Date?) async -> WeighInOutcome {
+        guard app.hasToken else { return .signedOut }
+        let rounded = (kg * 10).rounded() / 10
+        guard (30...300).contains(rounded) else { return .outOfRange }
+        guard let day = CalendarDate.today(now: date ?? now()) else { return .failed("Kein gültiges Datum") }
+        let endpoint: Endpoint<Bodyweight>
+        do {
+            endpoint = try .createBodyweight(NewBodyweight(measuredOn: day, weightKg: rounded, notes: nil))
+        } catch {
+            return .failed(error.detail)
+        }
+        do {
+            _ = try await app.send(endpoint)
+            return .saved(kg: rounded, on: day)
+        } catch {
+            switch error {
+            case .conflict: return .dateTaken(on: day)
+            case .unauthorized, .missingToken: return .signedOut
+            default: return .failed(error.userMessage)
+            }
+        }
+    }
+
+    /// Strength exercises from the catalog, filtered by name. Empty when signed out or offline.
+    func exercises(matching text: String? = nil) async -> [Exercise] {
+        guard app.hasToken, let list = try? await app.send(.exercises) else { return [] }
+        let strength = list.exercises.filter { $0.kind == .strength }
+        guard let text, !text.isEmpty else { return strength }
+        return strength.filter { $0.name.localizedStandardContains(text) }
+    }
+}
+
+extension QuickLog.WeighInOutcome {
+    var spoken: String {
+        switch self {
+        case .saved(let kg, let day): "\(LogFormat.kg(kg)) am \(day.description) gespeichert."
+        case .dateTaken(let day): "Für den \(day.description) gibt es schon eine Wiegung. Ändere sie in der App."
+        case .outOfRange: "Das Gewicht muss zwischen 30 und 300 kg liegen."
+        case .signedOut: SignInPrompt.spoken
+        case .failed(let message): "Nicht gespeichert: \(message)"
+        }
+    }
+}
+
+enum SignInPrompt {
+    static let spoken = "Bitte melde dich zuerst in Makarra mit deinem Token an."
+}
+
+

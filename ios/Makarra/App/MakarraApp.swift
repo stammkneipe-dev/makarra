@@ -6,6 +6,7 @@ struct MakarraApp: App {
 
     init() {
         RestSkip.handler = { await LiveTraining.skipRest() }
+        StartWorkout.handler = { IntentRouter.shared.startWorkout(signedIn: LoginState().hasToken) }
     }
 
     var body: some Scene {
@@ -26,6 +27,9 @@ struct RootView: View {
             }
         }
         .task { await session.restore() }
+        .task(id: session.state) {
+            if case .signedIn = session.state { await ExerciseIndex.refresh(app: session) }
+        }
     }
 }
 

@@ -1,0 +1,131 @@
+import AppIntents
+import CoreSpotlight
+import Foundation
+import Observation
+
+/// What an intent asks the visible app to do. `MainTabs` and `KraftView` watch it and clear it
+/// once handled, so a request survives a cold launch until the views exist.
+@MainActor
+@Observable
+final class IntentRouter {
+    enum Request: Equatable {
+        case startWorkout
+    }
+
+    static let shared = IntentRouter()
+
+    var pending: Request?
+
+    /// The app side of `StartWorkoutIntent`: queues the request for the Kraft tab.
+    func startWorkout(signedIn: Bool) -> Bool {
+        guard signedIn else { return false }
+        pending = .startWorkout
+        return true
+    }
+}
+
+/// "Wiegen 78,4": posts the same body as the Wiegen sheet without opening the app.
+struct LogWeightIntent: AppIntent {
+    static let title: LocalizedStringResource = "Gewicht eintragen"
+    static let description = IntentDescription("Trägt eine Wiegung in Makarra ein.")
+
+    @Parameter(title: "Gewicht (kg)", inclusiveRange: (30, 300))
+    var kg: Double
+
+    @Parameter(title: "Datum")
+    var date: Date?
+
+    init() {}
+
+    init(kg: Double, date: Date? = nil) {
+        self.kg = kg
+        self.date = date
+    }
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("\(\.$kg) kg eintragen") {
+            \.$date
+        }
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let outcome = await QuickLog(app: LoginState()).logWeight(kg, on: date)
+        return .result(dialog: IntentDialog(stringLiteral: outcome.spoken))
+    }
+}
+
+/// A catalog exercise for Spotlight and Shortcuts.
+struct ExerciseEntity: AppEntity, IndexedEntity {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Übung"
+    static let defaultQuery = ExerciseQuery()
+
+    let id: String
+    let name: String
+    let muscleGroup: String
+
+    init(_ exercise: Exercise) {
+        id = exercise.id
+        name = exercise.name
+        muscleGroup = exercise.muscleGroup
+    }
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(name)", subtitle: "\(muscleGroup)")
+    }
+}
+
+struct ExerciseQuery: EntityStringQuery {
+    init() {}
+
+    @MainActor
+    func entities(for identifiers: [String]) async throws -> [ExerciseEntity] {
+        let wanted = Set(identifiers)
+        return await QuickLog(app: LoginState()).exercises().filter { wanted.contains($0.id) }.map(ExerciseEntity.init)
+    }
+
+    @MainActor
+    func entities(matching string: String) async throws -> [ExerciseEntity] {
+        await QuickLog(app: LoginState()).exercises(matching: string).map(ExerciseEntity.init)
+    }
+
+    @MainActor
+    func suggestedEntities() async throws -> [ExerciseEntity] {
+        await QuickLog(app: LoginState()).exercises().prefix(20).map(ExerciseEntity.init)
+    }
+}
+
+/// German phrases for Siri and the Shortcuts app. Each phrase must name the app.
+struct MakarraShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(
+            intent: LogWeightIntent(),
+            phrases: ["Wiegen in \(.applicationName)", "Gewicht in \(.applicationName) eintragen"],
+            shortTitle: "Wiegen",
+            systemImageName: "scalemass"
+        )
+        AppShortcut(
+            intent: StartWorkoutIntent(),
+            phrases: ["Training starten in \(.applicationName)", "\(.applicationName) Training starten"],
+            shortTitle: "Training starten",
+            systemImageName: "dumbbell"
+        )
+        AppShortcut(
+            intent: SkipRestIntent(),
+            phrases: ["Pause überspringen in \(.applicationName)"],
+            shortTitle: "Pause überspringen",
+            systemImageName: "forward.end"
+        )
+    }
+}
+
+/// Puts the strength catalog into Spotlight. Runs after sign-in and on each launch; failures only
+/// cost search results.
+enum ExerciseIndex {
+    @MainActor
+    static func refresh(app: LoginState) async {
+        let exercises = await QuickLog(app: app).exercises()
+        guard !exercises.isEmpty else { return }
+        try? await CSSearchableIndex.default().indexAppEntities(exercises.map(ExerciseEntity.init))
+    }
+}
