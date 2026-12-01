@@ -49,7 +49,7 @@ struct QuickLog {
         guard app.hasToken, let list = try? await app.send(.exercises) else { return [] }
         let strength = list.exercises.filter { $0.kind == .strength }
         guard let text, !text.isEmpty else { return strength }
-        return strength.filter { $0.name.localizedStandardContains(text) }
+        return ExerciseSearch.filter(strength, query: text)
     }
 }
 
