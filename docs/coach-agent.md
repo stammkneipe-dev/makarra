@@ -2,17 +2,17 @@
 
 Diese Anleitung ist für den Agenten, der Henrys Training plant. Sie beschreibt, wie er über die API einen Plan für einen Tag anlegt. Henry arbeitet den Plan dann in der App ab.
 
-Die vollständige Schnittstelle steht in `openapi.json` und hinter dem Token unter `https://fit.stammkneipe.dev/openapi.json`.
+Die vollständige Schnittstelle steht in `openapi.json` und hinter dem Token unter `https://makarra.stammkneipe.dev/openapi.json`.
 
 ## Zugang
 
-- Basis-URL: `https://fit.stammkneipe.dev`
+- Basis-URL: `https://makarra.stammkneipe.dev`
 - Jede Anfrage braucht den Header `Authorization: Bearer <token>`.
 - Den Token legt Henry auf der Website mit „Token anlegen" an. Er wird nur einmal angezeigt. Henry gibt dem Agenten einen eigenen Token, nicht den der App.
 - Ohne gültigen Token antwortet die API mit `401`.
 
 ```sh
-export BASE=https://fit.stammkneipe.dev
+export BASE=https://makarra.stammkneipe.dev
 export TOKEN=ft_…   # von Henry
 ```
 

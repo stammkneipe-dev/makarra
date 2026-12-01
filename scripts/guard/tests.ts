@@ -7,7 +7,7 @@ import test from "node:test";
 import { scanEscapeHatches } from "./main.ts";
 
 function withTempDir(run: (root: string) => void): void {
-  const directory = mkdtempSync(join(tmpdir(), "fitness-tracker-guard-"));
+  const directory = mkdtempSync(join(tmpdir(), "makarra-guard-"));
 
   try {
     run(directory);

@@ -2,7 +2,7 @@
 
 ## Kontext
 
-Henry will im Fitness-Tracker dieselben Agentenregeln wie in [voltonaut](https://github.com/henrysachs/voltonaut). Voltonaut ist ein pnpm-Workspace mit three.js, Bluetooth, Engine und NestJS. Dieses Repo ist ein Cloudflare Worker mit D1.
+Henry will im Makarra dieselben Agentenregeln wie in [voltonaut](https://github.com/henrysachs/voltonaut). Voltonaut ist ein pnpm-Workspace mit three.js, Bluetooth, Engine und NestJS. Dieses Repo ist ein Cloudflare Worker mit D1.
 
 ## Entscheidung
 

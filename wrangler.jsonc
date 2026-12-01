@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "fitness-tracker",
+  "name": "makarra",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-26",
   "compatibility_flags": ["nodejs_compat"],
@@ -17,7 +17,7 @@
   },
   "routes": [
     {
-      "pattern": "fit.stammkneipe.dev",
+      "pattern": "makarra.stammkneipe.dev",
       "custom_domain": true,
     },
   ],
@@ -26,7 +26,7 @@
     "OIDC_ACCESS_ISSUER": "https://cold-limit-f97e.cloudflareaccess.com/cdn-cgi/access/sso/oidc/808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607",
     "OIDC_ACCESS_CLIENT_ID": "808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607",
     "OIDC_ACCESS_DISPLAY_NAME": "Cloudflare",
-    "OIDC_ACCESS_REDIRECT_URI": "https://fit.stammkneipe.dev/auth/oidc/access/callback",
+    "OIDC_ACCESS_REDIRECT_URI": "https://makarra.stammkneipe.dev/auth/oidc/access/callback",
     "OIDC_ACCESS_REQUIRE_EMAIL_VERIFIED": "false",
     "OIDC_ACCESS_ID_TOKEN_ALG": "RS256",
   },
@@ -36,8 +36,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "fitness-tracker",
-      "database_id": "b24e1f55-ba72-48a8-a313-94f93ff856ce",
+      "database_name": "makarra",
+      "database_id": "dbc33082-83c0-46d6-9f67-3ea17e74e989",
       "migrations_dir": "migrations",
     },
   ],

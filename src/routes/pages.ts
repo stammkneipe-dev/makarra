@@ -201,8 +201,8 @@ function sessionRoutes(): Hono<{ Bindings: Env }> {
 
     return c.html(
       htmlPage(
-        "Fitness-Tracker",
-        "<h1>Fitness-Tracker</h1>" +
+        "Makarra",
+        "<h1>Makarra</h1>" +
           "<h2>API-Token</h2>" +
           '<form method="post" action="/tokens">' +
           '<label>Name <input name="name" required maxlength="80" value="iPhone"></label> ' +

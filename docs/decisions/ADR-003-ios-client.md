@@ -23,6 +23,6 @@ Henry hat am 30.11.2026 entschieden: Die native App kommt, Mindestversion iOS 26
 
 ## Folgen
 
-- Wer `openapi.json` ändert, passt im selben Diff `ios/Fit/Models` und die Fixtures in `ios/FitTests/Fixtures.swift` an und lässt `ios/scripts/check.sh` laufen.
+- Wer `openapi.json` ändert, passt im selben Diff `ios/Makarra/Models` und die Fixtures in `ios/MakarraTests/Fixtures.swift` an und lässt `ios/scripts/check.sh` laufen.
 - `PersonalBest`, `Progression`, `WeeksResponse` und `TrendResponse` folgen bis Phase 4 `PLAN.md` und `src/types.ts`. Mit dem generierten `openapi.json` werden sie neu abgeglichen.
 - CI führt das iOS-Gate noch nicht aus. Ein macOS-Job wäre eine Änderung an `.github/**` und braucht Henrys Freigabe.

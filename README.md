@@ -1,4 +1,4 @@
-# Fitness-Tracker
+# Makarra
 
 Grundgerüst für ein Multi-User-Trainingslog. Die App ist noch nicht gebaut.
 
