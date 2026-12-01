@@ -116,7 +116,7 @@ Die App nutzt, was iOS für ein Trainingslog mitbringt. Alles ist optional: Ohne
 
 **Bewusst nicht in v1:**
 
-- Eigene Apple-Watch-App: eine zweite Oberfläche mit eigenem Testaufwand. Der Countdown erscheint über die Live Activity ohnehin im Smart Stack der Watch.
+- Apple-Watch-App: Henry hat keine Watch (2026-12-01). Kommt eine dazu, zeigt der Smart Stack die Live Activity ohne weiteren Code. Ein eigenes Watch-Layout oder eine Watch-App wird erst dann geplant.
 - Push über APNs: bräuchte einen Push-Dienst im Backend und einen APNs-Schlüssel. Timer und Erinnerung laufen lokal.
 - iCloud und CloudKit: Die Daten gehören dem Backend.
 - Apple Intelligence für Freitext-Eingaben: Das kann der Coach-Bot schon über die API.
@@ -196,4 +196,3 @@ Entschieden am 30.11.2026: Mindestversion iOS 26, die App schreibt in v1 selbst 
 3. Rad braucht Minuten pro Woche — reicht lokale Aggregation, oder eigener Aggregate-Endpoint?
 4. Debug-Build gegen `http://127.0.0.1:8787` nötig (ATS-Ausnahme nur Debug) — oder nur gegen Produktion?
 5. Wochen-Erinnerung am Sonntag um 18 Uhr ok?
-6. Apple-Watch-App für v2 einplanen?
