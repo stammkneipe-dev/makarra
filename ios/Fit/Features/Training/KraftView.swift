@@ -3,9 +3,11 @@ import SwiftUI
 /// The Kraft tab: plans when idle, the live workout while one runs.
 struct KraftView: View {
     @State private var training: TrainingModel
+    @State private var stats: KraftStatsModel
 
     init(app: LoginState) {
         _training = State(initialValue: TrainingModel(app: app))
+        _stats = State(initialValue: KraftStatsModel(app: app))
     }
 
     var body: some View {
@@ -14,7 +16,7 @@ struct KraftView: View {
                 if training.draft != nil {
                     LiveTrainingView(training: training)
                 } else {
-                    PlanOverview(training: training)
+                    PlanOverview(training: training, stats: stats)
                 }
             }
             .background(Color.paper)
@@ -24,12 +26,18 @@ struct KraftView: View {
 
 private struct PlanOverview: View {
     let training: TrainingModel
+    let stats: KraftStatsModel
 
     var body: some View {
         content
             .navigationTitle(AppTab.kraft.title)
-            .task { await training.load() }
-            .refreshable { await training.load() }
+            .task { await reload() }
+            .refreshable { await reload() }
+    }
+
+    private func reload() async {
+        await training.load()
+        await stats.load()
     }
 
     @ViewBuilder
@@ -49,6 +57,7 @@ private struct PlanOverview: View {
             }
         case .loaded(let today, let upcoming):
             List {
+                KraftStatsSections(stats: stats)
                 Section("Heute") {
                     if today.isEmpty {
                         Text("Kein Plan für heute.")
