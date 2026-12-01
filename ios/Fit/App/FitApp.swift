@@ -4,6 +4,10 @@ import SwiftUI
 struct FitApp: App {
     @State private var session = LoginState()
 
+    init() {
+        RestSkip.handler = { await LiveTraining.skipRest() }
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView(session: session)
