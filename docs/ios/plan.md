@@ -14,7 +14,7 @@ Fest steht aus ADR-002: OIDC-Login ist ein Browser-Flow (HttpOnly `ft_session`-C
 
 ### (a) ASWebAuthenticationSession + bestehender OIDC-Flow + Custom-URL-Scheme
 
-Öffnet den OIDC-Flow im System-Webview; nach dem Callback müsste der Worker auf ein URL-Scheme (`fit://callback`) umleiten und dabei etwas an die App übergeben. Das Cookie nützt der App nichts — der Worker bräuchte eine neue Route, die aus der Browser-Session einen kurzlebigen Code mintet, und eine zweite, die den Code gegen ein API-Token tauscht. Das ist echte Backend-Arbeit (neue Endpoints, neue Missbrauchsfläche), plus Scheme-Hijacking-Risiko ohne Universal Links. Möglich, aber nicht im aktuellen Vertrag.
+Öffnet den OIDC-Flow im System-Webview; nach dem Callback müsste der Worker auf ein URL-Scheme (`makarra://callback`) umleiten und dabei etwas an die App übergeben. Das Cookie nützt der App nichts — der Worker bräuchte eine neue Route, die aus der Browser-Session einen kurzlebigen Code mintet, und eine zweite, die den Code gegen ein API-Token tauscht. Das ist echte Backend-Arbeit (neue Endpoints, neue Missbrauchsfläche), plus Scheme-Hijacking-Risiko ohne Universal Links. Möglich, aber nicht im aktuellen Vertrag.
 
 ### (b) Web-Login + Token minten + in die App einfügen
 
@@ -127,8 +127,8 @@ Die App nutzt, was iOS für ein Trainingslog mitbringt. Alles ist optional: Ohne
 **Ziel:** iOS 26 (nur Henrys Telefon, kein Backport), Swift 6, strict concurrency. Null Third-Party-Dependencies — URLSession, SwiftUI, SwiftData, Swift Charts reichen (analog zur Repo-Regel „keine neue Abhängigkeit ohne ADR").
 
 ```
-Fit/
-  App/FitApp.swift          @main, RootSwitch: Welcome | Main
+Makarra/
+  App/MakarraApp.swift      @main, RootSwitch: Welcome | Main
   App/AppModel.swift        @Observable: Auth-Zustand, Sync-Trigger
   Models/                  Codable, 1:1 aus openapi.json
   Services/
@@ -136,7 +136,7 @@ Fit/
     TokenStore.swift        Keychain-Wrapper
     SyncService.swift       Fetch → SwiftData-Mirror
   Storage/
-    FitData.swift           SwiftData-Container + Entities
+    MakarraData.swift       SwiftData-Container + Entities
   Features/
     Kraft/ Rad/ Gewicht/ Verlauf/ Einstellungen/
     SessionEditor/          Kraft + Rad Sheets
