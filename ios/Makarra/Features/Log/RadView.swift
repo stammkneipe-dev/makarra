@@ -6,8 +6,10 @@ struct RadView: View {
     @State private var adding = false
     @State private var healthConnected: Bool
     private let health: HealthSync
+    private let app: LoginState
 
     init(app: LoginState) {
+        self.app = app
         let health = HealthSync(app: app)
         _history = State(initialValue: WorkoutHistory(app: app, scope: .bike))
         _healthConnected = State(initialValue: health.isConnected(.workouts))
@@ -87,6 +89,7 @@ struct RadView: View {
             history.report(error)
         }
         await history.reload()
+        await WidgetSync(app: app).refresh()
     }
 }
 
