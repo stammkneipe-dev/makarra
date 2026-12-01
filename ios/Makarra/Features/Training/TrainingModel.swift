@@ -19,7 +19,7 @@ final class TrainingModel {
     private(set) var catalog: [Exercise] = []
     var finishError: APIError?
 
-    @ObservationIgnored private let app: LoginState
+    @ObservationIgnored let app: LoginState
     @ObservationIgnored private let store: any DraftStore
     @ObservationIgnored private let notifier: any RestNotifier
     @ObservationIgnored private let now: @Sendable () -> Date
@@ -87,7 +87,7 @@ final class TrainingModel {
         let sets = (0..<3).map { _ in
             WorkoutDraft.DraftSet(id: UUID(), reps: 8, weightKg: nil, restSeconds: rest, done: false)
         }
-        current.exercises.append(.init(id: UUID(), exerciseID: exercise.id, name: exercise.name, notes: nil, sets: sets))
+        current.exercises.append(.init(id: UUID(), exerciseID: exercise.id, name: exercise.displayName, notes: nil, sets: sets))
         update(current)
     }
 
@@ -183,7 +183,7 @@ final class TrainingModel {
     func loadCatalog() async {
         guard catalog.isEmpty else { return }
         guard let list = try? await app.send(.exercises) else { return }
-        catalog = list.exercises.filter { $0.kind == .strength }.sorted { $0.name < $1.name }
+        catalog = list.exercises.filter { $0.kind == .strength }.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
     }
 
     private func update(_ next: WorkoutDraft?) {

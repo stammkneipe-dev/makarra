@@ -69,7 +69,7 @@ async function loadPlanExercises(
   const [exerciseResult, setResult] = await Promise.all([
     db
       .prepare(
-        "SELECT pe.id, pe.plan_id, pe.exercise_id, pe.position, pe.notes, e.name AS exercise_name" +
+        "SELECT pe.id, pe.plan_id, pe.exercise_id, pe.position, pe.notes, e.name AS exercise_name, e.name_de AS exercise_name_de" +
           " FROM plan_exercises pe JOIN exercises e ON e.id = pe.exercise_id" +
           " WHERE pe.plan_id IN (SELECT value FROM json_each(?1)) ORDER BY pe.position",
       )
@@ -96,6 +96,7 @@ async function loadPlanExercises(
       id: row.id,
       exercise_id: row.exercise_id,
       exercise_name: row.exercise_name,
+      exercise_name_de: row.exercise_name_de,
       position: row.position,
       notes: row.notes,
       sets: setsByExercise.get(row.id) ?? [],

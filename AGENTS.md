@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Du arbeitest am Makarra. Ein Cloudflare Worker mit D1 speichert Nutzer, Training und Körpergewicht. Nutzer melden sich per OIDC an (ADR-002), jeder legt API-Tokens für seinen Coach-Bot an, und das Dashboard ist deutsch. Die App ist noch nicht gebaut. `src/index.ts` antwortet mit 501.
+Du arbeitest an Makarra. Ein Cloudflare Worker mit D1 speichert Nutzer, Training und Körpergewicht und läuft auf `makarra.stammkneipe.dev`. Nutzer melden sich per OIDC an (ADR-002), jeder legt API-Tokens für seinen Coach-Bot an, und das Dashboard ist deutsch. Die iOS-App liegt in `ios/`. Übungsbilder liegen im öffentlichen R2-Bucket `makarra-images` hinter `images.makarra.stammkneipe.dev`, ohne Worker.
 
 Lies zuerst diese Datei, dann [PLAN.md](PLAN.md) und [docs/09-tooling.md](docs/09-tooling.md).
 
@@ -26,7 +26,7 @@ Lies zuerst diese Datei, dann [PLAN.md](PLAN.md) und [docs/09-tooling.md](docs/0
 ## Layout
 
 ```
-src/index.ts       Worker-Einstieg. Heute nur der 501-Stub. Einziger Default-Export.
+src/index.ts       Worker-Einstieg. Einziger Default-Export.
 src/types.ts       JSON-Formen aus PLAN.md
 src/auth.ts        Sessions, API-Tokens, Cookie-Handling
 src/oidc.ts        Provider-Konfiguration, Login-Flow
@@ -64,7 +64,7 @@ mise run check
 
 Die Phasen stehen in `PLAN.md`. Eine Phase endet mit grünem `mise run check` und einem Haken in der Checkliste derselben Datei. Commits auf Englisch, Conventional Commits (`feat:`, `fix:`, `docs:`). Code und Bezeichner Englisch. Die spätere README und das Dashboard Deutsch. `PLAN.md` bleibt Englisch, damit der Umsetzungsvertrag eine Sprache hat.
 
-Nicht deployen. Keine Cloudflare-Anmeldung. Kein Secret auf der Kommandozeile.
+Deploy nur mit Henrys Freigabe, aus einem sauberen Worktree des gepushten Commits: `mise run check`, dann `wrangler d1 migrations apply makarra --remote`, dann `wrangler deploy`. Kein Secret auf der Kommandozeile.
 
 ## Definition of Done für eine Phase
 

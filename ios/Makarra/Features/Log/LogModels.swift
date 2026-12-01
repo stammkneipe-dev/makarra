@@ -17,7 +17,7 @@ enum LogFormat {
 
     /// Exercise names of a strength workout, in order.
     static func strength(_ workout: StrengthWorkout) -> String {
-        workout.exercises.isEmpty ? "Keine Übungen" : workout.exercises.map(\.exerciseName).joined(separator: " · ")
+        workout.exercises.isEmpty ? "Keine Übungen" : workout.exercises.map(\.displayName).joined(separator: " · ")
     }
 
     /// Ride minutes inside the week that starts on `weekStart`.

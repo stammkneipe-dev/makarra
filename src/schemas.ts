@@ -117,6 +117,19 @@ export const sessionListQuerySchema = z.object({
   before: dateSchema.optional(),
 });
 
+const stepsSchema = z.array(z.string());
+
+/** A D1 TEXT column that holds a JSON array of steps. A broken value reads as no steps. */
+function stepsFromColumn(column: string): readonly string[] {
+  try {
+    const parsed = stepsSchema.safeParse(JSON.parse(column));
+
+    return parsed.success ? parsed.data : [];
+  } catch {
+    return [];
+  }
+}
+
 export const exerciseRowSchema = z.object({
   id: z.string(),
   user_id: z.string().nullable(),
@@ -124,6 +137,10 @@ export const exerciseRowSchema = z.object({
   muscle_group: z.string(),
   kind: kindSchema,
   video_url: z.string().nullable(),
+  name_de: z.string().nullable(),
+  instructions: z.string().transform(stepsFromColumn),
+  instructions_de: z.string().transform(stepsFromColumn),
+  image_count: z.number().int().min(0),
   created_at: z.string(),
 });
 
@@ -155,7 +172,10 @@ export const entryRowSchema = z.object({
   notes: z.string().nullable(),
 });
 
-export const namedEntryRowSchema = entryRowSchema.extend({ exercise_name: z.string() });
+export const namedEntryRowSchema = entryRowSchema.extend({
+  exercise_name: z.string(),
+  exercise_name_de: z.string().nullable(),
+});
 
 export const setRowSchema = z.object({
   id: z.string(),

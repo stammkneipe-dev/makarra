@@ -7,9 +7,9 @@ private let start = Date(timeIntervalSince1970: 1_796_000_000)
 
 private let planJSON = #"""
 {"id":"p1","client_request_id":"coach-1","planned_on":"2026-12-02","title":"Oberkörper A","notes":null,"status":"planned","session_id":null,
- "exercises":[{"id":"pe1","exercise_id":"barbell-bench-press-medium-grip","exercise_name":"Barbell Bench Press - Medium Grip","position":1,"notes":null,
+ "exercises":[{"id":"pe1","exercise_id":"barbell-bench-press-medium-grip","exercise_name":"Barbell Bench Press - Medium Grip","exercise_name_de": null,"position":1,"notes":null,
    "sets":[{"id":"s1","set_number":1,"reps":8,"weight_kg":60,"rest_seconds":150},{"id":"s2","set_number":2,"reps":8,"weight_kg":60,"rest_seconds":150}]},
-  {"id":"pe2","exercise_id":"plank","exercise_name":"Plank","position":2,"notes":"45 Sekunden","sets":[{"id":"s3","set_number":1,"reps":1,"weight_kg":null,"rest_seconds":60}]}],
+  {"id":"pe2","exercise_id":"plank","exercise_name":"Plank","exercise_name_de": null,"position":2,"notes":"45 Sekunden","sets":[{"id":"s3","set_number":1,"reps":1,"weight_kg":null,"rest_seconds":60}]}],
  "created_at":"2026-12-01T20:00:00.000Z","updated_at":"2026-12-01T20:00:00.000Z"}
 """#
 
@@ -151,7 +151,7 @@ struct TrainingModelTests {
     }
 
     @Test func addedExercisesUseTheConfiguredRestAndPlanSetsKeepTheirs() async throws {
-        let exerciseJSON = #"{"id":"row","user_id":null,"name":"Row","muscle_group":"back","kind":"strength","video_url":null,"created_at":"2026-12-01T00:00:00.000Z"}"#
+        let exerciseJSON = #"{"id":"row","user_id":null,"name":"Row","muscle_group":"back","kind":"strength","video_url":null,"name_de": null, "instructions": [], "instructions_de": [], "image_count": 0,"created_at":"2026-12-01T00:00:00.000Z"}"#
         let exercise = try MakarraJSON.decode(Exercise.self, from: Data(exerciseJSON.utf8))
         let model = makeModel(RouteTransport([:]))
         model.start(plan: try decodePlan())

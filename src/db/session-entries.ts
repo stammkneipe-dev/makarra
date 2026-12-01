@@ -90,7 +90,7 @@ export async function loadEntries(
   const [entryResult, setResult] = await Promise.all([
     db
       .prepare(
-        "SELECT se.id, se.session_id, se.exercise_id, se.position, se.notes, e.name AS exercise_name" +
+        "SELECT se.id, se.session_id, se.exercise_id, se.position, se.notes, e.name AS exercise_name, e.name_de AS exercise_name_de" +
           " FROM session_exercises se JOIN exercises e ON e.id = se.exercise_id" +
           " WHERE se.session_id IN (SELECT value FROM json_each(?1)) ORDER BY se.position",
       )
@@ -120,6 +120,7 @@ export async function loadEntries(
       id: row.id,
       exercise_id: row.exercise_id,
       exercise_name: row.exercise_name,
+      exercise_name_de: row.exercise_name_de,
       position: row.position,
       notes: row.notes,
       sets: setsByEntry.get(row.id) ?? [],

@@ -60,6 +60,7 @@ export const planExerciseRowSchema = z.object({
   plan_id: z.string(),
   exercise_id: z.string(),
   exercise_name: z.string(),
+  exercise_name_de: z.string().nullable(),
   position: z.number(),
   notes: z.string().nullable(),
 });

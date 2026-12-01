@@ -48,6 +48,10 @@ function exerciseCollectionRoutes(): Hono<TrainingEnv> {
       muscle_group: body.data.muscle_group,
       kind: body.data.kind,
       video_url: body.data.video_url ?? null,
+      name_de: null,
+      instructions: [],
+      instructions_de: [],
+      image_count: 0,
       created_at: new Date().toISOString(),
     };
 

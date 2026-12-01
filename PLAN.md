@@ -113,6 +113,10 @@ The importer (`scripts/seed-exercises.mjs`, phase 4) reads the pinned `dist/exer
 - `primaryMuscles[0]` → `muscle_group`, mapped: chest, back (lats, middle back, lower back, traps), shoulders, arms (biceps, triceps, forearms), core (abdominals, abductors, adductors), legs (quadriceps, hamstrings, calves, glutes), cardio
 - `category` → `kind`: `strength`, `powerlifting`, `olympic`, `strongman`, `plyometrics` → `strength`; `stretching` → skipped; `cardio` → skipped
 - `videoUrl` → `video_url`
+- `instructions` → `instructions` (JSON array, English)
+- `images` → `image_count`; the files are copied once into the public R2 bucket `makarra-images` as `<id>/<n>.jpg` and served by Cloudflare's CDN at `images.makarra.stammkneipe.dev`, with no Worker in the path
+
+`data/exercises.de.json` holds `name_de` and `instructions_de` per slug, translated once (gym German, informal "du", imperial lengths in cm). The importer joins it and writes `migrations/0005_catalog_details.sql`; it fails on a missing slug or a step count that differs from the English one. `name` stays English because coach agents address exercises by it; clients show `name_de` when present.
 
 Names of muscle groups stay English slugs in the API; the dashboard shows German labels. `ergometer` (Indoor-Bike, Zwift) stays one hand-written `bike` row. A later re-run of the importer is idempotent on slug ids.
 
