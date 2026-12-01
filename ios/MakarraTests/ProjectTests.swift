@@ -25,6 +25,14 @@ struct ProjectTests {
         #expect(Array(domains.keys) == ["127.0.0.1"])
     }
 
+    @Test func readyForTestFlight() throws {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "ITSAppUsesNonExemptEncryption") as? Bool == false)
+        #expect(Bundle.main.object(forInfoDictionaryKey: "LSApplicationCategoryType") as? String == "public.app-category.healthcare-fitness")
+        let manifest = try #require(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        let plist = try #require(NSDictionary(contentsOf: manifest))
+        #expect(plist["NSPrivacyTracking"] as? Bool == false)
+    }
+
     @Test func appDeclaresLiveActivities() {
         #expect(Bundle.main.object(forInfoDictionaryKey: "NSSupportsLiveActivities") as? Bool == true)
     }
