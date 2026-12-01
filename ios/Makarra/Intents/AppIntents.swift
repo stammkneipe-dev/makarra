@@ -66,7 +66,7 @@ struct ExerciseEntity: AppEntity, IndexedEntity {
 
     init(_ exercise: Exercise) {
         id = exercise.id
-        name = exercise.name
+        name = exercise.displayName
         muscleGroup = exercise.muscleGroup
     }
 

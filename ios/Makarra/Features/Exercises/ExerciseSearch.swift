@@ -1,0 +1,53 @@
+import Foundation
+
+/// Forgiving search over the catalog. Every word of the query must appear in the German or the
+/// English name, in any order, and spelling variants people type in the gym still match:
+/// "seitenheben" finds "Seitheben", "bank drücken" finds "Bankdrücken", "kurzhantel seitheben"
+/// finds "Seitheben mit Kurzhanteln".
+enum ExerciseSearch {
+    static func filter(_ exercises: [Exercise], query: String) -> [Exercise] {
+        let words = terms(query)
+        guard !words.isEmpty else { return exercises }
+        return exercises.filter { matches($0, words: words) }
+    }
+
+    static func matches(_ exercise: Exercise, query: String) -> Bool {
+        let words = terms(query)
+        return words.isEmpty || matches(exercise, words: words)
+    }
+
+    private static func matches(_ exercise: Exercise, words: [String]) -> Bool {
+        let haystack = [exercise.nameDE, exercise.name].compactMap { $0 }.map(key).joined(separator: " ")
+        let joined = haystack.replacingOccurrences(of: " ", with: "")
+        // Each word may sit inside a compound ("drücken" in "bankdrücken"), and the whole query
+        // without spaces may match a compound ("bank drücken").
+        return words.allSatisfy { haystack.contains($0) } || joined.contains(words.joined())
+    }
+
+    private static func terms(_ query: String) -> [String] {
+        key(query).split(separator: " ").map(String.init)
+    }
+
+    /// Lowercased, without accents and punctuation, with German spelling variants folded.
+    static func key(_ text: String) -> String {
+        var folded = text
+            .lowercased()
+            .replacingOccurrences(of: "ß", with: "ss")
+            .replacingOccurrences(of: "ä", with: "ae")
+            .replacingOccurrences(of: "ö", with: "oe")
+            .replacingOccurrences(of: "ü", with: "ue")
+            .folding(options: [.diacriticInsensitive], locale: nil)
+        folded = String(folded.map { $0.isLetter || $0.isNumber ? $0 : " " })
+        for (variant, canonical) in variants {
+            folded = folded.replacingOccurrences(of: variant, with: canonical)
+        }
+        return folded.split(separator: " ").joined(separator: " ")
+    }
+
+    /// Everyday spellings mapped to the catalog's. Applied after the umlaut folding above.
+    private static let variants: [(String, String)] = [
+        ("seitenheb", "seitheb"),
+        ("klimmzuege", "klimmzug"),
+        ("kniebeugen", "kniebeuge"),
+    ]
+}
