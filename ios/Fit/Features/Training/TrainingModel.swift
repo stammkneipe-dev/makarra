@@ -24,6 +24,7 @@ final class TrainingModel {
     @ObservationIgnored private let notifier: any RestNotifier
     @ObservationIgnored private let now: @Sendable () -> Date
     @ObservationIgnored private let activity: any RestActivityController
+    @ObservationIgnored private let defaultRest: @MainActor () -> Int
     @ObservationIgnored private var activitySync: Task<Void, Never>?
 
     init(
@@ -31,13 +32,15 @@ final class TrainingModel {
         store: any DraftStore = FileDraftStore(),
         notifier: any RestNotifier = SystemRestNotifier(),
         activity: any RestActivityController = SystemRestActivity(),
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        defaultRest: @escaping @MainActor () -> Int = { RestPreference.seconds() }
     ) {
         self.app = app
         self.store = store
         self.notifier = notifier
         self.now = now
         self.activity = activity
+        self.defaultRest = defaultRest
         draft = store.load()
         LiveTraining.model = self
     }
@@ -73,8 +76,9 @@ final class TrainingModel {
 
     func addExercise(_ exercise: Exercise) {
         guard var current = draft else { return }
+        let rest = defaultRest()
         let sets = (0..<3).map { _ in
-            WorkoutDraft.DraftSet(id: UUID(), reps: 8, weightKg: nil, restSeconds: WorkoutDraft.defaultRestSeconds, done: false)
+            WorkoutDraft.DraftSet(id: UUID(), reps: 8, weightKg: nil, restSeconds: rest, done: false)
         }
         current.exercises.append(.init(id: UUID(), exerciseID: exercise.id, name: exercise.name, notes: nil, sets: sets))
         update(current)
