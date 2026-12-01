@@ -48,6 +48,8 @@ struct MainTabs: View {
                 Tab(tab.title, systemImage: tab.symbol, value: tab) {
                     if tab == .einstellungen {
                         SettingsView(app: session)
+                    } else if tab == .kraft {
+                        KraftView(app: session)
                     } else {
                         EmptyTab(tab: tab)
                     }
