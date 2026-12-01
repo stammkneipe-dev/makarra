@@ -1,0 +1,136 @@
+import Foundation
+import HealthKit
+
+/// What the app shares with Apple Health. Each scope is asked for where it is used: workouts in the
+/// Rad tab, body mass in the Gewicht tab, never at launch.
+enum HealthScope: String, CaseIterable, Sendable {
+    /// Cycling workouts in, strength workouts out.
+    case workouts
+    /// Body mass in and out.
+    case bodyMass
+
+    /// When Henry connected the scope, as seconds since 1970; 0 means not connected.
+    var connectedKey: String { "health.\(rawValue).connectedAt" }
+    var anchorKey: String { "health.\(rawValue).anchor" }
+}
+
+struct HealthRide: Sendable, Equatable {
+    let id: UUID
+    let start: Date
+    let end: Date
+    let distanceKm: Double?
+    let kcal: Double?
+    let sourceName: String
+    let fromThisApp: Bool
+}
+
+struct HealthWeight: Sendable, Equatable {
+    let id: UUID
+    let measuredAt: Date
+    let kg: Double
+    let fromThisApp: Bool
+}
+
+/// One anchored query result. `anchor` is opaque; passing it back returns only newer samples.
+struct HealthBatch<Item: Sendable>: Sendable {
+    let items: [Item]
+    let anchor: Data
+}
+
+/// Apple Health behind a seam, so tests run against a fake. HealthKit types stay in this file.
+protocol HealthStore: Sendable {
+    var isAvailable: Bool { get }
+    func requestAccess(_ scope: HealthScope) async -> Bool
+    func rides(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthRide>
+    func weights(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthWeight>
+    func saveStrength(start: Date, end: Date) async throws
+    func saveWeight(kg: Double, at date: Date) async throws
+}
+
+struct SystemHealthStore: HealthStore {
+    private let store = HKHealthStore()
+
+    var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
+
+    func requestAccess(_ scope: HealthScope) async -> Bool {
+        guard isAvailable else { return false }
+        let types: Set<HKSampleType> = switch scope {
+        case .workouts: [HKObjectType.workoutType()]
+        case .bodyMass: [HKQuantityType(.bodyMass)]
+        }
+        do {
+            try await store.requestAuthorization(toShare: types, read: Set(types.map { (type) -> HKObjectType in type }))
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    func rides(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthRide> {
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForWorkouts(with: .cycling),
+            HKQuery.predicateForSamples(withStart: since, end: nil, options: .strictStartDate),
+        ])
+        let query = HKAnchoredObjectQueryDescriptor(predicates: [.workout(predicate)], anchor: try Self.decode(anchor))
+        let result = try await query.result(for: store)
+        let distance = HKQuantityType(.distanceCycling)
+        let energy = HKQuantityType(.activeEnergyBurned)
+        let rides = result.addedSamples.map { workout in
+            HealthRide(
+                id: workout.uuid,
+                start: workout.startDate,
+                end: workout.endDate,
+                distanceKm: workout.statistics(for: distance)?.sumQuantity()?.doubleValue(for: .meterUnit(with: .kilo)),
+                kcal: workout.statistics(for: energy)?.sumQuantity()?.doubleValue(for: .kilocalorie()),
+                sourceName: workout.sourceRevision.source.name,
+                fromThisApp: Self.isOwn(workout)
+            )
+        }
+        return HealthBatch(items: rides, anchor: try Self.encode(result.newAnchor))
+    }
+
+    func weights(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthWeight> {
+        let predicate = HKQuery.predicateForSamples(withStart: since, end: nil, options: .strictStartDate)
+        let query = HKAnchoredObjectQueryDescriptor(
+            predicates: [.quantitySample(type: HKQuantityType(.bodyMass), predicate: predicate)],
+            anchor: try Self.decode(anchor)
+        )
+        let result = try await query.result(for: store)
+        let weights = result.addedSamples.map { sample in
+            HealthWeight(
+                id: sample.uuid,
+                measuredAt: sample.startDate,
+                kg: sample.quantity.doubleValue(for: .gramUnit(with: .kilo)),
+                fromThisApp: Self.isOwn(sample)
+            )
+        }
+        return HealthBatch(items: weights, anchor: try Self.encode(result.newAnchor))
+    }
+
+    func saveStrength(start: Date, end: Date) async throws {
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = .traditionalStrengthTraining
+        let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: .local())
+        try await builder.beginCollection(at: start)
+        try await builder.endCollection(at: end)
+        _ = try await builder.finishWorkout()
+    }
+
+    func saveWeight(kg: Double, at date: Date) async throws {
+        let quantity = HKQuantity(unit: .gramUnit(with: .kilo), doubleValue: kg)
+        try await store.save(HKQuantitySample(type: HKQuantityType(.bodyMass), quantity: quantity, start: date, end: date))
+    }
+
+    private static func isOwn(_ sample: HKSample) -> Bool {
+        sample.sourceRevision.source.bundleIdentifier == AppIdentifiers.app
+    }
+
+    private static func decode(_ data: Data?) throws -> HKQueryAnchor? {
+        guard let data else { return nil }
+        return try NSKeyedUnarchiver.unarchivedObject(ofClass: HKQueryAnchor.self, from: data)
+    }
+
+    private static func encode(_ anchor: HKQueryAnchor) throws -> Data {
+        try NSKeyedArchiver.archivedData(withRootObject: anchor, requiringSecureCoding: true)
+    }
+}

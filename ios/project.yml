@@ -32,6 +32,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.fit
         # The only place the visible app name is written. Code reads it from the bundle.
         INFOPLIST_KEY_CFBundleDisplayName: Eisenbuch
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "Übernimmt Radtrainings aus Apps wie Zwift und das Gewicht deiner Waage ins Trainingslog."
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Trägt beendete Krafttrainings und Wiegungen aus der App in Apple Health ein."
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_FILE: Fit/Support/Info.plist
         INFOPLIST_PREPROCESS: true
