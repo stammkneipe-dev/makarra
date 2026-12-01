@@ -41,6 +41,7 @@ enum AppTab: String, CaseIterable, Identifiable, Sendable {
 struct MainTabs: View {
     let session: LoginState
     @State private var selection: AppTab = .kraft
+    private let router = IntentRouter.shared
 
     var body: some View {
         TabView(selection: $selection) {
@@ -63,6 +64,9 @@ struct MainTabs: View {
             }
         }
         .tint(Color.kraft)
+        .onChange(of: router.pending, initial: true) { _, request in
+            if request == .startWorkout { selection = .kraft }
+        }
     }
 }
 
