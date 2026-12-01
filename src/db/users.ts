@@ -10,7 +10,11 @@ export interface LoginTransaction {
   readonly providerId: string;
   readonly nonce: string;
   readonly codeVerifier: string;
+  readonly client: LoginClient;
 }
+
+/** Who started the login: the browser gets a session cookie, the iOS app a handoff code. */
+export type LoginClient = "web" | "ios";
 
 export interface IdentityRow {
   readonly userId: string;
@@ -67,20 +71,23 @@ export async function insertLoginTransaction(
     providerId: string;
     nonce: string;
     codeVerifier: string;
+    client: LoginClient;
     createdAt: string;
     expiresAt: string;
   }>,
 ): Promise<void> {
   await db
     .prepare(
-      "INSERT INTO login_transactions (state, provider_id, nonce, code_verifier, created_at, expires_at)" +
-        " VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+      "INSERT INTO login_transactions" +
+        " (state, provider_id, nonce, code_verifier, client, created_at, expires_at)" +
+        " VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
     )
     .bind(
       transaction.state,
       transaction.providerId,
       transaction.nonce,
       transaction.codeVerifier,
+      transaction.client,
       transaction.createdAt,
       transaction.expiresAt,
     )
@@ -108,7 +115,9 @@ export async function takeLoginTransaction(
   if (claimed.meta.changes !== 1) return undefined;
 
   const raw = await db
-    .prepare("SELECT provider_id, nonce, code_verifier FROM login_transactions WHERE state = ?1")
+    .prepare(
+      "SELECT provider_id, nonce, code_verifier, client FROM login_transactions WHERE state = ?1",
+    )
     .bind(state)
     .first();
 
@@ -116,7 +125,12 @@ export async function takeLoginTransaction(
 
   const row = loginTransactionRowSchema.parse(raw);
 
-  return { providerId: row.provider_id, nonce: row.nonce, codeVerifier: row.code_verifier };
+  return {
+    providerId: row.provider_id,
+    nonce: row.nonce,
+    codeVerifier: row.code_verifier,
+    client: row.client,
+  };
 }
 
 export async function findIdentity(
