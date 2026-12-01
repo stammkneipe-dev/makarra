@@ -13,6 +13,12 @@ export type Exercise = {
   muscle_group: string;
   kind: "strength" | "bike";
   video_url: string | null;
+  /** German catalog name; null for custom exercises. */
+  name_de: string | null;
+  instructions: readonly string[];
+  instructions_de: readonly string[];
+  /** How-to images at https://images.makarra.stammkneipe.dev/<id>/<n>.jpg for n below this. */
+  image_count: number;
   created_at: string;
 };
 
@@ -27,6 +33,7 @@ export type SessionExercise = {
   id: string;
   exercise_id: string;
   exercise_name: string;
+  exercise_name_de: string | null;
   position: number;
   notes: string | null;
   sets: SetEntry[];
@@ -148,6 +155,7 @@ export type PlanExercise = {
   id: string;
   exercise_id: string;
   exercise_name: string;
+  exercise_name_de: string | null;
   position: number;
   notes: string | null;
   sets: PlanSet[];

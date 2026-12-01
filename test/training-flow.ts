@@ -12,6 +12,10 @@ export const ExerciseSchema = z.strictObject({
   muscle_group: z.string(),
   kind: z.enum(["strength", "bike"]),
   video_url: z.string().nullable(),
+  name_de: z.string().nullable(),
+  instructions: z.array(z.string()),
+  instructions_de: z.array(z.string()),
+  image_count: z.number().int().min(0),
   created_at: z.string(),
 });
 
@@ -26,6 +30,7 @@ export const EntrySchema = z.strictObject({
   id: z.string(),
   exercise_id: z.string(),
   exercise_name: z.string(),
+  exercise_name_de: z.string().nullable(),
   position: z.number(),
   notes: z.string().nullable(),
   sets: z.array(SetSchema),

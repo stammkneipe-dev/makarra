@@ -56,7 +56,7 @@ struct WorkoutDetail: View {
                     Section { Text(notes).typeRole(.body) }.listRowBackground(Color.surface)
                 }
                 ForEach(strength.exercises) { exercise in
-                    Section(exercise.exerciseName) {
+                    Section(exercise.displayName) {
                         ForEach(exercise.sets) { set in
                             HStack {
                                 Text("Satz \(set.setNumber)").typeRole(.caption).foregroundStyle(Color.inkTertiary)

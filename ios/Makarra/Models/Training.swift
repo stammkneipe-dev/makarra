@@ -16,6 +16,12 @@ struct Exercise: Codable, Sendable, Equatable, Identifiable {
     let muscleGroup: String
     let kind: ExerciseKind
     @Nullable var videoURL: String?
+    /// German catalog name; nil for custom exercises.
+    @Nullable var nameDE: String?
+    let instructions: [String]
+    let instructionsDE: [String]
+    /// How-to images 0..<imageCount in the public bucket, see `ExerciseImages`.
+    let imageCount: Int
     let createdAt: Date
 
     enum CodingKeys: String, CodingKey {
@@ -25,8 +31,15 @@ struct Exercise: Codable, Sendable, Equatable, Identifiable {
         case muscleGroup = "muscle_group"
         case kind
         case videoURL = "video_url"
+        case nameDE = "name_de"
+        case instructions
+        case instructionsDE = "instructions_de"
+        case imageCount = "image_count"
         case createdAt = "created_at"
     }
+
+    /// The name to show: German when the catalog has one.
+    var displayName: String { nameDE ?? name }
 }
 
 /// `Set`. Named `SetEntry` as in src/types.ts, because `Set` is the Swift collection.
@@ -48,6 +61,7 @@ struct WorkoutExercise: Codable, Sendable, Equatable, Identifiable {
     let id: String
     let exerciseID: String
     let exerciseName: String
+    @Nullable var exerciseNameDE: String?
     let position: Int
     @Nullable var notes: String?
     let sets: [SetEntry]
@@ -56,10 +70,13 @@ struct WorkoutExercise: Codable, Sendable, Equatable, Identifiable {
         case id
         case exerciseID = "exercise_id"
         case exerciseName = "exercise_name"
+        case exerciseNameDE = "exercise_name_de"
         case position
         case notes
         case sets
     }
+
+    var displayName: String { exerciseNameDE ?? exerciseName }
 }
 
 /// `StrengthWorkout` without its `type` tag; `Workout` owns the tag.

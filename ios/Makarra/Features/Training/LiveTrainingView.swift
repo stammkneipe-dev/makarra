@@ -4,6 +4,7 @@ struct LiveTrainingView: View {
     let training: TrainingModel
     @State private var picking = false
     @State private var confirmingDiscard = false
+    @State private var howTo: ExerciseRef?
     @FocusState private var focusedWeight: UUID?
 
     var body: some View {
@@ -21,7 +22,11 @@ struct LiveTrainingView: View {
                             SetRow(training: training, exerciseID: exercise.id, set: set, number: index + 1, focused: $focusedWeight)
                         }
                     } header: {
-                        Text(exercise.name)
+                        HStack {
+                            Text(exercise.name)
+                            Spacer()
+                            ExerciseInfoButton(exerciseID: exercise.exerciseID, name: exercise.name) { howTo = $0 }
+                        }
                     } footer: {
                         if let notes = exercise.notes {
                             Text(notes)
@@ -63,6 +68,9 @@ struct LiveTrainingView: View {
             .sensoryFeedback(.warning, trigger: training.restElapsedCount)
             .sheet(isPresented: $picking) {
                 ExercisePicker(training: training)
+            }
+            .sheet(item: $howTo) { ref in
+                ExerciseDetailSheet(app: training.app, ref: ref)
             }
             .confirmationDialog("Training verwerfen?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
                 Button("Verwerfen", role: .destructive) { Task { await training.discard() } }
@@ -223,64 +231,5 @@ private struct RestBar: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Pause")
-    }
-}
-
-private struct ExercisePicker: View {
-    let training: TrainingModel
-    @State private var query = ""
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            List(filtered) { exercise in
-                Button {
-                    training.addExercise(exercise)
-                    dismiss()
-                } label: {
-                    VStack(alignment: .leading, spacing: Theme.Space.unit) {
-                        Text(exercise.name)
-                            .typeRole(.body)
-                            .foregroundStyle(Color.ink)
-                        Text(MuscleGroupLabel.german(exercise.muscleGroup))
-                            .typeRole(.caption)
-                            .foregroundStyle(Color.inkTertiary)
-                    }
-                }
-            }
-            .overlay {
-                if training.catalog.isEmpty {
-                    ProgressView()
-                }
-            }
-            .searchable(text: $query, prompt: "Übung suchen")
-            .navigationTitle("Übung hinzufügen")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
-                }
-            }
-            .task { await training.loadCatalog() }
-        }
-    }
-
-    private var filtered: [Exercise] {
-        query.isEmpty ? training.catalog : training.catalog.filter { $0.name.localizedCaseInsensitiveContains(query) }
-    }
-}
-
-enum MuscleGroupLabel {
-    static func german(_ group: String) -> String {
-        switch group {
-        case "chest": "Brust"
-        case "back": "Rücken"
-        case "shoulders": "Schultern"
-        case "arms": "Arme"
-        case "core": "Rumpf"
-        case "legs": "Beine"
-        case "cardio": "Ausdauer"
-        default: group
-        }
     }
 }

@@ -78,7 +78,19 @@ export const schemas1 = {
   },
   Exercise: {
     type: "object",
-    required: ["id", "user_id", "name", "muscle_group", "kind", "video_url", "created_at"],
+    required: [
+      "id",
+      "user_id",
+      "name",
+      "muscle_group",
+      "kind",
+      "video_url",
+      "name_de",
+      "instructions",
+      "instructions_de",
+      "image_count",
+      "created_at",
+    ],
     properties: {
       id: {
         type: "string",
@@ -99,6 +111,26 @@ export const schemas1 = {
       },
       video_url: {
         type: ["string", "null"],
+      },
+      name_de: {
+        type: ["string", "null"],
+        description: "German catalog name. Null for custom exercises; show name then.",
+      },
+      instructions: {
+        type: "array",
+        items: { type: "string" },
+        description: "How-to steps in English, in order. Empty for custom exercises.",
+      },
+      instructions_de: {
+        type: "array",
+        items: { type: "string" },
+        description: "The same steps in German, one per English step.",
+      },
+      image_count: {
+        type: "integer",
+        minimum: 0,
+        description:
+          "How-to images at https://images.makarra.stammkneipe.dev/{id}/{n}.jpg for n from 0 to image_count - 1. Start and end position.",
       },
       created_at: {
         type: "string",
@@ -126,7 +158,15 @@ export const schemas1 = {
   },
   SessionExercise: {
     type: "object",
-    required: ["id", "exercise_id", "exercise_name", "position", "notes", "sets"],
+    required: [
+      "id",
+      "exercise_id",
+      "exercise_name",
+      "exercise_name_de",
+      "position",
+      "notes",
+      "sets",
+    ],
     properties: {
       id: {
         type: "string",
@@ -136,6 +176,9 @@ export const schemas1 = {
       },
       exercise_name: {
         type: "string",
+      },
+      exercise_name_de: {
+        type: ["string", "null"],
       },
       position: {
         type: "integer",

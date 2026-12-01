@@ -156,6 +156,10 @@ extension Endpoint where Response == ExerciseList {
     static var exercises: Self { Endpoint(.get, ["api", "exercises"]) }
 }
 
+extension Endpoint where Response == Exercise {
+    static func exercise(id: String) -> Self { Endpoint(.get, ["api", "exercises", id]) }
+}
+
 extension Endpoint where Response == ExerciseHistory {
     static func history(exerciseID: String, limit: Int? = nil) -> Self {
         Endpoint(.get, ["api", "exercises", exerciseID, "history"], query: limit.map { [URLQueryItem(name: "limit", value: String($0))] } ?? [])

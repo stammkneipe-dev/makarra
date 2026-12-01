@@ -15,6 +15,7 @@ enum Fixture {
           "id": "se-1",
           "exercise_id": "Barbell_Bench_Press_-_Medium_Grip",
           "exercise_name": "Barbell Bench Press - Medium Grip",
+          "exercise_name_de": null,
           "position": 1,
           "notes": "pause reps",
           "sets": [
@@ -172,6 +173,7 @@ enum Fixture {
           "muscle_group": "legs",
           "kind": "strength",
           "video_url": "https://www.youtube.com/watch?v=example",
+          "name_de": null, "instructions": [], "instructions_de": [], "image_count": 0,
           "created_at": "2026-11-30T12:00:00.000Z"
         },
         {
@@ -181,6 +183,7 @@ enum Fixture {
           "muscle_group": "cardio",
           "kind": "bike",
           "video_url": null,
+          "name_de": null, "instructions": [], "instructions_de": [], "image_count": 0,
           "created_at": "2026-11-30T12:00:00.000Z"
         },
         {
@@ -190,6 +193,7 @@ enum Fixture {
           "muscle_group": "shoulders",
           "kind": "strength",
           "video_url": null,
+          "name_de": null, "instructions": [], "instructions_de": [], "image_count": 0,
           "created_at": "2026-11-30T12:00:00.000Z"
         }
       ]
@@ -266,7 +270,7 @@ enum Fixture {
     {
       "exercise": {
         "id": "Barbell_Squat", "user_id": null, "name": "Barbell Squat", "muscle_group": "legs",
-        "kind": "strength", "video_url": null, "created_at": "2026-11-30T12:00:00.000Z"
+        "kind": "strength", "video_url": null, "name_de": null, "instructions": [], "instructions_de": [], "image_count": 0, "created_at": "2026-11-30T12:00:00.000Z"
       },
       "entries": [
         { "session_id": "s-2", "performed_on": "2026-11-27", "sets": [ { "id": "x", "set_number": 1, "reps": 8, "weight_kg": 100 } ] }
