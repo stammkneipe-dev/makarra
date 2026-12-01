@@ -29,6 +29,7 @@ struct PlanExercise: Codable, Sendable, Equatable, Identifiable {
     let id: String
     let exerciseID: String
     let exerciseName: String
+    @Nullable var exerciseNameDE: String?
     let position: Int
     @Nullable var notes: String?
     let sets: [PlanSet]
@@ -37,10 +38,13 @@ struct PlanExercise: Codable, Sendable, Equatable, Identifiable {
         case id
         case exerciseID = "exercise_id"
         case exerciseName = "exercise_name"
+        case exerciseNameDE = "exercise_name_de"
         case position
         case notes
         case sets
     }
+
+    var displayName: String { exerciseNameDE ?? exerciseName }
 
     /// "3 × 8 · 60 kg" when every set matches, otherwise just the set count.
     var setsSummary: String {

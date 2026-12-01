@@ -23,6 +23,7 @@ export const PlanSchema = z.strictObject({
       id: z.string(),
       exercise_id: z.string(),
       exercise_name: z.string(),
+      exercise_name_de: z.string().nullable(),
       position: z.number(),
       notes: z.string().nullable(),
       sets: z.array(PlanSetSchema),

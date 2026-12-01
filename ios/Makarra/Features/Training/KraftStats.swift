@@ -34,7 +34,7 @@ enum KraftStats {
         for workout in workouts {
             guard case .strength(let strength) = workout else { continue }
             for exercise in strength.exercises where seen.insert(exercise.exerciseID).inserted {
-                result.append(TrainedExercise(id: exercise.exerciseID, name: exercise.exerciseName))
+                result.append(TrainedExercise(id: exercise.exerciseID, name: exercise.displayName))
             }
         }
         return result

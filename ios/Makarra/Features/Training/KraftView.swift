@@ -36,12 +36,16 @@ private struct PlanOverview: View {
     let training: TrainingModel
     let stats: KraftStatsModel
     let widgets: WidgetSync
+    @State private var howTo: ExerciseRef?
 
     var body: some View {
         content
             .navigationTitle(AppTab.kraft.title)
             .task { await reload() }
             .refreshable { await reload() }
+            .sheet(item: $howTo) { ref in
+                ExerciseDetailSheet(app: training.app, ref: ref)
+            }
     }
 
     private func reload() async {
@@ -75,14 +79,14 @@ private struct PlanOverview: View {
                             .foregroundStyle(Color.inkSecondary)
                     }
                     ForEach(today) { plan in
-                        PlanCard(plan: plan, showsDate: false) { training.start(plan: plan) }
+                        PlanCard(plan: plan, showsDate: false, open: { howTo = $0 }) { training.start(plan: plan) }
                     }
                 }
                 .listRowBackground(Color.surface)
                 if !upcoming.isEmpty {
                     Section("Demnächst") {
                         ForEach(upcoming) { plan in
-                            PlanCard(plan: plan, showsDate: true, start: nil)
+                            PlanCard(plan: plan, showsDate: true, open: { howTo = $0 }, start: nil)
                         }
                     }
                     .listRowBackground(Color.surface)
@@ -102,6 +106,7 @@ private struct PlanOverview: View {
 private struct PlanCard: View {
     let plan: Plan
     let showsDate: Bool
+    let open: (ExerciseRef) -> Void
     let start: (() -> Void)?
 
     var body: some View {
@@ -128,13 +133,14 @@ private struct PlanCard: View {
             }
             ForEach(plan.exercises) { exercise in
                 HStack(alignment: .firstTextBaseline) {
-                    Text(exercise.exerciseName)
+                    Text(exercise.displayName)
                         .typeRole(.body)
                     Spacer(minLength: Theme.Space.row)
                     Text(exercise.setsSummary)
                         .typeRole(.footnote)
                         .foregroundStyle(Color.inkSecondary)
                         .monospacedDigit()
+                    ExerciseInfoButton(exerciseID: exercise.exerciseID, name: exercise.displayName, open: open)
                 }
             }
             if let start, plan.status == .planned {

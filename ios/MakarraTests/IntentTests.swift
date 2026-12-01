@@ -9,9 +9,9 @@ private let weighInJSON = #"{"id":"bw1","measured_on":"2026-11-30","weight_kg":7
 private let takenJSON = #"{"error":{"code":"conflict","message":"A weigh-in exists for this date.","details":{"id":"bw0","reason":"date_taken"}}}"#
 private let catalogJSON = #"""
 {"exercises":[
- {"id":"bench","user_id":null,"name":"Barbell Bench Press","muscle_group":"chest","kind":"strength","video_url":null,"created_at":"2026-11-01T00:00:00.000Z"},
- {"id":"row","user_id":null,"name":"Seated Cable Row","muscle_group":"back","kind":"strength","video_url":null,"created_at":"2026-11-01T00:00:00.000Z"},
- {"id":"zwift","user_id":null,"name":"Indoor Ride","muscle_group":"legs","kind":"bike","video_url":null,"created_at":"2026-11-01T00:00:00.000Z"}]}
+ {"id":"bench","user_id":null,"name":"Barbell Bench Press","muscle_group":"chest","kind":"strength","video_url":null,"name_de": null, "instructions": [], "instructions_de": [], "image_count": 0,"created_at":"2026-11-01T00:00:00.000Z"},
+ {"id":"row","user_id":null,"name":"Seated Cable Row","muscle_group":"back","kind":"strength","video_url":null,"name_de": null, "instructions": [], "instructions_de": [], "image_count": 0,"created_at":"2026-11-01T00:00:00.000Z"},
+ {"id":"zwift","user_id":null,"name":"Indoor Ride","muscle_group":"legs","kind":"bike","video_url":null,"name_de": null, "instructions": [], "instructions_de": [], "image_count": 0,"created_at":"2026-11-01T00:00:00.000Z"}]}
 """#
 
 private final class MemoryVault: TokenVault, @unchecked Sendable {

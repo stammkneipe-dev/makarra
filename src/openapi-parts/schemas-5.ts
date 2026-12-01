@@ -65,7 +65,15 @@ export const schemas5 = {
   },
   PlanExercise: {
     type: "object",
-    required: ["id", "exercise_id", "exercise_name", "position", "notes", "sets"],
+    required: [
+      "id",
+      "exercise_id",
+      "exercise_name",
+      "exercise_name_de",
+      "position",
+      "notes",
+      "sets",
+    ],
     properties: {
       id: {
         type: "string",
@@ -75,6 +83,9 @@ export const schemas5 = {
       },
       exercise_name: {
         type: "string",
+      },
+      exercise_name_de: {
+        type: ["string", "null"],
       },
       position: {
         type: "integer",

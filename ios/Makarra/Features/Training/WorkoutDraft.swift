@@ -42,7 +42,7 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
                 DraftExercise(
                     id: UUID(),
                     exerciseID: exercise.exerciseID,
-                    name: exercise.exerciseName,
+                    name: exercise.displayName,
                     notes: exercise.notes,
                     sets: exercise.sets.map {
                         DraftSet(id: UUID(), reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds, done: false)
