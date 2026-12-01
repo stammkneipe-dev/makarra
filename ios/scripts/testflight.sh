@@ -5,6 +5,7 @@
 # "Makarra Widgets AppStore", created once through the API key. Cloud signing needs an Admin
 # key, and ours is App Manager, so the export signs locally.
 # Needs Henry's go for every upload. Usage: ios/scripts/testflight.sh [--validate-only]
+# Builds are open to external groups (the public link); each new version still passes Beta App Review.
 # The build number is the UTC time of the upload (YYYYMMDDHHMM): always higher than the last one,
 # and unrelated to the commit count, which squash merges keep flat.
 set -euo pipefail
@@ -54,7 +55,7 @@ cat > build/ExportOptions.plist <<PLIST
 		<key>dev.stammkneipe.makarra.widgets</key><string>Makarra Widgets AppStore</string>
 	</dict>
 	<key>manageAppVersionAndBuildNumber</key><false/>
-	<key>testFlightInternalTestingOnly</key><true/>
+	<key>testFlightInternalTestingOnly</key><false/>
 </dict>
 </plist>
 PLIST
