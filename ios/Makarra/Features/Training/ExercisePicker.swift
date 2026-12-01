@@ -52,10 +52,7 @@ struct ExercisePicker: View {
     }
 
     private var filtered: [Exercise] {
-        // German and English names both match, so "bench" still finds Bankdrücken.
-        query.isEmpty ? training.catalog : training.catalog.filter {
-            $0.displayName.localizedStandardContains(query) || $0.name.localizedStandardContains(query)
-        }
+        ExerciseSearch.filter(training.catalog, query: query)
     }
 }
 
