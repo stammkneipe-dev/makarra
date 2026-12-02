@@ -28,6 +28,20 @@ export const OWNED_ENTRY_IDS =
 
 export const SET_COLUMNS = "id, session_exercise_id, set_number, reps, weight_kg";
 
+/** Bumps updated_at of the session that owns the entry bound to ?1, so an edited child shows as an edited session. */
+export function touchByEntry(
+  db: Readonly<D1Database>,
+  entryId: string,
+  nowIso: string,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      "UPDATE sessions_data SET updated_at = ?2" +
+        " WHERE id = (SELECT session_id FROM session_exercises WHERE id = ?1)",
+    )
+    .bind(entryId, nowIso);
+}
+
 export function toSetEntry(row: Readonly<z.infer<typeof setRowSchema>>): SetEntry {
   return { id: row.id, set_number: row.set_number, reps: row.reps, weight_kg: row.weight_kg };
 }
@@ -177,6 +191,7 @@ export async function insertEntry(
   db: Readonly<D1Database>,
   sessionId: string,
   entry: Readonly<NewEntry>,
+  nowIso: string,
 ): Promise<OwnedEntry> {
   const entryId = crypto.randomUUID();
 
@@ -189,6 +204,7 @@ export async function insertEntry(
       )
       .bind(entryId, sessionId, entry.exercise_id, entry.notes ?? null),
     ...setStatements(db, entryId, entry.sets),
+    touchByEntry(db, entryId, nowIso),
   ]);
 
   const position = entryRowSchema.pick({ position: true }).parse(inserted?.results[0]).position;
@@ -220,25 +236,32 @@ export async function updateEntry(
   db: Readonly<D1Database>,
   entry: Readonly<OwnedEntry>,
   userId: string,
+  nowIso: string,
 ): Promise<void> {
-  await db
-    .prepare(
-      "UPDATE session_exercises SET exercise_id = ?3, position = ?4, notes = ?5" +
-        " WHERE id = ?1 AND id IN (" +
-        OWNED_ENTRY_IDS +
-        ")",
-    )
-    .bind(entry.id, userId, entry.exerciseId, entry.position, entry.notes)
-    .run();
+  await db.batch([
+    db
+      .prepare(
+        "UPDATE session_exercises SET exercise_id = ?3, position = ?4, notes = ?5" +
+          " WHERE id = ?1 AND id IN (" +
+          OWNED_ENTRY_IDS +
+          ")",
+      )
+      .bind(entry.id, userId, entry.exerciseId, entry.position, entry.notes),
+    touchByEntry(db, entry.id, nowIso),
+  ]);
 }
 
 export async function deleteEntry(
   db: Readonly<D1Database>,
   entryId: string,
   userId: string,
+  nowIso: string,
 ): Promise<void> {
-  await db
-    .prepare("DELETE FROM session_exercises WHERE id = ?1 AND id IN (" + OWNED_ENTRY_IDS + ")")
-    .bind(entryId, userId)
-    .run();
+  // The touch runs first: it finds the session through the entry that the delete removes.
+  await db.batch([
+    touchByEntry(db, entryId, nowIso),
+    db
+      .prepare("DELETE FROM session_exercises WHERE id = ?1 AND id IN (" + OWNED_ENTRY_IDS + ")")
+      .bind(entryId, userId),
+  ]);
 }

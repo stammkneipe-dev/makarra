@@ -1,26 +1,39 @@
 import { setRowSchema } from "../schemas";
 import type { SetEntry } from "../types";
 import type { NewSet } from "./session-entries";
-import { OWNED_ENTRY_IDS, SET_COLUMNS, toSetEntry } from "./session-entries";
+import { OWNED_ENTRY_IDS, SET_COLUMNS, toSetEntry, touchByEntry } from "./session-entries";
+
+/** Bumps updated_at of the session that owns the set bound to ?1. */
+function touchBySet(db: Readonly<D1Database>, setId: string, nowIso: string): D1PreparedStatement {
+  return db
+    .prepare(
+      "UPDATE sessions_data SET updated_at = ?2 WHERE id = (SELECT se.session_id" +
+        " FROM sets s JOIN session_exercises se ON se.id = s.session_exercise_id WHERE s.id = ?1)",
+    )
+    .bind(setId, nowIso);
+}
 
 /** Appends the set after the entry's highest set number. */
 export async function insertSet(
   db: Readonly<D1Database>,
   entryId: string,
   set: Readonly<NewSet>,
+  nowIso: string,
 ): Promise<SetEntry> {
-  const raw = await db
-    .prepare(
-      "INSERT INTO sets (" +
-        SET_COLUMNS +
-        ") SELECT ?1, ?2, COALESCE(MAX(set_number), 0) + 1, ?3, ?4 FROM sets" +
-        " WHERE session_exercise_id = ?2 RETURNING " +
-        SET_COLUMNS,
-    )
-    .bind(crypto.randomUUID(), entryId, set.reps, set.weight_kg)
-    .first();
+  const [inserted] = await db.batch([
+    db
+      .prepare(
+        "INSERT INTO sets (" +
+          SET_COLUMNS +
+          ") SELECT ?1, ?2, COALESCE(MAX(set_number), 0) + 1, ?3, ?4 FROM sets" +
+          " WHERE session_exercise_id = ?2 RETURNING " +
+          SET_COLUMNS,
+      )
+      .bind(crypto.randomUUID(), entryId, set.reps, set.weight_kg),
+    touchByEntry(db, entryId, nowIso),
+  ]);
 
-  return toSetEntry(setRowSchema.parse(raw));
+  return toSetEntry(setRowSchema.parse(inserted?.results[0]));
 }
 
 export async function findOwnedSet(
@@ -46,24 +59,33 @@ export async function updateSet(
   db: Readonly<D1Database>,
   set: Readonly<SetEntry>,
   userId: string,
+  nowIso: string,
 ): Promise<void> {
-  await db
-    .prepare(
-      "UPDATE sets SET reps = ?3, weight_kg = ?4 WHERE id = ?1 AND session_exercise_id IN (" +
-        OWNED_ENTRY_IDS +
-        ")",
-    )
-    .bind(set.id, userId, set.reps, set.weight_kg)
-    .run();
+  await db.batch([
+    db
+      .prepare(
+        "UPDATE sets SET reps = ?3, weight_kg = ?4 WHERE id = ?1 AND session_exercise_id IN (" +
+          OWNED_ENTRY_IDS +
+          ")",
+      )
+      .bind(set.id, userId, set.reps, set.weight_kg),
+    touchBySet(db, set.id, nowIso),
+  ]);
 }
 
 export async function deleteSet(
   db: Readonly<D1Database>,
   setId: string,
   userId: string,
+  nowIso: string,
 ): Promise<void> {
-  await db
-    .prepare("DELETE FROM sets WHERE id = ?1 AND session_exercise_id IN (" + OWNED_ENTRY_IDS + ")")
-    .bind(setId, userId)
-    .run();
+  // The touch runs first: it finds the session through the set that the delete removes.
+  await db.batch([
+    touchBySet(db, setId, nowIso),
+    db
+      .prepare(
+        "DELETE FROM sets WHERE id = ?1 AND session_exercise_id IN (" + OWNED_ENTRY_IDS + ")",
+      )
+      .bind(setId, userId),
+  ]);
 }
