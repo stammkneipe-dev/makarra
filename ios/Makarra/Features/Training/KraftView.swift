@@ -53,6 +53,9 @@ private struct PlanOverview: View {
                 Text("„\(plan.title)“ wird gelöscht.")
             }
             .logErrorAlert(training.planError) { training.clearPlanError() }
+            .navigationDestination(for: ExerciseProgress.self) { progress in
+                ExerciseProgressDetail(app: stats.app, progress: progress)
+            }
     }
 
     private var deleting: Binding<Bool> {

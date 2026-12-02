@@ -1,0 +1,54 @@
+import Foundation
+
+/// Pure helpers for the progression list: one row per exercise trained in the window.
+extension KraftStats {
+    /// How the latest session's best set compares with the earliest one in the window.
+    enum Trend: Sendable, Equatable {
+        case up
+        case flat
+        case down
+
+        var symbol: String {
+            switch self {
+            case .up: "arrow.up"
+            case .flat: "arrow.right"
+            case .down: "arrow.down"
+            }
+        }
+
+        var label: String {
+            switch self {
+            case .up: "steigend"
+            case .flat: "gleich"
+            case .down: "fallend"
+            }
+        }
+    }
+
+    /// Rows shown before "Alle anzeigen".
+    static let progressRowsShown = 6
+
+    /// Up on a heavier best set, or the same weight for more reps; down on a lighter one.
+    /// A single session in the window has nothing to compare and stays flat.
+    static func trend(_ progress: ExerciseProgress) -> Trend {
+        guard let first = progress.firstBestInWindow else { return .flat }
+        let last = progress.lastBest
+        if last.weightKg > first.weightKg || (last.weightKg == first.weightKg && last.reps > first.reps) {
+            return .up
+        }
+        return last.weightKg < first.weightKg ? .down : .flat
+    }
+
+    /// "zuletzt 62,5 kg × 8"; a bodyweight set without load reads "zuletzt 10 WH".
+    static func lastLift(_ progress: ExerciseProgress, locale: Locale = .current) -> String {
+        let best = progress.lastBest
+        guard best.weightKg > 0 else { return "zuletzt \(best.reps) WH" }
+        let weight = best.weightKg.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(locale))
+        return "zuletzt \(weight) kg × \(best.reps)"
+    }
+
+    /// The first `progressRowsShown` rows unless all are wanted.
+    static func visibleProgress(_ rows: [ExerciseProgress], showAll: Bool) -> [ExerciseProgress] {
+        showAll ? rows : Array(rows.prefix(progressRowsShown))
+    }
+}

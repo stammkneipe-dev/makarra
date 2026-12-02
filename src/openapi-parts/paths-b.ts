@@ -5,6 +5,7 @@ import { paths11 } from "./paths-11";
 import { paths12 } from "./paths-12";
 import { paths13 } from "./paths-13";
 import { paths14 } from "./paths-14";
+import { paths15 } from "./paths-15";
 
 export const pathsb = {
   ...paths8,
@@ -14,4 +15,5 @@ export const pathsb = {
   ...paths12,
   ...paths13,
   ...paths14,
+  ...paths15,
 };

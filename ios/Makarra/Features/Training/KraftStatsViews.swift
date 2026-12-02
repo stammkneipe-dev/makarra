@@ -1,7 +1,7 @@
 import Charts
 import SwiftUI
 
-/// The week ring, the last eight weeks, and the progression card above the plans.
+/// The week ring, this week's days, the last eight weeks, and the progression list above the plans.
 struct KraftStatsSections: View {
     let stats: KraftStatsModel
 
@@ -9,15 +9,15 @@ struct KraftStatsSections: View {
         if let response = stats.weeks, let current = response.weeks.last {
             Section {
                 WeekSummary(current: current, target: response.target)
+                if !stats.weekDays.isEmpty {
+                    WeekDaysRow(days: stats.weekDays)
+                }
                 WeeksChart(weeks: response.weeks, target: response.target)
             }
             .listRowBackground(Color.surface)
         }
-        if !stats.trained.isEmpty {
-            Section("Progression") {
-                ProgressionCard(stats: stats)
-            }
-            .listRowBackground(Color.surface)
+        if !stats.progress.isEmpty {
+            ProgressionSection(rows: stats.progress)
         }
     }
 }
@@ -59,6 +59,63 @@ private struct WeekSummary: View {
     }
 }
 
+/// Monday to Sunday with a dot per kind of training: orange for Kraft, green for Rad.
+private struct WeekDaysRow: View {
+    let days: [KraftStats.WeekDay]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.row) {
+            Text("Diese Woche")
+                .typeRole(.sectionHead)
+            HStack(spacing: 0) {
+                ForEach(days) { day in
+                    WeekDayColumn(day: day)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+        }
+        .padding(.vertical, Theme.Space.row)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(KraftStats.weekAccessibilityLabel(days))
+    }
+}
+
+private struct WeekDayColumn: View {
+    let day: KraftStats.WeekDay
+    @ScaledMetric(relativeTo: .caption) private var badge: CGFloat = 32
+
+    var body: some View {
+        VStack(spacing: Theme.Space.unit) {
+            Text(day.short)
+                .typeRole(.footnote)
+                .foregroundStyle(day.timing == .today ? Color.ink : Color.inkSecondary)
+                .frame(width: badge, height: badge)
+                .overlay {
+                    if day.timing == .today {
+                        Circle().stroke(Color.ink, lineWidth: Theme.Size.cardStroke * 2)
+                    }
+                }
+            HStack(spacing: Theme.Space.unit) {
+                Dot(color: .kraft, filled: day.strength)
+                Dot(color: .rad, filled: day.bike)
+            }
+        }
+        .opacity(day.timing == .future ? 0.4 : 1)
+    }
+}
+
+/// A filled dot for a training, or an empty slot of the same size so columns line up.
+private struct Dot: View {
+    let color: Color
+    let filled: Bool
+
+    var body: some View {
+        Circle()
+            .fill(filled ? color : Color.clear)
+            .frame(width: Theme.Size.pointMarker, height: Theme.Size.pointMarker)
+    }
+}
+
 private struct WeeksChart: View {
     let weeks: [WeekStat]
     let target: Int
@@ -68,13 +125,14 @@ private struct WeeksChart: View {
             Text("Letzte 8 Wochen")
                 .typeRole(.sectionHead)
             Chart {
-                ForEach(Array(weeks.enumerated()), id: \.offset) { index, week in
+                ForEach(weeks, id: \.weekStart) { week in
                     BarMark(
-                        x: .value("Woche", KraftStats.weekLabel(week)),
+                        x: .value("Kalenderwoche", KraftStats.weekLabel(week)),
                         y: .value("Krafttrainings", week.strengthSessions)
                     )
-                    .foregroundStyle(Color.kraft.opacity(index == weeks.count - 1 ? 1 : 0.45))
+                    .foregroundStyle(Color.kraft.opacity(week.weekStart == weeks.last?.weekStart ? 1 : 0.45))
                     .cornerRadius(Theme.Radius.bar)
+                    .accessibilityLabel(KraftStats.barAccessibilityLabel(week))
                 }
                 RuleMark(y: .value("Ziel", target))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
@@ -89,68 +147,5 @@ private struct WeeksChart: View {
             .frame(height: Theme.Size.chartWeeks)
         }
         .padding(.vertical, Theme.Space.row)
-    }
-}
-
-private struct ProgressionCard: View {
-    let stats: KraftStatsModel
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.cardGap) {
-            Picker("Übung", selection: selection) {
-                ForEach(stats.trained) { exercise in
-                    Text(exercise.name).tag(exercise.id)
-                }
-            }
-            .pickerStyle(.menu)
-            .tint(Color.ink)
-
-            if !stats.points.isEmpty {
-                Chart(stats.points) { point in
-                    LineMark(x: .value("Datum", point.label), y: .value("kg", point.weightKg))
-                        .foregroundStyle(Color.kraft)
-                    PointMark(x: .value("Datum", point.label), y: .value("kg", point.weightKg))
-                        .foregroundStyle(Color.kraft)
-                        .annotation(position: .top) {
-                            Text("\(point.reps)")
-                                .typeRole(.footnote)
-                                .foregroundStyle(Color.inkSecondary)
-                        }
-                }
-                .chartXAxis(.hidden)
-                .frame(height: Theme.Size.chartProgress)
-            }
-
-            if let suggestion = stats.suggestion {
-                let row = KraftStats.suggestion(suggestion)
-                Label(row.text, systemImage: row.symbol)
-                    .typeRole(.callout)
-                    .padding(Theme.Space.cardPad)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.kraftSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.control))
-            }
-
-            if let set = stats.best?.bestWeight {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Bestleistung")
-                        .typeRole(.caption)
-                        .foregroundStyle(Color.inkTertiary)
-                    Spacer()
-                    Text("\(set.weightKg.formatted()) kg × \(set.reps)")
-                        .typeRole(.metric)
-                    Text(set.performedOn.description)
-                        .typeRole(.caption)
-                        .foregroundStyle(Color.inkTertiary)
-                }
-            }
-        }
-        .padding(.vertical, Theme.Space.row)
-    }
-
-    private var selection: Binding<String> {
-        Binding(
-            get: { stats.selectedID ?? "" },
-            set: { id in Task { await stats.select(id) } }
-        )
     }
 }

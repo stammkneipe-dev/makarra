@@ -1,47 +1,37 @@
 import Foundation
 import Observation
 
-/// Week stats and the progression of one trained exercise. A failed request leaves its section out.
+/// Week stats, this week's training days, and the progression of every recently trained exercise.
+/// A failed request leaves its section out.
 @MainActor
 @Observable
 final class KraftStatsModel {
     private(set) var weeks: WeeksResponse?
-    private(set) var trained: [KraftStats.TrainedExercise] = []
-    private(set) var selectedID: String?
-    private(set) var points: [KraftStats.ProgressPoint] = []
-    private(set) var suggestion: Progression?
-    private(set) var best: PersonalBest?
+    private(set) var weekDays: [KraftStats.WeekDay] = []
+    private(set) var progress: [ExerciseProgress] = []
 
-    @ObservationIgnored private let app: LoginState
+    @ObservationIgnored let app: LoginState
+    @ObservationIgnored private let now: @Sendable () -> Date
 
-    init(app: LoginState) {
+    /// Enough for every session of one week; the list is newest first.
+    static let weekSessionLimit = 50
+
+    init(app: LoginState, now: @escaping @Sendable () -> Date = { Date() }) {
         self.app = app
+        self.now = now
     }
 
     func load() async {
+        guard let today = CalendarDate.today(now: now()) else { return }
         async let weeksResult = result(.weeks(8))
-        async let sessionsResult = result(.sessions(limit: 50, type: .strength))
-        let (loadedWeeks, loadedSessions) = await (weeksResult, sessionsResult)
+        async let sessionsResult = result(.sessions(limit: Self.weekSessionLimit))
+        async let progressResult = result(.progressionOverview(weeks: 8))
+        let (loadedWeeks, loadedSessions, loadedProgress) = await (weeksResult, sessionsResult, progressResult)
         if case .success(let value) = loadedWeeks { weeks = value }
         if case .success(let list) = loadedSessions {
-            trained = KraftStats.trainedExercises(list.sessions)
+            weekDays = KraftStats.weekDays(list.sessions, today: today)
         }
-        let keep = selectedID.flatMap { id in trained.contains { $0.id == id } ? id : nil }
-        if let id = keep ?? trained.first?.id {
-            await select(id)
-        }
-    }
-
-    func select(_ id: String) async {
-        selectedID = id
-        async let historyResult = result(.history(exerciseID: id, limit: 12))
-        async let progressionResult = result(.progression(exerciseID: id))
-        async let bestResult = result(.personalBest(exerciseID: id))
-        let (history, progression, personalBest) = await (historyResult, progressionResult, bestResult)
-        guard selectedID == id else { return }
-        points = (try? history.get()).map { KraftStats.progressPoints($0) } ?? []
-        suggestion = (try? progression.get())?.suggestion
-        best = try? personalBest.get()
+        if case .success(let overview) = loadedProgress { progress = overview.exercises }
     }
 
     private func result<Response>(_ endpoint: Endpoint<Response>) async -> Result<Response, APIError> {
@@ -50,5 +40,31 @@ final class KraftStatsModel {
         } catch {
             return .failure(error)
         }
+    }
+}
+
+/// The chart and best set of one exercise, for the detail pushed from the progression list.
+@MainActor
+@Observable
+final class ExerciseProgressModel {
+    private(set) var points: [KraftStats.ProgressPoint] = []
+    private(set) var best: PersonalBest?
+    private(set) var loaded = false
+
+    @ObservationIgnored private let app: LoginState
+    @ObservationIgnored let exerciseID: String
+
+    init(app: LoginState, exerciseID: String) {
+        self.app = app
+        self.exerciseID = exerciseID
+    }
+
+    func load() async {
+        async let historyResult = try? app.send(.history(exerciseID: exerciseID, limit: 12))
+        async let bestResult = try? app.send(.personalBest(exerciseID: exerciseID))
+        let (history, personalBest) = await (historyResult, bestResult)
+        points = history.map { KraftStats.progressPoints($0) } ?? []
+        best = personalBest
+        loaded = true
     }
 }
