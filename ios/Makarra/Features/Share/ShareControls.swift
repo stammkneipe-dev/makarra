@@ -135,7 +135,7 @@ struct ShareBottomBar: View {
                         .labelStyle(.titleAndIcon)
                         .buttonSizing(.fitted)
                         .buttonStyle(.glassProminent)
-                        .tint(Color.kraft)
+                        .tint(Color.kraftFill)
                     }
                 }
                 .controlSize(.large)
