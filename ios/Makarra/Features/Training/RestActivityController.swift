@@ -35,16 +35,13 @@ extension WorkoutDraft {
     var activityState: RestActivityAttributes.ContentState {
         let next = exercises.first { exercise in exercise.sets.contains { !$0.done } } ?? exercises.last
         let total = exercises.reduce(0) { count, exercise in count + exercise.sets.count }
-        var seconds = 0
-        if case .running(_, let length) = rest.state {
-            seconds = Int(length)
-        }
         return .init(
             exerciseName: next?.name ?? title,
             setsDone: doneSetCount,
             setsTotal: total,
             restEndsAt: rest.endsAt,
-            restSeconds: seconds
+            restSeconds: Int(rest.total),
+            interval: rest.isInterval
         )
     }
 }

@@ -3,9 +3,31 @@ import Foundation
 // Shapes from openapi.json, components.schemas. Keys are spelled out instead of
 // `.convertFromSnakeCase`, so a renamed field fails to compile against the fixtures, not silently.
 
+/// `strength` and `cardio` go into strength workouts and plans; `bike` is a workout of its own (ADR-005).
 enum ExerciseKind: String, Codable, Sendable, CaseIterable {
     case strength
     case bike
+    case cardio
+}
+
+/// The `type` tag of a workout and the `?type=` filter. Cardio is an exercise kind, not a workout type.
+enum WorkoutType: String, Codable, Sendable, CaseIterable {
+    case strength
+    case bike
+}
+
+/// One cardio interval: a set of a cardio exercise, or its target in a plan.
+struct CardioInterval: Codable, Sendable, Equatable {
+    var durationS: Int
+    var level: Int?
+    var distanceM: Int?
+
+    /// A new cardio entry starts with one five-minute set.
+    static let warmUp = CardioInterval(durationS: 300, level: nil, distanceM: nil)
+    /// The duration stepper moves in half minutes; the API allows 1 s to 10 h.
+    static let step = 30
+    static let durationRange = 30...36_000
+    static let levelRange = 0...50
 }
 
 /// `Exercise`. `userID` is nil for global catalog rows.
@@ -42,18 +64,30 @@ struct Exercise: Codable, Sendable, Equatable, Identifiable {
     var displayName: String { nameDE ?? name }
 }
 
-/// `Set`. Named `SetEntry` as in src/types.ts, because `Set` is the Swift collection.
+/// `Set`. Named `SetEntry` as in src/types.ts, because `Set` is the Swift collection. A set of a
+/// cardio exercise carries `durationS` and has reps 1 and weight 0; a strength set has no interval.
 struct SetEntry: Codable, Sendable, Equatable, Identifiable {
     let id: String
     let setNumber: Int
     let reps: Int
     let weightKg: Double
+    @Nullable var durationS: Int?
+    @Nullable var distanceM: Int?
+    @Nullable var level: Int?
 
     enum CodingKeys: String, CodingKey {
         case id
         case setNumber = "set_number"
         case reps
         case weightKg = "weight_kg"
+        case durationS = "duration_s"
+        case distanceM = "distance_m"
+        case level
+    }
+
+    /// The interval of a cardio set, nil for a strength set.
+    var cardio: CardioInterval? {
+        durationS.map { CardioInterval(durationS: $0, level: level, distanceM: distanceM) }
     }
 }
 
@@ -151,7 +185,7 @@ enum Workout: Codable, Sendable, Equatable, Identifiable {
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: TagKey.self)
-        switch try container.decode(ExerciseKind.self, forKey: .type) {
+        switch try container.decode(WorkoutType.self, forKey: .type) {
         case .strength: self = .strength(try StrengthWorkout(from: decoder))
         case .bike: self = .bike(try BikeWorkout(from: decoder))
         }
@@ -161,10 +195,10 @@ enum Workout: Codable, Sendable, Equatable, Identifiable {
         var container = encoder.container(keyedBy: TagKey.self)
         switch self {
         case .strength(let session):
-            try container.encode(ExerciseKind.strength, forKey: .type)
+            try container.encode(WorkoutType.strength, forKey: .type)
             try session.encode(to: encoder)
         case .bike(let session):
-            try container.encode(ExerciseKind.bike, forKey: .type)
+            try container.encode(WorkoutType.bike, forKey: .type)
             try session.encode(to: encoder)
         }
     }

@@ -1,14 +1,11 @@
 import type { z } from "zod";
 import { planExerciseRowSchema, planRowSchema, planSetRowSchema } from "../plan-schemas";
+import type { TargetSet } from "../domain/set-kind";
 import type { Plan, PlanExercise, PlanSet, PlanStatus } from "../types";
 
 type PlanRow = z.infer<typeof planRowSchema>;
 
-export interface NewPlanSet {
-  readonly reps: number;
-  readonly weight_kg?: number | null | undefined;
-  readonly rest_seconds?: number | undefined;
-}
+export type NewPlanSet = TargetSet & { readonly rest_seconds?: number | undefined };
 
 export interface NewPlanExercise {
   readonly exercise_id: string;
@@ -53,6 +50,9 @@ function groupPlanSets(rows: readonly unknown[]): Map<string, PlanSet[]> {
       reps: row.reps,
       weight_kg: row.weight_kg,
       rest_seconds: row.rest_seconds,
+      duration_s: row.duration_s,
+      distance_m: row.distance_m,
+      level: row.level,
     });
     setsByExercise.set(row.plan_exercise_id, list);
   }
@@ -77,8 +77,8 @@ async function loadPlanExercises(
       .all(),
     db
       .prepare(
-        "SELECT ps.id, ps.plan_exercise_id, ps.set_number, ps.reps, ps.weight_kg, ps.rest_seconds" +
-          " FROM plan_sets ps JOIN plan_exercises pe ON pe.id = ps.plan_exercise_id" +
+        "SELECT ps.id, ps.plan_exercise_id, ps.set_number, ps.reps, ps.weight_kg, ps.rest_seconds," +
+          " ps.duration_s, ps.distance_m, ps.level FROM plan_sets ps JOIN plan_exercises pe ON pe.id = ps.plan_exercise_id" +
           " WHERE pe.plan_id IN (SELECT value FROM json_each(?1)) ORDER BY ps.set_number",
       )
       .bind(ids)
@@ -198,16 +198,19 @@ function exerciseStatements(
       ...exercise.sets.map((set, setIndex) =>
         db
           .prepare(
-            "INSERT INTO plan_sets (id, plan_exercise_id, set_number, reps, weight_kg, rest_seconds)" +
-              " VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            "INSERT INTO plan_sets (id, plan_exercise_id, set_number, reps, weight_kg, rest_seconds," +
+              " duration_s, distance_m, level) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
           )
           .bind(
             crypto.randomUUID(),
             exerciseRowId,
             setIndex + 1,
             set.reps,
-            set.weight_kg ?? null,
+            set.weight_kg,
             set.rest_seconds ?? DEFAULT_REST_SECONDS,
+            set.duration_s,
+            set.distance_m,
+            set.level,
           ),
       ),
     ];

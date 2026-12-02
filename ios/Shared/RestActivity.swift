@@ -13,6 +13,8 @@ struct RestActivityAttributes: ActivityAttributes {
         /// Nil once the rest is skipped or over.
         var restEndsAt: Date?
         var restSeconds: Int
+        /// True while a cardio interval counts down instead of a rest.
+        var interval: Bool
 
         var restStartsAt: Date? {
             restEndsAt.map { $0.addingTimeInterval(-TimeInterval(restSeconds)) }

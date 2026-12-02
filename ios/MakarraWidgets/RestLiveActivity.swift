@@ -77,7 +77,7 @@ private struct RestCountdown: View {
             Text(timerInterval: start...end, countsDown: true)
                 .multilineTextAlignment(.trailing)
         } else {
-            Text(short ? "Los" : "Pause vorbei")
+            Text(short ? "Los" : (state.interval ? "Zeit um" : "Pause vorbei"))
         }
     }
 }
@@ -89,7 +89,7 @@ private struct LockScreenRest: View {
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(isRunning(state, stale: stale) ? "Pause" : "Weiter")
+                Text(isRunning(state, stale: stale) ? (state.interval ? "Ausdauer" : "Pause") : "Weiter")
                     .font(.caption)
                     .foregroundStyle(WidgetPalette.inkSecondary)
                 Text(state.exerciseName)

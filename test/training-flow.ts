@@ -10,7 +10,7 @@ export const ExerciseSchema = z.strictObject({
   user_id: z.string().nullable(),
   name: z.string(),
   muscle_group: z.string(),
-  kind: z.enum(["strength", "bike"]),
+  kind: z.enum(["strength", "bike", "cardio"]),
   video_url: z.string().nullable(),
   name_de: z.string().nullable(),
   instructions: z.array(z.string()),
@@ -24,6 +24,9 @@ export const SetSchema = z.strictObject({
   set_number: z.number(),
   reps: z.number(),
   weight_kg: z.number(),
+  duration_s: z.number().nullable(),
+  distance_m: z.number().nullable(),
+  level: z.number().nullable(),
 });
 
 export const EntrySchema = z.strictObject({

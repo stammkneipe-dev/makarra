@@ -124,7 +124,7 @@ export const paths12 = {
     post: {
       summary: "Create a training plan",
       description:
-        "For a coach agent planning a session ahead of time. Only global or own strength exercises can be planned: unknown ids are 404, bike exercises 409. A repeated client_request_id returns 200 with the existing plan and header X-Idempotent-Replay: true.",
+        "For a coach agent planning a session ahead of time. Only global or own strength and cardio exercises can be planned: unknown ids are 404, bike exercises 409. A cardio set needs duration_s, a strength set must not have it; a mismatch is 400. A repeated client_request_id returns 200 with the existing plan and header X-Idempotent-Replay: true.",
       security: [
         {
           bearerAuth: [],

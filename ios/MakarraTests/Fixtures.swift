@@ -19,8 +19,8 @@ enum Fixture {
           "position": 1,
           "notes": "pause reps",
           "sets": [
-            { "id": "set-1", "set_number": 1, "reps": 8, "weight_kg": 80 },
-            { "id": "set-2", "set_number": 2, "reps": 8, "weight_kg": 82.5 }
+            { "id": "set-1", "set_number": 1, "reps": 8, "weight_kg": 80, "duration_s": null, "distance_m": null, "level": null },
+            { "id": "set-2", "set_number": 2, "reps": 8, "weight_kg": 82.5, "duration_s": null, "distance_m": null, "level": null }
           ]
         }
       ],
@@ -273,7 +273,7 @@ enum Fixture {
         "kind": "strength", "video_url": null, "name_de": null, "instructions": [], "instructions_de": [], "image_count": 0, "created_at": "2026-11-30T12:00:00.000Z"
       },
       "entries": [
-        { "session_id": "s-2", "performed_on": "2026-11-27", "sets": [ { "id": "x", "set_number": 1, "reps": 8, "weight_kg": 100 } ] }
+        { "session_id": "s-2", "performed_on": "2026-11-27", "sets": [ { "id": "x", "set_number": 1, "reps": 8, "weight_kg": 100, "duration_s": null, "distance_m": null, "level": null } ] }
       ]
     }
     """

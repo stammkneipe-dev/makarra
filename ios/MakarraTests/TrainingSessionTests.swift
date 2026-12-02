@@ -7,6 +7,8 @@ private let start = Date(timeIntervalSince1970: 1_796_000_000)
 
 private let exerciseJSON = #"{"id":"row","user_id":null,"name":"Row","muscle_group":"back","kind":"strength","video_url":null,"name_de": null, "instructions": [], "instructions_de": [], "image_count": 0,"created_at":"2026-12-01T00:00:00.000Z"}"#
 
+private let rowingJSON = #"{"id":"rowing-machine","user_id":null,"name":"Rowing Machine","muscle_group":"cardio","kind":"cardio","video_url":null,"name_de":"Rudergerät","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-12-02T00:00:00.000Z"}"#
+
 private let workoutJSON = #"""
 {"id":"w1","client_request_id":"app-x","performed_on":"2026-12-02","type":"strength","notes":null,"exercises":[],
  "created_at":"2026-12-02T18:00:00.000Z","updated_at":"2026-12-02T18:00:00.000Z"}
@@ -275,5 +277,55 @@ struct RestFeedbackTests {
         let peak = (0..<Int(buffer.frameLength)).map { abs(samples[$0]) }.max() ?? 0
         #expect(peak > 0.3 && peak <= 1)
         #expect(abs(samples[Int(buffer.frameLength) - 1]) < 0.001)
+    }
+}
+
+@MainActor
+struct CardioCountdownTests {
+    private func warmUp(_ model: TrainingModel) throws -> WorkoutDraft.DraftExercise {
+        model.startFree()
+        model.addExercise(try MakarraJSON.decode(Exercise.self, from: Data(rowingJSON.utf8)))
+        return try #require(model.draft?.exercises.first)
+    }
+
+    @Test func aNewCardioEntryStartsWithOneFiveMinuteSet() async throws {
+        let rig = try await rig(suite: "cardio-new")
+        let exercise = try warmUp(rig.model)
+        #expect(exercise.sets.count == 1)
+        #expect(exercise.sets[0].cardio == CardioInterval(durationS: 300, level: nil, distanceM: nil))
+    }
+
+    @Test func checkingOffStartsACountdownOverTheDurationAndRingsAtItsEnd() async throws {
+        let rig = try await rig(suite: "cardio-countdown")
+        let exercise = try warmUp(rig.model)
+        rig.model.setInterval(CardioInterval(durationS: 330, level: 3, distanceM: nil), exerciseID: exercise.id, setID: exercise.sets[0].id)
+        await rig.model.toggleSet(exerciseID: exercise.id, setID: exercise.sets[0].id)
+        let rest = try #require(rig.model.draft?.rest)
+        #expect(rest.isInterval)
+        #expect(rest.endsAt == start.addingTimeInterval(330))
+        #expect(rig.model.draft?.activityState.interval == true)
+        await rig.model.settleRest()
+        #expect(rig.feedback.played == [RestCues(gong: true, haptic: true)])
+        #expect(rig.model.draft?.rest.endsAt == nil)
+    }
+
+    @Test func theExportCoversTheCardioTime() async throws {
+        let session = FakeWorkoutSession()
+        session.starts = false
+        let clock = Clock()
+        let rig = try await rig(suite: "cardio-export", session: session, clock: clock)
+        let exercise = try warmUp(rig.model)
+        await rig.model.toggleSet(exerciseID: exercise.id, setID: exercise.sets[0].id)
+        clock.now = start.addingTimeInterval(600)
+        await rig.model.finish()
+        let saved = try #require(rig.health.strength.first)
+        #expect(saved.0 == start)
+        #expect(saved.1.timeIntervalSince(saved.0) >= 300)
+    }
+
+    @Test func anOldDraftWithoutAStartStillSpansItsCardio() {
+        let end = start.addingTimeInterval(3600)
+        #expect(TrainingModel.exportStart(startedAt: nil, end: end, cardioSeconds: 300) == end.addingTimeInterval(-300))
+        #expect(TrainingModel.exportStart(startedAt: start, end: end, cardioSeconds: 300) == start)
     }
 }

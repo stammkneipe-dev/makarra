@@ -133,7 +133,8 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["strength", "bike"]
+            "enum": ["strength", "bike", "cardio"],
+            "description": "strength and cardio exercises go into strength sessions and plans; bike is a session of its own."
           },
           "video_url": {
             "type": ["string", "null"]
@@ -169,7 +170,8 @@
       },
       "Set": {
         "type": "object",
-        "required": ["id", "set_number", "reps", "weight_kg"],
+        "description": "On a cardio exercise a set is one interval: duration_s is set, reps is 1 and weight_kg 0.",
+        "required": ["id", "set_number", "reps", "weight_kg", "duration_s", "distance_m", "level"],
         "properties": {
           "id": {
             "type": "string"
@@ -182,6 +184,18 @@
           },
           "weight_kg": {
             "type": "number"
+          },
+          "duration_s": {
+            "type": ["integer", "null"],
+            "description": "Cardio only: length of the interval in seconds. Null on strength sets."
+          },
+          "distance_m": {
+            "type": ["integer", "null"],
+            "description": "Cardio only, optional: distance in meters."
+          },
+          "level": {
+            "type": ["integer", "null"],
+            "description": "Cardio only, optional: machine level or resistance."
           }
         }
       },
@@ -785,7 +799,17 @@
       },
       "PlanSet": {
         "type": "object",
-        "required": ["id", "set_number", "reps", "weight_kg", "rest_seconds"],
+        "description": "On a cardio exercise a target set is one interval: duration_s is set, reps is 1 and weight_kg null.",
+        "required": [
+          "id",
+          "set_number",
+          "reps",
+          "weight_kg",
+          "rest_seconds",
+          "duration_s",
+          "distance_m",
+          "level"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -802,6 +826,18 @@
           "rest_seconds": {
             "type": "integer",
             "description": "Rest after this set; the app starts a timer with it. Default 120."
+          },
+          "duration_s": {
+            "type": ["integer", "null"],
+            "description": "Cardio only: length of the interval in seconds. Null on strength sets."
+          },
+          "distance_m": {
+            "type": ["integer", "null"],
+            "description": "Cardio only, optional: distance in meters."
+          },
+          "level": {
+            "type": ["integer", "null"],
+            "description": "Cardio only, optional: machine level or resistance."
           }
         }
       },
@@ -930,7 +966,7 @@
               "properties": {
                 "exercise_id": {
                   "type": "string",
-                  "description": "A global catalog id or the user's own exercise. Must be a strength exercise."
+                  "description": "A global catalog id or the user's own exercise. Must be a strength or cardio exercise."
                 },
                 "notes": {
                   "type": ["string", "null"],
@@ -942,7 +978,7 @@
                   "maxItems": 20,
                   "items": {
                     "type": "object",
-                    "required": ["reps"],
+                    "description": "Strength: reps required, no interval fields. Cardio: duration_s required, reps 1 and weight_kg 0 or omitted. A mismatch is 400.",
                     "properties": {
                       "reps": {
                         "type": "integer",
@@ -959,6 +995,21 @@
                         "minimum": 0,
                         "maximum": 900,
                         "default": 120
+                      },
+                      "duration_s": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 36000
+                      },
+                      "distance_m": {
+                        "type": ["integer", "null"],
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      "level": {
+                        "type": ["integer", "null"],
+                        "minimum": 0,
+                        "maximum": 50
                       }
                     }
                   }
@@ -1710,7 +1761,7 @@
                   },
                   "kind": {
                     "type": "string",
-                    "enum": ["strength", "bike"]
+                    "enum": ["strength", "bike", "cardio"]
                   },
                   "video_url": {
                     "type": ["string", "null"]
@@ -2229,7 +2280,7 @@
       },
       "post": {
         "summary": "Log a strength or bike session",
-        "description": "A repeated client_request_id returns 200 with the existing session and header X-Idempotent-Replay: true instead of inserting a second one.",
+        "description": "A strength session takes strength and cardio exercises. A cardio set needs duration_s and gets reps 1 and weight_kg 0 when they are omitted; a strength set needs reps and weight_kg and must not have duration_s. A mismatch is 400. A repeated client_request_id returns 200 with the existing session and header X-Idempotent-Replay: true instead of inserting a second one.",
         "security": [
           {
             "bearerAuth": []
@@ -2513,6 +2564,7 @@
       ],
       "patch": {
         "summary": "Update an exercise entry",
+        "description": "A new exercise_id must have the same kind as the old one, so logged sets keep their shape; otherwise 409.",
         "security": [
           {
             "bearerAuth": []
@@ -2550,7 +2602,7 @@
             }
           },
           "409": {
-            "description": "Position taken",
+            "description": "Position taken, a bike exercise, or an exercise of another kind",
             "content": {
               "application/json": {
                 "schema": {
@@ -2615,6 +2667,7 @@
       ],
       "post": {
         "summary": "Append a set",
+        "description": "Strength: reps and weight_kg. Cardio: duration_s, optional distance_m and level. A mismatch is 400.",
         "security": [
           {
             "bearerAuth": []
@@ -2627,6 +2680,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Set"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation, including a set that does not fit the exercise kind",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -2666,7 +2729,8 @@
         }
       ],
       "patch": {
-        "summary": "Update reps or weight",
+        "summary": "Update reps or weight, or the duration, distance, and level of a cardio interval",
+        "description": "Omitted fields stay. duration_s on a strength set, or reps other than 1 on a cardio set, is 400.",
         "security": [
           {
             "bearerAuth": []
@@ -2679,6 +2743,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Set"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation, including a set that does not fit the exercise kind",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3159,7 +3233,7 @@
       },
       "post": {
         "summary": "Create a training plan",
-        "description": "For a coach agent planning a session ahead of time. Only global or own strength exercises can be planned: unknown ids are 404, bike exercises 409. A repeated client_request_id returns 200 with the existing plan and header X-Idempotent-Replay: true.",
+        "description": "For a coach agent planning a session ahead of time. Only global or own strength and cardio exercises can be planned: unknown ids are 404, bike exercises 409. A cardio set needs duration_s, a strength set must not have it; a mismatch is 400. A repeated client_request_id returns 200 with the existing plan and header X-Idempotent-Replay: true.",
         "security": [
           {
             "bearerAuth": []

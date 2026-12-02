@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import type { z } from "zod";
-import { findExercise } from "../db/exercises";
-import type { NewPlan } from "../db/plans";
+import type { NewPlan, NewPlanSet } from "../db/plans";
 import {
   deletePlan,
   findPlan,
@@ -11,11 +10,14 @@ import {
   updatePlan,
 } from "../db/plans";
 import { findSession } from "../db/sessions";
+import type { Checked } from "../domain/set-kind";
+import { checkEntries, targetSet } from "../domain/set-kind";
 import { validationError } from "../http";
 import { planCreateSchema, planListQuerySchema, planPatchSchema } from "../plan-schemas";
 import { zodIssues } from "../schemas";
-import type { AttachRefusal, TrainingEnv } from "./training-support";
-import { attachRefusal, notFound } from "./training-support";
+import type { AttachableKind, ErrorBody } from "../types";
+import type { TrainingEnv } from "./training-support";
+import { entryKinds, notFound } from "./training-support";
 
 type PlanCreate = z.infer<typeof planCreateSchema>;
 
@@ -32,34 +34,47 @@ export function planRoutes(): Hono<TrainingEnv> {
   return app;
 }
 
-/** The first planned exercise that cannot be attached: unknown, another user's, or a bike exercise. */
-async function planRefusal(
+type PlanSetBody = PlanCreate["exercises"][number]["sets"][number];
+
+type PreparedPlan =
+  | { readonly ok: true; readonly plan: NewPlan }
+  | { readonly ok: false; readonly status: 400 | 404 | 409; readonly body: ErrorBody };
+
+function planSet(kind: AttachableKind, input: PlanSetBody): Checked<NewPlanSet> {
+  const target = targetSet(kind, input);
+
+  return target.ok
+    ? { ok: true, value: { ...target.value, rest_seconds: input.rest_seconds } }
+    : target;
+}
+
+/** Refuses unknown and bike exercises, then checks every target set against its exercise kind. */
+async function preparePlan(
   db: Readonly<D1Database>,
   body: Readonly<PlanCreate>,
   userId: string,
-): Promise<AttachRefusal | undefined> {
-  const ids = [...new Set(body.exercises.map((entry) => entry.exercise_id))];
-  const exercises = await Promise.all(ids.map((id) => findExercise(db, id, userId)));
+): Promise<PreparedPlan> {
+  const kinds = await entryKinds(db, body.exercises, userId);
 
-  for (const [index, id] of ids.entries()) {
-    const refusal = attachRefusal(exercises[index], id);
+  if (!kinds.ok) return { ok: false, ...kinds.refusal };
 
-    if (refusal !== undefined) return refusal;
-  }
+  const checked = checkEntries(kinds.entries, planSet);
 
-  return undefined;
-}
+  if (!checked.ok)
+    return { ok: false, status: 400, body: validationError("Invalid plan.", [checked.issue]) };
 
-function newPlan(body: Readonly<PlanCreate>, userId: string): NewPlan {
   return {
-    id: crypto.randomUUID(),
-    userId,
-    clientRequestId: body.client_request_id ?? null,
-    plannedOn: body.planned_on,
-    title: body.title,
-    notes: body.notes ?? null,
-    exercises: body.exercises,
-    nowIso: new Date().toISOString(),
+    ok: true,
+    plan: {
+      id: crypto.randomUUID(),
+      userId,
+      clientRequestId: body.client_request_id ?? null,
+      plannedOn: body.planned_on,
+      title: body.title,
+      notes: body.notes ?? null,
+      exercises: checked.value,
+      nowIso: new Date().toISOString(),
+    },
   };
 }
 
@@ -108,14 +123,13 @@ function planCreateRoutes(): Hono<TrainingEnv> {
       return c.json(replay, 200);
     }
 
-    const refusal = await planRefusal(c.env.DB, body.data, userId);
+    const prepared = await preparePlan(c.env.DB, body.data, userId);
 
-    if (refusal !== undefined) return c.json(refusal.body, refusal.status);
+    if (!prepared.ok) return c.json(prepared.body, prepared.status);
 
-    const plan = newPlan(body.data, userId);
-    await insertPlan(c.env.DB, plan);
+    await insertPlan(c.env.DB, prepared.plan);
 
-    return c.json(await findPlan(c.env.DB, plan.id, userId), 201);
+    return c.json(await findPlan(c.env.DB, prepared.plan.id, userId), 201);
   });
 
   return app;

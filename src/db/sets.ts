@@ -1,5 +1,5 @@
-import { setRowSchema } from "../schemas";
-import type { SetEntry } from "../types";
+import { setKindRowSchema, setRowSchema } from "../schemas";
+import type { ExerciseKind, SetEntry } from "../types";
 import type { NewSet } from "./session-entries";
 import { OWNED_ENTRY_IDS, SET_COLUMNS, toSetEntry, touchByEntry } from "./session-entries";
 
@@ -25,11 +25,19 @@ export async function insertSet(
       .prepare(
         "INSERT INTO sets (" +
           SET_COLUMNS +
-          ") SELECT ?1, ?2, COALESCE(MAX(set_number), 0) + 1, ?3, ?4 FROM sets" +
+          ") SELECT ?1, ?2, COALESCE(MAX(set_number), 0) + 1, ?3, ?4, ?5, ?6, ?7 FROM sets" +
           " WHERE session_exercise_id = ?2 RETURNING " +
           SET_COLUMNS,
       )
-      .bind(crypto.randomUUID(), entryId, set.reps, set.weight_kg),
+      .bind(
+        crypto.randomUUID(),
+        entryId,
+        set.reps,
+        set.weight_kg,
+        set.duration_s,
+        set.distance_m,
+        set.level,
+      ),
     touchByEntry(db, entryId, nowIso),
   ]);
 
@@ -64,11 +72,12 @@ export async function updateSet(
   await db.batch([
     db
       .prepare(
-        "UPDATE sets SET reps = ?3, weight_kg = ?4 WHERE id = ?1 AND session_exercise_id IN (" +
+        "UPDATE sets SET reps = ?3, weight_kg = ?4, duration_s = ?5, distance_m = ?6, level = ?7" +
+          " WHERE id = ?1 AND session_exercise_id IN (" +
           OWNED_ENTRY_IDS +
           ")",
       )
-      .bind(set.id, userId, set.reps, set.weight_kg),
+      .bind(set.id, userId, set.reps, set.weight_kg, set.duration_s, set.distance_m, set.level),
     touchBySet(db, set.id, nowIso),
   ]);
 }
@@ -88,4 +97,23 @@ export async function deleteSet(
       )
       .bind(setId, userId),
   ]);
+}
+
+/** The kind of the exercise that owns the user's set, or undefined for a set that is not theirs. */
+export async function ownedSetKind(
+  db: Readonly<D1Database>,
+  setId: string,
+  userId: string,
+): Promise<ExerciseKind | undefined> {
+  const raw = await db
+    .prepare(
+      "SELECT e.kind FROM sets s JOIN session_exercises se ON se.id = s.session_exercise_id" +
+        " JOIN exercises e ON e.id = se.exercise_id WHERE s.id = ?1 AND se.id IN (" +
+        OWNED_ENTRY_IDS +
+        ")",
+    )
+    .bind(setId, userId)
+    .first();
+
+  return raw === null ? undefined : setKindRowSchema.parse(raw).kind;
 }

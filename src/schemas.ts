@@ -37,7 +37,11 @@ export const dateSchema = z.iso.date();
 export const notesSchema = z.string().max(2000).nullable();
 export const repsSchema = z.number().int().min(1).max(100);
 export const liftSchema = z.number().min(0).max(500);
-const kindSchema = z.enum(["strength", "bike"]);
+const kindSchema = z.enum(["strength", "bike", "cardio"]);
+const sessionTypeSchema = z.enum(["strength", "bike"]);
+export const durationSchema = z.number().int().min(1).max(36_000);
+export const distanceSchema = z.number().int().min(0).max(100_000);
+export const levelSchema = z.number().int().min(0).max(50);
 export const exerciseIdSchema = z.string().trim().min(1).max(80);
 const exerciseNameSchema = z.string().trim().min(1).max(80);
 const muscleGroupSchema = z.string().trim().min(1).max(40);
@@ -61,12 +65,17 @@ export const exercisePatchSchema = z.strictObject({
   video_url: videoUrlSchema.optional(),
 });
 
-export const setCreateSchema = z.strictObject({ reps: repsSchema, weight_kg: liftSchema });
-
-export const setPatchSchema = z.strictObject({
+/** Which fields a set needs depends on the exercise kind; src/domain/set-kind.ts checks that after the lookup. */
+export const setCreateSchema = z.strictObject({
   reps: repsSchema.optional(),
   weight_kg: liftSchema.optional(),
+  duration_s: durationSchema.optional(),
+  distance_m: distanceSchema.nullable().optional(),
+  level: levelSchema.nullable().optional(),
 });
+
+/** Every field is optional on create too, so a patch has the same shape. */
+export const setPatchSchema = setCreateSchema;
 
 export const entryCreateSchema = z
   .strictObject({
@@ -116,7 +125,7 @@ export const sessionPatchSchema = z.strictObject({
 
 export const sessionListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  type: kindSchema.optional(),
+  type: sessionTypeSchema.optional(),
   before: dateSchema.optional(),
 });
 
@@ -186,7 +195,12 @@ export const setRowSchema = z.object({
   set_number: z.number(),
   reps: z.number(),
   weight_kg: z.number(),
+  duration_s: z.number().nullable(),
+  distance_m: z.number().nullable(),
+  level: z.number().nullable(),
 });
+
+export const setKindRowSchema = z.object({ kind: kindSchema });
 
 const bodyweightKgSchema = z.number().min(30).max(300);
 
@@ -269,7 +283,7 @@ export const historyEntryRowSchema = z.object({
 
 export const dayCountRowSchema = z.object({
   performed_on: z.string(),
-  type: kindSchema,
+  type: sessionTypeSchema,
   n: z.number(),
 });
 

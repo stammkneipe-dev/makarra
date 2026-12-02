@@ -1,14 +1,26 @@
 import { z } from "zod";
-import { dateSchema, exerciseIdSchema, liftSchema, notesSchema, repsSchema } from "./schemas";
+import {
+  dateSchema,
+  distanceSchema,
+  durationSchema,
+  exerciseIdSchema,
+  levelSchema,
+  liftSchema,
+  notesSchema,
+  repsSchema,
+} from "./schemas";
 
 const planStatusSchema = z.enum(["planned", "done", "skipped"]);
 const planTitleSchema = z.string().trim().min(1).max(120);
 
 export const planSetCreateSchema = z
   .strictObject({
-    reps: repsSchema,
+    reps: repsSchema.optional(),
     weight_kg: liftSchema.nullable().optional(),
     rest_seconds: z.number().int().min(0).max(900).optional(),
+    duration_s: durationSchema.optional(),
+    distance_m: distanceSchema.nullable().optional(),
+    level: levelSchema.nullable().optional(),
   })
   .readonly();
 
@@ -72,4 +84,7 @@ export const planSetRowSchema = z.object({
   reps: z.number(),
   weight_kg: z.number().nullable(),
   rest_seconds: z.number(),
+  duration_s: z.number().nullable(),
+  distance_m: z.number().nullable(),
+  level: z.number().nullable(),
 });

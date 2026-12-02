@@ -8,18 +8,13 @@ import {
   readEntry,
   updateEntry,
 } from "../db/session-entries";
-import { deleteSet, findOwnedSet, insertSet, updateSet } from "../db/sets";
 import { findSession } from "../db/sessions";
+import { checkSets, loggedSet } from "../domain/set-kind";
 import { errorBody, validationError } from "../http";
-import {
-  entryCreateSchema,
-  entryPatchSchema,
-  setCreateSchema,
-  setPatchSchema,
-  zodIssues,
-} from "../schemas";
-import type { TrainingEnv } from "./training-support";
-import { attachRefusal, notFound } from "./training-support";
+import { entryCreateSchema, entryPatchSchema, zodIssues } from "../schemas";
+import { setRoutes } from "./sets";
+import type { AttachRefusal, TrainingEnv } from "./training-support";
+import { attachable, notFound } from "./training-support";
 
 export function sessionEntryRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
@@ -27,7 +22,6 @@ export function sessionEntryRoutes(): Hono<TrainingEnv> {
   app.route("/", entryCreateRoutes());
   app.route("/", entryItemRoutes());
   app.route("/", entryDeleteRoutes());
-  app.route("/", setAppendRoutes());
   app.route("/", setRoutes());
 
   return app;
@@ -51,14 +45,21 @@ function entryCreateRoutes(): Hono<TrainingEnv> {
     if (!body.success)
       return c.json(validationError("Invalid exercise entry.", zodIssues(body.error.issues)), 400);
 
-    const refusal = attachRefusal(
-      await findExercise(c.env.DB, body.data.exercise_id, userId),
-      body.data.exercise_id,
+    const exerciseId = body.data.exercise_id;
+    const target = attachable(await findExercise(c.env.DB, exerciseId, userId), exerciseId);
+
+    if (!target.ok) return c.json(target.refusal.body, target.refusal.status);
+
+    const sets = checkSets(target.kind, body.data.sets, loggedSet);
+
+    if (!sets.ok) return c.json(validationError("Invalid exercise entry.", [sets.issue]), 400);
+
+    const entry = await insertEntry(
+      c.env.DB,
+      session.id,
+      { ...body.data, sets: sets.value },
+      new Date().toISOString(),
     );
-
-    if (refusal !== undefined) return c.json(refusal.body, refusal.status);
-
-    const entry = await insertEntry(c.env.DB, session.id, body.data, new Date().toISOString());
 
     return c.json(await readEntry(c.env.DB, entry), 201);
   });
@@ -86,7 +87,7 @@ function entryItemRoutes(): Hono<TrainingEnv> {
     const refusal =
       exerciseId === undefined
         ? undefined
-        : attachRefusal(await findExercise(c.env.DB, exerciseId, userId), exerciseId);
+        : await swapRefusal(c.env.DB, entry.exerciseId, exerciseId, userId);
 
     if (refusal !== undefined) return c.json(refusal.body, refusal.status);
 
@@ -108,6 +109,36 @@ function entryItemRoutes(): Hono<TrainingEnv> {
   return app;
 }
 
+/** A swap keeps the kind: strength sets cannot turn into cardio intervals or back. */
+async function swapRefusal(
+  db: Readonly<D1Database>,
+  currentId: string,
+  nextId: string,
+  userId: string,
+): Promise<AttachRefusal | undefined> {
+  const [current, next] = await Promise.all([
+    findExercise(db, currentId, userId),
+    findExercise(db, nextId, userId),
+  ]);
+
+  const target = attachable(next, nextId);
+
+  if (!target.ok) return target.refusal;
+
+  if (current === undefined || current.kind === target.kind) return undefined;
+
+  return {
+    status: 409,
+    body: {
+      error: {
+        code: "conflict",
+        message: "The logged sets do not fit an exercise of another kind.",
+        details: { id: nextId, reason: "exercise_kind" },
+      },
+    },
+  };
+}
+
 function entryDeleteRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
 
@@ -120,68 +151,6 @@ function entryDeleteRoutes(): Hono<TrainingEnv> {
       return c.json(notFound("session exercise"), 404);
 
     await deleteEntry(c.env.DB, id, userId, new Date().toISOString());
-
-    return c.json({ deleted: true, id });
-  });
-
-  return app;
-}
-
-function setAppendRoutes(): Hono<TrainingEnv> {
-  const app = new Hono<TrainingEnv>();
-
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
-  app.post("/api/session-exercises/:id/sets", async (c) => {
-    const entry = await findOwnedEntry(c.env.DB, c.req.param("id"), c.get("userId"));
-
-    if (entry === undefined) return c.json(notFound("session exercise"), 404);
-
-    const body = setCreateSchema.safeParse(await c.req.json().catch(() => {}));
-
-    if (!body.success)
-      return c.json(validationError("Invalid set.", zodIssues(body.error.issues)), 400);
-
-    return c.json(await insertSet(c.env.DB, entry.id, body.data, new Date().toISOString()), 201);
-  });
-
-  return app;
-}
-
-function setRoutes(): Hono<TrainingEnv> {
-  const app = new Hono<TrainingEnv>();
-
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
-  app.patch("/api/sets/:id", async (c) => {
-    const userId = c.get("userId");
-    const set = await findOwnedSet(c.env.DB, c.req.param("id"), userId);
-
-    if (set === undefined) return c.json(notFound("set"), 404);
-
-    const body = setPatchSchema.safeParse(await c.req.json().catch(() => {}));
-
-    if (!body.success)
-      return c.json(validationError("Invalid set.", zodIssues(body.error.issues)), 400);
-
-    const updated = {
-      ...set,
-      reps: body.data.reps ?? set.reps,
-      weight_kg: body.data.weight_kg ?? set.weight_kg,
-    };
-
-    await updateSet(c.env.DB, updated, userId, new Date().toISOString());
-
-    return c.json(updated);
-  });
-
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
-  app.delete("/api/sets/:id", async (c) => {
-    const userId = c.get("userId");
-    const id = c.req.param("id");
-
-    if ((await findOwnedSet(c.env.DB, id, userId)) === undefined)
-      return c.json(notFound("set"), 404);
-
-    await deleteSet(c.env.DB, id, userId, new Date().toISOString());
 
     return c.json({ deleted: true, id });
   });
