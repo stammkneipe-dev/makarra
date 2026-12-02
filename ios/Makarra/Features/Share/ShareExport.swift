@@ -18,8 +18,13 @@ struct SharedImage: Transferable, Sendable {
 enum ShareExport {
     /// Renders the canvas at scale 1, so the image is exactly `options.format.size` pixels.
     @MainActor
-    static func render(background: ShareBackground, stats: WorkoutShareStats, options: ShareOptions) -> SharedImage? {
-        let renderer = ImageRenderer(content: ShareCanvas(background: background, stats: stats, options: options))
+    static func render(
+        background: ShareBackground,
+        stats: WorkoutShareStats,
+        options: ShareOptions,
+        marginRatio: CGFloat = ShareLayout.defaultMarginRatio
+    ) -> SharedImage? {
+        let renderer = ImageRenderer(content: ShareCanvas(background: background, stats: stats, options: options, marginRatio: marginRatio))
         renderer.scale = 1
         renderer.proposedSize = ProposedViewSize(options.format.size)
         guard let image = renderer.uiImage, let png = image.pngData() else { return nil }

@@ -1,9 +1,10 @@
 import PhotosUI
 import SwiftUI
 
-/// Close, format, text colour, mark and corner, as glass controls over the photo.
+/// Close, Minimal's exercise, format, text colour and corner, as glass controls over the photo.
 struct ShareTopBar: View {
     @Binding var options: ShareOptions
+    let stats: WorkoutShareStats
     let close: () -> Void
 
     var body: some View {
@@ -14,6 +15,19 @@ struct ShareTopBar: View {
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                 Spacer()
+                if options.style == .minimal, stats.exercises.count > 1, let featured = stats.featured(options.chosenExercise) {
+                    Menu {
+                        Picker("Übung", selection: exerciseBinding(featured)) {
+                            ForEach(stats.exercises) { Text($0.name).tag($0.id) }
+                        }
+                    } label: {
+                        Label(featured.name, systemImage: "dumbbell")
+                            .labelStyle(.iconOnly)
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .accessibilityLabel("Übung: \(featured.name)")
+                }
                 Menu {
                     Picker("Format", selection: $options.format) {
                         ForEach(ShareFormat.allCases) { Text($0.title).tag($0) }
@@ -26,22 +40,16 @@ struct ShareTopBar: View {
                 .buttonStyle(.glass)
                 .accessibilityLabel("Format: \(options.format.title)")
                 Menu {
-                    // Submenus, so each list shows what it sets; inline sections drop their titles.
                     Picker("Textfarbe", selection: $options.tint) {
                         ForEach(OverlayTint.allCases) { Text($0.title).tag($0) }
                     }
-                    .pickerStyle(.menu)
-                    Picker("Logo", selection: markBinding) {
-                        ForEach(LockupMark.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.menu)
                 } label: {
-                    Label("Farbe", systemImage: options.tint == .white ? "circle" : "circle.fill")
+                    Label("Textfarbe", systemImage: options.tint == .white ? "circle" : "circle.fill")
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
-                .accessibilityLabel("Farbe: Text \(options.tint.title), Logo \(options.mark.title)")
+                .accessibilityLabel("Textfarbe: \(options.tint.title)")
                 Menu {
                     Picker("Logo-Ecke", selection: cornerBinding) {
                         ForEach(LockupCorner.allCases) { corner in
@@ -61,8 +69,8 @@ struct ShareTopBar: View {
         .padding(.top, Theme.Space.row)
     }
 
-    private var markBinding: Binding<LockupMark> {
-        Binding(get: { options.mark }, set: { options.chosenMark = $0 })
+    private func exerciseBinding(_ featured: WorkoutShareStats.TopExercise) -> Binding<String> {
+        Binding(get: { featured.id }, set: { options.chosenExercise = $0 })
     }
 
     private var cornerBinding: Binding<LockupCorner> {

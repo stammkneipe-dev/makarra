@@ -5,11 +5,13 @@ struct StatsOverlay: View {
     let style: ShareStyle
     let stats: WorkoutShareStats
     let tint: OverlayTint
+    /// The exercise Minimal shows; nil picks the one with the most volume.
+    var exercise: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             switch style {
-            case .minimal: MinimalStats(stats: stats)
+            case .minimal: MinimalStats(stats: stats, exercise: stats.featured(exercise))
             case .exercises: ExerciseStats(top: stats.top)
             case .record: RecordStats(records: stats.records)
             case .week: if let week = stats.week { WeekStats(week: week, tint: tint) }
@@ -29,37 +31,33 @@ enum OverlayFont {
     static let headline = Font.system(size: 52, weight: .heavy)
 }
 
+/// One exercise and its heaviest set, then date, duration and the weight moved, smaller.
 private struct MinimalStats: View {
     let stats: WorkoutShareStats
+    let exercise: WorkoutShareStats.TopExercise?
 
     var body: some View {
-        Text(ShareStats.date(stats.date))
-            .font(OverlayFont.caption)
-            .opacity(0.9)
-        HStack(alignment: .top, spacing: 48) {
-            if let seconds = stats.durationSeconds {
-                Metric(caption: "Dauer", value: ShareStats.duration(seconds))
+        if let exercise {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(exercise.name)
+                    .font(OverlayFont.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text(ShareStats.set(exercise.best))
+                    .font(OverlayFont.value)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
             }
-            Metric(caption: "Volumen", value: ShareStats.volume(stats.volumeKg))
-            Metric(caption: "Sätze", value: "\(stats.setCount)")
         }
-    }
-}
-
-private struct Metric: View {
-    let caption: String
-    let value: String
-
-    var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(caption.uppercased())
-                .font(OverlayFont.caption)
-                .opacity(0.85)
-            Text(value)
-                .font(OverlayFont.value)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+            Text(ShareStats.date(stats.date))
+            Text(ShareStats.details(durationSeconds: stats.durationSeconds, movedKg: stats.volumeKg))
+                .monospacedDigit()
         }
+        .font(OverlayFont.caption)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .opacity(0.9)
     }
 }
 

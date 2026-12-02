@@ -30,7 +30,8 @@ struct WorkoutShareStats: Sendable, Equatable {
     /// Only known right after "Training beenden"; the API stores no duration.
     let durationSeconds: Int?
     let volumeKg: Double
-    let setCount: Int
+    /// Every strength exercise in workout order, for the Minimal picker; cardio is left out.
+    let exercises: [TopExercise]
     let top: [TopExercise]
     var records: [Record] = []
     var week: Week?
@@ -39,8 +40,13 @@ struct WorkoutShareStats: Sendable, Equatable {
         date = workout.performedOn
         self.durationSeconds = durationSeconds
         volumeKg = ShareStats.volume(workout)
-        setCount = ShareStats.setCount(workout)
+        exercises = ShareStats.strengthExercises(workout)
         top = ShareStats.topExercises(workout)
+    }
+
+    /// The exercise Minimal shows: the picked one, else the one with the most volume.
+    func featured(_ chosen: String?) -> TopExercise? {
+        exercises.first { $0.id == chosen } ?? top.first
     }
 }
 
@@ -60,9 +66,13 @@ enum ShareStats {
         workout.exercises.flatMap(strengthSets).reduce(0) { $0 + $1.weightKg * Double($1.reps) }
     }
 
-    /// Every logged set, cardio intervals included.
-    static func setCount(_ workout: StrengthWorkout) -> Int {
-        workout.exercises.reduce(0) { $0 + $1.sets.count }
+    /// The strength exercises in workout order, each with its heaviest set.
+    static func strengthExercises(_ workout: StrengthWorkout) -> [WorkoutShareStats.TopExercise] {
+        workout.exercises.compactMap { exercise in
+            KraftStats.heaviestSet(strengthSets(exercise)).map {
+                WorkoutShareStats.TopExercise(id: exercise.id, name: exercise.displayName, best: $0)
+            }
+        }
     }
 
     /// The strength exercises with the most volume, each with its heaviest set. Equal volume keeps workout order.
@@ -121,9 +131,17 @@ enum ShareStats {
         return "\(minutes / 60) h \(rest < 10 ? "0" : "")\(rest) min"
     }
 
-    /// "4.250 kg": whole kilograms with German grouping.
-    static func volume(_ kg: Double) -> String {
-        kg.formatted(.number.precision(.fractionLength(0)).locale(locale)) + " kg"
+    /// "2,2 t": the weight moved in tonnes, one decimal, German separators. A raw "2.180 kg" read
+    /// as a huge, unclear number; tonnes say "a car's worth" at a glance.
+    static func moved(_ kg: Double) -> String {
+        (max(0, kg) / 1_000).formatted(.number.precision(.fractionLength(1)).rounded(rule: .toNearestOrAwayFromZero).locale(locale)) + " t"
+    }
+
+    /// "48 min · 2,2 t bewegt"; either part drops out when unknown or zero.
+    static func details(durationSeconds: Int?, movedKg: Double) -> String {
+        [durationSeconds.map(duration), movedKg > 0 ? "\(moved(movedKg)) bewegt" : nil]
+            .compactMap(\.self)
+            .joined(separator: " · ")
     }
 
     /// "30 kg × 10": the load first, as lifters say it.
