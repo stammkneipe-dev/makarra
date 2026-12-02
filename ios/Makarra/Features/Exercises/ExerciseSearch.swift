@@ -51,3 +51,10 @@ enum ExerciseSearch {
         ("kniebeugen", "kniebeuge"),
     ]
 }
+
+/// The catalog the pickers offer: strength exercises only, sorted by the name they show.
+enum ExerciseCatalog {
+    static func strength(_ list: ExerciseList) -> [Exercise] {
+        list.exercises.filter { $0.kind == .strength }.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+    }
+}

@@ -58,7 +58,7 @@ function entryCreateRoutes(): Hono<TrainingEnv> {
 
     if (refusal !== undefined) return c.json(refusal.body, refusal.status);
 
-    const entry = await insertEntry(c.env.DB, session.id, body.data);
+    const entry = await insertEntry(c.env.DB, session.id, body.data, new Date().toISOString());
 
     return c.json(await readEntry(c.env.DB, entry), 201);
   });
@@ -100,7 +100,7 @@ function entryItemRoutes(): Hono<TrainingEnv> {
     if (await positionTaken(c.env.DB, updated))
       return c.json(errorBody("conflict", "Position taken."), 409);
 
-    await updateEntry(c.env.DB, updated, userId);
+    await updateEntry(c.env.DB, updated, userId, new Date().toISOString());
 
     return c.json(await readEntry(c.env.DB, updated));
   });
@@ -119,7 +119,7 @@ function entryDeleteRoutes(): Hono<TrainingEnv> {
     if ((await findOwnedEntry(c.env.DB, id, userId)) === undefined)
       return c.json(notFound("session exercise"), 404);
 
-    await deleteEntry(c.env.DB, id, userId);
+    await deleteEntry(c.env.DB, id, userId, new Date().toISOString());
 
     return c.json({ deleted: true, id });
   });
@@ -141,7 +141,7 @@ function setAppendRoutes(): Hono<TrainingEnv> {
     if (!body.success)
       return c.json(validationError("Invalid set.", zodIssues(body.error.issues)), 400);
 
-    return c.json(await insertSet(c.env.DB, entry.id, body.data), 201);
+    return c.json(await insertSet(c.env.DB, entry.id, body.data, new Date().toISOString()), 201);
   });
 
   return app;
@@ -168,7 +168,7 @@ function setRoutes(): Hono<TrainingEnv> {
       weight_kg: body.data.weight_kg ?? set.weight_kg,
     };
 
-    await updateSet(c.env.DB, updated, userId);
+    await updateSet(c.env.DB, updated, userId, new Date().toISOString());
 
     return c.json(updated);
   });
@@ -181,7 +181,7 @@ function setRoutes(): Hono<TrainingEnv> {
     if ((await findOwnedSet(c.env.DB, id, userId)) === undefined)
       return c.json(notFound("set"), 404);
 
-    await deleteSet(c.env.DB, id, userId);
+    await deleteSet(c.env.DB, id, userId, new Date().toISOString());
 
     return c.json({ deleted: true, id });
   });

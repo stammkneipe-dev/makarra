@@ -1,0 +1,138 @@
+import SwiftUI
+
+/// Date and notes of a workout in edit mode. The date saves on pick, the notes when the field
+/// loses focus or on return.
+struct WorkoutMetaSection: View {
+    let editor: WorkoutEditor
+    @State private var notes = ""
+    @FocusState private var notesFocused: Bool
+
+    var body: some View {
+        Section {
+            if let latest = editor.today?.noon() {
+                DatePicker("Datum", selection: date, in: ...latest, displayedComponents: .date)
+            }
+            TextField("Notizen", text: $notes, axis: .vertical)
+                .focused($notesFocused)
+                .onSubmit { save() }
+        }
+        .listRowBackground(Color.surface)
+        .disabled(editor.saving)
+        .onAppear { notes = editor.notes ?? "" }
+        .onChange(of: notesFocused) { _, focused in
+            if !focused { save() }
+        }
+    }
+
+    private var date: Binding<Date> {
+        Binding(
+            get: { editor.workout.performedOn.noon() ?? Date() },
+            set: { picked in
+                guard let day = CalendarDate.today(now: picked, timeZone: .current) else { return }
+                Task { await editor.setDate(day) }
+            }
+        )
+    }
+
+    private func save() {
+        let text = notes
+        Task { await editor.setNotes(text) }
+    }
+}
+
+/// One exercise in edit mode: reps and weight per set, swipe to delete a set, add a set, remove
+/// the exercise.
+struct EditableExerciseSection: View {
+    let editor: WorkoutEditor
+    let exercise: WorkoutExercise
+    @State private var confirmingDelete = false
+
+    var body: some View {
+        Section {
+            ForEach(exercise.sets) { set in
+                EditableSetRow(editor: editor, set: set)
+                    .swipeActions {
+                        Button("Löschen", role: .destructive) { Task { await editor.deleteSet(set) } }
+                    }
+            }
+            Button { Task { await editor.appendSet(to: exercise) } } label: {
+                Label("Satz hinzufügen", systemImage: "plus")
+            }
+            .disabled(editor.saving)
+        } header: {
+            HStack {
+                Text(exercise.displayName)
+                Spacer()
+                Button("Übung entfernen", systemImage: "trash", role: .destructive) { confirmingDelete = true }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+        }
+        .listRowBackground(Color.surface)
+        .confirmationDialog("\(exercise.displayName) entfernen?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Entfernen", role: .destructive) { Task { await editor.deleteExercise(exercise) } }
+        } message: {
+            Text("Alle Sätze dieser Übung werden gelöscht.")
+        }
+    }
+}
+
+/// Reps save on every stepper tap; the weight saves when the field loses focus or on return, so
+/// typing "62,5" is one request and not four.
+private struct EditableSetRow: View {
+    let editor: WorkoutEditor
+    let set: SetEntry
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: Theme.Space.cardGap) {
+            Text("Satz \(set.setNumber)")
+                .typeRole(.footnote)
+                .foregroundStyle(Color.inkSecondary)
+            Stepper(value: reps, in: 1...100) {
+                Text("\(set.reps) WH")
+                    .typeRole(.body)
+                    .monospacedDigit()
+            }
+            .disabled(editor.saving)
+            HStack(spacing: Theme.Space.unit) {
+                TextField("0", text: $text)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+                    .focused($focused)
+                    .frame(minWidth: 40)
+                    .foregroundStyle(WeightInput.parse(text) == .invalid ? Color.danger : Color.ink)
+                    .accessibilityLabel("Gewicht Satz \(set.setNumber) in Kilogramm")
+                    .onSubmit { commit() }
+                Text("kg")
+                    .typeRole(.footnote)
+                    .foregroundStyle(Color.inkSecondary)
+                    .accessibilityHidden(true)
+            }
+            .frame(width: 76)
+        }
+        .onAppear { text = WeightInput.text(for: set.weightKg) }
+        .onChange(of: set.weightKg) { _, weight in
+            if !focused { text = WeightInput.text(for: weight) }
+        }
+        .onChange(of: focused) { _, isFocused in
+            if !isFocused { commit() }
+        }
+    }
+
+    private var reps: Binding<Int> {
+        Binding(get: { set.reps }, set: { next in Task { await editor.setReps(next, of: set) } })
+    }
+
+    /// An empty field is bodyweight, as in the live workout; an invalid one snaps back.
+    private func commit() {
+        switch WeightInput.parse(text) {
+        case .empty: Task { await editor.setWeight(0, of: set) }
+        case .value(let weight): Task { await editor.setWeight(weight, of: set) }
+        case .invalid: text = WeightInput.text(for: set.weightKg)
+        }
+    }
+}

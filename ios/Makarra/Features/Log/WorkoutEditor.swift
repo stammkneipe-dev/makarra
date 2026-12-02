@@ -1,0 +1,176 @@
+import Foundation
+import Observation
+
+/// When a workout counts as edited. The server bumps `updated_at` on every write to the session,
+/// its exercises, or its sets; the first save lands within seconds of `created_at`.
+enum WorkoutEdits {
+    static let threshold: TimeInterval = 60
+
+    static func editedAt(createdAt: Date, updatedAt: Date) -> Date? {
+        updatedAt.timeIntervalSince(createdAt) > threshold ? updatedAt : nil
+    }
+
+    static func editedAt(_ workout: Workout) -> Date? {
+        switch workout {
+        case .strength(let session): editedAt(createdAt: session.createdAt, updatedAt: session.updatedAt)
+        case .bike(let ride): editedAt(createdAt: ride.createdAt, updatedAt: ride.updatedAt)
+        }
+    }
+}
+
+/// Edits one logged workout in place. Every change is its own request, followed by a reload, so the
+/// view always shows what the server stored and a failed write loses only that one change.
+@MainActor
+@Observable
+final class WorkoutEditor {
+    /// Reps for a set added to an exercise that has none to copy.
+    static let defaultReps = 8
+
+    private(set) var workout: Workout
+    private(set) var saving = false
+    private(set) var catalog: [Exercise] = []
+    /// True once a write went through; the list behind the detail reloads then.
+    private(set) var changed = false
+    private(set) var error: APIError?
+
+    @ObservationIgnored let app: LoginState
+    @ObservationIgnored private let now: @Sendable () -> Date
+
+    init(workout: Workout, app: LoginState, now: @escaping @Sendable () -> Date = { Date() }) {
+        self.workout = workout
+        self.app = app
+        self.now = now
+    }
+
+    var editedAt: Date? { WorkoutEdits.editedAt(workout) }
+
+    var notes: String? {
+        switch workout {
+        case .strength(let session): session.notes
+        case .bike(let ride): ride.notes
+        }
+    }
+
+    /// The latest day the date picker may offer.
+    var today: CalendarDate? { CalendarDate.today(now: now()) }
+
+    func setReps(_ reps: Int, of set: SetEntry) async {
+        guard reps != set.reps else { return }
+        await update(set, to: NewSet(reps: reps, weightKg: set.weightKg))
+    }
+
+    func setWeight(_ weight: Double, of set: SetEntry) async {
+        guard weight != set.weightKg else { return }
+        await update(set, to: NewSet(reps: set.reps, weightKg: weight))
+    }
+
+    /// Copies the last set's reps and weight, so the usual "one more like that" is one tap.
+    func appendSet(to entry: WorkoutExercise) async {
+        let last = entry.sets.last
+        let set = NewSet(reps: last?.reps ?? Self.defaultReps, weightKg: last?.weightKg ?? 0)
+        do {
+            await write(try .appendSet(entryID: entry.id, set))
+        } catch {
+            self.error = .invalidRequest(error.detail)
+        }
+    }
+
+    func deleteSet(_ set: SetEntry) async {
+        await write(.deleteSet(id: set.id))
+    }
+
+    /// Adds the exercise with one bodyweight set to fill in.
+    func addExercise(_ exercise: Exercise) async {
+        let entry = NewWorkoutExercise(exerciseID: exercise.id, notes: nil, sets: [NewSet(reps: Self.defaultReps, weightKg: 0)])
+        do {
+            await write(try .addSessionExercise(sessionID: workout.id, entry))
+        } catch {
+            self.error = .invalidRequest(error.detail)
+        }
+    }
+
+    func deleteExercise(_ entry: WorkoutExercise) async {
+        await write(.deleteSessionExercise(id: entry.id))
+    }
+
+    /// A day in the future is refused here; the date picker does not offer one either.
+    func setDate(_ date: CalendarDate) async {
+        guard date != workout.performedOn, let today, date <= today else { return }
+        await change(.performedOn(date))
+    }
+
+    /// Blank notes are cleared to `null`.
+    func setNotes(_ text: String) async {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let next = trimmed.isEmpty ? nil : trimmed
+        guard next != notes else { return }
+        await change(.notes(next))
+    }
+
+    /// Deletes the whole workout. True when the server confirmed it.
+    func delete() async -> Bool {
+        do {
+            _ = try await app.send(.deleteSession(id: workout.id))
+            changed = true
+            return true
+        } catch {
+            self.error = error
+            return false
+        }
+    }
+
+    func reload() async {
+        do {
+            workout = try await app.send(.session(id: workout.id))
+        } catch {
+            if self.error == nil { self.error = error }
+        }
+    }
+
+    func loadCatalog() async {
+        guard catalog.isEmpty, let list = try? await app.send(.exercises) else { return }
+        catalog = ExerciseCatalog.strength(list)
+    }
+
+    func clearError() {
+        error = nil
+    }
+
+    private func update(_ set: SetEntry, to next: NewSet) async {
+        do {
+            await write(try .updateSet(id: set.id, next))
+        } catch {
+            self.error = .invalidRequest(error.detail)
+        }
+    }
+
+    private func change(_ change: WorkoutChange) async {
+        do {
+            await write(try .updateSession(id: workout.id, change))
+        } catch {
+            self.error = .invalidRequest(error.detail)
+        }
+    }
+
+    /// Sends one write, then reloads whether it worked or not.
+    private func write<Response>(_ endpoint: Endpoint<Response>) async {
+        saving = true
+        defer { saving = false }
+        do {
+            _ = try await app.send(endpoint)
+            changed = true
+        } catch {
+            self.error = error
+        }
+        await reload()
+    }
+}
+
+extension CalendarDate {
+    /// Noon of this day in `timeZone`, for a `DatePicker`; noon survives a DST shift either way.
+    func noon(in timeZone: TimeZone = .current) -> Date? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
+    }
+}

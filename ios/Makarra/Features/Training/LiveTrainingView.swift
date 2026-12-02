@@ -67,7 +67,7 @@ struct LiveTrainingView: View {
             }
             .sensoryFeedback(.warning, trigger: training.restElapsedCount)
             .sheet(isPresented: $picking) {
-                ExercisePicker(training: training)
+                ExercisePicker(source: training) { training.addExercise($0) }
             }
             .sheet(item: $howTo) { ref in
                 ExerciseDetailSheet(app: training.app, ref: ref)

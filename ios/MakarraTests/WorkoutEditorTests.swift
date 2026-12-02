@@ -1,0 +1,188 @@
+import Foundation
+import Testing
+@testable import Makarra
+
+private let validToken = "ft_" + String(repeating: "e", count: 43)
+private let now = Date(timeIntervalSince1970: 1_796_000_000)
+
+private let setJSON = #"{"id":"set1","set_number":1,"reps":8,"weight_kg":60}"#
+private let lastSetJSON = #"{"id":"set2","set_number":2,"reps":6,"weight_kg":72.5}"#
+private let entryJSON = #"{"id":"e1","exercise_id":"barbell-squat","exercise_name":"Barbell Squat","exercise_name_de":"Kniebeuge","position":1,"notes":null,"sets":["# + setJSON + "," + lastSetJSON + "]}"
+private let workoutJSON = #"{"id":"w1","client_request_id":null,"performed_on":"2026-11-20","type":"strength","notes":"Beine","exercises":["# + entryJSON + #"],"created_at":"2026-11-20T18:00:00.000Z","updated_at":"2026-11-20T18:00:00.000Z"}"#
+private let deletedJSON = #"{"deleted":true,"id":"x"}"#
+private let planJSON = #"{"id":"p1","client_request_id":null,"planned_on":"2026-12-02","title":"Oberkörper A","notes":null,"status":"planned","session_id":null,"exercises":[],"created_at":"2026-12-01T20:00:00.000Z","updated_at":"2026-12-01T20:00:00.000Z"}"#
+
+private final class MemoryVault: TokenVault, @unchecked Sendable {
+    var stored: String? = validToken
+    func token() throws(TokenStoreError) -> String? { stored }
+    func save(_ token: String) throws(TokenStoreError) { stored = token }
+    func delete() throws(TokenStoreError) { stored = nil }
+}
+
+private final class MemoryDraftStore: DraftStore, @unchecked Sendable {
+    func load() -> WorkoutDraft? { nil }
+    func save(_ draft: WorkoutDraft?) {}
+}
+
+private final class SilentNotifier: RestNotifier, @unchecked Sendable {
+    func schedule(at date: Date, title: String, body: String) async {}
+    func cancel() async {}
+}
+
+@MainActor
+private final class SilentActivity: RestActivityController {
+    func sync(_ draft: WorkoutDraft?) async {}
+}
+
+/// Answers by method and path, and records every request.
+private final class RouteTransport: HTTPTransport, @unchecked Sendable {
+    let routes: [String: (Int, String)]
+    private(set) var requests: [URLRequest] = []
+    private let lock = NSLock()
+
+    init(_ routes: [String: (Int, String)]) { self.routes = routes }
+
+    func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        let key = (request.httpMethod ?? "GET") + " " + (request.url?.path ?? "")
+        let reply = lock.withLock { () -> (Int, String)? in
+            requests.append(request)
+            return routes[key]
+        }
+        guard let (status, body) = reply, let url = request.url,
+              let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)
+        else { throw URLError(.cannotConnectToHost) }
+        return (Data(body.utf8), response)
+    }
+
+    /// Every request except the reloads, as "METHOD /path body".
+    var writes: [String] {
+        lock.withLock {
+            requests.filter { $0.httpMethod != "GET" }.map { request in
+                let body = request.httpBody.map { " " + String(decoding: $0, as: UTF8.self) } ?? ""
+                return (request.httpMethod ?? "") + " " + (request.url?.path ?? "") + body
+            }
+        }
+    }
+}
+
+@MainActor
+private func login(_ transport: RouteTransport) -> LoginState {
+    LoginState(vault: MemoryVault()) { tokens in APIClient(transport: transport, tokens: tokens) }
+}
+
+@MainActor
+private func makeEditor(_ routes: [String: (Int, String)]) throws -> (WorkoutEditor, RouteTransport) {
+    var all = routes
+    all["GET /api/sessions/w1"] = (200, workoutJSON)
+    let transport = RouteTransport(all)
+    let workout = try MakarraJSON.decode(Workout.self, from: Data(workoutJSON.utf8))
+    return (WorkoutEditor(workout: workout, app: login(transport), now: { now }), transport)
+}
+
+@MainActor
+private func firstEntry(_ editor: WorkoutEditor) throws -> WorkoutExercise {
+    guard case .strength(let session) = editor.workout else { throw URLError(.badServerResponse) }
+    return try #require(session.exercises.first)
+}
+
+@MainActor
+struct WorkoutEditorTests {
+    @Test func patchesRepsAndWeightOfOneSetAndReloads() async throws {
+        let (editor, transport) = try makeEditor(["PATCH /api/sets/set1": (200, setJSON)])
+        let set = try #require(try firstEntry(editor).sets.first)
+        await editor.setReps(10, of: set)
+        await editor.setWeight(62.5, of: set)
+        await editor.setWeight(60, of: set)
+        #expect(transport.writes == [
+            #"PATCH /api/sets/set1 {"reps":10,"weight_kg":60}"#,
+            #"PATCH /api/sets/set1 {"reps":8,"weight_kg":62.5}"#,
+        ])
+        #expect(transport.requests.last?.httpMethod == "GET")
+        #expect(editor.changed)
+        #expect(editor.error == nil)
+    }
+
+    @Test func appendsACopyOfTheLastSet() async throws {
+        let (editor, transport) = try makeEditor(["POST /api/session-exercises/e1/sets": (201, lastSetJSON)])
+        await editor.appendSet(to: try firstEntry(editor))
+        #expect(transport.writes == [#"POST /api/session-exercises/e1/sets {"reps":6,"weight_kg":72.5}"#])
+    }
+
+    @Test func deletesASetAndAnExercise() async throws {
+        let (editor, transport) = try makeEditor([
+            "DELETE /api/sets/set2": (200, deletedJSON),
+            "DELETE /api/session-exercises/e1": (200, deletedJSON),
+        ])
+        let entry = try firstEntry(editor)
+        await editor.deleteSet(try #require(entry.sets.last))
+        await editor.deleteExercise(entry)
+        #expect(transport.writes == ["DELETE /api/sets/set2", "DELETE /api/session-exercises/e1"])
+    }
+
+    @Test func addsAnExerciseWithOneSet() async throws {
+        let (editor, transport) = try makeEditor(["POST /api/sessions/w1/exercises": (201, entryJSON)])
+        let catalog = #"{"exercises":[{"id":"plank","user_id":null,"name":"Plank","muscle_group":"core","kind":"strength","video_url":null,"name_de":"Unterarmstütz","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-01-01T00:00:00.000Z"}]}"#
+        let exercise = try #require(try MakarraJSON.decode(ExerciseList.self, from: Data(catalog.utf8)).exercises.first)
+        await editor.addExercise(exercise)
+        #expect(transport.writes == [#"POST /api/sessions/w1/exercises {"exercise_id":"plank","sets":[{"reps":8,"weight_kg":0}]}"#])
+    }
+
+    @Test func changesTheDateButNeverToTheFuture() async throws {
+        let (editor, transport) = try makeEditor(["PATCH /api/sessions/w1": (200, workoutJSON)])
+        let today = try #require(CalendarDate.today(now: now))
+        await editor.setDate(try #require(today.adding(days: 1)))
+        await editor.setDate(editor.workout.performedOn)
+        await editor.setDate(try #require(CalendarDate("2026-11-19")))
+        #expect(transport.writes == [#"PATCH /api/sessions/w1 {"performed_on":"2026-11-19"}"#])
+    }
+
+    @Test func clearsBlankNotesToNull() async throws {
+        let (editor, transport) = try makeEditor(["PATCH /api/sessions/w1": (200, workoutJSON)])
+        await editor.setNotes(" Beine ")
+        await editor.setNotes("  ")
+        #expect(transport.writes == [#"PATCH /api/sessions/w1 {"notes":null}"#])
+    }
+
+    @Test func reportsAFailedWriteAndStillReloads() async throws {
+        let notFound = #"{"error":{"code":"not_found","message":"No such set."}}"#
+        let (editor, transport) = try makeEditor(["PATCH /api/sets/set1": (404, notFound)])
+        await editor.setReps(9, of: try #require(try firstEntry(editor).sets.first))
+        #expect(editor.error == .notFound(message: "No such set.", id: nil))
+        #expect(!editor.changed)
+        #expect(transport.requests.last?.httpMethod == "GET")
+    }
+}
+
+struct WorkoutEditsTests {
+    @Test func countsAsEditedOnlyAfterAMinute() {
+        let created = Date(timeIntervalSince1970: 1_000_000)
+        #expect(WorkoutEdits.editedAt(createdAt: created, updatedAt: created) == nil)
+        #expect(WorkoutEdits.editedAt(createdAt: created, updatedAt: created.addingTimeInterval(60)) == nil)
+        let later = created.addingTimeInterval(61)
+        #expect(WorkoutEdits.editedAt(createdAt: created, updatedAt: later) == later)
+    }
+}
+
+@MainActor
+struct PlanActionTests {
+    private func makeModel(_ transport: RouteTransport) -> TrainingModel {
+        TrainingModel(app: login(transport), store: MemoryDraftStore(), notifier: SilentNotifier(), activity: SilentActivity(), now: { now }, defaultRest: { 90 })
+    }
+
+    @Test func skipsAPlanAndReloadsTheWeek() async throws {
+        let transport = RouteTransport(["PATCH /api/plans/p1": (200, planJSON), "GET /api/plans": (200, #"{"plans":[]}"#)])
+        let model = makeModel(transport)
+        await model.skip(plan: try MakarraJSON.decode(Plan.self, from: Data(planJSON.utf8)))
+        #expect(transport.writes == [#"PATCH /api/plans/p1 {"status":"skipped"}"#])
+        #expect(transport.requests.last?.url?.path == "/api/plans")
+        #expect(model.planError == nil)
+    }
+
+    @Test func deletesAPlan() async throws {
+        let transport = RouteTransport(["DELETE /api/plans/p1": (200, deletedJSON), "GET /api/plans": (200, #"{"plans":[]}"#)])
+        let model = makeModel(transport)
+        await model.delete(plan: try MakarraJSON.decode(Plan.self, from: Data(planJSON.utf8)))
+        #expect(transport.writes == ["DELETE /api/plans/p1"])
+        #expect(model.planError == nil)
+    }
+}
