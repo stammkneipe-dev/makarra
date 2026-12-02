@@ -15,6 +15,13 @@
 	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<!-- audio: the rest gong (RestGong) plays while the Health workout session keeps the app running
+	     in the background; without it iOS refuses to activate a playback session there. iPhone
+	     workout sessions need no background mode of their own (workout-processing is watchOS only). -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>$(MAKARRA_REFRESH_TASK_ID)</string>

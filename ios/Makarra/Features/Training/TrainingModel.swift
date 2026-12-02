@@ -14,8 +14,6 @@ final class TrainingModel {
     private(set) var phase: Phase = .loading
     private(set) var draft: WorkoutDraft?
     private(set) var finishing = false
-    /// Bumped when a rest runs out in the foreground; the view plays haptics on it.
-    private(set) var restElapsedCount = 0
     private(set) var catalog: [Exercise] = []
     var finishError: APIError?
     /// A failed skip or delete on a plan card.
@@ -28,7 +26,16 @@ final class TrainingModel {
     @ObservationIgnored private let activity: any RestActivityController
     @ObservationIgnored private let defaultRest: @MainActor () -> Int
     @ObservationIgnored private let health: HealthSync
+    @ObservationIgnored private let session: WorkoutSessionLink
+    @ObservationIgnored private let feedback: any RestFeedback
+    @ObservationIgnored private let cues: @MainActor () -> RestCues
+    @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
     @ObservationIgnored private var activitySync: Task<Void, Never>?
+    @ObservationIgnored private var restWatch: (end: Date, task: Task<Void, Never>)?
+
+    /// A rest end noticed later than this was missed while the app was suspended; the
+    /// notification rang then, so the cues stay quiet.
+    static let lateCueLimit: TimeInterval = 3
 
     init(
         app: LoginState,
@@ -37,7 +44,11 @@ final class TrainingModel {
         activity: any RestActivityController = SystemRestActivity(),
         now: @escaping @Sendable () -> Date = { Date() },
         defaultRest: @escaping @MainActor () -> Int = { RestPreference.seconds() },
-        health: HealthSync? = nil
+        health: HealthSync? = nil,
+        session: any WorkoutSessionController = SystemWorkoutSession.shared,
+        feedback: any RestFeedback = SystemRestFeedback.shared,
+        cues: @escaping @MainActor () -> RestCues = { RestCuePreference.cues() },
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.app = app
         self.store = store
@@ -46,8 +57,25 @@ final class TrainingModel {
         self.activity = activity
         self.defaultRest = defaultRest
         self.health = health ?? HealthSync(app: app)
+        self.session = WorkoutSessionLink(session)
+        self.feedback = feedback
+        self.cues = cues
+        self.sleep = sleep
         draft = store.load()
         LiveTraining.model = self
+        self.session.recover(hasDraft: draft != nil)
+        watchRest(draft?.rest.endsAt)
+    }
+
+    /// Waits until a Health session start or recovery has settled.
+    func settleSession() async {
+        await session.settle()
+    }
+
+    /// Waits until the running rest watch has fired or was cancelled.
+    func settleRest() async {
+        let watch = restWatch?.task
+        await watch?.value
     }
 
     /// Waits until the Live Activity reflects the latest draft.
@@ -71,16 +99,12 @@ final class TrainingModel {
 
     func start(plan: Plan) {
         guard draft == nil, let today = CalendarDate.today(now: now()) else { return }
-        var next = WorkoutDraft.from(plan: plan, performedOn: today, clientRequestID: Self.newRequestID())
-        next.startedAt = now()
-        update(next)
+        begin(WorkoutDraft.from(plan: plan, performedOn: today, clientRequestID: Self.newRequestID()))
     }
 
     func startFree() {
         guard draft == nil, let today = CalendarDate.today(now: now()) else { return }
-        var next = WorkoutDraft.free(performedOn: today, clientRequestID: Self.newRequestID())
-        next.startedAt = now()
-        update(next)
+        begin(WorkoutDraft.free(performedOn: today, clientRequestID: Self.newRequestID()))
     }
 
     func addExercise(_ exercise: Exercise) {
@@ -126,12 +150,15 @@ final class TrainingModel {
         await notifier.cancel()
     }
 
-    /// Called by the view when the rest it waited for ends. A newer rest is left running.
-    func restElapsed(endingAt end: Date) {
+    /// Ends the rest the model waited for and plays the cues once. A newer rest is left running,
+    /// and a rest noticed too late, after the app was suspended, ends without cues.
+    func restElapsed(endingAt end: Date) async {
         guard var current = draft, current.rest.endsAt == end else { return }
         current.rest.skip()
         update(current)
-        restElapsedCount += 1
+        let chosen = cues()
+        guard !chosen.isEmpty, now().timeIntervalSince(end) <= Self.lateCueLimit else { return }
+        await feedback.play(chosen)
     }
 
     /// Posts the completed sets once, then marks the plan done. Either step can fail and be retried:
@@ -172,8 +199,7 @@ final class TrainingModel {
         }
         update(nil)
         await notifier.cancel()
-        let end = now()
-        await health.exportStrength(start: current.startedAt ?? end, end: end)
+        await saveToHealth(startedAt: current.startedAt)
         await load()
     }
 
@@ -210,6 +236,7 @@ final class TrainingModel {
     func discard() async {
         update(nil)
         await notifier.cancel()
+        await session.discard()
     }
 
     func loadCatalog() async {
@@ -218,9 +245,47 @@ final class TrainingModel {
         catalog = ExerciseCatalog.strength(list)
     }
 
+    private func begin(_ draft: WorkoutDraft) {
+        var next = draft
+        let start = now()
+        next.startedAt = start
+        update(next)
+        guard health.isConnected(.workouts) else { return }
+        session.start(at: start)
+    }
+
+    /// The live session saves the workout when one ran; otherwise the one-shot export does.
+    /// A failed session save falls back to the export, so Health still gets the workout.
+    private func saveToHealth(startedAt: Date?) async {
+        let end = now()
+        if await session.finish(at: end) { return }
+        await health.exportStrength(start: startedAt ?? end, end: end)
+    }
+
+    /// One task per rest end. It also fires while the app runs in the background, which the
+    /// Health workout session allows; a suspended app gets the notification instead.
+    private func watchRest(_ end: Date?) {
+        guard restWatch?.end != end else { return }
+        restWatch?.task.cancel()
+        restWatch = nil
+        guard let end else { return }
+        let delay = end.timeIntervalSince(now())
+        let sleep = sleep
+        // Weak, because SwiftUI may build and drop extra models; a dropped one must stay quiet.
+        let task = Task { [weak self] in
+            try? await sleep(.seconds(max(0, delay)))
+            guard !Task.isCancelled, let self else { return }
+            // Forgotten before the rest ends, so ending it does not cancel this task.
+            restWatch = nil
+            await restElapsed(endingAt: end)
+        }
+        restWatch = (end, task)
+    }
+
     private func update(_ next: WorkoutDraft?) {
         draft = next
         store.save(next)
+        watchRest(next?.rest.endsAt)
         // Chained so the activity sees the drafts in order even when updates come fast.
         let previous = activitySync
         activitySync = Task {

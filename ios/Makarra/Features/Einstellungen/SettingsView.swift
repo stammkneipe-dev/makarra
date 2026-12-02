@@ -8,6 +8,8 @@ struct SettingsView: View {
     @State private var deleteEmail = ""
     @Environment(\.openURL) private var openURL
     @AppStorage(RestPreference.key) private var restSeconds = RestPreference.defaultSeconds
+    @AppStorage(RestCuePreference.gongKey) private var restGong = RestCuePreference.defaultOn
+    @AppStorage(RestCuePreference.hapticKey) private var restHaptic = RestCuePreference.defaultOn
 
     private let server: APIServer
     private let health: HealthSync
@@ -172,10 +174,14 @@ struct SettingsView: View {
                 }
             }
             .typeRole(.body)
+            Toggle("Gong bei Pausenende", isOn: $restGong)
+                .typeRole(.body)
+            Toggle("Vibration bei Pausenende", isOn: $restHaptic)
+                .typeRole(.body)
         } header: {
             Text("Training")
         } footer: {
-            Text("Gilt für freies Training und hinzugefügte Übungen. Pläne bringen ihre eigene Pause mit.")
+            Text("Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft.")
                 .typeRole(.caption)
                 .foregroundStyle(Color.inkTertiary)
         }

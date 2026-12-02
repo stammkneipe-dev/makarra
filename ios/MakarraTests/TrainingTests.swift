@@ -77,7 +77,10 @@ private func makeModel(
     activity: RecordingActivity = RecordingActivity()
 ) -> TrainingModel {
     let login = LoginState(vault: MemoryVault()) { tokens in APIClient(transport: transport, tokens: tokens) }
-    return TrainingModel(app: login, store: store, notifier: notifier, activity: activity, now: { start }, defaultRest: { 90 })
+    return TrainingModel(
+        app: login, store: store, notifier: notifier, activity: activity, now: { start }, defaultRest: { 90 },
+        session: FakeWorkoutSession(), feedback: RecordingRestFeedback(), sleep: { try await Task.sleep(for: $0) }
+    )
 }
 
 struct RestTimerTests {

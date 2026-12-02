@@ -56,16 +56,6 @@ struct LiveTrainingView: View {
             .safeAreaInset(edge: .bottom) {
                 BottomBar(training: training, draft: draft)
             }
-            .task(id: draft.rest.endsAt) {
-                guard let end = draft.rest.endsAt else { return }
-                let delay = end.timeIntervalSinceNow
-                if delay > 0 {
-                    try? await Task.sleep(for: .seconds(delay))
-                }
-                guard !Task.isCancelled else { return }
-                training.restElapsed(endingAt: end)
-            }
-            .sensoryFeedback(.warning, trigger: training.restElapsedCount)
             .sheet(isPresented: $picking) {
                 ExercisePicker(source: training) { training.addExercise($0) }
             }
