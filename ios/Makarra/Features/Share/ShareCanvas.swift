@@ -23,10 +23,11 @@ struct ShareCanvas: View {
     let background: ShareBackground
     let stats: WorkoutShareStats
     let options: ShareOptions
+    var marginRatio = ShareLayout.defaultMarginRatio
 
     var body: some View {
         let size = options.format.size
-        let layout = ShareLayout(canvas: size, edge: options.edge, corner: options.corner)
+        let layout = ShareLayout(canvas: size, edge: options.edge, corner: options.corner, marginRatio: marginRatio)
         ZStack(alignment: .topLeading) {
             BackgroundLayer(background: background)
                 .frame(width: size.width, height: size.height)
@@ -35,10 +36,10 @@ struct ShareCanvas: View {
                 Scrim(edge: options.edge, tint: options.tint)
                     .frame(width: size.width, height: size.height)
             }
-            StatsOverlay(style: options.style, stats: stats, tint: options.tint)
+            StatsOverlay(style: options.style, stats: stats, tint: options.tint, exercise: options.chosenExercise)
                 .frame(width: layout.statsFrame.width, height: layout.statsFrame.height, alignment: options.edge == .top ? .top : .bottom)
                 .offset(x: layout.statsFrame.minX, y: layout.statsFrame.minY)
-            BrandLockup(mark: options.mark, text: options.tint)
+            BrandLockup(text: options.tint)
                 .frame(width: layout.lockupFrame.width, height: layout.lockupFrame.height, alignment: options.corner.isLeading ? .leading : .trailing)
                 .offset(x: layout.lockupFrame.minX, y: layout.lockupFrame.minY)
         }

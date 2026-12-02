@@ -67,41 +67,6 @@ enum OverlayTint: String, CaseIterable, Identifiable, Sendable {
         case .black: "Schwarz"
         }
     }
-
-    /// The flat plate in the same colour, the default mark.
-    var flatMark: LockupMark {
-        switch self {
-        case .white: .white
-        case .black: .black
-        }
-    }
-}
-
-/// The plate in the corner lockup.
-enum LockupMark: String, CaseIterable, Identifiable, Sendable {
-    case white
-    case black
-    /// The grey textured plate cut out of the tinted app icon (asset `PlateMark`).
-    case original
-
-    var id: Self { self }
-
-    var title: String {
-        switch self {
-        case .white: "Weiß"
-        case .black: "Schwarz"
-        case .original: "Original"
-        }
-    }
-
-    /// The wordmark matches a flat plate; next to the grey plate it takes the overlay text colour.
-    func wordTint(text: OverlayTint) -> OverlayTint {
-        switch self {
-        case .white: .white
-        case .black: .black
-        case .original: text
-        }
-    }
 }
 
 enum OverlayEdge: String, CaseIterable, Identifiable, Sendable {
@@ -162,17 +127,17 @@ enum LockupCorner: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Everything the user picks in the editor besides the photo. The mark and corner follow the text
-/// colour and stats edge until the user picks one.
+/// Everything the user picks in the editor besides the photo. The corner follows the stats edge
+/// and Minimal's exercise is the one with the most volume until the user picks one.
 struct ShareOptions: Equatable, Sendable {
     var style: ShareStyle = .minimal
     var format: ShareFormat = .story
     var tint: OverlayTint = .white
     var edge: OverlayEdge = .bottom
-    var chosenMark: LockupMark?
     var chosenCorner: LockupCorner?
+    /// `WorkoutExercise.id` of the exercise Minimal shows.
+    var chosenExercise: String?
 
-    var mark: LockupMark { chosenMark ?? tint.flatMark }
     var corner: LockupCorner { chosenCorner ?? .default(for: edge) }
 }
 
@@ -183,6 +148,10 @@ struct ShareLayout: Equatable, Sendable {
     let canvas: CGSize
     let edge: OverlayEdge
     let corner: LockupCorner
+    /// The edge margin on all four sides, as a share of the canvas width.
+    var marginRatio: CGFloat = Self.defaultMarginRatio
+
+    static let defaultMarginRatio: CGFloat = 0.08
 
     static let wordSize: CGFloat = 40
     /// Room reserved for the lockup; "Makarra" at 40 pt plus the plate needs about 215 pt.
@@ -190,10 +159,11 @@ struct ShareLayout: Equatable, Sendable {
     static let gap: CGFloat = 32
 
     /// Keeps the lockup clear of Instagram's story chrome.
-    var margin: CGFloat { (canvas.width * 0.05).rounded() }
+    var margin: CGFloat { (canvas.width * marginRatio).rounded() }
 
-    /// The plate is 1.4 times the cap height of the wordmark.
-    static var plateSize: CGFloat { (wordFont.capHeight * 1.4).rounded() }
+    /// The grey plate is 1.6 times the cap height of the wordmark; smaller, its texture and inner
+    /// ring blur away.
+    static var plateSize: CGFloat { (wordFont.capHeight * 1.6).rounded() }
 
     static var lockupHeight: CGFloat { max(plateSize, wordFont.lineHeight.rounded(.up)) }
 

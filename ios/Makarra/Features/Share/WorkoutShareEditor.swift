@@ -2,7 +2,7 @@ import PhotosUI
 import SwiftUI
 
 /// Full-screen editor for the workout photo (ADR-007): pick a photo or a plain background, swipe
-/// through the styles, pick colour, mark, corner and format, then share or save. The preview is the
+/// through the styles, pick the exercise, colour, corner and format, then share or save. The preview is the
 /// export canvas scaled to fit; nothing is uploaded or kept after the editor closes.
 struct WorkoutShareEditor: View {
     @State private var model: WorkoutShareModel
@@ -38,7 +38,7 @@ struct WorkoutShareEditor: View {
             .padding(.vertical, Theme.Space.row)
         }
         .safeAreaInset(edge: .top) {
-            ShareTopBar(options: $options, close: { dismiss() })
+            ShareTopBar(options: $options, stats: model.stats, close: { dismiss() })
         }
         .safeAreaInset(edge: .bottom) {
             ShareBottomBar(

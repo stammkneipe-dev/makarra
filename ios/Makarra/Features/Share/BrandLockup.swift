@@ -1,33 +1,29 @@
 import SwiftUI
 
-/// Plate and "Makarra" on one line, the plate 1.4 times the cap height. Fixed sizes: it is part of
-/// the exported image, not of the app's text.
+/// The grey plate (asset `PlateMark`, cut from the tinted app icon, transparent outside and in the
+/// hole) and "Makarra" in the overlay text colour, on one line. Fixed sizes: it is part of the
+/// exported image, not of the app's text.
 struct BrandLockup: View {
-    let mark: LockupMark
     let text: OverlayTint
 
     var body: some View {
         HStack(spacing: ShareLayout.wordSize * 0.3) {
-            plate
+            Image(.plateMark)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
                 .frame(width: ShareLayout.plateSize, height: ShareLayout.plateSize)
+                // A faint dark edge keeps the grey rim apart from a light photo; on dark ones it disappears.
+                .shadow(color: .black.opacity(0.35), radius: 3, x: 0, y: 1)
             Text(AppName.current)
                 .font(.system(size: ShareLayout.wordSize, weight: .bold))
-                .foregroundStyle(mark.wordTint(text: text).color)
+                .foregroundStyle(text.color)
                 .lineLimit(1)
                 .fixedSize()
+                .overlayShadow(text)
         }
-        .overlayShadow(text)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(AppName.current)
-    }
-
-    @ViewBuilder
-    private var plate: some View {
-        switch mark {
-        case .white: FlatPlate(color: .white)
-        case .black: FlatPlate(color: .black)
-        case .original: Image(.plateMark).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
-        }
     }
 }
 
