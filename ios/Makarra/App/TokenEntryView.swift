@@ -27,12 +27,14 @@ struct TokenEntryView: View {
                         Task { await browserLogin() }
                     } label: {
                         if busy {
-                            ProgressView().frame(maxWidth: .infinity)
+                            ProgressView()
                         } else {
                             Label("Anmelden", systemImage: "person.crop.circle.badge.checkmark")
-                                .frame(maxWidth: .infinity)
                         }
                     }
+                    // Icon and title centered together; a form row would give the Label an icon column.
+                    .labelStyle(.titleAndIcon)
+                    .buttonSizing(.flexible)
                     .buttonStyle(.glassProminent)
                     .tint(Color.kraft)
                     .disabled(busy)

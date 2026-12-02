@@ -175,8 +175,10 @@ private struct PlanCard: View {
             if let start, plan.status == .planned {
                 Button(action: start) {
                     Label("Training starten", systemImage: "play.fill")
-                        .frame(maxWidth: .infinity)
                 }
+                // Icon and title centered together; a list row would give the Label an icon column.
+                .labelStyle(.titleAndIcon)
+                .buttonSizing(.flexible)
                 .buttonStyle(.glassProminent)
                 .tint(Color.kraft)
                 .padding(.top, Theme.Space.unit)
