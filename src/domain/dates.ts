@@ -1,4 +1,4 @@
-import type { DateString } from "../types";
+import type { DateString, Weekday } from "../types";
 
 export type WeekSpan = {
   readonly week_start: DateString;
@@ -6,6 +6,10 @@ export type WeekSpan = {
 };
 
 const DAY_MS = 86_400_000;
+
+// getUTCDay counts from Sunday = 0.
+const BY_UTC_DAY: readonly Weekday[] = [7, 1, 2, 3, 4, 5, 6];
+
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/u;
 
 // en-CA is the locale whose bare date output is already YYYY-MM-DD.
@@ -60,6 +64,11 @@ export function isoWeekStart(date: DateString): DateString {
 
 export function isoWeekEnd(date: DateString): DateString {
   return formatIsoDate(parseIsoDate(isoWeekStart(date)) + 6 * DAY_MS);
+}
+
+/** ISO weekday of a calendar date: 1 is Monday, 7 is Sunday. */
+export function isoWeekday(date: DateString): Weekday {
+  return BY_UTC_DAY[new Date(parseIsoDate(date)).getUTCDay()] ?? 7;
 }
 
 export function addDays(date: DateString, days: number): DateString {

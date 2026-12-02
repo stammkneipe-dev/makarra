@@ -1,33 +1,10 @@
 import { Hono } from "hono";
-import { deleteUser, findProfile, findUser, listIdentities } from "../db/account";
-import { allBodyweight } from "../db/bodyweight";
-import { ownExercises } from "../db/exercises";
-import { allPlans } from "../db/plans";
-import { allSessions } from "../db/sessions";
+import { deleteUser, findUser } from "../db/account";
+import { accountExport } from "../db/account-export";
 import { validationError } from "../http";
 import { accountDeleteSchema, zodIssues } from "../schemas";
-import type { AccountExport } from "../types";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
-
-async function accountExport(
-  db: Readonly<D1Database>,
-  userId: string,
-): Promise<AccountExport | undefined> {
-  const [user, profile, identities, exercises, sessions, bodyweight, plans] = await Promise.all([
-    findUser(db, userId),
-    findProfile(db, userId),
-    listIdentities(db, userId),
-    ownExercises(db, userId),
-    allSessions(db, userId),
-    allBodyweight(db, userId),
-    allPlans(db, userId),
-  ]);
-
-  if (user === undefined || profile === undefined) return undefined;
-
-  return { user, profile, identities, exercises, sessions, bodyweight, plans };
-}
 
 export function accountRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();

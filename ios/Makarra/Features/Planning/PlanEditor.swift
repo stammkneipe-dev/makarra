@@ -1,0 +1,216 @@
+import SwiftUI
+
+/// Steps 2 and 3 of the planning sheet: the exercise list, then "Wann".
+struct PlanEditor: View {
+    let planning: PlanningModel
+    @Binding var draft: PlanDraft
+    let save: () -> Void
+    @State private var picking = false
+    @State private var editing: EditedItem?
+
+    /// The item whose sets are open; the sheet looks it up in the draft by id.
+    struct EditedItem: Identifiable {
+        let id: PlanItem.ID
+    }
+
+    var body: some View {
+        List {
+            Section("Titel") {
+                TextField("Titel", text: $draft.title)
+                    .textInputAutocapitalization(.sentences)
+            }
+            .listRowBackground(Color.surface)
+            Section {
+                ForEach(draft.items) { item in
+                    Button { editing = EditedItem(id: item.id) } label: { ItemRow(item: item) }
+                }
+                .onMove { draft.items.move(fromOffsets: $0, toOffset: $1) }
+                .onDelete { draft.items.remove(atOffsets: $0) }
+                Button { picking = true } label: { Label("Übung hinzufügen", systemImage: "plus") }
+            } header: {
+                Text("Übungen")
+            } footer: {
+                if draft.items.isEmpty { Text("Füge mindestens eine Übung hinzu.") }
+            }
+            .listRowBackground(Color.surface)
+            PlanTimingSection(draft: $draft)
+        }
+        .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .environment(\.editMode, .constant(.active))
+        .navigationTitle("Training planen")
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Sichern", action: save)
+                    .disabled(!draft.canSave || planning.saving)
+            }
+        }
+        .sheet(isPresented: $picking) {
+            ExercisePicker(source: planning) { draft.items.append(PlanItem(exercise: $0)) }
+        }
+        .sheet(item: $editing) { edited in
+            if let index = draft.items.firstIndex(where: { $0.id == edited.id }) {
+                PlanItemEditor(item: $draft.items[index])
+                    .presentationDetents([.medium])
+            }
+        }
+    }
+}
+
+private struct ItemRow: View {
+    let item: PlanItem
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.row) {
+            if item.isCardio {
+                Image(systemName: "figure.rower")
+                    .foregroundStyle(Color.rad)
+                    .accessibilityHidden(true)
+            }
+            Text(item.name)
+                .typeRole(.body)
+                .foregroundStyle(Color.ink)
+            Spacer(minLength: Theme.Space.row)
+            Text(item.summary)
+                .typeRole(.footnote)
+                .foregroundStyle(Color.inkSecondary)
+                .monospacedDigit()
+        }
+        .contentShape(.rect)
+        .accessibilityHint(item.isCardio ? "Intervalle, Dauer und Stufe ändern" : "Sätze, Wiederholungen und Gewicht ändern")
+    }
+}
+
+/// Sets of one exercise. Reps and weight, or duration and level, apply to every set.
+private struct PlanItemEditor: View {
+    @Binding var item: PlanItem
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Stepper(value: $item.setCount, in: PlanItem.setRange) {
+                    LabeledContent(item.isCardio ? "Intervalle" : "Sätze", value: "\(item.setCount)")
+                }
+                if item.isCardio {
+                    CardioTargetRows(item: $item)
+                } else {
+                    StrengthTargetRows(item: $item)
+                }
+            }
+            .navigationTitle(item.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Fertig") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+private struct StrengthTargetRows: View {
+    @Binding var item: PlanItem
+    @State private var weightText = ""
+
+    var body: some View {
+        Stepper(value: $item.reps, in: PlanItem.repsRange) {
+            LabeledContent("Wiederholungen", value: "\(item.reps)")
+        }
+        LabeledContent("Gewicht") {
+            HStack(spacing: Theme.Space.unit) {
+                TextField("ohne", text: $weightText)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+                    .foregroundStyle(WeightInput.parse(weightText) == .invalid ? Color.danger : Color.ink)
+                    .accessibilityLabel("Gewicht in Kilogramm")
+                Text("kg")
+                    .foregroundStyle(Color.inkSecondary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .onAppear { weightText = WeightInput.text(for: item.weightKg) }
+        .onChange(of: weightText) { _, text in
+            switch WeightInput.parse(text) {
+            case .empty: item.weightKg = nil
+            case .value(let weight): item.weightKg = weight
+            case .invalid: break
+            }
+        }
+    }
+}
+
+/// Duration in half minutes and level, with the same ranges and wording as the live training.
+private struct CardioTargetRows: View {
+    @Binding var item: PlanItem
+
+    var body: some View {
+        Stepper(value: $item.interval.durationS, in: CardioInterval.durationRange, step: CardioInterval.step) {
+            LabeledContent("Dauer", value: CardioFormat.duration(item.interval.durationS))
+                .monospacedDigit()
+        }
+        Stepper(value: $item.level, in: CardioInterval.levelRange) {
+            LabeledContent("Stufe", value: item.interval.level.map(String.init) ?? "keine")
+                .monospacedDigit()
+        }
+    }
+}
+
+/// "Wann": today, one date, or every week on the chosen days.
+private struct PlanTimingSection: View {
+    @Binding var draft: PlanDraft
+
+    var body: some View {
+        Section {
+            Picker("Wann", selection: $draft.timing) {
+                ForEach(PlanTiming.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            switch draft.timing {
+            case .today:
+                EmptyView()
+            case .date:
+                DatePicker("Datum", selection: $draft.pickedDay, in: Date()..., displayedComponents: .date)
+                    .environment(\.locale, Locale(identifier: "de_DE"))
+                    .environment(\.timeZone, PlanDraft.berlin)
+                    // A date starts on tomorrow, so "Datum" can be saved without touching the picker.
+                    .onAppear { if draft.date == nil { draft.date = draft.tomorrow } }
+                if let day = draft.date {
+                    Text(day.name(.abbreviated))
+                        .typeRole(.footnote)
+                        .foregroundStyle(Color.inkSecondary)
+                }
+            case .weekly:
+                WeekdayChips(selected: $draft.weekdays)
+                Toggle("Gewichte mitwachsen lassen", isOn: $draft.progressive)
+            }
+        } header: {
+            Text("Wann")
+        } footer: {
+            if draft.timing == .weekly {
+                Text("Die Pläne für die nächsten 7 Tage entstehen sofort, danach jeden Morgen.")
+            }
+        }
+        .listRowBackground(Color.surface)
+    }
+}
+
+private struct WeekdayChips: View {
+    @Binding var selected: Set<Weekday>
+
+    var body: some View {
+        HStack(spacing: Theme.Space.unit) {
+            ForEach(Weekday.allCases) { day in
+                let on = selected.contains(day)
+                Button(day.short) {
+                    if on { selected.remove(day) } else { selected.insert(day) }
+                }
+                .buttonStyle(.bordered)
+                .tint(on ? Color.kraft : Color.inkTertiary)
+                .frame(maxWidth: .infinity)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+    }
+}

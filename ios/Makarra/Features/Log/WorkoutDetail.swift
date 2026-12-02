@@ -7,6 +7,7 @@ struct WorkoutDetail: View {
     @State private var editing = false
     @State private var picking = false
     @State private var confirmingDelete = false
+    @State private var savingTemplate: TemplateSaveRequest?
     @Environment(\.dismiss) private var dismiss
     /// Runs when the detail closes after a write, so the list behind it shows the new state.
     private let changed: () async -> Void
@@ -58,6 +59,7 @@ struct WorkoutDetail: View {
             Text("Alle Übungen und Sätze dieses Trainings werden gelöscht.")
         }
         .logErrorAlert(editor.error) { editor.clearError() }
+        .saveAsTemplatePrompt(app: editor.app, request: $savingTemplate)
         .onDisappear {
             if editor.changed { Task { await changed() } }
         }
@@ -73,6 +75,11 @@ struct WorkoutDetail: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
+                if case .strength = editor.workout {
+                    Button("Als Vorlage speichern", systemImage: "square.and.arrow.down") {
+                        savingTemplate = TemplateSaveRequest(sessionID: editor.workout.id, suggestedTitle: editor.notes ?? "")
+                    }
+                }
                 Button("Löschen", systemImage: "trash", role: .destructive) { confirmingDelete = true }
             } label: {
                 Label("Mehr", systemImage: "ellipsis")

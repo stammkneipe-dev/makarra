@@ -1,0 +1,21 @@
+import { Hono } from "hono";
+import { planRoutes } from "./plans";
+import { templateFromSessionRoutes } from "./template-from-session";
+import { templateRoutes } from "./templates";
+import type { Clock } from "./training-support";
+import { requireUser } from "./training-support";
+
+/** Plans, templates, and routines. Every route is scoped to the bearer token's user. */
+export function planningRoutes(clock: Clock): Hono<{ Bindings: Env }> {
+  const app = new Hono<{ Bindings: Env }>();
+
+  app.use("/api/plans/*", requireUser);
+  app.use("/api/templates/*", requireUser);
+  app.use("/api/sessions/:id/template", requireUser);
+
+  app.route("/", planRoutes());
+  app.route("/", templateRoutes(clock));
+  app.route("/", templateFromSessionRoutes());
+
+  return app;
+}
