@@ -16,30 +16,45 @@ struct WeightTrackerPage: View {
                     await weight.connectHealth()
                 }
             }
-            if let trend = weight.trend, !trend.points.isEmpty {
-                Section { TrendCard(trend: trend) }
-                    .listRowBackground(Color.surface)
-            }
-            Section("Wiegungen") {
-                if weight.entries.isEmpty {
-                    TrackerEmptyState(tracker: .weight, title: "Noch keine Wiegung", message: "Trag dein Gewicht ein, dann erscheint hier der Trend.") {
-                        editing = .new
+            switch weight.log {
+            case .loading:
+                if let trend = PlaceholderData.trend {
+                    Section { TrendCard(trend: trend).loadingPlaceholder() }
+                        .listRowBackground(Color.surface)
+                }
+                Section("Wiegungen") {
+                    ForEach(PlaceholderData.weighIns) { WeighInRow(entry: $0).loadingPlaceholder() }
+                }
+                .listRowBackground(Color.surface)
+            case .failed(let error):
+                LoadFailedView(error: error) { await weight.refresh() }
+                    .listRowBackground(Color.clear)
+            case .loaded(let log):
+                if let trend = log.trend, !trend.points.isEmpty {
+                    Section { TrendCard(trend: trend) }
+                        .listRowBackground(Color.surface)
+                }
+                Section("Wiegungen") {
+                    if log.entries.isEmpty {
+                        TrackerEmptyState(tracker: .weight, title: "Noch keine Wiegung", message: "Trag dein Gewicht ein, dann erscheint hier der Trend.") {
+                            editing = .new
+                        }
+                    }
+                    ForEach(log.entries) { entry in
+                        Button { editing = .edit(entry) } label: { WeighInRow(entry: entry) }
+                            .buttonStyle(.plain)
+                    }
+                    .onDelete { offsets in
+                        let doomed = offsets.map { log.entries[$0] }
+                        Task { for entry in doomed { await weight.delete(entry) } }
                     }
                 }
-                ForEach(weight.entries) { entry in
-                    Button { editing = .edit(entry) } label: { WeighInRow(entry: entry) }
-                        .buttonStyle(.plain)
-                }
-                .onDelete { offsets in
-                    let doomed = offsets.map { weight.entries[$0] }
-                    Task { for entry in doomed { await weight.delete(entry) } }
-                }
+                .listRowBackground(Color.surface)
             }
-            .listRowBackground(Color.surface)
         }
         .scrollContentBackground(.hidden)
         .background(Color.paper)
-        .task { await weight.refresh() }
+        .task { if weight.log.value == nil { await weight.refresh() } }
         .refreshable { await weight.refresh() }
         .onChange(of: adding, initial: true) { _, requested in
             guard requested else { return }
