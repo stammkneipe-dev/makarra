@@ -68,7 +68,7 @@ export const paths4 = {
                 },
                 kind: {
                   type: "string",
-                  enum: ["strength", "bike"],
+                  enum: ["strength", "bike", "cardio"],
                 },
                 video_url: {
                   type: ["string", "null"],

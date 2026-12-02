@@ -6,12 +6,17 @@ export type User = {
   created_at: string;
 };
 
+/** strength and cardio go into strength sessions and plans; bike is a session of its own (ADR-005). */
+export type ExerciseKind = "strength" | "bike" | "cardio";
+
+export type AttachableKind = "strength" | "cardio";
+
 export type Exercise = {
   id: string;
   user_id: string | null;
   name: string;
   muscle_group: string;
-  kind: "strength" | "bike";
+  kind: ExerciseKind;
   video_url: string | null;
   /** German catalog name; null for custom exercises. */
   name_de: string | null;
@@ -22,11 +27,15 @@ export type Exercise = {
   created_at: string;
 };
 
+/** A cardio set is one interval: duration_s is set, reps is 1 and weight_kg 0. Strength sets leave the interval fields null. */
 export type SetEntry = {
   id: string;
   set_number: number;
   reps: number;
   weight_kg: number;
+  duration_s: number | null;
+  distance_m: number | null;
+  level: number | null;
 };
 
 export type SessionExercise = {
@@ -168,6 +177,9 @@ export type PlanSet = {
   reps: number;
   weight_kg: number | null;
   rest_seconds: number;
+  duration_s: number | null;
+  distance_m: number | null;
+  level: number | null;
 };
 
 export type PlanExercise = {

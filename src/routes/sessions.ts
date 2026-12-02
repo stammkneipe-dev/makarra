@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import type { z } from "zod";
-import { findExercise } from "../db/exercises";
-import type { NewSession, SessionMetadata } from "../db/sessions";
+import type { NewSession, NewSessionBase, SessionMetadata } from "../db/sessions";
 import {
   deleteSession,
   findSession,
@@ -10,6 +9,7 @@ import {
   listSessions,
   updateSession,
 } from "../db/sessions";
+import { checkEntries, loggedSet } from "../domain/set-kind";
 import { validationError } from "../http";
 import {
   sessionCreateSchema,
@@ -17,9 +17,9 @@ import {
   sessionPatchSchema,
   zodIssues,
 } from "../schemas";
-import type { BikeSession, StrengthSession } from "../types";
-import type { AttachRefusal, TrainingEnv } from "./training-support";
-import { attachRefusal, notFound } from "./training-support";
+import type { BikeSession, ErrorBody, StrengthSession } from "../types";
+import type { TrainingEnv } from "./training-support";
+import { entryKinds, notFound } from "./training-support";
 
 type SessionCreate = z.infer<typeof sessionCreateSchema>;
 
@@ -33,8 +33,14 @@ export function sessionRoutes(): Hono<TrainingEnv> {
   return app;
 }
 
-function newSession(body: Readonly<SessionCreate>, userId: string): NewSession {
-  const base = {
+type SessionBody = Readonly<SessionCreate>;
+
+type PreparedSession = { readonly ok: true; readonly session: NewSession } | Refused;
+
+type Refused = { readonly ok: false; readonly status: 400 | 404 | 409; readonly body: ErrorBody };
+
+function sessionBase(body: SessionBody, userId: string): NewSessionBase {
+  return {
     id: crypto.randomUUID(),
     userId,
     clientRequestId: body.client_request_id ?? null,
@@ -42,36 +48,38 @@ function newSession(body: Readonly<SessionCreate>, userId: string): NewSession {
     notes: body.notes ?? null,
     nowIso: new Date().toISOString(),
   };
-
-  if (body.type === "strength") return { ...base, type: "strength", exercises: body.exercises };
-
-  return {
-    ...base,
-    type: "bike",
-    durationMin: body.duration_min,
-    distanceKm: body.distance_km ?? null,
-    kcal: body.kcal ?? null,
-  };
 }
 
-/** The first exercise in the body that cannot be attached, if any. */
-async function exercisesRefusal(
+/** Refuses unknown and bike exercises, then checks every set against its exercise kind. */
+async function prepareSession(
   db: Readonly<D1Database>,
-  body: Readonly<SessionCreate>,
+  body: SessionBody,
   userId: string,
-): Promise<AttachRefusal | undefined> {
-  if (body.type === "bike") return undefined;
+): Promise<PreparedSession> {
+  const base = sessionBase(body, userId);
 
-  const ids = [...new Set(body.exercises.map((entry) => entry.exercise_id))];
-  const exercises = await Promise.all(ids.map((id) => findExercise(db, id, userId)));
+  if (body.type === "bike")
+    return {
+      ok: true,
+      session: {
+        ...base,
+        type: "bike",
+        durationMin: body.duration_min,
+        distanceKm: body.distance_km ?? null,
+        kcal: body.kcal ?? null,
+      },
+    };
 
-  for (const [index, id] of ids.entries()) {
-    const refusal = attachRefusal(exercises[index], id);
+  const kinds = await entryKinds(db, body.exercises, userId);
 
-    if (refusal !== undefined) return refusal;
-  }
+  if (!kinds.ok) return { ok: false, ...kinds.refusal };
 
-  return undefined;
+  const checked = checkEntries(kinds.entries, loggedSet);
+
+  if (!checked.ok)
+    return { ok: false, status: 400, body: validationError("Invalid session.", [checked.issue]) };
+
+  return { ok: true, session: { ...base, type: "strength", exercises: checked.value } };
 }
 
 function metadataOf(
@@ -121,15 +129,13 @@ function sessionCollectionRoutes(): Hono<TrainingEnv> {
       return c.json(replay, 200);
     }
 
-    const refusal = await exercisesRefusal(c.env.DB, body.data, userId);
+    const prepared = await prepareSession(c.env.DB, body.data, userId);
 
-    if (refusal !== undefined) return c.json(refusal.body, refusal.status);
+    if (!prepared.ok) return c.json(prepared.body, prepared.status);
 
-    const session = newSession(body.data, userId);
+    await insertSession(c.env.DB, prepared.session);
 
-    await insertSession(c.env.DB, session);
-
-    return c.json(await findSession(c.env.DB, session.id, userId), 201);
+    return c.json(await findSession(c.env.DB, prepared.session.id, userId), 201);
   });
 
   return app;

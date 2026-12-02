@@ -107,7 +107,9 @@ export const schemas1 = {
       },
       kind: {
         type: "string",
-        enum: ["strength", "bike"],
+        enum: ["strength", "bike", "cardio"],
+        description:
+          "strength and cardio exercises go into strength sessions and plans; bike is a session of its own.",
       },
       video_url: {
         type: ["string", "null"],
@@ -140,7 +142,9 @@ export const schemas1 = {
   },
   Set: {
     type: "object",
-    required: ["id", "set_number", "reps", "weight_kg"],
+    description:
+      "On a cardio exercise a set is one interval: duration_s is set, reps is 1 and weight_kg 0.",
+    required: ["id", "set_number", "reps", "weight_kg", "duration_s", "distance_m", "level"],
     properties: {
       id: {
         type: "string",
@@ -153,6 +157,18 @@ export const schemas1 = {
       },
       weight_kg: {
         type: "number",
+      },
+      duration_s: {
+        type: ["integer", "null"],
+        description: "Cardio only: length of the interval in seconds. Null on strength sets.",
+      },
+      distance_m: {
+        type: ["integer", "null"],
+        description: "Cardio only, optional: distance in meters.",
+      },
+      level: {
+        type: ["integer", "null"],
+        description: "Cardio only, optional: machine level or resistance.",
       },
     },
   },

@@ -8,6 +8,9 @@ export const PlanSetSchema = z.strictObject({
   reps: z.number(),
   weight_kg: z.number().nullable(),
   rest_seconds: z.number(),
+  duration_s: z.number().nullable(),
+  distance_m: z.number().nullable(),
+  level: z.number().nullable(),
 });
 
 export const PlanSchema = z.strictObject({
