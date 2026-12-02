@@ -8,6 +8,7 @@ import {
   ExportSchema,
   weighIn,
 } from "./read-flow";
+import { createTemplate } from "./template-flow";
 import {
   createBike,
   createExercise,
@@ -31,6 +32,7 @@ const OWNED_ROWS = [
   "SELECT count(*) AS n FROM sessions_data WHERE user_id = ?1",
   "SELECT count(*) AS n FROM bodyweight WHERE user_id = ?1",
   "SELECT count(*) AS n FROM plans WHERE user_id = ?1",
+  "SELECT count(*) AS n FROM templates WHERE user_id = ?1",
 ];
 
 async function exportOf(token: string) {
@@ -160,6 +162,7 @@ describe("account delete", () => {
     const strength = await createStrength(token, "2026-11-12");
     await createExercise(token);
     await weighIn(token, "2026-11-12", 80);
+    await createTemplate(token, { weekdays: [4] });
     const userId = (await exportOf(token)).user.id;
     const survivor = await userToken("del-survivor");
 

@@ -217,9 +217,12 @@ function exerciseStatements(
   });
 }
 
-/** One batch, so the plan, its exercises, and its sets land together or not at all. */
-export async function insertPlan(db: Readonly<D1Database>, plan: Readonly<NewPlan>): Promise<void> {
-  await db.batch([
+/** The statements that insert a plan with its exercises and sets; run them in one batch. */
+export function planStatements(
+  db: Readonly<D1Database>,
+  plan: Readonly<NewPlan>,
+): D1PreparedStatement[] {
+  return [
     db
       .prepare(
         "INSERT INTO plans (id, user_id, client_request_id, planned_on, title, notes, created_at," +
@@ -235,7 +238,12 @@ export async function insertPlan(db: Readonly<D1Database>, plan: Readonly<NewPla
         plan.nowIso,
       ),
     ...exerciseStatements(db, plan.id, plan.exercises),
-  ]);
+  ];
+}
+
+/** One batch, so the plan, its exercises, and its sets land together or not at all. */
+export async function insertPlan(db: Readonly<D1Database>, plan: Readonly<NewPlan>): Promise<void> {
+  await db.batch(planStatements(db, plan));
 }
 
 export async function updatePlan(

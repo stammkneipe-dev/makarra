@@ -64,7 +64,7 @@ export const schemas3 = {
   Export: {
     type: "object",
     description:
-      "One JSON document with everything the user owns: user, profile, identities, custom exercises, all training sessions with entries and sets, all bodyweight rows, and all training plans.",
+      "One JSON document with everything the user owns: user, profile, identities, custom exercises, all training sessions with entries and sets, all bodyweight rows, all training plans, and all templates and routines.",
     required: ["user"],
     properties: {
       user: {
@@ -113,6 +113,12 @@ export const schemas3 = {
         type: "array",
         items: {
           $ref: "#/components/schemas/Plan",
+        },
+      },
+      templates: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/Template",
         },
       },
     },

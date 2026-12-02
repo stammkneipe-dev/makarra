@@ -136,3 +136,34 @@ curl -s -X DELETE "$BASE/api/plans/<id>" -H "Authorization: Bearer $TOKEN"
 ```
 
 Nach dem Training setzt die App den Plan auf `done` und verknüpft das Training über `session_id`. Am nächsten Planungstag liest der Agent damit, was tatsächlich gemacht wurde. Die Übungen eines Plans lassen sich nicht einzeln ändern. Für eine andere Zusammenstellung löscht der Agent den Plan und legt ihn neu an.
+
+## 5. Vorlagen und Routinen
+
+Eine Vorlage ist ein Plan ohne Datum: Titel, Notizen und Übungen mit denselben Zielsätzen wie in `POST /api/plans`. Henry legt sie in der App an, der Agent kann sie lesen und selbst anlegen.
+
+```sh
+curl -s -H "Authorization: Bearer $TOKEN" "$BASE/api/templates"
+curl -s -X POST "$BASE/api/templates" -H "Authorization: Bearer $TOKEN" \
+  -H "content-type: application/json" -d '{
+    "client_request_id": "coach-beine",
+    "title": "Beine",
+    "weekdays": [1, 4],
+    "weights": "progressive",
+    "exercises": [
+      { "exercise_id": "barbell-squat", "sets": [ { "reps": 8, "weight_kg": 60 }, { "reps": 8, "weight_kg": 60 } ] }
+    ]
+  }'
+curl -s -X PATCH "$BASE/api/templates/<id>" -H "Authorization: Bearer $TOKEN" \
+  -H "content-type: application/json" -d '{ "paused": true }'
+curl -s -X DELETE "$BASE/api/templates/<id>" -H "Authorization: Bearer $TOKEN"
+curl -s -X POST "$BASE/api/sessions/<session_id>/template" -H "Authorization: Bearer $TOKEN" \
+  -H "content-type: application/json" -d '{ "title": "Wie Dienstag" }'
+```
+
+- **Routine:** `weekdays` sind ISO-Wochentage (1 = Montag, 7 = Sonntag). Leer heißt keine Routine. `paused: true` schaltet sie aus, ohne sie zu löschen.
+- **Erzeugte Pläne:** Jeden Tag um 03:00 UTC und direkt nach dem Anlegen oder Ändern legt der Server für jede aktive Routine die Pläne für heute und die nächsten sechs Tage an. Sie haben `client_request_id = "routine:{template_id}:{datum}"`, den Titel der Vorlage und die Notiz `Routine`. Jeder Tag entsteht nur einmal. Löscht Henry einen solchen Plan, kommt er nicht zurück.
+- **Gewichte:** `progressive` (Standard) nimmt pro Übung das schwerste Gewicht des letzten Krafttrainings mit dieser Übung, mit den Wiederholungen der Vorlage. Ohne Verlauf bleibt das Gewicht der Vorlage. `fixed` nimmt immer die Gewichte der Vorlage.
+- **PATCH** ändert `title`, `notes`, `weekdays`, `weights`, `paused` und ersetzt mit `exercises` die ganze Übungsliste. Schon erzeugte Pläne bleiben, wie sie sind.
+- **Agent und Routine am selben Tag:** Plant der Agent an einem Routinetag zusätzlich, entstehen beide Pläne. Vor dem Planen deshalb `GET /api/plans?from=…&to=…` lesen und `notes = "Routine"` beachten.
+- Eine Radübung in einer Vorlage gibt `409`, wie bei Plänen.
+- **Ausdauer in Vorlagen:** Cardio-Übungen (z. B. `rowing-machine`) stehen in Vorlagen wie in Plänen, mit `duration_s` und optional `level` und `distance_m`. Routinen übernehmen Dauer und Stufe aus der Vorlage, `progressive` ändert sie nie. `POST /api/sessions/{id}/template` übernimmt auch die Intervalle.
