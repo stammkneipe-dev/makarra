@@ -10,7 +10,7 @@ export interface SessionFilter {
   readonly before?: string | undefined;
 }
 
-interface NewSessionBase {
+export interface NewSessionBase {
   readonly id: string;
   readonly userId: string;
   readonly clientRequestId: string | null;

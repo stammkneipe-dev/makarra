@@ -17,8 +17,8 @@ private let sessionsJSON = #"""
 private let historyJSON = #"""
 {"exercise":{"id":"bench","user_id":null,"name":"Bench","muscle_group":"chest","kind":"strength","video_url":null,"name_de": null, "instructions": [], "instructions_de": [], "image_count": 0,"created_at":"2026-12-01T00:00:00.000Z"},
  "entries":[
-  {"session_id":"w3","performed_on":"2026-11-30","sets":[{"id":"a","set_number":1,"reps":8,"weight_kg":62.5},{"id":"b","set_number":2,"reps":6,"weight_kg":62.5}]},
-  {"session_id":"w2","performed_on":"2026-11-27","sets":[{"id":"c","set_number":1,"reps":10,"weight_kg":60}]},
+  {"session_id":"w3","performed_on":"2026-11-30","sets":[{"id":"a","set_number":1,"reps":8,"weight_kg":62.5,"duration_s":null,"distance_m":null,"level":null},{"id":"b","set_number":2,"reps":6,"weight_kg":62.5,"duration_s":null,"distance_m":null,"level":null}]},
+  {"session_id":"w2","performed_on":"2026-11-27","sets":[{"id":"c","set_number":1,"reps":10,"weight_kg":60,"duration_s":null,"distance_m":null,"level":null}]},
   {"session_id":"w1","performed_on":"2026-11-24","sets":[]}
  ]}
 """#

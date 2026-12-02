@@ -12,6 +12,8 @@ export const paths9 = {
     ],
     patch: {
       summary: "Update an exercise entry",
+      description:
+        "A new exercise_id must have the same kind as the old one, so logged sets keep their shape; otherwise 409.",
       security: [
         {
           bearerAuth: [],
@@ -49,7 +51,7 @@ export const paths9 = {
           },
         },
         "409": {
-          description: "Position taken",
+          description: "Position taken, a bike exercise, or an exercise of another kind",
           content: {
             "application/json": {
               schema: {
@@ -114,6 +116,8 @@ export const paths9 = {
     ],
     post: {
       summary: "Append a set",
+      description:
+        "Strength: reps and weight_kg. Cardio: duration_s, optional distance_m and level. A mismatch is 400.",
       security: [
         {
           bearerAuth: [],
@@ -126,6 +130,16 @@ export const paths9 = {
             "application/json": {
               schema: {
                 $ref: "#/components/schemas/Set",
+              },
+            },
+          },
+        },
+        "400": {
+          description: "Validation, including a set that does not fit the exercise kind",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
               },
             },
           },

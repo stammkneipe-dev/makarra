@@ -8,8 +8,8 @@ private let start = Date(timeIntervalSince1970: 1_796_000_000)
 private let planJSON = #"""
 {"id":"p1","client_request_id":"coach-1","planned_on":"2026-12-02","title":"Oberkörper A","notes":null,"status":"planned","session_id":null,
  "exercises":[{"id":"pe1","exercise_id":"barbell-bench-press-medium-grip","exercise_name":"Barbell Bench Press - Medium Grip","exercise_name_de": null,"position":1,"notes":null,
-   "sets":[{"id":"s1","set_number":1,"reps":8,"weight_kg":60,"rest_seconds":150},{"id":"s2","set_number":2,"reps":8,"weight_kg":60,"rest_seconds":150}]},
-  {"id":"pe2","exercise_id":"plank","exercise_name":"Plank","exercise_name_de": null,"position":2,"notes":"45 Sekunden","sets":[{"id":"s3","set_number":1,"reps":1,"weight_kg":null,"rest_seconds":60}]}],
+   "sets":[{"id":"s1","set_number":1,"reps":8,"weight_kg":60,"rest_seconds":150,"duration_s":null,"distance_m":null,"level":null},{"id":"s2","set_number":2,"reps":8,"weight_kg":60,"rest_seconds":150,"duration_s":null,"distance_m":null,"level":null}]},
+  {"id":"pe2","exercise_id":"plank","exercise_name":"Plank","exercise_name_de": null,"position":2,"notes":"45 Sekunden","sets":[{"id":"s3","set_number":1,"reps":1,"weight_kg":null,"rest_seconds":60,"duration_s":null,"distance_m":null,"level":null}]}],
  "created_at":"2026-12-01T20:00:00.000Z","updated_at":"2026-12-01T20:00:00.000Z"}
 """#
 
@@ -128,7 +128,7 @@ struct WorkoutDraftTests {
         }
         #expect(requestID == "app-1")
         #expect(exercises.map(\.sets.count) == [1, 1])
-        #expect(exercises[1].sets[0].weightKg == 0)
+        #expect(exercises[1].sets[0] == .strength(reps: 1, weightKg: 0))
     }
 
     @Test func survivesASaveAndLoad() throws {

@@ -19,7 +19,11 @@ struct LiveTrainingView: View {
                 ForEach(draft.exercises) { exercise in
                     Section {
                         ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
-                            SetRow(training: training, exerciseID: exercise.id, set: set, number: index + 1, focused: $focusedWeight)
+                            if let interval = set.cardio {
+                                CardioSetRow(training: training, exerciseID: exercise.id, set: set, interval: interval, number: index + 1)
+                            } else {
+                                SetRow(training: training, exerciseID: exercise.id, set: set, number: index + 1, focused: $focusedWeight)
+                            }
                         }
                     } header: {
                         HStack {
@@ -167,8 +171,8 @@ private struct BottomBar: View {
 
     var body: some View {
         VStack(spacing: Theme.Space.cardGap) {
-            if case .running(let endsAt, let total) = draft.rest.state, endsAt > Date() {
-                RestBar(endsAt: endsAt, total: total) {
+            if let endsAt = draft.rest.endsAt, endsAt > Date() {
+                RestBar(endsAt: endsAt, total: draft.rest.total, interval: draft.rest.isInterval) {
                     Task { await training.skipRest() }
                 }
             }
@@ -201,6 +205,8 @@ private struct BottomBar: View {
 private struct RestBar: View {
     let endsAt: Date
     let total: TimeInterval
+    /// A cardio interval counts down here like a rest, in the Ausdauer color.
+    let interval: Bool
     let skip: () -> Void
 
     var body: some View {
@@ -215,11 +221,11 @@ private struct RestBar: View {
             } currentValueLabel: {
                 EmptyView()
             }
-            .tint(Color.kraft)
-            Button("Überspringen", action: skip)
+            .tint(interval ? Color.rad : Color.kraft)
+            Button(interval ? "Beenden" : "Überspringen", action: skip)
                 .buttonStyle(.bordered)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Pause")
+        .accessibilityLabel(interval ? "Ausdauer" : "Pause")
     }
 }

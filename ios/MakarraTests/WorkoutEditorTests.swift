@@ -5,10 +5,12 @@ import Testing
 private let validToken = "ft_" + String(repeating: "e", count: 43)
 private let now = Date(timeIntervalSince1970: 1_796_000_000)
 
-private let setJSON = #"{"id":"set1","set_number":1,"reps":8,"weight_kg":60}"#
-private let lastSetJSON = #"{"id":"set2","set_number":2,"reps":6,"weight_kg":72.5}"#
+private let setJSON = #"{"id":"set1","set_number":1,"reps":8,"weight_kg":60,"duration_s":null,"distance_m":null,"level":null}"#
+private let lastSetJSON = #"{"id":"set2","set_number":2,"reps":6,"weight_kg":72.5,"duration_s":null,"distance_m":null,"level":null}"#
 private let entryJSON = #"{"id":"e1","exercise_id":"barbell-squat","exercise_name":"Barbell Squat","exercise_name_de":"Kniebeuge","position":1,"notes":null,"sets":["# + setJSON + "," + lastSetJSON + "]}"
 private let workoutJSON = #"{"id":"w1","client_request_id":null,"performed_on":"2026-11-20","type":"strength","notes":"Beine","exercises":["# + entryJSON + #"],"created_at":"2026-11-20T18:00:00.000Z","updated_at":"2026-11-20T18:00:00.000Z"}"#
+private let cardioSetJSON = #"{"id":"set9","set_number":1,"reps":1,"weight_kg":0,"duration_s":300,"distance_m":null,"level":3}"#
+private let cardioWorkoutJSON = #"{"id":"w1","client_request_id":null,"performed_on":"2026-11-20","type":"strength","notes":null,"exercises":[{"id":"e9","exercise_id":"rowing-machine","exercise_name":"Rowing Machine","exercise_name_de":"Rudergerät","position":1,"notes":null,"sets":["# + cardioSetJSON + #"]}],"created_at":"2026-11-20T18:00:00.000Z","updated_at":"2026-11-20T18:00:00.000Z"}"#
 private let deletedJSON = #"{"deleted":true,"id":"x"}"#
 private let planJSON = #"{"id":"p1","client_request_id":null,"planned_on":"2026-12-02","title":"Oberkörper A","notes":null,"status":"planned","session_id":null,"exercises":[],"created_at":"2026-12-01T20:00:00.000Z","updated_at":"2026-12-01T20:00:00.000Z"}"#
 
@@ -71,7 +73,7 @@ private func login(_ transport: RouteTransport) -> LoginState {
 }
 
 @MainActor
-private func makeEditor(_ routes: [String: (Int, String)]) throws -> (WorkoutEditor, RouteTransport) {
+private func makeEditor(_ routes: [String: (Int, String)], workoutJSON: String = workoutJSON) throws -> (WorkoutEditor, RouteTransport) {
     var all = routes
     all["GET /api/sessions/w1"] = (200, workoutJSON)
     let transport = RouteTransport(all)
@@ -125,6 +127,33 @@ struct WorkoutEditorTests {
         let exercise = try #require(try MakarraJSON.decode(ExerciseList.self, from: Data(catalog.utf8)).exercises.first)
         await editor.addExercise(exercise)
         #expect(transport.writes == [#"POST /api/sessions/w1/exercises {"exercise_id":"plank","sets":[{"reps":8,"weight_kg":0}]}"#])
+    }
+
+    @Test func sendsTheDurationAndLevelOfACardioSet() async throws {
+        let (editor, transport) = try makeEditor(
+            [
+                "PATCH /api/sets/set9": (200, cardioSetJSON),
+                "POST /api/session-exercises/e9/sets": (201, cardioSetJSON),
+            ],
+            workoutJSON: cardioWorkoutJSON
+        )
+        let entry = try firstEntry(editor)
+        let set = try #require(entry.sets.first)
+        await editor.setInterval(CardioInterval(durationS: 330, level: 3, distanceM: nil), of: set)
+        await editor.setReps(5, of: set)
+        await editor.appendSet(to: entry)
+        #expect(transport.writes == [
+            #"PATCH /api/sets/set9 {"distance_m":null,"duration_s":330,"level":3}"#,
+            #"POST /api/session-exercises/e9/sets {"distance_m":null,"duration_s":300,"level":3}"#,
+        ])
+    }
+
+    @Test func addsACardioExerciseWithFiveMinutes() async throws {
+        let (editor, transport) = try makeEditor(["POST /api/sessions/w1/exercises": (201, entryJSON)])
+        let catalog = #"{"exercises":[{"id":"treadmill","user_id":null,"name":"Treadmill","muscle_group":"cardio","kind":"cardio","video_url":null,"name_de":"Laufband","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-01-01T00:00:00.000Z"}]}"#
+        let exercise = try #require(try MakarraJSON.decode(ExerciseList.self, from: Data(catalog.utf8)).exercises.first)
+        await editor.addExercise(exercise)
+        #expect(transport.writes == [#"POST /api/sessions/w1/exercises {"exercise_id":"treadmill","sets":[{"distance_m":null,"duration_s":300,"level":null}]}"#])
     }
 
     @Test func changesTheDateButNeverToTheFuture() async throws {

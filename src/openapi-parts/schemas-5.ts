@@ -43,7 +43,18 @@ export const schemas5 = {
   },
   PlanSet: {
     type: "object",
-    required: ["id", "set_number", "reps", "weight_kg", "rest_seconds"],
+    description:
+      "On a cardio exercise a target set is one interval: duration_s is set, reps is 1 and weight_kg null.",
+    required: [
+      "id",
+      "set_number",
+      "reps",
+      "weight_kg",
+      "rest_seconds",
+      "duration_s",
+      "distance_m",
+      "level",
+    ],
     properties: {
       id: {
         type: "string",
@@ -60,6 +71,18 @@ export const schemas5 = {
       rest_seconds: {
         type: "integer",
         description: "Rest after this set; the app starts a timer with it. Default 120.",
+      },
+      duration_s: {
+        type: ["integer", "null"],
+        description: "Cardio only: length of the interval in seconds. Null on strength sets.",
+      },
+      distance_m: {
+        type: ["integer", "null"],
+        description: "Cardio only, optional: distance in meters.",
+      },
+      level: {
+        type: ["integer", "null"],
+        description: "Cardio only, optional: machine level or resistance.",
       },
     },
   },

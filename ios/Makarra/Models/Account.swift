@@ -123,6 +123,20 @@ struct Health: Codable, Sendable, Equatable {
 
 struct WorkoutList: Codable, Sendable, Equatable {
     let sessions: [Workout]
+
+    enum CodingKeys: String, CodingKey {
+        case sessions
+    }
+
+    init(sessions: [Workout]) {
+        self.sessions = sessions
+    }
+
+    /// Skips workout types newer than this app version instead of failing the list.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        sessions = try container.decode(KnownElements<Workout>.self, forKey: .sessions).elements
+    }
 }
 
 struct BodyweightList: Codable, Sendable, Equatable {
@@ -131,6 +145,20 @@ struct BodyweightList: Codable, Sendable, Equatable {
 
 struct ExerciseList: Codable, Sendable, Equatable {
     let exercises: [Exercise]
+
+    enum CodingKeys: String, CodingKey {
+        case exercises
+    }
+
+    init(exercises: [Exercise]) {
+        self.exercises = exercises
+    }
+
+    /// Skips exercise kinds newer than this app version instead of failing the catalog.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        exercises = try container.decode(KnownElements<Exercise>.self, forKey: .exercises).elements
+    }
 }
 
 struct TokenList: Codable, Sendable, Equatable {

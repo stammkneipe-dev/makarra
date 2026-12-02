@@ -32,7 +32,7 @@ export const schemas6 = {
             exercise_id: {
               type: "string",
               description:
-                "A global catalog id or the user's own exercise. Must be a strength exercise.",
+                "A global catalog id or the user's own exercise. Must be a strength or cardio exercise.",
             },
             notes: {
               type: ["string", "null"],
@@ -44,7 +44,8 @@ export const schemas6 = {
               maxItems: 20,
               items: {
                 type: "object",
-                required: ["reps"],
+                description:
+                  "Strength: reps required, no interval fields. Cardio: duration_s required, reps 1 and weight_kg 0 or omitted. A mismatch is 400.",
                 properties: {
                   reps: {
                     type: "integer",
@@ -61,6 +62,21 @@ export const schemas6 = {
                     minimum: 0,
                     maximum: 900,
                     default: 120,
+                  },
+                  duration_s: {
+                    type: "integer",
+                    minimum: 1,
+                    maximum: 36000,
+                  },
+                  distance_m: {
+                    type: ["integer", "null"],
+                    minimum: 0,
+                    maximum: 100000,
+                  },
+                  level: {
+                    type: ["integer", "null"],
+                    minimum: 0,
+                    maximum: 50,
                   },
                 },
               },

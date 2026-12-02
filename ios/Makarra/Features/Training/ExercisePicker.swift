@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A model that loads the strength catalog for `ExercisePicker`. The picker reads `catalog` in its
+/// A model that loads the strength and cardio catalog for `ExercisePicker`. The picker reads `catalog` in its
 /// body, so an observable source refreshes the list once the catalog arrives.
 @MainActor
 protocol ExerciseCatalogSource: AnyObject {
@@ -13,7 +13,8 @@ extension TrainingModel: ExerciseCatalogSource {}
 
 extension WorkoutEditor: ExerciseCatalogSource {}
 
-/// Search the strength catalog and pick one exercise. Shared by the live workout and the editor.
+/// Search the catalog and pick one exercise, cardio under "Ausdauer" first. Shared by the live
+/// workout and the editor.
 struct ExercisePicker: View {
     let source: any ExerciseCatalogSource
     let pick: (Exercise) -> Void
@@ -23,26 +24,12 @@ struct ExercisePicker: View {
 
     var body: some View {
         NavigationStack {
-            List(filtered) { exercise in
-                HStack {
-                    Button {
-                        pick(exercise)
-                        dismiss()
-                    } label: {
-                        VStack(alignment: .leading, spacing: Theme.Space.unit) {
-                            Text(exercise.displayName)
-                                .typeRole(.body)
-                                .foregroundStyle(Color.ink)
-                            Text(MuscleGroupLabel.german(exercise.muscleGroup))
-                                .typeRole(.caption)
-                                .foregroundStyle(Color.inkTertiary)
+            List {
+                ForEach(ExerciseCatalog.groups(filtered), id: \.title) { group in
+                    Section(group.title) {
+                        ForEach(group.exercises) { exercise in
+                            row(exercise)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    if exercise.imageCount > 0 || !exercise.instructionsDE.isEmpty {
-                        ExerciseInfoButton(exerciseID: exercise.id, name: exercise.displayName) { howTo = $0 }
                     }
                 }
             }
@@ -63,6 +50,37 @@ struct ExercisePicker: View {
                 }
             }
             .task { await source.loadCatalog() }
+        }
+    }
+
+    private func row(_ exercise: Exercise) -> some View {
+        HStack {
+            Button {
+                pick(exercise)
+                dismiss()
+            } label: {
+                HStack(spacing: Theme.Space.cardGap) {
+                    if exercise.kind == .cardio {
+                        Image(systemName: "figure.rower")
+                            .foregroundStyle(Color.rad)
+                            .accessibilityHidden(true)
+                    }
+                    VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                        Text(exercise.displayName)
+                            .typeRole(.body)
+                            .foregroundStyle(Color.ink)
+                        Text(MuscleGroupLabel.german(exercise.muscleGroup))
+                            .typeRole(.caption)
+                            .foregroundStyle(Color.inkTertiary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            if exercise.imageCount > 0 || !exercise.instructionsDE.isEmpty {
+                ExerciseInfoButton(exerciseID: exercise.id, name: exercise.displayName) { howTo = $0 }
+            }
         }
     }
 

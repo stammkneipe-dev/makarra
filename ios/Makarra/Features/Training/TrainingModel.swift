@@ -110,24 +110,28 @@ final class TrainingModel {
     func addExercise(_ exercise: Exercise) {
         guard var current = draft else { return }
         let rest = defaultRest()
-        let sets = (0..<3).map { _ in
+        let sets = exercise.kind == .cardio ? [.warmUp()] : (0..<3).map { _ in
             WorkoutDraft.DraftSet(id: UUID(), reps: 8, weightKg: nil, restSeconds: rest, done: false)
         }
         current.exercises.append(.init(id: UUID(), exerciseID: exercise.id, name: exercise.displayName, notes: nil, sets: sets))
         update(current)
     }
 
-    /// Checking a set off starts its rest; unchecking leaves a running rest alone.
+    /// Checking a set off starts its rest, or for a cardio set the countdown over its duration;
+    /// unchecking leaves a running countdown alone.
     func toggleSet(exerciseID: UUID, setID: UUID) async {
         guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
         current.exercises[path.exercise].sets[path.set].done.toggle()
         let set = current.exercises[path.exercise].sets[path.set]
-        if set.done {
+        if set.done, let interval = set.cardio {
+            current.rest.startInterval(seconds: interval.durationS, now: now())
+        } else if set.done {
             current.rest.start(seconds: set.restSeconds, now: now())
         }
         update(current)
         if set.done, let end = current.rest.endsAt {
-            await notifier.schedule(at: end, title: "Pause vorbei", body: current.exercises[path.exercise].name)
+            let title = current.rest.isInterval ? "Ausdauer vorbei" : "Pause vorbei"
+            await notifier.schedule(at: end, title: title, body: current.exercises[path.exercise].name)
         }
     }
 
@@ -140,6 +144,15 @@ final class TrainingModel {
     func setWeight(_ weight: Double?, exerciseID: UUID, setID: UUID) {
         guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
         current.exercises[path.exercise].sets[path.set].weightKg = weight
+        update(current)
+    }
+
+    /// Changes the duration or level of a cardio set; a strength set is left alone.
+    func setInterval(_ interval: CardioInterval, exerciseID: UUID, setID: UUID) {
+        guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID),
+              current.exercises[path.exercise].sets[path.set].cardio != nil
+        else { return }
+        current.exercises[path.exercise].sets[path.set].cardio = interval
         update(current)
     }
 
@@ -199,7 +212,7 @@ final class TrainingModel {
         }
         update(nil)
         await notifier.cancel()
-        await saveToHealth(startedAt: current.startedAt)
+        await saveToHealth(startedAt: current.startedAt, cardioSeconds: current.cardioSeconds)
         await load()
     }
 
@@ -242,7 +255,7 @@ final class TrainingModel {
     func loadCatalog() async {
         guard catalog.isEmpty else { return }
         guard let list = try? await app.send(.exercises) else { return }
-        catalog = ExerciseCatalog.strength(list)
+        catalog = ExerciseCatalog.attachable(list)
     }
 
     private func begin(_ draft: WorkoutDraft) {
@@ -256,10 +269,17 @@ final class TrainingModel {
 
     /// The live session saves the workout when one ran; otherwise the one-shot export does.
     /// A failed session save falls back to the export, so Health still gets the workout.
-    private func saveToHealth(startedAt: Date?) async {
+    private func saveToHealth(startedAt: Date?, cardioSeconds: Int) async {
         let end = now()
         if await session.finish(at: end) { return }
-        await health.exportStrength(start: startedAt ?? end, end: end)
+        await health.exportStrength(start: Self.exportStart(startedAt: startedAt, end: end, cardioSeconds: cardioSeconds), end: end)
+    }
+
+    /// The workout starts when the draft did; cardio happens after that, so it is inside. A draft
+    /// without a start, saved before that field existed, still spans its logged cardio time.
+    static func exportStart(startedAt: Date?, end: Date, cardioSeconds: Int) -> Date {
+        let cardioStart = end.addingTimeInterval(-TimeInterval(cardioSeconds))
+        return min(startedAt ?? cardioStart, cardioStart)
     }
 
     /// One task per rest end. It also fires while the app runs in the background, which the

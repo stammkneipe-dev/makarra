@@ -7,7 +7,7 @@ import {
 } from "../schemas";
 import type { DayCount } from "../domain/weeks";
 import type { DateString, HistoryEntry, SetEntry, SetSnapshot } from "../types";
-import { toSetEntry } from "./session-entries";
+import { SET_COLUMNS, toSetEntry } from "./session-entries";
 
 const SNAPSHOT_SELECT =
   "SELECT sd.id AS session_id, sd.performed_on, s.set_number, s.reps, s.weight_kg" +
@@ -64,7 +64,9 @@ async function historySets(
 ): Promise<Map<string, SetEntry[]>> {
   const result = await db
     .prepare(
-      "SELECT id, session_exercise_id, set_number, reps, weight_kg FROM sets" +
+      "SELECT " +
+        SET_COLUMNS +
+        " FROM sets" +
         " WHERE session_exercise_id IN (SELECT value FROM json_each(?1)) ORDER BY set_number",
     )
     .bind(JSON.stringify(entryIds))

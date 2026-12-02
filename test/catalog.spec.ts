@@ -10,7 +10,7 @@ async function count(sql: string): Promise<number> {
 
 describe("exercise catalog", () => {
   it("seeds the pinned catalog as global rows", async () => {
-    expect(await count("SELECT count(*) AS n FROM exercises WHERE user_id IS NULL")).toBe(740);
+    expect(await count("SELECT count(*) AS n FROM exercises WHERE user_id IS NULL")).toBe(746);
     expect(
       await count("SELECT count(*) AS n FROM exercises WHERE id = 'ergometer' AND kind = 'bike'"),
     ).toBe(1);
@@ -22,7 +22,7 @@ describe("exercise catalog", () => {
     );
   });
 
-  it.each(["0002_catalog.sql", "0005_catalog_details.sql"])(
+  it.each(["0002_catalog.sql", "0005_catalog_details.sql", "0008_cardio_catalog.sql"])(
     "changes no row when %s runs again",
     async (migration) => {
       const before = await env.DB.prepare("SELECT * FROM exercises ORDER BY id").all();
@@ -50,7 +50,7 @@ describe("exercise details", () => {
         "SELECT count(*) AS n FROM exercises WHERE json_array_length(instructions) > 0" +
           " AND json_array_length(instructions) = json_array_length(instructions_de)",
       ),
-    ).toBe(734);
+    ).toBe(740);
     expect(await count("SELECT count(*) AS n FROM exercises WHERE image_count = 2")).toBe(736);
     expect(
       await count("SELECT count(*) AS n FROM exercises WHERE instructions_de LIKE '%Zoll%'"),

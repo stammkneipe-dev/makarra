@@ -47,6 +47,7 @@ dependency-cruiser erzwingt die Grenzen. Namen der Regeln: `domain-pure`, `db-no
 3. Auth nach ADR-002: OIDC-Login mit openid-client und PKCE. Sessions und API-Tokens sind opake Zufallswerte, in D1 liegt nur der SHA-256-Hash. Geheim ist nur das OIDC-Client-Secret. Vergleiche laufen über SHA-256 und `crypto.subtle.timingSafeEqual`. Nicht mit `===`.
 4. Der Worker-Einstieg darf als einziger Modul-Default-Export bleiben, weil die Runtime das verlangt.
 5. Kein `vi.mock`. Tests laufen im Workers-Vitest-Pool gegen D1.
+6. Installierte App-Versionen laufen weiter gegen den neuen Worker. Neue Enum-Werte (Übungsart, Trainingstyp) darf eine alte App nicht kennen müssen: Listen in iOS dekodieren über `KnownElements` und überspringen Unbekanntes. Felder nur hinzufügen, nie umbenennen oder Pflicht machen.
 
 ## Befehle
 

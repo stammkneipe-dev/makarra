@@ -39,7 +39,7 @@ extension Endpoint where Response == SetEntry {
         Endpoint(.post, ["api", "session-exercises", entryID, "sets"], body: try MakarraJSON.encode(set))
     }
 
-    /// Sends both fields; the set number stays.
+    /// Sends every field of the set's kind; the set number stays.
     static func updateSet(id: String, _ set: NewSet) throws(UnencodableBody) -> Self {
         Endpoint(.patch, ["api", "sets", id], body: try MakarraJSON.encode(set))
     }

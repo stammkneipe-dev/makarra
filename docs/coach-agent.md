@@ -18,14 +18,25 @@ export TOKEN=ft_…   # von Henry
 
 ## 1. Übungen finden
 
-`GET /api/exercises` liefert den Katalog: 740 Übungen mit englischen Namen, Muskelgruppe und Video-Link, dazu Henrys eigene. Für einen Plan zählt die `id`.
+`GET /api/exercises` liefert den Katalog: 746 Übungen mit englischen Namen, Muskelgruppe und Video-Link, dazu Henrys eigene. Für einen Plan zählt die `id`.
 
 ```sh
 curl -s -H "Authorization: Bearer $TOKEN" "$BASE/api/exercises" \
   | jq -r '.exercises[] | select(.muscle_group == "chest") | "\(.id)\t\(.name)"'
 ```
 
-Muskelgruppen: `chest`, `back`, `shoulders`, `arms`, `core`, `legs`, `cardio`. Pläne können nur Kraftübungen enthalten. Eine Radübung wie `ergometer` wird mit `409` abgelehnt, eine unbekannte `id` mit `404`.
+Muskelgruppen: `chest`, `back`, `shoulders`, `arms`, `core`, `legs`, `cardio`. Pläne enthalten Kraftübungen (`kind: strength`) und Ausdauerübungen zum Aufwärmen (`kind: cardio`). Eine Radübung wie `ergometer` ist ein eigenes Training und wird mit `409` abgelehnt, eine unbekannte `id` mit `404`.
+
+Ausdauerübungen im Katalog:
+
+| Übung            | id                |
+| ---------------- | ----------------- |
+| Rudergerät       | `rowing-machine`  |
+| Fahrradergometer | `stationary-bike` |
+| Laufband         | `treadmill`       |
+| Crosstrainer     | `elliptical`      |
+| Stepper          | `stair-climber`   |
+| Seilspringen     | `jump-rope`       |
 
 Gängige IDs für Oberkörper:
 
@@ -79,8 +90,9 @@ curl -s -X POST "$BASE/api/plans" \
     "client_request_id": "coach-2026-12-02",
     "planned_on": "2026-12-02",
     "title": "Oberkörper A",
-    "notes": "Aufwärmen 5 Minuten Rad.",
     "exercises": [
+      { "exercise_id": "rowing-machine",
+        "sets": [ { "duration_s": 300, "level": 3 } ] },
       { "exercise_id": "barbell-bench-press-medium-grip",
         "sets": [ { "reps": 8, "weight_kg": 60, "rest_seconds": 150 },
                   { "reps": 8, "weight_kg": 60, "rest_seconds": 150 },
@@ -101,6 +113,16 @@ curl -s -X POST "$BASE/api/plans" \
     ]
   }'
 ```
+
+### Aufwärmen planen
+
+Eine Ausdauerübung misst Dauer statt Wiederholungen. Ein Satz ist ein Intervall mit `duration_s` (Pflicht, 1 bis 36000 Sekunden), optional `level` (0 bis 50) und `distance_m` (0 bis 100000). `reps` und `weight_kg` lässt der Agent weg, die API setzt `reps` auf 1. Ein Aufwärmen ist ein Satz, Intervalle sind mehrere. Die App startet beim Abhaken einen Countdown über die Dauer.
+
+```json
+{ "exercise_id": "rowing-machine", "sets": [{ "duration_s": 300, "level": 3 }] }
+```
+
+Das Aufwärmen steht als erste Übung im Plan, statt in `notes`. Eine Ausdauerübung ohne `duration_s` ergibt `400`, ebenso eine Kraftübung mit `duration_s`. Ausdauerübungen haben keinen Verlauf, keine Bestleistung und keinen Progressionsvorschlag (`400`).
 
 Antwort: `201` mit dem Plan, Status `planned`. Grenzen: höchstens 30 Übungen pro Plan, 1 bis 20 Sätze pro Übung, `reps` 1 bis 100, `weight_kg` 0 bis 500, `rest_seconds` 0 bis 900. Ein Verstoß gibt `400` mit `error.details.issues`.
 

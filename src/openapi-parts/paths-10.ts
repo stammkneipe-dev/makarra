@@ -11,7 +11,9 @@ export const paths10 = {
       },
     ],
     patch: {
-      summary: "Update reps or weight",
+      summary: "Update reps or weight, or the duration, distance, and level of a cardio interval",
+      description:
+        "Omitted fields stay. duration_s on a strength set, or reps other than 1 on a cardio set, is 400.",
       security: [
         {
           bearerAuth: [],
@@ -24,6 +26,16 @@ export const paths10 = {
             "application/json": {
               schema: {
                 $ref: "#/components/schemas/Set",
+              },
+            },
+          },
+        },
+        "400": {
+          description: "Validation, including a set that does not fit the exercise kind",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
               },
             },
           },

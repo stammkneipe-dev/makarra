@@ -50,10 +50,16 @@ struct EditableExerciseSection: View {
     var body: some View {
         Section {
             ForEach(exercise.sets) { set in
-                EditableSetRow(editor: editor, set: set)
-                    .swipeActions {
-                        Button("Löschen", role: .destructive) { Task { await editor.deleteSet(set) } }
+                Group {
+                    if let interval = set.cardio {
+                        EditableCardioRow(editor: editor, set: set, interval: interval)
+                    } else {
+                        EditableSetRow(editor: editor, set: set)
                     }
+                }
+                .swipeActions {
+                    Button("Löschen", role: .destructive) { Task { await editor.deleteSet(set) } }
+                }
             }
             Button { Task { await editor.appendSet(to: exercise) } } label: {
                 Label("Satz hinzufügen", systemImage: "plus")
@@ -134,5 +140,49 @@ private struct EditableSetRow: View {
         case .value(let weight): Task { await editor.setWeight(weight, of: set) }
         case .invalid: text = WeightInput.text(for: set.weightKg)
         }
+    }
+}
+
+/// A cardio set in edit mode: duration in half minutes and level, each saved on every tap.
+private struct EditableCardioRow: View {
+    let editor: WorkoutEditor
+    let set: SetEntry
+    let interval: CardioInterval
+
+    var body: some View {
+        HStack(spacing: Theme.Space.cardGap) {
+            Text("Satz \(set.setNumber)")
+                .typeRole(.footnote)
+                .foregroundStyle(Color.inkSecondary)
+            Text(CardioFormat.interval(interval))
+                .typeRole(.body)
+                .monospacedDigit()
+            Spacer(minLength: 0)
+            Stepper("Dauer", value: duration, in: CardioInterval.durationRange, step: CardioInterval.step)
+                .labelsHidden()
+                .accessibilityLabel("Dauer Satz \(set.setNumber)")
+                .accessibilityValue(CardioFormat.duration(interval.durationS))
+            Stepper("Stufe", value: level, in: CardioInterval.levelRange)
+                .labelsHidden()
+                .accessibilityLabel("Stufe Satz \(set.setNumber)")
+                .accessibilityValue(interval.level.map(CardioFormat.level) ?? "keine")
+        }
+        .disabled(editor.saving)
+    }
+
+    private var duration: Binding<Int> {
+        Binding(get: { interval.durationS }, set: { next in
+            var changed = interval
+            changed.durationS = next
+            Task { await editor.setInterval(changed, of: set) }
+        })
+    }
+
+    private var level: Binding<Int> {
+        Binding(get: { interval.level ?? 0 }, set: { next in
+            var changed = interval
+            changed.level = next
+            Task { await editor.setInterval(changed, of: set) }
+        })
     }
 }

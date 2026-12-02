@@ -52,9 +52,17 @@ enum ExerciseSearch {
     ]
 }
 
-/// The catalog the pickers offer: strength exercises only, sorted by the name they show.
+/// The catalog the pickers offer: strength and cardio exercises, sorted by the name they show.
+/// Bike exercises are workouts of their own and stay out.
 enum ExerciseCatalog {
-    static func strength(_ list: ExerciseList) -> [Exercise] {
-        list.exercises.filter { $0.kind == .strength }.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+    static func attachable(_ list: ExerciseList) -> [Exercise] {
+        list.exercises.filter { $0.kind != .bike }.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+    }
+
+    /// Cardio first under "Ausdauer", then strength under "Kraft"; empty groups are left out.
+    static func groups(_ exercises: [Exercise]) -> [(title: String, exercises: [Exercise])] {
+        let cardio = exercises.filter { $0.kind == .cardio }
+        let strength = exercises.filter { $0.kind == .strength }
+        return [("Ausdauer", cardio), ("Kraft", strength)].filter { !$0.1.isEmpty }
     }
 }

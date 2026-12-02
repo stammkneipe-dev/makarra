@@ -15,6 +15,9 @@ struct PlanSet: Codable, Sendable, Equatable, Identifiable {
     let reps: Int
     @Nullable var weightKg: Double?
     let restSeconds: Int
+    @Nullable var durationS: Int?
+    @Nullable var distanceM: Int?
+    @Nullable var level: Int?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -22,6 +25,14 @@ struct PlanSet: Codable, Sendable, Equatable, Identifiable {
         case reps
         case weightKg = "weight_kg"
         case restSeconds = "rest_seconds"
+        case durationS = "duration_s"
+        case distanceM = "distance_m"
+        case level
+    }
+
+    /// The target interval of a cardio set, nil for a strength set.
+    var cardio: CardioInterval? {
+        durationS.map { CardioInterval(durationS: $0, level: level, distanceM: distanceM) }
     }
 }
 
@@ -46,9 +57,15 @@ struct PlanExercise: Codable, Sendable, Equatable, Identifiable {
 
     var displayName: String { exerciseNameDE ?? exerciseName }
 
-    /// "3 × 8 · 60 kg" when every set matches, otherwise just the set count.
+    /// "3 × 8 · 60 kg" when every set matches, otherwise just the set count. A cardio warm-up
+    /// reads "5:00 · Stufe 3", intervals "4 × 1:00".
     var setsSummary: String {
         guard let first = sets.first else { return "" }
+        if let interval = first.cardio {
+            let same = sets.allSatisfy { $0.cardio == interval }
+            guard same else { return "\(sets.count) Intervalle" }
+            return sets.count == 1 ? CardioFormat.interval(interval) : "\(sets.count) × " + CardioFormat.interval(interval)
+        }
         let sameReps = sets.allSatisfy { $0.reps == first.reps }
         let sameWeight = sets.allSatisfy { $0.weightKg == first.weightKg }
         var text = sameReps ? "\(sets.count) × \(first.reps)" : "\(sets.count) Sätze"

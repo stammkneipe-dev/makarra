@@ -33,6 +33,12 @@ enum LogFormat {
         return text + " kg"
     }
 
+    /// "8 × 60 kg" for strength, "5:00 · Stufe 3" for cardio.
+    static func set(_ set: SetEntry, locale: Locale = .current) -> String {
+        if let interval = set.cardio { return CardioFormat.interval(interval, locale: locale) }
+        return "\(set.reps) × \(kg(set.weightKg, locale: locale))"
+    }
+
     static func kg(_ value: Double, locale: Locale = .current) -> String {
         value.formatted(.number.precision(.fractionLength(0...1)).locale(locale)) + " kg"
     }

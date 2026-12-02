@@ -100,7 +100,7 @@ private struct ExerciseSection: View {
                 HStack {
                     Text("Satz \(set.setNumber)").typeRole(.caption).foregroundStyle(Color.inkTertiary)
                     Spacer()
-                    Text("\(set.reps) × \(LogFormat.kg(set.weightKg))").typeRole(.body).monospacedDigit()
+                    Text(LogFormat.set(set)).typeRole(.body).monospacedDigit()
                 }
             }
         }
