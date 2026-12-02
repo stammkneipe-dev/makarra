@@ -4,6 +4,7 @@ import SwiftUI
 struct KraftView: View {
     @State private var training: TrainingModel
     @State private var stats: KraftStatsModel
+    @State private var planning: PlanningModel
     private let router = IntentRouter.shared
     private let app: LoginState
 
@@ -11,6 +12,7 @@ struct KraftView: View {
         self.app = app
         _training = State(initialValue: TrainingModel(app: app))
         _stats = State(initialValue: KraftStatsModel(app: app))
+        _planning = State(initialValue: PlanningModel(app: app))
     }
 
     var body: some View {
@@ -19,7 +21,7 @@ struct KraftView: View {
                 if training.draft != nil {
                     LiveTrainingView(training: training)
                 } else {
-                    PlanOverview(training: training, stats: stats, widgets: WidgetSync(app: app))
+                    PlanOverview(training: training, stats: stats, planning: planning, widgets: WidgetSync(app: app))
                 }
             }
             .background(Color.paper)
@@ -35,9 +37,12 @@ struct KraftView: View {
 private struct PlanOverview: View {
     let training: TrainingModel
     let stats: KraftStatsModel
+    let planning: PlanningModel
     let widgets: WidgetSync
     @State private var howTo: ExerciseRef?
     @State private var doomed: Plan?
+    @State private var planSheet: PlanSheetRequest?
+    @State private var savingTemplate: TemplateSaveRequest?
 
     var body: some View {
         content
@@ -47,12 +52,16 @@ private struct PlanOverview: View {
             .sheet(item: $howTo) { ref in
                 ExerciseDetailSheet(app: training.app, ref: ref)
             }
+            .sheet(item: $planSheet, onDismiss: { Task { await training.load() } }) { request in
+                PlanSheet(planning: planning, prefill: request.prefill) { training.start(plan: $0) }
+            }
             .confirmationDialog("Plan löschen?", item: $doomed, titleVisibility: .visible) { plan in
                 Button("Löschen", role: .destructive) { Task { await training.delete(plan: plan) } }
             } message: { plan in
                 Text("„\(plan.title)“ wird gelöscht.")
             }
             .logErrorAlert(training.planError) { training.clearPlanError() }
+            .saveAsTemplatePrompt(app: training.app, request: $savingTemplate) { await planning.load() }
             .navigationDestination(for: ExerciseProgress.self) { progress in
                 ExerciseProgressDetail(app: stats.app, progress: progress)
             }
@@ -71,6 +80,7 @@ private struct PlanOverview: View {
     private func reload() async {
         await training.load()
         await stats.load()
+        await planning.load()
         await widgets.refresh()
     }
 
@@ -91,6 +101,11 @@ private struct PlanOverview: View {
             }
         case .loaded(let today, let upcoming):
             List {
+                if let finished = training.finished {
+                    FinishedWorkoutSection(workout: finished, saveAsTemplate: { savingTemplate = $0 }) {
+                        training.finished = nil
+                    }
+                }
                 KraftStatsSections(stats: stats)
                 Section("Heute") {
                     if today.isEmpty {
@@ -111,12 +126,7 @@ private struct PlanOverview: View {
                     }
                     .listRowBackground(Color.surface)
                 }
-                Section {
-                    Button { training.startFree() } label: {
-                        Label("Freies Training", systemImage: "plus")
-                    }
-                }
-                .listRowBackground(Color.surface)
+                PlanningSections(planning: planning, startFree: { training.startFree() }, sheet: $planSheet)
             }
             .scrollContentBackground(.hidden)
         }

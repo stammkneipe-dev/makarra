@@ -1,0 +1,123 @@
+import SwiftUI
+
+/// What the Kraft tab opens the planning sheet with.
+struct PlanSheetRequest: Identifiable {
+    let id = UUID()
+    let prefill: PlanDraft?
+}
+
+/// "Training planen" with "Ohne Plan starten" beside it, the Routinen list, and the Vorlagen
+/// entry. Sits in the Kraft tab's list.
+struct PlanningSections: View {
+    let planning: PlanningModel
+    let startFree: () -> Void
+    @Binding var sheet: PlanSheetRequest?
+    @State private var doomed: Template?
+
+    var body: some View {
+        Section {
+            Button { sheet = PlanSheetRequest(prefill: nil) } label: {
+                Label("Training planen", systemImage: "calendar.badge.plus")
+            }
+            Button(action: startFree) {
+                Label("Ohne Plan starten", systemImage: "play")
+                    .typeRole(.subhead)
+                    .foregroundStyle(Color.inkSecondary)
+            }
+        }
+        .listRowBackground(Color.surface)
+        // On the section that always exists, so a delete from Routinen can confirm.
+        .templateDeletion(planning: planning, doomed: $doomed)
+        if !planning.routines.isEmpty {
+            Section("Routinen") {
+                ForEach(planning.routines) { routine in
+                    RoutineRow(template: routine) { sheet = PlanSheetRequest(prefill: .from(routine)) }
+                        .swipeActions {
+                            Button("Löschen", systemImage: "trash", role: .destructive) { doomed = routine }
+                            Button(routine.paused ? "Fortsetzen" : "Pausieren", systemImage: routine.paused ? "play" : "pause") {
+                                Task { await planning.setPaused(routine, paused: !routine.paused) }
+                            }
+                        }
+                }
+            }
+            .listRowBackground(Color.surface)
+        }
+        if !planning.templates.isEmpty {
+            Section {
+                NavigationLink {
+                    TemplateListView(planning: planning, sheet: $sheet, doomed: $doomed)
+                } label: {
+                    LabeledContent("Vorlagen", value: "\(planning.templates.count)")
+                }
+            }
+            .listRowBackground(Color.surface)
+        }
+    }
+}
+
+private struct RoutineRow: View {
+    let template: Template
+    let edit: () -> Void
+
+    var body: some View {
+        Button(action: edit) {
+            VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                Text(template.title)
+                    .typeRole(.body)
+                    .foregroundStyle(template.paused ? Color.inkTertiary : Color.ink)
+                Text(RoutineFormat.line(template))
+                    .typeRole(.caption)
+                    .foregroundStyle(Color.inkTertiary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .accessibilityHint("Routine bearbeiten")
+    }
+}
+
+/// Every template and routine; tap to plan from it.
+private struct TemplateListView: View {
+    let planning: PlanningModel
+    @Binding var sheet: PlanSheetRequest?
+    @Binding var doomed: Template?
+
+    var body: some View {
+        List {
+            ForEach(planning.templates) { template in
+                Button { sheet = PlanSheetRequest(prefill: .from(template)) } label: {
+                    VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                        Text(template.title)
+                            .typeRole(.body)
+                            .foregroundStyle(Color.ink)
+                        Text(template.isRoutine ? RoutineFormat.line(template) : "\(template.exercises.count) Übungen")
+                            .typeRole(.caption)
+                            .foregroundStyle(Color.inkTertiary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+                }
+                .swipeActions {
+                    Button("Löschen", systemImage: "trash", role: .destructive) { doomed = template }
+                }
+            }
+            .listRowBackground(Color.surface)
+        }
+        .scrollContentBackground(.hidden)
+        .background(Color.paper)
+        .navigationTitle("Vorlagen")
+        .templateDeletion(planning: planning, doomed: $doomed)
+    }
+}
+
+private extension View {
+    func templateDeletion(planning: PlanningModel, doomed: Binding<Template?>) -> some View {
+        confirmationDialog("Vorlage löschen?", item: doomed, titleVisibility: .visible) { template in
+            Button("Löschen", role: .destructive) { Task { await planning.delete(template) } }
+        } message: { template in
+            Text(template.isRoutine
+                ? "„\(template.title)“ wird gelöscht. Schon geplante Trainings bleiben."
+                : "„\(template.title)“ wird gelöscht.")
+        }
+    }
+}

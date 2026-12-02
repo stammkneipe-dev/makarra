@@ -65,6 +65,7 @@ export const ExportSchema = z.strictObject({
   sessions: z.array(SessionSchema),
   bodyweight: z.array(BodyweightSchema),
   plans: z.array(z.object({ id: z.string(), planned_on: z.string() })),
+  templates: z.array(z.object({ id: z.string(), title: z.string() })),
 });
 
 const BASE = "http://localhost:8787";

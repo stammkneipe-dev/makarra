@@ -16,6 +16,9 @@ final class TrainingModel {
     private(set) var finishing = false
     private(set) var catalog: [Exercise] = []
     var finishError: APIError?
+    /// The workout the last finish saved, until the Kraft tab's "Gespeichert" row is closed. It
+    /// offers "Als Vorlage speichern" (ADR-006).
+    var finished: StrengthWorkout?
     /// A failed skip or delete on a plan card.
     private(set) var planError: APIError?
 
@@ -211,6 +214,7 @@ final class TrainingModel {
             }
         }
         update(nil)
+        if case .strength(let saved) = workout { finished = saved }
         await notifier.cancel()
         await saveToHealth(startedAt: current.startedAt, cardioSeconds: current.cardioSeconds)
         await load()

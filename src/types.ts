@@ -213,6 +213,49 @@ export type AccountExport = {
   sessions: Session[];
   bodyweight: Bodyweight[];
   plans: Plan[];
+  templates: Template[];
+};
+
+/** ISO weekday: 1 is Monday, 7 is Sunday. */
+export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+/** progressive: a routine plan takes each exercise's weight from its last session; fixed keeps the template's. */
+export type TemplateWeights = "progressive" | "fixed";
+
+export type TemplateSet = {
+  id: string;
+  set_number: number;
+  reps: number;
+  weight_kg: number | null;
+  rest_seconds: number;
+  /** Cardio target interval, like PlanSet; null on strength sets. */
+  duration_s: number | null;
+  distance_m: number | null;
+  level: number | null;
+};
+
+export type TemplateExercise = {
+  id: string;
+  exercise_id: string;
+  exercise_name: string;
+  exercise_name_de: string | null;
+  position: number;
+  notes: string | null;
+  sets: TemplateSet[];
+};
+
+/** A reusable workout. With weekdays it is a routine that plans itself for the next 7 days. */
+export type Template = {
+  id: string;
+  client_request_id: string | null;
+  title: string;
+  notes: string | null;
+  weekdays: readonly Weekday[];
+  weights: TemplateWeights;
+  paused: boolean;
+  exercises: TemplateExercise[];
+  created_at: string;
+  updated_at: string;
 };
 
 export type ErrorCode = "unauthorized" | "validation" | "not_found" | "conflict" | "internal";

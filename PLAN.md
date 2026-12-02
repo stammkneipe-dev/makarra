@@ -313,6 +313,12 @@ A coach agent writes a plan ahead of time; the app works through it on the day. 
 
 `GET /api/plans?from=&to=` lists the user's plans oldest `planned_on` first, both bounds inclusive. `POST /api/plans` creates one; a repeated `client_request_id` returns `200` with `X-Idempotent-Replay: true`. `GET`, `PATCH` (`planned_on`, `title`, `notes`, `status`, `session_id`) and `DELETE /api/plans/:id`. Only global or own strength exercises can be planned: unknown is `404`, bike is `409`. A linked `session_id` must be the user's own strength session, otherwise `400`. Deleting an exercise a plan uses is `409`. Export includes plans, and account delete removes them through the cascade.
 
+## Templates and routines
+
+ADR-006. Migration `0009_templates.sql` adds `templates` (per user, `client_request_id` unique per user, `title`, `notes`, `weekdays` JSON array of ISO weekdays, `weights` `progressive | fixed`, `paused`), `template_exercises`, `template_sets` (like `plan_sets`, plus nullable `duration_s`, `distance_m`, `level` for ADR-005 cardio), and `routine_runs (template_id, planned_on, plan_id)`.
+
+`GET/POST /api/templates`, `GET/PATCH/DELETE /api/templates/:id`, and `POST /api/sessions/:id/template {title}`. Bike exercises are `409`, like plans. A template with weekdays and not paused is a routine: the daily cron (`0 3 * * *`) and every create or patch plan today and the next six Berlin days through the pure `routinePlans` in `src/domain/routines.ts`. Each plan has `client_request_id = routine:{template_id}:{date}`, the template title, and notes `Routine`; it is inserted in one batch with its `routine_runs` row, so a deleted plan does not come back. `progressive` takes the heaviest weight of the last strength session with the exercise; `fixed` keeps the template's. Template sets follow the plan rules of ADR-005 (`src/domain/set-kind.ts`): cardio sets carry `duration_s`, `distance_m`, `level`, keep them in routine plans, and never get a progressive weight. Export includes templates.
+
 ## Account lifecycle
 
 `GET /api/export` (bearer) and `GET /export` (session) return one JSON document with everything the user owns: user, profile, identities (issuer, subject, email), custom exercises, all training sessions with entries and sets, and all bodyweight rows. Not paginated, not rate limited in the first build.

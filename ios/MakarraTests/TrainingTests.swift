@@ -191,6 +191,8 @@ struct TrainingModelTests {
         #expect(model.finishError == nil)
         #expect(model.draft == nil)
         #expect(store.stored == nil)
+        // The Kraft tab offers "Als Vorlage speichern" for the saved workout.
+        #expect(model.finished?.id == "w1")
 
         let post = try #require(transport.requests.first { $0.httpMethod == "POST" })
         let body = try #require(post.httpBody).utf8String
