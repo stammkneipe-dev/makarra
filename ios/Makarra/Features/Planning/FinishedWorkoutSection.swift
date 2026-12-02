@@ -1,10 +1,14 @@
 import SwiftUI
 
-/// The row after "Training beenden": what was saved, "Als Vorlage speichern", and a close button.
+/// The row after "Training beenden": what was saved, "Als Vorlage speichern", "Foto teilen"
+/// (ADR-007), and a close button.
 struct FinishedWorkoutSection: View {
     let workout: StrengthWorkout
+    let durationSeconds: Int?
+    let app: LoginState
     let saveAsTemplate: (TemplateSaveRequest) -> Void
     let close: () -> Void
+    @State private var sharing = false
 
     var body: some View {
         Section {
@@ -21,6 +25,10 @@ struct FinishedWorkoutSection: View {
                         saveAsTemplate(TemplateSaveRequest(sessionID: workout.id, suggestedTitle: workout.notes ?? ""))
                     }
                     .buttonStyle(.glass)
+                    Button("Foto teilen", systemImage: "camera") { sharing = true }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
                     Spacer()
                     Button("Schließen", systemImage: "xmark", action: close)
                         .labelStyle(.iconOnly)
@@ -31,5 +39,8 @@ struct FinishedWorkoutSection: View {
             .padding(.vertical, Theme.Space.unit)
         }
         .listRowBackground(Color.surface)
+        .fullScreenCover(isPresented: $sharing) {
+            WorkoutShareEditor(workout: workout, durationSeconds: durationSeconds, app: app)
+        }
     }
 }

@@ -19,6 +19,9 @@ final class TrainingModel {
     /// The workout the last finish saved, until the Kraft tab's "Gespeichert" row is closed. It
     /// offers "Als Vorlage speichern" (ADR-006).
     var finished: StrengthWorkout?
+    /// Start to "Training beenden" of `finished`, for the share photo (ADR-007); nil for a draft
+    /// saved before start times existed. The API stores no duration.
+    private(set) var finishedDurationSeconds: Int?
     /// A failed skip or delete on a plan card.
     private(set) var planError: APIError?
 
@@ -214,7 +217,10 @@ final class TrainingModel {
             }
         }
         update(nil)
-        if case .strength(let saved) = workout { finished = saved }
+        if case .strength(let saved) = workout {
+            finished = saved
+            finishedDurationSeconds = current.startedAt.map { max(0, Int(now().timeIntervalSince($0))) }
+        }
         await notifier.cancel()
         await saveToHealth(startedAt: current.startedAt, cardioSeconds: current.cardioSeconds)
         await load()
