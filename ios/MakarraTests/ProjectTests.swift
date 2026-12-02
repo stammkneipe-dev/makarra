@@ -48,12 +48,12 @@ struct ProjectTests {
         #expect(Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String] == ["audio"])
     }
 
-    @Test func entitlementsAllowHealthAndTimeSensitiveRestAlerts() throws {
+    @Test func entitlementsAllowHealthOnlyBeyondTheAppGroup() throws {
         let file = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "Makarra/Support/Makarra.entitlements")
         let plist = try #require(NSDictionary(contentsOf: file))
         #expect(plist["com.apple.developer.healthkit"] as? Bool == true)
-        #expect(plist["com.apple.developer.usernotifications.time-sensitive"] as? Bool == true)
+        #expect(plist["com.apple.developer.usernotifications.time-sensitive"] == nil)
     }
 
     @Test func appNameComesFromTheBundle() {
