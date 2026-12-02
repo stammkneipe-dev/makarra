@@ -43,6 +43,19 @@ struct ProjectTests {
         #expect(Bundle.main.object(forInfoDictionaryKey: "NSSupportsLiveActivities") as? Bool == true)
     }
 
+    /// Audio only for the rest gong in the background. No other mode, so App Review sees one reason.
+    @Test func backgroundModesAreOnlyAudio() {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String] == ["audio"])
+    }
+
+    @Test func entitlementsAllowHealthAndTimeSensitiveRestAlerts() throws {
+        let file = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Makarra/Support/Makarra.entitlements")
+        let plist = try #require(NSDictionary(contentsOf: file))
+        #expect(plist["com.apple.developer.healthkit"] as? Bool == true)
+        #expect(plist["com.apple.developer.usernotifications.time-sensitive"] as? Bool == true)
+    }
+
     @Test func appNameComesFromTheBundle() {
         let configured = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
         #expect(configured?.isEmpty == false)
