@@ -1,7 +1,22 @@
 import SwiftUI
 
+/// A model that loads the strength catalog for `ExercisePicker`. The picker reads `catalog` in its
+/// body, so an observable source refreshes the list once the catalog arrives.
+@MainActor
+protocol ExerciseCatalogSource: AnyObject {
+    var app: LoginState { get }
+    var catalog: [Exercise] { get }
+    func loadCatalog() async
+}
+
+extension TrainingModel: ExerciseCatalogSource {}
+
+extension WorkoutEditor: ExerciseCatalogSource {}
+
+/// Search the strength catalog and pick one exercise. Shared by the live workout and the editor.
 struct ExercisePicker: View {
-    let training: TrainingModel
+    let source: any ExerciseCatalogSource
+    let pick: (Exercise) -> Void
     @State private var query = ""
     @State private var howTo: ExerciseRef?
     @Environment(\.dismiss) private var dismiss
@@ -11,7 +26,7 @@ struct ExercisePicker: View {
             List(filtered) { exercise in
                 HStack {
                     Button {
-                        training.addExercise(exercise)
+                        pick(exercise)
                         dismiss()
                     } label: {
                         VStack(alignment: .leading, spacing: Theme.Space.unit) {
@@ -32,10 +47,10 @@ struct ExercisePicker: View {
                 }
             }
             .sheet(item: $howTo) { ref in
-                ExerciseDetailSheet(app: training.app, ref: ref)
+                ExerciseDetailSheet(app: source.app, ref: ref)
             }
             .overlay {
-                if training.catalog.isEmpty {
+                if source.catalog.isEmpty {
                     ProgressView()
                 }
             }
@@ -47,12 +62,12 @@ struct ExercisePicker: View {
                     Button("Abbrechen") { dismiss() }
                 }
             }
-            .task { await training.loadCatalog() }
+            .task { await source.loadCatalog() }
         }
     }
 
     private var filtered: [Exercise] {
-        ExerciseSearch.filter(training.catalog, query: query)
+        ExerciseSearch.filter(source.catalog, query: query)
     }
 }
 

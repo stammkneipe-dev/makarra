@@ -37,6 +37,7 @@ private struct PlanOverview: View {
     let stats: KraftStatsModel
     let widgets: WidgetSync
     @State private var howTo: ExerciseRef?
+    @State private var doomed: Plan?
 
     var body: some View {
         content
@@ -45,6 +46,26 @@ private struct PlanOverview: View {
             .refreshable { await reload() }
             .sheet(item: $howTo) { ref in
                 ExerciseDetailSheet(app: training.app, ref: ref)
+            }
+            .confirmationDialog("Plan löschen?", isPresented: deleting, titleVisibility: .visible, presenting: doomed) { plan in
+                Button("Löschen", role: .destructive) { Task { await training.delete(plan: plan) } }
+            } message: { plan in
+                Text("„\(plan.title)“ wird gelöscht.")
+            }
+            .logErrorAlert(training.planError) { training.clearPlanError() }
+    }
+
+    private var deleting: Binding<Bool> {
+        Binding(get: { doomed != nil }, set: { if !$0 { doomed = nil } })
+    }
+
+    private func card(_ plan: Plan, showsDate: Bool, start: (() -> Void)?) -> some View {
+        PlanCard(plan: plan, showsDate: showsDate, open: { howTo = $0 }, start: start)
+            .swipeActions {
+                Button("Löschen", systemImage: "trash", role: .destructive) { doomed = plan }
+                if plan.status == .planned {
+                    Button("Überspringen", systemImage: "forward") { Task { await training.skip(plan: plan) } }
+                }
             }
     }
 
@@ -79,14 +100,14 @@ private struct PlanOverview: View {
                             .foregroundStyle(Color.inkSecondary)
                     }
                     ForEach(today) { plan in
-                        PlanCard(plan: plan, showsDate: false, open: { howTo = $0 }) { training.start(plan: plan) }
+                        card(plan, showsDate: false) { training.start(plan: plan) }
                     }
                 }
                 .listRowBackground(Color.surface)
                 if !upcoming.isEmpty {
                     Section("Demnächst") {
                         ForEach(upcoming) { plan in
-                            PlanCard(plan: plan, showsDate: true, open: { howTo = $0 }, start: nil)
+                            card(plan, showsDate: true, start: nil)
                         }
                     }
                     .listRowBackground(Color.surface)
@@ -115,10 +136,17 @@ private struct PlanCard: View {
                 Text(plan.title)
                     .typeRole(.sectionHead)
                 Spacer()
-                if plan.status == .done {
+                switch plan.status {
+                case .done:
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(Color.kraft)
                         .accessibilityLabel("Erledigt")
+                case .skipped:
+                    Text("Übersprungen")
+                        .typeRole(.footnote)
+                        .foregroundStyle(Color.inkTertiary)
+                case .planned:
+                    EmptyView()
                 }
             }
             if showsDate {

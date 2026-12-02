@@ -18,6 +18,8 @@ final class TrainingModel {
     private(set) var restElapsedCount = 0
     private(set) var catalog: [Exercise] = []
     var finishError: APIError?
+    /// A failed skip or delete on a plan card.
+    private(set) var planError: APIError?
 
     @ObservationIgnored let app: LoginState
     @ObservationIgnored private let store: any DraftStore
@@ -175,6 +177,36 @@ final class TrainingModel {
         await load()
     }
 
+    /// Marks the plan skipped, then reloads the week so the card shows the server's status.
+    func skip(plan: Plan) async {
+        let skip: Endpoint<Plan>
+        do {
+            skip = try .skipPlan(id: plan.id)
+        } catch {
+            planError = .invalidRequest(error.detail)
+            return
+        }
+        do {
+            _ = try await app.send(skip)
+        } catch {
+            planError = error
+        }
+        await load()
+    }
+
+    func delete(plan: Plan) async {
+        do {
+            _ = try await app.send(.deletePlan(id: plan.id))
+        } catch {
+            planError = error
+        }
+        await load()
+    }
+
+    func clearPlanError() {
+        planError = nil
+    }
+
     func discard() async {
         update(nil)
         await notifier.cancel()
@@ -183,7 +215,7 @@ final class TrainingModel {
     func loadCatalog() async {
         guard catalog.isEmpty else { return }
         guard let list = try? await app.send(.exercises) else { return }
-        catalog = list.exercises.filter { $0.kind == .strength }.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+        catalog = ExerciseCatalog.strength(list)
     }
 
     private func update(_ next: WorkoutDraft?) {

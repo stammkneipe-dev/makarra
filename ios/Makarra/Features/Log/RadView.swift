@@ -63,7 +63,7 @@ struct RadView: View {
             .scrollContentBackground(.hidden)
             .background(Color.paper)
             .navigationTitle(AppTab.rad.title)
-            .navigationDestination(for: Workout.self) { WorkoutDetail(workout: $0) }
+            .navigationDestination(for: Workout.self) { WorkoutDetail(workout: $0, app: app) { await history.reload() } }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { adding = true } label: {
