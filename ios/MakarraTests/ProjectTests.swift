@@ -76,7 +76,7 @@ struct ProjectTests {
         ("inkSecondary", 0x5E574D, 0xA8A39B), ("inkTertiary", 0x8E867A, 0x6F6A63), ("hairline", 0xDDD5C8, 0x2E2E2E),
         ("kraft", 0xD9481C, 0xFF6A3D), ("kraftSoft", 0xF7DDD2, 0x3A1E14), ("rad", 0x4E7D1A, 0xC6F03C),
         ("radSoft", 0xE1EDCF, 0x2A3312), ("stahl", 0x35698F, 0x7FB2D9), ("stahlSoft", 0xD8E5EF, 0x18283A),
-        ("danger", 0xB3261E, 0xFF6B60), ("radFill", 0x4E7D1A, 0x1C2C1B),
+        ("danger", 0xB3261E, 0xFF6B60), ("radFill", 0x4E7D1A, 0x2F4D24), ("kraftFill", 0xC4411A, 0xC4411A),
     ])
     func colorTokenHasBothAppearances(name: String, light: Int, dark: Int) throws {
         let color = try #require(UIColor(named: name, in: Bundle.main, compatibleWith: nil), "no asset color \(name)")
@@ -95,8 +95,8 @@ struct ProjectTests {
         #expect(rgb(inWidget, .dark) == rgb(inApp, .dark))
     }
 
-    /// The Rad button puts white text on `radFill`: WCAG AA for body text, 4.5:1, in both modes.
-    @Test(arguments: ["radFill"], [UIUserInterfaceStyle.light, .dark])
+    /// Prominent buttons put white text on `radFill` and `kraftFill`: WCAG AA for body text, 4.5:1, in both modes.
+    @Test(arguments: ["radFill", "kraftFill"], [UIUserInterfaceStyle.light, .dark])
     func whiteTextOnAButtonFillMeetsAA(name: String, style: UIUserInterfaceStyle) throws {
         let color = try #require(UIColor(named: name, in: Bundle.main, compatibleWith: nil), "no asset color \(name)")
         let ratio = Contrast.ratio(rgb(color, style), 0xFFFFFF)
