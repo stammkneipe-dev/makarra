@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct LiveTrainingView: View {
-    let training: TrainingModel
+    @Bindable var training: TrainingModel
     @State private var picking = false
     @State private var confirmingDiscard = false
     @State private var howTo: ExerciseRef?
@@ -71,16 +71,12 @@ struct LiveTrainingView: View {
             } message: {
                 Text("Die erledigten Sätze werden nicht gespeichert.")
             }
-            .alert("Nicht gespeichert", isPresented: finishErrorShown, presenting: training.finishError) { _ in
+            .alert("Nicht gespeichert", item: $training.finishError) { _ in
                 Button("OK", role: .cancel) {}
             } message: { error in
-                Text(error.userMessage + " Das Training bleibt erhalten, versuch es gleich noch einmal.")
+                Text("\(error.userMessage) Das Training bleibt erhalten, versuch es gleich noch einmal.")
             }
         }
-    }
-
-    private var finishErrorShown: Binding<Bool> {
-        Binding(get: { training.finishError != nil }, set: { if !$0 { training.finishError = nil } })
     }
 }
 

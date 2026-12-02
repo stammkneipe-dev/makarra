@@ -25,9 +25,15 @@ struct KraftStatsSections: View {
 private struct WeekSummary: View {
     let current: WeekStat
     let target: Int
+    /// Grows with the `display` digits inside it, which scale relative to `.largeTitle`.
+    @ScaledMetric(relativeTo: .largeTitle) private var ring = Theme.Size.ring
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: Theme.Space.section) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.cardGap))
+            : AnyLayout(HStackLayout(spacing: Theme.Space.section))
+        layout {
             ZStack {
                 Circle()
                     .stroke(Color.hairline, lineWidth: Theme.Size.ringTrack)
@@ -38,9 +44,12 @@ private struct WeekSummary: View {
                     .animation(Theme.Motion.ringFill, value: current.strengthSessions)
                 Text("\(current.strengthSessions)/\(target)")
                     .typeRole(.display)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .padding(Theme.Size.ringTrack * 1.5)
                     .contentTransition(.numericText())
             }
-            .frame(width: Theme.Size.ring, height: Theme.Size.ring)
+            .frame(width: ring, height: ring)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Kraft diese Woche: \(current.strengthSessions) von \(target)")
 
@@ -73,6 +82,9 @@ private struct WeekDaysRow: View {
                         .frame(maxWidth: .infinity)
                 }
             }
+            // Seven columns stop fitting the width beyond this size. VoiceOver reads the whole week
+            // from the label below, so the capped badges lose nothing.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
         .padding(.vertical, Theme.Space.row)
         .accessibilityElement(children: .ignore)

@@ -65,6 +65,8 @@ targets:
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_FILE: MakarraWidgets/Support/Info.plist
         CODE_SIGN_ENTITLEMENTS: MakarraWidgets/Support/MakarraWidgets.entitlements
+        # Shared/Colors.xcassets holds the design tokens for app and extension alike.
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: true
         SKIP_INSTALL: true
   MakarraTests:
     type: bundle.unit-test

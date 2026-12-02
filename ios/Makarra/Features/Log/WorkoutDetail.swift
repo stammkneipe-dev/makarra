@@ -45,7 +45,7 @@ struct WorkoutDetail: View {
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .background(Color.paper)
-        .navigationTitle(editor.workout.performedOn.description)
+        .navigationTitle(editor.workout.performedOn.name())
         .navigationSubtitle(editedLine)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }

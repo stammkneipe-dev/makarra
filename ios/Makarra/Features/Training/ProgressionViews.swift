@@ -118,7 +118,7 @@ private struct ProgressionCard: View {
                     Spacer()
                     Text("\(set.weightKg.formatted()) kg × \(set.reps)")
                         .typeRole(.metric)
-                    Text(set.performedOn.description)
+                    Text(set.performedOn.name())
                         .typeRole(.caption)
                         .foregroundStyle(Color.inkTertiary)
                 }

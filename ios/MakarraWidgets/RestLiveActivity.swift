@@ -6,19 +6,19 @@ struct RestLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestActivityAttributes.self) { context in
             LockScreenRest(state: context.state, stale: context.isStale)
-                .activityBackgroundTint(WidgetPalette.surface)
-                .activitySystemActionForegroundColor(WidgetPalette.kraft)
+                .activityBackgroundTint(Color.surface)
+                .activitySystemActionForegroundColor(Color.kraft)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     Image(systemName: "dumbbell.fill")
-                        .foregroundStyle(WidgetPalette.kraft)
+                        .foregroundStyle(Color.kraft)
                         .accessibilityHidden(true)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     RestCountdown(state: context.state, stale: context.isStale, short: false)
                         .font(.system(.title2, design: .rounded, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(WidgetPalette.kraft)
+                        .foregroundStyle(Color.kraft)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     Text(context.state.exerciseName)
@@ -35,25 +35,25 @@ struct RestLiveActivity: Widget {
                             Button(intent: SkipRestIntent()) {
                                 Text("Überspringen")
                             }
-                            .tint(WidgetPalette.kraft)
+                            .tint(Color.kraft)
                         }
                     }
                 }
             } compactLeading: {
                 Image(systemName: "dumbbell.fill")
-                    .foregroundStyle(WidgetPalette.kraft)
+                    .foregroundStyle(Color.kraft)
                     .accessibilityHidden(true)
             } compactTrailing: {
                 RestCountdown(state: context.state, stale: context.isStale, short: true)
                     .font(.body.monospacedDigit())
-                    .foregroundStyle(WidgetPalette.kraft)
+                    .foregroundStyle(Color.kraft)
                     .frame(maxWidth: 48)
             } minimal: {
                 Image(systemName: "timer")
-                    .foregroundStyle(WidgetPalette.kraft)
+                    .foregroundStyle(Color.kraft)
                     .accessibilityLabel("Pause")
             }
-            .keylineTint(WidgetPalette.kraft)
+            .keylineTint(Color.kraft)
         }
     }
 }
@@ -91,26 +91,26 @@ private struct LockScreenRest: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(isRunning(state, stale: stale) ? (state.interval ? "Ausdauer" : "Pause") : "Weiter")
                     .font(.caption)
-                    .foregroundStyle(WidgetPalette.inkSecondary)
+                    .foregroundStyle(Color.inkSecondary)
                 Text(state.exerciseName)
                     .font(.headline)
-                    .foregroundStyle(WidgetPalette.ink)
+                    .foregroundStyle(Color.ink)
                     .lineLimit(2)
                 Text(progress(state))
                     .font(.subheadline)
-                    .foregroundStyle(WidgetPalette.inkSecondary)
+                    .foregroundStyle(Color.inkSecondary)
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 8) {
                 RestCountdown(state: state, stale: stale, short: false)
                     .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(WidgetPalette.kraft)
+                    .foregroundStyle(Color.kraft)
                 if isRunning(state, stale: stale) {
                     Button(intent: SkipRestIntent()) {
                         Text("Überspringen")
                     }
                     .buttonStyle(.bordered)
-                    .tint(WidgetPalette.kraft)
+                    .tint(Color.kraft)
                 }
             }
         }

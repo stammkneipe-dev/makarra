@@ -84,6 +84,17 @@ struct ProjectTests {
         #expect(rgb(color, .dark) == dark)
     }
 
+    /// Shared/Colors.xcassets is compiled into the extension too, so widgets use the same tokens.
+    @Test(arguments: ["surface", "ink", "inkSecondary", "kraft", "rad", "stahl"])
+    func widgetExtensionShipsTheColorTokens(name: String) throws {
+        let plugins = try #require(Bundle.main.builtInPlugInsURL)
+        let widgets = try #require(Bundle(url: plugins.appending(component: "MakarraWidgets.appex")))
+        let inWidget = try #require(UIColor(named: name, in: widgets, compatibleWith: nil), "widget lacks \(name)")
+        let inApp = try #require(UIColor(named: name, in: Bundle.main, compatibleWith: nil))
+        #expect(rgb(inWidget, .light) == rgb(inApp, .light))
+        #expect(rgb(inWidget, .dark) == rgb(inApp, .dark))
+    }
+
     @Test func typeRolesFollowTheTokenTable() {
         let roles: [TypeRole] = [.display, .title, .sectionHead, .metric, .body, .callout, .subhead, .footnote, .caption]
         #expect(roles.map(\.size) == [40, 28, 20, 28, 17, 16, 15, 13, 12])

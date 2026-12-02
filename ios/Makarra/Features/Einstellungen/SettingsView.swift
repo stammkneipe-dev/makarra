@@ -33,7 +33,7 @@ struct SettingsView: View {
                 .onChange(of: settings.account?.profile) { _, profile in
                     if let profile { draft = ProfileDraft(profile) }
                 }
-                .alert("Fehler", isPresented: actionErrorShown, presenting: settings.actionError) { _ in
+                .alert("Fehler", item: $settings.actionError) { _ in
                     Button("OK", role: .cancel) {}
                 } message: { error in
                     Text(error.userMessage)
@@ -223,10 +223,6 @@ struct SettingsView: View {
                 .foregroundStyle(Color.danger)
         }
     }
-
-    private var actionErrorShown: Binding<Bool> {
-        Binding(get: { settings.actionError != nil }, set: { if !$0 { settings.actionError = nil } })
-    }
 }
 
 private struct TokenRow: View {
@@ -255,7 +251,7 @@ private struct TokenRow: View {
 
     private var caption: String {
         let created = "angelegt \(token.createdAt.formatted(date: .numeric, time: .omitted))"
-        guard let used = token.lastUsedAt else { return created + " · nie genutzt" }
-        return created + " · zuletzt genutzt \(used.formatted(date: .numeric, time: .shortened))"
+        guard let used = token.lastUsedAt else { return "\(created) · nie genutzt" }
+        return "\(created) · zuletzt genutzt \(used.formatted(date: .numeric, time: .shortened))"
     }
 }
