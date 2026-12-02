@@ -69,6 +69,25 @@ struct MalformedPayloadTests {
         #expect(error.path == "duration_min")
     }
 
+    @Test func listsSkipKindsNewerThanTheApp() throws {
+        let exercises = try replacing(Fixture.exerciseList, #""kind": "bike""#, with: #""kind": "swim""#)
+        let catalog = try MakarraJSON.decode(ExerciseList.self, from: exercises.utf8Data)
+        #expect(catalog.exercises.map(\.id) == ["Barbell_Squat", "c-1"])
+
+        let sessions = try replacing(Fixture.sessionList, #""type": "bike""#, with: #""type": "run""#)
+        let list = try MakarraJSON.decode(WorkoutList.self, from: sessions.utf8Data)
+        let all = try MakarraJSON.decode(WorkoutList.self, from: Fixture.sessionList.utf8Data)
+        #expect(list.sessions.count == all.sessions.count - 1)
+        #expect(!list.sessions.contains { if case .bike = $0 { true } else { false } })
+    }
+
+    @Test func aKnownKindThatIsMalformedStillFailsTheList() throws {
+        let json = try replacing(Fixture.exerciseList, #""muscle_group": "legs","#, with: "")
+        let error = try #require(failure(ExerciseList.self, json))
+        #expect(error.reason == .missingKey)
+        #expect(error.path == "exercises[0].muscle_group")
+    }
+
     @Test func wrongTypeDeepInsideAList() throws {
         let json = try replacing(Fixture.sessionList, #""weight_kg": 82.5"#, with: #""weight_kg": "82.5""#)
         let error = try #require(failure(WorkoutList.self, json))
