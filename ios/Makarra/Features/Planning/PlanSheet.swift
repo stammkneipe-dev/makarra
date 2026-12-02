@@ -29,7 +29,7 @@ struct PlanSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
+                    Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() }
                 }
             }
             .logErrorAlert(planning.error) { planning.clearError() }

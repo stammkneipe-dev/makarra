@@ -42,7 +42,7 @@ struct RadView: View {
                             Text("Trag deine erste Fahrt ein.")
                         } actions: {
                             Button("Neue Fahrt", systemImage: "bicycle") { adding = true }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(.glassProminent)
                                 .tint(Color.rad)
                         }
                     }
@@ -165,9 +165,9 @@ private struct NewRideSheet: View {
             .navigationTitle("Neue Fahrt")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern") { Task { await save() } }.disabled(saving)
+                    Button("Sichern", systemImage: "checkmark", role: .confirm) { Task { await save() } }.disabled(saving)
                 }
             }
         }

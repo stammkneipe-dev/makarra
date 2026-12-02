@@ -57,7 +57,7 @@ struct LiveTrainingView: View {
                     }
                 }
             }
-            .safeAreaInset(edge: .bottom) {
+            .safeAreaBar(edge: .bottom) {
                 BottomBar(training: training, draft: draft)
             }
             .sheet(isPresented: $picking) {
@@ -161,40 +161,42 @@ private struct WeightField: View {
     }
 }
 
+/// The floating controls above the sets: the countdown with its skip button, then "Training
+/// beenden". Glass, because it is the control layer; the set rows below stay paper.
 private struct BottomBar: View {
     let training: TrainingModel
     let draft: WorkoutDraft
 
     var body: some View {
-        VStack(spacing: Theme.Space.cardGap) {
-            if let endsAt = draft.rest.endsAt, endsAt > Date() {
-                RestBar(endsAt: endsAt, total: draft.rest.total, interval: draft.rest.isInterval) {
-                    Task { await training.skipRest() }
-                }
-            }
-            Button {
-                Task { await training.finish() }
-            } label: {
-                Group {
-                    if training.finishing {
-                        ProgressView()
-                    } else {
-                        Text("Training beenden · \(draft.doneSetCount) Sätze")
+        GlassEffectContainer(spacing: Theme.Space.cardGap) {
+            VStack(spacing: Theme.Space.cardGap) {
+                if let endsAt = draft.rest.endsAt, endsAt > Date() {
+                    RestBar(endsAt: endsAt, total: draft.rest.total, interval: draft.rest.isInterval) {
+                        Task { await training.skipRest() }
                     }
                 }
-                .frame(maxWidth: .infinity)
+                Button {
+                    Task { await training.finish() }
+                } label: {
+                    Group {
+                        if training.finishing {
+                            ProgressView()
+                        } else {
+                            Text("Training beenden · \(draft.doneSetCount) Sätze")
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+                .tint(Color.kraft)
+                .disabled(draft.doneSetCount == 0 || training.finishing)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Color.kraft)
-            .disabled(draft.doneSetCount == 0 || training.finishing)
+            .padding(.horizontal, Theme.Space.edge)
+            .padding(.bottom, Theme.Space.row)
         }
-        .padding(Theme.Space.edge)
-        .background(Color.surface)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(Color.hairline)
-                .frame(height: Theme.Size.cardStroke)
-        }
+        // Beyond this the bar would cover most of the sets it floats over.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 }
 
@@ -204,13 +206,35 @@ private struct RestBar: View {
     /// A cardio interval counts down here like a rest, in the Ausdauer color.
     let interval: Bool
     let skip: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        Group {
+            // At accessibility sizes the countdown and the skip button need a row each, or the
+            // countdown breaks after its colon and the button label mid-word.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: Theme.Space.cardGap) {
+                    countdown
+                    skipButton.frame(maxWidth: .infinity)
+                }
+            } else {
+                HStack(spacing: Theme.Space.cardGap) {
+                    countdown
+                    skipButton
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(interval ? "Ausdauer" : "Pause")
+    }
+
+    private var countdown: some View {
         let start = endsAt.addingTimeInterval(-total)
-        HStack(spacing: Theme.Space.cardGap) {
+        return HStack(spacing: Theme.Space.cardGap) {
             Text(timerInterval: start...endsAt, countsDown: true)
                 .typeRole(.display)
                 .monospacedDigit()
+                .lineLimit(1)
                 .foregroundStyle(Color.ink)
             ProgressView(timerInterval: start...endsAt, countsDown: true) {
                 EmptyView()
@@ -218,10 +242,19 @@ private struct RestBar: View {
                 EmptyView()
             }
             .tint(interval ? Color.rad : Color.kraft)
-            Button(interval ? "Beenden" : "Überspringen", action: skip)
-                .buttonStyle(.bordered)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(interval ? "Ausdauer" : "Pause")
+        .padding(.horizontal, Theme.Space.cardPad)
+        .padding(.vertical, Theme.Space.row)
+        .glassEffect(.regular, in: .capsule)
+    }
+
+    private var skipButton: some View {
+        Button(action: skip) {
+            Text(interval ? "Beenden" : "Überspringen")
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .buttonStyle(.glass)
+        .controlSize(.large)
     }
 }

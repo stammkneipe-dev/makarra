@@ -2,15 +2,16 @@ import SwiftUI
 
 /// The Kraft tab: plans when idle, the live workout while one runs.
 struct KraftView: View {
-    @State private var training: TrainingModel
+    /// Owned by `MainTabs`, which also shows the workout above the tab bar.
+    let training: TrainingModel
     @State private var stats: KraftStatsModel
     @State private var planning: PlanningModel
     private let router = IntentRouter.shared
     private let app: LoginState
 
-    init(app: LoginState) {
+    init(app: LoginState, training: TrainingModel) {
         self.app = app
-        _training = State(initialValue: TrainingModel(app: app))
+        self.training = training
         _stats = State(initialValue: KraftStatsModel(app: app))
         _planning = State(initialValue: PlanningModel(app: app))
     }
@@ -97,7 +98,7 @@ private struct PlanOverview: View {
                 Text(error.userMessage)
             } actions: {
                 Button("Erneut") { Task { await training.load() } }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.glass)
             }
         case .loaded(let today, let upcoming):
             List {
@@ -176,7 +177,7 @@ private struct PlanCard: View {
                     Label("Training starten", systemImage: "play.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.glassProminent)
                 .tint(Color.kraft)
                 .padding(.top, Theme.Space.unit)
             }

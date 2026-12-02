@@ -30,7 +30,7 @@ struct ExerciseDetailSheet: View {
                         Text(error.userMessage)
                     } actions: {
                         Button("Erneut") { Task { await load() } }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(.glass)
                     }
                 }
             }
@@ -38,7 +38,7 @@ struct ExerciseDetailSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") { dismiss() }
+                    Button("Schließen", systemImage: "xmark", role: .close) { dismiss() }
                 }
             }
         }
@@ -173,9 +173,9 @@ private struct PositionAnimation: View {
                         paused.toggle()
                     }
                     .labelStyle(.iconOnly)
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
-                    .tint(Color.ink)
+                    .controlSize(.large)
                     .padding(Theme.Space.row)
                 }
             }

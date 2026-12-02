@@ -20,8 +20,7 @@ struct FinishedWorkoutSection: View {
                     Button("Als Vorlage speichern", systemImage: "square.and.arrow.down") {
                         saveAsTemplate(TemplateSaveRequest(sessionID: workout.id, suggestedTitle: workout.notes ?? ""))
                     }
-                    .buttonStyle(.bordered)
-                    .tint(Color.kraft)
+                    .buttonStyle(.glass)
                     Spacer()
                     Button("Schließen", systemImage: "xmark", action: close)
                         .labelStyle(.iconOnly)
