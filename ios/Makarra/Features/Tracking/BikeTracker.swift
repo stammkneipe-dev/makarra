@@ -1,83 +1,68 @@
 import SwiftUI
 
-/// The Rad tab: this week's rides and minutes, the ride list, and "Neue Fahrt".
-struct RadView: View {
-    @State private var history: WorkoutHistory
-    @State private var adding = false
+/// The Rad page of the Tracking tab: this week's rides and minutes, the ride list, and "Neue Fahrt".
+struct BikeTrackerPage: View {
+    let history: WorkoutHistory
+    let health: HealthSync
+    let app: LoginState
+    @Binding var adding: Bool
     @State private var healthConnected: Bool
-    private let health: HealthSync
-    private let app: LoginState
 
-    init(app: LoginState) {
-        self.app = app
-        let health = HealthSync(app: app)
-        _history = State(initialValue: WorkoutHistory(app: app, scope: .bike))
-        _healthConnected = State(initialValue: health.isConnected(.workouts))
+    init(history: WorkoutHistory, health: HealthSync, app: LoginState, adding: Binding<Bool>) {
+        self.history = history
         self.health = health
+        self.app = app
+        _adding = adding
+        _healthConnected = State(initialValue: health.isConnected(.workouts))
     }
 
     var body: some View {
-        NavigationStack {
-            List {
-                if health.isAvailable, !healthConnected {
-                    HealthConnectRow(text: "Fahrten aus Zwift und anderen Apps übernehmen, Krafttrainings in Health eintragen") {
-                        healthConnected = await health.connect(.workouts)
-                        await refresh()
-                    }
+        List {
+            if health.isAvailable, !healthConnected {
+                HealthConnectRow(text: "Fahrten aus Zwift und anderen Apps übernehmen, Krafttrainings in Health eintragen") {
+                    healthConnected = await health.connect(.workouts)
+                    await refresh()
                 }
-                if let today = CalendarDate.today(now: Date()) {
-                    let weekStart = today.isoWeekStart
-                    let rides = history.rides
-                    Section {
-                        WeekRideMetrics(rides: rides, weekStart: weekStart)
-                            .padding(.vertical, Theme.Space.row)
-                    }
-                    .listRowBackground(Color.surface)
-                }
-                Section("Fahrten") {
-                    if history.rides.isEmpty, !history.loading {
-                        ContentUnavailableView {
-                            Label("Noch keine Fahrt", systemImage: "bicycle")
-                        } description: {
-                            Text("Trag deine erste Fahrt ein.")
-                        } actions: {
-                            Button("Neue Fahrt", systemImage: "bicycle") { adding = true }
-                                .buttonStyle(.glassProminent)
-                                .tint(Color.rad)
-                        }
-                    }
-                    ForEach(history.rides) { ride in
-                        NavigationLink(value: Workout.bike(ride)) {
-                            WorkoutRow(workout: .bike(ride))
-                        }
-                    }
-                    .onDelete { offsets in
-                        let doomed = offsets.map { history.rides[$0] }
-                        Task { for ride in doomed { await history.delete(.bike(ride)) } }
-                    }
-                    if !history.reachedEnd, !history.rides.isEmpty {
-                        ProgressView()
-                            .task { await history.loadMore() }
-                    }
+            }
+            if let today = CalendarDate.today(now: Date()) {
+                let weekStart = today.isoWeekStart
+                let rides = history.rides
+                Section {
+                    WeekRideMetrics(rides: rides, weekStart: weekStart)
+                        .padding(.vertical, Theme.Space.row)
                 }
                 .listRowBackground(Color.surface)
             }
-            .scrollContentBackground(.hidden)
-            .background(Color.paper)
-            .navigationTitle(AppTab.rad.title)
-            .navigationDestination(for: Workout.self) { WorkoutDetail(workout: $0, app: app) { await history.reload() } }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Neue Fahrt", systemImage: "bicycle") { adding = true }
+            Section("Fahrten") {
+                if history.rides.isEmpty, !history.loading {
+                    TrackerEmptyState(tracker: .bike, title: "Noch keine Fahrt", message: "Trag deine erste Fahrt ein.") {
+                        adding = true
+                    }
+                }
+                ForEach(history.rides) { ride in
+                    NavigationLink(value: Workout.bike(ride)) {
+                        WorkoutRow(workout: .bike(ride))
+                    }
+                }
+                .onDelete { offsets in
+                    let doomed = offsets.map { history.rides[$0] }
+                    Task { for ride in doomed { await history.delete(.bike(ride)) } }
+                }
+                if !history.reachedEnd, !history.rides.isEmpty {
+                    ProgressView()
+                        .task { await history.loadMore() }
                 }
             }
-            .task { if history.workouts.isEmpty { await refresh() } }
-            .refreshable { await refresh() }
-            .sheet(isPresented: $adding) {
-                NewRideSheet(app: history) { await history.reload() }
-            }
-            .logErrorAlert(history.error) { history.clearError() }
+            .listRowBackground(Color.surface)
         }
+        .scrollContentBackground(.hidden)
+        .background(Color.paper)
+        .task { if history.workouts.isEmpty { await refresh() } }
+        .refreshable { await refresh() }
+        .sheet(isPresented: $adding) {
+            NewRideSheet(app: history) { await history.reload() }
+        }
+        .logErrorAlert(history.error) { history.clearError() }
     }
 
     /// Imports new Health rides first, so they are in the list that loads next.

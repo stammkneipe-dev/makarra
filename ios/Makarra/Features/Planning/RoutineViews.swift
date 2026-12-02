@@ -56,15 +56,19 @@ struct PlanningSections: View {
             Label("Training planen", systemImage: "calendar.badge.plus")
                 // The list row tints icons with the accent, which vanishes on the kraft fill.
                 .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
         }
+        // A list row gives a Label its icon column; the plain style keeps icon and title together
+        // in the middle of the full-width button.
+        .labelStyle(.titleAndIcon)
+        .buttonSizing(.flexible)
         .buttonStyle(.glassProminent)
         .controlSize(.large)
         .tint(Color.kraft)
         Button(action: startFree) {
             Label("Ohne Plan starten", systemImage: "play")
-                .frame(maxWidth: .infinity)
         }
+        .labelStyle(.titleAndIcon)
+        .buttonSizing(.flexible)
         .buttonStyle(.glass)
         .controlSize(.large)
     }

@@ -62,9 +62,9 @@ struct ProjectTests {
         #expect(AppName.current == configured)
     }
 
-    @Test func fiveTabsInPlanOrder() {
-        #expect(AppTab.allCases.map(\.title) == ["Kraft", "Rad", "Gewicht", "Verlauf", "Einstellungen"])
-        #expect(AppTab.allCases.map(\.symbol) == ["dumbbell", "bicycle", "scalemass", "list.bullet.rectangle", "gearshape"])
+    @Test func fourTabsInPlanOrder() {
+        #expect(AppTab.allCases.map(\.title) == ["Kraft", "Tracking", "Verlauf", "Einstellungen"])
+        #expect(AppTab.allCases.map(\.symbol) == ["dumbbell", "chart.line.uptrend.xyaxis", "list.bullet.rectangle", "gearshape"])
         for tab in AppTab.allCases {
             #expect(UIImage(systemName: tab.symbol) != nil, "missing SF Symbol \(tab.symbol)")
         }

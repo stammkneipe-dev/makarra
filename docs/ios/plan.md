@@ -63,19 +63,19 @@ Vollständige Tabelle mit Verwendung in [design-tokens.md](design-tokens.md). Ku
 - **Karten:** `surface`-Fläche, 1-pt-`hairline`-Stroke, kein Schatten.
 - **Motion:** Standard-Spring (`response 0.35, dampingFraction 0.85`); Ring füllt sich beim Erscheinen (0,6 s easeOut), Balken wachsen gestaffelt auf (0,4 s, 0,03 s Stagger), Zahlenwechsel mit `.numericText()`. Haptik: `.success` nach gespeicherter Session/Wiegung, `.warning` bei 401. Keine Parallax, kein Blur.
 
-### Struktur: fünf Tabs
+### Struktur: vier Tabs
 
-Die fünf Daten-Sektionen des Dashboards werden vier Daten-Tabs plus Einstellungen — die deutschen Namen bleiben:
+Die fünf Daten-Sektionen des Dashboards werden drei Daten-Tabs plus Einstellungen. Rad und Gewicht teilen sich den Tab **Tracking**: oben ein Segmented-Picker je Tracker (Gewicht, Rad; die Wahl bleibt pro Szene gespeichert), in der Toolbar ein „+"-Menü „Eintragen" mit allen Trackern, der aktuelle zuerst. Ein weiterer Tracker (Schlaf, Schritte, Maße) ist ein neuer Fall im `Tracker`-Enum plus seine Seite.
 
-| Tab               | Sektionen aus dem Dashboard                          | Datenquelle                                                                                          |
-| ----------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| **Kraft**         | Wochenziel, letzte 8 Wochen, Stärke-Progression      | `GET /api/stats/weeks`, `GET /api/exercises/:id/progression`, `GET /api/exercises/:id/personal-best` |
-| **Rad**           | Rad-Fahrten (Zwift): Woche, Liste, Wochenpunkte      | `GET /api/sessions?type=bike`, `/api/stats/weeks` (bike_sessions)                                    |
-| **Gewicht**       | Körpergewicht-Trend + Wiegungen                      | `GET /api/bodyweight/trend?weeks=`, `GET /api/bodyweight`                                            |
-| **Verlauf**       | Recent sessions, beide Typen, Filter Alle/Kraft/Rad  | `GET /api/sessions?limit=&type=&before=`                                                             |
-| **Einstellungen** | API-Token, Konto (Profil, Export, Löschen, Abmelden) | `GET/PATCH /api/profile`, `GET /api/tokens`                                                          |
+| Tab                   | Sektionen aus dem Dashboard                          | Datenquelle                                                                                          |
+| --------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Kraft**             | Wochenziel, letzte 8 Wochen, Stärke-Progression      | `GET /api/stats/weeks`, `GET /api/exercises/:id/progression`, `GET /api/exercises/:id/personal-best` |
+| **Tracking: Rad**     | Rad-Fahrten (Zwift): Woche, Liste, Wochenpunkte      | `GET /api/sessions?type=bike`, `/api/stats/weeks` (bike_sessions)                                    |
+| **Tracking: Gewicht** | Körpergewicht-Trend + Wiegungen                      | `GET /api/bodyweight/trend?weeks=`, `GET /api/bodyweight`                                            |
+| **Verlauf**           | Recent sessions, beide Typen, Filter Alle/Kraft/Rad  | `GET /api/sessions?limit=&type=&before=`                                                             |
+| **Einstellungen**     | API-Token, Konto (Profil, Export, Löschen, Abmelden) | `GET/PATCH /api/profile`, `GET /api/tokens`                                                          |
 
-Tab-Symbole: `dumbbell`, `bicycle`, `scalemass`, `list.bullet.rectangle`, `gearshape` (aktiv `.fill` wo vorhanden).
+Tab-Symbole: `dumbbell`, `chart.line.uptrend.xyaxis`, `list.bullet.rectangle`, `gearshape` (aktiv `.fill` wo vorhanden).
 
 ### Screens, konkret genug für SwiftUI
 
@@ -104,15 +104,15 @@ Die App nutzt, was iOS für ein Trainingslog mitbringt. Alles ist optional: Ohne
 | Live Activity und Dynamic Island           | Pausen-Countdown auf Sperrbildschirm und Apple Watch, Überspringen ohne die App zu öffnen                     | ActivityKit in `MakarraWidgets` |
 | Apple Health                               | Zwift-Fahrten kommen von selbst ins Log, Krafttrainings zählen in Health, das Gewicht der Waage landet im Log | HealthKit                       |
 | Widgets                                    | Wochenring und Gewicht auf Home-Bildschirm, Sperrbildschirm und in StandBy                                    | WidgetKit, App Group            |
-| Siri, Kurzbefehle, Spotlight, Aktionstaste | „Wiegen 78,4", „Training starten", Übungen in der Suche                                                       | App Intents                     |
+| Siri, Kurzbefehle, Spotlight, Aktionstaste | „Wiegen 78,4", „Neue Fahrt", „Training starten", Übungen in der Suche                                         | App Intents                     |
 | Kontrollzentrum                            | „Training starten" mit einem Tipp                                                                             | `ControlWidget`                 |
 | Wochen-Erinnerung                          | Sonntag 18 Uhr ein Hinweis, wenn das Kraftziel noch offen ist                                                 | lokale Mitteilung               |
 
-**Apple Health.** Die App fragt erst im Zusammenhang um Freigabe: der Rad-Tab nach Trainings, der Gewicht-Tab nach Körpergewicht. Fahrt-Import: Radtrainings anderer Quellen wie Zwift kommen über eine Anchored Query. Jede neue Fahrt wird ein `POST /api/sessions` mit `type: bike` und `client_request_id` gleich `hk-` plus Workout-UUID. Ein zweiter Import derselben Fahrt ist dadurch ein harmloses `200`. Der Anker rückt erst nach erfolgreichem Senden vor. Gewicht-Import: Körpergewicht anderer Quellen, pro Berliner Kalendertag der letzte Wert, als `POST /api/bodyweight`. Ein `409` heißt, der Tag ist schon da. Export: Nach erfolgreichem „Training beenden" schreibt die App ein Workout (Krafttraining, Start bis Ende), und jede Wiegung aus der App geht als Körpergewicht nach Health. Importe überspringen Proben, deren Quelle diese App ist. So entsteht keine Schleife.
+**Apple Health.** Die App fragt erst im Zusammenhang um Freigabe: die Rad-Seite im Tracking-Tab nach Trainings, die Gewicht-Seite nach Körpergewicht. Fahrt-Import: Radtrainings anderer Quellen wie Zwift kommen über eine Anchored Query. Jede neue Fahrt wird ein `POST /api/sessions` mit `type: bike` und `client_request_id` gleich `hk-` plus Workout-UUID. Ein zweiter Import derselben Fahrt ist dadurch ein harmloses `200`. Der Anker rückt erst nach erfolgreichem Senden vor. Gewicht-Import: Körpergewicht anderer Quellen, pro Berliner Kalendertag der letzte Wert, als `POST /api/bodyweight`. Ein `409` heißt, der Tag ist schon da. Export: Nach erfolgreichem „Training beenden" schreibt die App ein Workout (Krafttraining, Start bis Ende), und jede Wiegung aus der App geht als Körpergewicht nach Health. Importe überspringen Proben, deren Quelle diese App ist. So entsteht keine Schleife.
 
 **Widgets.** Widgets rufen nie die API auf und sehen nie den Token. Die App legt nach jedem Laden und Schreiben einen kleinen Schnappschuss in den App-Group-Container (Kraft diese Woche, Ziel, Fahrten, letztes Gewicht mit `delta_kg`, Zeitstempel) und lädt danach die Widget-Timelines neu. Familien: „Woche" klein, mittel und rund auf dem Sperrbildschirm, „Gewicht" klein und rechteckig auf dem Sperrbildschirm.
 
-**App Intents.** `LogWeightIntent` (kg, optional Datum) sendet denselben Body wie das Wiegen-Sheet. `StartWorkoutIntent` öffnet das Live-Training. `SkipRestIntent` beendet die Pause und ist derselbe Intent wie der Button in der Live Activity. Übungen sind ein `AppEntity` und in Spotlight auffindbar. Die Intents laufen im App-Prozess und lesen den Token aus dem Schlüsselbund. Ohne Token bitten sie, sich anzumelden.
+**App Intents.** `LogWeightIntent` (kg, optional Datum) sendet denselben Body wie das Wiegen-Sheet. `StartWorkoutIntent` öffnet das Live-Training. `AddEntryIntent` (Tracker) öffnet den Tracking-Tab mit dem Formular des Trackers. `SkipRestIntent` beendet die Pause und ist derselbe Intent wie der Button in der Live Activity. Übungen sind ein `AppEntity` und in Spotlight auffindbar. Die Intents laufen im App-Prozess und lesen den Token aus dem Schlüsselbund. Ohne Token bitten sie, sich anzumelden.
 
 **Bewusst nicht in v1:**
 

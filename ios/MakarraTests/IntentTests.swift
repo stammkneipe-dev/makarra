@@ -93,6 +93,7 @@ struct IntentTests {
         #expect(transport.requests.isEmpty)
         let router = IntentRouter()
         #expect(router.startWorkout(signedIn: false) == false)
+        #expect(router.addEntry(.bike, signedIn: false) == false)
         #expect(router.pending == nil)
     }
 
@@ -100,6 +101,20 @@ struct IntentTests {
         let router = IntentRouter()
         #expect(router.startWorkout(signedIn: true))
         #expect(router.pending == .startWorkout)
+        #expect(router.pending?.tab == .kraft)
+    }
+
+    @Test(arguments: Tracker.allCases)
+    func addEntryOpensTheTrackingTabWithThatTracker(_ tracker: Tracker) {
+        let router = IntentRouter()
+        #expect(router.addEntry(tracker, signedIn: true))
+        #expect(router.pending == .addEntry(tracker))
+        #expect(router.pending?.tab == .tracking)
+    }
+
+    @Test func trackerIntentValuesCoverEveryTracker() {
+        #expect(Set(Tracker.caseDisplayRepresentations.keys) == Set(Tracker.allCases))
+        #expect(AddEntryIntent(tracker: .bike).tracker == .bike)
     }
 
     @Test func spotlightGetsOnlyStrengthExercisesAndFiltersByName() async throws {

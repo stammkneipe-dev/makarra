@@ -19,7 +19,7 @@ Hell ist warmes Papier, dunkel ist Kreide auf Eisen. Akzente nur für Flächen a
 | `rad`          | `#4E7D1A` | `#C6F03C` | Rad: Chip, Wochenpunkte, Badge-Text      |
 | `radSoft`      | `#E1EDCF` | `#2A3312` | `RAD`-Badge-Fläche                       |
 | `stahl`        | `#35698F` | `#7FB2D9` | Gewicht: Trendlinie, Area, letzter Punkt |
-| `stahlSoft`    | `#D8E5EF` | `#18283A` | Delta-Chips auf dem Gewicht-Tab          |
+| `stahlSoft`    | `#D8E5EF` | `#18283A` | Delta-Chips auf der Gewicht-Seite        |
 | `danger`       | `#B3261E` | `#FF6B60` | Konto löschen, Feldfehler aus `issues`   |
 
 Die Area unter der Gewichtslinie verläuft von `stahl` mit 35 % Deckkraft nach transparent.
@@ -65,21 +65,22 @@ SF Pro Text für Text, SF Pro Rounded mit `.monospacedDigit()` für jede Kennzah
 
 ## SF Symbols
 
-| Ort                      | Symbol                  | Aktiv / Variante             |
-| ------------------------ | ----------------------- | ---------------------------- |
-| Tab Kraft                | `dumbbell`              | `dumbbell.fill`              |
-| Tab Rad                  | `bicycle`               | —                            |
-| Tab Gewicht              | `scalemass`             | `scalemass.fill`             |
-| Tab Verlauf              | `list.bullet.rectangle` | `list.bullet.rectangle.fill` |
-| Tab Einstellungen        | `gearshape`             | `gearshape.fill`             |
-| Rad-Chip, Neue Fahrt     | `bicycle.fill`          | —                            |
-| Wiegen                   | `scalemass.fill`        | —                            |
-| Vorschlag `add_weight`   | `arrow.up.right`        | —                            |
-| Vorschlag `add_reps`     | `arrow.up`              | —                            |
-| Vorschlag `repeat`       | `arrow.uturn.backward`  | —                            |
-| Vorschlag `no_history`   | `sparkles`              | —                            |
-| Token widerrufen (Swipe) | `xmark.circle`          | —                            |
-| Konto löschen            | `trash`                 | Tönung `danger`              |
+| Ort                      | Symbol                      | Aktiv / Variante             |
+| ------------------------ | --------------------------- | ---------------------------- |
+| Tab Kraft                | `dumbbell`                  | `dumbbell.fill`              |
+| Tab Tracking             | `chart.line.uptrend.xyaxis` | —                            |
+| Tracker Rad              | `bicycle`                   | —                            |
+| Tracker Gewicht          | `scalemass`                 | —                            |
+| Tab Verlauf              | `list.bullet.rectangle`     | `list.bullet.rectangle.fill` |
+| Tab Einstellungen        | `gearshape`                 | `gearshape.fill`             |
+| Rad-Chip, Neue Fahrt     | `bicycle.fill`              | —                            |
+| Wiegen                   | `scalemass.fill`            | —                            |
+| Vorschlag `add_weight`   | `arrow.up.right`            | —                            |
+| Vorschlag `add_reps`     | `arrow.up`                  | —                            |
+| Vorschlag `repeat`       | `arrow.uturn.backward`      | —                            |
+| Vorschlag `no_history`   | `sparkles`                  | —                            |
+| Token widerrufen (Swipe) | `xmark.circle`              | —                            |
+| Konto löschen            | `trash`                     | Tönung `danger`              |
 
 ## Bewegung und Haptik
 
