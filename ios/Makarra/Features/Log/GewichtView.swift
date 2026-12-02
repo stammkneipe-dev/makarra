@@ -30,7 +30,7 @@ struct GewichtView: View {
                             Text("Trag dein Gewicht ein, dann erscheint hier der Trend.")
                         } actions: {
                             Button("Wiegen", systemImage: "scalemass.fill") { editing = .new }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(.glassProminent)
                                 .tint(Color.stahl)
                         }
                     }
@@ -207,9 +207,9 @@ private struct WeighInSheet: View {
             .navigationTitle(isNew ? "Wiegen" : "Wiegung")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern") { Task { await save() } }.disabled(saving)
+                    Button("Sichern", systemImage: "checkmark", role: .confirm) { Task { await save() } }.disabled(saving)
                 }
             }
             .onAppear(perform: prefill)

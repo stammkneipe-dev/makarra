@@ -16,14 +16,9 @@ struct PlanningSections: View {
 
     var body: some View {
         Section {
-            Button { sheet = PlanSheetRequest(prefill: nil) } label: {
-                Label("Training planen", systemImage: "calendar.badge.plus")
-            }
-            Button(action: startFree) {
-                Label("Ohne Plan starten", systemImage: "play")
-                    .typeRole(.subhead)
-                    .foregroundStyle(Color.inkSecondary)
-            }
+            // Stacked, full width: side by side they wrap mid-word at large text sizes.
+            VStack(spacing: Theme.Space.row) { actions }
+                .padding(.vertical, Theme.Space.unit)
         }
         .listRowBackground(Color.surface)
         // On the section that always exists, so a delete from Routinen can confirm.
@@ -52,6 +47,26 @@ struct PlanningSections: View {
             }
             .listRowBackground(Color.surface)
         }
+    }
+
+    /// Own button styles, so the list row does not merge both into one tap target.
+    @ViewBuilder
+    private var actions: some View {
+        Button { sheet = PlanSheetRequest(prefill: nil) } label: {
+            Label("Training planen", systemImage: "calendar.badge.plus")
+                // The list row tints icons with the accent, which vanishes on the kraft fill.
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glassProminent)
+        .controlSize(.large)
+        .tint(Color.kraft)
+        Button(action: startFree) {
+            Label("Ohne Plan starten", systemImage: "play")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glass)
+        .controlSize(.large)
     }
 }
 
