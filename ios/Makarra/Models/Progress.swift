@@ -1,0 +1,61 @@
+import Foundation
+
+/// The heaviest set of one session: weight and reps only.
+struct LiftSummary: Codable, Sendable, Equatable {
+    let weightKg: Double
+    let reps: Int
+
+    enum CodingKeys: String, CodingKey {
+        case weightKg = "weight_kg"
+        case reps
+    }
+}
+
+/// One strength exercise trained inside the window of `GET /api/stats/progression`.
+struct ExerciseProgress: Codable, Sendable, Equatable, Identifiable {
+    let exerciseID: String
+    let exerciseName: String
+    @Nullable var exerciseNameDE: String?
+    let muscleGroup: String
+    let lastPerformedOn: CalendarDate
+    /// Heaviest set of the latest session; on equal weight the one with more reps.
+    let lastBest: LiftSummary
+    /// Heaviest set of the earliest session in the window; nil with only one session.
+    @Nullable var firstBestInWindow: LiftSummary?
+    let sessionsInWindow: Int
+    let suggestion: Progression
+
+    enum CodingKeys: String, CodingKey {
+        case exerciseID = "exercise_id"
+        case exerciseName = "exercise_name"
+        case exerciseNameDE = "exercise_name_de"
+        case muscleGroup = "muscle_group"
+        case lastPerformedOn = "last_performed_on"
+        case lastBest = "last_best"
+        case firstBestInWindow = "first_best_in_window"
+        case sessionsInWindow = "sessions_in_window"
+        case suggestion
+    }
+
+    var id: String { exerciseID }
+
+    var displayName: String { exerciseNameDE ?? exerciseName }
+}
+
+/// Navigation value for the single-exercise detail; equal values share an id, so hashing it suffices.
+extension ExerciseProgress: Hashable {
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(exerciseID)
+    }
+}
+
+/// `GET /api/stats/progression`, most recently trained first.
+struct ProgressionOverview: Codable, Sendable, Equatable {
+    let exercises: [ExerciseProgress]
+}
+
+extension Endpoint where Response == ProgressionOverview {
+    static func progressionOverview(weeks: Int? = nil) -> Self {
+        Endpoint(.get, ["api", "stats", "progression"], query: weeks.map { [URLQueryItem(name: "weeks", value: String($0))] } ?? [])
+    }
+}

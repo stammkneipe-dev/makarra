@@ -1,12 +1,7 @@
 import Foundation
 
-/// Pure helpers for the Kraft tab's week ring, eight-week chart, and progression card.
+/// Pure helpers for the Kraft tab's week ring, eight-week chart, and progression list.
 enum KraftStats {
-    struct TrainedExercise: Sendable, Equatable, Identifiable {
-        let id: String
-        let name: String
-    }
-
     struct ProgressPoint: Sendable, Equatable, Identifiable {
         let sessionID: String
         let label: String
@@ -27,19 +22,6 @@ enum KraftStats {
         sets.max { ($0.weightKg, $0.reps) < ($1.weightKg, $1.reps) }
     }
 
-    /// Exercises from strength workouts, most recently trained first, each once.
-    static func trainedExercises(_ workouts: [Workout]) -> [TrainedExercise] {
-        var seen = Swift.Set<String>()
-        var result: [TrainedExercise] = []
-        for workout in workouts {
-            guard case .strength(let strength) = workout else { continue }
-            for exercise in strength.exercises where seen.insert(exercise.exerciseID).inserted {
-                result.append(TrainedExercise(id: exercise.exerciseID, name: exercise.displayName))
-            }
-        }
-        return result
-    }
-
     /// The heaviest set of the latest `limit` sessions, oldest first for the chart.
     static func progressPoints(_ history: ExerciseHistory, limit: Int = 12) -> [ProgressPoint] {
         history.entries.prefix(limit).compactMap { entry -> ProgressPoint? in
@@ -47,10 +29,6 @@ enum KraftStats {
             return ProgressPoint(sessionID: entry.sessionID, label: entry.performedOn.description, weightKg: set.weightKg, reps: set.reps)
         }
         .reversed()
-    }
-
-    static func weekLabel(_ week: WeekStat) -> String {
-        "\(week.weekStart.day).\(week.weekStart.month)."
     }
 
     /// The suggestion row: an SF Symbol and the German text per progression kind.

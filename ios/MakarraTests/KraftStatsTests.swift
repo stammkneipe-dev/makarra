@@ -30,9 +30,40 @@ struct KraftStatsTests {
         #expect(KraftStats.ringFraction(done: 0, target: 0) == 1)
     }
 
-    @Test func listsTrainedExercisesMostRecentFirstAndOnce() throws {
+    @Test func marksEachDayOfTheWeekWithItsKindsOfTraining() throws {
         let list = try MakarraJSON.decode(WorkoutList.self, from: Data(sessionsJSON.utf8))
-        #expect(KraftStats.trainedExercises(list.sessions).map(\.id) == ["pullups", "bench", "row"])
+        let days = KraftStats.weekDays(list.sessions, today: try #require(CalendarDate("2026-11-27")))
+        #expect(days.map(\.short) == ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"])
+        #expect(days.first?.date.description == "2026-11-23")
+        #expect(days.map(\.strength) == [false, false, true, false, false, true, false])
+        #expect(days.map(\.bike) == [false, false, false, false, true, false, false])
+        #expect(days.map(\.timing) == [.past, .past, .past, .past, .today, .future, .future])
+    }
+
+    @Test func readsTheWeekAsOneSentence() throws {
+        let list = try MakarraJSON.decode(WorkoutList.self, from: Data(sessionsJSON.utf8))
+        let days = KraftStats.weekDays(list.sessions, today: try #require(CalendarDate("2026-11-28")))
+        #expect(KraftStats.weekAccessibilityLabel(days) == "Diese Woche: Mittwoch Kraft, Freitag Rad, Samstag Kraft")
+        let empty = KraftStats.weekDays([], today: try #require(CalendarDate("2026-11-28")))
+        #expect(KraftStats.weekAccessibilityLabel(empty) == "Diese Woche: noch kein Training")
+    }
+
+    @Test func numbersIsoWeeksAcrossTheYearBoundary() throws {
+        let weeks: [(String, Int)] = [
+            ("2026-11-30", 49), ("2026-12-28", 53), ("2027-01-03", 53), ("2027-01-04", 1),
+            ("2024-12-30", 1), ("2026-01-01", 1), ("2021-01-03", 53),
+        ]
+        for (text, number) in weeks {
+            #expect(KraftStats.isoWeekNumber(try #require(CalendarDate(text))) == number, "\(text)")
+        }
+    }
+
+    @Test func labelsWeekBarsWithTheCalendarWeek() throws {
+        let response = try MakarraJSON.decode(WeeksResponse.self, from: Data(Fixture.weeks.utf8))
+        #expect(response.weeks.map(KraftStats.weekLabel) == ["KW 47", "KW 48", "KW 49"])
+        #expect(response.weeks.map(KraftStats.barAccessibilityLabel) == [
+            "KW 47: 3 Krafttrainings", "KW 48: 0 Krafttrainings", "KW 49: 2 Krafttrainings",
+        ])
     }
 
     @Test func plotsTheHeaviestSetOldestFirstAndSkipsEmptySessions() throws {

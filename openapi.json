@@ -995,6 +995,78 @@
             "description": "The user's own strength session that fulfilled this plan."
           }
         }
+      },
+      "ExerciseProgress": {
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "exercise_name",
+          "exercise_name_de",
+          "muscle_group",
+          "last_performed_on",
+          "last_best",
+          "first_best_in_window",
+          "sessions_in_window",
+          "suggestion"
+        ],
+        "properties": {
+          "exercise_id": {
+            "type": "string"
+          },
+          "exercise_name": {
+            "type": "string"
+          },
+          "exercise_name_de": {
+            "type": ["string", "null"]
+          },
+          "muscle_group": {
+            "type": "string"
+          },
+          "last_performed_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "last_best": {
+            "type": "object",
+            "required": ["weight_kg", "reps"],
+            "properties": {
+              "weight_kg": {
+                "type": "number"
+              },
+              "reps": {
+                "type": "integer"
+              }
+            },
+            "description": "Heaviest set of the latest session in the window; on equal weight the one with more reps."
+          },
+          "first_best_in_window": {
+            "description": "Heaviest set of the earliest session in the window. Null with one session.",
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["weight_kg", "reps"],
+                "properties": {
+                  "weight_kg": {
+                    "type": "number"
+                  },
+                  "reps": {
+                    "type": "integer"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sessions_in_window": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/Progression"
+          }
+        }
       }
     }
   },
@@ -3387,6 +3459,70 @@
           },
           "401": {
             "description": "Unknown, used, or expired code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats/progression": {
+      "get": {
+        "summary": "Progression of every strength exercise trained in the last weeks",
+        "description": "One row per strength exercise the user trained in the Berlin week that contains today and the previous weeks - 1 weeks, most recently trained first. suggestion is the same as GET /api/exercises/{id}/progression.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "weeks",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 52,
+              "default": 8
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exercises",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["exercises"],
+                  "properties": {
+                    "exercises": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ExerciseProgress"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
