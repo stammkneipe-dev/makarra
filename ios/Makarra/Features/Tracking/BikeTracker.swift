@@ -24,40 +24,29 @@ struct BikeTrackerPage: View {
                     await refresh()
                 }
             }
-            if let today = CalendarDate.today(now: Date()) {
-                let weekStart = today.isoWeekStart
-                let rides = history.rides
+            if let today = CalendarDate.today(now: Date()), let rides = weekRides {
                 Section {
-                    WeekRideMetrics(rides: rides, weekStart: weekStart)
+                    WeekRideMetrics(rides: rides, weekStart: today.isoWeekStart)
                         .padding(.vertical, Theme.Space.row)
+                        .loadingPlaceholder(history.content == .loading)
                 }
                 .listRowBackground(Color.surface)
             }
             Section("Fahrten") {
-                if history.rides.isEmpty, !history.loading {
-                    TrackerEmptyState(tracker: .bike, title: "Noch keine Fahrt", message: "Trag deine erste Fahrt ein.") {
-                        adding = true
-                    }
-                }
-                ForEach(history.rides) { ride in
-                    NavigationLink(value: Workout.bike(ride)) {
-                        WorkoutRow(workout: .bike(ride))
-                    }
-                }
-                .onDelete { offsets in
-                    let doomed = offsets.map { history.rides[$0] }
-                    Task { for ride in doomed { await history.delete(.bike(ride)) } }
-                }
-                if !history.reachedEnd, !history.rides.isEmpty {
-                    ProgressView()
-                        .task { await history.loadMore() }
+                switch history.content {
+                case .loading:
+                    ForEach(PlaceholderData.rides) { WorkoutRow(workout: .bike($0)).loadingPlaceholder() }
+                case .failed(let error):
+                    LoadFailedView(error: error) { await refresh() }
+                case .loaded(let workouts):
+                    rideRows(workouts.rides)
                 }
             }
             .listRowBackground(Color.surface)
         }
         .scrollContentBackground(.hidden)
         .background(Color.paper)
-        .task { if history.workouts.isEmpty { await refresh() } }
+        .task { if history.content.value == nil { await refresh() } }
         .refreshable { await refresh() }
         .sheet(isPresented: $adding) {
             NewRideSheet(app: history) { await history.reload() }
@@ -65,15 +54,47 @@ struct BikeTrackerPage: View {
         .logErrorAlert(history.error) { history.clearError() }
     }
 
-    /// Imports new Health rides first, so they are in the list that loads next.
+    /// Sample rides under the placeholder while loading; none after a failed first load.
+    private var weekRides: [BikeWorkout]? {
+        switch history.content {
+        case .loading: PlaceholderData.rides
+        case .loaded(let workouts): workouts.rides
+        case .failed: nil
+        }
+    }
+
+    @ViewBuilder
+    private func rideRows(_ rides: [BikeWorkout]) -> some View {
+        if rides.isEmpty {
+            TrackerEmptyState(tracker: .bike, title: "Noch keine Fahrt", message: "Trag deine erste Fahrt ein.") {
+                adding = true
+            }
+        }
+        ForEach(rides) { ride in
+            NavigationLink(value: Workout.bike(ride)) {
+                WorkoutRow(workout: .bike(ride))
+            }
+        }
+        .onDelete { offsets in
+            let doomed = offsets.map { rides[$0] }
+            Task { for ride in doomed { await history.delete(.bike(ride)) } }
+        }
+        if !history.reachedEnd, !rides.isEmpty {
+            ProgressView()
+                .task { await history.loadMore() }
+        }
+    }
+
+    /// Shows the server's rides first, then imports new Health rides and reloads only if some came
+    /// in, so a slow Health query never holds back the list.
     private func refresh() async {
         healthConnected = health.isConnected(.workouts)
+        await history.reload()
         do {
-            try await health.importRides()
+            if try await health.importRides() > 0 { await history.reload() }
         } catch {
             history.report(error)
         }
-        await history.reload()
         await WidgetSync(app: app).refresh()
     }
 }

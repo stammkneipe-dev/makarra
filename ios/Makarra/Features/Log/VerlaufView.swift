@@ -23,20 +23,13 @@ struct VerlaufView: View {
                 }
                 .listRowBackground(Color.clear)
                 Section {
-                    if history.workouts.isEmpty, !history.loading {
-                        ContentUnavailableView(history.scope.emptyTitle, systemImage: AppTab.verlauf.symbol, description: Text(history.scope.emptyMessage))
-                    }
-                    ForEach(history.workouts) { workout in
-                        NavigationLink(value: workout) { WorkoutRow(workout: workout) }
-                    }
-                    .onDelete { offsets in
-                        let doomed = offsets.map { history.workouts[$0] }
-                        Task { for workout in doomed { await history.delete(workout) } }
-                    }
-                    if !history.reachedEnd, !history.workouts.isEmpty {
-                        ProgressView()
-                            .frame(maxWidth: .infinity)
-                            .task { await history.loadMore() }
+                    switch history.content {
+                    case .loading:
+                        ForEach(PlaceholderData.rides) { WorkoutRow(workout: .bike($0)).loadingPlaceholder() }
+                    case .failed(let error):
+                        LoadFailedView(error: error) { await history.reload() }
+                    case .loaded(let workouts):
+                        rows(workouts)
                     }
                 }
                 .listRowBackground(Color.surface)
@@ -45,12 +38,31 @@ struct VerlaufView: View {
             .background(Color.paper)
             .navigationTitle(AppTab.verlauf.title)
             .navigationDestination(for: Workout.self) { WorkoutDetail(workout: $0, app: app) { await history.reload() } }
-            .task { if history.workouts.isEmpty { await history.reload() } }
+            .task { if history.content.value == nil { await history.reload() } }
             .refreshable { await history.reload() }
             .logErrorAlert(history.error) { history.clearError() }
             .onChange(of: scope) { _, next in
                 Task { await history.reload(scope: next) }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func rows(_ workouts: [Workout]) -> some View {
+        if workouts.isEmpty {
+            ContentUnavailableView(history.scope.emptyTitle, systemImage: AppTab.verlauf.symbol, description: Text(history.scope.emptyMessage))
+        }
+        ForEach(workouts) { workout in
+            NavigationLink(value: workout) { WorkoutRow(workout: workout) }
+        }
+        .onDelete { offsets in
+            let doomed = offsets.map { workouts[$0] }
+            Task { for workout in doomed { await history.delete(workout) } }
+        }
+        if !history.reachedEnd, !workouts.isEmpty {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .task { await history.loadMore() }
         }
     }
 }

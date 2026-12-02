@@ -87,40 +87,71 @@ enum WorkoutScope: String, CaseIterable, Identifiable, Sendable {
 final class WorkoutHistory {
     static let pageSize = 30
 
-    private(set) var workouts: [Workout] = []
+    /// The first page, then every page appended to it. `loading` until the first page arrives.
+    private(set) var content: Loadable<[Workout]> = .loading
     private(set) var reachedEnd = false
-    private(set) var loading = false
     private(set) var error: APIError?
     private(set) var scope: WorkoutScope
 
     @ObservationIgnored private let app: LoginState
+    @ObservationIgnored private var paging = false
+    /// Bumped by every reload, so a page that arrives after a newer reload is dropped.
+    @ObservationIgnored private var generation = 0
 
     init(app: LoginState, scope: WorkoutScope = .all) {
         self.app = app
         self.scope = scope
     }
 
+    var workouts: [Workout] { content.value ?? [] }
+
+    /// Fetches the first page again. The old list stays on screen until the new one replaces it;
+    /// a new scope shows the placeholder, because the old list belongs to another filter.
     func reload(scope next: WorkoutScope? = nil) async {
-        if let next { scope = next }
-        workouts = []
-        reachedEnd = false
-        await loadMore()
+        if let next, next != scope {
+            scope = next
+            content = .loading
+        } else {
+            content = content.reloading
+        }
+        generation += 1
+        let current = generation
+        let result = await page(before: nil)
+        guard current == generation else { return }
+        switch result {
+        case .success(let page):
+            reachedEnd = page.count < Self.pageSize
+            error = nil
+        case .failure(let failure):
+            if content.value != nil { error = failure }
+        }
+        content = content.finished(result)
     }
 
     func loadMore() async {
-        guard !loading, !reachedEnd else { return }
-        loading = true
-        defer { loading = false }
-        let before = workouts.last?.performedOn.adding(days: 1)
-        do {
-            let page = try await app.send(.sessions(limit: Self.pageSize, type: scope.filter, before: before)).sessions
+        guard !paging, !reachedEnd, let loaded = content.value else { return }
+        paging = true
+        defer { paging = false }
+        let current = generation
+        let result = await page(before: loaded.last?.performedOn.adding(days: 1))
+        guard current == generation else { return }
+        switch result {
+        case .success(let page):
             let known = Swift.Set(workouts.map(\.id))
             let fresh = page.filter { !known.contains($0.id) }
-            workouts.append(contentsOf: fresh)
+            content = content.map { $0 + fresh }
             reachedEnd = page.count < Self.pageSize || fresh.isEmpty
             error = nil
+        case .failure(let failure):
+            error = failure
+        }
+    }
+
+    private func page(before: CalendarDate?) async -> Result<[Workout], APIError> {
+        do {
+            return .success(try await app.send(.sessions(limit: Self.pageSize, type: scope.filter, before: before)).sessions)
         } catch {
-            self.error = error
+            return .failure(error)
         }
     }
 
@@ -131,15 +162,12 @@ final class WorkoutHistory {
     func delete(_ workout: Workout) async {
         do {
             _ = try await app.send(.deleteSession(id: workout.id))
-            workouts.removeAll { $0.id == workout.id }
+            content = content.map { $0.filter { $0.id != workout.id } }
         } catch {
             self.error = error
         }
     }
 
-    var rides: [BikeWorkout] {
-        workouts.compactMap { if case .bike(let ride) = $0 { ride } else { nil } }
-    }
 
     func clearError() {
         error = nil
@@ -147,6 +175,12 @@ final class WorkoutHistory {
 
     func report(_ error: APIError) {
         self.error = error
+    }
+}
+
+extension [Workout] {
+    var rides: [BikeWorkout] {
+        compactMap { if case .bike(let ride) = $0 { ride } else { nil } }
     }
 }
 

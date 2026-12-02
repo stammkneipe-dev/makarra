@@ -30,6 +30,15 @@ enum Tracker: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// The fill of a prominent button with white text. `rad` is a text colour in dark mode and
+    /// too light for white on top, so Rad has its own fill token; docs/ios/design-tokens.md.
+    var fill: Color {
+        switch self {
+        case .weight: .stahl
+        case .bike: .radFill
+        }
+    }
+
     /// The name of the add action, in the toolbar menu and the empty state.
     var addLabel: String {
         switch self {

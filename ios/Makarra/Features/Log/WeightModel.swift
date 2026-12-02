@@ -5,8 +5,8 @@ import Observation
 @MainActor
 @Observable
 final class WeightModel {
-    private(set) var trend: TrendResponse?
-    private(set) var entries: [Bodyweight] = []
+    /// `loading` until the first weigh-in list arrives; refreshes keep the old log on screen.
+    private(set) var log: Loadable<WeightLog> = .loading
     private(set) var error: APIError?
     /// Mirrors `health.isConnected(.bodyMass)`. HealthSync keeps it in UserDefaults, which SwiftUI
     /// does not observe, so the connect row would stay until the next launch without this.
@@ -22,16 +22,19 @@ final class WeightModel {
         healthConnected = sync.isConnected(.bodyMass)
     }
 
-    /// Pulls new readings from Health, then reloads. Without a connection this is just a reload.
+    var entries: [Bodyweight] { log.value?.entries ?? [] }
+
+    /// Shows the server's log first, then pulls new readings from Health and reloads only if
+    /// some came in, so a slow Health query never holds back the list.
     func refresh() async {
         // Picks up a "Trennen" from Einstellungen.
         healthConnected = health.isConnected(.bodyMass)
+        await load()
         do {
-            try await health.importWeights()
+            if try await health.importWeights() > 0 { await load() }
         } catch {
             self.error = error
         }
-        await load()
     }
 
     func connectHealth() async {
@@ -41,18 +44,15 @@ final class WeightModel {
     }
 
     func load() async {
+        log = log.reloading
         async let trendResult = result(.trend(weeks: 26))
         async let listResult = result(.bodyweight(limit: 100))
         let (loadedTrend, loadedList) = await (trendResult, listResult)
+        let next = log.finished(WeightLog.combine(trend: loadedTrend, list: loadedList.map(\.entries)))
+        // A failed first load shows its own state; an alert on top would say the same twice.
+        if next.value != nil, let failure = WeightLog.failure(trend: loadedTrend, list: loadedList) { error = failure }
+        log = next
         await WidgetSync(app: app).refresh()
-        switch loadedTrend {
-        case .success(let value): trend = value
-        case .failure(let failure): error = failure
-        }
-        switch loadedList {
-        case .success(let value): entries = value.entries
-        case .failure(let failure): error = failure
-        }
     }
 
     /// `measuredAt` is the moment written to Health; edits are not re-exported.
@@ -83,6 +83,7 @@ final class WeightModel {
     func delete(_ entry: Bodyweight) async {
         do {
             _ = try await app.send(.deleteBodyweight(id: entry.id))
+            log = log.map { $0.removing(id: entry.id) }
             await load()
         } catch {
             self.error = error
@@ -114,6 +115,28 @@ final class WeightModel {
         } catch {
             return .failure(error)
         }
+    }
+}
+
+/// What the Gewicht page shows. The list decides whether the page loaded; a missing trend only
+/// hides the chart.
+struct WeightLog: Equatable, Sendable {
+    var trend: TrendResponse?
+    var entries: [Bodyweight]
+
+    static func combine(trend: Result<TrendResponse, APIError>, list: Result<[Bodyweight], APIError>) -> Result<WeightLog, APIError> {
+        list.map { WeightLog(trend: try? trend.get(), entries: $0) }
+    }
+
+    /// The error to report for a load whose list arrived. The list's own error wins.
+    static func failure(trend: Result<TrendResponse, APIError>, list: Result<BodyweightList, APIError>) -> APIError? {
+        if case .failure(let error) = list { return error }
+        if case .failure(let error) = trend { return error }
+        return nil
+    }
+
+    func removing(id: String) -> WeightLog {
+        WeightLog(trend: trend, entries: entries.filter { $0.id != id })
     }
 }
 
