@@ -26,16 +26,34 @@ struct Endpoint<Response: Decodable & Sendable>: Sendable {
 }
 
 /// `?type=` on `GET /api/sessions`.
-typealias WorkoutFilter = ExerciseKind
+typealias WorkoutFilter = WorkoutType
 
 /// Request bodies. Create bodies omit ids and timestamps (PLAN.md, "Types").
-struct NewSet: Encodable, Sendable, Equatable {
-    let reps: Int
-    let weightKg: Double
+/// A set is either reps and weight or one cardio interval; the server checks it against the
+/// exercise kind and fills reps 1 and weight 0 for cardio. `nil` level or distance writes `null`.
+enum NewSet: Encodable, Sendable, Equatable {
+    case strength(reps: Int, weightKg: Double)
+    case cardio(CardioInterval)
 
-    enum CodingKeys: String, CodingKey {
+    private enum CodingKeys: String, CodingKey {
         case reps
         case weightKg = "weight_kg"
+        case durationS = "duration_s"
+        case distanceM = "distance_m"
+        case level
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .strength(let reps, let weightKg):
+            try container.encode(reps, forKey: .reps)
+            try container.encode(weightKg, forKey: .weightKg)
+        case .cardio(let interval):
+            try container.encode(interval.durationS, forKey: .durationS)
+            try container.encode(interval.level, forKey: .level)
+            try container.encode(interval.distanceM, forKey: .distanceM)
+        }
     }
 }
 
@@ -72,13 +90,13 @@ enum NewWorkout: Encodable, Sendable, Equatable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         switch self {
         case .strength(let clientRequestID, let performedOn, let notes, let exercises):
-            try container.encode(ExerciseKind.strength, forKey: .type)
+            try container.encode(WorkoutType.strength, forKey: .type)
             try container.encode(clientRequestID, forKey: .clientRequestID)
             try container.encode(performedOn, forKey: .performedOn)
             try container.encode(notes, forKey: .notes)
             try container.encode(exercises, forKey: .exercises)
         case .bike(let clientRequestID, let performedOn, let notes, let durationMin, let distanceKm, let kcal):
-            try container.encode(ExerciseKind.bike, forKey: .type)
+            try container.encode(WorkoutType.bike, forKey: .type)
             try container.encode(clientRequestID, forKey: .clientRequestID)
             try container.encode(performedOn, forKey: .performedOn)
             try container.encode(notes, forKey: .notes)

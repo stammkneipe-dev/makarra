@@ -9,6 +9,13 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
         var weightKg: Double?
         let restSeconds: Int
         var done: Bool
+        /// Set on a cardio set; checking it off counts this interval down instead of a rest.
+        /// Optional, so drafts saved before cardio still load.
+        var cardio: CardioInterval?
+
+        static func warmUp() -> DraftSet {
+            DraftSet(id: UUID(), reps: 1, weightKg: nil, restSeconds: 0, done: false, cardio: .warmUp)
+        }
     }
 
     struct DraftExercise: Codable, Sendable, Equatable, Identifiable {
@@ -45,7 +52,7 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
                     name: exercise.displayName,
                     notes: exercise.notes,
                     sets: exercise.sets.map {
-                        DraftSet(id: UUID(), reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds, done: false)
+                        DraftSet(id: UUID(), reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds, done: false, cardio: $0.cardio)
                     }
                 )
             }
@@ -60,10 +67,20 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
         exercises.reduce(0) { count, exercise in count + exercise.sets.filter(\.done).count }
     }
 
-    /// Only completed sets are logged. A set without a weight is bodyweight and goes in as 0 kg.
+    /// Seconds of the completed cardio sets.
+    var cardioSeconds: Int {
+        exercises.reduce(0) { total, exercise in
+            total + exercise.sets.filter(\.done).reduce(0) { $0 + ($1.cardio?.durationS ?? 0) }
+        }
+    }
+
+    /// Only completed sets are logged. A set without a weight is bodyweight and goes in as 0 kg;
+    /// a cardio set goes in as its interval.
     func newWorkout() -> NewWorkout? {
         let logged = exercises.compactMap { exercise -> NewWorkoutExercise? in
-            let sets = exercise.sets.filter(\.done).map { NewSet(reps: $0.reps, weightKg: $0.weightKg ?? 0) }
+            let sets = exercise.sets.filter(\.done).map { set in
+                set.cardio.map(NewSet.cardio) ?? .strength(reps: set.reps, weightKg: set.weightKg ?? 0)
+            }
             return sets.isEmpty ? nil : NewWorkoutExercise(exerciseID: exercise.exerciseID, notes: nil, sets: sets)
         }
         guard !logged.isEmpty else { return nil }

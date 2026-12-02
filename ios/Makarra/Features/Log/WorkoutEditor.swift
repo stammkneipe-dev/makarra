@@ -55,19 +55,27 @@ final class WorkoutEditor {
     var today: CalendarDate? { CalendarDate.today(now: now()) }
 
     func setReps(_ reps: Int, of set: SetEntry) async {
-        guard reps != set.reps else { return }
-        await update(set, to: NewSet(reps: reps, weightKg: set.weightKg))
+        guard reps != set.reps, set.cardio == nil else { return }
+        await update(set, to: .strength(reps: reps, weightKg: set.weightKg))
     }
 
     func setWeight(_ weight: Double, of set: SetEntry) async {
-        guard weight != set.weightKg else { return }
-        await update(set, to: NewSet(reps: set.reps, weightKg: weight))
+        guard weight != set.weightKg, set.cardio == nil else { return }
+        await update(set, to: .strength(reps: set.reps, weightKg: weight))
     }
 
-    /// Copies the last set's reps and weight, so the usual "one more like that" is one tap.
+    /// Sends the duration, level, and distance of a cardio set; a strength set is left alone.
+    func setInterval(_ interval: CardioInterval, of set: SetEntry) async {
+        guard let current = set.cardio, current != interval else { return }
+        await update(set, to: .cardio(interval))
+    }
+
+    /// Copies the last set, so the usual "one more like that" is one tap. A cardio entry copies
+    /// the interval.
     func appendSet(to entry: WorkoutExercise) async {
         let last = entry.sets.last
-        let set = NewSet(reps: last?.reps ?? Self.defaultReps, weightKg: last?.weightKg ?? 0)
+        let set: NewSet = last?.cardio.map(NewSet.cardio)
+            ?? .strength(reps: last?.reps ?? Self.defaultReps, weightKg: last?.weightKg ?? 0)
         do {
             await write(try .appendSet(entryID: entry.id, set))
         } catch {
@@ -79,9 +87,10 @@ final class WorkoutEditor {
         await write(.deleteSet(id: set.id))
     }
 
-    /// Adds the exercise with one bodyweight set to fill in.
+    /// Adds the exercise with one set to fill in: bodyweight for strength, five minutes for cardio.
     func addExercise(_ exercise: Exercise) async {
-        let entry = NewWorkoutExercise(exerciseID: exercise.id, notes: nil, sets: [NewSet(reps: Self.defaultReps, weightKg: 0)])
+        let set: NewSet = exercise.kind == .cardio ? .cardio(.warmUp) : .strength(reps: Self.defaultReps, weightKg: 0)
+        let entry = NewWorkoutExercise(exerciseID: exercise.id, notes: nil, sets: [set])
         do {
             await write(try .addSessionExercise(sessionID: workout.id, entry))
         } catch {
@@ -129,7 +138,7 @@ final class WorkoutEditor {
 
     func loadCatalog() async {
         guard catalog.isEmpty, let list = try? await app.send(.exercises) else { return }
-        catalog = ExerciseCatalog.strength(list)
+        catalog = ExerciseCatalog.attachable(list)
     }
 
     func clearError() {
