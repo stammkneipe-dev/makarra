@@ -166,7 +166,10 @@ struct WorkoutEditsTests {
 @MainActor
 struct PlanActionTests {
     private func makeModel(_ transport: RouteTransport) -> TrainingModel {
-        TrainingModel(app: login(transport), store: MemoryDraftStore(), notifier: SilentNotifier(), activity: SilentActivity(), now: { now }, defaultRest: { 90 })
+        TrainingModel(
+            app: login(transport), store: MemoryDraftStore(), notifier: SilentNotifier(), activity: SilentActivity(), now: { now }, defaultRest: { 90 },
+            session: FakeWorkoutSession(), feedback: RecordingRestFeedback()
+        )
     }
 
     @Test func skipsAPlanAndReloadsTheWeek() async throws {
