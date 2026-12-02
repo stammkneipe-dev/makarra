@@ -29,20 +29,22 @@ struct RadView: View {
                     let weekStart = today.isoWeekStart
                     let rides = history.rides
                     Section {
-                        HStack {
-                            Metric(value: "\(rides.filter { $0.performedOn >= weekStart }.count)", label: "Fahrten diese Woche")
-                            Spacer()
-                            Metric(value: "\(LogFormat.rideMinutes(rides, weekStart: weekStart))", label: "Minuten diese Woche")
-                        }
-                        .padding(.vertical, Theme.Space.row)
+                        WeekRideMetrics(rides: rides, weekStart: weekStart)
+                            .padding(.vertical, Theme.Space.row)
                     }
                     .listRowBackground(Color.surface)
                 }
                 Section("Fahrten") {
                     if history.rides.isEmpty, !history.loading {
-                        Text("Noch nichts geloggt")
-                            .typeRole(.subhead)
-                            .foregroundStyle(Color.inkSecondary)
+                        ContentUnavailableView {
+                            Label("Noch keine Fahrt", systemImage: "bicycle")
+                        } description: {
+                            Text("Trag deine erste Fahrt ein.")
+                        } actions: {
+                            Button("Neue Fahrt", systemImage: "bicycle") { adding = true }
+                                .buttonStyle(.bordered)
+                                .tint(Color.rad)
+                        }
                     }
                     ForEach(history.rides) { ride in
                         NavigationLink(value: Workout.bike(ride)) {
@@ -66,9 +68,7 @@ struct RadView: View {
             .navigationDestination(for: Workout.self) { WorkoutDetail(workout: $0, app: app) { await history.reload() } }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { adding = true } label: {
-                        Label("Neue Fahrt", systemImage: "bicycle")
-                    }
+                    Button("Neue Fahrt", systemImage: "bicycle") { adding = true }
                 }
             }
             .task { if history.workouts.isEmpty { await refresh() } }
@@ -90,6 +90,24 @@ struct RadView: View {
         }
         await history.reload()
         await WidgetSync(app: app).refresh()
+    }
+}
+
+/// Rides and minutes side by side; stacked at accessibility sizes, where two columns split words.
+private struct WeekRideMetrics: View {
+    let rides: [BikeWorkout]
+    let weekStart: CalendarDate
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.cardGap))
+            : AnyLayout(HStackLayout(alignment: .top))
+        layout {
+            Metric(value: "\(rides.filter { $0.performedOn >= weekStart }.count)", label: "Fahrten diese Woche")
+            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: Theme.Space.cardGap) }
+            Metric(value: "\(LogFormat.rideMinutes(rides, weekStart: weekStart))", label: "Minuten diese Woche")
+        }
     }
 }
 

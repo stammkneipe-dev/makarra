@@ -47,7 +47,7 @@ private struct PlanOverview: View {
             .sheet(item: $howTo) { ref in
                 ExerciseDetailSheet(app: training.app, ref: ref)
             }
-            .confirmationDialog("Plan löschen?", isPresented: deleting, titleVisibility: .visible, presenting: doomed) { plan in
+            .confirmationDialog("Plan löschen?", item: $doomed, titleVisibility: .visible) { plan in
                 Button("Löschen", role: .destructive) { Task { await training.delete(plan: plan) } }
             } message: { plan in
                 Text("„\(plan.title)“ wird gelöscht.")
@@ -56,10 +56,6 @@ private struct PlanOverview: View {
             .navigationDestination(for: ExerciseProgress.self) { progress in
                 ExerciseProgressDetail(app: stats.app, progress: progress)
             }
-    }
-
-    private var deleting: Binding<Bool> {
-        Binding(get: { doomed != nil }, set: { if !$0 { doomed = nil } })
     }
 
     private func card(_ plan: Plan, showsDate: Bool, start: (() -> Void)?) -> some View {
@@ -153,7 +149,7 @@ private struct PlanCard: View {
                 }
             }
             if showsDate {
-                Text(plan.plannedOn.description)
+                Text(plan.plannedOn.name())
                     .typeRole(.caption)
                     .foregroundStyle(Color.inkTertiary)
             }
@@ -163,16 +159,7 @@ private struct PlanCard: View {
                     .foregroundStyle(Color.inkSecondary)
             }
             ForEach(plan.exercises) { exercise in
-                HStack(alignment: .firstTextBaseline) {
-                    Text(exercise.displayName)
-                        .typeRole(.body)
-                    Spacer(minLength: Theme.Space.row)
-                    Text(exercise.setsSummary)
-                        .typeRole(.footnote)
-                        .foregroundStyle(Color.inkSecondary)
-                        .monospacedDigit()
-                    ExerciseInfoButton(exerciseID: exercise.exerciseID, name: exercise.displayName, open: open)
-                }
+                PlanExerciseRow(exercise: exercise, open: open)
             }
             if let start, plan.status == .planned {
                 Button(action: start) {
@@ -185,5 +172,46 @@ private struct PlanCard: View {
             }
         }
         .padding(.vertical, Theme.Space.row)
+    }
+}
+
+/// Name, sets, and the how-to button. At accessibility sizes the name gets its own line, so it
+/// wraps between words instead of inside them.
+private struct PlanExerciseRow: View {
+    let exercise: PlanExercise
+    let open: (ExerciseRef) -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                Text(exercise.displayName)
+                    .typeRole(.body)
+                HStack(alignment: .firstTextBaseline) {
+                    sets
+                    Spacer(minLength: Theme.Space.row)
+                    info
+                }
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline) {
+                Text(exercise.displayName)
+                    .typeRole(.body)
+                Spacer(minLength: Theme.Space.row)
+                sets
+                info
+            }
+        }
+    }
+
+    private var sets: some View {
+        Text(exercise.setsSummary)
+            .typeRole(.footnote)
+            .foregroundStyle(Color.inkSecondary)
+            .monospacedDigit()
+    }
+
+    private var info: some View {
+        ExerciseInfoButton(exerciseID: exercise.exerciseID, name: exercise.displayName, open: open)
     }
 }

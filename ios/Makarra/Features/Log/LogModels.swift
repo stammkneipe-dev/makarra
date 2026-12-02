@@ -44,6 +44,16 @@ enum LogFormat {
     }
 }
 
+/// The y-axis of the Gewicht trend.
+enum WeightChart {
+    /// Whole kilograms around the readings with at least 1 kg of room on each side, so a steady
+    /// weight still shows its small changes instead of a flat line on a 0–100 axis.
+    static func domain(_ weights: [Double]) -> ClosedRange<Double> {
+        guard let low = weights.min(), let high = weights.max() else { return 0...1 }
+        return (low - 1).rounded(.down)...(high + 1).rounded(.up)
+    }
+}
+
 /// The filter in the Verlauf tab, mapped to `?type=`.
 enum WorkoutScope: String, CaseIterable, Identifiable, Sendable {
     case all

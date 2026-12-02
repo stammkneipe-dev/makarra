@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Design tokens from docs/ios/design-tokens.md. Colors live in the asset catalog
-/// (light and dark per token) and are reached through the generated `Color.paper` etc.
+/// Design tokens from docs/ios/design-tokens.md. Colors live in Shared/Colors.xcassets, which app
+/// and widget extension both compile (light and dark per token) and are reached through the generated `Color.paper` etc.
 enum Theme {
     enum Space {
         static let unit: CGFloat = 4
