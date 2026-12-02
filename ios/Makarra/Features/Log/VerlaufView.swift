@@ -68,7 +68,7 @@ private extension WorkoutScope {
         switch self {
         case .all: "Beendete Krafttrainings und Fahrten erscheinen hier."
         case .strength: "Starte ein Training im Kraft-Tab."
-        case .bike: "Trag eine Fahrt im Rad-Tab ein oder verbinde Apple Health."
+        case .bike: "Trag eine Fahrt im Tracking-Tab ein oder verbinde Apple Health."
         }
     }
 }

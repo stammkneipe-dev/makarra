@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// The five tabs from docs/ios/plan.md, section 3.
+/// The four tabs from docs/ios/plan.md, section 3. Selection is not persisted; trackers inside
+/// the Tracking tab are, see `Tracker`.
 enum AppTab: String, CaseIterable, Identifiable, Sendable {
     case kraft
-    case rad
-    case gewicht
+    case tracking
     case verlauf
     case einstellungen
 
@@ -13,8 +13,7 @@ enum AppTab: String, CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .kraft: "Kraft"
-        case .rad: "Rad"
-        case .gewicht: "Gewicht"
+        case .tracking: "Tracking"
         case .verlauf: "Verlauf"
         case .einstellungen: "Einstellungen"
         }
@@ -24,8 +23,7 @@ enum AppTab: String, CaseIterable, Identifiable, Sendable {
     var symbol: String {
         switch self {
         case .kraft: "dumbbell"
-        case .rad: "bicycle"
-        case .gewicht: "scalemass"
+        case .tracking: "chart.line.uptrend.xyaxis"
         case .verlauf: "list.bullet.rectangle"
         case .einstellungen: "gearshape"
         }
@@ -59,8 +57,7 @@ struct MainTabs: View {
                 Tab(tab.title, systemImage: tab.symbol, value: tab) {
                     switch tab {
                     case .kraft: KraftView(app: session, training: training)
-                    case .rad: RadView(app: session)
-                    case .gewicht: GewichtView(app: session)
+                    case .tracking: TrackingView(app: session)
                     case .verlauf: VerlaufView(app: session)
                     case .einstellungen: SettingsView(app: session)
                     }
@@ -73,7 +70,7 @@ struct MainTabs: View {
             selection = AppTab.training
         }
         .onChange(of: router.pending, initial: true) { _, request in
-            if request == .startWorkout { selection = AppTab.training }
+            if let request { selection = request.tab }
         }
     }
 }

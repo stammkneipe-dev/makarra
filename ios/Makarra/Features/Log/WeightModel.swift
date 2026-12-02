@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The Gewicht tab: trend window, weigh-in list, create, edit, delete.
+/// The Gewicht tracker: trend window, weigh-in list, create, edit, delete.
 @MainActor
 @Observable
 final class WeightModel {
