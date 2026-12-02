@@ -19,8 +19,8 @@ struct SystemRestNotifier: RestNotifier {
         content.title = title
         content.body = body
         content.sound = .default
-        // Breaks through a Focus; needs the time-sensitive entitlement in Makarra.entitlements.
-        content.interruptionLevel = .timeSensitive
+        // Not time-sensitive: that capability cannot be enabled for the app ID through the App Store
+        // Connect API, and automatic signing from the agent shell has no Xcode account to add it.
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow), repeats: false)
         center.removePendingNotificationRequests(withIdentifiers: [Self.identifier])
         try? await center.add(UNNotificationRequest(identifier: Self.identifier, content: content, trigger: trigger))
