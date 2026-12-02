@@ -3,8 +3,10 @@ import SwiftUI
 /// The Verlauf tab: every workout, newest first, with an Alle/Kraft/Rad filter and paging.
 struct VerlaufView: View {
     @State private var history: WorkoutHistory
+    private let app: LoginState
 
     init(app: LoginState) {
+        self.app = app
         _history = State(initialValue: WorkoutHistory(app: app))
     }
 
@@ -42,7 +44,7 @@ struct VerlaufView: View {
             .scrollContentBackground(.hidden)
             .background(Color.paper)
             .navigationTitle(AppTab.verlauf.title)
-            .navigationDestination(for: Workout.self) { WorkoutDetail(workout: $0) }
+            .navigationDestination(for: Workout.self) { WorkoutDetail(workout: $0, app: app) { await history.reload() } }
             .task { if history.workouts.isEmpty { await history.reload() } }
             .refreshable { await history.reload() }
             .logErrorAlert(history.error) { history.clearError() }

@@ -110,10 +110,23 @@ extension Endpoint where Response == PlanList {
     }
 }
 
+/// `PATCH /api/plans/:id` when a plan is skipped.
+private struct PlanSkip: Encodable {
+    let status: PlanStatus
+}
+
 extension Endpoint where Response == Plan {
     static func completePlan(id: String, sessionID: String) throws(UnencodableBody) -> Self {
         Endpoint(.patch, ["api", "plans", id], body: try MakarraJSON.encode(PlanCompletion(status: .done, sessionID: sessionID)))
     }
+
+    static func skipPlan(id: String) throws(UnencodableBody) -> Self {
+        Endpoint(.patch, ["api", "plans", id], body: try MakarraJSON.encode(PlanSkip(status: .skipped)))
+    }
+}
+
+extension Endpoint where Response == Deleted {
+    static func deletePlan(id: String) -> Self { Endpoint(.delete, ["api", "plans", id]) }
 }
 
 extension CalendarDate {

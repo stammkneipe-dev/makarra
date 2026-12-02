@@ -1,0 +1,51 @@
+import Foundation
+
+/// `PATCH /api/sessions/:id` with exactly one field, so a date change never resends stale notes.
+enum WorkoutChange: Encodable, Sendable, Equatable {
+    case performedOn(CalendarDate)
+    /// `nil` writes `null` and clears the notes.
+    case notes(String?)
+
+    private enum CodingKeys: String, CodingKey {
+        case performedOn = "performed_on"
+        case notes
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .performedOn(let date): try container.encode(date, forKey: .performedOn)
+        case .notes(let notes): try container.encode(notes, forKey: .notes)
+        }
+    }
+}
+
+extension Endpoint where Response == Workout {
+    static func updateSession(id: String, _ change: WorkoutChange) throws(UnencodableBody) -> Self {
+        Endpoint(.patch, ["api", "sessions", id], body: try MakarraJSON.encode(change))
+    }
+}
+
+extension Endpoint where Response == WorkoutExercise {
+    /// Appends the entry after the session's last one.
+    static func addSessionExercise(sessionID: String, _ exercise: NewWorkoutExercise) throws(UnencodableBody) -> Self {
+        Endpoint(.post, ["api", "sessions", sessionID, "exercises"], body: try MakarraJSON.encode(exercise))
+    }
+}
+
+extension Endpoint where Response == SetEntry {
+    /// Appends the set after the entry's last one.
+    static func appendSet(entryID: String, _ set: NewSet) throws(UnencodableBody) -> Self {
+        Endpoint(.post, ["api", "session-exercises", entryID, "sets"], body: try MakarraJSON.encode(set))
+    }
+
+    /// Sends both fields; the set number stays.
+    static func updateSet(id: String, _ set: NewSet) throws(UnencodableBody) -> Self {
+        Endpoint(.patch, ["api", "sets", id], body: try MakarraJSON.encode(set))
+    }
+}
+
+extension Endpoint where Response == Deleted {
+    static func deleteSessionExercise(id: String) -> Self { Endpoint(.delete, ["api", "session-exercises", id]) }
+    static func deleteSet(id: String) -> Self { Endpoint(.delete, ["api", "sets", id]) }
+}

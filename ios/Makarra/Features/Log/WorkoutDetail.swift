@@ -1,0 +1,123 @@
+import SwiftUI
+
+/// The sets of a strength workout, or the numbers of a ride. Strength workouts switch into an edit
+/// mode where every change is saved at once; any workout can be deleted from the menu.
+struct WorkoutDetail: View {
+    @State private var editor: WorkoutEditor
+    @State private var editing = false
+    @State private var picking = false
+    @State private var confirmingDelete = false
+    @Environment(\.dismiss) private var dismiss
+    /// Runs when the detail closes after a write, so the list behind it shows the new state.
+    private let changed: () async -> Void
+
+    init(workout: Workout, app: LoginState, changed: @escaping () async -> Void) {
+        _editor = State(initialValue: WorkoutEditor(workout: workout, app: app))
+        self.changed = changed
+    }
+
+    var body: some View {
+        List {
+            switch editor.workout {
+            case .strength(let strength):
+                if editing {
+                    WorkoutMetaSection(editor: editor)
+                } else if let notes = strength.notes {
+                    Section { Text(notes).typeRole(.body) }.listRowBackground(Color.surface)
+                }
+                ForEach(strength.exercises) { exercise in
+                    if editing {
+                        EditableExerciseSection(editor: editor, exercise: exercise)
+                    } else {
+                        ExerciseSection(exercise: exercise)
+                    }
+                }
+                if editing {
+                    Section {
+                        Button { picking = true } label: { Label("Übung hinzufügen", systemImage: "plus") }
+                    }
+                    .listRowBackground(Color.surface)
+                }
+            case .bike(let ride):
+                RideSection(ride: ride)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .background(Color.paper)
+        .navigationTitle(editor.workout.performedOn.description)
+        .navigationSubtitle(editedLine)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { toolbar }
+        .sheet(isPresented: $picking) {
+            ExercisePicker(source: editor) { exercise in Task { await editor.addExercise(exercise) } }
+        }
+        .confirmationDialog("Training löschen?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Löschen", role: .destructive) { Task { await delete() } }
+        } message: {
+            Text("Alle Übungen und Sätze dieses Trainings werden gelöscht.")
+        }
+        .logErrorAlert(editor.error) { editor.clearError() }
+        .onDisappear {
+            if editor.changed { Task { await changed() } }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        if case .strength = editor.workout {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(editing ? "Fertig" : "Bearbeiten") { editing.toggle() }
+                    .bold(editing)
+            }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu {
+                Button("Löschen", systemImage: "trash", role: .destructive) { confirmingDelete = true }
+            } label: {
+                Label("Mehr", systemImage: "ellipsis")
+            }
+        }
+    }
+
+    private var editedLine: String {
+        guard let edited = editor.editedAt else { return "" }
+        return "bearbeitet am \(edited.formatted(date: .numeric, time: .omitted))"
+    }
+
+    private func delete() async {
+        guard await editor.delete() else { return }
+        dismiss()
+    }
+}
+
+private struct ExerciseSection: View {
+    let exercise: WorkoutExercise
+
+    var body: some View {
+        Section(exercise.displayName) {
+            ForEach(exercise.sets) { set in
+                HStack {
+                    Text("Satz \(set.setNumber)").typeRole(.caption).foregroundStyle(Color.inkTertiary)
+                    Spacer()
+                    Text("\(set.reps) × \(LogFormat.kg(set.weightKg))").typeRole(.body).monospacedDigit()
+                }
+            }
+        }
+        .listRowBackground(Color.surface)
+    }
+}
+
+private struct RideSection: View {
+    let ride: BikeWorkout
+
+    var body: some View {
+        Section {
+            LabeledContent("Dauer", value: "\(ride.durationMin) min")
+            if let km = ride.distanceKm { LabeledContent("Strecke", value: LogFormat.kg(km).replacingOccurrences(of: " kg", with: " km")) }
+            if let kcal = ride.kcal { LabeledContent("Energie", value: "\(kcal) kcal") }
+            if let notes = ride.notes { Text(notes) }
+        }
+        .listRowBackground(Color.surface)
+    }
+}

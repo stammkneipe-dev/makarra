@@ -44,46 +44,6 @@ private struct Badge: View {
     }
 }
 
-/// The sets of a strength workout, or the numbers of a ride.
-struct WorkoutDetail: View {
-    let workout: Workout
-
-    var body: some View {
-        List {
-            switch workout {
-            case .strength(let strength):
-                if let notes = strength.notes {
-                    Section { Text(notes).typeRole(.body) }.listRowBackground(Color.surface)
-                }
-                ForEach(strength.exercises) { exercise in
-                    Section(exercise.displayName) {
-                        ForEach(exercise.sets) { set in
-                            HStack {
-                                Text("Satz \(set.setNumber)").typeRole(.caption).foregroundStyle(Color.inkTertiary)
-                                Spacer()
-                                Text("\(set.reps) × \(LogFormat.kg(set.weightKg))").typeRole(.body).monospacedDigit()
-                            }
-                        }
-                    }
-                    .listRowBackground(Color.surface)
-                }
-            case .bike(let ride):
-                Section {
-                    LabeledContent("Dauer", value: "\(ride.durationMin) min")
-                    if let km = ride.distanceKm { LabeledContent("Strecke", value: LogFormat.kg(km).replacingOccurrences(of: " kg", with: " km")) }
-                    if let kcal = ride.kcal { LabeledContent("Energie", value: "\(kcal) kcal") }
-                    if let notes = ride.notes { Text(notes) }
-                }
-                .listRowBackground(Color.surface)
-            }
-        }
-        .scrollContentBackground(.hidden)
-        .background(Color.paper)
-        .navigationTitle(workout.performedOn.description)
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
 extension View {
     func logErrorAlert(_ error: APIError?, clear: @escaping () -> Void) -> some View {
         alert("Fehler", isPresented: Binding(get: { error != nil }, set: { if !$0 { clear() } }), presenting: error) { _ in
