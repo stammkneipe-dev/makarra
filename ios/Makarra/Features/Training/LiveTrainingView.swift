@@ -189,7 +189,7 @@ private struct BottomBar: View {
                 }
                 .buttonStyle(.glassProminent)
                 .controlSize(.large)
-                .tint(Color.kraft)
+                .tint(Color.kraftFill)
                 .disabled(draft.doneSetCount == 0 || training.finishing)
             }
             .padding(.horizontal, Theme.Space.edge)

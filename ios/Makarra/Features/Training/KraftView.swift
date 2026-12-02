@@ -180,7 +180,7 @@ private struct PlanCard: View {
                 .labelStyle(.titleAndIcon)
                 .buttonSizing(.flexible)
                 .buttonStyle(.glassProminent)
-                .tint(Color.kraft)
+                .tint(Color.kraftFill)
                 .padding(.top, Theme.Space.unit)
             }
         }

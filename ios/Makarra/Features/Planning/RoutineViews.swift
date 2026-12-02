@@ -63,7 +63,7 @@ struct PlanningSections: View {
         .buttonSizing(.flexible)
         .buttonStyle(.glassProminent)
         .controlSize(.large)
-        .tint(Color.kraft)
+        .tint(Color.kraftFill)
         Button(action: startFree) {
             Label("Ohne Plan starten", systemImage: "play")
         }
