@@ -171,6 +171,7 @@ struct WeightWidgetView: View {
                         .font(.system(.title, design: .rounded, weight: .bold).monospacedDigit())
                         .foregroundStyle(Color.stahl)
                         .minimumScaleFactor(0.6)
+                        .widgetAccentable()
                     if let delta = WidgetFormat.delta(weight.deltaKg) {
                         Text(delta)
                             .font(.footnote.monospacedDigit())

@@ -41,7 +41,7 @@ struct PlanEditor: View {
         .navigationTitle("Training planen")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Sichern", action: save)
+                Button("Sichern", systemImage: "checkmark", role: .confirm, action: save)
                     .disabled(!draft.canSave || planning.saving)
             }
         }
@@ -57,10 +57,32 @@ struct PlanEditor: View {
     }
 }
 
+/// At accessibility sizes the summary moves under the name, so the name wraps between words; the
+/// edit-mode delete and reorder controls leave too little width beside it.
 private struct ItemRow: View {
     let item: PlanItem
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                    name
+                    summary
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.row) {
+                    name
+                    Spacer(minLength: Theme.Space.row)
+                    summary
+                }
+            }
+        }
+        .contentShape(.rect)
+        .accessibilityHint(item.isCardio ? "Intervalle, Dauer und Stufe ändern" : "Sätze, Wiederholungen und Gewicht ändern")
+    }
+
+    private var name: some View {
         HStack(alignment: .firstTextBaseline, spacing: Theme.Space.row) {
             if item.isCardio {
                 Image(systemName: "figure.rower")
@@ -70,14 +92,14 @@ private struct ItemRow: View {
             Text(item.name)
                 .typeRole(.body)
                 .foregroundStyle(Color.ink)
-            Spacer(minLength: Theme.Space.row)
-            Text(item.summary)
-                .typeRole(.footnote)
-                .foregroundStyle(Color.inkSecondary)
-                .monospacedDigit()
         }
-        .contentShape(.rect)
-        .accessibilityHint(item.isCardio ? "Intervalle, Dauer und Stufe ändern" : "Sätze, Wiederholungen und Gewicht ändern")
+    }
+
+    private var summary: some View {
+        Text(item.summary)
+            .typeRole(.footnote)
+            .foregroundStyle(Color.inkSecondary)
+            .monospacedDigit()
     }
 }
 
@@ -102,7 +124,7 @@ private struct PlanItemEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") { dismiss() }
+                    Button("Fertig", systemImage: "checkmark", role: .confirm) { dismiss() }
                 }
             }
         }
@@ -203,8 +225,14 @@ private struct WeekdayChips: View {
         HStack(spacing: Theme.Space.unit) {
             ForEach(Weekday.allCases) { day in
                 let on = selected.contains(day)
-                Button(day.short) {
+                Button {
                     if on { selected.remove(day) } else { selected.insert(day) }
+                } label: {
+                    // One line per chip; "Mo" otherwise breaks after its wide first letter.
+                    Text(day.short)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
                 .tint(on ? Color.kraft : Color.inkTertiary)

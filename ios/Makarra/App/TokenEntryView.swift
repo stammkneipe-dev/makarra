@@ -33,7 +33,7 @@ struct TokenEntryView: View {
                                 .frame(maxWidth: .infinity)
                         }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.glassProminent)
                     .tint(Color.kraft)
                     .disabled(busy)
                     if let failure {

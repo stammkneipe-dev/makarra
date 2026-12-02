@@ -67,7 +67,7 @@ struct SettingsView: View {
                 Text(error.userMessage)
             } actions: {
                 Button("Erneut") { Task { await settings.load() } }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.glass)
             }
         case .loaded(let account):
             List {
