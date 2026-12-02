@@ -1,0 +1,142 @@
+import Foundation
+
+/// The numbers on a shared workout photo (ADR-007). Built from the saved workout at once; records
+/// and the week arrive after `WorkoutShareModel.load()`.
+struct WorkoutShareStats: Sendable, Equatable {
+    struct TopExercise: Sendable, Equatable, Identifiable {
+        let id: String
+        let name: String
+        let best: SetEntry
+    }
+
+    /// A set that beats every earlier set of the exercise: more weight, or equal weight and more reps.
+    struct Record: Sendable, Equatable, Identifiable {
+        let id: String
+        let name: String
+        let set: SetEntry
+        let previous: SetEntry
+    }
+
+    struct Week: Sendable, Equatable {
+        /// Monday to Sunday, timed relative to the workout's day, so later days read as still to come.
+        let days: [KraftStats.WeekDay]
+        let done: Int
+        let target: Int?
+        /// "diese Woche" or "in KW 47".
+        let label: String
+    }
+
+    let date: CalendarDate
+    /// Only known right after "Training beenden"; the API stores no duration.
+    let durationSeconds: Int?
+    let volumeKg: Double
+    let setCount: Int
+    let top: [TopExercise]
+    var records: [Record] = []
+    var week: Week?
+
+    init(workout: StrengthWorkout, durationSeconds: Int?) {
+        date = workout.performedOn
+        self.durationSeconds = durationSeconds
+        volumeKg = ShareStats.volume(workout)
+        setCount = ShareStats.setCount(workout)
+        top = ShareStats.topExercises(workout)
+    }
+}
+
+/// Pure helpers behind `WorkoutShareStats`.
+enum ShareStats {
+    /// The image is German whatever the phone's language, like the rest of the app.
+    static let locale = Locale(identifier: "de_DE")
+    static let topLimit = 3
+
+    /// Sets of strength exercises; cardio intervals carry no load (ADR-005).
+    static func strengthSets(_ exercise: WorkoutExercise) -> [SetEntry] {
+        exercise.sets.filter { $0.cardio == nil }
+    }
+
+    /// Weight times reps over every strength set.
+    static func volume(_ workout: StrengthWorkout) -> Double {
+        workout.exercises.flatMap(strengthSets).reduce(0) { $0 + $1.weightKg * Double($1.reps) }
+    }
+
+    /// Every logged set, cardio intervals included.
+    static func setCount(_ workout: StrengthWorkout) -> Int {
+        workout.exercises.reduce(0) { $0 + $1.sets.count }
+    }
+
+    /// The strength exercises with the most volume, each with its heaviest set. Equal volume keeps workout order.
+    static func topExercises(_ workout: StrengthWorkout, limit: Int = topLimit) -> [WorkoutShareStats.TopExercise] {
+        let ranked = workout.exercises.enumerated().compactMap { index, exercise -> (Int, Double, WorkoutShareStats.TopExercise)? in
+            let sets = strengthSets(exercise)
+            guard let best = KraftStats.heaviestSet(sets) else { return nil }
+            let volume = sets.reduce(0) { $0 + $1.weightKg * Double($1.reps) }
+            return (index, volume, WorkoutShareStats.TopExercise(id: exercise.id, name: exercise.displayName, best: best))
+        }
+        return ranked
+            .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0 < $1.0 }
+            .prefix(limit)
+            .map(\.2)
+    }
+
+    /// Exercises whose heaviest set beats the heaviest set of every earlier session in `histories`
+    /// (keyed by exercise ID). An exercise without earlier sets has nothing to beat, so its first
+    /// session is no record; equalling the old best is none either.
+    static func records(_ workout: StrengthWorkout, histories: [String: ExerciseHistory]) -> [WorkoutShareStats.Record] {
+        workout.exercises.compactMap { exercise in
+            guard let best = KraftStats.heaviestSet(strengthSets(exercise)),
+                  let history = histories[exercise.exerciseID]
+            else { return nil }
+            let earlier = history.entries
+                .filter { $0.sessionID != workout.id && $0.performedOn <= workout.performedOn }
+                .flatMap(\.sets)
+            guard let previous = KraftStats.heaviestSet(earlier),
+                  (best.weightKg, best.reps) > (previous.weightKg, previous.reps)
+            else { return nil }
+            return WorkoutShareStats.Record(id: exercise.id, name: exercise.displayName, set: best, previous: previous)
+        }
+    }
+
+    /// The workout's ISO week up to its day. `sessions` may miss the workout itself (a page cut, a
+    /// list loaded before the save); it is counted anyway.
+    static func week(_ workout: StrengthWorkout, sessions: [Workout], target: Int?, today: CalendarDate) -> WorkoutShareStats.Week {
+        let weekStart = workout.performedOn.isoWeekStart
+        var inWeek = sessions.filter { $0.performedOn >= weekStart && $0.performedOn <= workout.performedOn }
+        if !inWeek.contains(where: { $0.id == workout.id }) { inWeek.append(.strength(workout)) }
+        let done = inWeek.filter { if case .strength = $0 { true } else { false } }.count
+        let label = weekStart == today.isoWeekStart ? "diese Woche" : "in KW \(KraftStats.isoWeekNumber(workout.performedOn))"
+        return WorkoutShareStats.Week(
+            days: KraftStats.weekDays(inWeek, today: workout.performedOn),
+            done: done,
+            target: target,
+            label: label
+        )
+    }
+
+    /// "48 min" or "1 h 05 min".
+    static func duration(_ seconds: Int) -> String {
+        let minutes = max(0, seconds) / 60
+        guard minutes >= 60 else { return "\(minutes) min" }
+        let rest = minutes % 60
+        return "\(minutes / 60) h \(rest < 10 ? "0" : "")\(rest) min"
+    }
+
+    /// "4.250 kg": whole kilograms with German grouping.
+    static func volume(_ kg: Double) -> String {
+        kg.formatted(.number.precision(.fractionLength(0)).locale(locale)) + " kg"
+    }
+
+    /// "30 kg × 10": the load first, as lifters say it.
+    static func set(_ set: SetEntry) -> String {
+        "\(LogFormat.kg(set.weightKg, locale: locale)) × \(set.reps)"
+    }
+
+    /// "Mittwoch, 2. Dezember 2026". Absolute, because the image outlives "Heute".
+    static func date(_ date: CalendarDate) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .current
+        calendar.locale = locale
+        guard let day = calendar.date(from: DateComponents(year: date.year, month: date.month, day: date.day)) else { return date.description }
+        return day.formatted(Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone).weekday(.wide).day().month(.wide).year())
+    }
+}

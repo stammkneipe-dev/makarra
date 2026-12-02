@@ -34,6 +34,9 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Makarra
         INFOPLIST_KEY_NSHealthShareUsageDescription: "Übernimmt Radtrainings aus Apps wie Zwift und das Gewicht deiner Waage ins Trainingslog."
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Trägt beendete Krafttrainings und Wiegungen aus der App in Apple Health ein."
+        # ADR-007: the share photo stays on the phone; saving only adds, it never reads the library.
+        INFOPLIST_KEY_NSCameraUsageDescription: "Makarra nutzt die Kamera für ein Foto nach dem Training. Das Foto bleibt auf deinem iPhone."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Makarra sichert dein Trainingsbild in Fotos. Makarra liest deine Mediathek nicht."
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_FILE: Makarra/Support/Info.plist
         INFOPLIST_PREPROCESS: true

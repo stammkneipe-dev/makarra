@@ -103,7 +103,7 @@ private struct PlanOverview: View {
         case .loaded(let today, let upcoming):
             List {
                 if let finished = training.finished {
-                    FinishedWorkoutSection(workout: finished, saveAsTemplate: { savingTemplate = $0 }) {
+                    FinishedWorkoutSection(workout: finished, durationSeconds: training.finishedDurationSeconds, app: training.app, saveAsTemplate: { savingTemplate = $0 }) {
                         training.finished = nil
                     }
                 }

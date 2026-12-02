@@ -8,6 +8,7 @@ struct WorkoutDetail: View {
     @State private var picking = false
     @State private var confirmingDelete = false
     @State private var savingTemplate: TemplateSaveRequest?
+    @State private var sharing: StrengthWorkout?
     @Environment(\.dismiss) private var dismiss
     /// Runs when the detail closes after a write, so the list behind it shows the new state.
     private let changed: () async -> Void
@@ -60,6 +61,9 @@ struct WorkoutDetail: View {
         }
         .logErrorAlert(editor.error) { editor.clearError() }
         .saveAsTemplatePrompt(app: editor.app, request: $savingTemplate)
+        .fullScreenCover(item: $sharing) { workout in
+            WorkoutShareEditor(workout: workout, durationSeconds: nil, app: editor.app)
+        }
         .onDisappear {
             if editor.changed { Task { await changed() } }
         }
@@ -75,7 +79,8 @@ struct WorkoutDetail: View {
         }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
-                if case .strength = editor.workout {
+                if case .strength(let strength) = editor.workout {
+                    Button("Foto teilen", systemImage: "camera") { sharing = strength }
                     Button("Als Vorlage speichern", systemImage: "square.and.arrow.down") {
                         savingTemplate = TemplateSaveRequest(sessionID: editor.workout.id, suggestedTitle: editor.notes ?? "")
                     }
