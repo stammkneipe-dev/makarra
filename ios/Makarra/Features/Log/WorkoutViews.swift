@@ -3,23 +3,30 @@ import SwiftUI
 /// One workout in a list: date, a Kraft or Rad badge, and a short line.
 struct WorkoutRow: View {
     let workout: Workout
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.cardGap) {
+        layout {
             VStack(alignment: .leading, spacing: Theme.Space.unit) {
-                Text(workout.performedOn.description)
+                Text(workout.performedOn.name())
                     .typeRole(.footnote)
                     .foregroundStyle(Color.inkSecondary)
-                    .monospacedDigit()
                 Badge(workout: workout)
             }
             Text(summary)
                 .typeRole(.subhead)
                 .foregroundStyle(Color.ink)
-                .lineLimit(2)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
             Spacer(minLength: 0)
         }
         .padding(.vertical, Theme.Space.unit)
+    }
+
+    /// Side by side the summary gets squeezed to a few letters at accessibility sizes.
+    private var layout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.row))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.Space.cardGap))
     }
 
     private var summary: String {
@@ -45,12 +52,30 @@ private struct Badge: View {
 }
 
 extension View {
+    /// Shows a model's read-only error and hands the dismissal back through `clear`.
     func logErrorAlert(_ error: APIError?, clear: @escaping () -> Void) -> some View {
-        alert("Fehler", isPresented: Binding(get: { error != nil }, set: { if !$0 { clear() } }), presenting: error) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { error in
-            Text(error.userMessage)
-        }
+        modifier(LogErrorAlert(error: error, clear: clear))
+    }
+}
+
+/// The alert is bound to its own copy of the error, so it can be item-driven without the
+/// models exposing a setter.
+private struct LogErrorAlert: ViewModifier {
+    let error: APIError?
+    let clear: () -> Void
+    @State private var shown: APIError?
+
+    func body(content: Content) -> some View {
+        content
+            .alert("Fehler", item: $shown) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { error in
+                Text(error.userMessage)
+            }
+            .onChange(of: error, initial: true) { _, next in shown = next }
+            .onChange(of: shown) { _, next in
+                if next == nil, error != nil { clear() }
+            }
     }
 }
 

@@ -59,6 +59,7 @@ struct IntentTests {
         let transport = ScriptTransport([(201, weighInJSON)])
         let outcome = await quickLog(transport).logWeight(78.44, on: nil)
         #expect(outcome == .saved(kg: 78.4, on: try #require(CalendarDate("2026-11-30"))))
+        #expect(outcome.spoken(now: now) == "\(LogFormat.kg(78.4)) für heute gespeichert.")
         let request = try #require(transport.requests.first)
         #expect(request.httpMethod == "POST")
         #expect(request.url?.path == "/api/bodyweight")
@@ -71,7 +72,9 @@ struct IntentTests {
     @Test func aTakenDayBecomesASpokenAnswer() async throws {
         let outcome = await quickLog(ScriptTransport([(409, takenJSON)])).logWeight(78.4, on: nil)
         #expect(outcome == .dateTaken(on: try #require(CalendarDate("2026-11-30"))))
-        #expect(outcome.spoken == "Für den 2026-11-30 gibt es schon eine Wiegung. Ändere sie in der App.")
+        #expect(outcome.spoken(now: now) == "Es gibt schon eine Wiegung für heute. Ändere sie in der App.")
+        let later = now.addingTimeInterval(3 * 86_400)
+        #expect(outcome.spoken(now: later) == "Es gibt schon eine Wiegung für Montag. Ändere sie in der App.")
     }
 
     @Test func rejectsAWeightOutsideTheApiRangeWithoutAPost() async {
@@ -85,7 +88,7 @@ struct IntentTests {
         let log = quickLog(transport, token: nil)
         let outcome = await log.logWeight(78.4, on: nil)
         #expect(outcome == .signedOut)
-        #expect(outcome.spoken == SignInPrompt.spoken)
+        #expect(outcome.spoken() == SignInPrompt.spoken)
         #expect(await log.exercises().isEmpty)
         #expect(transport.requests.isEmpty)
         let router = IntentRouter()

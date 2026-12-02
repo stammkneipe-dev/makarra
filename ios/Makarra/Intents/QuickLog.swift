@@ -54,10 +54,10 @@ struct QuickLog {
 }
 
 extension QuickLog.WeighInOutcome {
-    var spoken: String {
+    func spoken(now: Date = Date()) -> String {
         switch self {
-        case .saved(let kg, let day): "\(LogFormat.kg(kg)) am \(day.description) gespeichert."
-        case .dateTaken(let day): "Für den \(day.description) gibt es schon eine Wiegung. Ändere sie in der App."
+        case .saved(let kg, let day): "\(LogFormat.kg(kg)) für \(day.name(.spoken, now: now)) gespeichert."
+        case .dateTaken(let day): "Es gibt schon eine Wiegung für \(day.name(.spoken, now: now)). Ändere sie in der App."
         case .outOfRange: "Das Gewicht muss zwischen 30 und 300 kg liegen."
         case .signedOut: SignInPrompt.spoken
         case .failed(let message): "Nicht gespeichert: \(message)"

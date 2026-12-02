@@ -80,6 +80,12 @@ struct LogFormatTests {
         #expect(try #require(CalendarDate("2027-01-03")).isoWeekStart == CalendarDate("2026-12-28"))
     }
 
+    @Test func weightChartHugsTheReadings() {
+        #expect(WeightChart.domain([80.8, 79.5, 80.4]) == 78...82)
+        #expect(WeightChart.domain([80]) == 79...81)
+        #expect(WeightChart.domain([]) == 0...1)
+    }
+
     @Test func signsDeltasAndLeavesNilOut() {
         let german = Locale(identifier: "de_DE")
         #expect(LogFormat.signedKg(1.24, locale: german) == "+1,2 kg")

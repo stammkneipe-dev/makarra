@@ -51,7 +51,7 @@ struct LogWeightIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let outcome = await QuickLog(app: LoginState()).logWeight(kg, on: date)
-        return .result(dialog: IntentDialog(stringLiteral: outcome.spoken))
+        return .result(dialog: IntentDialog(stringLiteral: outcome.spoken()))
     }
 }
 

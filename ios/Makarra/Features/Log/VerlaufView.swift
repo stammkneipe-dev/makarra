@@ -3,6 +3,8 @@ import SwiftUI
 /// The Verlauf tab: every workout, newest first, with an Alle/Kraft/Rad filter and paging.
 struct VerlaufView: View {
     @State private var history: WorkoutHistory
+    /// The picker's selection; `history.scope` follows once the reload for it starts.
+    @State private var scope = WorkoutScope.all
     private let app: LoginState
 
     init(app: LoginState) {
@@ -14,7 +16,7 @@ struct VerlaufView: View {
         NavigationStack {
             List {
                 Section {
-                    Picker("Filter", selection: scope) {
+                    Picker("Filter", selection: $scope) {
                         ForEach(WorkoutScope.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
@@ -22,9 +24,7 @@ struct VerlaufView: View {
                 .listRowBackground(Color.clear)
                 Section {
                     if history.workouts.isEmpty, !history.loading {
-                        Text("Noch nichts geloggt")
-                            .typeRole(.subhead)
-                            .foregroundStyle(Color.inkSecondary)
+                        ContentUnavailableView(history.scope.emptyTitle, systemImage: AppTab.verlauf.symbol, description: Text(history.scope.emptyMessage))
                     }
                     ForEach(history.workouts) { workout in
                         NavigationLink(value: workout) { WorkoutRow(workout: workout) }
@@ -48,10 +48,27 @@ struct VerlaufView: View {
             .task { if history.workouts.isEmpty { await history.reload() } }
             .refreshable { await history.reload() }
             .logErrorAlert(history.error) { history.clearError() }
+            .onChange(of: scope) { _, next in
+                Task { await history.reload(scope: next) }
+            }
+        }
+    }
+}
+
+private extension WorkoutScope {
+    var emptyTitle: String {
+        switch self {
+        case .all: "Noch keine Trainings"
+        case .strength: "Noch kein Krafttraining"
+        case .bike: "Noch keine Fahrt"
         }
     }
 
-    private var scope: Binding<WorkoutScope> {
-        Binding(get: { history.scope }, set: { next in Task { await history.reload(scope: next) } })
+    var emptyMessage: String {
+        switch self {
+        case .all: "Beendete Krafttrainings und Fahrten erscheinen hier."
+        case .strength: "Starte ein Training im Kraft-Tab."
+        case .bike: "Trag eine Fahrt im Rad-Tab ein oder verbinde Apple Health."
+        }
     }
 }

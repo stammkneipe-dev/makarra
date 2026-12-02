@@ -24,9 +24,15 @@ struct GewichtView: View {
                 }
                 Section("Wiegungen") {
                     if weight.entries.isEmpty {
-                        Text("Noch nichts geloggt")
-                            .typeRole(.subhead)
-                            .foregroundStyle(Color.inkSecondary)
+                        ContentUnavailableView {
+                            Label("Noch keine Wiegung", systemImage: "scalemass")
+                        } description: {
+                            Text("Trag dein Gewicht ein, dann erscheint hier der Trend.")
+                        } actions: {
+                            Button("Wiegen", systemImage: "scalemass.fill") { editing = .new }
+                                .buttonStyle(.bordered)
+                                .tint(Color.stahl)
+                        }
                     }
                     ForEach(weight.entries) { entry in
                         Button { editing = .edit(entry) } label: { WeighInRow(entry: entry) }
@@ -44,7 +50,7 @@ struct GewichtView: View {
             .navigationTitle(AppTab.gewicht.title)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { editing = .new } label: { Label("Wiegen", systemImage: "scalemass") }
+                    Button("Wiegen", systemImage: "scalemass") { editing = .new }
                 }
             }
             .task { await weight.refresh() }
@@ -71,6 +77,7 @@ enum WeighInTarget: Identifiable, Equatable {
 
 private struct TrendCard: View {
     let trend: TrendResponse
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.cardGap) {
@@ -79,26 +86,43 @@ private struct TrendCard: View {
                     .typeRole(.display)
                     .foregroundStyle(Color.stahl)
             }
+            let domain = WeightChart.domain(trend.points.map(\.weightKg))
             Chart(trend.points) { point in
-                AreaMark(x: .value("Datum", point.measuredOn.description), y: .value("kg", point.weightKg))
-                    .foregroundStyle(Color.stahl.opacity(Theme.Size.trendAreaOpacity))
+                // Anchored at the domain floor: an area down to 0 forces 0 into the scale and flattens the line.
+                AreaMark(
+                    x: .value("Datum", point.measuredOn.description),
+                    yStart: .value("kg", domain.lowerBound),
+                    yEnd: .value("kg", point.weightKg)
+                )
+                .foregroundStyle(Color.stahl.opacity(Theme.Size.trendAreaOpacity))
                 LineMark(x: .value("Datum", point.measuredOn.description), y: .value("kg", point.weightKg))
                     .foregroundStyle(Color.stahl)
                     .lineStyle(StrokeStyle(lineWidth: Theme.Size.lineTrend))
             }
             .chartXAxis(.hidden)
-            .chartYScale(domain: .automatic(includesZero: false))
+            .chartYScale(domain: domain)
+            // Large labels stack on top of each other in the fixed height; two ticks still give the range.
+            .chartYAxis {
+                AxisMarks(values: .automatic(desiredCount: dynamicTypeSize.isAccessibilitySize ? 2 : 5))
+            }
             .frame(height: Theme.Size.chartProgress)
-            HStack(spacing: Theme.Space.row) {
-                if let window = LogFormat.signedKg(trend.windowDeltaKg) {
-                    Chip(text: window + " im Fenster")
-                }
-                if let slope = LogFormat.signedKg(trend.slopeKgPerWeek) {
-                    Chip(text: "ca. " + slope + "/Woche")
-                }
+            .accessibilityLabel("Gewichtsverlauf")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Theme.Space.row) { chips }
+                VStack(alignment: .leading, spacing: Theme.Space.row) { chips }
             }
         }
         .padding(.vertical, Theme.Space.row)
+    }
+
+    @ViewBuilder
+    private var chips: some View {
+        if let window = LogFormat.signedKg(trend.windowDeltaKg) {
+            Chip(text: "\(window) im Fenster")
+        }
+        if let slope = LogFormat.signedKg(trend.slopeKgPerWeek) {
+            Chip(text: "ca. \(slope)/Woche")
+        }
     }
 }
 
@@ -118,23 +142,28 @@ private struct Chip: View {
 private struct WeighInRow: View {
     let entry: Bodyweight
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(entry.measuredOn.description)
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.unit))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        layout {
+            Text(entry.measuredOn.name())
                 .typeRole(.footnote)
                 .foregroundStyle(Color.inkSecondary)
-                .monospacedDigit()
             Text(LogFormat.kg(entry.weightKg))
                 .typeRole(.body)
                 .monospacedDigit()
-            Spacer()
+            Spacer(minLength: 0)
             if let notes = entry.notes {
                 Text(notes)
                     .typeRole(.subhead)
                     .foregroundStyle(Color.inkTertiary)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
     }
 }
@@ -156,7 +185,7 @@ private struct WeighInSheet: View {
         NavigationStack {
             Form {
                 if case .edit(let entry) = target {
-                    LabeledContent("Datum", value: entry.measuredOn.description)
+                    LabeledContent("Datum", value: entry.measuredOn.name())
                 } else {
                     DatePicker("Datum", selection: $date, in: ...Date(), displayedComponents: .date)
                 }

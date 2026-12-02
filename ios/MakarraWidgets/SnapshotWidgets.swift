@@ -32,7 +32,7 @@ struct WeekWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WidgetKind.week, provider: SnapshotProvider()) { entry in
             WeekWidgetView(week: entry.snapshot?.week?.current(now: entry.date))
-                .containerBackground(WidgetPalette.surface, for: .widget)
+                .containerBackground(Color.surface, for: .widget)
         }
         .configurationDisplayName("Woche")
         .description("Krafttrainings dieser Woche und dein Ziel.")
@@ -44,7 +44,7 @@ struct WeightWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WidgetKind.weight, provider: SnapshotProvider()) { entry in
             WeightWidgetView(weight: entry.snapshot?.weight)
-                .containerBackground(WidgetPalette.surface, for: .widget)
+                .containerBackground(Color.surface, for: .widget)
         }
         .configurationDisplayName("Gewicht")
         .description("Deine letzte Wiegung und die Veränderung.")
@@ -58,14 +58,16 @@ private struct WeekRing: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(WidgetPalette.inkSecondary.opacity(0.25), lineWidth: lineWidth)
+            Circle().stroke(Color.inkSecondary.opacity(0.25), lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: week.fraction)
-                .stroke(WidgetPalette.kraft, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .stroke(Color.kraft, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text("\(week.strengthDone)/\(week.target)")
                 .font(.system(.title3, design: .rounded, weight: .bold).monospacedDigit())
+                .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .padding(lineWidth)
         }
         .widgetAccentable()
         .accessibilityElement(children: .ignore)
@@ -76,6 +78,11 @@ private struct WeekRing: View {
 struct WeekWidgetView: View {
     let week: WidgetSnapshot.Week?
     @Environment(\.widgetFamily) private var family
+    /// The ring grows with the digits inside it; the widget's height caps it.
+    @ScaledMetric(relativeTo: .title3) private var mediumRing: CGFloat = 96
+    @ScaledMetric(relativeTo: .title3) private var smallRing: CGFloat = 72
+    @ScaledMetric(relativeTo: .title3) private var mediumTrack: CGFloat = 10
+    @ScaledMetric(relativeTo: .title3) private var smallTrack: CGFloat = 8
 
     var body: some View {
         if let week {
@@ -90,16 +97,23 @@ struct WeekWidgetView: View {
                 .accessibilityLabel("Kraft diese Woche: \(week.strengthDone) von \(week.target)")
             case .systemMedium:
                 HStack(spacing: 16) {
-                    WeekRing(week: week, lineWidth: 10).frame(width: 96, height: 96)
+                    WeekRing(week: week, lineWidth: mediumTrack)
+                        .frame(maxWidth: mediumRing, maxHeight: mediumRing)
+                        .aspectRatio(1, contentMode: .fit)
                     WeekDetails(week: week)
                     Spacer(minLength: 0)
                 }
             default:
                 VStack(alignment: .leading, spacing: 8) {
-                    WeekRing(week: week, lineWidth: 8).frame(width: 72, height: 72)
+                    WeekRing(week: week, lineWidth: smallTrack)
+                        .frame(maxWidth: smallRing, maxHeight: smallRing)
+                        .aspectRatio(1, contentMode: .fit)
+                        .layoutPriority(-1)
                     Text(week.metTarget ? "Ziel erreicht" : "Kraft diese Woche")
-                        .font(.caption)
-                        .foregroundStyle(week.metTarget ? WidgetPalette.kraft : WidgetPalette.inkSecondary)
+                        .font(.footnote)
+                        .foregroundStyle(week.metTarget ? Color.kraft : Color.inkSecondary)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
@@ -116,19 +130,19 @@ private struct WeekDetails: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Kraft diese Woche")
                 .font(.subheadline)
-                .foregroundStyle(WidgetPalette.inkSecondary)
+                .foregroundStyle(Color.inkSecondary)
             if week.metTarget {
                 Text("Ziel erreicht")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(WidgetPalette.kraft)
+                    .foregroundStyle(Color.kraft)
             } else {
                 Text("Noch \(week.target - week.strengthDone) offen")
                     .font(.footnote)
-                    .foregroundStyle(WidgetPalette.ink)
+                    .foregroundStyle(Color.ink)
             }
             Label("\(week.rides) \(week.rides == 1 ? "Fahrt" : "Fahrten")", systemImage: "bicycle")
                 .font(.footnote.monospacedDigit())
-                .foregroundStyle(WidgetPalette.rad)
+                .foregroundStyle(Color.rad)
         }
     }
 }
@@ -142,25 +156,25 @@ struct WeightWidgetView: View {
             switch family {
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 2) {
-                    Label("Gewicht", systemImage: "scalemass.fill").font(.caption2)
+                    Label("Gewicht", systemImage: "scalemass.fill").font(.footnote)
                     Text(WidgetFormat.kg(weight.kg)).font(.headline.monospacedDigit()).widgetAccentable()
-                    if let delta = WidgetFormat.delta(weight.deltaKg) { Text(delta).font(.caption2.monospacedDigit()) }
+                    if let delta = WidgetFormat.delta(weight.deltaKg) { Text(delta).font(.footnote.monospacedDigit()) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             default:
                 VStack(alignment: .leading, spacing: 6) {
                     Label("Gewicht", systemImage: "scalemass.fill")
                         .font(.caption)
-                        .foregroundStyle(WidgetPalette.inkSecondary)
+                        .foregroundStyle(Color.inkSecondary)
                     Spacer(minLength: 0)
                     Text(WidgetFormat.kg(weight.kg))
                         .font(.system(.title, design: .rounded, weight: .bold).monospacedDigit())
-                        .foregroundStyle(WidgetPalette.stahl)
+                        .foregroundStyle(Color.stahl)
                         .minimumScaleFactor(0.6)
                     if let delta = WidgetFormat.delta(weight.deltaKg) {
                         Text(delta)
                             .font(.footnote.monospacedDigit())
-                            .foregroundStyle(WidgetPalette.inkSecondary)
+                            .foregroundStyle(Color.inkSecondary)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -179,7 +193,7 @@ private struct EmptySnapshot: View {
             Image(systemName: symbol).accessibilityHidden(true)
             Text("Öffne Makarra").font(.caption)
         }
-        .foregroundStyle(WidgetPalette.inkSecondary)
+        .foregroundStyle(Color.inkSecondary)
     }
 }
 
