@@ -194,6 +194,25 @@ struct DecodingTests {
         #expect(weeks.weeks.last?.weekEnd.description == "2026-12-06")
     }
 
+    @Test func progressionOverviewWithAndWithoutFirstBest() throws {
+        let overview = try decode(ProgressionOverview.self, Fixture.progressionOverview)
+        #expect(overview.exercises.map(\.id) == ["barbell-bench-press-medium-grip", "pullups"])
+        let bench = try #require(overview.exercises.first)
+        #expect(bench.displayName == "Bankdrücken mit Langhantel, mittlerer Griff")
+        #expect(bench.lastPerformedOn.description == "2026-12-01")
+        #expect(bench.firstBestInWindow == LiftSummary(weightKg: 60, reps: 8))
+        #expect(bench.suggestion.kind == .addReps)
+        let pullups = try #require(overview.exercises.last)
+        #expect(pullups.displayName == "Pullups")
+        #expect(pullups.firstBestInWindow == nil)
+        #expect(pullups.sessionsInWindow == 1)
+    }
+
+    @Test func progressionOverviewRejectsAMissingFirstBest() {
+        let missing = Fixture.progressionOverview.replacingOccurrences(of: #""first_best_in_window": null, "#, with: "")
+        #expect(throws: MalformedPayload.self) { try decode(ProgressionOverview.self, missing) }
+    }
+
     @Test func personalBestWithAndWithoutSets() throws {
         let best = try decode(PersonalBest.self, Fixture.personalBest)
         #expect(best.bestWeight?.weightKg == 110)
