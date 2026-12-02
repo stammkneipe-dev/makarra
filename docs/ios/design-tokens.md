@@ -18,9 +18,12 @@ Hell ist warmes Papier, dunkel ist Kreide auf Eisen. Akzente nur für Flächen a
 | `kraftSoft`    | `#F7DDD2` | `#3A1E14` | Vorschlagszeile, `KRAFT`-Badge-Fläche    |
 | `rad`          | `#4E7D1A` | `#C6F03C` | Rad: Chip, Wochenpunkte, Badge-Text      |
 | `radSoft`      | `#E1EDCF` | `#2A3312` | `RAD`-Badge-Fläche                       |
+| `radFill`      | `#4E7D1A` | `#1C2C1B` | Rad-Button mit weißer Schrift            |
 | `stahl`        | `#35698F` | `#7FB2D9` | Gewicht: Trendlinie, Area, letzter Punkt |
 | `stahlSoft`    | `#D8E5EF` | `#18283A` | Delta-Chips auf der Gewicht-Seite        |
 | `danger`       | `#B3261E` | `#FF6B60` | Konto löschen, Feldfehler aus `issues`   |
+
+`rad` ist dunkel ein helles Grün für Text, Kennzahlen und Linien auf `surface`. Weiße Schrift darauf hätte nur 1,3:1. Deshalb füllt `radFill` den `glassProminent`-Button „Neue Fahrt“: Weiß darauf hat hell 4,9:1 und dunkel 14,7:1 (WCAG AA ab 4,5:1). Dunkel liegt `radFill` mit 1,16:1 gegen `surface` und 1,27:1 gegen `paper` nah am Hintergrund, der Glasrand des Buttons zeichnet die Kontur. `ProjectTests` prüft das Weiß-Verhältnis aus dem Asset-Katalog.
 
 Die Area unter der Gewichtslinie verläuft von `stahl` mit 35 % Deckkraft nach transparent.
 

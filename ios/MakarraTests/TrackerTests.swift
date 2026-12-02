@@ -9,6 +9,7 @@ struct TrackerTests {
         #expect(Tracker.allCases.map(\.title) == ["Gewicht", "Rad"])
         #expect(Tracker.allCases.map(\.addLabel) == ["Wiegen", "Neue Fahrt"])
         #expect(Tracker.allCases.map(\.tint) == [Color.stahl, Color.rad])
+        #expect(Tracker.allCases.map(\.fill) == [Color.stahl, Color.radFill])
         for tracker in Tracker.allCases {
             #expect(UIImage(systemName: tracker.symbol) != nil, "missing SF Symbol \(tracker.symbol)")
         }

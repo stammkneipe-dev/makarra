@@ -76,7 +76,7 @@ struct ProjectTests {
         ("inkSecondary", 0x5E574D, 0xA8A39B), ("inkTertiary", 0x8E867A, 0x6F6A63), ("hairline", 0xDDD5C8, 0x2E2E2E),
         ("kraft", 0xD9481C, 0xFF6A3D), ("kraftSoft", 0xF7DDD2, 0x3A1E14), ("rad", 0x4E7D1A, 0xC6F03C),
         ("radSoft", 0xE1EDCF, 0x2A3312), ("stahl", 0x35698F, 0x7FB2D9), ("stahlSoft", 0xD8E5EF, 0x18283A),
-        ("danger", 0xB3261E, 0xFF6B60),
+        ("danger", 0xB3261E, 0xFF6B60), ("radFill", 0x4E7D1A, 0x1C2C1B),
     ])
     func colorTokenHasBothAppearances(name: String, light: Int, dark: Int) throws {
         let color = try #require(UIColor(named: name, in: Bundle.main, compatibleWith: nil), "no asset color \(name)")
@@ -93,6 +93,20 @@ struct ProjectTests {
         let inApp = try #require(UIColor(named: name, in: Bundle.main, compatibleWith: nil))
         #expect(rgb(inWidget, .light) == rgb(inApp, .light))
         #expect(rgb(inWidget, .dark) == rgb(inApp, .dark))
+    }
+
+    /// The Rad button puts white text on `radFill`: WCAG AA for body text, 4.5:1, in both modes.
+    @Test(arguments: ["radFill"], [UIUserInterfaceStyle.light, .dark])
+    func whiteTextOnAButtonFillMeetsAA(name: String, style: UIUserInterfaceStyle) throws {
+        let color = try #require(UIColor(named: name, in: Bundle.main, compatibleWith: nil), "no asset color \(name)")
+        let ratio = Contrast.ratio(rgb(color, style), 0xFFFFFF)
+        #expect(ratio >= 4.5, "white on \(name) is \(ratio):1")
+    }
+
+    @Test func contrastMatchesTheWCAGReferenceValues() {
+        #expect(Contrast.ratio(0x000000, 0xFFFFFF) == 21)
+        #expect(Contrast.ratio(0xFFFFFF, 0xFFFFFF) == 1)
+        #expect(abs(Contrast.ratio(0x777777, 0xFFFFFF) - 4.48) < 0.01)
     }
 
     @Test func typeRolesFollowTheTokenTable() {
@@ -114,5 +128,21 @@ struct ProjectTests {
         resolved.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         let channel = { (value: CGFloat) in Int((value * 255).rounded()) }
         return channel(red) << 16 | channel(green) << 8 | channel(blue)
+    }
+}
+
+/// WCAG 2.x contrast ratio of two sRGB colours, `0xRRGGBB`.
+private enum Contrast {
+    static func ratio(_ a: Int, _ b: Int) -> Double {
+        let (light, dark) = (max(luminance(a), luminance(b)), min(luminance(a), luminance(b)))
+        return (light + 0.05) / (dark + 0.05)
+    }
+
+    private static func luminance(_ rgb: Int) -> Double {
+        let channel = { (shift: Int) -> Double in
+            let value = Double((rgb >> shift) & 0xFF) / 255
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
     }
 }

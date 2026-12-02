@@ -91,7 +91,7 @@ struct TrackerEmptyState: View {
                 .labelStyle(.titleAndIcon)
                 .buttonSizing(.fitted)
                 .buttonStyle(.glassProminent)
-                .tint(tracker.tint)
+                .tint(tracker.fill)
         }
     }
 }
