@@ -5,6 +5,7 @@ import { berlinToday, weekWindow } from "../domain/dates";
 import { weekStats } from "../domain/weeks";
 import { validationError } from "../http";
 import { weeksQuerySchema, zodIssues } from "../schemas";
+import { progressionStatsRoutes } from "./progression-stats";
 import type { Clock, TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
 
@@ -31,6 +32,8 @@ export function statsRoutes(clock: Clock): Hono<TrainingEnv> {
 
     return c.json({ target, weeks: weekStats(spans, days, target) });
   });
+
+  app.route("/", progressionStatsRoutes(clock));
 
   return app;
 }

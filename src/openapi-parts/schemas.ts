@@ -4,6 +4,7 @@ import { schemas3 } from "./schemas-3";
 import { schemas4 } from "./schemas-4";
 import { schemas5 } from "./schemas-5";
 import { schemas6 } from "./schemas-6";
+import { schemas7 } from "./schemas-7";
 
 export const schemas = {
   ...schemas1,
@@ -12,4 +13,5 @@ export const schemas = {
   ...schemas4,
   ...schemas5,
   ...schemas6,
+  ...schemas7,
 };

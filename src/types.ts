@@ -108,6 +108,25 @@ export type Progression =
   | { kind: "add_reps"; weight_kg: number; targets: { set_number: number; reps: number }[] }
   | { kind: "repeat"; sets: { set_number: number; reps: number; weight_kg: number }[] };
 
+export type LiftSummary = { weight_kg: number; reps: number };
+
+/** One strength exercise the user trained inside the window of GET /api/stats/progression. */
+export type ExerciseProgress = {
+  exercise_id: string;
+  exercise_name: string;
+  exercise_name_de: string | null;
+  muscle_group: string;
+  last_performed_on: DateString;
+  /** Heaviest set of the latest session; on equal weight the one with more reps. */
+  last_best: LiftSummary;
+  /** Heaviest set of the earliest session in the window; null with only one session. */
+  first_best_in_window: LiftSummary | null;
+  sessions_in_window: number;
+  suggestion: Progression;
+};
+
+export type ProgressionOverview = { exercises: ExerciseProgress[] };
+
 export type WeekStat = {
   week_start: DateString;
   week_end: DateString;
