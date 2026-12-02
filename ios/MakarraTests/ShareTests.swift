@@ -1,5 +1,4 @@
 import Foundation
-import SwiftUI
 import Testing
 import UIKit
 @testable import Makarra
@@ -40,14 +39,49 @@ private func history(_ exerciseID: String, entries: [(session: String, day: Stri
     return try MakarraJSON.decode(ExerciseHistory.self, from: Data(json.utf8))
 }
 
-@Suite("Share photo: stats, layout, export, mark")
+@Suite("Share photo: stats, layout, export, plate")
 struct ShareTests {
-    @Test func volumeAndSetsCountStrengthLoadButEverySet() throws {
+    @Test func movedWeightCountsStrengthLoadOnly() throws {
         let stats = WorkoutShareStats(workout: try strength(workoutJSON), durationSeconds: 2_880)
         #expect(stats.volumeKg == 2_180)
-        #expect(stats.setCount == 9)
-        #expect(ShareStats.volume(stats.volumeKg) == "2.180 kg")
+        #expect(ShareStats.moved(stats.volumeKg) == "2,2 t")
         #expect(stats.durationSeconds == 2_880)
+    }
+
+    @Test(arguments: [
+        (2_180.0, "2,2 t"), (400, "0,4 t"), (40, "0,0 t"), (0, "0,0 t"), (-5, "0,0 t"),
+        (1_250, "1,3 t"), (12_340, "12,3 t"), (1_234_500, "1.234,5 t"),
+    ])
+    func movedReadsInTonnesWithOneGermanDecimal(kg: Double, text: String) {
+        #expect(ShareStats.moved(kg) == text)
+    }
+
+    @Test func minimalDetailsJoinDurationAndMovedWeight() {
+        #expect(ShareStats.details(durationSeconds: 2_880, movedKg: 2_180) == "48 min · 2,2 t bewegt")
+        #expect(ShareStats.details(durationSeconds: nil, movedKg: 400) == "0,4 t bewegt")
+        #expect(ShareStats.details(durationSeconds: 600, movedKg: 0) == "10 min")
+        #expect(ShareStats.details(durationSeconds: nil, movedKg: 0).isEmpty)
+    }
+
+    @Test func minimalDefaultsToTheMostVolumeAndKeepsAPick() throws {
+        let stats = WorkoutShareStats(workout: try strength(workoutJSON), durationSeconds: nil)
+        #expect(stats.featured(nil).map(\.name) == "Bankdrücken")
+        #expect(stats.featured(nil).map { ShareStats.set($0.best) } == "30 kg × 10")
+        #expect(stats.featured("e3").map(\.name) == "Kniebeuge")
+        // A pick that is not a strength exercise of this workout falls back to the default.
+        #expect(stats.featured("e0").map(\.name) == "Bankdrücken")
+        #expect(stats.featured("gone").map(\.name) == "Bankdrücken")
+    }
+
+    @Test func minimalPickerListsStrengthExercisesOnlyInWorkoutOrder() throws {
+        let stats = WorkoutShareStats(workout: try strength(workoutJSON), durationSeconds: nil)
+        #expect(stats.exercises.map(\.name) == ["Curls", "Bankdrücken", "Kniebeuge", "Rudern"])
+        let cardioOnly = WorkoutShareStats(workout: try strength(strengthJSON("w", on: "2026-12-02", exercises: [
+            exerciseJSON("e0", "rowing-machine", "Rudergerät", position: 0, sets: [setJSON("c", 1, reps: 1, kg: 0, durationS: 300)]),
+        ])), durationSeconds: nil)
+        #expect(cardioOnly.exercises.isEmpty)
+        #expect(cardioOnly.featured(nil) == nil)
+        #expect(cardioOnly.featured("e0") == nil)
     }
 
     @Test func durationReadsInMinutesThenHours() {
@@ -153,7 +187,7 @@ struct ShareTests {
         let variants: [(String, ShareOptions)] = [
             ("story-bottom", ShareOptions(style: style)),
             ("feed-top-black", ShareOptions(style: style, format: .feed, tint: .black, edge: .top)),
-            ("story-sameedge-original", ShareOptions(style: style, edge: .bottom, chosenMark: .original, chosenCorner: .bottomLeading)),
+            ("story-sameedge", ShareOptions(style: style, edge: .bottom, chosenCorner: .bottomLeading)),
         ]
         for (name, options) in variants {
             let image = try #require(ShareExport.render(background: .photo(photo), stats: stats, options: options))
@@ -175,15 +209,15 @@ struct ShareTests {
         #expect(options.corner == .topTrailing)
     }
 
-    @Test(arguments: ShareFormat.allCases)
-    func lockupNeverOverlapsTheStatsAndKeepsTheMargin(format: ShareFormat) {
+    @Test(arguments: ShareFormat.allCases, [(CGFloat(0.05), CGFloat(54)), (0.08, 86), (0.10, 108)])
+    func lockupNeverOverlapsTheStatsAndKeepsTheMargin(format: ShareFormat, margin: (ratio: CGFloat, points: CGFloat)) {
         let canvas = CGRect(origin: .zero, size: format.size)
         for edge in OverlayEdge.allCases {
             for corner in LockupCorner.allCases {
-                let layout = ShareLayout(canvas: format.size, edge: edge, corner: corner)
-                let label = "\(format) \(edge) \(corner)"
+                let layout = ShareLayout(canvas: format.size, edge: edge, corner: corner, marginRatio: margin.ratio)
+                let label = "\(format) \(margin.ratio) \(edge) \(corner)"
                 #expect(!layout.lockupFrame.intersects(layout.statsFrame), "\(label)")
-                #expect(layout.margin == 54, "\(label)")
+                #expect(layout.margin == margin.points, "\(label)")
                 #expect(canvas.insetBy(dx: layout.margin, dy: layout.margin).contains(layout.lockupFrame), "\(label)")
                 #expect(canvas.insetBy(dx: layout.margin, dy: layout.margin).contains(layout.statsFrame), "\(label)")
                 #expect(layout.statsFrame.height > 300, "\(label)")
@@ -191,61 +225,43 @@ struct ShareTests {
         }
     }
 
+    @Test func defaultMarginIsEightPercent() {
+        #expect(ShareLayout(canvas: ShareFormat.story.size, edge: .bottom, corner: .topLeading).margin == 86)
+    }
+
+    /// Story and feed, Minimal and Übungen, at 5, 8 and 10 % margin over a photo. With
+    /// `TEST_RUNNER_SHARE_MARGIN_DIR` and `TEST_RUNNER_SHARE_SAMPLE_PHOTO` set, the images are written
+    /// there as `{story,feed}-{minimal,uebungen}-{5,8,10}.png` for review; nothing is committed.
+    @Test(arguments: [0.05, 0.08, 0.10])
+    @MainActor
+    func marginVariantsRender(ratio: CGFloat) throws {
+        let env = ProcessInfo.processInfo.environment
+        let stats = WorkoutShareStats(workout: try strength(workoutJSON), durationSeconds: 2_880)
+        let photo = env["SHARE_SAMPLE_PHOTO"].flatMap { UIImage(contentsOfFile: $0) }
+            ?? UIGraphicsImageRenderer(size: CGSize(width: 400, height: 600)).image { context in
+                UIColor.lightGray.setFill()
+                context.fill(CGRect(x: 0, y: 0, width: 400, height: 600))
+            }
+        for format in ShareFormat.allCases {
+            for (style, name) in [(ShareStyle.minimal, "minimal"), (.exercises, "uebungen")] {
+                let options = ShareOptions(style: style, format: format, edge: .bottom, chosenCorner: .topLeading)
+                let image = try #require(ShareExport.render(background: .photo(photo), stats: stats, options: options, marginRatio: ratio))
+                #expect(image.size == format.size)
+                if let dir = env["SHARE_MARGIN_DIR"] {
+                    try image.png.write(to: URL(filePath: dir).appending(path: "\(format.rawValue)-\(name)-\(Int((ratio * 100).rounded())).png"))
+                }
+            }
+        }
+    }
+
     @Test func lockupReservesRoomForTheWordmark() {
         let word = (AppName.current as NSString).size(withAttributes: [.font: ShareLayout.wordFont])
         #expect(ShareLayout.plateSize + ShareLayout.wordSize * 0.3 + word.width <= ShareLayout.lockupWidth)
-        #expect(ShareLayout.plateSize == (ShareLayout.wordFont.capHeight * 1.4).rounded())
+        #expect(ShareLayout.plateSize == (ShareLayout.wordFont.capHeight * 1.6).rounded())
     }
 
     @Test func lockupReadsTheAppName() {
         #expect(AppName.current == "Makarra")
-    }
-
-    @Test func wordmarkMatchesAFlatPlateAndTheTextNextToTheOriginal() {
-        #expect(LockupMark.white.wordTint(text: .black) == .white)
-        #expect(LockupMark.black.wordTint(text: .white) == .black)
-        #expect(LockupMark.original.wordTint(text: .black) == .black)
-        var options = ShareOptions()
-        options.tint = .black
-        #expect(options.mark == .black)
-        options.chosenMark = .original
-        options.tint = .white
-        #expect(options.mark == .original)
-    }
-
-    @Test func plateIsFourConcentricCirclesFilledEvenOdd() {
-        let rect = CGRect(x: 0, y: 0, width: 672, height: 672)
-        let path = PlateShape().path(in: rect)
-        var starts = 0
-        path.forEach { if case .move = $0 { starts += 1 } }
-        #expect(starts == 4)
-        #expect(path.boundingRect == rect)
-        let center = CGPoint(x: 336, y: 336)
-        let at = { (radius: CGFloat) in path.contains(CGPoint(x: center.x + radius, y: center.y), eoFill: true) }
-        #expect(!at(0), "hole")
-        #expect(!at(50), "hole")
-        #expect(at(120), "body")
-        #expect(!at(255), "groove")
-        #expect(at(300), "rim")
-        #expect(!path.contains(CGPoint(x: 2, y: 2), eoFill: true), "corner")
-    }
-
-    /// Renders the flat marks at 1024 px on a transparent background. With
-    /// `TEST_RUNNER_MONO_LOGO_DIR` set (xcodebuild strips the prefix), also writes them there for a look; nothing is committed.
-    @Test(arguments: [("white", Color.white), ("black", Color.black)])
-    @MainActor
-    func flatMarkRendersOnTransparent(name: String, color: Color) throws {
-        let renderer = ImageRenderer(content: FlatPlate(color: color).frame(width: 1024, height: 1024))
-        renderer.scale = 1
-        renderer.isOpaque = false
-        let image = try #require(renderer.cgImage)
-        #expect(image.width == 1024)
-        let alpha = try alphaAt(image, points: [(0, 0), (1023, 0), (0, 1023), (1023, 1023), (512, 512), (512, 100)])
-        #expect(alpha == [0, 0, 0, 0, 0, 255])
-        if let dir = ProcessInfo.processInfo.environment["MONO_LOGO_DIR"] {
-            let png = try #require(UIImage(cgImage: image).pngData())
-            try png.write(to: URL(filePath: dir).appending(path: "plate-\(name)-1024.png"))
-        }
     }
 
     @Test func originalPlateAssetIsTransparentOutsideAndInTheHole() throws {
