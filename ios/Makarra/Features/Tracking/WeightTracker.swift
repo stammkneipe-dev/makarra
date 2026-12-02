@@ -1,65 +1,55 @@
 import Charts
 import SwiftUI
 
-/// The Gewicht tab: the 26-week trend, the weigh-ins, and "Wiegen".
-struct GewichtView: View {
-    @State private var weight: WeightModel
+/// The Gewicht page of the Tracking tab: the 26-week trend, the weigh-ins, and "Wiegen".
+struct WeightTrackerPage: View {
+    let weight: WeightModel
+    /// Set by the toolbar or an intent; turned into a new weigh-in here, so the sheet that also
+    /// edits and switches entries stays one sheet.
+    @Binding var adding: Bool
     @State private var editing: WeighInTarget?
 
-    init(app: LoginState) {
-        _weight = State(initialValue: WeightModel(app: app))
-    }
-
     var body: some View {
-        NavigationStack {
-            List {
-                if weight.health.isAvailable, !weight.healthConnected {
-                    HealthConnectRow(text: "Wiegungen deiner Waage aus Apple Health übernehmen") {
-                        await weight.connectHealth()
-                    }
-                }
-                if let trend = weight.trend, !trend.points.isEmpty {
-                    Section { TrendCard(trend: trend) }
-                        .listRowBackground(Color.surface)
-                }
-                Section("Wiegungen") {
-                    if weight.entries.isEmpty {
-                        ContentUnavailableView {
-                            Label("Noch keine Wiegung", systemImage: "scalemass")
-                        } description: {
-                            Text("Trag dein Gewicht ein, dann erscheint hier der Trend.")
-                        } actions: {
-                            Button("Wiegen", systemImage: "scalemass.fill") { editing = .new }
-                                .buttonStyle(.glassProminent)
-                                .tint(Color.stahl)
-                        }
-                    }
-                    ForEach(weight.entries) { entry in
-                        Button { editing = .edit(entry) } label: { WeighInRow(entry: entry) }
-                            .buttonStyle(.plain)
-                    }
-                    .onDelete { offsets in
-                        let doomed = offsets.map { weight.entries[$0] }
-                        Task { for entry in doomed { await weight.delete(entry) } }
-                    }
-                }
-                .listRowBackground(Color.surface)
-            }
-            .scrollContentBackground(.hidden)
-            .background(Color.paper)
-            .navigationTitle(AppTab.gewicht.title)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Wiegen", systemImage: "scalemass") { editing = .new }
+        List {
+            if weight.health.isAvailable, !weight.healthConnected {
+                HealthConnectRow(text: "Wiegungen deiner Waage aus Apple Health übernehmen") {
+                    await weight.connectHealth()
                 }
             }
-            .task { await weight.refresh() }
-            .refreshable { await weight.refresh() }
-            .sheet(item: $editing) { target in
-                WeighInSheet(weight: weight, target: target) { next in editing = next }
+            if let trend = weight.trend, !trend.points.isEmpty {
+                Section { TrendCard(trend: trend) }
+                    .listRowBackground(Color.surface)
             }
-            .logErrorAlert(weight.error) { weight.clearError() }
+            Section("Wiegungen") {
+                if weight.entries.isEmpty {
+                    TrackerEmptyState(tracker: .weight, title: "Noch keine Wiegung", message: "Trag dein Gewicht ein, dann erscheint hier der Trend.") {
+                        editing = .new
+                    }
+                }
+                ForEach(weight.entries) { entry in
+                    Button { editing = .edit(entry) } label: { WeighInRow(entry: entry) }
+                        .buttonStyle(.plain)
+                }
+                .onDelete { offsets in
+                    let doomed = offsets.map { weight.entries[$0] }
+                    Task { for entry in doomed { await weight.delete(entry) } }
+                }
+            }
+            .listRowBackground(Color.surface)
         }
+        .scrollContentBackground(.hidden)
+        .background(Color.paper)
+        .task { await weight.refresh() }
+        .refreshable { await weight.refresh() }
+        .onChange(of: adding, initial: true) { _, requested in
+            guard requested else { return }
+            adding = false
+            editing = .new
+        }
+        .sheet(item: $editing) { target in
+            WeighInSheet(weight: weight, target: target) { next in editing = next }
+        }
+        .logErrorAlert(weight.error) { weight.clearError() }
     }
 }
 

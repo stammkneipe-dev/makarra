@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Pure helpers for the Rad, Gewicht, and Verlauf tabs.
+/// Pure helpers for the Tracking and Verlauf tabs.
 enum LogFormat {
     /// "62 min · 28,4 km · 640 kcal"; empty fields are left out.
     static func ride(_ ride: BikeWorkout, locale: Locale = .current) -> String {

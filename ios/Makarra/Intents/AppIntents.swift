@@ -3,13 +3,23 @@ import CoreSpotlight
 import Foundation
 import Observation
 
-/// What an intent asks the visible app to do. `MainTabs` and `KraftView` watch it and clear it
-/// once handled, so a request survives a cold launch until the views exist.
+/// What an intent asks the visible app to do. `MainTabs` switches to the request's tab; the tab
+/// (`KraftView`, `TrackingView`) clears it once handled, so a request survives a cold launch until
+/// the views exist.
 @MainActor
 @Observable
 final class IntentRouter {
     enum Request: Equatable {
         case startWorkout
+        /// Opens the add sheet of one tracker.
+        case addEntry(Tracker)
+
+        var tab: AppTab {
+            switch self {
+            case .startWorkout: AppTab.training
+            case .addEntry: .tracking
+            }
+        }
     }
 
     static let shared = IntentRouter()
@@ -22,6 +32,48 @@ final class IntentRouter {
         pending = .startWorkout
         return true
     }
+
+    /// The app side of `AddEntryIntent`: queues the tracker's add sheet for the Tracking tab.
+    func addEntry(_ tracker: Tracker, signedIn: Bool) -> Bool {
+        guard signedIn else { return false }
+        pending = .addEntry(tracker)
+        return true
+    }
+}
+
+/// "Fahrt eintragen": opens the Tracking tab with the tracker's add sheet. Logging a weight
+/// without opening the app stays `LogWeightIntent`.
+struct AddEntryIntent: AppIntent {
+    static let title: LocalizedStringResource = "Eintrag hinzufügen"
+    static let description = IntentDescription("Öffnet Makarra im Tracking-Tab mit dem Formular für einen neuen Eintrag.")
+    static let supportedModes: IntentModes = .foreground
+
+    @Parameter(title: "Tracker")
+    var tracker: Tracker
+
+    init() {}
+
+    init(tracker: Tracker) {
+        self.tracker = tracker
+    }
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("\(\.$tracker) eintragen")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let opened = IntentRouter.shared.addEntry(tracker, signedIn: LoginState().hasToken)
+        return .result(dialog: IntentDialog(stringLiteral: opened ? tracker.addLabel : SignInPrompt.spoken))
+    }
+}
+
+extension Tracker: AppEnum {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Tracker"
+    static let caseDisplayRepresentations: [Tracker: DisplayRepresentation] = [
+        .weight: DisplayRepresentation(title: "Gewicht", image: .init(systemName: "scalemass")),
+        .bike: DisplayRepresentation(title: "Rad", image: .init(systemName: "bicycle")),
+    ]
 }
 
 /// "Wiegen 78,4": posts the same body as the Wiegen sheet without opening the app.
@@ -103,6 +155,12 @@ struct MakarraShortcuts: AppShortcutsProvider {
             phrases: ["Wiegen in \(.applicationName)", "Gewicht in \(.applicationName) eintragen"],
             shortTitle: "Wiegen",
             systemImageName: "scalemass"
+        )
+        AppShortcut(
+            intent: AddEntryIntent(tracker: .bike),
+            phrases: ["Fahrt in \(.applicationName) eintragen", "Neue Fahrt in \(.applicationName)"],
+            shortTitle: "Neue Fahrt",
+            systemImageName: "bicycle"
         )
         AppShortcut(
             intent: StartWorkoutIntent(),
