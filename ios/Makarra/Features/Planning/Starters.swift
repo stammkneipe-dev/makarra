@@ -1,0 +1,59 @@
+import Foundation
+
+/// The three suggested templates for someone without any (ADR-006). They live only in the app and
+/// are saved as a template once chosen. Every id is a global catalog id from data/exercises.de.json.
+struct Starter: Identifiable, Equatable, Sendable {
+    enum ID: String, Sendable, CaseIterable {
+        case fullBodyA
+        case upperBodyB
+        case legs
+    }
+
+    struct Entry: Equatable, Sendable {
+        let exerciseID: String
+        let name: String
+        let sets: Int
+        let reps: Int
+    }
+
+    let id: ID
+    let title: String
+    let entries: [Entry]
+
+    var items: [PlanItem] {
+        entries.map { entry in
+            let lift = PlanItem.Lift(reps: entry.reps, weightKg: nil, restSeconds: PlanItem.defaultRest)
+            return PlanItem(exerciseID: entry.exerciseID, name: entry.name, targets: .strength(Array(repeating: lift, count: entry.sets)))
+        }
+    }
+
+    /// Holds are one rep per set: the plank and side bridge are timed by feel, not counted.
+    static let all: [Starter] = [
+        Starter(id: .fullBodyA, title: "Ganzkörper A", entries: [
+            Entry(exerciseID: "barbell-bench-press-medium-grip", name: "Bankdrücken mit Langhantel, mittlerer Griff", sets: 3, reps: 8),
+            Entry(exerciseID: "bent-over-barbell-row", name: "Langhantelrudern vorgebeugt", sets: 3, reps: 8),
+            Entry(exerciseID: "wide-grip-lat-pulldown", name: "Latziehen mit breitem Griff", sets: 3, reps: 10),
+            Entry(exerciseID: "barbell-squat", name: "Kniebeuge mit Langhantel", sets: 3, reps: 8),
+            Entry(exerciseID: "side-lateral-raise", name: "Seitheben mit Kurzhanteln", sets: 3, reps: 12),
+            Entry(exerciseID: "standing-military-press", name: "Schulterdrücken mit Langhantel, stehend", sets: 3, reps: 8),
+            Entry(exerciseID: "plank", name: "Unterarmstütz", sets: 3, reps: 1),
+        ]),
+        Starter(id: .upperBodyB, title: "Oberkörper B", entries: [
+            Entry(exerciseID: "incline-dumbbell-press", name: "Kurzhantel-Schrägbankdrücken", sets: 3, reps: 10),
+            Entry(exerciseID: "seated-cable-rows", name: "Rudern sitzend am Kabelzug", sets: 3, reps: 10),
+            Entry(exerciseID: "reverse-machine-flyes", name: "Reverse Flys an der Maschine", sets: 3, reps: 12),
+            Entry(exerciseID: "dumbbell-bicep-curl", name: "Kurzhantel-Curl", sets: 3, reps: 10),
+            Entry(exerciseID: "seated-triceps-press", name: "Trizepsdrücken sitzend mit Kurzhantel", sets: 3, reps: 10),
+            Entry(exerciseID: "side-bridge", name: "Seitstütz", sets: 2, reps: 1),
+        ]),
+        Starter(id: .legs, title: "Beine", entries: [
+            Entry(exerciseID: "barbell-squat", name: "Kniebeuge mit Langhantel", sets: 3, reps: 8),
+            Entry(exerciseID: "romanian-deadlift", name: "Rumänisches Kreuzheben", sets: 3, reps: 8),
+            Entry(exerciseID: "leg-press", name: "Beinpresse", sets: 3, reps: 10),
+            Entry(exerciseID: "lying-leg-curls", name: "Liegendes Beinbeugen", sets: 3, reps: 10),
+            Entry(exerciseID: "standing-calf-raises", name: "Stehendes Wadenheben an der Maschine", sets: 3, reps: 12),
+        ]),
+    ]
+
+    static func with(_ id: ID) -> Starter? { all.first { $0.id == id } }
+}
