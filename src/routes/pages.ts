@@ -3,6 +3,7 @@ import { isSecure, readCookie, SESSION_COOKIE, clearedSessionCookie, sha256Hex }
 import { deleteSession } from "../db/users";
 import { loginRoutes } from "./login";
 import { callbackRoutes } from "./login-callback";
+import { shareAcceptRoutes } from "./share-accept";
 import { signupRoutes } from "./signup";
 import { tokenFormRoutes } from "./token-forms";
 
@@ -14,6 +15,7 @@ export function pageRoutes(): Hono<{ Bindings: Env }> {
   app.route("/", signupRoutes());
   app.route("/", sessionRoutes());
   app.route("/", tokenFormRoutes());
+  app.route("/", shareAcceptRoutes());
 
   return app;
 }

@@ -4,14 +4,19 @@ import { meta } from "./openapi-parts/meta";
 import { pathsa } from "./openapi-parts/paths-a";
 import { pathsb } from "./openapi-parts/paths-b";
 import { programPaths, programSchemas } from "./openapi-parts/programs";
+import { pathsShares } from "./openapi-parts/paths-shares";
 import { schemas } from "./openapi-parts/schemas";
+import { shareSchemas } from "./openapi-parts/schemas-shares";
 
 export const openApiDocument = {
   openapi: meta.openapi,
   info: meta.info,
   security: meta.security,
-  components: { securitySchemes: meta.securitySchemes, schemas: { ...schemas, ...programSchemas } },
-  paths: { ...pathsa, ...pathsb, ...programPaths },
+  components: {
+    securitySchemes: meta.securitySchemes,
+    schemas: { ...schemas, ...programSchemas, ...shareSchemas },
+  },
+  paths: { ...pathsa, ...pathsb, ...programPaths, ...pathsShares },
 };
 
 export function openApiJson(): string {

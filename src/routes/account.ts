@@ -2,6 +2,8 @@ import { Hono } from "hono";
 import { deleteUser, findUser } from "../db/account";
 import { accountExport } from "../db/account-export";
 import { validationError } from "../http";
+import { identityGate } from "../identity-gate";
+import { forgetUserShares } from "../keto";
 import { accountDeleteSchema, zodIssues } from "../schemas";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
@@ -41,6 +43,8 @@ export function accountRoutes(): Hono<TrainingEnv> {
       );
 
     await deleteUser(c.env.DB, userId);
+    // Best effort and after the D1 delete: an orphaned tuple grants nothing, the id never returns.
+    await forgetUserShares(identityGate(c.env), userId);
 
     return c.json({ deleted: true, id: userId });
   });

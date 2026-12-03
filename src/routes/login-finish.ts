@@ -7,6 +7,7 @@ import {
   oauthReturnPath,
   sessionCookie,
 } from "../auth";
+import { clearedShareReturnCookie, shareReturnPath } from "../share-cookie";
 import type { LoginClient } from "../db/users";
 import { appHandoffRedirect } from "./app-login";
 
@@ -35,12 +36,15 @@ export async function finishLogin(
     headers.set("location", await appHandoffRedirect(db, userId, nowIso));
   } else {
     const resume = oauthReturnPath(request.cookie);
+    const share = shareReturnPath(request.cookie);
 
     headers.append("Set-Cookie", sessionCookie(await issueSession(db, userId, nowIso), secure));
 
     if (resume !== undefined) headers.append("Set-Cookie", clearedOauthReturnCookie(secure));
 
-    headers.set("location", resume ?? DASHBOARD_PATH);
+    if (share !== undefined) headers.append("Set-Cookie", clearedShareReturnCookie(secure));
+
+    headers.set("location", resume ?? share ?? DASHBOARD_PATH);
   }
 
   return new Response(null, { status: 302, headers });

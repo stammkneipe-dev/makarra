@@ -322,11 +322,14 @@ ADR-015, issue #81. Login moves from Cloudflare Access (email one-time PIN) to t
 - Identity gate: Talos and Keto behind `https://gate.auth.stammkneipe.dev`, reached only through the mTLS binding `IDENTITY_GATE` with the header `X-Identity-Gate` (secret `IDENTITY_GATE_SECRET`), 2 s timeout, Zod at the boundary (`src/identity-gate.ts`). A gate failure is "unavailable", never a 401. Tests bind `IDENTITY_GATE` to a stateful double (`test/identity-gate.ts`, Talos and Keto behind it).
 - API keys: `POST /api/tokens` and the dashboard issue `stk_v1_…` keys in Talos (`actor_id` = Makarra user id, scope `makarra`, one year). `GET /api/tokens` lists Talos keys and `ft_` tokens together with `kind` (`talos | legacy`) and `expires_at`; `DELETE /api/tokens/:id` takes either id. Bearer auth on `/api/*` and `/mcp`: a key hashes to `talos_key_cache` (migration `0017`); a row younger than 10 minutes is trusted, otherwise Talos verifies. Revoke through Makarra marks the row and refuses at once. Gate down: a row verified within 24 hours is trusted, anything else gets `503` with `Retry-After: 60`. `ft_` tokens never touch the gate. The dashboard warns 30 days before a key expires.
 
+- Sharing (Keto, namespaces `MakarraTrainingLog` and `MakarraBodyweight`, relation `viewers`, one object per owner user id): `POST /api/shares/invitations {resources}` returns a `/share/accept?code=…` link for the share sheet (32 random bytes, SHA-256 in `share_invitations`, 7 days, single use). `GET /api/shares/invitations/{code}` previews, `POST …/accept` claims the code in D1, then writes the tuples (a failed Keto write releases the claim). `GET /api/shares` lists `outgoing` and `incoming` with display names; `DELETE /api/shares/outgoing/{viewerId}` and `/incoming/{ownerId}` (`?resource=`, else both) end shares. Read-only views `GET /api/users/{ownerId}/sessions`, `…/sessions/{id}`, `…/stats/weeks`, `…/bodyweight`, `…/bodyweight/trend`: no share is `404`, Keto down `503`, own data never asks Keto. The web page `/share/accept` keeps the code in `ft_share` across the login and accepts only by POST. MCP `list_sessions`, `get_session`, `get_week_stats`, and `get_bodyweight_trend` take an optional `owner`. Account delete removes the user's tuples as owner and viewer (best effort).
+
 Checklist:
 
 - [x] ADR-015 and this section
 - [x] Provider `ory`, legacy takeover, `access` alias, login texts, outbound test router with a second test issuer
 - [x] Identity gate client, Talos keys with D1 cache, `/mcp` branch, dashboard list, migration `0017`
+- [x] Sharing via Keto: API, `/share/accept`, OpenAPI, MCP `owner`
 - [ ] Hydra live, deploy with `OIDC_PROVIDERS="ory,access"`, three users migrated
 - [ ] Access removed
 
