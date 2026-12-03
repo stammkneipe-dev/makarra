@@ -68,6 +68,20 @@ describe("legacy takeover", () => {
   });
 });
 
+describe("legacy takeover by mailbox", () => {
+  it("links a googlemail.com login to the access account known as gmail.com", async () => {
+    const legacyUser = await legacyAccount("legacy-gmail", "Gmail.User@gmail.com");
+
+    const callback = await stageLogin(MIGRATION, "ory", {
+      subject: "ory-gmail",
+      email: "gmailuser@googlemail.com",
+    });
+
+    expect(locationHeader(callback)).toBe("/dashboard");
+    expect(await userIdOf(ORY_ISSUER, "ory-gmail")).toBe(legacyUser);
+  });
+});
+
 describe("legacy takeover refusals", () => {
   it("refuses several matching accounts without creating one", async () => {
     await legacyAccount("legacy-twin-a", "twin@example.com");
