@@ -65,15 +65,28 @@ export const FREE_TEXT =
   "In Makarra ist alles enthalten. Es gibt keine Bezahlschranke und keine Werbung. " +
   "Eine Trainingsplan-App ohne Abo, die du einfach benutzt.";
 
-export const COACH_TITLE = "Eigener Coach, wenn du willst";
+export const COACH_TITLE = "Eigener Trainer, wenn du willst";
 
 export const COACH_TEXT =
-  "Optional bekommt dein Coach oder ein KI-Agent einen persönlichen Zugang. Er liest dein " +
-  "Training und kann Pläne anlegen. Agenten wie Claude oder Grok verbinden sich per MCP unter " +
-  "makarra.stammkneipe.dev/mcp. Ohne Coach funktioniert die App genauso.";
+  "Optional bekommt dein Trainer einen persönlichen Zugang. Er sieht dein Training und kann " +
+  "Pläne für dich anlegen. Ohne Trainer funktioniert die App genauso.";
 
 export const PRIVACY_TEXT =
-  "Kein Tracking, keine Werbe-IDs. Anmeldung per Code an deine E-Mail. Export und " +
-  "Kontolöschung findest du in der App.";
+  "Kein Tracking, keine Werbe-IDs. Export und Kontolöschung findest du in der App.";
+
+export const ACCOUNT_TITLE = "Ein Konto für alle stammkneipe.dev-Apps";
+
+export const ACCOUNT_TEXT =
+  "Makarra gehört zu stammkneipe.dev, einer kleinen Sammlung kostenloser Apps von Henry Sachs: " +
+  "Makarra, Alderra und Fennra. Du meldest dich einmal mit Apple oder Google an und nutzt " +
+  "dasselbe Konto in jeder App. Die Anmeldung läuft über Ory, selbst betrieben unter " +
+  "auth.stammkneipe.dev. Von Google kommen nur Name und E-Mail-Adresse, und nur für dein Konto.";
+
+export const ACCOUNT_SUMMARY_EN =
+  "Makarra is a free strength-training log for iPhone, part of stammkneipe.dev with Alderra and " +
+  "Fennra. Sign in with Apple or Google creates one shared account through Ory, self-hosted at " +
+  "auth.stammkneipe.dev. We receive only your name and email address and use them only for your " +
+  "account. Makarra does not access other Google services, does not generate images with AI, and " +
+  "does not share or sell your data.";
 
 export const DESIGN_TEXT = "Ruhiges Papier-Design mit Dunkelmodus, großer Schrift und VoiceOver.";
