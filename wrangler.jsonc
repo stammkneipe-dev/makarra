@@ -4,6 +4,10 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-26",
   "compatibility_flags": ["nodejs_compat"],
+  // Favicon, OG image, and screenshots of the public landing page. Matching paths never reach the Worker.
+  "assets": {
+    "directory": "./public",
+  },
   "observability": {
     "enabled": true,
     "logs": {

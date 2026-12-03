@@ -1547,7 +1547,7 @@
         "security": [],
         "responses": {
           "302": {
-            "description": "Redirect to / with ft_session on success (web), to makarra://auth/finish?code=… (ios), or to /login?error=… on failure"
+            "description": "Redirect to /dashboard with ft_session on success (web), to makarra://auth/finish?code=… (ios), or to /login?error=… on failure"
           }
         }
       }
@@ -1563,9 +1563,9 @@
         }
       }
     },
-    "/": {
+    "/dashboard": {
       "get": {
-        "summary": "German dashboard",
+        "summary": "German token dashboard, noindex and Cache-Control no-store",
         "security": [
           {
             "cookieAuth": []
@@ -4339,6 +4339,72 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/": {
+      "get": {
+        "summary": "German landing page with the download link",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Public HTML. A signed-in visitor also gets a link to /dashboard."
+          }
+        }
+      }
+    },
+    "/impressum": {
+      "get": {
+        "summary": "Impressum",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Public HTML"
+          }
+        }
+      }
+    },
+    "/datenschutz": {
+      "get": {
+        "summary": "Privacy policy on privacy.stammkneipe.dev",
+        "security": [],
+        "responses": {
+          "301": {
+            "description": "Permanent redirect"
+          }
+        }
+      }
+    },
+    "/support": {
+      "get": {
+        "summary": "Support page on privacy.stammkneipe.dev",
+        "security": [],
+        "responses": {
+          "301": {
+            "description": "Permanent redirect"
+          }
+        }
+      }
+    },
+    "/robots.txt": {
+      "get": {
+        "summary": "Crawler rules",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Plain text"
+          }
+        }
+      }
+    },
+    "/sitemap.xml": {
+      "get": {
+        "summary": "Public pages on this host",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "XML sitemap"
           }
         }
       }
