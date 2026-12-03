@@ -16,7 +16,7 @@ export const meta = {
       type: "http",
       scheme: "bearer",
       description:
-        "Per-user API token, minted via POST /api/tokens or the dashboard. Value is shown once.",
+        "Per-user API key: stk_ keys from POST /api/tokens or the dashboard (Ory Talos, one year), or older ft_ tokens. Value is shown once. 503 with Retry-After when the identity service cannot vouch for an stk_ key; keep the key and retry.",
     },
     cookieAuth: {
       type: "apiKey",

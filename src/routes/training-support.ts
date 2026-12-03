@@ -1,8 +1,9 @@
 import { createMiddleware } from "hono/factory";
-import { bearerUser } from "../auth";
+import { bearerAuth, RETRY_AFTER_SECONDS } from "../bearer";
 import { findExercise } from "../db/exercises";
 import { findSession } from "../db/sessions";
-import { errorBody, unauthorizedBody } from "../http";
+import { errorBody, unauthorizedBody, unavailableBody } from "../http";
+import { identityGate } from "../identity-gate";
 import type { AttachableKind, ErrorBody, Exercise } from "../types";
 
 export type TrainingEnv = { Bindings: Env; Variables: { userId: string } };
@@ -10,14 +11,24 @@ export type TrainingEnv = { Bindings: Env; Variables: { userId: string } };
 /** Milliseconds since the epoch; injected so "today" in Berlin is fixed under test. */
 export type Clock = () => number;
 
+/**
+ * The bearer key's user, `ft_` or `stk_`. A Talos key the identity gate cannot vouch for right now
+ * gets a 503 with Retry-After, never a 401, so no client throws a valid key away.
+ */
 export const requireUser = createMiddleware<TrainingEnv>(
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   async (c, next) => {
-    const user = await bearerUser(c.env.DB, c.req.header("Authorization"));
+    const auth = await bearerAuth(c.env.DB, identityGate(c.env), c.req.header("Authorization"));
 
-    if (user === undefined) return c.json(unauthorizedBody(), 401);
+    if (auth.kind === "unauthorized") return c.json(unauthorizedBody(), 401);
 
-    c.set("userId", user.userId);
+    if (auth.kind === "unavailable") {
+      c.header("Retry-After", RETRY_AFTER_SECONDS);
+
+      return c.json(unavailableBody(), 503);
+    }
+
+    c.set("userId", auth.userId);
 
     return next();
   },

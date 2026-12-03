@@ -15,7 +15,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Per-user API token, minted via POST /api/tokens or the dashboard. Value is shown once."
+        "description": "Per-user API key: stk_ keys from POST /api/tokens or the dashboard (Ory Talos, one year), or older ft_ tokens. Value is shown once. 503 with Retry-After when the identity service cannot vouch for an stk_ key; keep the key and retry."
       },
       "cookieAuth": {
         "type": "apiKey",
@@ -481,6 +481,16 @@
           "revoked_at": {
             "type": ["string", "null"],
             "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["talos", "legacy"],
+            "description": "talos: an stk_ key in Ory Talos, id is its key id, valid one year. legacy: an ft_ token in D1, id is its hash, no expiry."
+          },
+          "expires_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When a talos key stops working. Null for legacy tokens."
           }
         }
       },
@@ -3136,7 +3146,7 @@
     },
     "/api/tokens": {
       "get": {
-        "summary": "List the user's API tokens. Values are never returned.",
+        "summary": "List the user's stk_ keys and ft_ tokens, newest first. Values are never returned. While the identity service is unreachable, only ft_ tokens are listed.",
         "security": [
           {
             "bearerAuth": []
@@ -3175,7 +3185,7 @@
         }
       },
       "post": {
-        "summary": "Mint an API token. The value is shown exactly once.",
+        "summary": "Mint an stk_ API key in Ory Talos, valid one year. The value is shown exactly once.",
         "security": [
           {
             "bearerAuth": []
@@ -3228,6 +3238,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Identity service unreachable; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -3263,6 +3283,16 @@
           },
           "404": {
             "description": "Missing or another user's token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identity service unreachable; retry",
             "content": {
               "application/json": {
                 "schema": {

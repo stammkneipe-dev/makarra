@@ -99,7 +99,8 @@ export const paths2 = {
   },
   "/api/tokens": {
     get: {
-      summary: "List the user's API tokens. Values are never returned.",
+      summary:
+        "List the user's stk_ keys and ft_ tokens, newest first. Values are never returned. While the identity service is unreachable, only ft_ tokens are listed.",
       security: [
         {
           bearerAuth: [],
@@ -138,7 +139,8 @@ export const paths2 = {
       },
     },
     post: {
-      summary: "Mint an API token. The value is shown exactly once.",
+      summary:
+        "Mint an stk_ API key in Ory Talos, valid one year. The value is shown exactly once.",
       security: [
         {
           bearerAuth: [],
@@ -184,6 +186,16 @@ export const paths2 = {
         },
         "401": {
           description: "Unauthorized",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+        "503": {
+          description: "Identity service unreachable; retry",
           content: {
             "application/json": {
               schema: {

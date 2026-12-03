@@ -319,12 +319,14 @@ ADR-015, issue #81. Login moves from Cloudflare Access (email one-time PIN) to t
 - Migration: `OIDC_PROVIDERS="ory,access"`. While `OIDC_LEGACY_LINK_ISSUER` holds the Access issuer, a first login of another issuer with a verified email links to the one user whose Access identity has the same email (case-insensitive) and who has no identity of that issuer yet. Several matches, or a user already linked, refuse without an account and point to support. No match shows a confirmation page; only `POST /auth/signup` creates the account. The pending login lives in `pending_signups` (migration `0016`, SHA-256 of the `ft_signup` cookie, 5 minutes, single use). Without the var, ADR-002 holds: email never links.
 - After the migration: `OIDC_PROVIDERS="ory"`, the takeover code and `OIDC_LEGACY_LINK_ISSUER` go, the Access secret and app are deleted. `OIDC_PROVIDER_ALIASES="access=ory"` makes `/auth/oidc/access/start` a 302 to `/auth/oidc/ory/start` with the same query once `access` is not configured, so installed iOS builds keep logging in.
 - Unchanged: `ft_` tokens (bots, demo, the iOS handoff with `client=ios`), sessions, and MCP OAuth through `@cloudflare/workers-oauth-provider`; `/oauth/authorize` logs in through the active provider.
-- Later steps of #81: Talos API keys (`stk_v1_…`) with a D1 cache and Keto shares behind the identity gate, migration `0017`.
+- Identity gate: Talos and Keto behind `https://gate.auth.stammkneipe.dev`, reached only through the mTLS binding `IDENTITY_GATE` with the header `X-Identity-Gate` (secret `IDENTITY_GATE_SECRET`), 2 s timeout, Zod at the boundary (`src/identity-gate.ts`). A gate failure is "unavailable", never a 401. Tests bind `IDENTITY_GATE` to a stateful double (`test/identity-gate.ts`, Talos and Keto behind it).
+- API keys: `POST /api/tokens` and the dashboard issue `stk_v1_…` keys in Talos (`actor_id` = Makarra user id, scope `makarra`, one year). `GET /api/tokens` lists Talos keys and `ft_` tokens together with `kind` (`talos | legacy`) and `expires_at`; `DELETE /api/tokens/:id` takes either id. Bearer auth on `/api/*` and `/mcp`: a key hashes to `talos_key_cache` (migration `0017`); a row younger than 10 minutes is trusted, otherwise Talos verifies. Revoke through Makarra marks the row and refuses at once. Gate down: a row verified within 24 hours is trusted, anything else gets `503` with `Retry-After: 60`. `ft_` tokens never touch the gate. The dashboard warns 30 days before a key expires.
 
 Checklist:
 
 - [x] ADR-015 and this section
 - [x] Provider `ory`, legacy takeover, `access` alias, login texts, outbound test router with a second test issuer
+- [x] Identity gate client, Talos keys with D1 cache, `/mcp` branch, dashboard list, migration `0017`
 - [ ] Hydra live, deploy with `OIDC_PROVIDERS="ory,access"`, three users migrated
 - [ ] Access removed
 
