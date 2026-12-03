@@ -22,12 +22,52 @@ struct WatchSnapshot: Codable, Sendable, Equatable {
     let restEndsAt: Date?
     let setsDone: Int
     let setsTotal: Int
+    /// The draft's id; the watch's Health workout belongs to it (phase 2c). Optional, so snapshots
+    /// of the 2b phone still decode.
+    var clientRequestID: String? = nil
+    var recorder: HealthRecorder? = nil
+    /// How the workout before this one ended. The phone repeats it, so a watch that missed the
+    /// `.ended` context while out of reach still saves or discards the right Health workout.
+    var ended: WatchEnding? = nil
+}
+
+/// Who writes the workout to Apple Health, chosen once when the workout starts (ADR-014).
+enum HealthRecorder: String, Codable, Sendable, Equatable {
+    /// Health workouts are not connected on the phone.
+    case off
+    /// The phone's own workout session, or the export after it.
+    case phone
+    /// The watch's primary session, mirrored to the phone.
+    case watch
+}
+
+/// How the phone ended a workout. The watch saves its Health workout only on `.saved`, which the
+/// phone sends after `POST /api/sessions` succeeded.
+struct WatchEnding: Codable, Sendable, Equatable {
+    enum Outcome: String, Codable, Sendable, Equatable {
+        case saved
+        case discarded
+    }
+
+    let clientRequestID: String
+    let outcome: Outcome
+    /// "Training beenden" on the phone; the Health workout ends here, however late the watch hears.
+    let at: Date
+}
+
+/// `HKMetadataKeySyncVersion` per writer. Every Makarra workout carries its `client_request_id` as
+/// `HKMetadataKeySyncIdentifier`, so saving the same workout again replaces it instead of adding one.
+enum WorkoutSyncVersion {
+    static let phone = 1
+    static let watch = 2
 }
 
 /// Nothing running on the phone, or the running workout.
 enum WatchContext: Codable, Sendable, Equatable {
     case idle
     case workout(WatchSnapshot)
+    /// Like idle, plus how the last workout ended, so a watch that recorded it can save or discard.
+    case ended(WatchEnding)
 }
 
 /// One set of the phone's draft, by the ids the draft gave it.

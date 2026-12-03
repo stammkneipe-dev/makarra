@@ -43,7 +43,7 @@ protocol HealthStore: Sendable {
     func requestAccess(_ scope: HealthScope) async -> Bool
     func rides(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthRide>
     func weights(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthWeight>
-    func saveStrength(start: Date, end: Date) async throws
+    func saveStrength(start: Date, end: Date, syncIdentifier: String) async throws
     func saveWeight(kg: Double, at date: Date) async throws
 }
 
@@ -107,12 +107,13 @@ struct SystemHealthStore: HealthStore {
         return HealthBatch(items: weights, anchor: try Self.encode(result.newAnchor))
     }
 
-    func saveStrength(start: Date, end: Date) async throws {
+    func saveStrength(start: Date, end: Date, syncIdentifier: String) async throws {
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .traditionalStrengthTraining
         let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: .local())
         try await builder.beginCollection(at: start)
         try await builder.endCollection(at: end)
+        try await builder.addMetadata(WorkoutMetadata.sync(syncIdentifier, version: WorkoutSyncVersion.phone))
         _ = try await builder.finishWorkout()
     }
 
@@ -122,7 +123,8 @@ struct SystemHealthStore: HealthStore {
     }
 
     private static func isOwn(_ sample: HKSample) -> Bool {
-        sample.sourceRevision.source.bundleIdentifier == AppIdentifiers.app
+        let source = sample.sourceRevision.source.bundleIdentifier
+        return source == AppIdentifiers.app || source == AppIdentifiers.watchApp
     }
 
     private static func decode(_ data: Data?) throws -> HKQueryAnchor? {

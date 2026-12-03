@@ -1,19 +1,51 @@
+import HealthKit
 import SwiftUI
 import WatchKit
 
 @main
 struct MakarraWatchApp: App {
+    @WKApplicationDelegateAdaptor private var delegate: WatchAppDelegate
     @State private var model: WatchWorkoutModel
 
     init() {
         let channel = SystemWatchChannel.shared
-        _model = State(initialValue: WatchWorkoutModel(channel: channel, haptic: { WKInterfaceDevice.current().play(.notification) }))
+        _model = State(initialValue: WatchWorkoutModel(
+            channel: channel, haptic: { WKInterfaceDevice.current().play(.notification) }, health: WatchAppDelegate.health
+        ))
         channel.activate()
     }
 
     var body: some Scene {
         WindowGroup {
             WorkoutRoot(model: model)
+                .task { await SystemWatchRecorder.shared.requestAccess() }
+        }
+    }
+}
+
+/// HealthKit wakes the app here: `startWatchApp` on the phone, or a session that outlived a crash.
+final class WatchAppDelegate: NSObject, WKApplicationDelegate {
+    @MainActor static let health = WatchHealth(recorder: SystemWatchRecorder.shared)
+
+    func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
+        Task { @MainActor in Self.health.startRequested() }
+    }
+
+    func handleActiveWorkoutRecovery() {
+        Task { @MainActor in Self.health.recover() }
+    }
+}
+
+/// The current heart rate while the watch records, nothing otherwise.
+struct HeartRateLabel: View {
+    let text: String?
+
+    var body: some View {
+        if let text {
+            Label(text, systemImage: "heart.fill")
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(.red)
+                .accessibilityLabel(String(localized: "Puls \(text)"))
         }
     }
 }
@@ -72,6 +104,7 @@ struct SetView: View {
             Text(set.warmup ? String(localized: "\(set.label) · Aufwärmen") : set.label)
                 .font(.footnote)
                 .foregroundStyle(set.warmup ? Color.kraft : .secondary)
+            HeartRateLabel(text: model.heartRate)
             if set.cardio {
                 Spacer(minLength: 0)
             } else if reduced {
@@ -152,6 +185,7 @@ struct RestView: View {
                 .font(.system(size: 44, weight: .semibold).monospacedDigit())
                 .foregroundStyle(reduced ? .secondary : Color.kraft)
                 .accessibilityLabel(String(localized: "Pause"))
+            HeartRateLabel(text: model.heartRate)
             if let next = snapshot.next {
                 Text(String(localized: "Danach: \(next.heading)"))
                     .font(.footnote)

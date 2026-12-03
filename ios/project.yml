@@ -100,7 +100,13 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Makarra
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: dev.stammkneipe.makarra
         INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: false
+        # ADR-014: the watch records the strength workout with heart rate while it is the recorder.
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "Liest deinen Puls während des Krafttrainings."
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Trägt dein Krafttraining mit Puls in Apple Health ein."
         GENERATE_INFOPLIST_FILE: true
+        # WKBackgroundModes: workout-processing keeps the app running during the session.
+        INFOPLIST_FILE: MakarraWatch/Support/Info.plist
+        CODE_SIGN_ENTITLEMENTS: MakarraWatch/Support/MakarraWatch.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: true
         SKIP_INSTALL: true

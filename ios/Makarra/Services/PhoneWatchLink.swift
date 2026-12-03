@@ -4,6 +4,8 @@ import Foundation
 @MainActor
 protocol WatchMirror {
     func sync(_ draft: WorkoutDraft?)
+    /// Tells a recording watch to save (after the server took the workout) or to discard it.
+    func end(_ ending: WatchEnding)
 }
 
 /// The phone end of issue #69 phase 2b: pushes a snapshot after every draft change and applies the
@@ -16,6 +18,9 @@ final class PhoneWatchLink: WatchMirror {
     private let model: @MainActor () -> TrainingModel?
     private var ledger = CommandLedger()
     private var last: WatchContext = .idle
+    /// Repeated in every later context: the application context keeps only the newest one, and a
+    /// watch out of reach must still learn how its workout ended.
+    private var ending: WatchEnding?
 
     init(channel: any WatchChannel, model: @escaping @MainActor () -> TrainingModel? = { LiveTraining.model }) {
         self.channel = channel
@@ -27,7 +32,19 @@ final class PhoneWatchLink: WatchMirror {
     }
 
     func sync(_ draft: WorkoutDraft?) {
-        last = draft.map { .workout($0.watchSnapshot) } ?? .idle
+        guard let draft else {
+            last = ending.map(WatchContext.ended) ?? .idle
+            return push()
+        }
+        var snapshot = draft.watchSnapshot
+        snapshot.ended = ending
+        last = .workout(snapshot)
+        push()
+    }
+
+    func end(_ ending: WatchEnding) {
+        self.ending = ending
+        last = .ended(ending)
         push()
     }
 
@@ -64,7 +81,9 @@ extension WorkoutDraft {
             next: next,
             restEndsAt: rest.endsAt,
             setsDone: doneSetCount,
-            setsTotal: exercises.reduce(0) { $0 + $1.sets.count }
+            setsTotal: exercises.reduce(0) { $0 + $1.sets.count },
+            clientRequestID: clientRequestID,
+            recorder: recorder ?? .phone
         )
     }
 }
