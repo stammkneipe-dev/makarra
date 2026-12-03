@@ -7,6 +7,7 @@ enum KraftStats {
         let label: String
         let weightKg: Double
         let reps: Int
+        var e1rmKg: Double? = nil
 
         var id: String { sessionID }
     }
@@ -26,7 +27,9 @@ enum KraftStats {
     static func progressPoints(_ history: ExerciseHistory, limit: Int = 12) -> [ProgressPoint] {
         history.entries.prefix(limit).compactMap { entry -> ProgressPoint? in
             guard let set = heaviestSet(entry.sets) else { return nil }
-            return ProgressPoint(sessionID: entry.sessionID, label: entry.performedOn.description, weightKg: set.weightKg, reps: set.reps)
+            return ProgressPoint(
+                sessionID: entry.sessionID, label: entry.performedOn.description,
+                weightKg: set.weightKg, reps: set.reps, e1rmKg: entry.e1rm?.e1rmKg)
         }
         .reversed()
     }

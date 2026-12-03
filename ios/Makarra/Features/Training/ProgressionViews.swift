@@ -41,6 +41,12 @@ private struct ProgressionRow: View {
                 Label(next.text, systemImage: next.symbol)
                     .typeRole(.footnote)
                     .foregroundStyle(Color.kraft)
+                if let e1rm = KraftStats.lastE1rm(progress) {
+                    Text(e1rm)
+                        .typeRole(.footnote)
+                        .foregroundStyle(Color.inkSecondary)
+                        .monospacedDigit()
+                }
             }
             Spacer(minLength: Theme.Space.row)
             Image(systemName: trend.symbol)
@@ -81,23 +87,16 @@ struct ExerciseProgressDetail: View {
 private struct ProgressionCard: View {
     let model: ExerciseProgressModel
     let suggestion: Progression
+    @State private var metric = KraftStats.ProgressMetric.heaviest
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.cardGap) {
             if !model.points.isEmpty {
-                Chart(model.points) { point in
-                    LineMark(x: .value("Datum", point.label), y: .value("kg", point.weightKg))
-                        .foregroundStyle(Color.kraft)
-                    PointMark(x: .value("Datum", point.label), y: .value("kg", point.weightKg))
-                        .foregroundStyle(Color.kraft)
-                        .annotation(position: .top) {
-                            Text("\(point.reps)")
-                                .typeRole(.footnote)
-                                .foregroundStyle(Color.inkSecondary)
-                        }
+                Picker(String(localized: "Verlauf"), selection: $metric) {
+                    ForEach(KraftStats.ProgressMetric.allCases) { Text($0.label).tag($0) }
                 }
-                .chartXAxis(.hidden)
-                .frame(height: Theme.Size.chartProgress)
+                .pickerStyle(.segmented)
+                ProgressChart(points: model.points, metric: metric)
             } else if !model.loaded {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: Theme.Size.chartProgress)
@@ -124,7 +123,56 @@ private struct ProgressionCard: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+
+            if let estimate = model.best?.bestEpley {
+                OneRepMaxRow(estimate: estimate)
+            }
         }
         .padding(.vertical, Theme.Space.row)
+    }
+}
+
+private struct ProgressChart: View {
+    let points: [KraftStats.ProgressPoint]
+    let metric: KraftStats.ProgressMetric
+
+    var body: some View {
+        Chart(points) { point in
+            if let value = KraftStats.value(point, metric: metric) {
+                LineMark(x: .value("Datum", point.label), y: .value("kg", value))
+                    .foregroundStyle(Color.kraft)
+                PointMark(x: .value("Datum", point.label), y: .value("kg", value))
+                    .foregroundStyle(Color.kraft)
+                    .annotation(position: .top) {
+                        if metric == .heaviest {
+                            Text("\(point.reps)")
+                                .typeRole(.footnote)
+                                .foregroundStyle(Color.inkSecondary)
+                        }
+                    }
+            }
+        }
+        .chartXAxis(.hidden)
+        .frame(height: Theme.Size.chartProgress)
+    }
+}
+
+/// "Geschätztes 1RM  84 kg  aus 70 kg × 6" from the best Epley set.
+private struct OneRepMaxRow: View {
+    let estimate: EpleySnapshot
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(String(localized: "Geschätztes 1RM"))
+                .typeRole(.caption)
+                .foregroundStyle(Color.inkTertiary)
+            Spacer()
+            Text(KraftStats.e1rmText(estimate.epley1RM))
+                .typeRole(.metric)
+            Text(KraftStats.e1rmSource(weightKg: estimate.set.weightKg, reps: estimate.set.reps))
+                .typeRole(.caption)
+                .foregroundStyle(Color.inkTertiary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
