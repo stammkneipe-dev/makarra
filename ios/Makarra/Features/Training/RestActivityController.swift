@@ -41,7 +41,8 @@ extension WorkoutDraft {
             setsTotal: total,
             restEndsAt: rest.endsAt,
             restSeconds: Int(rest.total),
-            interval: rest.isInterval
+            interval: rest.isInterval,
+            nextLabel: nextLabel
         )
     }
 }

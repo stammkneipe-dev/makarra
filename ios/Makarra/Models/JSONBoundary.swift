@@ -184,6 +184,11 @@ extension Array: AbsentDefault where Element: Codable & Equatable {
     static var absent: [Element] { [] }
 }
 
+/// A nullable field a newer server adds, like `superset` (ADR-012): missing and `null` both read as nil.
+extension Optional: AbsentDefault where Wrapped: Codable & Equatable {
+    static var absent: Wrapped? { nil }
+}
+
 @propertyWrapper
 struct OrAbsent<Value: AbsentDefault & Sendable>: Codable, Sendable, Equatable {
     var wrappedValue: Value

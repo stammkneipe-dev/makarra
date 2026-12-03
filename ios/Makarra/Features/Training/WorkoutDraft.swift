@@ -28,6 +28,8 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
         let name: String
         let notes: String?
         var sets: [DraftSet]
+        /// Same number as the neighbors: one superset (ADR-012). Optional, so older drafts load.
+        var superset: Int?
     }
 
     static let defaultRestSeconds = 120
@@ -60,7 +62,8 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
                             id: UUID(), reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds, done: false,
                             cardio: $0.cardio, warmup: $0.warmup ? true : nil
                         )
-                    }
+                    },
+                    superset: exercise.superset
                 )
             }
         )
@@ -96,7 +99,7 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
             let warmups = done.filter(\.isWarmup).map(body)
             let sets = done.filter { !$0.isWarmup }.map(body)
             guard !warmups.isEmpty || !sets.isEmpty else { return nil }
-            return NewWorkoutExercise(exerciseID: exercise.exerciseID, notes: nil, warmupSets: warmups, sets: sets)
+            return NewWorkoutExercise(exerciseID: exercise.exerciseID, notes: nil, superset: exercise.superset, warmupSets: warmups, sets: sets)
         }
         guard !logged.isEmpty else { return nil }
         return .strength(clientRequestID: clientRequestID, performedOn: performedOn, notes: planID == nil ? nil : title, exercises: logged)
@@ -131,22 +134,5 @@ struct FileDraftStore: DraftStore {
         }
         guard let data = try? MakarraJSON.encode(draft) else { return }
         try? data.write(to: url, options: .atomic)
-    }
-}
-
-extension WorkoutDraft {
-    var flow: [FlowExercise] {
-        exercises.map { exercise in
-            FlowExercise(
-                superset: nil,
-                strength: !exercise.sets.contains { $0.cardio != nil },
-                sets: exercise.sets.map { FlowSet(done: $0.done, warmup: $0.isWarmup, cardio: $0.cardio != nil, restSeconds: $0.restSeconds) }
-            )
-        }
-    }
-
-    /// The exercise holding the next open set, nil when every set is done.
-    var nextOpenExercise: DraftExercise? {
-        WorkoutFlow.nextOpenSet(flow).map { exercises[$0.exercise] }
     }
 }

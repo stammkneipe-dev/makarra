@@ -22,7 +22,10 @@ struct PlanEditor: View {
             .listRowBackground(Color.surface)
             Section {
                 ForEach(draft.items) { item in
-                    Button { editing = EditedItem(id: item.id) } label: { ItemRow(item: item) }
+                    Button { editing = EditedItem(id: item.id) } label: { ItemRow(item: item, letter: draft.letter(of: item)) }
+                        .swipeActions(edge: .leading) { linkButton(item) }
+                        .contextMenu { linkButton(item) }
+                        .accessibilityActions { linkButton(item) }
                 }
                 .onMove { draft.items.move(fromOffsets: $0, toOffset: $1) }
                 .onDelete { draft.items.remove(atOffsets: $0) }
@@ -57,10 +60,25 @@ struct PlanEditor: View {
     }
 }
 
+extension PlanEditor {
+    /// "Supersatz auflösen" in a group, else "Mit nächster Übung verbinden" when allowed (ADR-012).
+    @ViewBuilder private func linkButton(_ item: PlanItem) -> some View {
+        if draft.letter(of: item) != nil {
+            Button("Supersatz auflösen", systemImage: "link.badge.minus") { draft.unlink(item) }
+                .tint(Color.inkSecondary)
+        } else if draft.canLink(item) {
+            Button("Mit nächster Übung verbinden", systemImage: "link") { draft.link(item) }
+                .tint(Color.kraft)
+        }
+    }
+}
+
 /// At accessibility sizes the summary moves under the name, so the name wraps between words; the
 /// edit-mode delete and reorder controls leave too little width beside it.
 private struct ItemRow: View {
     let item: PlanItem
+    /// "A" in a superset (ADR-012).
+    let letter: String?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -88,6 +106,12 @@ private struct ItemRow: View {
                 Image(systemName: "figure.rower")
                     .foregroundStyle(Color.rad)
                     .accessibilityHidden(true)
+            }
+            if let letter {
+                Label(letter, systemImage: "link")
+                    .typeRole(.footnote)
+                    .foregroundStyle(Color.kraft)
+                    .accessibilityLabel(Text("Supersatz \(letter)"))
             }
             Text(item.name)
                 .typeRole(.body)

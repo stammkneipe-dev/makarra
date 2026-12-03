@@ -21,7 +21,7 @@ struct RestLiveActivity: Widget {
                         .foregroundStyle(Color.kraft)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(context.state.exerciseName)
+                    Text(nextLine(context.state))
                         .font(.headline)
                         .lineLimit(1)
                 }
@@ -103,7 +103,7 @@ private struct SmallRest: View {
                 .foregroundStyle(Color.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-            Text(state.exerciseName)
+            Text(nextLine(state))
                 .font(.caption2)
                 .foregroundStyle(Color.inkSecondary)
                 .lineLimit(1)
@@ -120,6 +120,12 @@ private struct SmallRest: View {
 private func isRunning(_ state: RestActivityAttributes.ContentState, stale: Bool) -> Bool {
     guard let end = state.restEndsAt else { return false }
     return !stale && end > Date()
+}
+
+/// "Als Nächstes: B1 Rudern" inside a superset (ADR-012), else the exercise name as before.
+private func nextLine(_ state: RestActivityAttributes.ContentState) -> String {
+    guard let label = state.nextLabel else { return state.exerciseName }
+    return String(localized: "Als Nächstes: \(label) \(state.exerciseName)")
 }
 
 private func progress(_ state: RestActivityAttributes.ContentState) -> String {
@@ -156,7 +162,7 @@ private struct LockScreenRest: View {
                 Text(isRunning(state, stale: stale) ? (state.interval ? "Ausdauer" : "Pause") : "Weiter")
                     .font(.caption)
                     .foregroundStyle(Color.inkSecondary)
-                Text(state.exerciseName)
+                Text(nextLine(state))
                     .font(.headline)
                     .foregroundStyle(Color.ink)
                     .lineLimit(2)

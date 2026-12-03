@@ -36,6 +36,7 @@ final class TrainingModel {
     @ObservationIgnored private let feedback: any RestFeedback
     @ObservationIgnored private let cues: @MainActor () -> RestCues
     @ObservationIgnored private let warmups: @MainActor () -> Bool
+    @ObservationIgnored private let announce: @MainActor (String) -> Void
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
     @ObservationIgnored private var activitySync: Task<Void, Never>?
     @ObservationIgnored private var restWatch: (end: Date, task: Task<Void, Never>)?
@@ -56,6 +57,7 @@ final class TrainingModel {
         feedback: any RestFeedback = SystemRestFeedback.shared,
         cues: @escaping @MainActor () -> RestCues = { RestCuePreference.cues() },
         warmups: @escaping @MainActor () -> Bool = { WarmupPreference.isOn() },
+        announce: @escaping @MainActor (String) -> Void = { VoiceOverAnnouncer.post($0) },
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.app = app
@@ -69,6 +71,7 @@ final class TrainingModel {
         self.feedback = feedback
         self.cues = cues
         self.warmups = warmups
+        self.announce = announce
         self.sleep = sleep
         draft = store.load()
         LiveTraining.model = self
@@ -135,21 +138,22 @@ final class TrainingModel {
         update(current)
     }
 
-    /// Checking a set off starts its rest, or for a cardio set the countdown over its duration;
-    /// unchecking leaves a running countdown alone.
+    /// Checking a set off starts what `WorkoutFlow.after` says: its rest, a cardio countdown, or,
+    /// inside a superset round, nothing but the next member (ADR-012). Unchecking leaves a running
+    /// countdown alone.
     func toggleSet(exerciseID: UUID, setID: UUID) async {
         guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
         current.exercises[path.exercise].sets[path.set].done.toggle()
-        let set = current.exercises[path.exercise].sets[path.set]
-        if set.done, let interval = set.cardio {
-            current.rest.startInterval(seconds: interval.durationS, now: now())
-        } else if set.done {
-            current.rest.start(seconds: set.restSeconds, now: now())
-        }
+        guard current.exercises[path.exercise].sets[path.set].done else { return update(current) }
+        let after = current.after(SetPath(exercise: path.exercise, set: path.set))
+        current.startCountdown(after, now: now())
         update(current)
-        if set.done, let end = current.rest.endsAt {
-            let title = current.rest.isInterval ? "Ausdauer vorbei" : "Pause vorbei"
-            await notifier.schedule(at: end, title: title, body: current.exercises[path.exercise].name)
+        let next = current.nextSetName ?? current.exercises[path.exercise].name
+        if after == .next {
+            await notifier.cancel()
+            announce(String(localized: "Weiter mit \(next)"))
+        } else if let end = current.rest.endsAt {
+            await notifier.schedule(at: end, title: current.rest.isInterval ? "Ausdauer vorbei" : "Pause vorbei", body: next)
         }
     }
 
