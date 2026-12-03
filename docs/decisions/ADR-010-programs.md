@@ -15,6 +15,7 @@ Henry will Trainingspläne über mehrere Wochen: mehrere Trainings im Wechsel, P
 - **Gezählt wird beim Plan-Abschluss:** `PATCH /api/plans/:id` auf `done` an einem Plan mit `program_run_id` eines aktiven Laufs. Alte Apps und Agenten bringen den Lauf so ohne Änderung weiter. `program_run_sessions` (eindeutige `plan_id`) macht das Zählen idempotent.
 - **Wochentage** nutzen den Cron und den 7-Tage-Horizont aus ADR-006. Offene Programm-Pläne bekommen nach jeder Änderung die nächsten Nummern und aktuellen Gewichte. Ohne Wochentage legt `POST /api/program-runs/:id/next-plan` den Plan des Tages an. `program_run_days` hält gelöschte Pläne gelöscht.
 - **Progression** standardmäßig an, pro Lauf abschaltbar. Regeln in `src/domain/program-progression.ts`: linear und doppelt, Deload nach `deload_after` Fehlversuchen, Deload-Woche als Programmfeld.
+- **Aufwärmsätze** (ADR-009): Programm-Übungen tragen `warmup_sets` als Ziele, aus Vorlagen übernommen. Pläne bekommen sie unverändert, auch in der Deload-Woche. Für Ergebnis, Progression und Volumen zählen nur Arbeitssätze; nur Aufwärmsätze heißen „nicht trainiert“.
 - **Kurzhantel-Gewichte** gelten pro Hantel. Kurzhantel-Übungen steigern um 2 kg (Henry, 03.12.2026).
 - **Routinen** laufen neben einem Programm weiter. Pausieren geht über das bestehende `PATCH /api/templates/:id {paused: true}`; die App bietet es an, standardmäßig aus.
 - **MCP:** `list_programs`, `get_program_progress`, `start_program`, `create_program` über dieselben Funktionen wie REST.

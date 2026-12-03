@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import { findExercise } from "../db/exercises";
 import { findTemplate } from "../db/templates";
-import { defaultRule } from "../domain/program-progression";
+import { defaultRule, warmupTargets } from "../domain/program-progression";
 import type { NewProgramExercise, NewProgramWorkout } from "../domain/programs";
 import { normalizeProgram } from "../domain/programs";
 import { targetSet } from "../domain/set-kind";
@@ -77,6 +77,11 @@ function bodyExercise(
   if (known.kind === "cardio" && rule.kind !== "none")
     return invalid(path + ".progression", "A cardio exercise has no progression rule.");
 
+  const warmups = entry.warmup_sets ?? [];
+
+  if (known.kind === "cardio" && warmups.length > 0)
+    return invalid(path + ".warmup_sets", "A cardio set cannot be a warm-up.");
+
   const reps = entry.reps ?? (rule.kind === "double" ? rule.rep_min : undefined);
   const target = targetSet(known.kind, { ...entry, reps, weight_kg: null }, false);
 
@@ -94,6 +99,7 @@ function bodyExercise(
       level: target.value.level,
       main: entry.main ?? false,
       progression: rule,
+      warmup_sets: warmupTargets(warmups),
       notes: entry.notes ?? null,
     },
   };
@@ -137,6 +143,7 @@ async function templateWorkout(
       level: first?.level ?? null,
       main: false,
       progression: defaultRule(kind.kind, kind.muscle_group),
+      warmup_sets: warmupTargets(exercise.warmup_sets),
       notes: exercise.notes,
     });
   }

@@ -54,6 +54,22 @@ const ProgressionRule = {
   ],
 };
 
+const warmupSets = {
+  type: "array",
+  maxItems: 10,
+  description:
+    "Warm-up targets. Plans copy them into warmup_sets unchanged; no progression rule or statistic reads them.",
+  items: {
+    type: "object",
+    required: ["reps", "weight_kg", "rest_seconds"],
+    properties: {
+      reps: { type: "integer" },
+      weight_kg: { type: ["number", "null"], description: "Per dumbbell for dumbbell exercises." },
+      rest_seconds: { type: "integer" },
+    },
+  },
+};
+
 /** The targets an exercise has in a program and in a run. */
 export const targetFields = {
   exercise_id: { type: "string" },
@@ -67,6 +83,7 @@ export const targetFields = {
   level: nullableInt,
   main: { type: "boolean", description: "A main lift; the summary reports its gain." },
   progression: ref("ProgressionRule"),
+  warmup_sets: warmupSets,
 };
 
 const ProgramExercise = {
@@ -150,6 +167,22 @@ const ProgramExerciseCreate = {
       ...ref("ProgressionRule"),
       description: "Default: linear +5 kg for legs, else +2.5 kg; none for cardio.",
     },
+    warmup_sets: {
+      type: "array",
+      maxItems: 10,
+      description:
+        "Warm-up targets, strength only; rest defaults to 60 s. Work sets alone drive progression.",
+      items: {
+        type: "object",
+        required: ["reps"],
+        additionalProperties: false,
+        properties: {
+          reps: { type: "integer", minimum: 1, maximum: 100 },
+          weight_kg: { type: ["number", "null"], minimum: 0, maximum: 500 },
+          rest_seconds: { type: "integer", minimum: 0, maximum: 900 },
+        },
+      },
+    },
     notes: nullableString,
   },
 };
@@ -158,7 +191,8 @@ const ProgramWorkoutCreate = {
   type: "object",
   required: ["title"],
   additionalProperties: false,
-  description: "Exactly one of template_id (copied now, with default rules) and exercises.",
+  description:
+    "Exactly one of template_id (copied now with its warm-ups, with default rules) and exercises.",
   properties: {
     title: { type: "string", minLength: 1, maxLength: 120 },
     template_id: { type: "string" },
