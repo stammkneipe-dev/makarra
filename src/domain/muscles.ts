@@ -60,7 +60,8 @@ export function isMuscle(value: string): value is Muscle {
 
 export type MuscleWeight = { readonly muscle: Muscle; readonly weight: 1 | 0.5 };
 
-function fallbackMuscle(muscleGroup: string): Muscle | undefined {
+/** The muscle an exercise without muscles counts for: a taxonomy id itself, core as abs. */
+export function fallbackMuscle(muscleGroup: string): Muscle | undefined {
   if (isMuscle(muscleGroup)) return muscleGroup;
 
   return GROUP_FALLBACK.get(muscleGroup);

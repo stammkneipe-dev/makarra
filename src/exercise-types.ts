@@ -7,6 +7,19 @@ export type ExerciseKind = "strength" | "bike" | "cardio";
 
 export type AttachableKind = "strength" | "cardio";
 
+/** The coarse muscle_group values of the catalog; ADR-011's finer Muscle lives in exercise.muscles. */
+export type MuscleGroup = "chest" | "back" | "shoulders" | "arms" | "core" | "legs" | "cardio";
+
+export type ExerciseEquipment =
+  | "barbell"
+  | "dumbbell"
+  | "kettlebell"
+  | "cable"
+  | "machine"
+  | "bodyweight"
+  | "band"
+  | "other";
+
 export type Exercise = {
   id: string;
   user_id: string | null;
