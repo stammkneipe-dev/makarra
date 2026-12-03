@@ -118,6 +118,15 @@ struct WorkoutDraftTests {
         #expect(draft.newWorkout() == nil)
     }
 
+    @Test func finishButtonCountsWorkSetsOnly() throws {
+        var draft = WorkoutDraft.from(plan: try decodePlan(), performedOn: try #require(CalendarDate("2026-12-02")), clientRequestID: "app-1")
+        draft.exercises[0].sets[0].warmup = true
+        draft.exercises[0].sets[0].done = true
+        draft.exercises[0].sets[1].done = true
+        #expect(draft.doneSetCount == 2)
+        #expect(draft.doneWorkSetCount == 1)
+    }
+
     @Test func logsOnlyCompletedSetsAndBodyweightAsZero() throws {
         var draft = WorkoutDraft.from(plan: try decodePlan(), performedOn: try #require(CalendarDate("2026-12-02")), clientRequestID: "app-1")
         draft.exercises[0].sets[0].done = true
