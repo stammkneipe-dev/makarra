@@ -5,6 +5,8 @@ struct ProgramListView: View {
     let programs: ProgramModel
     let planning: PlanningModel
     @State private var doomed: Program?
+    @State private var composing = false
+    @State private var path: ProgramRoute?
 
     var body: some View {
         content
@@ -21,6 +23,10 @@ struct ProgramListView: View {
             }
             .logErrorAlert(programs.error) { programs.clearError() }
             .refreshable { await programs.load() }
+            .sheet(isPresented: $composing) {
+                ProgramComposer(programs: programs, planning: planning) { path = ProgramRoute(id: $0.id) }
+            }
+            .navigationDestination(item: $path) { ProgramDetailLoader(programs: programs, planning: planning, id: $0.id) }
     }
 
     @ViewBuilder
@@ -65,10 +71,14 @@ struct ProgramListView: View {
         }
     }
 
-    /// Filled in with the composer; without own templates there is nothing to compose from.
+    /// Without own templates there is nothing to compose from.
     @ViewBuilder
     private var ownPlanEntry: some View {
-        EmptyView()
+        if !planning.templates.isEmpty {
+            Button { composing = true } label: {
+                Label("Aus Vorlagen zusammenstellen", systemImage: "plus")
+            }
+        }
     }
 }
 
