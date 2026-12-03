@@ -52,7 +52,7 @@ struct WorkoutDetail: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         .sheet(isPresented: $picking) {
-            ExercisePicker(source: editor) { exercise in Task { await editor.addExercise(exercise) } }
+            ExercisePicker(app: editor.app) { exercise in Task { await editor.addExercise(exercise) } }
         }
         .confirmationDialog("Training löschen?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Löschen", role: .destructive) { Task { await delete() } }

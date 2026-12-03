@@ -28,6 +28,8 @@ final class LoginState {
     }
 
     private(set) var state: State = .signedOut
+    /// One catalog per sign-in, shared by every picker (ADR-013).
+    let exerciseCatalog = ExerciseCatalogStore()
     private let vault: any TokenVault
     private let makeClient: @Sendable (any TokenSource) -> APIClient
 
@@ -132,6 +134,7 @@ final class LoginState {
     func signOut() {
         try? vault.delete()
         state = .signedOut
+        exerciseCatalog.reset()
     }
 
     /// Any `401` from the API means the token was revoked or deleted.

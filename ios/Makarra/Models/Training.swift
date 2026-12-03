@@ -45,6 +45,12 @@ struct Exercise: Codable, Sendable, Equatable, Identifiable {
     /// How-to images 0..<imageCount in the public bucket, see `ExerciseImages`.
     let imageCount: Int
     let createdAt: Date
+    /// Empty from a Worker before ADR-011 and for old own exercises without a muscle.
+    @OrAbsent var muscles: ExerciseMuscles = .absent
+    /// Optionals, not `@Nullable`: a Worker before ADR-013 does not send these keys.
+    let equipmentRaw: String?
+    let notes: String?
+    let archivedAt: Date?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -58,10 +64,19 @@ struct Exercise: Codable, Sendable, Equatable, Identifiable {
         case instructionsDE = "instructions_de"
         case imageCount = "image_count"
         case createdAt = "created_at"
+        case muscles
+        case equipmentRaw = "equipment"
+        case notes
+        case archivedAt = "archived_at"
     }
 
     /// The name to show: German when the catalog has one.
     var displayName: String { nameDE ?? name }
+
+    var isOwn: Bool { userID != nil }
+    var isArchived: Bool { archivedAt != nil }
+    var equipment: ExerciseEquipment? { equipmentRaw.flatMap(ExerciseEquipment.init(rawValue:)) }
+    var primaryMuscle: Muscle? { muscles.elements.first { $0.role == .primary }?.muscle }
 }
 
 /// `Set`. Named `SetEntry` as in src/types.ts, because `Set` is the Swift collection. A set of a

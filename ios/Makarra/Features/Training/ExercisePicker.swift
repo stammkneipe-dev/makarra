@@ -1,22 +1,9 @@
 import SwiftUI
 
-/// A model that loads the strength and cardio catalog for `ExercisePicker`. The picker reads `catalog` in its
-/// body, so an observable source refreshes the list once the catalog arrives.
-@MainActor
-protocol ExerciseCatalogSource: AnyObject {
-    var app: LoginState { get }
-    var catalog: [Exercise] { get }
-    func loadCatalog() async
-}
-
-extension TrainingModel: ExerciseCatalogSource {}
-
-extension WorkoutEditor: ExerciseCatalogSource {}
-
 /// Search the catalog and pick one exercise, cardio under "Ausdauer" first. Shared by the live
 /// workout and the editor.
 struct ExercisePicker: View {
-    let source: any ExerciseCatalogSource
+    let app: LoginState
     let pick: (Exercise) -> Void
     @State private var query = ""
     @State private var howTo: ExerciseRef?
@@ -34,13 +21,9 @@ struct ExercisePicker: View {
                 }
             }
             .sheet(item: $howTo) { ref in
-                ExerciseDetailSheet(app: source.app, ref: ref)
+                ExerciseDetailSheet(app: app, ref: ref)
             }
-            .overlay {
-                if source.catalog.isEmpty {
-                    ProgressView()
-                }
-            }
+            .overlay { overlay }
             .searchable(text: $query, prompt: "Übung suchen")
             .navigationTitle("Übung hinzufügen")
             .navigationBarTitleDisplayMode(.inline)
@@ -49,7 +32,7 @@ struct ExercisePicker: View {
                     Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() }
                 }
             }
-            .task { await source.loadCatalog() }
+            .task { await catalog.load(using: app) }
         }
     }
 
@@ -84,8 +67,29 @@ struct ExercisePicker: View {
         }
     }
 
+    private var catalog: ExerciseCatalogStore { app.exerciseCatalog }
+
     private var filtered: [Exercise] {
-        ExerciseSearch.filter(source.catalog, query: query)
+        ExerciseSearch.filter(catalog.attachable, query: query)
+    }
+
+    @ViewBuilder
+    private var overlay: some View {
+        switch catalog.phase {
+        case .loading:
+            ProgressView()
+        case .failed(let error):
+            ContentUnavailableView {
+                Label("Nicht geladen", systemImage: "wifi.exclamationmark")
+            } description: {
+                Text(error.userMessage)
+            } actions: {
+                Button("Erneut") { Task { await catalog.reload(using: app) } }
+                    .buttonStyle(.glass)
+            }
+        case .loaded:
+            EmptyView()
+        }
     }
 }
 
