@@ -38,6 +38,10 @@ import {
 import { findProvider, newLoginChecks, oidcVars, OidcClient, parseOidcProviders } from "../oidc";
 import { loginClientSchema, tokenNameSchema, zodIssues } from "../schemas";
 import { appHandoffRedirect } from "./app-login";
+import { dashboardPage } from "../dashboard/dashboard";
+
+/** The signed-in token page. `/` is the public landing page. */
+export const DASHBOARD_PATH = "/dashboard";
 
 const CallbackQuerySchema = z.object({ state: z.string().min(1), code: z.string().min(1) });
 const StartQuerySchema = z.object({ client: loginClientSchema.default("web") });
@@ -162,7 +166,7 @@ async function finishLogin(
     headers.set("location", await appHandoffRedirect(db, userId, nowIso));
   } else {
     headers.append("Set-Cookie", sessionCookie(await issueSession(db, userId, nowIso), secure));
-    headers.set("location", "/");
+    headers.set("location", DASHBOARD_PATH);
   }
 
   return new Response(null, { status: 302, headers });
@@ -225,22 +229,14 @@ function sessionRoutes(): Hono<{ Bindings: Env }> {
   });
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
-  app.get("/", async (c) => {
+  app.get(DASHBOARD_PATH, async (c) => {
     const session = await sessionUser(c.env.DB, c.req.raw.headers.get("Cookie"));
 
     if (session === undefined) return c.redirect("/login");
 
-    return c.html(
-      htmlPage(
-        "Makarra",
-        "<h1>Makarra</h1>" +
-          "<h2>API-Token</h2>" +
-          '<form method="post" action="/tokens">' +
-          '<label>Name <input name="name" required maxlength="80" value="iPhone"></label> ' +
-          '<button type="submit">Token anlegen</button></form>' +
-          '<form method="post" action="/logout"><button type="submit">Abmelden</button></form>',
-      ),
-    );
+    c.header("Cache-Control", "no-store");
+
+    return c.html(dashboardPage());
   });
 
   return app;
@@ -289,7 +285,7 @@ function tokenFormRoutes(): Hono<{ Bindings: Env }> {
 
     await revokeApiToken(c.env.DB, id, new Date().toISOString());
 
-    return c.redirect("/");
+    return c.redirect(DASHBOARD_PATH);
   });
 
   return app;

@@ -31,6 +31,8 @@ export function htmlPage(title: string, body: string): string {
     "<!doctype html>",
     '<html lang="de"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    // Login, dashboard, and token pages must not compete with the public landing page in search.
+    '<meta name="robots" content="noindex,nofollow">',
     `<title>${safeTitle}</title></head>`,
     `<body><main>${body}</main></body></html>`,
   ].join("");

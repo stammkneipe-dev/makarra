@@ -18,7 +18,7 @@ describe("oidc login flow", () => {
   it("logs in through the real provider flow and reaches the dashboard", async () => {
     const { callback } = await driveLogin({ subject: "flow-user", email: "athlet@example.com" });
     expect(callback.status).toBe(302);
-    expect(callback.headers.get("location")).toBe("/");
+    expect(callback.headers.get("location")).toBe("/dashboard");
 
     const setCookie = setCookieOf(callback.headers.getSetCookie(), "ft_session");
     expect(setCookie).toContain("HttpOnly");
@@ -28,7 +28,7 @@ describe("oidc login flow", () => {
     expect(setCookie).not.toContain("Secure");
     expect(setCookieOf(callback.headers.getSetCookie(), "ft_oidc")).toContain("Max-Age=0");
 
-    const dashboard = await appFetch("/", {
+    const dashboard = await appFetch("/dashboard", {
       headers: { Cookie: cookieOf(callback.headers.getSetCookie(), "ft_session") },
     });
 
@@ -104,7 +104,7 @@ describe("verified email gate", () => {
     await driveLogin(identity);
 
     const { callback } = await driveLogin({ ...identity, emailVerified: false });
-    expect(callback.headers.get("location")).toBe("/");
+    expect(callback.headers.get("location")).toBe("/dashboard");
     expect(
       await rowCount("SELECT count(*) AS n FROM users WHERE email = ?1", "known@example.com"),
     ).toBe(1);
@@ -118,7 +118,7 @@ describe("login transaction binding", () => {
       email: "replay@example.com",
     });
 
-    expect(callback.headers.get("location")).toBe("/");
+    expect(callback.headers.get("location")).toBe("/dashboard");
 
     const replay = await appFetch(callbackUrl, { headers: { Cookie: cookie } });
     expect(replay.status).toBe(302);
@@ -139,7 +139,7 @@ describe("logout", () => {
     const { callback } = await driveLogin({ subject: "logout-user", email: "logout@example.com" });
     const session = cookieOf(callback.headers.getSetCookie(), "ft_session");
 
-    const before = await appFetch("/", { headers: { Cookie: session } });
+    const before = await appFetch("/dashboard", { headers: { Cookie: session } });
     expect(before.status).toBe(200);
 
     const logout = await appFetch("/logout", { method: "POST", headers: { Cookie: session } });
@@ -147,7 +147,7 @@ describe("logout", () => {
     expect(logout.headers.get("location")).toBe("/login");
     expect(setCookieOf(logout.headers.getSetCookie(), "ft_session")).toContain("Max-Age=0");
 
-    const after = await appFetch("/", { headers: { Cookie: session } });
+    const after = await appFetch("/dashboard", { headers: { Cookie: session } });
     expect(after.status).toBe(302);
     expect(after.headers.get("location")).toBe("/login");
   });

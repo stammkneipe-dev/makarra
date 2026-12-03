@@ -1,0 +1,67 @@
+import { Hono } from "hono";
+import { sessionUser } from "../auth";
+import type { Visitor } from "../dashboard/chrome";
+import { landingPage } from "../dashboard/landing";
+import { impressumPage, robotsTxt, sitemapXml } from "../dashboard/legal";
+import { PRIVACY_URL, SUPPORT_URL } from "../dashboard/site";
+
+/** Public documents: browsers and shared caches may keep them for an hour. */
+export const PUBLIC_CACHE = "public, max-age=3600";
+
+/** A signed-in visitor sees a dashboard link; that variant stays out of shared caches. */
+const SIGNED_IN_CACHE = "private, no-cache";
+
+async function visitorOf(db: Readonly<D1Database>, cookieHeader: string | null): Promise<Visitor> {
+  const session = await sessionUser(db, cookieHeader);
+
+  return session === undefined ? "anonymous" : "signed_in";
+}
+
+function publicResponse(body: string, contentType: string, cache: string): Response {
+  return new Response(body, {
+    headers: { "content-type": contentType, "cache-control": cache, vary: "Cookie" },
+  });
+}
+
+function htmlFor(visitor: Visitor, html: string): Response {
+  const cache = visitor === "signed_in" ? SIGNED_IN_CACHE : PUBLIC_CACHE;
+
+  return publicResponse(html, "text/html; charset=utf-8", cache);
+}
+
+function permanentRedirect(location: string): Response {
+  return new Response(null, {
+    status: 301,
+    headers: { location, "cache-control": PUBLIC_CACHE },
+  });
+}
+
+/** The crawlable site: landing page, legal pages, robots.txt, sitemap.xml. No session required. */
+export function siteRoutes(): Hono<{ Bindings: Env }> {
+  const app = new Hono<{ Bindings: Env }>();
+
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
+  app.get("/", async (c) => {
+    const visitor = await visitorOf(c.env.DB, c.req.raw.headers.get("Cookie"));
+
+    return htmlFor(visitor, landingPage(visitor));
+  });
+
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
+  app.get("/impressum", async (c) => {
+    const visitor = await visitorOf(c.env.DB, c.req.raw.headers.get("Cookie"));
+
+    return htmlFor(visitor, impressumPage(visitor));
+  });
+
+  app.get("/datenschutz", () => permanentRedirect(PRIVACY_URL));
+  app.get("/support", () => permanentRedirect(SUPPORT_URL));
+  app.get("/robots.txt", () =>
+    publicResponse(robotsTxt(), "text/plain; charset=utf-8", PUBLIC_CACHE),
+  );
+  app.get("/sitemap.xml", () =>
+    publicResponse(sitemapXml(), "application/xml; charset=utf-8", PUBLIC_CACHE),
+  );
+
+  return app;
+}
