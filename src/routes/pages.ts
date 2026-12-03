@@ -1,68 +1,20 @@
 import { Hono } from "hono";
-import { z } from "zod";
 import {
-  clearedOauthReturnCookie,
-  clearedOidcStateCookie,
-  clearedSessionCookie,
   isSecure,
-  issueSession,
-  LOGIN_TRANSACTION_TTL_SECONDS,
-  loginIdentity,
   mintApiToken,
-  oauthReturnPath,
-  oidcStateCookie,
   readCookie,
-  resolveUserIdentity,
   SESSION_COOKIE,
   sessionUser,
-  sessionCookie,
+  clearedSessionCookie,
   sha256Hex,
-  stateBoundToBrowser,
 } from "../auth";
-import type { LoginClient } from "../db/users";
-import {
-  deleteExpiredLoginTransactions,
-  deleteSession,
-  findApiToken,
-  insertApiToken,
-  insertLoginTransaction,
-  revokeApiToken,
-  takeLoginTransaction,
-} from "../db/users";
-import {
-  errorBody,
-  escapeHtml,
-  htmlPage,
-  htmlResponse,
-  loginRedirect,
-  validationError,
-} from "../http";
-import { findProvider, newLoginChecks, oidcVars, OidcClient, parseOidcProviders } from "../oidc";
-import { loginClientSchema, tokenNameSchema, zodIssues } from "../schemas";
-import { appHandoffRedirect } from "./app-login";
-
-/** The signed-in token page. `/` is the public landing page. */
-export const DASHBOARD_PATH = "/dashboard";
-
-const CallbackQuerySchema = z.object({ state: z.string().min(1), code: z.string().min(1) });
-const StartQuerySchema = z.object({ client: loginClientSchema.default("web") });
-
-// Fixed German texts per error reason; the raw query value is never reflected.
-const LOGIN_ERROR_TEXTS = new Map<string, string>([
-  ["email_not_verified", "Die E-Mail-Adresse ist nicht verifiziert."],
-  ["expired", "Die Anmeldung ist abgelaufen. Bitte erneut versuchen."],
-  ["invalid_callback", "Ungültige Anmeldungsrückmeldung."],
-  ["provider", "Der Login-Provider hat die Anmeldung abgelehnt."],
-  ["state", "Die Anmeldung konnte nicht zugeordnet werden. Bitte erneut versuchen."],
-]);
-
-function loginErrorHint(reason: string | undefined): string {
-  if (reason === undefined) return "";
-
-  const text = LOGIN_ERROR_TEXTS.get(reason) ?? "Anmeldung fehlgeschlagen.";
-
-  return '<p class="error">' + escapeHtml(text) + "</p>";
-}
+import { deleteSession, findApiToken, insertApiToken, revokeApiToken } from "../db/users";
+import { errorBody, escapeHtml, htmlPage, validationError } from "../http";
+import { tokenNameSchema, zodIssues } from "../schemas";
+import { DASHBOARD_PATH } from "./login-finish";
+import { loginRoutes } from "./login";
+import { callbackRoutes } from "./login-callback";
+import { signupRoutes } from "./signup";
 
 function newTokenPage(token: string): string {
   // The value is shown exactly once; D1 keeps only its SHA-256 hash.
@@ -72,157 +24,14 @@ function newTokenPage(token: string): string {
   );
 }
 
-function providerNotFound(): Response {
-  return htmlResponse(
-    htmlPage("Unbekannter Login-Provider", '<p class="error">Unbekannter Login-Provider.</p>'),
-    404,
-  );
-}
-
 export function pageRoutes(): Hono<{ Bindings: Env }> {
   const app = new Hono<{ Bindings: Env }>();
 
   app.route("/", loginRoutes());
-  app.route("/", startRoutes());
   app.route("/", callbackRoutes());
+  app.route("/", signupRoutes());
   app.route("/", sessionRoutes());
   app.route("/", tokenFormRoutes());
-
-  return app;
-}
-
-function loginRoutes(): Hono<{ Bindings: Env }> {
-  const app = new Hono<{ Bindings: Env }>();
-
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
-  app.get("/login", (c) => {
-    // Provider ids are schema-validated word characters, so they are safe inside the href.
-    const buttons = parseOidcProviders(oidcVars(c.env))
-      .map(
-        (provider) =>
-          '<p><a href="/auth/oidc/' +
-          provider.id +
-          '/start">' +
-          escapeHtml(provider.displayName) +
-          "</a></p>",
-      )
-      .join("");
-
-    return c.html(htmlPage("Anmeldung", loginErrorHint(c.req.query("error")) + buttons));
-  });
-
-  return app;
-}
-
-function startRoutes(): Hono<{ Bindings: Env }> {
-  const app = new Hono<{ Bindings: Env }>();
-
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
-  app.get("/auth/oidc/:provider/start", async (c) => {
-    const provider = findProvider(oidcVars(c.env), c.req.param("provider"));
-
-    if (provider === undefined) return providerNotFound();
-
-    const query = StartQuerySchema.safeParse(c.req.query());
-
-    if (!query.success) return providerNotFound();
-
-    const checks = newLoginChecks();
-    const location = await new OidcClient(provider).authorizationUrl(checks);
-    const nowIso = new Date().toISOString();
-
-    await deleteExpiredLoginTransactions(c.env.DB, nowIso);
-    await insertLoginTransaction(c.env.DB, {
-      state: checks.state,
-      providerId: provider.id,
-      nonce: checks.nonce,
-      codeVerifier: checks.verifier,
-      client: query.data.client,
-      createdAt: nowIso,
-      expiresAt: new Date(Date.now() + LOGIN_TRANSACTION_TTL_SECONDS * 1000).toISOString(),
-    });
-
-    c.header("Set-Cookie", oidcStateCookie(checks.state, isSecure(c.req.url)), { append: true });
-
-    return c.redirect(location);
-  });
-
-  return app;
-}
-
-/**
- * Where a verified identity goes: the browser gets a session cookie and the dashboard, or the MCP
- * authorization it started from; the app gets a handoff code.
- */
-async function finishLogin(
-  db: Readonly<D1Database>,
-  userId: string,
-  client: LoginClient,
-  request: Readonly<{ url: string; cookie: string | null }>,
-): Promise<Response> {
-  const url = request.url;
-  const secure = isSecure(url);
-  const nowIso = new Date().toISOString();
-  const headers = new Headers();
-
-  headers.append("Set-Cookie", clearedOidcStateCookie(secure));
-
-  if (client === "ios") {
-    headers.set("location", await appHandoffRedirect(db, userId, nowIso));
-  } else {
-    const resume = oauthReturnPath(request.cookie);
-
-    headers.append("Set-Cookie", sessionCookie(await issueSession(db, userId, nowIso), secure));
-
-    if (resume !== undefined) headers.append("Set-Cookie", clearedOauthReturnCookie(secure));
-
-    headers.set("location", resume ?? DASHBOARD_PATH);
-  }
-
-  return new Response(null, { status: 302, headers });
-}
-
-function callbackRoutes(): Hono<{ Bindings: Env }> {
-  const app = new Hono<{ Bindings: Env }>();
-
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
-  app.get("/auth/oidc/:provider/callback", async (c) => {
-    const provider = findProvider(oidcVars(c.env), c.req.param("provider"));
-
-    if (provider === undefined) return loginRedirect("invalid_callback");
-
-    const query = CallbackQuerySchema.safeParse(c.req.query());
-
-    if (!query.success) return loginRedirect("invalid_callback");
-
-    const bound = await stateBoundToBrowser(c.req.raw.headers.get("Cookie"), query.data.state);
-
-    if (!bound) return loginRedirect("state");
-
-    const nowIso = new Date().toISOString();
-    const transaction = await takeLoginTransaction(c.env.DB, query.data.state, nowIso);
-
-    if (transaction === undefined || transaction.providerId !== provider.id)
-      return loginRedirect("expired");
-
-    const identity = await loginIdentity(c.req.url, provider, query.data.state, transaction);
-
-    if (identity === null) return loginRedirect("provider");
-
-    const resolution = await resolveUserIdentity(
-      c.env.DB,
-      identity,
-      provider.requireEmailVerified,
-      nowIso,
-    );
-
-    if (resolution.kind === "email_not_verified") return loginRedirect("email_not_verified");
-
-    return finishLogin(c.env.DB, resolution.userId, transaction.client, {
-      url: c.req.url,
-      cookie: c.req.raw.headers.get("Cookie"),
-    });
-  });
 
   return app;
 }

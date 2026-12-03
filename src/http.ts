@@ -49,6 +49,7 @@ export type LoginErrorReason =
   | "email_not_verified"
   | "expired"
   | "invalid_callback"
+  | "legacy_unmatched"
   | "provider"
   | "state";
 

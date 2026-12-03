@@ -1,4 +1,8 @@
 OIDC_ACCESS_CLIENT_SECRET=replace-with-the-access-client-secret
+# Needed once OIDC_PROVIDERS lists ory (ADR-015); the local client is makarra-dev
+# OIDC_ORY_CLIENT_SECRET=replace-with-the-hydra-client-secret
+# OIDC_ORY_CLIENT_ID=makarra-dev
+# OIDC_ORY_REDIRECT_URI=http://localhost:8787/auth/oidc/ory/callback
 # Optional override for local development; wrangler dev serves on 127.0.0.1:8787
 # OIDC_ACCESS_REDIRECT_URI=http://localhost:8787/auth/oidc/access/callback
 # The MCP OAuth issuer must match the request origin. wrangler dev rewrites requests to the route
