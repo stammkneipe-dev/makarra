@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { muscleVolumeFor } from "../routes/muscle-stats";
-import type { MuscleSummary } from "../types";
+import type { MuscleSummary } from "../muscle-types";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
 import { READ_ONLY, toolResult } from "./tool-kit";
 
