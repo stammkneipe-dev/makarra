@@ -6,6 +6,7 @@ struct KraftView: View {
     let training: TrainingModel
     @State private var stats: KraftStatsModel
     @State private var planning: PlanningModel
+    @State private var programs: ProgramModel
     private let router = IntentRouter.shared
     private let app: LoginState
 
@@ -14,6 +15,7 @@ struct KraftView: View {
         self.training = training
         _stats = State(initialValue: KraftStatsModel(app: app))
         _planning = State(initialValue: PlanningModel(app: app))
+        _programs = State(initialValue: ProgramModel(app: app))
     }
 
     var body: some View {
@@ -22,7 +24,7 @@ struct KraftView: View {
                 if training.draft != nil {
                     LiveTrainingView(training: training)
                 } else {
-                    PlanOverview(training: training, stats: stats, planning: planning, widgets: WidgetSync(app: app))
+                    PlanOverview(training: training, stats: stats, planning: planning, programs: programs, widgets: WidgetSync(app: app))
                 }
             }
             .background(Color.paper)
@@ -39,7 +41,9 @@ private struct PlanOverview: View {
     let training: TrainingModel
     let stats: KraftStatsModel
     let planning: PlanningModel
+    let programs: ProgramModel
     let widgets: WidgetSync
+    @State private var programRoute: ProgramRoute?
     @State private var howTo: ExerciseRef?
     @State private var doomed: Plan?
     @State private var planSheet: PlanSheetRequest?
@@ -67,10 +71,15 @@ private struct PlanOverview: View {
                 ExerciseProgressDetail(app: stats.app, progress: progress)
             }
             .navigationDestination(for: MuscleDetailRoute.self) { MuscleVolumeDetail(model: stats.muscles, muscle: $0.muscle) }
+            .navigationDestination(item: $programRoute) { ProgramDetailLoader(programs: programs, planning: planning, id: $0.id) }
+            .logErrorAlert(programs.error) { programs.clearError() }
+            .onChange(of: training.finished) { _, finished in
+                if finished != nil { Task { await programs.reloadRun() } }
+            }
     }
 
     private func card(_ plan: Plan, showsDate: Bool, start: (() -> Void)?) -> some View {
-        PlanCard(plan: plan, showsDate: showsDate, open: { howTo = $0 }, start: start)
+        PlanCard(plan: plan, showsDate: showsDate, programLine: plan.programLine(run: programs.run), open: { howTo = $0 }, start: start)
             .swipeActions {
                 Button("Löschen", systemImage: "trash", role: .destructive) { doomed = plan }
                 if plan.status == .planned {
@@ -83,6 +92,7 @@ private struct PlanOverview: View {
         await training.load()
         await stats.load()
         await planning.load()
+        await programs.load()
         await widgets.refresh()
     }
 
@@ -109,6 +119,7 @@ private struct PlanOverview: View {
                     }
                 }
                 KraftStatsSections(stats: stats)
+                ProgramSection(programs: programs, planning: planning, start: { training.start(plan: $0) }, route: $programRoute)
                 Section("Heute") {
                     if today.isEmpty {
                         Text("Kein Plan für heute.")
@@ -138,6 +149,7 @@ private struct PlanOverview: View {
 private struct PlanCard: View {
     let plan: Plan
     let showsDate: Bool
+    let programLine: String?
     let open: (ExerciseRef) -> Void
     let start: (() -> Void)?
 
@@ -165,7 +177,12 @@ private struct PlanCard: View {
                     .typeRole(.caption)
                     .foregroundStyle(Color.inkTertiary)
             }
-            if let notes = plan.notes {
+            if let programLine {
+                Label(programLine, systemImage: "calendar.badge.checkmark")
+                    .typeRole(.subhead)
+                    .foregroundStyle(Color.inkSecondary)
+                    .monospacedDigit()
+            } else if let notes = plan.notes {
                 Text(notes)
                     .typeRole(.subhead)
                     .foregroundStyle(Color.inkSecondary)
