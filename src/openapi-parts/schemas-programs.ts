@@ -1,0 +1,200 @@
+// Programs (ADR Trainingspläne). Weights are kg; a dumbbell weight is per dumbbell.
+const nullableInt = { type: ["integer", "null"] };
+const nullableString = { type: ["string", "null"] };
+const ref = (name: string) => ({ $ref: "#/components/schemas/" + name });
+
+const ruleCommon = {
+  increment_kg: {
+    type: "number",
+    minimum: 0,
+    maximum: 20,
+    description: "Added on success. Per dumbbell for dumbbell exercises.",
+  },
+  deload_after: {
+    type: "integer",
+    minimum: 1,
+    maximum: 10,
+    description: "Missed sessions in a row before the weight drops.",
+  },
+  deload_percent: {
+    type: "integer",
+    minimum: 0,
+    maximum: 50,
+    description: "How far the weight drops, rounded down to the load step.",
+  },
+};
+
+const ProgressionRule = {
+  description:
+    "none keeps targets. linear adds increment_kg when every set reaches the reps at the target weight. double raises reps up to rep_max, then adds increment_kg and goes back to rep_min. Unknown kinds may appear later.",
+  oneOf: [
+    {
+      type: "object",
+      required: ["kind"],
+      additionalProperties: false,
+      properties: { kind: { const: "none" } },
+    },
+    {
+      type: "object",
+      required: ["kind", "increment_kg", "deload_after", "deload_percent"],
+      additionalProperties: false,
+      properties: { kind: { const: "linear" }, ...ruleCommon },
+    },
+    {
+      type: "object",
+      required: ["kind", "rep_min", "rep_max", "increment_kg", "deload_after", "deload_percent"],
+      additionalProperties: false,
+      properties: {
+        kind: { const: "double" },
+        rep_min: { type: "integer", minimum: 1, maximum: 30 },
+        rep_max: { type: "integer", minimum: 1, maximum: 30 },
+        ...ruleCommon,
+      },
+    },
+  ],
+};
+
+/** The targets an exercise has in a program and in a run. */
+export const targetFields = {
+  exercise_id: { type: "string" },
+  exercise_name: { type: "string" },
+  exercise_name_de: nullableString,
+  sets: { type: "integer" },
+  reps: { type: "integer" },
+  rest_seconds: { type: "integer" },
+  duration_s: nullableInt,
+  distance_m: nullableInt,
+  level: nullableInt,
+  main: { type: "boolean", description: "A main lift; the summary reports its gain." },
+  progression: ref("ProgressionRule"),
+};
+
+const ProgramExercise = {
+  type: "object",
+  required: [...Object.keys(targetFields), "id", "position", "notes"],
+  properties: {
+    id: { type: "string" },
+    position: { type: "integer" },
+    ...targetFields,
+    notes: nullableString,
+  },
+};
+
+const ProgramWorkout = {
+  type: "object",
+  required: ["id", "position", "title", "exercises"],
+  properties: {
+    id: { type: "string" },
+    position: { type: "integer" },
+    title: { type: "string" },
+    exercises: { type: "array", items: ref("ProgramExercise") },
+  },
+};
+
+const programFields = {
+  title: { type: "string", minLength: 1, maxLength: 120 },
+  description: { type: ["string", "null"], maxLength: 2000 },
+  experience: { type: "string", enum: ["beginner", "intermediate"] },
+  equipment: { type: "string", enum: ["gym", "dumbbells"] },
+  sessions_per_week: { type: "integer", minimum: 1, maximum: 7 },
+  weeks: { type: "integer", minimum: 1, maximum: 26 },
+  deload_week: { type: ["integer", "null"], minimum: 1, maximum: 26 },
+  deload_load_percent: { type: "integer", minimum: 30, maximum: 100 },
+};
+
+const Program = {
+  type: "object",
+  description:
+    "A multi-week program. builtin ones come from Makarra and cannot be changed. Session n is workout (n - 1) mod workouts; the program ends after weeks × sessions_per_week sessions.",
+  required: [
+    "id",
+    "builtin",
+    "client_request_id",
+    ...Object.keys(programFields),
+    "next_program_id",
+    "workouts",
+    "created_at",
+    "updated_at",
+  ],
+  properties: {
+    id: { type: "string" },
+    builtin: { type: "boolean" },
+    client_request_id: nullableString,
+    ...programFields,
+    next_program_id: nullableString,
+    workouts: { type: "array", items: ref("ProgramWorkout") },
+    created_at: { type: "string", format: "date-time" },
+    updated_at: { type: "string", format: "date-time" },
+  },
+};
+
+const ProgramExerciseCreate = {
+  type: "object",
+  required: ["exercise_id", "sets"],
+  additionalProperties: false,
+  properties: {
+    exercise_id: { type: "string" },
+    sets: { type: "integer", minimum: 1, maximum: 20 },
+    reps: {
+      type: "integer",
+      minimum: 1,
+      maximum: 100,
+      description: "Optional under double (rep_min) and for cardio.",
+    },
+    rest_seconds: { type: "integer", minimum: 0, maximum: 900, default: 120 },
+    duration_s: { type: "integer", minimum: 1, maximum: 36_000, description: "Cardio only." },
+    distance_m: nullableInt,
+    level: nullableInt,
+    main: { type: "boolean", default: false },
+    progression: {
+      ...ref("ProgressionRule"),
+      description: "Default: linear +5 kg for legs, else +2.5 kg; none for cardio.",
+    },
+    notes: nullableString,
+  },
+};
+
+const ProgramWorkoutCreate = {
+  type: "object",
+  required: ["title"],
+  additionalProperties: false,
+  description: "Exactly one of template_id (copied now, with default rules) and exercises.",
+  properties: {
+    title: { type: "string", minLength: 1, maxLength: 120 },
+    template_id: { type: "string" },
+    exercises: { type: "array", minItems: 1, maxItems: 20, items: ref("ProgramExerciseCreate") },
+  },
+};
+
+const workouts = { type: "array", minItems: 1, maxItems: 7, items: ref("ProgramWorkoutCreate") };
+
+export const schemasPrograms = {
+  ProgressionRule,
+  ProgramExercise,
+  ProgramWorkout,
+  Program,
+  ProgramExerciseCreate,
+  ProgramWorkoutCreate,
+  ProgramCreate: {
+    type: "object",
+    required: ["title", "sessions_per_week", "weeks", "workouts"],
+    additionalProperties: false,
+    properties: {
+      client_request_id: { type: "string", maxLength: 200 },
+      ...programFields,
+      workouts,
+    },
+  },
+  ProgramPatch: {
+    type: "object",
+    additionalProperties: false,
+    description:
+      "Omitted fields stay. workouts replaces the list. Running programs keep their copy.",
+    properties: { ...programFields, workouts },
+  },
+  ProgramList: {
+    type: "object",
+    required: ["programs"],
+    properties: { programs: { type: "array", items: ref("Program") } },
+  },
+};

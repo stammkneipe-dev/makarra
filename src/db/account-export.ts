@@ -1,8 +1,9 @@
-import type { AccountExport } from "../types";
+import type { ProgramAccountExport } from "../program-types";
 import { findProfile, findUser, listIdentities } from "./account";
 import { allBodyweight } from "./bodyweight";
 import { ownExercises } from "./exercises";
 import { allPlans } from "./plans";
+import { ownPrograms } from "./programs";
 import { allSessions } from "./sessions";
 import { listTemplates } from "./templates";
 
@@ -10,8 +11,8 @@ import { listTemplates } from "./templates";
 export async function accountExport(
   db: Readonly<D1Database>,
   userId: string,
-): Promise<AccountExport | undefined> {
-  const [user, profile, identities, exercises, sessions, bodyweight, plans, templates] =
+): Promise<ProgramAccountExport | undefined> {
+  const [user, profile, identities, exercises, sessions, bodyweight, plans, templates, programs] =
     await Promise.all([
       findUser(db, userId),
       findProfile(db, userId),
@@ -21,9 +22,20 @@ export async function accountExport(
       allBodyweight(db, userId),
       allPlans(db, userId),
       listTemplates(db, userId),
+      ownPrograms(db, userId),
     ]);
 
   if (user === undefined || profile === undefined) return undefined;
 
-  return { user, profile, identities, exercises, sessions, bodyweight, plans, templates };
+  return {
+    user,
+    profile,
+    identities,
+    exercises,
+    sessions,
+    bodyweight,
+    plans,
+    templates,
+    programs,
+  };
 }
