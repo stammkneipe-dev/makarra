@@ -25,6 +25,8 @@ const OIDC_BINDINGS = {
   OIDC_ACCESS_CLIENT_ID: "test-client",
   OIDC_ACCESS_CLIENT_SECRET: "test-secret",
   OIDC_ACCESS_REDIRECT_URI: "http://localhost:8787/auth/oidc/access/callback",
+  // Access never asserted email_verified; production no longer configures Access (03.12.2026).
+  OIDC_ACCESS_REQUIRE_EMAIL_VERIFIED: "false",
   OIDC_ORY_ISSUER,
   OIDC_ORY_CLIENT_ID: "test-client",
   OIDC_ORY_CLIENT_SECRET: "test-secret",
