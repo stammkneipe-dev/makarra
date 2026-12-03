@@ -235,6 +235,8 @@ private struct RestBar: View {
                 .typeRole(.display)
                 .monospacedDigit()
                 .lineLimit(1)
+                // The progress bar is greedy; without this the countdown shrinks to "1:…".
+                .fixedSize()
                 .foregroundStyle(Color.ink)
             ProgressView(timerInterval: start...endsAt, countsDown: true) {
                 EmptyView()
