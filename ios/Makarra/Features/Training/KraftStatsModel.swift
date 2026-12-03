@@ -28,11 +28,14 @@ final class KraftStatsModel {
         async let weeksResult = result(.weeks(8))
         async let sessionsResult = result(.sessions(limit: Self.weekSessionLimit))
         async let progressResult = result(.progressionOverview(weeks: 8))
+        async let plansResult = result(.plans(from: today.isoWeekStart, to: today.isoWeekStart.adding(days: 6) ?? today))
         async let musclesLoaded: Void = muscles.load()
-        let (loadedWeeks, loadedSessions, loadedProgress, _) = await (weeksResult, sessionsResult, progressResult, musclesLoaded)
+        let (loadedWeeks, loadedSessions, loadedProgress, loadedPlans, _) = await (weeksResult, sessionsResult, progressResult, plansResult, musclesLoaded)
         if case .success(let value) = loadedWeeks { weeks = value }
         if case .success(let list) = loadedSessions {
-            weekDays = KraftStats.weekDays(list.sessions, today: today)
+            // Without the plans the row still shows what was trained.
+            let plans = (try? loadedPlans.get().plans) ?? []
+            weekDays = KraftStats.weekDays(list.sessions, planned: plans, today: today)
         }
         if case .success(let overview) = loadedProgress { progress = overview.exercises }
     }
