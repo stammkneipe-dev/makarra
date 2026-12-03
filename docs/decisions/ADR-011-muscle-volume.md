@@ -9,7 +9,7 @@ Der Katalog hat 7 grobe Gruppen (`muscle_group`) und verwirft die Sekundärmuske
 - 11 Gruppen in `src/domain/muscles.ts` (`MUSCLES`, feste Reihenfolge): chest, back, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, abs. `SOURCE_MUSCLES` ordnet die 17 Werte von free-exercise-db zu und hat nur diesen Besitzer.
 - Gespeichert als JSON in `exercises.muscles` (`[{muscle, role}]`), Standard `[]`. `scripts/seed-exercises.mjs` erzeugt die Füllmigration aus dem gepinnten Snapshot `fe40028d` und `data/exercise-muscles.overrides.json`. Ein Override setzt den Primärmuskel, der alte Primärmuskel bleibt sekundär.
 - Fraktionale Zählung: primär 1, sekundär 0,5, pro Übung und Gruppe das Maximum. `forearms`, `calves`, `abdominals` und `lower back` zählen als Sekundärmuskel nicht, im Datensatz sind das meist Stabilisatoren.
-- Jeder Arbeitssatz einer `strength`-Übung in einer Kraft-Session zählt. Cardio und Radfahrten nicht (ADR-005). Aufwärmsätze nicht, sobald es sie gibt; der Filter kommt in `src/db/muscle-volume.ts`, die Domain sieht nur Arbeitssätze.
+- Jeder Arbeitssatz einer `strength`-Übung in einer Kraft-Session zählt. Cardio und Radfahrten nicht (ADR-005). Aufwärmsätze nicht (ADR-009): `src/db/muscle-volume.ts` hängt `WORK_SET_SQL` an, das e1RM der History rechnet nur über `sets`, nicht über `warmup_sets`. Die Domain sieht nur Arbeitssätze.
 - Ohne Muskeln zählt nur ein `muscle_group`, der eine Taxonomie-id ist, dazu `core` als `abs`. Alles andere landet in `unassigned_sets`. Kein Raten.
 - Vergleich: aktuelle Woche gegen den Schnitt der Wochen davor, ab der ersten Woche mit Kraftsätzen.
 - Epley bis 12 Wiederholungen und über 0 kg bleibt die einzige 1RM-Formel (`src/domain/one-rep-max.ts`), angezeigt als „geschätzt“.

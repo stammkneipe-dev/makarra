@@ -1,11 +1,9 @@
 import type { VolumeSet } from "../domain/muscle-volume";
 import { volumeSetRowSchema } from "../stats-schemas";
 import type { DateString } from "../types";
+import { WORK_SET_SQL } from "./work-sets";
 
-// After #67 the warm-up filter goes here: " AND " + WORK_SET_SQL from src/db/work-sets.ts.
-const WORK_SETS_ONLY = "";
-
-/** Every set of the user's strength exercises in strength sessions with from <= performed_on <= to. */
+/** Every work set of the user's strength exercises in strength sessions with from <= performed_on <= to. */
 export async function volumeSetsInWindow(
   db: Readonly<D1Database>,
   userId: string,
@@ -19,8 +17,8 @@ export async function volumeSetsInWindow(
         " JOIN sessions_data sd ON sd.id = se.session_id" +
         " JOIN exercises e ON e.id = se.exercise_id" +
         " WHERE sd.user_id = ?1 AND sd.type = 'strength' AND e.kind = 'strength'" +
-        " AND sd.performed_on BETWEEN ?2 AND ?3" +
-        WORK_SETS_ONLY,
+        " AND sd.performed_on BETWEEN ?2 AND ?3 AND " +
+        WORK_SET_SQL,
     )
     .bind(userId, from, to)
     .all();
