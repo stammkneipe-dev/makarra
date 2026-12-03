@@ -33,6 +33,7 @@ const WRITE_TOOLS = [
   "update_profile",
   "start_program",
   "create_program",
+  "create_exercise",
 ];
 
 const SessionDatesSchema = z.object({
@@ -85,6 +86,7 @@ describe("mcp protocol", () => {
     );
     expect(hints.get("delete_plan")?.destructiveHint).toBe(true);
     expect(hints.get("create_plan")?.destructiveHint).toBe(false);
+    expect(hints.get("create_exercise")?.destructiveHint).toBe(false);
   });
 });
 

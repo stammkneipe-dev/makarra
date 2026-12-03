@@ -331,7 +331,7 @@ ADR Trainingspläne (`docs/decisions/ADR-010-programs.md`, number assigned at me
 
 ## Account lifecycle
 
-`GET /api/export` (bearer) and `GET /export` (session) return one JSON document with everything the user owns: user, profile, identities (issuer, subject, email), custom exercises, all training sessions with entries and sets, and all bodyweight rows. Not paginated, not rate limited in the first build.
+`GET /api/export` (bearer) and `GET /export` (session) return one JSON document with everything the user owns: user, profile, identities (issuer, subject, email), custom exercises (archived included), all training sessions with entries and sets, and all bodyweight rows. Not paginated, not rate limited in the first build.
 
 `DELETE /api/account` (bearer) and `POST /account/delete` (session form) delete the account. Both require the account email as confirmation: the bearer body is `{ "email": string }`, the form field is `email`. A mismatch is `400` with `error.code = "validation"`. On a match, the `users` row is deleted and every foreign key cascades: profile, identities, training sessions with entries and sets, bodyweight, API tokens, and login sessions — including the session that made the request. No tombstones: this is full erasure. Re-registering with the same identity creates a fresh account.
 
@@ -422,43 +422,43 @@ MCP and OAuth (ADR-008), served by `@cloudflare/workers-oauth-provider` in front
 
 Bearer API token required (`Authorization: Bearer <token>`):
 
-| Method and path                          | Success                                                                                                           |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `GET /openapi.json`                      | The OpenAPI document                                                                                              |
-| `GET /api/health`                        | Public, no token: `{ "ok": true }`                                                                                |
-| `GET /api/profile`                       | `Profile`. `PATCH /api/profile` updates `display_name`, `height_cm`, `weekly_strength_target`                     |
-| `GET /api/tokens`                        | `{ "tokens": ApiTokenInfo[] }`                                                                                    |
-| `POST /api/tokens`                       | `201` `ApiTokenInfo & { token: string }` — value shown once. Body `{ name }`                                      |
-| `DELETE /api/tokens/:id`                 | `{ "deleted": true, "id": string }` — sets `revoked_at`                                                           |
-| `GET /api/export`                        | One JSON document with all the user's data                                                                        |
-| `DELETE /api/account`                    | `{ "deleted": true, "id": string }`. Body `{ email }` must match the account                                      |
-| `GET /api/exercises`                     | `{ "exercises": Exercise[] }` — global rows plus the user's own                                                   |
-| `POST /api/exercises`                    | `201` `Exercise`. Body `{ id?, name, muscle_group, kind, video_url? }`. Taken id: `409`                           |
-| `GET /api/exercises/:id`                 | `Exercise`. Global or own                                                                                         |
-| `PATCH /api/exercises/:id`               | Own exercises only. Global: `409`. `kind` cannot change                                                           |
-| `DELETE /api/exercises/:id`              | Own, unused exercises only. Global or in use: `409`                                                               |
-| `GET /api/exercises/:id/history?limit=`  | `{ "exercise": Exercise, "entries": { session_id, performed_on, sets: SetEntry[] }[] }` newest first. Bike: `400` |
-| `GET /api/exercises/:id/personal-best`   | `PersonalBest`. Bike: `400`                                                                                       |
-| `GET /api/exercises/:id/progression`     | `{ "exercise_id": string, "suggestion": Progression }`. Bike: `400`                                               |
-| `GET /api/sessions?limit=&type=&before=` | `{ "sessions": Session[] }` newest `performed_on` first                                                           |
-| `POST /api/sessions`                     | `201` `Session`, or `200` replay on repeated `client_request_id`                                                  |
-| `GET /api/sessions/:id`                  | `Session`                                                                                                         |
-| `PATCH /api/sessions/:id`                | `Session`. Metadata only. Not exercises                                                                           |
-| `DELETE /api/sessions/:id`               | `{ "deleted": true, "id": string }`                                                                               |
-| `POST /api/sessions/:id/exercises`       | `201` `SessionExercise`. Bike session: `409`                                                                      |
-| `PATCH /api/session-exercises/:id`       | `SessionExercise`. Body `{ notes?, position?, exercise_id? }`                                                     |
-| `DELETE /api/session-exercises/:id`      | `{ "deleted": true, "id": string }`                                                                               |
-| `POST /api/session-exercises/:id/sets`   | `201` `SetEntry`. Appends the next `set_number`                                                                   |
-| `PATCH /api/sets/:id`                    | `SetEntry`. Body `{ reps?, weight_kg? }`                                                                          |
-| `DELETE /api/sets/:id`                   | `{ "deleted": true, "id": string }`                                                                               |
-| `GET /api/bodyweight?limit=`             | `{ "entries": Bodyweight[] }` newest `measured_on` first                                                          |
-| `POST /api/bodyweight`                   | `201` `Bodyweight`. Same date: `409`, body includes the existing `id`                                             |
-| `GET /api/bodyweight/:id`                | `Bodyweight`                                                                                                      |
-| `PATCH /api/bodyweight/:id`              | `Bodyweight`                                                                                                      |
-| `DELETE /api/bodyweight/:id`             | `{ "deleted": true, "id": string }`                                                                               |
-| `GET /api/bodyweight/trend?weeks=`       | `TrendResponse`                                                                                                   |
-| `GET /api/stats/weeks?weeks=&target=`    | `WeeksResponse`                                                                                                   |
-| `GET /api/stats/muscles?weeks=`          | `MuscleVolume`: sets per muscle and ISO week, primary 1, secondary 0.5 (ADR-011)                                  |
+| Method and path                          | Success                                                                                                                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /openapi.json`                      | The OpenAPI document                                                                                                                                                 |
+| `GET /api/health`                        | Public, no token: `{ "ok": true }`                                                                                                                                   |
+| `GET /api/profile`                       | `Profile`. `PATCH /api/profile` updates `display_name`, `height_cm`, `weekly_strength_target`                                                                        |
+| `GET /api/tokens`                        | `{ "tokens": ApiTokenInfo[] }`                                                                                                                                       |
+| `POST /api/tokens`                       | `201` `ApiTokenInfo & { token: string }` — value shown once. Body `{ name }`                                                                                         |
+| `DELETE /api/tokens/:id`                 | `{ "deleted": true, "id": string }` — sets `revoked_at`                                                                                                              |
+| `GET /api/export`                        | One JSON document with all the user's data                                                                                                                           |
+| `DELETE /api/account`                    | `{ "deleted": true, "id": string }`. Body `{ email }` must match the account                                                                                         |
+| `GET /api/exercises`                     | `{ "exercises": Exercise[] }` — global rows plus the user's own. `?include_archived=true` adds archived ones                                                         |
+| `POST /api/exercises`                    | `201` `Exercise`. Body `{ id?, name, kind, muscles?, muscle_group?, equipment?, notes?, video_url? }`. `409` reason `catalog_name`, `own_name`, `id_taken` (ADR-013) |
+| `GET /api/exercises/:id`                 | `Exercise`. Global or own                                                                                                                                            |
+| `PATCH /api/exercises/:id`               | Own exercises only. Global: `409`. `kind` cannot change. `archived` hides it from lists, the id stays valid                                                          |
+| `DELETE /api/exercises/:id`              | Own, unused exercises only. Global: `409`; in use: `409` reason `in_use`                                                                                             |
+| `GET /api/exercises/:id/history?limit=`  | `{ "exercise": Exercise, "entries": { session_id, performed_on, sets: SetEntry[] }[] }` newest first. Bike: `400`                                                    |
+| `GET /api/exercises/:id/personal-best`   | `PersonalBest`. Bike: `400`                                                                                                                                          |
+| `GET /api/exercises/:id/progression`     | `{ "exercise_id": string, "suggestion": Progression }`. Bike: `400`                                                                                                  |
+| `GET /api/sessions?limit=&type=&before=` | `{ "sessions": Session[] }` newest `performed_on` first                                                                                                              |
+| `POST /api/sessions`                     | `201` `Session`, or `200` replay on repeated `client_request_id`                                                                                                     |
+| `GET /api/sessions/:id`                  | `Session`                                                                                                                                                            |
+| `PATCH /api/sessions/:id`                | `Session`. Metadata only. Not exercises                                                                                                                              |
+| `DELETE /api/sessions/:id`               | `{ "deleted": true, "id": string }`                                                                                                                                  |
+| `POST /api/sessions/:id/exercises`       | `201` `SessionExercise`. Bike session: `409`                                                                                                                         |
+| `PATCH /api/session-exercises/:id`       | `SessionExercise`. Body `{ notes?, position?, exercise_id? }`                                                                                                        |
+| `DELETE /api/session-exercises/:id`      | `{ "deleted": true, "id": string }`                                                                                                                                  |
+| `POST /api/session-exercises/:id/sets`   | `201` `SetEntry`. Appends the next `set_number`                                                                                                                      |
+| `PATCH /api/sets/:id`                    | `SetEntry`. Body `{ reps?, weight_kg? }`                                                                                                                             |
+| `DELETE /api/sets/:id`                   | `{ "deleted": true, "id": string }`                                                                                                                                  |
+| `GET /api/bodyweight?limit=`             | `{ "entries": Bodyweight[] }` newest `measured_on` first                                                                                                             |
+| `POST /api/bodyweight`                   | `201` `Bodyweight`. Same date: `409`, body includes the existing `id`                                                                                                |
+| `GET /api/bodyweight/:id`                | `Bodyweight`                                                                                                                                                         |
+| `PATCH /api/bodyweight/:id`              | `Bodyweight`                                                                                                                                                         |
+| `DELETE /api/bodyweight/:id`             | `{ "deleted": true, "id": string }`                                                                                                                                  |
+| `GET /api/bodyweight/trend?weeks=`       | `TrendResponse`                                                                                                                                                      |
+| `GET /api/stats/weeks?weeks=&target=`    | `WeeksResponse`                                                                                                                                                      |
+| `GET /api/stats/muscles?weeks=`          | `MuscleVolume`: sets per muscle and ISO week, primary 1, secondary 0.5 (ADR-011)                                                                                     |
 
 Register `/api/bodyweight/trend` before `/api/bodyweight/:id`.
 
