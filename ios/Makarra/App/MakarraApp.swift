@@ -6,6 +6,9 @@ struct MakarraApp: App {
 
     init() {
         RestSkip.handler = { await LiveTraining.skipRest() }
+        // Wires the channel before activating it, so the first watch command finds a receiver.
+        _ = PhoneWatchLink.shared
+        SystemWatchChannel.shared.activate()
         StartWorkout.handler = { IntentRouter.shared.startWorkout(signedIn: LoginState().hasToken) }
     }
 

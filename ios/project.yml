@@ -66,6 +66,10 @@ targets:
     sources:
       - path: MakarraWidgets
       - path: Shared
+        # WatchConnectivity belongs to the apps; the extension never talks to the watch.
+        excludes:
+          - WatchChannel.swift
+          - WatchProtocol.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra.widgets
@@ -84,6 +88,9 @@ targets:
       # No APIClient or TokenStore: the watch never reaches the API (issue #69, section 4).
       - path: Shared/AppIdentifiers.swift
       - path: Shared/Colors.xcassets
+      - path: Shared/WorkoutFlow.swift
+      - path: Shared/WatchProtocol.swift
+      - path: Shared/WatchChannel.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra.watchkitapp

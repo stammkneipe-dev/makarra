@@ -37,6 +37,7 @@ final class TrainingModel {
     @ObservationIgnored private let warmups: @MainActor () -> Bool
     @ObservationIgnored private let announce: @MainActor (String) -> Void
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
+    @ObservationIgnored private let watch: any WatchMirror
     @ObservationIgnored private var activitySync: Task<Void, Never>?
     @ObservationIgnored private var restWatch: (end: Date, task: Task<Void, Never>)?
 
@@ -57,7 +58,8 @@ final class TrainingModel {
         cues: @escaping @MainActor () -> RestCues = { RestCuePreference.cues() },
         warmups: @escaping @MainActor () -> Bool = { WarmupPreference.isOn() },
         announce: @escaping @MainActor (String) -> Void = { VoiceOverAnnouncer.post($0) },
-        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        watch: (any WatchMirror)? = nil
     ) {
         self.app = app
         self.store = store
@@ -72,10 +74,12 @@ final class TrainingModel {
         self.warmups = warmups
         self.announce = announce
         self.sleep = sleep
+        self.watch = watch ?? PhoneWatchLink.shared
         draft = store.load()
         LiveTraining.model = self
         self.session.recover(hasDraft: draft != nil)
         watchRest(draft?.rest.endsAt)
+        self.watch.sync(draft)
     }
 
     /// Waits until a Health session start or recovery has settled.
@@ -325,6 +329,7 @@ final class TrainingModel {
         draft = next
         store.save(next)
         watchRest(next?.rest.endsAt)
+        watch.sync(next)
         // Chained so the activity sees the drafts in order even when updates come fast.
         let previous = activitySync
         activitySync = Task {
