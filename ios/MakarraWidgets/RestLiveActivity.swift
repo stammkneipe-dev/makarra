@@ -47,7 +47,10 @@ struct RestLiveActivity: Widget {
                 RestCountdown(state: context.state, stale: context.isStale, short: true)
                     .font(.body.monospacedDigit())
                     .foregroundStyle(Color.kraft)
-                    .frame(maxWidth: 48)
+                    // The compact region is narrow: cap the type size and keep "1:30" whole
+                    // instead of a fixed 48 pt box that truncated it at larger text sizes.
+                    .dynamicTypeSize(...DynamicTypeSize.large)
+                    .fixedSize()
             } minimal: {
                 Image(systemName: "timer")
                     .foregroundStyle(Color.kraft)
