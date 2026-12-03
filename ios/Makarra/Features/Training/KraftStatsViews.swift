@@ -16,6 +16,7 @@ struct KraftStatsSections: View {
             }
             .listRowBackground(Color.surface)
         }
+        MuscleVolumeSection(model: stats.muscles)
         if !stats.progress.isEmpty {
             ProgressionSection(rows: stats.progress)
         }

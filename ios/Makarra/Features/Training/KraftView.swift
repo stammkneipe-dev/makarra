@@ -66,6 +66,7 @@ private struct PlanOverview: View {
             .navigationDestination(for: ExerciseProgress.self) { progress in
                 ExerciseProgressDetail(app: stats.app, progress: progress)
             }
+            .navigationDestination(for: MuscleDetailRoute.self) { MuscleVolumeDetail(model: stats.muscles, muscle: $0.muscle) }
     }
 
     private func card(_ plan: Plan, showsDate: Bool, start: (() -> Void)?) -> some View {
