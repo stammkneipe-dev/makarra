@@ -103,6 +103,7 @@ describe("crawler files", () => {
         "Disallow: /auth/",
         "Disallow: /tokens",
         "Disallow: /dashboard",
+        "Disallow: /share/",
         "Disallow: /api/",
         "",
         "Sitemap: https://makarra.stammkneipe.dev/sitemap.xml",

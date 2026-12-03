@@ -47,6 +47,11 @@ export function mintSessionToken(): string {
   return randomBase64Url(32);
 }
 
+/** The code of a share invite link (#81); only its SHA-256 hash is stored. */
+export function mintShareCode(): string {
+  return randomBase64Url(32);
+}
+
 export function mintApiToken(): string {
   return "ft_" + randomBase64Url(32);
 }

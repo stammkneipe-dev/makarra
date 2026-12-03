@@ -7,6 +7,7 @@ import type { Clock, TrainingEnv } from "./training-support";
 import { userApiRoutes } from "./user-api";
 import { openApiDocument } from "../openapi";
 import { planningRoutes } from "./planning";
+import { shareRoutes } from "./shares";
 import { requireUser } from "./training-support";
 
 export function apiRoutes(clock: Clock): Hono<{ Bindings: Env }> {
@@ -23,6 +24,7 @@ export function apiRoutes(clock: Clock): Hono<{ Bindings: Env }> {
   app.get("/openapi.json", requireUser, (c) => c.json(openApiDocument));
 
   app.route("/", planningRoutes(clock));
+  app.route("/", shareRoutes(clock));
 
   return app;
 }

@@ -67,7 +67,12 @@ function mcpResourceServer(issuer: string): OAuthResourceServer<Env, GrantProps>
     handler: {
       // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the library's handler contract passes the runtime's mutable Request, Env, and context.
       fetch: (request, env, context) =>
-        mcpResponse(request, { db: env.DB, userId: context.props.userId, clock: Date.now }),
+        mcpResponse(request, {
+          db: env.DB,
+          userId: context.props.userId,
+          clock: Date.now,
+          gate: identityGate(env),
+        }),
     },
   });
 }
