@@ -24,6 +24,8 @@ struct ExerciseProgress: Codable, Sendable, Equatable, Identifiable {
     @Nullable var firstBestInWindow: LiftSummary?
     let sessionsInWindow: Int
     let suggestion: Progression
+    /// Best Epley estimate of the latest session; nil without one or from a Worker before ADR-011.
+    var lastE1rmKg: Double? = nil
 
     enum CodingKeys: String, CodingKey {
         case exerciseID = "exercise_id"
@@ -35,6 +37,7 @@ struct ExerciseProgress: Codable, Sendable, Equatable, Identifiable {
         case firstBestInWindow = "first_best_in_window"
         case sessionsInWindow = "sessions_in_window"
         case suggestion
+        case lastE1rmKg = "last_e1rm_kg"
     }
 
     var id: String { exerciseID }
