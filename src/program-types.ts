@@ -1,0 +1,131 @@
+import type { DateString, Weekday } from "./types";
+
+/** Kept in their own file so src/types.ts stays under 300 lines (ADR Trainingspläne). */
+export type ProgressionRule =
+  | { kind: "none" }
+  | { kind: "linear"; increment_kg: number; deload_after: number; deload_percent: number }
+  | {
+      kind: "double";
+      rep_min: number;
+      rep_max: number;
+      increment_kg: number;
+      deload_after: number;
+      deload_percent: number;
+    };
+
+export type ProgramExperience = "beginner" | "intermediate";
+
+export type ProgramEquipment = "gym" | "dumbbells";
+
+export type ProgramExercise = {
+  id: string;
+  exercise_id: string;
+  exercise_name: string;
+  exercise_name_de: string | null;
+  position: number;
+  sets: number;
+  reps: number;
+  rest_seconds: number;
+  duration_s: number | null;
+  distance_m: number | null;
+  level: number | null;
+  main: boolean;
+  progression: ProgressionRule;
+  notes: string | null;
+};
+
+export type ProgramWorkout = {
+  id: string;
+  position: number;
+  title: string;
+  exercises: ProgramExercise[];
+};
+
+export type Program = {
+  id: string;
+  builtin: boolean;
+  client_request_id: string | null;
+  title: string;
+  description: string | null;
+  experience: ProgramExperience;
+  equipment: ProgramEquipment;
+  sessions_per_week: number;
+  weeks: number;
+  deload_week: number | null;
+  deload_load_percent: number;
+  next_program_id: string | null;
+  workouts: ProgramWorkout[];
+  created_at: string;
+  updated_at: string;
+};
+
+export type ProgramRunStatus = "active" | "completed" | "ended";
+
+/** Targets of one exercise in a run. weight_kg is per dumbbell for dumbbell exercises. */
+export type ProgramRunExercise = {
+  exercise_id: string;
+  exercise_name: string;
+  exercise_name_de: string | null;
+  sets: number;
+  reps: number;
+  rest_seconds: number;
+  duration_s: number | null;
+  distance_m: number | null;
+  level: number | null;
+  main: boolean;
+  progression: ProgressionRule;
+  start_weight_kg: number | null;
+  weight_kg: number | null;
+  last_lifted_kg: number | null;
+  fail_streak: number;
+};
+
+export type NextProgramWorkout = {
+  number: number;
+  week: number;
+  workout_title: string;
+  deload: boolean;
+  /** The open plan that carries this number, if one exists today or later. */
+  plan_id: string | null;
+  planned_on: DateString | null;
+};
+
+export type ProgramLiftResult = {
+  exercise_id: string;
+  exercise_name: string;
+  exercise_name_de: string | null;
+  start_weight_kg: number | null;
+  last_lifted_kg: number | null;
+  gained_kg: number | null;
+};
+
+export type ProgramSummary = {
+  sessions_done: number;
+  volume_kg: number;
+  lifts: ProgramLiftResult[];
+};
+
+export type RunWorkout = { title: string; exercise_ids: string[] };
+
+export type ProgramRun = {
+  id: string;
+  client_request_id: string | null;
+  program_id: string | null;
+  title: string;
+  status: ProgramRunStatus;
+  weekdays: readonly Weekday[];
+  progressive: boolean;
+  sessions_per_week: number;
+  weeks: number;
+  deload_week: number | null;
+  sessions_done: number;
+  sessions_total: number;
+  started_on: DateString;
+  finished_on: DateString | null;
+  next: NextProgramWorkout | null;
+  workouts: RunWorkout[];
+  exercises: ProgramRunExercise[];
+  summary: ProgramSummary | null;
+  created_at: string;
+  updated_at: string;
+};

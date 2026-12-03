@@ -216,6 +216,9 @@ export type Plan = {
   exercises: PlanExercise[];
   created_at: string;
   updated_at: string;
+  /** The program run that planned it (ADR Trainingspläne); null outside a program. */
+  program_run_id: string | null;
+  program_session: number | null;
 };
 
 export type AccountExport = {
