@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { planExerciseCreateSchema } from "./plan-schemas";
-import { notesSchema } from "./schemas";
+import { notesSchema } from "./set-schemas";
 import type { Weekday } from "./types";
 
 const templateTitleSchema = z.string().trim().min(1).max(120);

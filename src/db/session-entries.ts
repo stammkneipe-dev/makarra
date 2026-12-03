@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { entryRowSchema, namedEntryRowSchema, setRowSchema } from "../schemas";
+import { entryRowSchema, namedEntryRowSchema, setRowSchema } from "../set-schemas";
 import type { LoggedSet } from "../domain/set-kind";
 import type { SessionExercise, SetEntry } from "../types";
 

@@ -1,0 +1,64 @@
+import { z } from "zod";
+
+export const notesSchema = z.string().max(2000).nullable();
+export const repsSchema = z.number().int().min(1).max(100);
+export const liftSchema = z.number().min(0).max(500);
+export const kindSchema = z.enum(["strength", "bike", "cardio"]);
+export const durationSchema = z.number().int().min(1).max(36_000);
+export const distanceSchema = z.number().int().min(0).max(100_000);
+export const levelSchema = z.number().int().min(0).max(50);
+export const exerciseIdSchema = z.string().trim().min(1).max(80);
+
+/** Which fields a set needs depends on the exercise kind; src/domain/set-kind.ts checks that after the lookup. */
+export const setCreateSchema = z.strictObject({
+  reps: repsSchema.optional(),
+  weight_kg: liftSchema.optional(),
+  duration_s: durationSchema.optional(),
+  distance_m: distanceSchema.nullable().optional(),
+  level: levelSchema.nullable().optional(),
+});
+
+/** Every field is optional on create too, so a patch has the same shape. */
+export const setPatchSchema = setCreateSchema;
+
+export type SetPatch = z.infer<typeof setPatchSchema>;
+
+export const entryCreateSchema = z
+  .strictObject({
+    exercise_id: exerciseIdSchema,
+    notes: notesSchema.optional(),
+    sets: z.array(setCreateSchema.readonly()).max(100).default([]).readonly(),
+  })
+  .readonly();
+
+export const entryPatchSchema = z.strictObject({
+  exercise_id: exerciseIdSchema.optional(),
+  notes: notesSchema.optional(),
+  position: z.number().int().min(1).max(1000).optional(),
+});
+
+export const entryRowSchema = z.object({
+  id: z.string(),
+  session_id: z.string(),
+  exercise_id: z.string(),
+  position: z.number(),
+  notes: z.string().nullable(),
+});
+
+export const namedEntryRowSchema = entryRowSchema.extend({
+  exercise_name: z.string(),
+  exercise_name_de: z.string().nullable(),
+});
+
+export const setRowSchema = z.object({
+  id: z.string(),
+  session_exercise_id: z.string(),
+  set_number: z.number(),
+  reps: z.number(),
+  weight_kg: z.number(),
+  duration_s: z.number().nullable(),
+  distance_m: z.number().nullable(),
+  level: z.number().nullable(),
+});
+
+export const setKindRowSchema = z.object({ kind: kindSchema });

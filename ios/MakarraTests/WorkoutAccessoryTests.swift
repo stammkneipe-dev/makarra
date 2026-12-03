@@ -39,7 +39,7 @@ struct WorkoutAccessoryTests {
     }
 
     @Test func countsDownACardioIntervalSeparately() throws {
-        var running = try draft([("Rudern", [set(done: true, cardio: .warmUp)])])
+        var running = try draft([("Rudern", [set(done: true, cardio: .starter)])])
         running.rest.startInterval(seconds: 300, now: now)
         let content = WorkoutAccessoryContent(draft: running, now: now)
         #expect(content.countdown == .cardio(now...now.addingTimeInterval(300)))

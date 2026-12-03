@@ -1,10 +1,6 @@
 import type { z } from "zod";
-import {
-  dayCountRowSchema,
-  historyEntryRowSchema,
-  setRowSchema,
-  setSnapshotRowSchema,
-} from "../schemas";
+import { dayCountRowSchema, historyEntryRowSchema, setSnapshotRowSchema } from "../schemas";
+import { setRowSchema } from "../set-schemas";
 import type { DayCount } from "../domain/weeks";
 import type { DateString, HistoryEntry, SetEntry, SetSnapshot } from "../types";
 import { SET_COLUMNS, toSetEntry } from "./session-entries";

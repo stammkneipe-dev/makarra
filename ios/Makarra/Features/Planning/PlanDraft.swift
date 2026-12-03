@@ -42,7 +42,7 @@ struct PlanItem: Equatable, Identifiable, Sendable {
         case .strength(let lifts) where lifts.isEmpty:
             self.targets = .strength([Lift(reps: Self.defaultReps, weightKg: nil, restSeconds: Self.defaultRest)])
         case .cardio(let intervals) where intervals.isEmpty:
-            self.targets = .cardio([Interval(interval: .warmUp, restSeconds: 0)])
+            self.targets = .cardio([Interval(interval: .starter, restSeconds: 0)])
         default:
             self.targets = targets
         }
@@ -51,7 +51,7 @@ struct PlanItem: Equatable, Identifiable, Sendable {
     /// A new exercise from the picker: three sets of eight, or one five-minute warm-up.
     init(exercise: Exercise) {
         let targets: Targets = exercise.kind == .cardio
-            ? .cardio([Interval(interval: .warmUp, restSeconds: 0)])
+            ? .cardio([Interval(interval: .starter, restSeconds: 0)])
             : .strength(Array(repeating: Lift(reps: Self.defaultReps, weightKg: nil, restSeconds: Self.defaultRest), count: Self.defaultSets))
         self.init(exerciseID: exercise.id, name: exercise.displayName, targets: targets)
     }
@@ -107,7 +107,7 @@ struct PlanItem: Equatable, Identifiable, Sendable {
 
     /// The interval of a cardio item; setting it changes every interval. A strength item ignores it.
     var interval: CardioInterval {
-        get { if case .cardio(let intervals) = targets { intervals.first?.interval ?? .warmUp } else { .warmUp } }
+        get { if case .cardio(let intervals) = targets { intervals.first?.interval ?? .starter } else { .starter } }
         set {
             guard case .cardio(var intervals) = targets else { return }
             for index in intervals.indices { intervals[index].interval = newValue }
