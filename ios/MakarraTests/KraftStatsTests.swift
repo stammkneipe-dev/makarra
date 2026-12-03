@@ -48,6 +48,19 @@ struct KraftStatsTests {
         #expect(KraftStats.weekAccessibilityLabel(empty) == "Diese Woche: noch kein Training")
     }
 
+    @Test func marksOpenPlansFromTodayOn() throws {
+        let list = try MakarraJSON.decode(WorkoutList.self, from: Data(sessionsJSON.utf8))
+        func plan(_ day: String, _ status: String) -> String {
+            #"{"id":"p\#(day)","client_request_id":null,"planned_on":"\#(day)","title":"A","notes":null,"status":"\#(status)","session_id":null,"exercises":[],"created_at":"2026-11-20T08:00:00.000Z","updated_at":"2026-11-20T08:00:00.000Z"}"#
+        }
+        let plansJSON = #"{"plans":["# + [plan("2026-11-24", "planned"), plan("2026-11-28", "planned"), plan("2026-11-29", "planned"), plan("2026-11-27", "skipped")].joined(separator: ",") + "]}"
+        let plans = try MakarraJSON.decode(PlanList.self, from: Data(plansJSON.utf8)).plans
+        let days = KraftStats.weekDays(list.sessions, planned: plans, today: try #require(CalendarDate("2026-11-27")))
+        // Tuesday is past, Friday's plan is skipped, Saturday already has strength.
+        #expect(days.map(\.planned) == [false, false, false, false, false, false, true])
+        #expect(KraftStats.weekAccessibilityLabel(days) == "Diese Woche: Mittwoch Kraft, Freitag Rad, Samstag Kraft, Sonntag geplant")
+    }
+
     @Test func numbersIsoWeeksAcrossTheYearBoundary() throws {
         let weeks: [(String, Int)] = [
             ("2026-11-30", 49), ("2026-12-28", 53), ("2027-01-03", 53), ("2027-01-04", 1),

@@ -18,6 +18,8 @@ extension KraftStats {
         let strength: Bool
         let bike: Bool
         let timing: DayTiming
+        /// Today or later, an open plan and no strength session yet: drawn as an empty Kraft ring.
+        var planned = false
 
         var id: CalendarDate { date }
     }
@@ -42,19 +44,22 @@ extension KraftStats {
         return "\(weekLabel(week)): \(count) \(count == 1 ? "Krafttraining" : "Krafttrainings")"
     }
 
-    /// Monday to Sunday of today's ISO week, each marked with the kinds of training logged that day.
-    static func weekDays(_ workouts: [Workout], today: CalendarDate) -> [WeekDay] {
+    /// Monday to Sunday of today's ISO week, each marked with the kinds of training logged that day
+    /// and, from today on, whether an open plan waits there.
+    static func weekDays(_ workouts: [Workout], planned plans: [Plan] = [], today: CalendarDate) -> [WeekDay] {
         let monday = today.isoWeekStart
         return (0..<7).compactMap { offset -> WeekDay? in
             guard let date = monday.adding(days: offset) else { return nil }
             let logged = workouts.filter { $0.performedOn == date }
+            let strength = logged.contains { if case .strength = $0 { true } else { false } }
             return WeekDay(
                 date: date,
                 short: shortNames[offset],
                 name: names[offset],
-                strength: logged.contains { if case .strength = $0 { true } else { false } },
+                strength: strength,
                 bike: logged.contains { if case .bike = $0 { true } else { false } },
-                timing: date < today ? .past : date == today ? .today : .future
+                timing: date < today ? .past : date == today ? .today : .future,
+                planned: date >= today && !strength && plans.contains { $0.plannedOn == date && $0.status == .planned }
             )
         }
     }
@@ -62,11 +67,13 @@ extension KraftStats {
     /// One sentence for the whole row, for example "Diese Woche: Montag Kraft, Mittwoch Kraft und Rad".
     static func weekAccessibilityLabel(_ days: [WeekDay]) -> String {
         let trained = days.compactMap { day -> String? in
-            switch (day.strength, day.bike) {
-            case (true, true): "\(day.name) Kraft und Rad"
-            case (true, false): "\(day.name) Kraft"
-            case (false, true): "\(day.name) Rad"
-            case (false, false): nil
+            switch (day.strength, day.bike, day.planned) {
+            case (true, true, _): "\(day.name) Kraft und Rad"
+            case (true, false, _): "\(day.name) Kraft"
+            case (false, true, true): "\(day.name) Rad, Kraft geplant"
+            case (false, true, false): "\(day.name) Rad"
+            case (false, false, true): "\(day.name) geplant"
+            case (false, false, false): nil
             }
         }
         return trained.isEmpty ? "Diese Woche: noch kein Training" : "Diese Woche: " + trained.joined(separator: ", ")

@@ -109,11 +109,11 @@ private struct WeekDayColumn: View {
                     }
                 }
             HStack(spacing: Theme.Space.unit) {
-                Dot(color: .kraft, filled: day.strength)
+                Dot(color: .kraft, filled: day.strength, ring: day.planned)
                 Dot(color: .rad, filled: day.bike)
             }
         }
-        .opacity(day.timing == .future ? 0.4 : 1)
+        .opacity(day.timing == .future && !day.planned ? 0.4 : 1)
     }
 }
 
@@ -121,10 +121,13 @@ private struct WeekDayColumn: View {
 private struct Dot: View {
     let color: Color
     let filled: Bool
+    /// A planned day: the outline in the same color, never only a shade.
+    var ring = false
 
     var body: some View {
         Circle()
             .fill(filled ? color : Color.clear)
+            .overlay { if ring && !filled { Circle().strokeBorder(color, lineWidth: Theme.Size.cardStroke * 1.5) } }
             .frame(width: Theme.Size.pointMarker, height: Theme.Size.pointMarker)
     }
 }
