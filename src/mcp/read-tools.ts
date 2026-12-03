@@ -51,6 +51,7 @@ function catalogEntry(exercise: Readonly<Exercise>) {
     name_de: exercise.name_de,
     muscle_group: exercise.muscle_group,
     kind: exercise.kind,
+    equipment: exercise.equipment,
     custom: exercise.user_id !== null,
   };
 }
@@ -77,14 +78,20 @@ function profileTools(registry: ToolRegistry, context: ToolContext): void {
     name: "search_exercises",
     title: "Search exercises",
     description:
-      "Finds exercises in the global catalog and the user's own. Use the returned id in other " +
+      "Finds exercises in the global catalog and the user's own, own first, archived ones left " +
+      "out. Use the returned id in other " +
       "tools. kind strength has reps and weight_kg; cardio has duration_s; bike is its own session.",
     annotations: READ_ONLY,
     input: searchInput,
     run: async (input) => {
       const all = await listExercises(context.db, context.userId, "active");
 
+      // Own exercises first: a user who created one usually means it.
       const exercises = all
+        .toSorted(
+          (a: Readonly<Exercise>, b: Readonly<Exercise>) =>
+            Number(b.user_id !== null) - Number(a.user_id !== null),
+        )
         .filter((exercise: Readonly<Exercise>) => matches(exercise, input))
         .slice(0, input.limit)
         .map((exercise: Readonly<Exercise>) => catalogEntry(exercise));

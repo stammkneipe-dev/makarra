@@ -25,7 +25,7 @@ curl -s -H "Authorization: Bearer $TOKEN" "$BASE/api/exercises" \
   | jq -r '.exercises[] | select(.muscle_group == "chest") | "\(.id)\t\(.name)"'
 ```
 
-Muskelgruppen: `chest`, `back`, `shoulders`, `arms`, `core`, `legs`, `cardio`. Pläne enthalten Kraftübungen (`kind: strength`) und Ausdauerübungen zum Aufwärmen (`kind: cardio`). Eine Radübung wie `ergometer` ist ein eigenes Training und wird mit `409` abgelehnt, eine unbekannte `id` mit `404`.
+Muskelgruppen: `chest`, `back`, `shoulders`, `arms`, `core`, `legs`, `cardio`. Eigene Übungen legt der Agent per MCP mit `create_exercise` an, nur wenn `search_exercises` nichts findet (ADR-013). Pläne enthalten Kraftübungen (`kind: strength`) und Ausdauerübungen zum Aufwärmen (`kind: cardio`). Eine Radübung wie `ergometer` ist ein eigenes Training und wird mit `409` abgelehnt, eine unbekannte `id` mit `404`.
 
 Ausdauerübungen im Katalog:
 
