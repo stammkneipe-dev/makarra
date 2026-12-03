@@ -3,6 +3,7 @@ import {
   McpServer,
   originValidationResponse,
 } from "@modelcontextprotocol/server";
+import { muscleTools } from "./muscle-tools";
 import { planTools } from "./plan-tools";
 import { programTools } from "./program-tools";
 import { readTools } from "./read-tools";
@@ -47,6 +48,7 @@ export function mcpServer(context: ToolContext): McpServer {
   for (const register of [
     ...readTools,
     ...statsTools,
+    ...muscleTools,
     ...planTools,
     ...templateTools,
     ...programTools,

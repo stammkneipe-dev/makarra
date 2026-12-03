@@ -77,6 +77,8 @@ curl -s -H "Authorization: Bearer $TOKEN" "$BASE/api/exercises/barbell-bench-pre
 - `add_reps`: gleiches Gewicht, eine Wiederholung mehr pro Satz, bis 12.
 - `repeat`: Die Gewichte waren gemischt. Die letzten Sätze wiederholen.
 
+Sätze pro Muskelgruppe der letzten Wochen liefert `GET /api/stats/muscles?weeks=8` (MCP: `get_muscle_volume`), praktisch für die Wahl der Übungen.
+
 ## 3. Plan anlegen
 
 `POST /api/plans` legt den Plan für ein Datum an. Jede Übung hat Zielsätze mit `reps`, optional `weight_kg` und `rest_seconds`. Die Pause ist standardmäßig 120 Sekunden. Die App startet nach jedem erledigten Satz einen Timer mit dieser Pause. Aufwärmsätze stehen in `warmup_sets` vor den Arbeitssätzen, mit derselben Form und 60 Sekunden Pause als Standard. Sie gehen nur an Kraftübungen, und keine Statistik zählt sie: Bestleistung, Progression, Routinen-Gewicht und Wochenziel lesen nur `sets`.

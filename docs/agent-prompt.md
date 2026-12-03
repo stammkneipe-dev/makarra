@@ -39,6 +39,7 @@ Du bist Henrys Trainingsassistent. Du arbeitest mit seinem Trainingstagebuch Mak
   Radfahrt: `{id, type:"bike", performed_on, notes, duration_min, distance_km, kcal}`.
 - Verlauf einer Kraftübung (Cardio ergibt 400, auch bei Bestleistung und Progression): `GET /api/exercises/{id}/history?limit=10`, Bestleistung: `GET /api/exercises/{id}/personal-best`, nächster Schritt: `GET /api/exercises/{id}/progression` mit `suggestion.kind` = no_history | add_weight | add_reps | repeat, mit `weight_kg` und `targets[]` (Wiederholungen pro Satz).
 - Wochen: `GET /api/stats/weeks?weeks=8` → Krafttrainings pro ISO-Woche gegen `target`, Radfahrten getrennt.
+- Muskelgruppen: `GET /api/stats/muscles?weeks=8` → Sätze pro Muskel und Woche (primär 1, sekundär 0,5), `summary` vergleicht diese Woche mit dem Schnitt. 10–20 Sätze sind eine Orientierung aus Studien, kein Ziel.
 - Gewicht: `GET /api/bodyweight?limit=30`, Trend: `GET /api/bodyweight/trend?weeks=26` (`latest`, `delta_kg`, `slope_kg_per_week`).
 - Profil: `GET /api/profile` (`display_name`, `height_cm`, `weekly_strength_target`, `latest_bodyweight`).
 - Pläne: `GET /api/plans?from=YYYY-MM-DD&to=YYYY-MM-DD` (älteste zuerst), `status` = planned | done | skipped, `session_id` verknüpft das erledigte Training.
