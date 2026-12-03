@@ -17,8 +17,24 @@ Trainingslog fürs Studio: eine iPhone-App und ein Cloudflare Worker als Backend
 | `/login`                      | Anmeldung per OIDC (Cloudflare Access), `noindex`                                          |
 | `/dashboard`                  | API-Tokens für Coach oder KI-Agent anlegen. Session nötig, `noindex`, `no-store`           |
 | `/api/health`                 | Einziger öffentlicher API-Endpunkt. Alles andere unter `/api/` braucht einen Bearer-Token. |
+| `/mcp`                        | MCP-Server für KI-Agenten, siehe unten                                                     |
+| `/oauth/*`, `/.well-known/*`  | OAuth für MCP-Clients: Anmeldung, Freigabe, Token, Registrierung, Metadaten                |
 
 Favicon, OG-Bild und Screenshots liegen in `public/` und laufen über Workers Static Assets, ohne den Worker.
+
+## MCP
+
+Agenten wie Claude, ChatGPT oder Grok Bot binden Makarra als Remote-MCP-Server an: `https://makarra.stammkneipe.dev/mcp` (Streamable HTTP). Zwei Wege zur Anmeldung:
+
+- **OAuth:** Der Client registriert sich selbst, der Nutzer meldet sich an und bestätigt die Freigabe. Freigaben stehen im Dashboard und lassen sich dort widerrufen.
+- **API-Token:** Header `Authorization: Bearer ft_…` mit einem Token aus dem Dashboard.
+
+Die Tools lesen Trainings, Statistiken, Pläne und Vorlagen und legen Pläne, Vorlagen und Gewichtseinträge an. Löschen dürfen sie nur Pläne. Die Liste steht in [ADR-008](docs/decisions/ADR-008-mcp-server.md).
+
+```bash
+npx -y @modelcontextprotocol/inspector --cli https://makarra.stammkneipe.dev/mcp \
+  --method tools/list --header "Authorization: Bearer $MAKARRA_TOKEN"
+```
 
 ## Entwicklung
 

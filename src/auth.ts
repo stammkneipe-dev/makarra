@@ -10,9 +10,13 @@ import {
 import type { LoginTransaction } from "./db/users";
 import type { IdentityClaims, OidcProviderConfig } from "./oidc";
 import { OidcClient } from "./oidc";
+import { AUTHORIZE_PATH } from "./oauth";
 
 export const SESSION_COOKIE = "ft_session";
 export const OIDC_STATE_COOKIE = "ft_oidc";
+
+/** An MCP client's pending /oauth/authorize query, kept across the OIDC login (ADR-008). */
+export const OAUTH_RETURN_COOKIE = "ft_oauth";
 
 export const LOGIN_TRANSACTION_TTL_SECONDS = 300;
 
@@ -62,7 +66,7 @@ export async function sha256Hex(value: string): Promise<string> {
 }
 
 /** Hashing first hands timingSafeEqual equal-length inputs, so neither length nor content leaks. */
-async function digestEqual(a: string, b: string): Promise<boolean> {
+export async function digestEqual(a: string, b: string): Promise<boolean> {
   const left = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(a));
   const right = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(b));
 
@@ -118,6 +122,40 @@ export function clearedOidcStateCookie(secure: boolean): string {
   return (
     OIDC_STATE_COOKIE + "=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" + (secure ? "; Secure" : "")
   );
+}
+
+export function oauthReturnCookie(query: string, secure: boolean): string {
+  return (
+    OAUTH_RETURN_COOKIE +
+    "=" +
+    encodeURIComponent(query) +
+    "; Path=/; HttpOnly; SameSite=Lax; Max-Age=600" +
+    (secure ? "; Secure" : "")
+  );
+}
+
+export function clearedOauthReturnCookie(secure: boolean): string {
+  return (
+    OAUTH_RETURN_COOKIE +
+    "=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" +
+    (secure ? "; Secure" : "")
+  );
+}
+
+/**
+ * Where a web login resumes an MCP authorization. The target is always /oauth/authorize on this
+ * origin; the cookie only supplies the query, re-encoded, which the authorize page validates again.
+ */
+export function oauthReturnPath(cookieHeader: string | null): string | undefined {
+  const raw = readCookie(cookieHeader, OAUTH_RETURN_COOKIE);
+
+  if (raw === undefined || raw === "") return undefined;
+
+  try {
+    return AUTHORIZE_PATH + "?" + new URLSearchParams(decodeURIComponent(raw)).toString();
+  } catch {
+    return undefined;
+  }
 }
 
 async function readSession(
@@ -221,17 +259,28 @@ export async function loginIdentity(
   }
 }
 
-/**
- * Resolves a bearer token to its user. A revoked token and an unknown token get
- * the same answer; last_used_at moves at most once a minute per token.
- */
-export async function bearerUser(
+const NO_USER: AuthenticatedUser | undefined = undefined;
+
+/** Resolves an `Authorization: Bearer ft_…` header to its user; see {@link apiTokenUser}. */
+export function bearerUser(
   db: Readonly<D1Database>,
   authorization: string | undefined,
 ): Promise<AuthenticatedUser | undefined> {
-  if (authorization === undefined || !authorization.startsWith("Bearer ")) return undefined;
+  if (authorization === undefined || !authorization.startsWith("Bearer "))
+    return Promise.resolve(NO_USER);
 
-  const parsed = ApiTokenSchema.safeParse(authorization.slice("Bearer ".length));
+  return apiTokenUser(db, authorization.slice("Bearer ".length));
+}
+
+/**
+ * Resolves an API token to its user. A revoked token and an unknown token get
+ * the same answer; last_used_at moves at most once a minute per token.
+ */
+export async function apiTokenUser(
+  db: Readonly<D1Database>,
+  token: string,
+): Promise<AuthenticatedUser | undefined> {
+  const parsed = ApiTokenSchema.safeParse(token);
 
   if (!parsed.success) return undefined;
 

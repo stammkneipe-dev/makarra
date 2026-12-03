@@ -36,6 +36,8 @@
     "OIDC_ACCESS_REDIRECT_URI": "https://makarra.stammkneipe.dev/auth/oidc/access/callback",
     "OIDC_ACCESS_REQUIRE_EMAIL_VERIFIED": "false",
     "OIDC_ACCESS_ID_TOKEN_ALG": "RS256",
+    // OAuth issuer for MCP clients; the MCP resource is this origin plus /mcp (ADR-008).
+    "OAUTH_ISSUER": "https://makarra.stammkneipe.dev",
   },
   "secrets": {
     "required": ["OIDC_ACCESS_CLIENT_SECRET"],
@@ -46,6 +48,13 @@
       "database_name": "makarra",
       "database_id": "dbc33082-83c0-46d6-9f67-3ea17e74e989",
       "migrations_dir": "migrations",
+    },
+  ],
+  // OAuth grants, clients, and tokens for MCP connect cards (ADR-008). Tokens are stored hashed.
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "1a39bf3605c541be84a17c8fa11cdcdc",
     },
   ],
 }

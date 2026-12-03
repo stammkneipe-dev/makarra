@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import {
+  clearedOauthReturnCookie,
   clearedOidcStateCookie,
   clearedSessionCookie,
   isSecure,
@@ -8,6 +9,7 @@ import {
   LOGIN_TRANSACTION_TTL_SECONDS,
   loginIdentity,
   mintApiToken,
+  oauthReturnPath,
   oidcStateCookie,
   readCookie,
   resolveUserIdentity,
@@ -38,7 +40,6 @@ import {
 import { findProvider, newLoginChecks, oidcVars, OidcClient, parseOidcProviders } from "../oidc";
 import { loginClientSchema, tokenNameSchema, zodIssues } from "../schemas";
 import { appHandoffRedirect } from "./app-login";
-import { dashboardPage } from "../dashboard/dashboard";
 
 /** The signed-in token page. `/` is the public landing page. */
 export const DASHBOARD_PATH = "/dashboard";
@@ -149,13 +150,17 @@ function startRoutes(): Hono<{ Bindings: Env }> {
   return app;
 }
 
-/** Where a verified identity goes: the browser gets a session cookie, the app a handoff code. */
+/**
+ * Where a verified identity goes: the browser gets a session cookie and the dashboard, or the MCP
+ * authorization it started from; the app gets a handoff code.
+ */
 async function finishLogin(
   db: Readonly<D1Database>,
   userId: string,
   client: LoginClient,
-  url: string,
+  request: Readonly<{ url: string; cookie: string | null }>,
 ): Promise<Response> {
+  const url = request.url;
   const secure = isSecure(url);
   const nowIso = new Date().toISOString();
   const headers = new Headers();
@@ -165,8 +170,13 @@ async function finishLogin(
   if (client === "ios") {
     headers.set("location", await appHandoffRedirect(db, userId, nowIso));
   } else {
+    const resume = oauthReturnPath(request.cookie);
+
     headers.append("Set-Cookie", sessionCookie(await issueSession(db, userId, nowIso), secure));
-    headers.set("location", DASHBOARD_PATH);
+
+    if (resume !== undefined) headers.append("Set-Cookie", clearedOauthReturnCookie(secure));
+
+    headers.set("location", resume ?? DASHBOARD_PATH);
   }
 
   return new Response(null, { status: 302, headers });
@@ -208,7 +218,10 @@ function callbackRoutes(): Hono<{ Bindings: Env }> {
 
     if (resolution.kind === "email_not_verified") return loginRedirect("email_not_verified");
 
-    return finishLogin(c.env.DB, resolution.userId, transaction.client, c.req.url);
+    return finishLogin(c.env.DB, resolution.userId, transaction.client, {
+      url: c.req.url,
+      cookie: c.req.raw.headers.get("Cookie"),
+    });
   });
 
   return app;
@@ -226,17 +239,6 @@ function sessionRoutes(): Hono<{ Bindings: Env }> {
     c.header("Set-Cookie", clearedSessionCookie(isSecure(c.req.url)), { append: true });
 
     return c.redirect("/login");
-  });
-
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
-  app.get(DASHBOARD_PATH, async (c) => {
-    const session = await sessionUser(c.env.DB, c.req.raw.headers.get("Cookie"));
-
-    if (session === undefined) return c.redirect("/login");
-
-    c.header("Cache-Control", "no-store");
-
-    return c.html(dashboardPage());
   });
 
   return app;

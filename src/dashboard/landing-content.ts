@@ -69,7 +69,8 @@ export const COACH_TITLE = "Eigener Coach, wenn du willst";
 
 export const COACH_TEXT =
   "Optional bekommt dein Coach oder ein KI-Agent einen persönlichen Zugang. Er liest dein " +
-  "Training und kann Pläne anlegen. Ohne Coach funktioniert die App genauso.";
+  "Training und kann Pläne anlegen. Agenten wie Claude oder Grok verbinden sich per MCP unter " +
+  "makarra.stammkneipe.dev/mcp. Ohne Coach funktioniert die App genauso.";
 
 export const PRIVACY_TEXT =
   "Kein Tracking, keine Werbe-IDs. Anmeldung per Code an deine E-Mail. Export und " +

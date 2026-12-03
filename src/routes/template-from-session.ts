@@ -21,7 +21,7 @@ type LoggedEntry = {
  * Each logged exercise in order, one template set per logged set. A strength set keeps reps and
  * weight; a cardio set keeps its interval and, like a cardio plan target, has no weight.
  */
-function sessionExercises(entries: readonly LoggedEntry[]): NewTemplateExercise[] {
+export function sessionExercises(entries: readonly LoggedEntry[]): NewTemplateExercise[] {
   const exercises: NewTemplateExercise[] = [];
 
   for (const entry of entries) {

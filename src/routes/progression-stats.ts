@@ -5,7 +5,23 @@ import { progressionOverview } from "../domain/progression-overview";
 import { validationError } from "../http";
 import { zodIssues } from "../schemas";
 import { progressionQuerySchema } from "../stats-schemas";
+import type { ProgressionOverview } from "../types";
 import type { Clock, TrainingEnv } from "./training-support";
+
+/** The same ISO-week window as /api/stats/weeks: the current Berlin week and weeks - 1 before. */
+export async function progressionFor(
+  db: Readonly<D1Database>,
+  userId: string,
+  now: number,
+  weeks: number,
+): Promise<ProgressionOverview> {
+  const spans = weekWindow(berlinToday(now), weeks);
+  const from = spans.at(0)?.week_start ?? "";
+  const to = spans.at(-1)?.week_end ?? "";
+  const sets = await strengthSetsInWindow(db, userId, from, to);
+
+  return { exercises: progressionOverview(sets) };
+}
 
 export function progressionStatsRoutes(clock: Clock): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
@@ -17,13 +33,7 @@ export function progressionStatsRoutes(clock: Clock): Hono<TrainingEnv> {
     if (!query.success)
       return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
 
-    // The same ISO-week window as /api/stats/weeks: the current Berlin week and weeks - 1 before.
-    const spans = weekWindow(berlinToday(clock()), query.data.weeks);
-    const from = spans.at(0)?.week_start ?? "";
-    const to = spans.at(-1)?.week_end ?? "";
-    const sets = await strengthSetsInWindow(c.env.DB, c.get("userId"), from, to);
-
-    return c.json({ exercises: progressionOverview(sets) });
+    return c.json(await progressionFor(c.env.DB, c.get("userId"), clock(), query.data.weeks));
   });
 
   return app;
