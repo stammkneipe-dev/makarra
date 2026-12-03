@@ -116,7 +116,10 @@
           "instructions_de",
           "image_count",
           "created_at",
-          "muscles"
+          "muscles",
+          "equipment",
+          "notes",
+          "archived_at"
         ],
         "properties": {
           "id": {
@@ -172,7 +175,31 @@
             "items": {
               "$ref": "#/components/schemas/ExerciseMuscle"
             },
-            "description": "Worked muscle groups of catalog strength exercises. Empty for custom, cardio and bike exercises. New muscle ids may appear; skip unknown ones."
+            "description": "Worked muscle groups of strength exercises. Empty for cardio and bike exercises and for old own exercises without a muscle. New muscle ids may appear; skip unknown ones."
+          },
+          "equipment": {
+            "type": ["string", "null"],
+            "enum": [
+              "barbell",
+              "dumbbell",
+              "kettlebell",
+              "cable",
+              "machine",
+              "bodyweight",
+              "band",
+              "other",
+              null
+            ],
+            "description": "Own exercises only; null on catalog rows. New values may appear."
+          },
+          "notes": {
+            "type": ["string", "null"],
+            "description": "The user's note on an own exercise; null on catalog rows."
+          },
+          "archived_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "Set on an archived own exercise: left out of GET /api/exercises by default, still valid by id."
           }
         }
       },
@@ -3343,6 +3370,19 @@
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "name": "include_archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "default": "false"
+            },
+            "description": "true also lists the user's archived own exercises."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Exercise list",
@@ -3387,7 +3427,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["name", "muscle_group", "kind"],
+                "required": ["name", "kind"],
                 "properties": {
                   "id": {
                     "type": "string"
@@ -3397,14 +3437,40 @@
                     "minLength": 1,
                     "maxLength": 80
                   },
-                  "muscle_group": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 40
-                  },
                   "kind": {
                     "type": "string",
                     "enum": ["strength", "bike", "cardio"]
+                  },
+                  "muscles": {
+                    "type": "array",
+                    "maxItems": 4,
+                    "items": {
+                      "$ref": "#/components/schemas/ExerciseMuscle"
+                    },
+                    "description": "Strength only: exactly one primary and at most three secondary muscles. muscle_group follows the primary muscle."
+                  },
+                  "muscle_group": {
+                    "type": "string",
+                    "enum": ["chest", "back", "shoulders", "arms", "core", "legs", "cardio"],
+                    "description": "Without muscles a strength exercise needs a body group; chest, back, shoulders and core also set muscles."
+                  },
+                  "equipment": {
+                    "type": ["string", "null"],
+                    "enum": [
+                      "barbell",
+                      "dumbbell",
+                      "kettlebell",
+                      "cable",
+                      "machine",
+                      "bodyweight",
+                      "band",
+                      "other",
+                      null
+                    ]
+                  },
+                  "notes": {
+                    "type": ["string", "null"],
+                    "maxLength": 500
                   },
                   "video_url": {
                     "type": ["string", "null"]
@@ -3446,7 +3512,7 @@
             }
           },
           "409": {
-            "description": "Id exists",
+            "description": "details.reason catalog_name or own_name: an exercise with this name exists, details.id names it. id_taken: the chosen id exists.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3516,6 +3582,58 @@
             "bearerAuth": []
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "muscles": {
+                    "type": "array",
+                    "maxItems": 4,
+                    "items": {
+                      "$ref": "#/components/schemas/ExerciseMuscle"
+                    }
+                  },
+                  "muscle_group": {
+                    "type": "string",
+                    "enum": ["chest", "back", "shoulders", "arms", "core", "legs", "cardio"]
+                  },
+                  "equipment": {
+                    "type": ["string", "null"],
+                    "enum": [
+                      "barbell",
+                      "dumbbell",
+                      "kettlebell",
+                      "cable",
+                      "machine",
+                      "bodyweight",
+                      "band",
+                      "other",
+                      null
+                    ]
+                  },
+                  "notes": {
+                    "type": ["string", "null"],
+                    "maxLength": 500
+                  },
+                  "video_url": {
+                    "type": ["string", "null"]
+                  },
+                  "archived": {
+                    "type": "boolean",
+                    "description": "true archives and keeps an earlier timestamp, false restores."
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Updated",
@@ -3558,7 +3676,7 @@
             }
           },
           "409": {
-            "description": "Global exercise",
+            "description": "Global exercise, or a name that exists (details.reason catalog_name or own_name)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3608,7 +3726,7 @@
             }
           },
           "409": {
-            "description": "Global or still in use",
+            "description": "Global, or still in use (details.reason in_use)",
             "content": {
               "application/json": {
                 "schema": {

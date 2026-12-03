@@ -57,6 +57,48 @@ export const paths5 = {
           bearerAuth: [],
         },
       ],
+      requestBody: {
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              properties: {
+                name: { type: "string", minLength: 1, maxLength: 80 },
+                muscles: {
+                  type: "array",
+                  maxItems: 4,
+                  items: { $ref: "#/components/schemas/ExerciseMuscle" },
+                },
+                muscle_group: {
+                  type: "string",
+                  enum: ["chest", "back", "shoulders", "arms", "core", "legs", "cardio"],
+                },
+                equipment: {
+                  type: ["string", "null"],
+                  enum: [
+                    "barbell",
+                    "dumbbell",
+                    "kettlebell",
+                    "cable",
+                    "machine",
+                    "bodyweight",
+                    "band",
+                    "other",
+
+                    null,
+                  ],
+                },
+                notes: { type: ["string", "null"], maxLength: 500 },
+                video_url: { type: ["string", "null"] },
+                archived: {
+                  type: "boolean",
+                  description: "true archives and keeps an earlier timestamp, false restores.",
+                },
+              },
+            },
+          },
+        },
+      },
       responses: {
         "200": {
           description: "Updated",
@@ -99,7 +141,8 @@ export const paths5 = {
           },
         },
         "409": {
-          description: "Global exercise",
+          description:
+            "Global exercise, or a name that exists (details.reason catalog_name or own_name)",
           content: {
             "application/json": {
               schema: {
@@ -149,7 +192,7 @@ export const paths5 = {
           },
         },
         "409": {
-          description: "Global or still in use",
+          description: "Global, or still in use (details.reason in_use)",
           content: {
             "application/json": {
               schema: {
