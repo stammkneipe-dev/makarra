@@ -1,4 +1,4 @@
-import type { DateString, Weekday } from "./types";
+import type { AccountExport, DateString, Weekday } from "./types";
 
 /** Kept in their own file so src/types.ts stays under 300 lines (ADR Trainingspläne). */
 export type ProgressionRule =
@@ -129,3 +129,6 @@ export type ProgramRun = {
   created_at: string;
   updated_at: string;
 };
+
+/** AccountExport plus the user's own programs (built-in ones are not exported) and runs. */
+export type ProgramAccountExport = AccountExport & { programs: Program[] };

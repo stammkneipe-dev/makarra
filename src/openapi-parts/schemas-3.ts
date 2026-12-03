@@ -121,6 +121,13 @@ export const schemas3 = {
           $ref: "#/components/schemas/Template",
         },
       },
+      programs: {
+        type: "array",
+        description: "The user's own programs; built-in ones are not exported.",
+        items: {
+          $ref: "#/components/schemas/Program",
+        },
+      },
     },
   },
   PersonalBest: {

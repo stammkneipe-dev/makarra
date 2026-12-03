@@ -8,6 +8,7 @@ import {
   updateExercise,
 } from "../db/exercises";
 import { exerciseInPlan } from "../db/plans";
+import { exerciseInProgram } from "../db/programs";
 import { exerciseInTemplate } from "../db/templates";
 import { errorBody, validationError } from "../http";
 import { exerciseCreateSchema, exercisePatchSchema, zodIssues } from "../schemas";
@@ -127,7 +128,8 @@ function exerciseDeleteRoutes(): Hono<TrainingEnv> {
     if (
       (await exerciseInUse(c.env.DB, id)) ||
       (await exerciseInPlan(c.env.DB, id)) ||
-      (await exerciseInTemplate(c.env.DB, id))
+      (await exerciseInTemplate(c.env.DB, id)) ||
+      (await exerciseInProgram(c.env.DB, id))
     )
       return c.json(
         { error: { code: "conflict", message: "Exercise is still used.", details: { id } } },

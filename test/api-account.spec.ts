@@ -33,6 +33,7 @@ const OWNED_ROWS = [
   "SELECT count(*) AS n FROM bodyweight WHERE user_id = ?1",
   "SELECT count(*) AS n FROM plans WHERE user_id = ?1",
   "SELECT count(*) AS n FROM templates WHERE user_id = ?1",
+  "SELECT count(*) AS n FROM programs WHERE user_id = ?1",
 ];
 
 async function exportOf(token: string) {

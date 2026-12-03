@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { planRoutes } from "./plans";
+import { programRoutes } from "./programs";
 import { templateFromSessionRoutes } from "./template-from-session";
 import { templateRoutes } from "./templates";
 import type { Clock } from "./training-support";
@@ -12,10 +13,12 @@ export function planningRoutes(clock: Clock): Hono<{ Bindings: Env }> {
   app.use("/api/plans/*", requireUser);
   app.use("/api/templates/*", requireUser);
   app.use("/api/sessions/:id/template", requireUser);
+  app.use("/api/programs/*", requireUser);
 
   app.route("/", planRoutes());
   app.route("/", templateRoutes(clock));
   app.route("/", templateFromSessionRoutes());
+  app.route("/", programRoutes());
 
   return app;
 }
