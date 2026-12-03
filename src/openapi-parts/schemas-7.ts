@@ -24,6 +24,7 @@ export const schemas7 = {
       "first_best_in_window",
       "sessions_in_window",
       "suggestion",
+      "last_e1rm_kg",
     ],
     properties: {
       exercise_id: {
@@ -57,6 +58,11 @@ export const schemas7 = {
       },
       suggestion: {
         $ref: "#/components/schemas/Progression",
+      },
+      last_e1rm_kg: {
+        type: ["number", "null"],
+        description:
+          "Best estimated one-rep max (Epley, kg) of the latest session; null without a set of 1..12 reps above 0 kg.",
       },
     },
   },

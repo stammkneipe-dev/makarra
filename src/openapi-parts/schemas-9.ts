@@ -87,4 +87,16 @@ export const schemas9 = {
       },
     },
   },
+  E1rmEstimate: {
+    type: "object",
+    description:
+      "Best Epley estimate of one session, weight_kg * (1 + reps / 30) over sets of 1..12 reps above 0 kg; on a tie the lower set_number.",
+    required: ["e1rm_kg", "set_number", "reps", "weight_kg"],
+    properties: {
+      e1rm_kg: { type: "number" },
+      set_number: { type: "integer" },
+      reps: { type: "integer" },
+      weight_kg: { type: "number" },
+    },
+  },
 };

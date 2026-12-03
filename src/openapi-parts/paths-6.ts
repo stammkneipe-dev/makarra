@@ -43,7 +43,7 @@ export const paths6 = {
                     type: "array",
                     items: {
                       type: "object",
-                      required: ["session_id", "performed_on", "warmup_sets", "sets"],
+                      required: ["session_id", "performed_on", "warmup_sets", "sets", "e1rm"],
                       properties: {
                         session_id: {
                           type: "string",
@@ -64,6 +64,9 @@ export const paths6 = {
                           items: {
                             $ref: "#/components/schemas/Set",
                           },
+                        },
+                        e1rm: {
+                          oneOf: [{ $ref: "#/components/schemas/E1rmEstimate" }, { type: "null" }],
                         },
                       },
                     },

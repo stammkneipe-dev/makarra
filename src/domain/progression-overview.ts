@@ -1,4 +1,5 @@
 import type { DateString, ExerciseProgress, LiftSummary, SetSnapshot } from "../types";
+import { bestEstimate } from "./one-rep-max";
 import { suggestProgression } from "./progression";
 
 /** One set of a strength session inside the window, with its exercise and session. */
@@ -92,6 +93,7 @@ function summarize(rows: readonly WindowSet[]): ExerciseProgress | undefined {
     first_best_in_window: sessions.length > 1 ? heaviest(earliest.sets) : null,
     sessions_in_window: sessions.length,
     suggestion: suggestProgression(latest.sets),
+    last_e1rm_kg: bestEstimate(latest.sets)?.e1rm_kg ?? null,
   };
 }
 
