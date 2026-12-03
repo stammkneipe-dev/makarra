@@ -11,7 +11,8 @@ import {
 import { findSession } from "../db/sessions";
 import { checkSets, loggedSet } from "../domain/set-kind";
 import { errorBody, validationError } from "../http";
-import { entryCreateSchema, entryPatchSchema, zodIssues } from "../schemas";
+import { zodIssues } from "../schemas";
+import { entryCreateSchema, entryPatchSchema } from "../set-schemas";
 import { setRoutes } from "./sets";
 import type { AttachRefusal, TrainingEnv } from "./training-support";
 import { attachable, notFound } from "./training-support";

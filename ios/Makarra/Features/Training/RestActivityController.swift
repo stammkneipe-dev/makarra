@@ -33,7 +33,7 @@ struct SystemRestActivity: RestActivityController {
 
 extension WorkoutDraft {
     var activityState: RestActivityAttributes.ContentState {
-        let next = exercises.first { exercise in exercise.sets.contains { !$0.done } } ?? exercises.last
+        let next = nextOpenExercise ?? exercises.last
         let total = exercises.reduce(0) { count, exercise in count + exercise.sets.count }
         return .init(
             exerciseName: next?.name ?? title,

@@ -29,7 +29,7 @@ struct WorkoutAccessoryContent: Equatable {
     let countdown: Countdown?
 
     init(draft: WorkoutDraft, now: Date) {
-        title = draft.exercises.first { exercise in exercise.sets.contains { !$0.done } }?.name ?? Self.runningTitle
+        title = draft.nextOpenExercise?.name ?? Self.runningTitle
         if let end = draft.rest.endsAt, end > now {
             let range = end.addingTimeInterval(-draft.rest.total)...end
             countdown = draft.rest.isInterval ? .cardio(range) : .rest(range)

@@ -23,7 +23,7 @@ struct CardioInterval: Codable, Sendable, Equatable {
     var distanceM: Int?
 
     /// A new cardio entry starts with one five-minute set.
-    static let warmUp = CardioInterval(durationS: 300, level: nil, distanceM: nil)
+    static let starter = CardioInterval(durationS: 300, level: nil, distanceM: nil)
     /// The duration stepper moves in half minutes; the API allows 1 s to 10 h.
     static let step = 30
     static let durationRange = 30...36_000

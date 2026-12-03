@@ -13,8 +13,8 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
         /// Optional, so drafts saved before cardio still load.
         var cardio: CardioInterval?
 
-        static func warmUp() -> DraftSet {
-            DraftSet(id: UUID(), reps: 1, weightKg: nil, restSeconds: 0, done: false, cardio: .warmUp)
+        static func cardioStarter() -> DraftSet {
+            DraftSet(id: UUID(), reps: 1, weightKg: nil, restSeconds: 0, done: false, cardio: .starter)
         }
     }
 
@@ -116,5 +116,22 @@ struct FileDraftStore: DraftStore {
         }
         guard let data = try? MakarraJSON.encode(draft) else { return }
         try? data.write(to: url, options: .atomic)
+    }
+}
+
+extension WorkoutDraft {
+    var flow: [FlowExercise] {
+        exercises.map { exercise in
+            FlowExercise(
+                superset: nil,
+                strength: !exercise.sets.contains { $0.cardio != nil },
+                sets: exercise.sets.map { FlowSet(done: $0.done, warmup: false, cardio: $0.cardio != nil, restSeconds: $0.restSeconds) }
+            )
+        }
+    }
+
+    /// The exercise holding the next open set, nil when every set is done.
+    var nextOpenExercise: DraftExercise? {
+        WorkoutFlow.nextOpenSet(flow).map { exercises[$0.exercise] }
     }
 }

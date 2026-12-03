@@ -1,17 +1,14 @@
 import { Hono } from "hono";
-import type { z } from "zod";
 import { findExercise } from "../db/exercises";
 import { findOwnedEntry } from "../db/session-entries";
 import { deleteSet, findOwnedSet, insertSet, ownedSetKind, updateSet } from "../db/sets";
-import type { SetInput } from "../domain/set-kind";
-import { loggedSet } from "../domain/set-kind";
+import { loggedSet, type SetInput } from "../domain/set-kind";
 import { validationError } from "../http";
-import { setCreateSchema, setPatchSchema, zodIssues } from "../schemas";
+import { zodIssues } from "../schemas";
+import { type SetPatch, setCreateSchema, setPatchSchema } from "../set-schemas";
 import type { SetEntry } from "../types";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
-
-type SetPatch = z.infer<typeof setPatchSchema>;
 
 export function setRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();

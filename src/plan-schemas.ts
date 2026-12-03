@@ -1,6 +1,6 @@
 import { z } from "zod";
+import { dateSchema } from "./schemas";
 import {
-  dateSchema,
   distanceSchema,
   durationSchema,
   exerciseIdSchema,
@@ -8,7 +8,7 @@ import {
   liftSchema,
   notesSchema,
   repsSchema,
-} from "./schemas";
+} from "./set-schemas";
 
 const planStatusSchema = z.enum(["planned", "done", "skipped"]);
 const planTitleSchema = z.string().trim().min(1).max(120);
