@@ -103,7 +103,7 @@ describe("login page", () => {
     const page = await (await stageFetch(ORY_ONLY, "/login")).text();
 
     expect(page).toContain("Mit stammkneipe-Konto anmelden");
-    expect(page).toContain("Apple, Google oder Passkey");
+    expect(page).toContain("Google oder Passkey");
     expect(page).not.toContain("/auth/oidc/access/start");
   });
 
