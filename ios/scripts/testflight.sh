@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Archives a Release build and uploads it to TestFlight with the App Store Connect API key.
-# The archive is signed for development (automatic signing). The export re-signs it with the
+# The archive is signed for development (automatic signing, through the API key, so Xcode can
+# fetch development profiles with HealthKit for the watch app). The export re-signs it with the
 # local "Apple Distribution" certificate and the App Store profiles "Makarra AppStore",
 # "Makarra Widgets AppStore" and "Makarra Watch AppStore", created once through the API key. Cloud signing needs an Admin
 # key, and ours is App Manager, so the export signs locally.
@@ -33,6 +34,9 @@ xcodebuild archive \
   -destination "generic/platform=iOS" \
   -archivePath "$ARCHIVE" \
   -allowProvisioningUpdates \
+  -authenticationKeyPath "$KEY_PATH" \
+  -authenticationKeyID "$KEY_ID" \
+  -authenticationKeyIssuerID "$ISSUER_ID" \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
   -quiet
 
