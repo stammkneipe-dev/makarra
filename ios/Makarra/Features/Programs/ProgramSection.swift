@@ -21,9 +21,10 @@ struct ProgramSection: View {
                     case .active:
                         ProgramRunCard(programs: programs, run: run, start: start)
                     case .completed, .ended, .unknown:
-                        Text("Trainingsplan abgeschlossen")
-                            .typeRole(.body)
+                        ProgramCompletionView(programs: programs, planning: planning, run: run, route: $route)
                     }
+                } else if !programs.hasHistory {
+                    ProgramWelcomeCard(programs: programs, planning: planning)
                 } else {
                     NavigationLink {
                         ProgramListView(programs: programs, planning: planning)
