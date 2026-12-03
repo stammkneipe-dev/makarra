@@ -18,6 +18,7 @@ const OverviewSchema = z.strictObject({
       first_best_in_window: LiftSchema.nullable(),
       sessions_in_window: z.number(),
       suggestion: z.object({ kind: z.string() }),
+      last_e1rm_kg: z.number().nullable(),
     }),
   ),
 });
@@ -82,6 +83,7 @@ describe("progression overview", () => {
     const rows = await overview(token, "");
     expect(rows.map((row) => row.exercise_id)).toEqual([GLOBAL_EXERCISE_ID, PULLUPS, BENCH]);
     expect(rows.map((row) => row.suggestion.kind)).toEqual(["repeat", "add_reps", "add_weight"]);
+    expect(rows.map((row) => row.last_e1rm_kg)).toEqual([84, null, 87.5]);
     expect(rows[0]).toMatchObject({
       last_performed_on: "2026-12-01",
       last_best: { weight_kg: 70, reps: 6 },

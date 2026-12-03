@@ -5,6 +5,7 @@ import { splitSets } from "../domain/warmups";
 import type { DayCount } from "../domain/weeks";
 import type { DateString, HistoryEntry, SetEntry, SetSnapshot } from "../types";
 import { SET_COLUMNS, toSetEntry } from "./session-entries";
+import { bestEstimate } from "../domain/one-rep-max";
 import { COUNTED_SESSION_SQL, WORK_SET_SQL } from "./work-sets";
 
 const SNAPSHOT_SELECT =
@@ -118,12 +119,13 @@ export async function exerciseHistory(
           rows.map((row) => row.id),
         );
 
-  return rows.map((row) =>
-    Object.assign(
-      { session_id: row.session_id, performed_on: row.performed_on },
-      splitSets(sets.get(row.id) ?? []),
-    ),
-  );
+  return rows.map((row) => {
+    const split = splitSets(sets.get(row.id) ?? []);
+
+    return Object.assign({ session_id: row.session_id, performed_on: row.performed_on }, split, {
+      e1rm: bestEstimate(split.sets),
+    });
+  });
 }
 
 /** Counted session counts per date and type, with from <= performed_on <= to; a warm-up-only session does not count. */

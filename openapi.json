@@ -1138,7 +1138,8 @@
           "last_best",
           "first_best_in_window",
           "sessions_in_window",
-          "suggestion"
+          "suggestion",
+          "last_e1rm_kg"
         ],
         "properties": {
           "exercise_id": {
@@ -1196,6 +1197,10 @@
           },
           "suggestion": {
             "$ref": "#/components/schemas/Progression"
+          },
+          "last_e1rm_kg": {
+            "type": ["number", "null"],
+            "description": "Best estimated one-rep max (Epley, kg) of the latest session; null without a set of 1..12 reps above 0 kg."
           }
         }
       },
@@ -1758,6 +1763,25 @@
                 }
               }
             }
+          }
+        }
+      },
+      "E1rmEstimate": {
+        "type": "object",
+        "description": "Best Epley estimate of one session, weight_kg * (1 + reps / 30) over sets of 1..12 reps above 0 kg; on a tie the lower set_number.",
+        "required": ["e1rm_kg", "set_number", "reps", "weight_kg"],
+        "properties": {
+          "e1rm_kg": {
+            "type": "number"
+          },
+          "set_number": {
+            "type": "integer"
+          },
+          "reps": {
+            "type": "integer"
+          },
+          "weight_kg": {
+            "type": "number"
           }
         }
       },
@@ -3589,7 +3613,7 @@
                       "type": "array",
                       "items": {
                         "type": "object",
-                        "required": ["session_id", "performed_on", "warmup_sets", "sets"],
+                        "required": ["session_id", "performed_on", "warmup_sets", "sets", "e1rm"],
                         "properties": {
                           "session_id": {
                             "type": "string"
@@ -3610,6 +3634,16 @@
                             "items": {
                               "$ref": "#/components/schemas/Set"
                             }
+                          },
+                          "e1rm": {
+                            "oneOf": [
+                              {
+                                "$ref": "#/components/schemas/E1rmEstimate"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         }
                       }
