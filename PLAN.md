@@ -311,6 +311,23 @@ A strength session body must not include `duration_min`, `distance_km`, or `kcal
 - Bearer auth hashes the presented token, looks up `api_tokens`, rejects revoked rows with the same `401` body as unknown tokens, resolves `user_id`, and updates `last_used_at` at most once per minute per token.
 - Timing: token and session lookups compare SHA-256 digests. No secret or token value is ever stored in plaintext, logged, or returned twice.
 
+## Auth v2
+
+ADR-015, issue #81. Login moves from Cloudflare Access (email one-time PIN) to the Ory stack on `auth.stammkneipe.dev` (Apple, Google, passkey). The email-code login goes away once the three existing users are migrated.
+
+- Provider `ory`: Hydra issuer `https://auth.stammkneipe.dev`, client `makarra-web`, redirect `https://makarra.stammkneipe.dev/auth/oidc/ory/callback`, `REQUIRE_EMAIL_VERIFIED=true`, secret `OIDC_ORY_CLIENT_SECRET`. `OIDC_<ID>_HINT` adds a line under the provider's button on `/login`.
+- Migration: `OIDC_PROVIDERS="ory,access"`. While `OIDC_LEGACY_LINK_ISSUER` holds the Access issuer, a first login of another issuer with a verified email links to the one user whose Access identity has the same email (case-insensitive) and who has no identity of that issuer yet. Several matches, or a user already linked, refuse without an account and point to support. No match shows a confirmation page; only `POST /auth/signup` creates the account. The pending login lives in `pending_signups` (migration `0016`, SHA-256 of the `ft_signup` cookie, 5 minutes, single use). Without the var, ADR-002 holds: email never links.
+- After the migration: `OIDC_PROVIDERS="ory"`, the takeover code and `OIDC_LEGACY_LINK_ISSUER` go, the Access secret and app are deleted. `OIDC_PROVIDER_ALIASES="access=ory"` makes `/auth/oidc/access/start` a 302 to `/auth/oidc/ory/start` with the same query once `access` is not configured, so installed iOS builds keep logging in.
+- Unchanged: `ft_` tokens (bots, demo, the iOS handoff with `client=ios`), sessions, and MCP OAuth through `@cloudflare/workers-oauth-provider`; `/oauth/authorize` logs in through the active provider.
+- Later steps of #81: Talos API keys (`stk_v1_…`) with a D1 cache and Keto shares behind the identity gate, migration `0017`.
+
+Checklist:
+
+- [x] ADR-015 and this section
+- [ ] Provider `ory`, legacy takeover, `access` alias, login texts, outbound test router with a second test issuer
+- [ ] Hydra live, deploy with `OIDC_PROVIDERS="ory,access"`, three users migrated
+- [ ] Access removed
+
 ## Training plans
 
 A coach agent writes a plan ahead of time; the app works through it on the day. Migration `0003_plans.sql` adds `plans` (per user, `client_request_id` unique per user, `planned_on`, `title`, `notes`, `status` `planned | done | skipped`, `session_id` of the finished strength session, set to null if that session is deleted), `plan_exercises`, and `plan_sets` (`reps`, nullable `weight_kg`, `rest_seconds` default 120).
