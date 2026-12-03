@@ -1,4 +1,5 @@
 import type { PersonalBest, SetSnapshot } from "../types";
+import { epleyOneRepMax } from "./one-rep-max";
 
 type EpleySnapshot = Readonly<SetSnapshot & { epley_1rm: number }>;
 
@@ -57,12 +58,11 @@ export function personalBest(
       bestReps = set;
     }
 
-    if (set.reps >= 1 && set.reps <= 12) {
-      // Ties are judged on the rounded estimate, because that is the number the response reports.
-      const candidate: EpleySnapshot = {
-        ...set,
-        epley_1rm: Math.round(set.weight_kg * (1 + set.reps / 30) * 100) / 100,
-      };
+    const epley = epleyOneRepMax(set.weight_kg, set.reps);
+
+    // Ties are judged on the rounded estimate, because that is the number the response reports.
+    if (epley !== null) {
+      const candidate: EpleySnapshot = { ...set, epley_1rm: epley };
 
       if (bestEpley === null || beatsEpleyBest(candidate, bestEpley)) {
         bestEpley = candidate;
