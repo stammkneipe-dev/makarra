@@ -99,7 +99,7 @@ final class LoginState {
         }
     }
 
-    /// Cloudflare Access in the system browser sheet, then the handoff code for an app token.
+    /// The stammkneipe account (Ory) in the system browser sheet, then the handoff code for an app token.
     /// The token is checked against the profile before it is stored, like a pasted one.
     func signInWithBrowser(using authenticator: any WebAuthenticator, deviceName: String) async -> BrowserFailure? {
         guard let start = AppLogin.startURL(server: server) else { return .unreachable }

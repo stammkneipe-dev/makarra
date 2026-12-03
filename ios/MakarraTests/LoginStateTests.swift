@@ -64,6 +64,16 @@ struct SessionTests {
         #expect(profile.displayName == "henry")
     }
 
+    @Test func storesAVerifiedTalosKeyAndSendsItAsBearer() async {
+        let key = "stk_v1_" + String(repeating: "t", count: 32)
+        let vault = MemoryVault()
+        let recorder = Recorder()
+        let session = makeSession(vault: vault, status: 200, body: profileJSON, recorder: recorder)
+        #expect(await session.signIn(pasted: key) == nil)
+        #expect(vault.stored == key)
+        #expect(recorder.authorization == "Bearer " + key)
+    }
+
     @Test func keepsARejectedTokenOutOfTheKeychain() async {
         let vault = MemoryVault()
         let session = makeSession(vault: vault, status: 401, body: unauthorizedJSON)
