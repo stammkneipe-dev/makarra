@@ -49,9 +49,9 @@ private func login(_ transport: LoginTransport, vault: MemoryVault) -> LoginStat
 
 @MainActor
 struct AppLoginTests {
-    @Test func startsAccessWithTheIosClient() throws {
+    @Test func startsOryWithTheIosClient() throws {
         let url = try #require(AppLogin.startURL(server: .production))
-        #expect(url.absoluteString == "https://makarra.stammkneipe.dev/auth/oidc/access/start?client=ios")
+        #expect(url.absoluteString == "https://makarra.stammkneipe.dev/auth/oidc/ory/start?client=ios")
     }
 
     @Test func readsTheCodeOnlyFromTheMakarraCallback() throws {

@@ -24,7 +24,7 @@ extension APIError {
 extension LoginState.PasteFailure {
     var userMessage: String {
         switch self {
-        case .notAToken: "Das ist kein Token. Er beginnt mit ft_ und ist 46 Zeichen lang."
+        case .notAToken: "Das ist kein Token. Er beginnt mit ft_ oder stk_v1_."
         case .rejected: "Der Server kennt diesen Token nicht. Leg auf der Website einen neuen an."
         case .unreachable: "Der Server ist nicht erreichbar. Prüfe die Verbindung."
         case .keychain: "Der Token ließ sich nicht im Schlüsselbund speichern."
