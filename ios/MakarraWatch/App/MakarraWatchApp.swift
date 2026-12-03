@@ -19,11 +19,10 @@ struct StartOnPhoneView: View {
                 .accessibilityHidden(true)
             Text("Starte das Training auf dem iPhone.")
                 .font(.headline)
-                .foregroundStyle(Color.ink)
                 .multilineTextAlignment(.center)
         }
         .padding()
+        // watchOS is always dark and the system clock draws white: a paper background would hide it.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.paper)
     }
 }
