@@ -1,0 +1,121 @@
+import Foundation
+
+/// Every Trainingsplan text with a number in it, German and in one place for #52.
+enum ProgramFormat {
+    static let locale = Locale(identifier: "de_DE")
+
+    /// "62,5 kg", "60 kg".
+    static func kg(_ value: Double) -> String {
+        number(value) + " kg"
+    }
+
+    static func session(_ number: Int, of total: Int) -> String {
+        String(localized: "Einheit \(number) von \(total)")
+    }
+
+    static func week(_ number: Int, of total: Int) -> String {
+        String(localized: "Woche \(number) von \(total)")
+    }
+
+    /// "3× pro Woche · 8 Wochen".
+    static func frequency(sessionsPerWeek: Int, weeks: Int) -> String {
+        String(localized: "\(sessionsPerWeek)× pro Woche · \(weeks) Wochen")
+    }
+
+    /// "3 × 5", "3 × 8–12" for a double progression, "3 × 1:00" for a timed set.
+    static func sets(_ exercise: ProgramExercise) -> String {
+        if let duration = exercise.durationS {
+            return "\(exercise.sets) × \(CardioFormat.duration(duration))"
+        }
+        if case .double(let repMin, let repMax, _, _, _) = exercise.progression {
+            return "\(exercise.sets) × \(repMin)–\(repMax)"
+        }
+        return "\(exercise.sets) × \(exercise.reps)"
+    }
+
+    /// How the target moves, in words; never only a color or an arrow.
+    static func rule(_ rule: ProgressionRule) -> String {
+        switch rule {
+        case .none, .unknown:
+            String(localized: "bleibt gleich")
+        case .linear(let increment, _, _):
+            String(localized: "+\(kg(increment)), wenn alle Sätze sitzen")
+        case .double(_, let repMax, let increment, _, _):
+            increment > 0
+                ? String(localized: "bis \(repMax) Wdh., dann +\(kg(increment))")
+                : String(localized: "bis \(repMax) Wdh.")
+        }
+    }
+
+    static func rises(_ rule: ProgressionRule) -> Bool {
+        switch rule {
+        case .linear, .double: true
+        case .none, .unknown: false
+        }
+    }
+
+    static func experience(_ experience: ProgramExperience) -> String? {
+        switch experience {
+        case .beginner: String(localized: "Einsteiger")
+        case .intermediate: String(localized: "Fortgeschritten")
+        case .unknown: nil
+        }
+    }
+
+    static func equipment(_ equipment: ProgramEquipment) -> String {
+        switch equipment {
+        case .gym: String(localized: "Studio")
+        case .dumbbells: String(localized: "Kurzhanteln")
+        }
+    }
+
+    static func deload(percent: Int) -> String {
+        String(localized: "Leichtere Woche: \(percent) % Gewicht")
+    }
+
+    /// "Woche 5, 70 % Gewicht".
+    static func deloadWeek(_ week: Int, percent: Int) -> String {
+        String(localized: "Woche \(week), \(percent) % Gewicht")
+    }
+
+    /// "60 → 97,5 kg (+37,5 kg)"; without a start weight only the last weight.
+    static func lift(_ lift: ProgramLiftResult) -> String? {
+        guard let last = lift.lastLiftedKg else { return nil }
+        guard let start = lift.startWeightKg else { return kg(last) }
+        let gained = lift.gainedKg ?? last - start
+        let sign = gained < 0 ? "−" : "+"
+        return "\(number(start)) → \(kg(last)) (\(sign)\(kg(abs(gained))))"
+    }
+
+    static func moved(_ kg: Double) -> String {
+        String(localized: "\(ShareStats.moved(kg)) bewegt")
+    }
+
+    static func sessionsDone(_ count: Int) -> String {
+        String(localized: "\(count) Einheiten erledigt")
+    }
+
+    /// "montags", "montags und donnerstags": when a routine plans too.
+    static func adverbial(_ days: [Weekday]) -> String {
+        let names = days.sorted().map(adverb)
+        guard let last = names.last else { return "" }
+        if names.count == 1 { return last }
+        return names.dropLast().joined(separator: ", ") + String(localized: " und ") + last
+    }
+
+    private static func adverb(_ day: Weekday) -> String {
+        switch day {
+        case .monday: String(localized: "montags")
+        case .tuesday: String(localized: "dienstags")
+        case .wednesday: String(localized: "mittwochs")
+        case .thursday: String(localized: "donnerstags")
+        case .friday: String(localized: "freitags")
+        case .saturday: String(localized: "samstags")
+        case .sunday: String(localized: "sonntags")
+        }
+    }
+
+    private static func number(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(locale))
+    }
+}
