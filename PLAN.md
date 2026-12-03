@@ -250,6 +250,8 @@ An ISO week starts on Monday. `GET /api/stats/weeks` returns the Berlin week tha
 
 A warm-up set (`sets.warmup = 1`, ADR-009) is a strength set no statistic reads. JSON puts warm-ups in `warmup_sets` and work sets in `sets`. Personal best, progression, the progression overview, and routine weights read only strength work sets (`src/db/work-sets.ts`). A session whose sets are all warm-ups does not count toward the week goal; a session without sets still does.
 
+A superset (ADR-012) is a run of 2 to 4 adjacent strength entries of one session, plan, template, or program workout with the same `superset` number (1–15), in position order. The worker stores and returns the number and refuses cardio members and runs longer than 4; a lone number or equal numbers apart read as plain exercises. The app alternates the sets of a group and rests once per round. Templates, routines, programs, and `POST /api/sessions/{id}/template` copy the numbers. `PATCH /api/templates/{id}` without `superset` and `warmup_sets` on any exercise keeps the stored numbers.
+
 Personal best, for one strength exercise, over every logged work set of that user:
 
 - `best_weight`. Highest `weight_kg`. Tie breaks on higher `reps`, then later `performed_on`.

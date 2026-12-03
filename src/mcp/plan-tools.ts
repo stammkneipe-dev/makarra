@@ -30,7 +30,9 @@ const createInput = z.strictObject({
       "Instead of template_id. Strength sets: reps, optional weight_kg (kg). Cardio sets: " +
         "duration_s (seconds), optional distance_m, level. rest_seconds defaults to 120. " +
         "warmup_sets: lighter strength sets before the work sets, same shape, rest_seconds " +
-        "defaults to 60, never counted in stats; not allowed on cardio.",
+        "defaults to 60, never counted in stats; not allowed on cardio. superset: the same number " +
+        "(1-15) on 2 to 4 adjacent strength exercises; the user alternates their sets and rests " +
+        "after each round, with the rest_seconds of the set that closes the round.",
     ),
   title: z.string().optional().describe("Defaults to the template title"),
   notes: z.string().nullable().optional(),
@@ -61,6 +63,7 @@ function templateExercises(template: Readonly<Routine>): PlanExerciseBody[] {
   return template.exercises.map((exercise) => ({
     exercise_id: exercise.exercise_id,
     notes: exercise.notes,
+    superset: exercise.superset,
     warmup_sets: exercise.warmup_sets.map(planSetBody),
     sets: exercise.sets.map(planSetBody),
   }));
@@ -119,7 +122,8 @@ function createPlanTool(registry: ToolRegistry, context: ToolContext): void {
     name: "create_plan",
     title: "Create a training plan",
     description:
-      "Plans a workout for a day, from a template (template_id) or an exercise list. The app " +
+      "Plans a workout for a day, from a template (template_id, warm-ups and supersets kept) or an " +
+      "exercise list. The app " +
       "shows it on that day. Use search_exercises for exercise ids.",
     annotations: WRITE,
     input: createInput,

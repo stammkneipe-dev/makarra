@@ -44,6 +44,7 @@ export type ProgramCopy = Omit<RunCopy, "workouts"> & {
     readonly title: string;
     readonly exercises: readonly (NormalizedExercise & {
       readonly progression: Readonly<ProgressionRule>;
+      readonly superset: number | null;
     })[];
   }[];
 };
@@ -51,19 +52,21 @@ export type ProgramCopy = Omit<RunCopy, "workouts"> & {
 /** A program's copy: each exercise once, at its first entry (the program is normalized). */
 export function programSource(program: Readonly<ProgramCopy>): RunSource {
   const exercises: NormalizedExercise[] = [];
-  const workouts: { title: string; exercise_ids: string[] }[] = [];
+  const workouts: { title: string; exercise_ids: string[]; supersets: (number | null)[] }[] = [];
 
   for (const workout of program.workouts) {
     const ids: string[] = [];
+    const supersets: (number | null)[] = [];
 
     for (const exercise of workout.exercises) {
       ids.push(exercise.exercise_id);
+      supersets.push(exercise.superset);
 
       if (!exercises.some((entry) => entry.exercise_id === exercise.exercise_id))
         exercises.push(exercise);
     }
 
-    workouts.push({ title: workout.title, exercise_ids: ids });
+    workouts.push({ title: workout.title, exercise_ids: ids, supersets });
   }
 
   return {

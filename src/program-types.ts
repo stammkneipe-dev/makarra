@@ -36,6 +36,8 @@ export type ProgramExercise = {
   progression: ProgressionRule;
   warmup_sets: ProgramWarmupSet[];
   notes: string | null;
+  /** Same number on adjacent entries of the workout: one superset (ADR-012). */
+  superset: number | null;
 };
 
 export type ProgramWorkout = {
@@ -110,7 +112,8 @@ export type ProgramSummary = {
   lifts: ProgramLiftResult[];
 };
 
-export type RunWorkout = { title: string; exercise_ids: string[] };
+/** supersets[i] is the superset number of exercise_ids[i] (ADR-012); null outside a group. */
+export type RunWorkout = { title: string; exercise_ids: string[]; supersets: (number | null)[] };
 
 export type ProgramRun = {
   id: string;

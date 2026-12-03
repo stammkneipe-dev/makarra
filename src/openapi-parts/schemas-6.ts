@@ -38,6 +38,13 @@ export const schemas6 = {
               type: ["string", "null"],
               maxLength: 2000,
             },
+            superset: {
+              type: ["integer", "null"],
+              minimum: 1,
+              maximum: 15,
+              description:
+                "Same number on 2 to 4 adjacent strength exercises: a superset. Cardio or more than 4 in a row is 400 at exercises.<n>.superset.",
+            },
             warmup_sets: {
               type: "array",
               maxItems: 10,

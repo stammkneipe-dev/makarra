@@ -15,6 +15,7 @@ function stored(exerciseId: string, warmupReps: readonly number[]): RoutineExerc
   return {
     exercise_id: exerciseId,
     notes: null,
+    superset: null,
     warmup_sets: warmupReps.map((reps) => target(reps, true)),
     sets: [target(8, false)],
   };

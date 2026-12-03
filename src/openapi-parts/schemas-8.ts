@@ -41,6 +41,13 @@ const exercises = {
     properties: {
       exercise_id: { type: "string" },
       notes: { type: ["string", "null"], maxLength: 2000 },
+      superset: {
+        type: ["integer", "null"],
+        minimum: 1,
+        maximum: 15,
+        description:
+          "Same number on 2 to 4 adjacent strength exercises: a superset. On PATCH, when no exercise has this key or warmup_sets, stored numbers are kept per exercise; null clears.",
+      },
       warmup_sets: {
         type: "array",
         maxItems: 10,
@@ -99,6 +106,7 @@ export const schemas8 = {
       "exercise_name_de",
       "position",
       "notes",
+      "superset",
       "warmup_sets",
       "sets",
     ],
@@ -109,6 +117,11 @@ export const schemas8 = {
       exercise_name_de: { type: ["string", "null"] },
       position: { type: "integer" },
       notes: { type: ["string", "null"] },
+      superset: {
+        type: ["integer", "null"],
+        description:
+          "Superset number (1-15) or null. Adjacent entries with the same number form one superset of 2 to 4 strength exercises, in position order; the app alternates their sets and rests after each round. A lone number or equal numbers apart read as plain exercises.",
+      },
       warmup_sets: {
         type: "array",
         description: "Warm-up strength sets; no statistic counts them.",

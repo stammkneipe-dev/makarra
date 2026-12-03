@@ -111,10 +111,15 @@ const runFields = {
     type: "array",
     items: {
       type: "object",
-      required: ["title", "exercise_ids"],
+      required: ["title", "exercise_ids", "supersets"],
       properties: {
         title: { type: "string" },
         exercise_ids: { type: "array", items: { type: "string" } },
+        supersets: {
+          type: "array",
+          description: "Superset number of each exercise_ids entry, null outside a group.",
+          items: { type: ["integer", "null"] },
+        },
       },
     },
   },

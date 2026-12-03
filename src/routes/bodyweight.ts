@@ -18,7 +18,8 @@ import {
   trendQuerySchema,
   zodIssues,
 } from "../schemas";
-import type { Bodyweight, ErrorBody, TrendResponse } from "../types";
+import type { TrendResponse } from "../trend-types";
+import type { Bodyweight, ErrorBody } from "../types";
 import type { Clock, TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
 

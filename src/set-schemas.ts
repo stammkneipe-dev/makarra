@@ -9,6 +9,9 @@ export const distanceSchema = z.number().int().min(0).max(100_000);
 export const levelSchema = z.number().int().min(0).max(50);
 export const exerciseIdSchema = z.string().trim().min(1).max(80);
 
+/** Same number on adjacent strength entries: one superset (ADR-012). */
+export const supersetSchema = z.number().int().min(1).max(15);
+
 /**
  * A set inside an array. Which fields it needs depends on the exercise kind; src/domain/set-kind.ts
  * checks that after the lookup. It has no warmup key: the array (sets or warmup_sets) decides the role.
@@ -33,6 +36,7 @@ export const entryCreateSchema = z
   .strictObject({
     exercise_id: exerciseIdSchema,
     notes: notesSchema.optional(),
+    superset: supersetSchema.nullable().optional(),
     warmup_sets: z.array(setBodySchema.readonly()).max(10).optional().readonly(),
     sets: z.array(setBodySchema.readonly()).max(100).default([]).readonly(),
   })
@@ -42,6 +46,8 @@ export const entryPatchSchema = z.strictObject({
   exercise_id: exerciseIdSchema.optional(),
   notes: notesSchema.optional(),
   position: z.number().int().min(1).max(1000).optional(),
+  /** null leaves the group; omitted keeps it. */
+  superset: supersetSchema.nullable().optional(),
 });
 
 export const entryRowSchema = z.object({
@@ -50,6 +56,7 @@ export const entryRowSchema = z.object({
   exercise_id: z.string(),
   position: z.number(),
   notes: z.string().nullable(),
+  superset: z.number().nullable(),
 });
 
 export const namedEntryRowSchema = entryRowSchema.extend({

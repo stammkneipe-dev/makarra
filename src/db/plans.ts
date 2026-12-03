@@ -12,6 +12,7 @@ export type NewPlanSet = NewTargetSet;
 export type NewPlanExercise = TargetSets & {
   readonly exercise_id: string;
   readonly notes?: string | null | undefined;
+  readonly superset?: number | null | undefined;
 };
 
 export interface NewPlan {
@@ -71,7 +72,7 @@ async function loadPlanExercises(
   const [exerciseResult, setResult] = await Promise.all([
     db
       .prepare(
-        "SELECT pe.id, pe.plan_id, pe.exercise_id, pe.position, pe.notes, e.name AS exercise_name, e.name_de AS exercise_name_de" +
+        "SELECT pe.id, pe.plan_id, pe.exercise_id, pe.position, pe.notes, pe.superset, e.name AS exercise_name, e.name_de AS exercise_name_de" +
           " FROM plan_exercises pe JOIN exercises e ON e.id = pe.exercise_id" +
           " WHERE pe.plan_id IN (SELECT value FROM json_each(?1)) ORDER BY pe.position",
       )
@@ -101,6 +102,7 @@ async function loadPlanExercises(
       exercise_name_de: row.exercise_name_de,
       position: row.position,
       notes: row.notes,
+      superset: row.superset,
       ...splitSets(setsByExercise.get(row.id) ?? []),
     });
     byPlan.set(row.plan_id, list);
@@ -193,10 +195,17 @@ export function exerciseStatements(
     return [
       db
         .prepare(
-          "INSERT INTO plan_exercises (id, plan_id, exercise_id, position, notes)" +
-            " VALUES (?1, ?2, ?3, ?4, ?5)",
+          "INSERT INTO plan_exercises (id, plan_id, exercise_id, position, notes, superset)" +
+            " VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         )
-        .bind(exerciseRowId, planId, exercise.exercise_id, index + 1, exercise.notes ?? null),
+        .bind(
+          exerciseRowId,
+          planId,
+          exercise.exercise_id,
+          index + 1,
+          exercise.notes ?? null,
+          exercise.superset ?? null,
+        ),
       ...targetSetStatements(
         db,
         { table: "plan_sets", parent: "plan_exercise_id" },

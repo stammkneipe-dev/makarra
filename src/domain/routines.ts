@@ -16,6 +16,8 @@ export type RoutineSet = Interval & {
 export type RoutineExercise = {
   readonly exercise_id: string;
   readonly notes: string | null;
+  /** Copied as it is (ADR-012); the app alternates the group. */
+  readonly superset: number | null;
   /** Copied as they are, also on progressive routines (ADR-009); the app adapts the ramp. */
   readonly warmup_sets: readonly RoutineSet[];
   readonly sets: readonly RoutineSet[];
@@ -61,6 +63,7 @@ function plannedExercises(
     return {
       exercise_id: exercise.exercise_id,
       notes: exercise.notes,
+      superset: exercise.superset,
       warmup_sets: exercise.warmup_sets,
       sets: exercise.sets.map((set) => progressed(set, last.weight_kg)),
     };

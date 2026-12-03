@@ -7,6 +7,7 @@ import {
   liftSchema,
   notesSchema,
   repsSchema,
+  supersetSchema,
 } from "./set-schemas";
 import { weekdaysSchema } from "./template-schemas";
 
@@ -65,6 +66,7 @@ export const programExerciseCreateSchema = z
     main: z.boolean().optional(),
     progression: progressionRuleSchema.optional(),
     warmup_sets: z.array(programWarmupSetSchema).max(10).readonly().optional(),
+    superset: supersetSchema.nullable().optional(),
     notes: notesSchema.optional(),
   })
   .readonly();
