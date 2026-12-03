@@ -32,6 +32,13 @@ const targets = {
   level: z.number().nullable(),
   main: z.boolean(),
   progression: RuleSchema,
+  warmup_sets: z.array(
+    z.strictObject({
+      reps: z.number(),
+      weight_kg: z.number().nullable(),
+      rest_seconds: z.number(),
+    }),
+  ),
 };
 
 export const ProgramSchema = z.strictObject({
@@ -132,6 +139,7 @@ export interface ExerciseBody {
   readonly duration_s?: number;
   readonly main?: boolean;
   readonly progression?: Readonly<Rule>;
+  readonly warmup_sets?: readonly { readonly reps: number; readonly weight_kg?: number }[];
 }
 
 export interface WorkoutBody {

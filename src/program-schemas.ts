@@ -43,6 +43,15 @@ export const progressionRuleSchema = z.discriminatedUnion("kind", [
 export const experienceSchema = z.enum(["beginner", "intermediate"]);
 export const equipmentSchema = z.enum(["gym", "dumbbells"]);
 
+/** A warm-up target of a program exercise (ADR-009): reps, optional weight and rest. */
+export const programWarmupSetSchema = z
+  .strictObject({
+    reps: repsSchema,
+    weight_kg: liftSchema.nullable().optional(),
+    rest_seconds: z.number().int().min(0).max(900).optional(),
+  })
+  .readonly();
+
 /** reps may be left out under a double rule (it starts at rep_min) and on cardio (always 1). */
 export const programExerciseCreateSchema = z
   .strictObject({
@@ -55,6 +64,7 @@ export const programExerciseCreateSchema = z
     level: levelSchema.nullable().optional(),
     main: z.boolean().optional(),
     progression: progressionRuleSchema.optional(),
+    warmup_sets: z.array(programWarmupSetSchema).max(10).readonly().optional(),
     notes: notesSchema.optional(),
   })
   .readonly();

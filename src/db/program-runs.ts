@@ -28,7 +28,7 @@ async function runExercises(
     .prepare(
       "SELECT re.run_id, re.exercise_id, e.name AS exercise_name, e.name_de AS exercise_name_de," +
         " re.sets, re.reps, re.rest_seconds, re.duration_s, re.distance_m, re.level, re.main," +
-        " re.progression, re.start_weight_kg, re.weight_kg, re.last_lifted_kg, re.fail_streak" +
+        " re.progression, re.warmup_sets, re.start_weight_kg, re.weight_kg, re.last_lifted_kg, re.fail_streak" +
         " FROM program_run_exercises re JOIN exercises e ON e.id = re.exercise_id" +
         " WHERE re.run_id IN (SELECT value FROM json_each(?1)) ORDER BY re.rowid",
     )

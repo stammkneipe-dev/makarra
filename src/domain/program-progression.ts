@@ -1,7 +1,8 @@
-import type { ProgramSummary, ProgressionRule } from "../program-types";
+import type { ProgramSummary, ProgramWarmupSet, ProgressionRule } from "../program-types";
 import type { AttachableKind } from "../types";
 import type { LastWeight } from "./routines";
 import type { Interval, LoggedSet } from "./set-kind";
+import { isWorkSet, WARMUP_REST_SECONDS } from "./warmups";
 
 /** The targets of one exercise in a program, before a run adds its state. */
 export type NormalizedExercise = Interval & {
@@ -11,6 +12,7 @@ export type NormalizedExercise = Interval & {
   readonly rest_seconds: number;
   readonly main: boolean;
   readonly progression: Readonly<ProgressionRule>;
+  readonly warmup_sets: readonly Readonly<ProgramWarmupSet>[];
 };
 
 /** Targets plus progression state per exercise of a run. weight_kg is per dumbbell. */
@@ -52,23 +54,23 @@ function plus(weightKg: number, incrementKg: number): number {
   return Math.round((weightKg + incrementKg) * 1000) / 1000;
 }
 
-/**
- * The sets that count toward a target: strength sets only. Warm-up sets (issue #67) are filtered
- * here as well once sets carry that flag.
- */
+/** The sets that count toward a target: strength work sets. Warm-ups count for nothing (ADR-009). */
 export function countedSets(sets: readonly LoggedSet[]): LoggedSet[] {
   const counted: LoggedSet[] = [];
 
-  for (const set of sets) if (set.duration_s === null) counted.push(set);
+  for (const set of sets) if (set.duration_s === null && isWorkSet(set)) counted.push(set);
 
   return counted;
 }
 
-/** met: the first `sets` counted sets each reach the reps and the target weight. */
+/**
+ * met: the first `sets` counted sets each reach the reps and the target weight. Without a work
+ * set the exercise is absent: warm-ups alone neither meet nor miss.
+ */
 export function outcome(target: Readonly<RunExerciseState>, sets: readonly LoggedSet[]): Outcome {
   const counted = countedSets(sets);
 
-  if (counted.length === 0) return sets.length === 0 ? "absent" : "missed";
+  if (counted.length === 0) return "absent";
 
   if (counted.length < target.sets) return "missed";
 
@@ -256,4 +258,24 @@ export function defaultRule(kind: AttachableKind, muscleGroup: string): Progress
     deload_after: 3,
     deload_percent: 10,
   };
+}
+
+/** Warm-up targets as stored: 60 s rest when none is given (ADR-009). */
+export function warmupTargets(
+  sets: readonly Readonly<{
+    reps: number;
+    weight_kg?: number | null | undefined;
+    rest_seconds?: number | undefined;
+  }>[],
+): ProgramWarmupSet[] {
+  const targets: ProgramWarmupSet[] = [];
+
+  for (const set of sets.slice(0, 10))
+    targets.push({
+      reps: set.reps,
+      weight_kg: set.weight_kg ?? null,
+      rest_seconds: set.rest_seconds ?? WARMUP_REST_SECONDS,
+    });
+
+  return targets;
 }

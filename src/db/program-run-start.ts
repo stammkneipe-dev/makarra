@@ -111,8 +111,8 @@ function exerciseInsert(
   return db
     .prepare(
       "INSERT INTO program_run_exercises (run_id, exercise_id, sets, reps, rest_seconds, duration_s," +
-        " distance_m, level, main, progression, start_weight_kg, weight_kg, last_lifted_kg, fail_streak)" +
-        " VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, NULL, 0)",
+        " distance_m, level, main, progression, warmup_sets, start_weight_kg, weight_kg," +
+        " last_lifted_kg, fail_streak) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, NULL, 0)",
     )
     .bind(
       runId,
@@ -125,6 +125,7 @@ function exerciseInsert(
       state.level,
       state.main ? 1 : 0,
       JSON.stringify(state.progression),
+      JSON.stringify(state.warmup_sets),
       state.start_weight_kg,
       state.weight_kg,
     );

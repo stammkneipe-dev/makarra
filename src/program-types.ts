@@ -13,6 +13,9 @@ export type ProgressionRule =
       deload_percent: number;
     };
 
+/** A warm-up target (ADR-009). Plans copy it unchanged; no progression rule reads it. */
+export type ProgramWarmupSet = { reps: number; weight_kg: number | null; rest_seconds: number };
+
 export type ProgramExperience = "beginner" | "intermediate";
 
 export type ProgramEquipment = "gym" | "dumbbells";
@@ -31,6 +34,7 @@ export type ProgramExercise = {
   level: number | null;
   main: boolean;
   progression: ProgressionRule;
+  warmup_sets: ProgramWarmupSet[];
   notes: string | null;
 };
 
@@ -74,6 +78,7 @@ export type ProgramRunExercise = {
   level: number | null;
   main: boolean;
   progression: ProgressionRule;
+  warmup_sets: ProgramWarmupSet[];
   start_weight_kg: number | null;
   weight_kg: number | null;
   last_lifted_kg: number | null;

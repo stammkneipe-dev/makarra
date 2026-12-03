@@ -52,6 +52,7 @@ function runExercise(state: Readonly<NamedState>): ProgramRunExercise {
     level: state.level,
     main: state.main,
     progression: { ...state.progression },
+    warmup_sets: state.warmup_sets.map((set) => ({ ...set })),
     start_weight_kg: state.start_weight_kg,
     weight_kg: state.weight_kg,
     last_lifted_kg: state.last_lifted_kg,

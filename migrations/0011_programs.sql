@@ -30,6 +30,8 @@ CREATE TABLE program_workouts (
 );
 
 -- One entry is uniform sets (3 x 5). progression is a JSON rule, parsed with Zod at the boundary.
+-- warmup_sets is a JSON array of warm-up targets [{ "reps", "weight_kg", "rest_seconds" }] (ADR-009);
+-- plans copy them unchanged and no rule reads them.
 -- duration_s, distance_m, level are the cardio target of ADR-005; strength entries leave them NULL.
 CREATE TABLE program_exercises (
   id TEXT PRIMARY KEY,
@@ -44,6 +46,7 @@ CREATE TABLE program_exercises (
   level INTEGER,
   main INTEGER NOT NULL DEFAULT 0 CHECK (main IN (0, 1)),
   progression TEXT NOT NULL DEFAULT '{"kind":"none"}',
+  warmup_sets TEXT NOT NULL DEFAULT '[]',
   notes TEXT,
   UNIQUE (workout_id, position)
 );
@@ -87,6 +90,7 @@ CREATE TABLE program_run_exercises (
   level INTEGER,
   main INTEGER NOT NULL DEFAULT 0 CHECK (main IN (0, 1)),
   progression TEXT NOT NULL,
+  warmup_sets TEXT NOT NULL DEFAULT '[]',
   start_weight_kg REAL,
   weight_kg REAL,
   last_lifted_kg REAL,

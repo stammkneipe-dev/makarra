@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ProgressionRule, RunWorkout } from "./program-types";
+import type { ProgramWarmupSet, ProgressionRule, RunWorkout } from "./program-types";
 import { equipmentSchema, experienceSchema, progressionRuleSchema } from "./program-schemas";
 import { weekdaysFromColumn } from "./template-schemas";
 
@@ -43,6 +43,27 @@ export function workoutsFromColumn(column: string): RunWorkout[] {
   return [];
 }
 
+const storedWarmupsSchema = z.array(
+  z.object({ reps: z.number(), weight_kg: z.number().nullable(), rest_seconds: z.number() }),
+);
+
+/** A broken warm-up list reads as none and is logged. */
+export function warmupsFromColumn(column: string): ProgramWarmupSet[] {
+  try {
+    const parsed = storedWarmupsSchema.safeParse(JSON.parse(column));
+
+    if (parsed.success) return parsed.data;
+  } catch (error) {
+    console.warn("broken warm-up sets", column, error);
+
+    return [];
+  }
+
+  console.warn("broken warm-up sets", column);
+
+  return [];
+}
+
 const flag = z.number().transform((value) => value === 1);
 
 export const programRowSchema = z.object({
@@ -81,6 +102,7 @@ const targetColumns = {
   level: z.number().nullable(),
   main: flag,
   progression: z.string().transform(ruleFromColumn),
+  warmup_sets: z.string().transform(warmupsFromColumn),
 };
 
 export const programExerciseRowSchema = z.object({

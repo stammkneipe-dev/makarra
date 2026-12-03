@@ -84,8 +84,9 @@ function writeTools(registry: ToolRegistry, context: ToolContext): void {
     title: "Create a training program",
     description:
       "Creates an own program. Each workout is a list of exercises (sets, reps, rest, main, " +
-      "progression) or a template_id to copy. Without a rule, strength gets linear +5 kg for legs " +
-      "and +2.5 kg otherwise; cardio gets none. " +
+      "progression, optional warmup_sets) or a template_id to copy with its warm-ups. Without a " +
+      "rule, strength gets linear +5 kg for legs and +2.5 kg otherwise; cardio gets none. Only " +
+      "work sets count for progression; warm-ups are copied into plans as they are. " +
       WEIGHTS,
     annotations: WRITE,
     input: programCreateSchema,
