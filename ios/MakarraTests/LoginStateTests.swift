@@ -81,6 +81,31 @@ struct SessionTests {
         #expect(vault.stored == nil)
     }
 
+    @Test func startsRestoringWithAStoredTokenSoTheLoginNeverFlashes() async {
+        let session = makeSession(vault: MemoryVault(validToken), status: 200, body: profileJSON)
+        #expect(session.state == .restoring)
+        await session.restore()
+        guard case .signedIn = session.state else {
+            Issue.record("not signed in after restore")
+            return
+        }
+    }
+
+    @Test func startsSignedOutWithoutAStoredToken() async {
+        let session = makeSession(vault: MemoryVault(), status: 200, body: profileJSON)
+        #expect(session.state == .signedOut)
+        await session.restore()
+        #expect(session.state == .signedOut)
+    }
+
+    @Test func endsRestoringButKeepsTheTokenWhenTheServerIsUnreachable() async {
+        let vault = MemoryVault(validToken)
+        let session = makeSession(vault: vault, status: 503, body: #"{"error":{"code":"internal","message":"down"}}"#)
+        await session.restore()
+        #expect(session.state == .signedOut)
+        #expect(vault.stored == validToken)
+    }
+
     @Test func dropsAStoredTokenThatTheServerRevoked() async {
         let vault = MemoryVault(validToken)
         let session = makeSession(vault: vault, status: 401, body: unauthorizedJSON)

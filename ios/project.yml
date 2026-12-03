@@ -43,7 +43,6 @@ targets:
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_FILE: Makarra/Support/Info.plist
         INFOPLIST_PREPROCESS: true
-        INFOPLIST_KEY_UILaunchScreen_Generation: true
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         # iPhone-only portrait app: without this the upload asks for every orientation (iPad multitasking).

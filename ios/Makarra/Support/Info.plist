@@ -13,6 +13,12 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Paper background from the first frame, so the launch screen and LaunchView match in light and dark. -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>paper</string>
+	</dict>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<!-- audio: the rest gong (RestGong) plays while the Health workout session keeps the app running
