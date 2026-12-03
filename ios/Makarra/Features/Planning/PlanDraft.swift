@@ -68,6 +68,9 @@ struct PlanItem: Equatable, Identifiable, Sendable {
         return .strength(sets.map { Lift(reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds) })
     }
 
+    /// For extensions in other files; `targets` stays read-only outside the type.
+    mutating func setTargets(_ next: Targets) { targets = next }
+
     var isCardio: Bool {
         if case .cardio = targets { return true }
         return false
