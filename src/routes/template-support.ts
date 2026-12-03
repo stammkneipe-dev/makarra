@@ -8,6 +8,8 @@ import type { planExerciseCreateSchema } from "../plan-schemas";
 import type { AttachableKind, ErrorBody } from "../types";
 import { entryKinds } from "./training-support";
 
+export { carryOver } from "../domain/template-carry";
+
 type ExerciseBody = z.infer<typeof planExerciseCreateSchema>;
 
 type SetBody = ExerciseBody["sets"][number];
@@ -16,8 +18,8 @@ export type PreparedExercises =
   | { readonly ok: true; readonly exercises: readonly NewTemplateExercise[] }
   | { readonly ok: false; readonly status: 400 | 404 | 409; readonly body: ErrorBody };
 
-function templateSet(kind: AttachableKind, input: SetBody): Checked<NewPlanSet> {
-  const target = targetSet(kind, input);
+function templateSet(kind: AttachableKind, input: SetBody, warmup: boolean): Checked<NewPlanSet> {
+  const target = targetSet(kind, input, warmup);
 
   return target.ok
     ? { ok: true, value: { ...target.value, rest_seconds: input.rest_seconds } }

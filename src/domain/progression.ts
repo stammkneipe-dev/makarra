@@ -2,6 +2,7 @@ import type { Progression, SetSnapshot } from "../types";
 
 const WEIGHT_MATCH_EPSILON_KG = 0.001;
 
+/** Reads work sets only; set_number in the output counts them from 1, past any warm-ups (ADR-009). */
 export function suggestProgression(latestSets: readonly Readonly<SetSnapshot>[]): Progression {
   if (latestSets.length === 0) {
     return { kind: "no_history", sets: 3, reps: 8 };
@@ -16,8 +17,8 @@ export function suggestProgression(latestSets: readonly Readonly<SetSnapshot>[])
   if (heaviest - lightest >= WEIGHT_MATCH_EPSILON_KG) {
     return {
       kind: "repeat",
-      sets: sets.map((set) => ({
-        set_number: set.set_number,
+      sets: sets.map((set, index) => ({
+        set_number: index + 1,
         reps: set.reps,
         weight_kg: set.weight_kg,
       })),
@@ -32,8 +33,8 @@ export function suggestProgression(latestSets: readonly Readonly<SetSnapshot>[])
   return {
     kind: "add_reps",
     weight_kg: lightest,
-    targets: sets.map((set) => ({
-      set_number: set.set_number,
+    targets: sets.map((set, index) => ({
+      set_number: index + 1,
       reps: set.reps < 12 ? set.reps + 1 : set.reps,
     })),
   };

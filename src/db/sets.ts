@@ -25,7 +25,7 @@ export async function insertSet(
       .prepare(
         "INSERT INTO sets (" +
           SET_COLUMNS +
-          ") SELECT ?1, ?2, COALESCE(MAX(set_number), 0) + 1, ?3, ?4, ?5, ?6, ?7 FROM sets" +
+          ") SELECT ?1, ?2, COALESCE(MAX(set_number), 0) + 1, ?3, ?4, ?5, ?6, ?7, ?8 FROM sets" +
           " WHERE session_exercise_id = ?2 RETURNING " +
           SET_COLUMNS,
       )
@@ -37,6 +37,7 @@ export async function insertSet(
         set.duration_s,
         set.distance_m,
         set.level,
+        set.warmup ? 1 : 0,
       ),
     touchByEntry(db, entryId, nowIso),
   ]);
@@ -72,12 +73,22 @@ export async function updateSet(
   await db.batch([
     db
       .prepare(
-        "UPDATE sets SET reps = ?3, weight_kg = ?4, duration_s = ?5, distance_m = ?6, level = ?7" +
+        "UPDATE sets SET reps = ?3, weight_kg = ?4, duration_s = ?5, distance_m = ?6, level = ?7," +
+          " warmup = ?8" +
           " WHERE id = ?1 AND session_exercise_id IN (" +
           OWNED_ENTRY_IDS +
           ")",
       )
-      .bind(set.id, userId, set.reps, set.weight_kg, set.duration_s, set.distance_m, set.level),
+      .bind(
+        set.id,
+        userId,
+        set.reps,
+        set.weight_kg,
+        set.duration_s,
+        set.distance_m,
+        set.level,
+        set.warmup ? 1 : 0,
+      ),
     touchBySet(db, set.id, nowIso),
   ]);
 }

@@ -144,7 +144,16 @@ export const schemas1 = {
     type: "object",
     description:
       "On a cardio exercise a set is one interval: duration_s is set, reps is 1 and weight_kg 0.",
-    required: ["id", "set_number", "reps", "weight_kg", "duration_s", "distance_m", "level"],
+    required: [
+      "id",
+      "set_number",
+      "reps",
+      "weight_kg",
+      "duration_s",
+      "distance_m",
+      "level",
+      "warmup",
+    ],
     properties: {
       id: {
         type: "string",
@@ -170,6 +179,11 @@ export const schemas1 = {
         type: ["integer", "null"],
         description: "Cardio only, optional: machine level or resistance.",
       },
+      warmup: {
+        type: "boolean",
+        description:
+          "True for a warm-up strength set. Warm-ups sit in warmup_sets; no statistic counts them.",
+      },
     },
   },
   SessionExercise: {
@@ -181,6 +195,7 @@ export const schemas1 = {
       "exercise_name_de",
       "position",
       "notes",
+      "warmup_sets",
       "sets",
     ],
     properties: {
@@ -202,8 +217,17 @@ export const schemas1 = {
       notes: {
         type: ["string", "null"],
       },
+      warmup_sets: {
+        type: "array",
+        description:
+          "Warm-up strength sets, before the work sets in set_number order. No statistic counts them.",
+        items: {
+          $ref: "#/components/schemas/Set",
+        },
+      },
       sets: {
         type: "array",
+        description: "Work sets only. Warm-up sets are in warmup_sets; no statistic counts them.",
         items: {
           $ref: "#/components/schemas/Set",
         },

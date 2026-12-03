@@ -30,6 +30,11 @@ function mergeSet(set: Readonly<SetEntry>, patch: Readonly<SetPatch>): SetInput 
   };
 }
 
+/** Omitted warmup keeps the stored role, so an old app's patch never turns a warm-up into a work set. */
+function setKind(kind: string | undefined): "cardio" | "strength" {
+  return kind === "cardio" ? "cardio" : "strength";
+}
+
 function setAppendRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
 
@@ -46,7 +51,7 @@ function setAppendRoutes(): Hono<TrainingEnv> {
       return c.json(validationError("Invalid set.", zodIssues(body.error.issues)), 400);
 
     const exercise = await findExercise(c.env.DB, entry.exerciseId, userId);
-    const set = loggedSet(exercise?.kind === "cardio" ? "cardio" : "strength", body.data);
+    const set = loggedSet(setKind(exercise?.kind), body.data, body.data.warmup ?? false);
 
     if (!set.ok) return c.json(validationError("Invalid set.", [set.issue]), 400);
 
@@ -72,7 +77,8 @@ function setItemRoutes(): Hono<TrainingEnv> {
       return c.json(validationError("Invalid set.", zodIssues(body.error.issues)), 400);
 
     const kind = await ownedSetKind(c.env.DB, set.id, userId);
-    const merged = loggedSet(kind === "cardio" ? "cardio" : "strength", mergeSet(set, body.data));
+    const warmup = body.data.warmup ?? set.warmup;
+    const merged = loggedSet(setKind(kind), mergeSet(set, body.data), warmup);
 
     if (!merged.ok) return c.json(validationError("Invalid set.", [merged.issue]), 400);
 

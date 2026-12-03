@@ -8,6 +8,7 @@ import {
 } from "../template-schemas";
 import type { DateString } from "../types";
 import { planStatements } from "./plans";
+import { WORK_SET_SQL } from "./work-sets";
 import { templatesWhere } from "./templates";
 
 const ACTIVE_ROUTINE = "paused = 0 AND weekdays <> '[]'";
@@ -58,7 +59,7 @@ async function handledDays(
 }
 
 /**
- * Per strength exercise, the heaviest weight of the latest session that has sets of it; cardio
+ * Per strength exercise, the heaviest work set weight of the latest session that has work sets of it; cardio
  * exercises never get a weight. Same
  * session order as the progression read models: performed_on, then created_at, then id.
  */
@@ -75,10 +76,14 @@ export async function lastSessionWeights(
         " JOIN exercises e ON e.id = se.exercise_id" +
         " WHERE sd.user_id = ?1 AND sd.type = 'strength' AND e.kind = 'strength'" +
         " AND se.exercise_id IN (SELECT value FROM json_each(?2))" +
-        " AND EXISTS (SELECT 1 FROM sets s WHERE s.session_exercise_id = se.id))" +
+        " AND EXISTS (SELECT 1 FROM sets s WHERE s.session_exercise_id = se.id AND " +
+        WORK_SET_SQL +
+        "))" +
         " SELECT r.exercise_id, MAX(s.weight_kg) AS weight_kg FROM ranked r" +
         " JOIN session_exercises se ON se.session_id = r.session_id AND se.exercise_id = r.exercise_id" +
-        " JOIN sets s ON s.session_exercise_id = se.id WHERE r.rn = 1 GROUP BY r.exercise_id",
+        " JOIN sets s ON s.session_exercise_id = se.id WHERE r.rn = 1 AND " +
+        WORK_SET_SQL +
+        " GROUP BY r.exercise_id",
     )
     .bind(userId, JSON.stringify(exerciseIds))
     .all();

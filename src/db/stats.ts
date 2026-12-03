@@ -1,9 +1,11 @@
 import type { z } from "zod";
 import { dayCountRowSchema, historyEntryRowSchema, setSnapshotRowSchema } from "../schemas";
 import { setRowSchema } from "../set-schemas";
+import { splitSets } from "../domain/warmups";
 import type { DayCount } from "../domain/weeks";
 import type { DateString, HistoryEntry, SetEntry, SetSnapshot } from "../types";
 import { SET_COLUMNS, toSetEntry } from "./session-entries";
+import { COUNTED_SESSION_SQL, WORK_SET_SQL } from "./work-sets";
 
 const SNAPSHOT_SELECT =
   "SELECT sd.id AS session_id, sd.performed_on, s.set_number, s.reps, s.weight_kg" +
@@ -19,7 +21,7 @@ async function snapshots(statement: Readonly<D1PreparedStatement>): Promise<SetS
   return sets;
 }
 
-/** Every set the user logged on the exercise. */
+/** Every work set the user logged on the exercise; warm-ups never set a personal best. */
 export function exerciseSets(
   db: Readonly<D1Database>,
   exerciseId: string,
@@ -27,12 +29,14 @@ export function exerciseSets(
 ): Promise<SetSnapshot[]> {
   return snapshots(
     db
-      .prepare(SNAPSHOT_SELECT + " WHERE se.exercise_id = ?1 AND sd.user_id = ?2")
+      .prepare(
+        SNAPSHOT_SELECT + " WHERE se.exercise_id = ?1 AND sd.user_id = ?2 AND " + WORK_SET_SQL,
+      )
       .bind(exerciseId, userId),
   );
 }
 
-/** The sets of the exercise in the user's latest strength session that contains it. */
+/** The work sets of the exercise in the user's latest strength session with a work set of it. */
 export function latestExerciseSets(
   db: Readonly<D1Database>,
   exerciseId: string,
@@ -42,9 +46,14 @@ export function latestExerciseSets(
     db
       .prepare(
         SNAPSHOT_SELECT +
-          " WHERE se.exercise_id = ?1 AND sd.id = (" +
+          " WHERE se.exercise_id = ?1 AND " +
+          WORK_SET_SQL +
+          " AND sd.id = (" +
           "SELECT sd2.id FROM sessions_data sd2 JOIN session_exercises se2 ON se2.session_id = sd2.id" +
           " WHERE se2.exercise_id = ?1 AND sd2.user_id = ?2 AND sd2.type = 'strength'" +
+          " AND EXISTS (SELECT 1 FROM sets s WHERE s.session_exercise_id = se2.id AND " +
+          WORK_SET_SQL +
+          ")" +
           " ORDER BY sd2.performed_on DESC, sd2.created_at DESC, sd2.id LIMIT 1)" +
           " ORDER BY s.set_number",
       )
@@ -109,14 +118,15 @@ export async function exerciseHistory(
           rows.map((row) => row.id),
         );
 
-  return rows.map((row) => ({
-    session_id: row.session_id,
-    performed_on: row.performed_on,
-    sets: sets.get(row.id) ?? [],
-  }));
+  return rows.map((row) =>
+    Object.assign(
+      { session_id: row.session_id, performed_on: row.performed_on },
+      splitSets(sets.get(row.id) ?? []),
+    ),
+  );
 }
 
-/** Session counts per date and type, with from <= performed_on <= to. */
+/** Counted session counts per date and type, with from <= performed_on <= to; a warm-up-only session does not count. */
 export async function sessionDayCounts(
   db: Readonly<D1Database>,
   userId: string,
@@ -126,7 +136,9 @@ export async function sessionDayCounts(
   const result = await db
     .prepare(
       "SELECT performed_on, type, count(*) AS n FROM sessions_data" +
-        " WHERE user_id = ?1 AND performed_on BETWEEN ?2 AND ?3 GROUP BY performed_on, type",
+        " WHERE user_id = ?1 AND performed_on BETWEEN ?2 AND ?3 AND " +
+        COUNTED_SESSION_SQL +
+        " GROUP BY performed_on, type",
     )
     .bind(userId, from, to)
     .all();

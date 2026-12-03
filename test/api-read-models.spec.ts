@@ -15,7 +15,12 @@ import {
 const HistorySchema = z.strictObject({
   exercise: ExerciseSchema,
   entries: z.array(
-    z.strictObject({ session_id: z.string(), performed_on: z.string(), sets: z.array(SetSchema) }),
+    z.strictObject({
+      session_id: z.string(),
+      performed_on: z.string(),
+      warmup_sets: z.array(SetSchema),
+      sets: z.array(SetSchema),
+    }),
   ),
 });
 

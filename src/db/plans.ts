@@ -1,17 +1,18 @@
 import type { z } from "zod";
 import { planExerciseRowSchema, planRowSchema, planSetRowSchema } from "../plan-schemas";
-import type { TargetSet } from "../domain/set-kind";
+import { splitSets } from "../domain/warmups";
 import type { Plan, PlanExercise, PlanSet, PlanStatus } from "../types";
+import type { NewTargetSet, TargetSets } from "./target-sets";
+import { targetSetStatements } from "./target-sets";
 
 type PlanRow = z.infer<typeof planRowSchema>;
 
-export type NewPlanSet = TargetSet & { readonly rest_seconds?: number | undefined };
+export type NewPlanSet = NewTargetSet;
 
-export interface NewPlanExercise {
+export type NewPlanExercise = TargetSets & {
   readonly exercise_id: string;
   readonly notes?: string | null | undefined;
-  readonly sets: readonly NewPlanSet[];
-}
+};
 
 export interface NewPlan {
   readonly id: string;
@@ -32,8 +33,6 @@ export interface PlanChanges {
   readonly session_id: string | null;
 }
 
-const DEFAULT_REST_SECONDS = 120;
-
 const PLAN_SELECT =
   "SELECT id, client_request_id, planned_on, title, notes, status, session_id, created_at," +
   " updated_at FROM plans";
@@ -53,6 +52,7 @@ function groupPlanSets(rows: readonly unknown[]): Map<string, PlanSet[]> {
       duration_s: row.duration_s,
       distance_m: row.distance_m,
       level: row.level,
+      warmup: row.warmup,
     });
     setsByExercise.set(row.plan_exercise_id, list);
   }
@@ -78,7 +78,7 @@ async function loadPlanExercises(
     db
       .prepare(
         "SELECT ps.id, ps.plan_exercise_id, ps.set_number, ps.reps, ps.weight_kg, ps.rest_seconds," +
-          " ps.duration_s, ps.distance_m, ps.level FROM plan_sets ps JOIN plan_exercises pe ON pe.id = ps.plan_exercise_id" +
+          " ps.duration_s, ps.distance_m, ps.level, ps.warmup FROM plan_sets ps JOIN plan_exercises pe ON pe.id = ps.plan_exercise_id" +
           " WHERE pe.plan_id IN (SELECT value FROM json_each(?1)) ORDER BY ps.set_number",
       )
       .bind(ids)
@@ -99,7 +99,7 @@ async function loadPlanExercises(
       exercise_name_de: row.exercise_name_de,
       position: row.position,
       notes: row.notes,
-      sets: setsByExercise.get(row.id) ?? [],
+      ...splitSets(setsByExercise.get(row.id) ?? []),
     });
     byPlan.set(row.plan_id, list);
   }
@@ -195,23 +195,11 @@ function exerciseStatements(
             " VALUES (?1, ?2, ?3, ?4, ?5)",
         )
         .bind(exerciseRowId, planId, exercise.exercise_id, index + 1, exercise.notes ?? null),
-      ...exercise.sets.map((set, setIndex) =>
-        db
-          .prepare(
-            "INSERT INTO plan_sets (id, plan_exercise_id, set_number, reps, weight_kg, rest_seconds," +
-              " duration_s, distance_m, level) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-          )
-          .bind(
-            crypto.randomUUID(),
-            exerciseRowId,
-            setIndex + 1,
-            set.reps,
-            set.weight_kg,
-            set.rest_seconds ?? DEFAULT_REST_SECONDS,
-            set.duration_s,
-            set.distance_m,
-            set.level,
-          ),
+      ...targetSetStatements(
+        db,
+        { table: "plan_sets", parent: "plan_exercise_id" },
+        exerciseRowId,
+        exercise,
       ),
     ];
   });

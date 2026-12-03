@@ -28,6 +28,8 @@ export const planExerciseCreateSchema = z
   .strictObject({
     exercise_id: exerciseIdSchema,
     notes: notesSchema.optional(),
+    /** No default: PATCH /api/templates/:id tells a missing key (old app) from an empty list. */
+    warmup_sets: z.array(planSetCreateSchema).max(10).readonly().optional(),
     sets: z.array(planSetCreateSchema).min(1).max(20).readonly(),
   })
   .readonly();
@@ -87,4 +89,5 @@ export const planSetRowSchema = z.object({
   duration_s: z.number().nullable(),
   distance_m: z.number().nullable(),
   level: z.number().nullable(),
+  warmup: z.number().transform((value) => value === 1),
 });
