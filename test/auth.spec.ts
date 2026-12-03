@@ -160,14 +160,15 @@ describe("api token auth", () => {
       email: "tokens@example.com",
     });
 
+    // The dashboard issues stk_ keys in Talos (#81); the id is the Talos key id.
     const token = await createBrowserToken(session, "Coach Bot");
-    expect(token).toMatch(/^ft_[A-Za-z0-9_-]{43}$/u);
+    expect(token).toMatch(/^stk_v1_/u);
 
     const listed = await appFetch("/api/tokens", { headers: { Authorization: "Bearer " + token } });
     expect(listed.status).toBe(200);
     const list = TokenListSchema.parse(await listed.json());
     expect(list.tokens.map((entry) => entry.name)).toEqual(["Coach Bot"]);
-    expect(list.tokens.map((entry) => entry.id)[0]).toMatch(/^[0-9a-f]{64}$/u);
+    expect(list.tokens.map((entry) => entry.id)[0]).toMatch(/^[0-9a-f-]{36}$/u);
 
     const apiCreate = await appFetch("/api/tokens", {
       method: "POST",
