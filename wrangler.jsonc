@@ -29,15 +29,8 @@
     },
   ],
   "vars": {
-    "OIDC_PROVIDERS": "ory,access",
-    "OIDC_ACCESS_ISSUER": "https://cold-limit-f97e.cloudflareaccess.com/cdn-cgi/access/sso/oidc/808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607",
-    "OIDC_ACCESS_CLIENT_ID": "808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607",
-    "OIDC_ACCESS_DISPLAY_NAME": "Cloudflare",
-    "OIDC_ACCESS_REDIRECT_URI": "https://makarra.stammkneipe.dev/auth/oidc/access/callback",
-    "OIDC_ACCESS_REQUIRE_EMAIL_VERIFIED": "false",
-    "OIDC_ACCESS_ID_TOKEN_ALG": "RS256",
-    // Ory via Hydra (ADR-015). Configured but inactive until OIDC_PROVIDERS lists "ory" and the
-    // secret OIDC_ORY_CLIENT_SECRET is set; then OIDC_PROVIDERS becomes "ory,access", later "ory".
+    "OIDC_PROVIDERS": "ory",
+    // Ory via Hydra (ADR-015), the only login since 03.12.2026; Cloudflare Access is gone.
     "OIDC_ORY_ISSUER": "https://auth.stammkneipe.dev",
     "OIDC_ORY_CLIENT_ID": "makarra-web",
     "OIDC_ORY_REDIRECT_URI": "https://makarra.stammkneipe.dev/auth/oidc/ory/callback",
@@ -45,15 +38,16 @@
     "OIDC_ORY_HINT": "Google oder Passkey",
     "OIDC_ORY_REQUIRE_EMAIL_VERIFIED": "true",
     "OIDC_ORY_ID_TOKEN_ALG": "RS256",
-    // One-time takeover of Access accounts by verified email; only acts on logins of another issuer.
+    // Takeover of the stored Access identities by verified mailbox on a first Ory login. Needs only
+    // the D1 rows, not Access itself; remove once every legacy account has an Ory identity.
     "OIDC_LEGACY_LINK_ISSUER": "https://cold-limit-f97e.cloudflareaccess.com/cdn-cgi/access/sso/oidc/808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607",
-    // Applies only once "access" is gone from OIDC_PROVIDERS: installed app builds start "access".
+    // Installed app builds before 202612032158 start "access": redirect them to ory.
     "OIDC_PROVIDER_ALIASES": "access=ory",
     // OAuth issuer for MCP clients; the MCP resource is this origin plus /mcp (ADR-008).
     "OAUTH_ISSUER": "https://makarra.stammkneipe.dev",
   },
   "secrets": {
-    "required": ["OIDC_ACCESS_CLIENT_SECRET", "OIDC_ORY_CLIENT_SECRET", "IDENTITY_GATE_SECRET"],
+    "required": ["OIDC_ORY_CLIENT_SECRET", "IDENTITY_GATE_SECRET"],
   },
   // Client certificate for gate.auth.stammkneipe.dev, the mTLS gate to Talos and Keto (#81). The
   // Worker reaches the gate only through this binding, never through the global fetch.
