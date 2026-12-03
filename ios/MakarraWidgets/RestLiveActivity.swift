@@ -5,7 +5,7 @@ import WidgetKit
 struct RestLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestActivityAttributes.self) { context in
-            LockScreenRest(state: context.state, stale: context.isStale)
+            RestActivityContent(state: context.state, stale: context.isStale)
                 .activityBackgroundTint(Color.surface)
                 .activitySystemActionForegroundColor(Color.kraft)
         } dynamicIsland: { context in
@@ -62,6 +62,58 @@ struct RestLiveActivity: Widget {
             }
             .keylineTint(Color.kraft)
         }
+        // .small is the Apple Watch Smart Stack (and CarPlay); without it the watch shrinks the lock screen view.
+        .supplementalActivityFamilies([.small])
+    }
+}
+
+/// Picks the layout for the family the system asks for: lock screen (.medium) or Smart Stack (.small).
+private struct RestActivityContent: View {
+    let state: RestActivityAttributes.ContentState
+    let stale: Bool
+    @Environment(\.activityFamily) private var family
+
+    var body: some View {
+        switch family {
+        case .small: SmallRest(state: state, stale: stale)
+        case .medium: LockScreenRest(state: state, stale: stale)
+        @unknown default: LockScreenRest(state: state, stale: stale)
+        }
+    }
+}
+
+/// Watch Smart Stack: the countdown as the largest element, exercise and progress below. No button,
+/// because the watch runs SkipRestIntent nowhere; a tap opens the iPhone app's activity.
+private struct SmallRest: View {
+    let state: RestActivityAttributes.ContentState
+    let stale: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                Image(systemName: "dumbbell.fill")
+                    .accessibilityHidden(true)
+                Text(isRunning(state, stale: stale) ? (state.interval ? "Ausdauer" : "Pause") : "Weiter")
+            }
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(Color.kraft)
+            RestCountdown(state: state, stale: stale, short: false)
+                .multilineTextAlignment(.leading)
+                .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(Color.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(state.exerciseName)
+                .font(.caption2)
+                .foregroundStyle(Color.inkSecondary)
+                .lineLimit(1)
+            Text(progress(state))
+                .font(.caption2)
+                .foregroundStyle(Color.inkSecondary)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
     }
 }
 
