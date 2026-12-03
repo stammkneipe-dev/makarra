@@ -163,3 +163,12 @@ extension Endpoint where Response == Plan {
 extension Endpoint where Response == Deleted {
     static func deleteProgram(id: String) -> Self { Endpoint(.delete, ["api", "programs", id]) }
 }
+
+struct ProgramRunList: Codable, Sendable, Equatable {
+    let runs: [ProgramRun]
+}
+
+extension Endpoint where Response == ProgramRunList {
+    /// Newest first.
+    static var programRuns: Self { Endpoint(.get, ["api", "program-runs"]) }
+}
