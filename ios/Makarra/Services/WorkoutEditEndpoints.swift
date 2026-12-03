@@ -33,6 +33,17 @@ extension Endpoint where Response == WorkoutExercise {
     }
 }
 
+/// `PATCH /api/session-exercises/:id` with only `superset`; `nil` writes `null` and leaves the group.
+private struct SupersetChange: Encodable {
+    @Nullable var superset: Int?
+}
+
+extension Endpoint where Response == WorkoutExercise {
+    static func setSuperset(entryID: String, _ number: Int?) throws(UnencodableBody) -> Self {
+        Endpoint(.patch, ["api", "session-exercises", entryID], body: try MakarraJSON.encode(SupersetChange(superset: number)))
+    }
+}
+
 extension Endpoint where Response == SetEntry {
     /// Appends the set after the entry's last one.
     static func appendSet(entryID: String, _ set: NewSet, warmup: Bool = false) throws(UnencodableBody) -> Self {

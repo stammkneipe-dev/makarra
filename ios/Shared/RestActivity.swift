@@ -15,6 +15,9 @@ struct RestActivityAttributes: ActivityAttributes {
         var restSeconds: Int
         /// True while a cardio interval counts down instead of a rest.
         var interval: Bool
+        /// "B1" when the next open set belongs to a superset (ADR-012). Optional, so a running
+        /// activity from before supersets still decodes after an update.
+        var nextLabel: String?
 
         var restStartsAt: Date? {
             restEndsAt.map { $0.addingTimeInterval(-TimeInterval(restSeconds)) }

@@ -178,8 +178,12 @@ final class WorkoutEditor {
         }
     }
 
+    func fail(_ error: APIError) {
+        self.error = error
+    }
+
     /// Sends one write, then reloads whether it worked or not.
-    private func write<Response>(_ endpoint: Endpoint<Response>) async {
+    func write<Response>(_ endpoint: Endpoint<Response>) async {
         saving = true
         defer { saving = false }
         do {

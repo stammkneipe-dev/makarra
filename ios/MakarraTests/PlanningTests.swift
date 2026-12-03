@@ -43,7 +43,7 @@ private func json<T: Encodable>(_ value: T) throws -> String {
     String(decoding: try MakarraJSON.encode(value), as: UTF8.self)
 }
 
-private let squatJSON = #"[{"exercise_id":"barbell-squat","sets":[{"reps":8,"rest_seconds":120,"weight_kg":60},{"reps":8,"rest_seconds":90}],"warmup_sets":[]}]"#
+private let squatJSON = #"[{"exercise_id":"barbell-squat","sets":[{"reps":8,"rest_seconds":120,"weight_kg":60},{"reps":8,"rest_seconds":90}],"superset":null,"warmup_sets":[]}]"#
 
 struct PlanDraftRequestTests {
     @Test func todayBuildsAPlanForTodayWithTheIdempotencyKey() throws {
@@ -357,7 +357,7 @@ struct PlanCardioTests {
             return
         }
         let body = try json(plan)
-        #expect(body.contains(#"{"exercise_id":"rowing-machine","sets":[{"duration_s":300,"level":3,"rest_seconds":0}],"warmup_sets":[]}"#))
+        #expect(body.contains(#"{"exercise_id":"rowing-machine","sets":[{"duration_s":300,"level":3,"rest_seconds":0}],"superset":null,"warmup_sets":[]}"#))
         #expect(body.contains(squatJSON.dropFirst().dropLast()))
     }
 
