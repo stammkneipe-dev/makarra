@@ -1,4 +1,3 @@
-import Charts
 import SwiftUI
 
 /// "Muskelgruppen": sets per muscle this week against the mean of the earlier weeks.
@@ -36,7 +35,7 @@ private struct MuscleVolumeCard: View {
 
     var body: some View {
         let rows = KraftStats.muscleRows(response.summary)
-        let scaleMax = max(rows.map { max($0.current, $0.average ?? 0) }.max() ?? 0, 1)
+        let scaleMax = KraftStats.muscleScaleMax(rows)
         Section(String(localized: "Muskelgruppen")) {
             if rows.isEmpty {
                 Text(String(localized: "Noch keine Kraftsätze in den letzten 8 Wochen."))
@@ -63,12 +62,15 @@ private struct MuscleVolumeCard: View {
     }
 }
 
-/// Label, a bar for this week with a short rule at the mean, and the numbers. From accessibility
-/// sizes on the bar goes and the row is text only.
+/// Label, a bar for this week with a short rule at the mean, and the numbers. Label and value
+/// columns have fixed widths, so every bar shares one scale. From accessibility sizes on the bar
+/// goes and the row is text only.
 private struct MuscleRowView: View {
     let row: KraftStats.MuscleRow
     let scaleMax: Double
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var labelWidth: CGFloat = 96
+    @ScaledMetric(relativeTo: .subheadline) private var valueWidth: CGFloat = 92
 
     var body: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
@@ -77,7 +79,7 @@ private struct MuscleRowView: View {
         layout {
             Text(row.muscle.label)
                 .typeRole(.body)
-                .frame(minWidth: 96, alignment: .leading)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : labelWidth, alignment: .leading)
             if !dynamicTypeSize.isAccessibilitySize {
                 MuscleBar(row: row, scaleMax: scaleMax)
             }
@@ -85,6 +87,8 @@ private struct MuscleRowView: View {
                 .typeRole(.subhead)
                 .monospacedDigit()
                 .foregroundStyle(Color.inkSecondary)
+                .lineLimit(1)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : valueWidth, alignment: .trailing)
         }
         .padding(.vertical, Theme.Space.unit)
         .accessibilityElement(children: .ignore)
@@ -92,24 +96,28 @@ private struct MuscleRowView: View {
     }
 }
 
+/// This week's sets as a bar and the mean as a short rule, both on the card's shared scale.
+/// Plain shapes, so the length depends on nothing but `current / scaleMax`.
 private struct MuscleBar: View {
     let row: KraftStats.MuscleRow
     let scaleMax: Double
 
     var body: some View {
-        Chart {
-            BarMark(xStart: .value("Start", 0), xEnd: .value("Sätze", row.current), y: .value("Muskel", "w"))
-                .foregroundStyle(Color.kraft)
-                .cornerRadius(Theme.Radius.bar)
-            if let average = row.average {
-                RuleMark(x: .value("Schnitt", average), yStart: .value("oben", 0), yEnd: .value("unten", 1))
-                    .lineStyle(StrokeStyle(lineWidth: 2))
-                    .foregroundStyle(Color.inkSecondary)
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: Theme.Radius.bar)
+                    .fill(Color.kraft)
+                    .frame(width: width * KraftStats.barFraction(row.current, scaleMax: scaleMax), height: proxy.size.height * 0.6)
+                if let average = row.average {
+                    Rectangle()
+                        .fill(Color.inkSecondary)
+                        .frame(width: 2, height: proxy.size.height)
+                        .offset(x: min(max(width * KraftStats.barFraction(average, scaleMax: scaleMax) - 1, 0), width - 2))
+                }
             }
+            .frame(maxHeight: .infinity)
         }
-        .chartXScale(domain: 0...scaleMax)
-        .chartXAxis(.hidden)
-        .chartYAxis(.hidden)
         .frame(height: Theme.Size.pointMarker * 2)
         .accessibilityHidden(true)
     }
