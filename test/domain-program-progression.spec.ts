@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { NamedState, RunExerciseState } from "../src/domain/program-progression";
 import {
   defaultRule,
+  heaviest,
   outcome,
   programSummary,
   progressed,
   startState,
+  volumeKg,
 } from "../src/domain/program-progression";
 import { advanceRun } from "../src/domain/programs";
 import type { LoggedSet } from "../src/domain/set-kind";
@@ -18,7 +20,8 @@ const ON = { progressive: true, deload: false, heaviestKg: null };
 function sets(...pairs: readonly (readonly [number, number])[]): LoggedSet[] {
   const list: LoggedSet[] = [];
 
-  for (const [reps, weight] of pairs) list.push({ reps, weight_kg: weight, ...NONE });
+  for (const [reps, weight] of pairs)
+    list.push({ reps, weight_kg: weight, ...NONE, warmup: false });
 
   return list;
 }
@@ -35,6 +38,7 @@ const LINEAR: RunExerciseState = {
   ...NONE,
   main: true,
   progression: { kind: "linear", increment_kg: 5, deload_after: 3, deload_percent: 10 },
+  warmup_sets: [],
   start_weight_kg: 60,
   weight_kg: 60,
   last_lifted_kg: null,
@@ -188,5 +192,28 @@ describe("default rules and advanceRun", () => {
 
     expect(result).toMatchObject({ sessions_done: 3, completed: true, volume_kg: 900 });
     expect(result.exercises[0]?.weight_kg).toBe(65);
+  });
+});
+
+const WARMUP: LoggedSet = { reps: 2, weight_kg: 20, ...NONE, warmup: true };
+
+describe("warm-up sets", () => {
+  it("do not count as a failed work set", () => {
+    const logged = [WARMUP, ...sets([5, 60], [5, 60], [5, 60])];
+
+    expect(outcome(LINEAR, logged)).toBe("met");
+    expect(run(LINEAR, logged).weight_kg).toBe(65);
+  });
+
+  it("do not count as a completed work set", () => {
+    const logged = [WARMUP, WARMUP, ...sets([5, 60], [5, 60])];
+
+    expect(outcome(LINEAR, logged)).toBe("missed");
+  });
+
+  it("alone leave the exercise absent and unchanged", () => {
+    expect(outcome(LINEAR, [WARMUP, WARMUP, WARMUP])).toBe("absent");
+    expect(volumeKg([WARMUP, ...sets([5, 60])])).toBe(300);
+    expect(heaviest([{ ...WARMUP, weight_kg: 100 }, ...sets([5, 60])])).toBe(60);
   });
 });

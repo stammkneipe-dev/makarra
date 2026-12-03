@@ -36,6 +36,7 @@ const SQUAT: RunExerciseState = {
   ...NONE,
   main: true,
   progression: { kind: "linear", increment_kg: 5, deload_after: 3, deload_percent: 10 },
+  warmup_sets: [{ reps: 8, weight_kg: 20, rest_seconds: 60 }],
   start_weight_kg: 60,
   weight_kg: 62.5,
   last_lifted_kg: null,
@@ -51,6 +52,7 @@ const ROWER: RunExerciseState = {
   level: 4,
   main: false,
   progression: { kind: "none" },
+  warmup_sets: [],
   start_weight_kg: null,
   weight_kg: 50,
 };
@@ -112,6 +114,9 @@ describe("plannedExercises", () => {
     const [squat, rower] = plannedExercises(RUN, [SQUAT, ROWER], 13);
 
     expect(squat?.sets).toHaveLength(3);
+    expect(squat?.warmup_sets).toEqual([
+      { reps: 8, weight_kg: 20, rest_seconds: 60, ...NONE, warmup: true },
+    ]);
     expect(squat?.sets[0]).toMatchObject({ reps: 5, weight_kg: 42.5, rest_seconds: 180 });
     expect(rower?.sets[0]).toMatchObject({ reps: 1, weight_kg: null, duration_s: 300, level: 4 });
     expect(plannedExercises(RUN, [SQUAT, ROWER], 1)[0]?.sets[0]?.weight_kg).toBe(62.5);

@@ -10,7 +10,7 @@ import {
   roundDown,
   volumeKg,
 } from "./program-progression";
-import type { RoutineExercise } from "./routines";
+import type { RoutineExercise, RoutineSet } from "./routines";
 import { ROUTINE_HORIZON_DAYS } from "./routines";
 import type { LoggedSet } from "./set-kind";
 
@@ -72,6 +72,16 @@ function plannedWeight(
   return roundDown((state.weight_kg * run.deload_load_percent) / 100, loadStep(state.progression));
 }
 
+/** Warm-ups copied as they are, also in a deload week (ADR-009); the app adapts the ramp. */
+function plannedWarmups(state: Readonly<RunExerciseState>): RoutineSet[] {
+  const sets: RoutineSet[] = [];
+
+  for (const warmup of state.warmup_sets)
+    sets.push({ ...warmup, duration_s: null, distance_m: null, level: null, warmup: true });
+
+  return sets;
+}
+
 /** The target sets of session `number`, in workout order; cardio keeps its interval and no weight. */
 export function plannedExercises(
   run: Readonly<RunCopy>,
@@ -101,7 +111,7 @@ export function plannedExercises(
       {
         exercise_id: id,
         notes: null,
-        warmup_sets: [],
+        warmup_sets: cardio ? [] : plannedWarmups(state),
         sets: Array.from({ length: state.sets }, () => set),
       },
     ];
