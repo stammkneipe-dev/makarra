@@ -26,17 +26,21 @@ struct RootView: View {
     var body: some View {
         Group {
             switch session.state {
+            case .restoring: LaunchView()
             case .signedOut: TokenEntryView(session: session)
             case .signedIn: MainTabs(session: session)
             }
         }
         .task { await session.restore() }
         .task(id: session.state) {
-            if case .signedIn = session.state {
+            switch session.state {
+            case .signedIn:
                 await ExerciseIndex.refresh(app: session)
                 await WidgetSync(app: session).refresh()
-            } else {
+            case .signedOut:
                 await WidgetSync(app: session).clear()
+            case .restoring:
+                break
             }
         }
         .onChange(of: scenePhase) { _, phase in

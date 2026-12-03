@@ -7,6 +7,9 @@ import Observation
 @Observable
 final class LoginState {
     enum State: Equatable {
+        /// A token is stored and the launch check against the server is still running. The root
+        /// shows the launch mark meanwhile, so a signed-in user never sees the login screen flash.
+        case restoring
         case signedOut
         case signedIn(Profile)
     }
@@ -27,7 +30,7 @@ final class LoginState {
         case keychain
     }
 
-    private(set) var state: State = .signedOut
+    private(set) var state: State
     /// One catalog per sign-in, shared by every picker (ADR-013).
     let exerciseCatalog = ExerciseCatalogStore()
     private let vault: any TokenVault
@@ -39,6 +42,7 @@ final class LoginState {
     ) {
         self.vault = vault
         self.makeClient = makeClient
+        state = (try? vault.token()).flatMap { APIToken($0) } != nil ? .restoring : .signedOut
     }
 
     var client: APIClient { makeClient(vault) }
@@ -72,13 +76,17 @@ final class LoginState {
         signOut()
     }
 
-    /// Restores a stored token on launch. A token the server no longer accepts is removed.
+    /// Restores a stored token on launch. A token the server no longer accepts is removed. An
+    /// unreachable server keeps the token but ends `restoring` as before, so the login shows.
     func restore() async {
-        guard let stored = try? vault.token(), APIToken(stored) != nil else { return }
+        guard let stored = try? vault.token(), APIToken(stored) != nil else {
+            state = .signedOut
+            return
+        }
         switch await fetchProfile(using: vault) {
         case .success(let profile): state = .signedIn(profile)
         case .failure(.rejected): signOut()
-        case .failure: break
+        case .failure: state = .signedOut
         }
     }
 
