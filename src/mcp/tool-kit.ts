@@ -4,13 +4,18 @@ import type {
   ToolAnnotations,
   ToolCallback,
 } from "@modelcontextprotocol/server";
+import type { IdentityGate } from "../identity-gate";
 import type { Clock } from "../routes/training-support";
 
-/** What every tool runs against: D1 and the one user the bearer token resolved to. */
+/**
+ * What every tool runs against: D1, the one user the bearer token resolved to, and the identity
+ * gate, which read tools ask when they read another user's shared data.
+ */
 export interface ToolContext {
   readonly db: Readonly<D1Database>;
   readonly userId: string;
   readonly clock: Clock;
+  readonly gate: IdentityGate;
 }
 
 export interface ToolSpec<S extends StandardSchemaWithJSON> {

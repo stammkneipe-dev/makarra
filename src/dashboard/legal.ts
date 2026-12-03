@@ -35,6 +35,7 @@ export function robotsTxt(): string {
     "Disallow: /auth/",
     "Disallow: /tokens",
     "Disallow: /dashboard",
+    "Disallow: /share/",
     "Disallow: /api/",
     "",
     `Sitemap: ${SITE_ORIGIN}/sitemap.xml`,

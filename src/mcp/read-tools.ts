@@ -4,6 +4,7 @@ import { listExercises } from "../db/exercises";
 import { findSession, listSessions } from "../db/sessions";
 import { sessionListQuerySchema } from "../schemas";
 import type { Exercise } from "../types";
+import { dataOwner, ownerInput } from "./owner";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
 import { plural, READ_ONLY, toolError, toolResult } from "./tool-kit";
 
@@ -110,11 +111,16 @@ function sessionTools(registry: ToolRegistry, context: ToolContext): void {
     description:
       "The user's logged sessions, newest performed_on first, with exercises and sets " +
       "(weight_kg in kg, duration_s in seconds). Page with before=<oldest performed_on seen>, " +
-      "a date YYYY-MM-DD (Europe/Berlin), exclusive.",
+      "a date YYYY-MM-DD (Europe/Berlin), exclusive. With owner, the sessions of a user who " +
+      "shares their training log.",
     annotations: READ_ONLY,
-    input: sessionListQuerySchema,
+    input: sessionListQuerySchema.extend({ owner: ownerInput }),
     run: async (input) => {
-      const sessions = await listSessions(context.db, context.userId, input);
+      const owner = await dataOwner(context, input.owner, "training");
+
+      if (!owner.ok) return owner.refusal;
+
+      const sessions = await listSessions(context.db, owner.userId, input);
       const oldest = sessions.at(-1)?.performed_on;
       const tail = oldest === undefined ? "." : ", oldest " + oldest + ".";
 
@@ -125,11 +131,17 @@ function sessionTools(registry: ToolRegistry, context: ToolContext): void {
   registry.add({
     name: "get_session",
     title: "Get a training session",
-    description: "One logged session by id, with exercises and sets.",
+    description:
+      "One logged session by id, with exercises and sets. With owner, a session of a user who " +
+      "shares their training log.",
     annotations: READ_ONLY,
-    input: z.strictObject({ id: z.string().min(1).max(80) }),
+    input: z.strictObject({ id: z.string().min(1).max(80), owner: ownerInput }),
     run: async (input) => {
-      const session = await findSession(context.db, input.id, context.userId);
+      const owner = await dataOwner(context, input.owner, "training");
+
+      if (!owner.ok) return owner.refusal;
+
+      const session = await findSession(context.db, input.id, owner.userId);
 
       if (session === undefined) return toolError("not_found", "No such session.");
 

@@ -3,10 +3,9 @@ import { findExercise } from "../db/exercises";
 import { exerciseHistory, exerciseSets, latestExerciseSets } from "../db/stats";
 import { personalBest } from "../domain/personal-best";
 import { suggestProgression } from "../domain/progression";
-import { bodyweightTrendFor } from "../routes/bodyweight";
 import { progressionFor } from "../routes/progression-stats";
-import { weekStatsFor } from "../routes/stats";
 import { strengthLookup } from "../routes/training-support";
+import { bodyweightTrendTool, weekStatsTool } from "./overview-tools";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
 import { plural, READ_ONLY, toolError, toolResult } from "./tool-kit";
 
@@ -16,11 +15,6 @@ const exerciseInput = z.strictObject({
 
 const historyInput = exerciseInput.extend({
   limit: z.number().int().min(1).max(100).default(10).describe("Recent sessions to include"),
-});
-
-const weeksInput = z.strictObject({
-  weeks: z.number().int().min(1).max(52).default(8),
-  target: z.number().int().min(1).max(14).optional().describe("Defaults to the profile target"),
 });
 
 function exerciseProgressionTool(registry: ToolRegistry, context: ToolContext): void {
@@ -79,32 +73,6 @@ function personalBestTool(registry: ToolRegistry, context: ToolContext): void {
   });
 }
 
-function weekStatsTool(registry: ToolRegistry, context: ToolContext): void {
-  registry.add({
-    name: "get_week_stats",
-    title: "Week stats",
-    description:
-      "Sessions per ISO week (Monday to Sunday, Europe/Berlin), ending with the current week, " +
-      "and whether each week met the strength-session target.",
-    annotations: READ_ONLY,
-    input: weeksInput,
-    run: async (input) => {
-      const stats = await weekStatsFor(context.db, context.userId, context.clock(), input);
-
-      if (stats === undefined) return toolError("not_found", "No profile.");
-
-      let met = 0;
-
-      for (const week of stats.weeks) if (week.met_target) met += 1;
-
-      return toolResult(
-        String(met) + " of " + plural(stats.weeks.length, "week", "weeks") + " met the target.",
-        { ...stats },
-      );
-    },
-  });
-}
-
 function progressionTool(registry: ToolRegistry, context: ToolContext): void {
   registry.add({
     name: "get_progression",
@@ -125,24 +93,6 @@ function progressionTool(registry: ToolRegistry, context: ToolContext): void {
       return toolResult(plural(overview.exercises.length, "exercise", "exercises") + " trained.", {
         ...overview,
       });
-    },
-  });
-}
-
-function bodyweightTrendTool(registry: ToolRegistry, context: ToolContext): void {
-  registry.add({
-    name: "get_bodyweight_trend",
-    title: "Bodyweight trend",
-    description:
-      "Weigh-ins (kg) of the last weeks up to today in Europe/Berlin, with the change in kg and " +
-      "the slope in kg per week.",
-    annotations: READ_ONLY,
-    input: z.strictObject({ weeks: z.number().int().min(1).max(104).default(26) }),
-    run: async (input) => {
-      const now = context.clock();
-      const trend = await bodyweightTrendFor(context.db, context.userId, now, input.weeks);
-
-      return toolResult(plural(trend.points.length, "weigh-in", "weigh-ins") + ".", { ...trend });
     },
   });
 }
