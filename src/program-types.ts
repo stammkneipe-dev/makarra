@@ -131,4 +131,7 @@ export type ProgramRun = {
 };
 
 /** AccountExport plus the user's own programs (built-in ones are not exported) and runs. */
-export type ProgramAccountExport = AccountExport & { programs: Program[] };
+export type ProgramAccountExport = AccountExport & {
+  programs: Program[];
+  program_runs: ProgramRun[];
+};

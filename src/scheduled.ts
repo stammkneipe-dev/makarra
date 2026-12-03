@@ -1,8 +1,9 @@
+import { activeRuns, scheduleRun } from "./db/program-schedule";
 import { generateRoutinePlans, routineUserIds } from "./db/routines";
 import { berlinToday } from "./domain/dates";
 
 /**
- * The daily cron: plans the next 7 days of every active routine. Users run one after another, and
+ * The daily cron: plans the next 7 days of every active routine, then of every active program run. Users run one after another, and
  * a failure for one user is logged without stopping the rest.
  */
 export async function runRoutines(db: Readonly<D1Database>, now: number): Promise<void> {
@@ -15,6 +16,15 @@ export async function runRoutines(db: Readonly<D1Database>, now: number): Promis
       await generateRoutinePlans(db, userId, today, nowIso);
     } catch (error) {
       console.error("routine generation failed", userId, error);
+    }
+  }
+
+  for (const run of await activeRuns(db)) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- sequential keeps D1 load flat; runs are few.
+      await scheduleRun(db, run.user_id, run.id, today, nowIso);
+    } catch (error) {
+      console.error("program planning failed", run.user_id, run.id, error);
     }
   }
 }

@@ -182,7 +182,7 @@ export async function findPlanByRequest(
   return plan;
 }
 
-function exerciseStatements(
+export function exerciseStatements(
   db: Readonly<D1Database>,
   planId: string,
   exercises: readonly NewPlanExercise[],
