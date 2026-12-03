@@ -136,4 +136,4 @@ export const openPlanRowSchema = z.object({
   program_session: z.number().nullable(),
 });
 
-export const runUserRowSchema = z.object({ user_id: z.string() });
+export const activeRunRowSchema = z.object({ id: z.string(), user_id: z.string() });

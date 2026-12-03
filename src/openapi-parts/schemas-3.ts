@@ -128,6 +128,12 @@ export const schemas3 = {
           $ref: "#/components/schemas/Program",
         },
       },
+      program_runs: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/ProgramRun",
+        },
+      },
     },
   },
   PersonalBest: {

@@ -547,6 +547,12 @@
             "items": {
               "$ref": "#/components/schemas/Program"
             }
+          },
+          "program_runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramRun"
+            }
           }
         }
       },
@@ -2089,6 +2095,408 @@
             "items": {
               "$ref": "#/components/schemas/Program"
             }
+          }
+        }
+      },
+      "ProgramRunExercise": {
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "exercise_name",
+          "exercise_name_de",
+          "sets",
+          "reps",
+          "rest_seconds",
+          "duration_s",
+          "distance_m",
+          "level",
+          "main",
+          "progression",
+          "start_weight_kg",
+          "weight_kg",
+          "last_lifted_kg",
+          "fail_streak"
+        ],
+        "properties": {
+          "exercise_id": {
+            "type": "string"
+          },
+          "exercise_name": {
+            "type": "string"
+          },
+          "exercise_name_de": {
+            "type": ["string", "null"]
+          },
+          "sets": {
+            "type": "integer"
+          },
+          "reps": {
+            "type": "integer"
+          },
+          "rest_seconds": {
+            "type": "integer"
+          },
+          "duration_s": {
+            "type": ["integer", "null"]
+          },
+          "distance_m": {
+            "type": ["integer", "null"]
+          },
+          "level": {
+            "type": ["integer", "null"]
+          },
+          "main": {
+            "type": "boolean",
+            "description": "A main lift; the summary reports its gain."
+          },
+          "progression": {
+            "$ref": "#/components/schemas/ProgressionRule"
+          },
+          "start_weight_kg": {
+            "type": ["number", "null"]
+          },
+          "weight_kg": {
+            "type": ["number", "null"],
+            "description": "Current target; null until the first session sets it."
+          },
+          "last_lifted_kg": {
+            "type": ["number", "null"]
+          },
+          "fail_streak": {
+            "type": "integer"
+          }
+        }
+      },
+      "NextProgramWorkout": {
+        "type": ["object", "null"],
+        "required": ["number", "week", "workout_title", "deload", "plan_id", "planned_on"],
+        "properties": {
+          "number": {
+            "type": "integer"
+          },
+          "week": {
+            "type": "integer"
+          },
+          "workout_title": {
+            "type": "string"
+          },
+          "deload": {
+            "type": "boolean"
+          },
+          "plan_id": {
+            "type": ["string", "null"],
+            "description": "The open plan from today on that carries this number."
+          },
+          "planned_on": {
+            "type": ["string", "null"],
+            "format": "date"
+          }
+        }
+      },
+      "ProgramSummary": {
+        "type": ["object", "null"],
+        "description": "Set once status is completed.",
+        "required": ["sessions_done", "volume_kg", "lifts"],
+        "properties": {
+          "sessions_done": {
+            "type": "integer"
+          },
+          "volume_kg": {
+            "type": "number"
+          },
+          "lifts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "exercise_id",
+                "exercise_name",
+                "exercise_name_de",
+                "start_weight_kg",
+                "last_lifted_kg",
+                "gained_kg"
+              ],
+              "properties": {
+                "exercise_id": {
+                  "type": "string"
+                },
+                "exercise_name": {
+                  "type": "string"
+                },
+                "exercise_name_de": {
+                  "type": ["string", "null"]
+                },
+                "start_weight_kg": {
+                  "type": ["number", "null"]
+                },
+                "last_lifted_kg": {
+                  "type": ["number", "null"]
+                },
+                "gained_kg": {
+                  "type": ["number", "null"]
+                }
+              }
+            }
+          }
+        }
+      },
+      "ProgramRun": {
+        "type": "object",
+        "description": "A started program with its own copy of workouts, targets, and rules. A plan with this program_run_id going to done counts as the next session.",
+        "required": [
+          "id",
+          "client_request_id",
+          "program_id",
+          "title",
+          "status",
+          "weekdays",
+          "progressive",
+          "sessions_per_week",
+          "weeks",
+          "deload_week",
+          "sessions_done",
+          "sessions_total",
+          "started_on",
+          "finished_on",
+          "next",
+          "workouts",
+          "exercises",
+          "summary",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "client_request_id": {
+            "type": ["string", "null"]
+          },
+          "program_id": {
+            "type": ["string", "null"]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "completed", "ended"]
+          },
+          "weekdays": {
+            "type": "array",
+            "maxItems": 7,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "description": "ISO weekdays, 1 is Monday. Plans for these days appear 7 days ahead (Europe/Berlin)."
+          },
+          "progressive": {
+            "type": "boolean"
+          },
+          "sessions_per_week": {
+            "type": "integer"
+          },
+          "weeks": {
+            "type": "integer"
+          },
+          "deload_week": {
+            "type": ["integer", "null"]
+          },
+          "sessions_done": {
+            "type": "integer"
+          },
+          "sessions_total": {
+            "type": "integer"
+          },
+          "started_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "finished_on": {
+            "type": ["string", "null"],
+            "format": "date"
+          },
+          "next": {
+            "$ref": "#/components/schemas/NextProgramWorkout"
+          },
+          "workouts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["title", "exercise_ids"],
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "exercise_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramRunExercise"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ProgramSummary"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProgramRunCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Exactly one of program_id and repeat_of.",
+        "properties": {
+          "client_request_id": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "program_id": {
+            "type": "string"
+          },
+          "repeat_of": {
+            "type": "string",
+            "description": "An own run: same copy, its end weights as start weights."
+          },
+          "weekdays": {
+            "type": "array",
+            "maxItems": 7,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "description": "ISO weekdays, 1 is Monday. Plans for these days appear 7 days ahead (Europe/Berlin)."
+          },
+          "progressive": {
+            "type": "boolean",
+            "default": true
+          },
+          "start_weights": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["exercise_id", "weight_kg"],
+              "additionalProperties": false,
+              "properties": {
+                "exercise_id": {
+                  "type": "string"
+                },
+                "weight_kg": {
+                  "type": ["number", "null"],
+                  "minimum": 0,
+                  "maximum": 500,
+                  "description": "Per dumbbell for dumbbell exercises."
+                }
+              }
+            },
+            "description": "Else the heaviest set of the last session with the exercise, else empty."
+          },
+          "replace": {
+            "type": "boolean",
+            "default": false,
+            "description": "End the running program first."
+          }
+        }
+      },
+      "ProgramRunPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "weekdays": {
+            "type": "array",
+            "maxItems": 7,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "description": "Re-plans from tomorrow; today's plan stays."
+          },
+          "progressive": {
+            "type": "boolean"
+          },
+          "status": {
+            "const": "ended",
+            "description": "Ends the run and deletes its open plans."
+          },
+          "dismissed": {
+            "const": true,
+            "description": "Closes a completed run's summary."
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["exercise_id", "weight_kg"],
+              "additionalProperties": false,
+              "properties": {
+                "exercise_id": {
+                  "type": "string"
+                },
+                "weight_kg": {
+                  "type": ["number", "null"],
+                  "minimum": 0,
+                  "maximum": 500,
+                  "description": "Per dumbbell for dumbbell exercises."
+                }
+              }
+            },
+            "description": "Sets current target weights."
+          }
+        }
+      },
+      "ProgramRunList": {
+        "type": "object",
+        "required": ["runs"],
+        "properties": {
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramRun"
+            }
+          }
+        }
+      },
+      "CurrentProgramRun": {
+        "type": "object",
+        "required": ["run"],
+        "properties": {
+          "run": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProgramRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "NextPlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "planned_on": {
+            "type": "string",
+            "format": "date"
           }
         }
       }
@@ -4353,7 +4761,7 @@
       },
       "patch": {
         "summary": "Update a plan, or mark it done with its session",
-        "description": "Omitted fields stay. A linked session_id must be the user's own strength session, otherwise 400.",
+        "description": "Omitted fields stay. A linked session_id must be the user's own strength session, otherwise 400. A plan with program_run_id going to done counts as the run's next session, once; skipping or deleting it moves the run's open plans one number back.",
         "security": [
           {
             "bearerAuth": []
@@ -5303,6 +5711,356 @@
           },
           "409": {
             "description": "A built-in program cannot be changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/program-runs": {
+      "get": {
+        "summary": "The user's program runs, newest first",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Runs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramRunList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Start a program; with weekdays it plans the next 7 days right away",
+        "description": "One active run per user. Another active run is 409 with details.reason active_run and details.id, unless replace is true, which ends it. Session n is workout (n - 1) mod workouts; a missed day only shifts the order.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramRunCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Idempotent replay; header X-Idempotent-Replay: true",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramRun"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another run is active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/program-runs/current": {
+      "get": {
+        "summary": "The active run, else a completed one not dismissed yet, else null",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentProgramRun"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/program-runs/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read a run with its next session and, once completed, its summary",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramRun"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Change weekdays, progression, target weights; end or dismiss the run",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramRunPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/program-runs/{id}/next-plan": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "The plan of the next session for planned_on (default today)",
+        "description": "200 with the run's open plan that day if there is one, else 201 with a new one; later open plans move one number on. Finish it with PATCH /api/plans/{id} status done.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NextPlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The run is not active",
             "content": {
               "application/json": {
                 "schema": {

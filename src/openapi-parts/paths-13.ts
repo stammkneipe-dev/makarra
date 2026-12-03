@@ -53,7 +53,7 @@ export const paths13 = {
     patch: {
       summary: "Update a plan, or mark it done with its session",
       description:
-        "Omitted fields stay. A linked session_id must be the user's own strength session, otherwise 400.",
+        "Omitted fields stay. A linked session_id must be the user's own strength session, otherwise 400. A plan with program_run_id going to done counts as the run's next session, once; skipping or deleting it moves the run's open plans one number back.",
       security: [
         {
           bearerAuth: [],

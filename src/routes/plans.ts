@@ -9,27 +9,27 @@ import {
   listPlans,
   updatePlan,
 } from "../db/plans";
-import { findSession } from "../db/sessions";
 import type { Checked } from "../domain/set-kind";
 import { checkEntries, targetSet } from "../domain/set-kind";
 import { validationError } from "../http";
 import { planCreateSchema, planListQuerySchema, planPatchSchema } from "../plan-schemas";
 import { zodIssues } from "../schemas";
 import type { AttachableKind, ErrorBody } from "../types";
-import type { TrainingEnv } from "./training-support";
-import { entryKinds, notFound } from "./training-support";
+import { afterProgramPlan } from "./program-run-support";
+import type { Clock, TrainingEnv } from "./training-support";
+import { entryKinds, notFound, sessionRefusal } from "./training-support";
 
 type PlanCreate = z.infer<typeof planCreateSchema>;
 
 type PlanPatch = z.infer<typeof planPatchSchema>;
 
-export function planRoutes(): Hono<TrainingEnv> {
+export function planRoutes(clock: Clock): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
 
   app.route("/", planListRoutes());
   app.route("/", planCreateRoutes());
-  app.route("/", planItemRoutes());
-  app.route("/", planPatchRoutes());
+  app.route("/", planItemRoutes(clock));
+  app.route("/", planPatchRoutes(clock));
 
   return app;
 }
@@ -135,20 +135,7 @@ function planCreateRoutes(): Hono<TrainingEnv> {
   return app;
 }
 
-/** A linked session must be the user's own strength session. */
-async function sessionRefusal(
-  db: Readonly<D1Database>,
-  sessionId: string,
-  userId: string,
-): Promise<string | undefined> {
-  const session = await findSession(db, sessionId, userId);
-
-  if (session === undefined) return "No such session.";
-
-  return session.type === "strength" ? undefined : "A plan can only link a strength session.";
-}
-
-function planItemRoutes(): Hono<TrainingEnv> {
+function planItemRoutes(clock: Clock): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
@@ -162,10 +149,12 @@ function planItemRoutes(): Hono<TrainingEnv> {
   app.delete("/api/plans/:id", async (c) => {
     const userId = c.get("userId");
     const id = c.req.param("id");
+    const plan = await findPlan(c.env.DB, id, userId);
 
-    if ((await findPlan(c.env.DB, id, userId)) === undefined) return c.json(notFound("plan"), 404);
+    if (plan === undefined) return c.json(notFound("plan"), 404);
 
     await deletePlan(c.env.DB, id, userId);
+    await afterProgramPlan(c.env.DB, plan, { status: "deleted", sessionId: null }, userId, clock);
 
     return c.json({ deleted: true, id });
   });
@@ -173,7 +162,7 @@ function planItemRoutes(): Hono<TrainingEnv> {
   return app;
 }
 
-function planPatchRoutes(): Hono<TrainingEnv> {
+function planPatchRoutes(clock: Clock): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
@@ -199,6 +188,8 @@ function planPatchRoutes(): Hono<TrainingEnv> {
     if (refused !== undefined)
       return c.json(validationError(refused, [{ path: "session_id", message: refused }]), 400);
 
+    const status = patch.status ?? plan.status;
+
     await updatePlan(
       c.env.DB,
       plan.id,
@@ -207,11 +198,12 @@ function planPatchRoutes(): Hono<TrainingEnv> {
         planned_on: patch.planned_on ?? plan.planned_on,
         title: patch.title ?? plan.title,
         notes: patch.notes === undefined ? plan.notes : patch.notes,
-        status: patch.status ?? plan.status,
+        status,
         session_id: sessionId,
       },
       new Date().toISOString(),
     );
+    await afterProgramPlan(c.env.DB, plan, { status, sessionId }, userId, clock);
 
     return c.json(await findPlan(c.env.DB, plan.id, userId));
   });
