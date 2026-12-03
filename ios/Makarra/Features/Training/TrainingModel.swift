@@ -38,6 +38,9 @@ final class TrainingModel {
     @ObservationIgnored private let announce: @MainActor (String) -> Void
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
     @ObservationIgnored private let watch: any WatchMirror
+    @ObservationIgnored private let watchStarter: any WatchWorkoutStarter
+    /// The recorder choice of the last start: waits for the watch, falls back to the phone.
+    @ObservationIgnored private var choosing: Task<Void, Never>?
     @ObservationIgnored private var activitySync: Task<Void, Never>?
     @ObservationIgnored private var restWatch: (end: Date, task: Task<Void, Never>)?
 
@@ -59,7 +62,8 @@ final class TrainingModel {
         warmups: @escaping @MainActor () -> Bool = { WarmupPreference.isOn() },
         announce: @escaping @MainActor (String) -> Void = { VoiceOverAnnouncer.post($0) },
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
-        watch: (any WatchMirror)? = nil
+        watch: (any WatchMirror)? = nil,
+        watchStarter: (any WatchWorkoutStarter)? = nil
     ) {
         self.app = app
         self.store = store
@@ -75,6 +79,7 @@ final class TrainingModel {
         self.announce = announce
         self.sleep = sleep
         self.watch = watch ?? PhoneWatchLink.shared
+        self.watchStarter = watchStarter ?? SystemWatchStarter.shared
         draft = store.load()
         LiveTraining.model = self
         self.session.recover(hasDraft: draft != nil)
@@ -82,8 +87,9 @@ final class TrainingModel {
         self.watch.sync(draft)
     }
 
-    /// Waits until a Health session start or recovery has settled.
+    /// Waits until the recorder is chosen and a Health session start or recovery has settled.
     func settleSession() async {
+        await choosing?.value
         await session.settle()
     }
 
@@ -155,7 +161,8 @@ final class TrainingModel {
         if after == .next {
             await notifier.cancel()
             announce(String(localized: "Weiter mit \(next)"))
-        } else if let end = current.rest.endsAt {
+        } else if let end = current.rest.endsAt, current.recorder != .watch {
+            // A recording watch buzzes at the wrist; a notification would buzz it twice.
             await notifier.schedule(at: end, title: current.rest.isInterval ? "Ausdauer vorbei" : "Pause vorbei", body: next)
         }
     }
@@ -194,7 +201,9 @@ final class TrainingModel {
         guard var current = draft, current.rest.endsAt == end else { return }
         current.rest.skip()
         update(current)
-        let chosen = cues()
+        var chosen = cues()
+        // The watch plays the haptic; the phone keeps its gong (ADR-014).
+        if current.recorder == .watch { chosen.haptic = false }
         guard !chosen.isEmpty, now().timeIntervalSince(end) <= Self.lateCueLimit else { return }
         await feedback.play(chosen)
     }
@@ -202,6 +211,7 @@ final class TrainingModel {
     /// Posts the completed sets once, then marks the plan done. Either step can fail and be retried:
     /// the session post replays through `client_request_id`, the plan update is idempotent.
     func finish() async {
+        await choosing?.value
         guard let current = draft, !finishing, let body = current.newWorkout() else { return }
         finishing = true
         defer { finishing = false }
@@ -235,13 +245,16 @@ final class TrainingModel {
                 return
             }
         }
+        if current.recorder == .watch {
+            watch.end(WatchEnding(clientRequestID: current.clientRequestID, outcome: .saved, at: now()))
+        }
         update(nil)
         if case .strength(let saved) = workout {
             finished = saved
             finishedDurationSeconds = current.startedAt.map { max(0, Int(now().timeIntervalSince($0))) }
         }
         await notifier.cancel()
-        await saveToHealth(startedAt: current.startedAt, cardioSeconds: current.cardioSeconds)
+        await saveToHealth(current)
         await load()
     }
 
@@ -276,26 +289,55 @@ final class TrainingModel {
     }
 
     func discard() async {
+        await choosing?.value
+        if let current = draft, current.recorder == .watch {
+            watch.end(WatchEnding(clientRequestID: current.clientRequestID, outcome: .discarded, at: now()))
+        }
         update(nil)
         await notifier.cancel()
         await session.discard()
     }
 
+    /// Exactly one recorder per workout (ADR-014): none without Health, the watch when its app can
+    /// record, else this phone. The watch gets `WatchWorkoutStarter.start`'s time to mirror its
+    /// session; without it the phone records from the draft's start, as before.
     private func begin(_ draft: WorkoutDraft) {
         var next = draft
         let start = now()
         next.startedAt = start
+        guard health.isConnected(.workouts) else {
+            next.recorder = .off
+            return update(next)
+        }
+        guard watchStarter.isAvailable else {
+            next.recorder = .phone
+            update(next)
+            return session.start(at: start)
+        }
+        next.recorder = .watch
         update(next)
-        guard health.isConnected(.workouts) else { return }
-        session.start(at: start)
+        let starter = watchStarter
+        let id = next.clientRequestID
+        choosing = Task { [weak self] in
+            let mirrored = await starter.start()
+            guard let self, !mirrored, var current = self.draft, current.clientRequestID == id else { return }
+            // The snapshot now says `.phone`; a watch session arriving late discards itself.
+            current.recorder = .phone
+            update(current)
+            session.start(at: start)
+        }
     }
 
     /// The live session saves the workout when one ran; otherwise the one-shot export does.
-    /// A failed session save falls back to the export, so Health still gets the workout.
-    private func saveToHealth(startedAt: Date?, cardioSeconds: Int) async {
+    /// A failed session save falls back to the export, so Health still gets the workout. A
+    /// recording watch saves its own workout once it hears `.saved`, so the phone writes nothing.
+    private func saveToHealth(_ draft: WorkoutDraft) async {
+        await choosing?.value
+        guard draft.recorder != .watch else { return }
         let end = now()
-        if await session.finish(at: end) { return }
-        await health.exportStrength(start: Self.exportStart(startedAt: startedAt, end: end, cardioSeconds: cardioSeconds), end: end)
+        if await session.finish(at: end, syncIdentifier: draft.clientRequestID) { return }
+        let start = Self.exportStart(startedAt: draft.startedAt, end: end, cardioSeconds: draft.cardioSeconds)
+        await health.exportStrength(start: start, end: end, syncIdentifier: draft.clientRequestID)
     }
 
     /// The workout starts when the draft did; cardio happens after that, so it is inside. A draft

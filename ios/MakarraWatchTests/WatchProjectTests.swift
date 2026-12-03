@@ -17,3 +17,16 @@ struct WatchProjectTests {
         #expect(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String == "Makarra")
     }
 }
+
+@Suite("Watch wiring: Health")
+struct WatchHealthWiringTests {
+    @Test func backgroundModeIsWorkoutProcessingOnly() {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "WKBackgroundModes") as? [String] == ["workout-processing"])
+    }
+
+    @Test func healthTextsAreSet() {
+        for key in ["NSHealthShareUsageDescription", "NSHealthUpdateUsageDescription"] {
+            #expect((Bundle.main.object(forInfoDictionaryKey: key) as? String)?.isEmpty == false)
+        }
+    }
+}

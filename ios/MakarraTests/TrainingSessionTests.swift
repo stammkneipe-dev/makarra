@@ -28,13 +28,43 @@ final class FakeWorkoutSession: WorkoutSessionController {
         return starts
     }
 
-    func finish(at date: Date) async -> Bool {
+    var syncIdentifiers: [String] = []
+
+    func finish(at date: Date, syncIdentifier: String) async -> Bool {
         finished.append(date)
+        syncIdentifiers.append(syncIdentifier)
         return true
     }
 
     func discard() async { discards += 1 }
     func recover() async -> Bool { recovers }
+}
+
+/// The watch app as the phone sees it: available or not, and whether its session mirrors.
+@MainActor
+final class FakeWatchStarter: WatchWorkoutStarter {
+    var isAvailable: Bool
+    var mirrors: Bool
+    var starts = 0
+
+    init(available: Bool = false, mirrors: Bool = true) {
+        isAvailable = available
+        self.mirrors = mirrors
+    }
+
+    func start() async -> Bool {
+        starts += 1
+        return mirrors
+    }
+}
+
+/// Records what the phone tells the watch.
+@MainActor
+final class RecordingMirror: WatchMirror {
+    var synced: [WorkoutDraft?] = []
+    var endings: [WatchEnding] = []
+    func sync(_ draft: WorkoutDraft?) { synced.append(draft) }
+    func end(_ ending: WatchEnding) { endings.append(ending) }
 }
 
 @MainActor
@@ -45,11 +75,12 @@ final class RecordingRestFeedback: RestFeedback {
 
 private final class StrengthHealth: HealthStore, @unchecked Sendable {
     var strength: [(Date, Date)] = []
+    var syncIdentifiers: [String] = []
     var isAvailable: Bool { true }
     func requestAccess(_ scope: HealthScope) async -> Bool { true }
     func rides(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthRide> { HealthBatch(items: [], anchor: Data()) }
     func weights(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthWeight> { HealthBatch(items: [], anchor: Data()) }
-    func saveStrength(start: Date, end: Date) async throws { strength.append((start, end)) }
+    func saveStrength(start: Date, end: Date, syncIdentifier: String) async throws { strength.append((start, end)); syncIdentifiers.append(syncIdentifier) }
     func saveWeight(kg: Double, at date: Date) async throws {}
 }
 
@@ -96,6 +127,7 @@ private struct Rig {
     let session: FakeWorkoutSession
     let feedback: RecordingRestFeedback
     let health: StrengthHealth
+    let mirror: RecordingMirror
 }
 
 @MainActor
@@ -106,23 +138,26 @@ private func rig(
     store: MemoryDraftStore = MemoryDraftStore(),
     cues: RestCues = RestCues(gong: true, haptic: true),
     clock: Clock = Clock(),
+    watch: FakeWatchStarter = FakeWatchStarter(),
+    transport: any HTTPTransport = SavingTransport(),
     sleep: @escaping @Sendable (Duration) async throws -> Void = { _ in }
 ) async throws -> Rig {
     let defaults = try #require(UserDefaults(suiteName: suite))
     defaults.removePersistentDomain(forName: suite)
-    let login = LoginState(vault: MemoryVault()) { tokens in APIClient(transport: SavingTransport(), tokens: tokens) }
+    let login = LoginState(vault: MemoryVault()) { tokens in APIClient(transport: transport, tokens: tokens) }
     let health = StrengthHealth()
     let sync = HealthSync(app: login, store: health, defaults: defaults, now: { start })
     if connected {
         _ = await sync.connect(.workouts)
     }
     let feedback = RecordingRestFeedback()
+    let mirror = RecordingMirror()
     let model = TrainingModel(
         app: login, store: store, notifier: SilentNotifier(), activity: NoActivity(), now: { clock.now }, defaultRest: { 90 },
-        health: sync, session: session, feedback: feedback, cues: { cues }, sleep: sleep
+        health: sync, session: session, feedback: feedback, cues: { cues }, sleep: sleep, watch: mirror, watchStarter: watch
     )
     await model.settleSession()
-    return Rig(model: model, session: session, feedback: feedback, health: health)
+    return Rig(model: model, session: session, feedback: feedback, health: health, mirror: mirror)
 }
 
 /// Starts a free workout with one exercise of three sets.
@@ -327,5 +362,135 @@ struct CardioCountdownTests {
         let end = start.addingTimeInterval(3600)
         #expect(TrainingModel.exportStart(startedAt: nil, end: end, cardioSeconds: 300) == end.addingTimeInterval(-300))
         #expect(TrainingModel.exportStart(startedAt: start, end: end, cardioSeconds: 300) == start)
+    }
+}
+
+/// Fails every request, like a gym without signal.
+private struct OfflineTransport: HTTPTransport {
+    func send(_ request: URLRequest) async throws -> (Data, URLResponse) { throw URLError(.notConnectedToInternet) }
+}
+
+/// ADR-014: one Health recorder per workout, and the watch saves only after the server did.
+@MainActor
+struct HealthRecorderTests {
+    @Test func withoutHealthNobodyRecords() async throws {
+        let watch = FakeWatchStarter(available: true)
+        let rig = try await rig(suite: "recorder-off", connected: false, watch: watch)
+        rig.model.startFree()
+        await rig.model.settleSession()
+        #expect(rig.model.draft?.recorder == .off)
+        #expect(watch.starts == 0 && rig.session.started.isEmpty)
+    }
+
+    @Test func withoutAWatchAppThePhoneRecordsAsBefore() async throws {
+        let watch = FakeWatchStarter(available: false)
+        let rig = try await rig(suite: "recorder-phone", watch: watch)
+        rig.model.startFree()
+        await rig.model.settleSession()
+        #expect(rig.model.draft?.recorder == .phone)
+        #expect(watch.starts == 0)
+        #expect(rig.session.started == [start])
+    }
+
+    @Test func aMirroringWatchRecordsAndThePhoneStartsNoSession() async throws {
+        let watch = FakeWatchStarter(available: true, mirrors: true)
+        let rig = try await rig(suite: "recorder-watch", watch: watch)
+        rig.model.startFree()
+        await rig.model.settleSession()
+        #expect(rig.model.draft?.recorder == .watch)
+        #expect(watch.starts == 1)
+        #expect(rig.session.started.isEmpty)
+    }
+
+    @Test func aWatchThatDoesNotMirrorInTimeFallsBackToThePhoneAtTheDraftStart() async throws {
+        let watch = FakeWatchStarter(available: true, mirrors: false)
+        let clock = Clock()
+        let rig = try await rig(suite: "recorder-fallback", clock: clock, watch: watch)
+        rig.model.startFree()
+        clock.now = start.addingTimeInterval(8)
+        await rig.model.settleSession()
+        #expect(rig.model.draft?.recorder == .phone)
+        #expect(rig.session.started == [start])
+        // The watch hears `.phone` and drops a late session.
+        #expect(rig.mirror.synced.last??.recorder == .phone)
+    }
+
+    @Test func withTheWatchRecordingFinishTellsItToSaveAndThePhoneWritesNothing() async throws {
+        let clock = Clock()
+        let rig = try await rig(suite: "recorder-finish", clock: clock, watch: FakeWatchStarter(available: true))
+        let exercise = try startWorkout(rig.model)
+        await rig.model.toggleSet(exerciseID: exercise.id, setID: exercise.sets[0].id)
+        let id = try #require(rig.model.draft?.clientRequestID)
+        clock.now = start.addingTimeInterval(3600)
+        await rig.model.finish()
+        #expect(rig.model.draft == nil)
+        #expect(rig.mirror.endings == [WatchEnding(clientRequestID: id, outcome: .saved, at: clock.now)])
+        #expect(rig.session.finished.isEmpty)
+        #expect(rig.health.strength.isEmpty)
+    }
+
+    @Test func aFailedPostSendsNoSaveAndARetrySendsOne() async throws {
+        let rig = try await rig(suite: "recorder-retry", watch: FakeWatchStarter(available: true), transport: OfflineTransport())
+        let exercise = try startWorkout(rig.model)
+        await rig.model.toggleSet(exerciseID: exercise.id, setID: exercise.sets[0].id)
+        await rig.model.finish()
+        await rig.model.finish()
+        #expect(rig.model.draft != nil)
+        #expect(rig.model.finishError != nil)
+        #expect(rig.mirror.endings.isEmpty)
+    }
+
+    @Test func discardTellsTheWatchToDiscard() async throws {
+        let rig = try await rig(suite: "recorder-discard", watch: FakeWatchStarter(available: true))
+        rig.model.startFree()
+        let id = try #require(rig.model.draft?.clientRequestID)
+        await rig.model.discard()
+        #expect(rig.mirror.endings == [WatchEnding(clientRequestID: id, outcome: .discarded, at: start)])
+        #expect(rig.session.discards == 0)
+    }
+
+    @Test func thePhoneSavesUnderTheClientRequestID() async throws {
+        let rig = try await rig(suite: "recorder-sync-id")
+        let exercise = try startWorkout(rig.model)
+        await rig.model.toggleSet(exerciseID: exercise.id, setID: exercise.sets[0].id)
+        let id = try #require(rig.model.draft?.clientRequestID)
+        await rig.model.finish()
+        #expect(rig.session.syncIdentifiers == [id])
+        #expect(rig.mirror.endings.isEmpty)
+    }
+
+    @Test func theExportSavesUnderTheClientRequestID() async throws {
+        let session = FakeWorkoutSession()
+        session.starts = false
+        let clock = Clock()
+        let rig = try await rig(suite: "recorder-export-id", session: session, clock: clock)
+        let exercise = try startWorkout(rig.model)
+        await rig.model.toggleSet(exerciseID: exercise.id, setID: exercise.sets[0].id)
+        let id = try #require(rig.model.draft?.clientRequestID)
+        clock.now = start.addingTimeInterval(600)
+        await rig.model.finish()
+        #expect(rig.health.syncIdentifiers == [id])
+    }
+
+    @Test func whileTheWatchRecordsThePhoneKeepsTheGongButNotTheHaptic() async throws {
+        let rig = try await rig(suite: "recorder-cues", watch: FakeWatchStarter(available: true))
+        let exercise = try startWorkout(rig.model)
+        await rig.model.settleSession()
+        await rig.model.toggleSet(exerciseID: exercise.id, setID: exercise.sets[0].id)
+        await rig.model.settleRest()
+        #expect(rig.feedback.played == [RestCues(gong: true, haptic: false)])
+    }
+
+    @Test func anOldDraftWithoutRecorderLoadsAndActsAsPhone() async throws {
+        let store = MemoryDraftStore()
+        let first = try await rig(suite: "recorder-old-a", store: store)
+        _ = try startWorkout(first.model)
+        var old = try #require(store.stored)
+        old.recorder = nil
+        let json = try MakarraJSON.encode(old)
+        #expect(!String(decoding: json, as: UTF8.self).contains("recorder"))
+        store.stored = try MakarraJSON.decode(WorkoutDraft.self, from: json)
+        let relaunched = try await rig(suite: "recorder-old-b", store: store)
+        #expect(relaunched.model.draft?.watchSnapshot.recorder == .phone)
     }
 }

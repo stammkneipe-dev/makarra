@@ -89,9 +89,9 @@ final class HealthSync {
     }
 
     /// Writes a finished strength workout. Health is optional, so a failure is dropped.
-    func exportStrength(start: Date, end: Date) async {
+    func exportStrength(start: Date, end: Date, syncIdentifier: String) async {
         guard isConnected(.workouts), start < end else { return }
-        try? await store.saveStrength(start: start, end: end)
+        try? await store.saveStrength(start: start, end: end, syncIdentifier: syncIdentifier)
     }
 
     /// Writes a weigh-in made in the app.

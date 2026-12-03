@@ -7,8 +7,9 @@ import HealthKit
 protocol WorkoutSessionController {
     /// Starts a session; false when HealthKit refused one.
     func start(at date: Date) async -> Bool
-    /// Stops the session and saves the workout. False when no session ran or saving failed.
-    func finish(at date: Date) async -> Bool
+    /// Stops the session and saves the workout under `syncIdentifier` (the draft's
+    /// `client_request_id`). False when no session ran or saving failed.
+    func finish(at date: Date, syncIdentifier: String) async -> Bool
     /// Ends the session without saving anything.
     func discard() async
     /// Reattaches a session that outlived a crash of the app. True only when HealthKit handed one
@@ -57,9 +58,9 @@ final class WorkoutSessionLink {
     }
 
     /// Saves the workout through the session. False when none ran or saving failed.
-    func finish(at date: Date) async -> Bool {
+    func finish(at date: Date, syncIdentifier: String) async -> Bool {
         guard await takeRunning() else { return false }
-        return await controller.finish(at: date)
+        return await controller.finish(at: date, syncIdentifier: syncIdentifier)
     }
 
     func discard() async {
@@ -109,7 +110,7 @@ final class SystemWorkoutSession: WorkoutSessionController {
         }
     }
 
-    func finish(at date: Date) async -> Bool {
+    func finish(at date: Date, syncIdentifier: String) async -> Bool {
         guard let session, let builder, let relay else { return false }
         detach()
         session.stopActivity(with: date)
@@ -117,6 +118,7 @@ final class SystemWorkoutSession: WorkoutSessionController {
         defer { session.end() }
         do {
             try await builder.endCollection(at: date)
+            try await builder.addMetadata(WorkoutMetadata.sync(syncIdentifier, version: WorkoutSyncVersion.phone))
             _ = try await builder.finishWorkout()
             return true
         } catch {
@@ -190,5 +192,14 @@ private final class StateRelay: NSObject, HKWorkoutSessionDelegate, Sendable {
 
     private static func isStopped(_ state: HKWorkoutSessionState) -> Bool {
         state == .stopped || state == .ended
+    }
+}
+
+/// `HKMetadataKeySyncIdentifier` and `HKMetadataKeySyncVersion` for a Makarra workout. HealthKit
+/// keeps one object per identifier from this source and replaces it only by a higher version, so a
+/// retried save cannot add a second workout.
+enum WorkoutMetadata {
+    static func sync(_ identifier: String, version: Int) -> [String: Any] {
+        [HKMetadataKeySyncIdentifier: identifier, HKMetadataKeySyncVersion: version]
     }
 }

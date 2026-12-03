@@ -66,7 +66,7 @@ private final class Rig {
         model = TrainingModel(
             app: login, store: MemoryDraftStore(), notifier: SilentNotifier(), activity: NoActivity(), now: { start }, defaultRest: { 90 },
             session: FakeWorkoutSession(), feedback: RecordingRestFeedback(), cues: { RestCues(gong: false, haptic: false) },
-            warmups: { false }, announce: { _ in }, sleep: { _ in }, watch: link
+            warmups: { false }, announce: { _ in }, sleep: { _ in }, watch: link, watchStarter: FakeWatchStarter()
         )
     }
 
@@ -186,6 +186,39 @@ struct WatchLinkTests {
         let count = rig.channel.delivered.count
         await rig.link.receive(Data("{}".utf8))
         #expect(rig.channel.delivered.count == count)
+    }
+
+    @Test func snapshotCarriesTheDraftAndItsRecorder() throws {
+        let rig = Rig()
+        let model = try rig.started()
+        let snapshot = try #require(rig.snapshot)
+        #expect(snapshot.clientRequestID == model.draft?.clientRequestID)
+        #expect(snapshot.recorder == .off)
+    }
+
+    @Test func anEndingIsSentAndRepeatedInLaterContexts() throws {
+        let rig = Rig()
+        let ending = WatchEnding(clientRequestID: "app-a", outcome: .saved, at: start)
+        rig.link.end(ending)
+        #expect(rig.channel.delivered.last == .ended(ending))
+        rig.link.sync(nil)
+        #expect(rig.channel.delivered.last == .ended(ending))
+        _ = try rig.started()
+        #expect(rig.snapshot?.ended == ending)
+    }
+
+    @Test func aSnapshotFromThe2bPhoneStillDecodes() throws {
+        let old = #"{"workout":{"_0":{"title":"T","setsDone":0,"setsTotal":1}}}"#
+        let context = try #require(WatchWire.decode(WatchContext.self, from: Data(old.utf8)))
+        guard case .workout(let snapshot) = context else { Issue.record("not a workout"); return }
+        #expect(snapshot.recorder == nil && snapshot.clientRequestID == nil && snapshot.ended == nil)
+    }
+
+    @Test func syncMetadataUsesHealthKitKeys() {
+        let metadata = WorkoutMetadata.sync("app-x", version: WorkoutSyncVersion.phone)
+        #expect(metadata["HKMetadataKeySyncIdentifier"] as? String == "app-x")
+        #expect(metadata["HKMetadataKeySyncVersion"] as? Int == 1)
+        #expect(WorkoutSyncVersion.watch > WorkoutSyncVersion.phone)
     }
 
     @Test func ledgerForgetsOldIDs() {

@@ -19,6 +19,7 @@ private final class FakeHealth: HealthStore, @unchecked Sendable {
     var weightBatches: [[HealthWeight]] = []
     var anchorsSeen: [Data?] = []
     var strength: [(Date, Date)] = []
+    var syncIdentifiers: [String] = []
     var weights: [Double] = []
     private var served = 0
 
@@ -37,7 +38,7 @@ private final class FakeHealth: HealthStore, @unchecked Sendable {
         return HealthBatch(items: weightBatches.isEmpty ? [] : weightBatches.removeFirst(), anchor: Data("a\(served)".utf8))
     }
 
-    func saveStrength(start: Date, end: Date) async throws { strength.append((start, end)) }
+    func saveStrength(start: Date, end: Date, syncIdentifier: String) async throws { strength.append((start, end)); syncIdentifiers.append(syncIdentifier) }
     func saveWeight(kg: Double, at date: Date) async throws { weights.append(kg) }
 }
 
@@ -184,11 +185,11 @@ struct HealthSyncTests {
     @Test func exportsOnlyWhileConnected() async throws {
         let health = FakeHealth()
         let (sync, _) = try await makeSync(BodyTransport([]), health, suite: "health-export")
-        await sync.exportStrength(start: connectedAt, end: connectedAt.addingTimeInterval(3600))
+        await sync.exportStrength(start: connectedAt, end: connectedAt.addingTimeInterval(3600), syncIdentifier: "app-x")
         await sync.exportWeight(kg: 78.4, at: connectedAt)
         sync.disconnect(.workouts)
         sync.disconnect(.bodyMass)
-        await sync.exportStrength(start: connectedAt, end: connectedAt.addingTimeInterval(3600))
+        await sync.exportStrength(start: connectedAt, end: connectedAt.addingTimeInterval(3600), syncIdentifier: "app-x")
         await sync.exportWeight(kg: 78.4, at: connectedAt)
         #expect(health.strength.count == 1)
         #expect(health.weights == [78.4])
