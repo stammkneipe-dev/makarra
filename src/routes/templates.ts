@@ -32,7 +32,7 @@ export function templateRoutes(clock: Clock): Hono<TrainingEnv> {
 }
 
 /** A routine plans itself right away, so the next days show up without waiting for the cron. */
-async function planRoutine(
+export async function planRoutine(
   db: Readonly<D1Database>,
   isRoutine: boolean,
   userId: string,
@@ -45,13 +45,13 @@ async function planRoutine(
   await generateRoutinePlans(db, userId, berlinToday(now), new Date(now).toISOString());
 }
 
-function isActiveRoutine(
+export function isActiveRoutine(
   template: { readonly paused: boolean; readonly weekdays: readonly number[] } | undefined,
 ): boolean {
   return template !== undefined && !template.paused && template.weekdays.length > 0;
 }
 
-function newTemplate(
+export function newTemplate(
   body: Readonly<TemplateCreate>,
   exercises: readonly NewTemplateExercise[],
   userId: string,

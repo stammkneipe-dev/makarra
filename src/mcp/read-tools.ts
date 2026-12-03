@@ -1,0 +1,136 @@
+import { z } from "zod";
+import { findProfile } from "../db/account";
+import { listExercises } from "../db/exercises";
+import { findSession, listSessions } from "../db/sessions";
+import { sessionListQuerySchema } from "../schemas";
+import type { Exercise } from "../types";
+import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
+import { plural, READ_ONLY, toolError, toolResult } from "./tool-kit";
+
+const noInput = z.strictObject({});
+
+const searchInput = z.strictObject({
+  query: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .describe("Part of the English or German name, case-insensitive"),
+  muscle_group: z
+    .string()
+    .trim()
+    .max(40)
+    .optional()
+    .describe("chest, back, shoulders, arms, core, legs, or cardio"),
+  kind: z.enum(["strength", "bike", "cardio"]).optional(),
+  limit: z.number().int().min(1).max(100).default(20),
+});
+
+type SearchInput = z.infer<typeof searchInput>;
+
+function matches(exercise: Readonly<Exercise>, input: Readonly<SearchInput>): boolean {
+  const needle = input.query?.toLowerCase();
+
+  const named =
+    needle === undefined ||
+    exercise.name.toLowerCase().includes(needle) ||
+    (exercise.name_de?.toLowerCase().includes(needle) ?? false);
+
+  return (
+    named &&
+    (input.muscle_group === undefined || exercise.muscle_group === input.muscle_group) &&
+    (input.kind === undefined || exercise.kind === input.kind)
+  );
+}
+
+/** The catalog row without instructions, which would flood the agent's context. */
+function catalogEntry(exercise: Readonly<Exercise>) {
+  return {
+    id: exercise.id,
+    name: exercise.name,
+    name_de: exercise.name_de,
+    muscle_group: exercise.muscle_group,
+    kind: exercise.kind,
+    custom: exercise.user_id !== null,
+  };
+}
+
+function profileTools(registry: ToolRegistry, context: ToolContext): void {
+  registry.add({
+    name: "get_profile",
+    title: "Profile",
+    description:
+      "The user's display name, height in cm, weekly strength-session target, and latest " +
+      "bodyweight (kg, date YYYY-MM-DD).",
+    annotations: READ_ONLY,
+    input: noInput,
+    run: async () => {
+      const profile = await findProfile(context.db, context.userId);
+
+      if (profile === undefined) return toolError("not_found", "No profile.");
+
+      return toolResult("Profile of " + profile.display_name + ".", { ...profile });
+    },
+  });
+
+  registry.add({
+    name: "search_exercises",
+    title: "Search exercises",
+    description:
+      "Finds exercises in the global catalog and the user's own. Use the returned id in other " +
+      "tools. kind strength has reps and weight_kg; cardio has duration_s; bike is its own session.",
+    annotations: READ_ONLY,
+    input: searchInput,
+    run: async (input) => {
+      const all = await listExercises(context.db, context.userId);
+
+      const exercises = all
+        .filter((exercise: Readonly<Exercise>) => matches(exercise, input))
+        .slice(0, input.limit)
+        .map((exercise: Readonly<Exercise>) => catalogEntry(exercise));
+
+      return toolResult(plural(exercises.length, "exercise", "exercises") + " found.", {
+        exercises,
+      });
+    },
+  });
+}
+
+function sessionTools(registry: ToolRegistry, context: ToolContext): void {
+  registry.add({
+    name: "list_sessions",
+    title: "List training sessions",
+    description:
+      "The user's logged sessions, newest performed_on first, with exercises and sets " +
+      "(weight_kg in kg, duration_s in seconds). Page with before=<oldest performed_on seen>, " +
+      "a date YYYY-MM-DD (Europe/Berlin), exclusive.",
+    annotations: READ_ONLY,
+    input: sessionListQuerySchema,
+    run: async (input) => {
+      const sessions = await listSessions(context.db, context.userId, input);
+      const oldest = sessions.at(-1)?.performed_on;
+      const tail = oldest === undefined ? "." : ", oldest " + oldest + ".";
+
+      return toolResult(plural(sessions.length, "session", "sessions") + tail, { sessions });
+    },
+  });
+
+  registry.add({
+    name: "get_session",
+    title: "Get a training session",
+    description: "One logged session by id, with exercises and sets.",
+    annotations: READ_ONLY,
+    input: z.strictObject({ id: z.string().min(1).max(80) }),
+    run: async (input) => {
+      const session = await findSession(context.db, input.id, context.userId);
+
+      if (session === undefined) return toolError("not_found", "No such session.");
+
+      return toolResult(session.type + " session on " + session.performed_on + ".", {
+        ...session,
+      });
+    },
+  });
+}
+
+export const readTools: readonly ToolRegistration[] = [profileTools, sessionTools];

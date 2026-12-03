@@ -18,7 +18,7 @@ import {
   trendQuerySchema,
   zodIssues,
 } from "../schemas";
-import type { Bodyweight, ErrorBody } from "../types";
+import type { Bodyweight, ErrorBody, TrendResponse } from "../types";
 import type { Clock, TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
 
@@ -34,8 +34,21 @@ export function bodyweightRoutes(clock: Clock): Hono<TrainingEnv> {
   return app;
 }
 
+/** A rolling window of whole weeks that ends on Berlin today. */
+export async function bodyweightTrendFor(
+  db: Readonly<D1Database>,
+  userId: string,
+  now: number,
+  weeks: number,
+): Promise<TrendResponse> {
+  const to = berlinToday(now);
+  const from = addDays(to, 1 - 7 * weeks);
+
+  return bodyweightTrend(from, to, await bodyweightBetween(db, userId, from, to));
+}
+
 /** The taken date answer; it names the row that already holds the date. */
-async function dateTaken(
+export async function dateTaken(
   db: Readonly<D1Database>,
   measuredOn: string,
   userId: string,
@@ -60,12 +73,7 @@ function bodyweightTrendRoutes(clock: Clock): Hono<TrainingEnv> {
     if (!query.success)
       return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
 
-    // A rolling window of whole weeks that ends on Berlin today.
-    const to = berlinToday(clock());
-    const from = addDays(to, 1 - 7 * query.data.weeks);
-    const points = await bodyweightBetween(c.env.DB, c.get("userId"), from, to);
-
-    return c.json(bodyweightTrend(from, to, points));
+    return c.json(await bodyweightTrendFor(c.env.DB, c.get("userId"), clock(), query.data.weeks));
   });
 
   return app;

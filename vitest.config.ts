@@ -31,6 +31,7 @@ export default defineConfig(async () => {
             OIDC_TEST_CLIENT_ID: "test-client",
             OIDC_TEST_CLIENT_SECRET: "test-secret",
             OIDC_TEST_REDIRECT_URI: "http://localhost:8787/auth/oidc/test/callback",
+            OAUTH_ISSUER: "http://localhost:8787",
           },
           // Every outbound fetch of the Worker under test, and of the tests that
           // share its isolate, reaches the local signing provider.
