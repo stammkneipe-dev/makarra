@@ -47,6 +47,8 @@ targets:
         INFOPLIST_KEY_UIRequiresFullScreen: true
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: true
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Einstellungen → App-Icon. The names are AppIconChoice.alternateIconName; MakarraTests ties the two together.
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIconPaper AppIconGraphite AppIconOrange"
         # Only HTTPS through the system stack; no custom crypto, so no export-compliance questions.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: false
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.healthcare-fitness

@@ -56,6 +56,21 @@ struct ProjectTests {
         #expect(plist["com.apple.developer.usernotifications.time-sensitive"] == nil)
     }
 
+    @MainActor
+    @Test func simulatorSupportsAlternateIcons() {
+        #expect(UIApplication.shared.supportsAlternateIcons)
+    }
+
+    /// project.yml `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` matches the names the picker sends.
+    @Test func bundleListsEveryAlternateIcon() throws {
+        let icons = try #require(Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any])
+        let alternates = try #require(icons["CFBundleAlternateIcons"] as? [String: Any])
+        let names = AppIconChoice.allCases.compactMap(\.alternateIconName)
+        #expect(Set(alternates.keys) == Set(names))
+        let primary = try #require(icons["CFBundlePrimaryIcon"] as? [String: Any])
+        #expect(primary["CFBundleIconName"] as? String == "AppIcon")
+    }
+
     @Test func appNameComesFromTheBundle() {
         let configured = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
         #expect(configured?.isEmpty == false)
