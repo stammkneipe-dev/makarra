@@ -34,6 +34,9 @@ struct ExercisePicker: View {
                 }
             }
             .overlay { overlay }
+            .scrollContentBackground(.hidden)
+            .background(Color.paper)
+            .tint(Color.kraft)
             .searchable(text: $query, prompt: "Übung suchen")
             .navigationTitle("Übung hinzufügen")
             .navigationBarTitleDisplayMode(.inline)
