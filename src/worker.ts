@@ -1,7 +1,8 @@
 import type { OAuthResourceTokenValidation } from "@cloudflare/workers-oauth-provider";
 import { OAuthResourceServer } from "@cloudflare/workers-oauth-provider";
 import { createApp } from "./app";
-import { apiTokenUser } from "./auth";
+import { apiKeyAuth } from "./bearer";
+import { identityGate } from "./identity-gate";
 import { mcpResponse } from "./mcp/server";
 import type { GrantProps } from "./oauth";
 import {
@@ -24,16 +25,19 @@ const RESOURCE_METADATA_PREFIX = "/.well-known/oauth-protected-resource";
 type Validation = OAuthResourceTokenValidation<GrantProps> | null;
 
 /**
- * /mcp takes two kinds of bearer token. An ft_ API token (Grok Bot's header setup) is recognised by
- * its prefix and checked against D1 exactly like /api/*. Anything else goes to the OAuth
- * authorization server, whose tokens are `userId:grantId:secret` and never start with ft_.
+ * /mcp takes three kinds of bearer token. API keys (Grok Bot's header setup), `ft_` in D1 and
+ * `stk_` in Talos, are recognised by their prefix and checked exactly like /api/*. Anything else
+ * goes to the OAuth authorization server, whose tokens are `userId:grantId:secret` and start with
+ * neither. A Talos key the gate cannot vouch for throws, which the library answers with a 503.
  */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the library reads OAUTH_KV from the runtime's mutable Env type.
 async function validateMcpToken(env: Env, resource: string, token: string): Promise<Validation> {
-  if (token.startsWith("ft_")) {
-    const user = await apiTokenUser(env.DB, token);
+  if (token.startsWith("ft_") || token.startsWith("stk_")) {
+    const auth = await apiKeyAuth(env.DB, identityGate(env), token);
 
-    return user === undefined ? null : { props: { userId: user.userId }, audience: resource };
+    if (auth.kind === "unavailable") throw new Error("identity gate unavailable");
+
+    return auth.kind === "user" ? { props: { userId: auth.userId }, audience: resource } : null;
   }
 
   const validated = await authorizationServer(env.OAUTH_ISSUER).validateToken(resource, token, env);

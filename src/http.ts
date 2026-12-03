@@ -8,6 +8,20 @@ export function unauthorizedBody(): ErrorBody {
   return errorBody("unauthorized", "A valid bearer token or session is required.");
 }
 
+/**
+ * The identity gate could not answer; the key or share may be fine, so the client retries. The code
+ * stays `internal` (503) because installed app builds know no other code for a server-side failure.
+ */
+export function unavailableBody(): ErrorBody {
+  return {
+    error: {
+      code: "internal",
+      message: "The identity service is unreachable. Try again shortly.",
+      details: { reason: "identity_unavailable" },
+    },
+  };
+}
+
 export function validationError(
   message: string,
   issues: readonly { readonly path: string; readonly message: string }[],

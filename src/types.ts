@@ -83,12 +83,20 @@ export type Profile = {
   latest_bodyweight: { measured_on: DateString; weight_kg: number } | null;
 };
 
+/**
+ * `talos` keys (`stk_`, one year) live in Ory Talos and their id is the Talos key id; `legacy`
+ * tokens (`ft_`, no expiry) live in D1 and their id is the stored hash.
+ */
+export type ApiTokenKind = "talos" | "legacy";
+
 export type ApiTokenInfo = {
   id: string;
   name: string;
   created_at: string;
   last_used_at: string | null;
   revoked_at: string | null;
+  kind: ApiTokenKind;
+  expires_at: string | null;
 };
 
 export type AuthConfig = { providers: { id: string; display_name: string }[] };

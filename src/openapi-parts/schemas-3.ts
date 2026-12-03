@@ -21,6 +21,17 @@ export const schemas3 = {
         type: ["string", "null"],
         format: "date-time",
       },
+      kind: {
+        type: "string",
+        enum: ["talos", "legacy"],
+        description:
+          "talos: an stk_ key in Ory Talos, id is its key id, valid one year. legacy: an ft_ token in D1, id is its hash, no expiry.",
+      },
+      expires_at: {
+        type: ["string", "null"],
+        format: "date-time",
+        description: "When a talos key stops working. Null for legacy tokens.",
+      },
     },
   },
   ApiTokenCreated: {
