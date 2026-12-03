@@ -57,6 +57,18 @@ function textSection(id: string, title: string, text: string): string {
   );
 }
 
+// Google's brand review reads this: purpose, the shared account and what Google data is used for.
+function accountSection(): string {
+  return (
+    '<section aria-labelledby="konto"><h2 id="konto">' +
+    escapeHtml(copy.ACCOUNT_TITLE) +
+    "</h2>" +
+    `<p>${escapeHtml(copy.ACCOUNT_TEXT)} ` +
+    '<a href="https://privacy.stammkneipe.dev/konto/">Mehr zum Konto</a></p>' +
+    `<p lang="en">${escapeHtml(copy.ACCOUNT_SUMMARY_EN)}</p></section>`
+  );
+}
+
 function freeSection(): string {
   return (
     '<section aria-labelledby="kostenlos"><div class="card free">' +
@@ -92,6 +104,7 @@ export function landingPage(visitor: Visitor): string {
     freeSection(),
     textSection("coach", copy.COACH_TITLE, copy.COACH_TEXT),
     textSection("datenschutz", "Deine Daten", copy.PRIVACY_TEXT + " " + copy.DESIGN_TEXT),
+    accountSection(),
     "</main>",
     siteFooter(),
   ].join("");

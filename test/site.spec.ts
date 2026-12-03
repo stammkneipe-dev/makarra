@@ -42,6 +42,24 @@ describe("public landing page", () => {
     expect(jsonLd(html).downloadUrl).toBe(TESTFLIGHT);
   });
 
+  it("states the shared account, the sign-in providers and the Google data use", async () => {
+    const html = await (await appFetch("/")).text();
+
+    for (const name of [
+      "stammkneipe.dev",
+      "Makarra",
+      "Alderra",
+      "Fennra",
+      "Ory",
+      "auth.stammkneipe.dev",
+    ])
+      expect(html).toContain(name);
+    expect(html).toContain('href="https://privacy.stammkneipe.dev/konto/"');
+    expect(html).toContain("does not generate images with AI");
+    expect(html).not.toContain("KI-Agent");
+    expect(html).not.toContain("Anmeldung per Code");
+  });
+
   it("shows a dashboard link to a signed-in visitor and keeps it out of shared caches", async () => {
     const session = await loginSessionCookie({ subject: "landing-user", email: "l@example.com" });
     const response = await appFetch("/", { headers: { Cookie: session } });
