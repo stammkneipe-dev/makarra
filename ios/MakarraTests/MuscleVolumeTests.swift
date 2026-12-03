@@ -55,6 +55,21 @@ struct MuscleVolumeTests {
         #expect(KraftStats.unassignedNote(0, locale: de) == nil)
     }
 
+    @Test func everyBarSharesOneScale() {
+        let rows = [
+            KraftStats.MuscleRow(muscle: .triceps, current: 3, average: 4.3),
+            KraftStats.MuscleRow(muscle: .abs, current: 3, average: 2),
+            KraftStats.MuscleRow(muscle: .back, current: 8, average: 10.2),
+        ]
+        #expect(KraftStats.muscleScaleMax(rows) == 10.2)
+        #expect(KraftStats.muscleScaleMax([]) == 1)
+        // Same sets this week, same bar, whatever the average.
+        #expect(KraftStats.barFraction(3, scaleMax: 10.2) == KraftStats.barFraction(3, scaleMax: 10.2))
+        #expect(KraftStats.barFraction(8, scaleMax: 10.2) > KraftStats.barFraction(3, scaleMax: 10.2))
+        #expect(KraftStats.barFraction(12, scaleMax: 10.2) == 1)
+        #expect(KraftStats.barFraction(1, scaleMax: 0) == 0)
+    }
+
     @Test func formatsValuesAndTheVoiceOverSentenceInGerman() {
         let row = KraftStats.MuscleRow(muscle: .chest, current: 6, average: 9.5)
         #expect(KraftStats.muscleValue(row, locale: de) == "6 · Ø 9,5")
