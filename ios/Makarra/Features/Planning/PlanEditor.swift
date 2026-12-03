@@ -140,6 +140,10 @@ private struct StrengthTargetRows: View {
         Stepper(value: $item.reps, in: PlanItem.repsRange) {
             LabeledContent("Wiederholungen", value: "\(item.reps)")
         }
+        Stepper(value: $item.restSeconds, in: PlanItem.restRange, step: PlanItem.restStep) {
+            LabeledContent("Pause", value: RestPreference.label(item.restSeconds))
+                .monospacedDigit()
+        }
         LabeledContent("Gewicht") {
             HStack(spacing: Theme.Space.unit) {
                 TextField("ohne", text: $weightText)
