@@ -49,7 +49,7 @@ struct PlanEditor: View {
             }
         }
         .sheet(isPresented: $picking) {
-            ExercisePicker(source: planning) { draft.items.append(PlanItem(exercise: $0)) }
+            ExercisePicker(app: planning.app) { draft.items.append(PlanItem(exercise: $0)) }
         }
         .sheet(item: $editing) { edited in
             if let index = draft.items.firstIndex(where: { $0.id == edited.id }) {

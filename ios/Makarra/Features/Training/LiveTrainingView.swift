@@ -65,7 +65,7 @@ struct LiveTrainingView: View {
                 BottomBar(training: training, draft: draft)
             }
             .sheet(isPresented: $picking) {
-                ExercisePicker(source: training) { training.addExercise($0) }
+                ExercisePicker(app: training.app) { training.addExercise($0) }
             }
             .sheet(item: $howTo) { ref in
                 ExerciseDetailSheet(app: training.app, ref: ref)

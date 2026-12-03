@@ -16,7 +16,6 @@ final class PlanningModel {
     private(set) var lastWorkout: StrengthWorkout?
     private(set) var loaded = false
     private(set) var saving = false
-    private(set) var catalog: [Exercise] = []
     private(set) var error: APIError?
 
     @ObservationIgnored let app: LoginState
@@ -87,12 +86,6 @@ final class PlanningModel {
         error = nil
     }
 
-    func loadCatalog() async {
-        guard catalog.isEmpty else { return }
-        guard let list = try? await app.send(.exercises) else { return }
-        catalog = ExerciseCatalog.attachable(list)
-    }
-
     private func send(_ request: PlanRequest, today: CalendarDate) async throws(APIError) -> Saved {
         switch request {
         case .plan(let body, let starter):
@@ -132,5 +125,3 @@ enum SessionTemplate {
         return try await app.send(try encoded { () throws(UnencodableBody) in try .templateFromSession(id: sessionID, title: trimmed) })
     }
 }
-
-extension PlanningModel: ExerciseCatalogSource {}
