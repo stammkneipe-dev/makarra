@@ -27,7 +27,9 @@ const createInput = z.strictObject({
     .optional()
     .describe(
       "Instead of template_id. Strength sets: reps, optional weight_kg (kg). Cardio sets: " +
-        "duration_s (seconds), optional distance_m, level. rest_seconds defaults to 120.",
+        "duration_s (seconds), optional distance_m, level. rest_seconds defaults to 120. " +
+        "warmup_sets: lighter strength sets before the work sets, same shape, rest_seconds " +
+        "defaults to 60, never counted in stats; not allowed on cardio.",
     ),
   title: z.string().optional().describe("Defaults to the template title"),
   notes: z.string().nullable().optional(),
@@ -42,25 +44,25 @@ type PlanBody =
 
 type PlanExerciseBody = z.input<typeof planExerciseCreateSchema>;
 
-/** The template's exercises as plan create exercises: same order, sets, and target weights. */
+type PlanSetBody = PlanExerciseBody["sets"][number];
+
+/** A strength set carries no interval fields; set-kind refuses them on strength exercises. */
+function planSetBody(set: Readonly<Routine["exercises"][number]["sets"][number]>): PlanSetBody {
+  const target = { reps: set.reps, weight_kg: set.weight_kg, rest_seconds: set.rest_seconds };
+
+  if (set.duration_s === null) return target;
+
+  return { ...target, duration_s: set.duration_s, distance_m: set.distance_m, level: set.level };
+}
+
+/** The template's exercises as plan create exercises: same order, warm-ups, sets, and target weights. */
 function templateExercises(template: Readonly<Routine>): PlanExerciseBody[] {
-  const exercises: PlanExerciseBody[] = [];
-
-  for (const exercise of template.exercises) {
-    const sets: PlanExerciseBody["sets"][number][] = [];
-
-    for (const set of exercise.sets) {
-      const target = { reps: set.reps, weight_kg: set.weight_kg, rest_seconds: set.rest_seconds };
-      const interval = { duration_s: set.duration_s, distance_m: set.distance_m, level: set.level };
-
-      // A strength set carries no interval fields; set-kind refuses them on strength exercises.
-      sets.push(set.duration_s === null ? target : { ...target, ...interval });
-    }
-
-    exercises.push({ exercise_id: exercise.exercise_id, notes: exercise.notes, sets });
-  }
-
-  return exercises;
+  return template.exercises.map((exercise) => ({
+    exercise_id: exercise.exercise_id,
+    notes: exercise.notes,
+    warmup_sets: exercise.warmup_sets.map(planSetBody),
+    sets: exercise.sets.map(planSetBody),
+  }));
 }
 
 /** Builds the REST create body, so the plan passes exactly the checks POST /api/plans runs. */

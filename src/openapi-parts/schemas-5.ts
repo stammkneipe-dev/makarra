@@ -54,6 +54,7 @@ export const schemas5 = {
       "duration_s",
       "distance_m",
       "level",
+      "warmup",
     ],
     properties: {
       id: {
@@ -70,7 +71,8 @@ export const schemas5 = {
       },
       rest_seconds: {
         type: "integer",
-        description: "Rest after this set; the app starts a timer with it. Default 120.",
+        description:
+          "Rest after this set; the app starts a timer with it. Default 120, 60 on a warm-up set.",
       },
       duration_s: {
         type: ["integer", "null"],
@@ -84,6 +86,11 @@ export const schemas5 = {
         type: ["integer", "null"],
         description: "Cardio only, optional: machine level or resistance.",
       },
+      warmup: {
+        type: "boolean",
+        description:
+          "True for a warm-up strength set. Warm-ups sit in warmup_sets; no statistic counts them.",
+      },
     },
   },
   PlanExercise: {
@@ -95,6 +102,7 @@ export const schemas5 = {
       "exercise_name_de",
       "position",
       "notes",
+      "warmup_sets",
       "sets",
     ],
     properties: {
@@ -116,8 +124,17 @@ export const schemas5 = {
       notes: {
         type: ["string", "null"],
       },
+      warmup_sets: {
+        type: "array",
+        description:
+          "Warm-up strength sets, before the work sets in set_number order. No statistic counts them.",
+        items: {
+          $ref: "#/components/schemas/PlanSet",
+        },
+      },
       sets: {
         type: "array",
+        description: "Work sets only. Warm-up sets are in warmup_sets; no statistic counts them.",
         items: {
           $ref: "#/components/schemas/PlanSet",
         },

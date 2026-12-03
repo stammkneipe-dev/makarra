@@ -248,13 +248,15 @@ Dates are calendar dates `YYYY-MM-DD`. Week math uses UTC date parts of that cal
 
 An ISO week starts on Monday. `GET /api/stats/weeks` returns the Berlin week that contains today, plus the previous `weeks - 1` weeks, computed for the requesting user. Empty weeks stay in the list. `strength_sessions` counts the user's rows with `type = 'strength'`. `bike_sessions` counts `type = 'bike'`. `met_target` is `strength_sessions >= target`. The default target is the user's `weekly_strength_target`. A `target` query parameter overrides it for that response only. Bike rides do not count toward the strength target. The dashboard shows them beside it.
 
-Personal best, for one strength exercise, over every logged set of that user:
+A warm-up set (`sets.warmup = 1`, ADR-009) is a strength set no statistic reads. JSON puts warm-ups in `warmup_sets` and work sets in `sets`. Personal best, progression, the progression overview, and routine weights read only strength work sets (`src/db/work-sets.ts`). A session whose sets are all warm-ups does not count toward the week goal; a session without sets still does.
+
+Personal best, for one strength exercise, over every logged work set of that user:
 
 - `best_weight`. Highest `weight_kg`. Tie breaks on higher `reps`, then later `performed_on`.
 - `best_reps`. Highest `reps`. Tie breaks on higher `weight_kg`, then later `performed_on`.
 - `best_epley`. Highest Epley estimate `weight_kg * (1 + reps / 30)`, rounded to 2 decimals. Sets with `reps` outside 1..12 are ignored. Tie breaks on later `performed_on`.
 
-Progression reads the user's latest strength session that contains the exercise. Weights match when they differ by less than `0.001`.
+Progression reads the work sets of the user's latest strength session with a work set of the exercise. Its output numbers work sets from 1. Weights match when they differ by less than `0.001`.
 
 | Latest sets                                 | Suggestion `kind` | Next work                                                                                   |
 | ------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------- |

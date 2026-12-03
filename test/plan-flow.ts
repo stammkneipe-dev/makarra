@@ -11,6 +11,7 @@ export const PlanSetSchema = z.strictObject({
   duration_s: z.number().nullable(),
   distance_m: z.number().nullable(),
   level: z.number().nullable(),
+  warmup: z.boolean(),
 });
 
 export const PlanSchema = z.strictObject({
@@ -29,6 +30,7 @@ export const PlanSchema = z.strictObject({
       exercise_name_de: z.string().nullable(),
       position: z.number(),
       notes: z.string().nullable(),
+      warmup_sets: z.array(PlanSetSchema),
       sets: z.array(PlanSetSchema),
     }),
   ),

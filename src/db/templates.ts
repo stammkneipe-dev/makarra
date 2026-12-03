@@ -5,7 +5,9 @@ import {
   templateSetRowSchema,
 } from "../template-schemas";
 import type { Template, TemplateExercise, TemplateSet, TemplateWeights, Weekday } from "../types";
+import { splitSets } from "../domain/warmups";
 import type { NewPlanExercise } from "./plans";
+import { targetSetStatements } from "./target-sets";
 
 type TemplateRow = z.infer<typeof templateRowSchema>;
 
@@ -28,8 +30,6 @@ export interface NewTemplate extends TemplateFields {
   readonly nowIso: string;
 }
 
-const DEFAULT_REST_SECONDS = 120;
-
 const TEMPLATE_SELECT =
   "SELECT id, client_request_id, title, notes, weekdays, weights, paused, created_at," +
   " updated_at FROM templates";
@@ -49,6 +49,7 @@ function groupTemplateSets(rows: readonly unknown[]): Map<string, TemplateSet[]>
       duration_s: row.duration_s,
       distance_m: row.distance_m,
       level: row.level,
+      warmup: row.warmup,
     });
     setsByExercise.set(row.template_exercise_id, list);
   }
@@ -74,7 +75,7 @@ async function loadTemplateExercises(
     db
       .prepare(
         "SELECT ts.id, ts.template_exercise_id, ts.set_number, ts.reps, ts.weight_kg, ts.rest_seconds," +
-          " ts.duration_s, ts.distance_m, ts.level FROM template_sets ts JOIN template_exercises te ON te.id = ts.template_exercise_id" +
+          " ts.duration_s, ts.distance_m, ts.level, ts.warmup FROM template_sets ts JOIN template_exercises te ON te.id = ts.template_exercise_id" +
           " WHERE te.template_id IN (SELECT value FROM json_each(?1)) ORDER BY ts.set_number",
       )
       .bind(ids)
@@ -88,7 +89,7 @@ async function loadTemplateExercises(
   for (const raw of exerciseResult.results) {
     const { template_id: templateId, ...row } = templateExerciseRowSchema.parse(raw);
     const list = byTemplate.get(templateId) ?? [];
-    list.push({ ...row, sets: setsByExercise.get(row.id) ?? [] });
+    list.push({ ...row, ...splitSets(setsByExercise.get(row.id) ?? []) });
     byTemplate.set(templateId, list);
   }
 
@@ -167,23 +168,11 @@ function exerciseStatements(
             " VALUES (?1, ?2, ?3, ?4, ?5)",
         )
         .bind(exerciseRowId, templateId, exercise.exercise_id, index + 1, exercise.notes ?? null),
-      ...exercise.sets.map((set, setIndex) =>
-        db
-          .prepare(
-            "INSERT INTO template_sets (id, template_exercise_id, set_number, reps, weight_kg," +
-              " rest_seconds, duration_s, distance_m, level) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-          )
-          .bind(
-            crypto.randomUUID(),
-            exerciseRowId,
-            setIndex + 1,
-            set.reps,
-            set.weight_kg,
-            set.rest_seconds ?? DEFAULT_REST_SECONDS,
-            set.duration_s,
-            set.distance_m,
-            set.level,
-          ),
+      ...targetSetStatements(
+        db,
+        { table: "template_sets", parent: "template_exercise_id" },
+        exerciseRowId,
+        exercise,
       ),
     ];
   });

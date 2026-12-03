@@ -38,6 +38,17 @@ export const schemas6 = {
               type: ["string", "null"],
               maxLength: 2000,
             },
+            warmup_sets: {
+              type: "array",
+              maxItems: 10,
+              description:
+                "Warm-up strength sets before the work sets, same shape as sets; rest_seconds defaults to 60. Never counted in statistics. Not allowed on cardio (400).",
+              items: {
+                type: "object",
+                description:
+                  "Strength target set: reps required, optional weight_kg and rest_seconds.",
+              },
+            },
             sets: {
               type: "array",
               minItems: 1,

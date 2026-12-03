@@ -27,6 +27,7 @@ export const SetSchema = z.strictObject({
   duration_s: z.number().nullable(),
   distance_m: z.number().nullable(),
   level: z.number().nullable(),
+  warmup: z.boolean(),
 });
 
 export const EntrySchema = z.strictObject({
@@ -36,6 +37,7 @@ export const EntrySchema = z.strictObject({
   exercise_name_de: z.string().nullable(),
   position: z.number(),
   notes: z.string().nullable(),
+  warmup_sets: z.array(SetSchema),
   sets: z.array(SetSchema),
 });
 

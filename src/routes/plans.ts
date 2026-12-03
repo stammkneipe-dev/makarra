@@ -40,8 +40,8 @@ export type PreparedPlan =
   | { readonly ok: true; readonly plan: NewPlan }
   | { readonly ok: false; readonly status: 400 | 404 | 409; readonly body: ErrorBody };
 
-function planSet(kind: AttachableKind, input: PlanSetBody): Checked<NewPlanSet> {
-  const target = targetSet(kind, input);
+function planSet(kind: AttachableKind, input: PlanSetBody, warmup: boolean): Checked<NewPlanSet> {
+  const target = targetSet(kind, input, warmup);
 
   return target.ok
     ? { ok: true, value: { ...target.value, rest_seconds: input.rest_seconds } }
