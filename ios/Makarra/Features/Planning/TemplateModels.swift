@@ -67,6 +67,8 @@ struct TemplateExercise: Codable, Sendable, Equatable, Identifiable {
     @Nullable var exerciseNameDE: String?
     let position: Int
     @Nullable var notes: String?
+    /// Same number as adjacent entries: one superset (ADR-012); nil from a Worker that predates it.
+    @OrAbsent var superset: Int? = nil
     @OrAbsent var warmupSets: [TemplateSet] = []
     /// Work sets only.
     let sets: [TemplateSet]
@@ -78,6 +80,7 @@ struct TemplateExercise: Codable, Sendable, Equatable, Identifiable {
         case exerciseNameDE = "exercise_name_de"
         case position
         case notes
+        case superset
         case warmupSets = "warmup_sets"
         case sets
     }
@@ -169,15 +172,18 @@ enum NewTargetSet: Encodable, Sendable, Equatable {
     }
 }
 
-/// `warmupSets` is always sent, also empty: a `PATCH /api/templates/:id` without it keeps the stored
-/// warm-ups (ADR-009), so leaving it out could never clear them.
+/// `warmupSets` and `superset` are always sent, also empty and `null`: a `PATCH /api/templates/:id`
+/// without them keeps the stored warm-ups and groups (ADR-009, ADR-012), so leaving them out could
+/// never clear them.
 struct NewTargetExercise: Encodable, Sendable, Equatable {
     let exerciseID: String
+    @Nullable var superset: Int? = nil
     var warmupSets: [NewTargetSet] = []
     let sets: [NewTargetSet]
 
     enum CodingKeys: String, CodingKey {
         case exerciseID = "exercise_id"
+        case superset
         case warmupSets = "warmup_sets"
         case sets
     }

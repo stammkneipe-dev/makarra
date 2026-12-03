@@ -7,6 +7,17 @@ struct ExerciseMenu: View {
     let exercise: WorkoutDraft.DraftExercise
     @State private var editingRest = false
 
+    private var grouped: Bool { draft.letter(of: exercise) != nil }
+
+    /// "Supersatz auflösen" in a group, else "Mit nächster Übung verbinden" when allowed (ADR-012).
+    @ViewBuilder private var supersetButton: some View {
+        if grouped {
+            Button("Supersatz auflösen", systemImage: "link.badge.minus") { training.unlink(exerciseID: exercise.id) }
+        } else if draft.canLink(exercise) {
+            Button("Mit nächster Übung verbinden", systemImage: "link") { training.linkWithNext(exerciseID: exercise.id) }
+        }
+    }
+
     private var canSuggest: Bool { !WarmupRamp.sets(workingKg: draft.workingWeight(of: exercise)).isEmpty }
 
     var body: some View {
@@ -23,6 +34,7 @@ struct ExerciseMenu: View {
                 training.addWarmupSet(exerciseID: exercise.id)
             }
             Button("Pause ändern", systemImage: "timer") { editingRest = true }
+            Section { supersetButton }
         } label: {
             Label("Optionen für \(exercise.name)", systemImage: "ellipsis.circle")
                 .labelStyle(.iconOnly)
@@ -36,6 +48,7 @@ struct ExerciseMenu: View {
             }
             Button("Aufwärmsatz hinzufügen") { training.addWarmupSet(exerciseID: exercise.id) }
             Button("Pause ändern") { editingRest = true }
+            supersetButton
         }
         .sheet(isPresented: $editingRest) {
             RestEditor(name: exercise.name, initial: draft.restSeconds(of: exercise)) { seconds in

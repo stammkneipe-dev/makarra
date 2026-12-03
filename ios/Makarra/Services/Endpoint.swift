@@ -57,16 +57,19 @@ enum NewSet: Encodable, Sendable, Equatable {
     }
 }
 
-/// `warmupSets` is always sent, also empty, so the server never takes this body for an old app's.
+/// `warmupSets` and `superset` are always sent, also empty and `null`, so the server never takes
+/// this body for an old app's.
 struct NewWorkoutExercise: Encodable, Sendable, Equatable {
     let exerciseID: String
     let notes: String?
+    @Nullable var superset: Int? = nil
     var warmupSets: [NewSet] = []
     let sets: [NewSet]
 
     enum CodingKeys: String, CodingKey {
         case exerciseID = "exercise_id"
         case notes
+        case superset
         case warmupSets = "warmup_sets"
         case sets
     }

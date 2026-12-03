@@ -126,7 +126,7 @@ struct WorkoutEditorTests {
         let catalog = #"{"exercises":[{"id":"plank","user_id":null,"name":"Plank","muscle_group":"core","kind":"strength","video_url":null,"name_de":"Unterarmstütz","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-01-01T00:00:00.000Z"}]}"#
         let exercise = try #require(try MakarraJSON.decode(ExerciseList.self, from: Data(catalog.utf8)).exercises.first)
         await editor.addExercise(exercise)
-        #expect(transport.writes == [#"POST /api/sessions/w1/exercises {"exercise_id":"plank","sets":[{"reps":8,"weight_kg":0}],"warmup_sets":[]}"#])
+        #expect(transport.writes == [#"POST /api/sessions/w1/exercises {"exercise_id":"plank","sets":[{"reps":8,"weight_kg":0}],"superset":null,"warmup_sets":[]}"#])
     }
 
     @Test func sendsTheDurationAndLevelOfACardioSet() async throws {
@@ -153,7 +153,7 @@ struct WorkoutEditorTests {
         let catalog = #"{"exercises":[{"id":"treadmill","user_id":null,"name":"Treadmill","muscle_group":"cardio","kind":"cardio","video_url":null,"name_de":"Laufband","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-01-01T00:00:00.000Z"}]}"#
         let exercise = try #require(try MakarraJSON.decode(ExerciseList.self, from: Data(catalog.utf8)).exercises.first)
         await editor.addExercise(exercise)
-        #expect(transport.writes == [#"POST /api/sessions/w1/exercises {"exercise_id":"treadmill","sets":[{"distance_m":null,"duration_s":300,"level":null}],"warmup_sets":[]}"#])
+        #expect(transport.writes == [#"POST /api/sessions/w1/exercises {"exercise_id":"treadmill","sets":[{"distance_m":null,"duration_s":300,"level":null}],"superset":null,"warmup_sets":[]}"#])
     }
 
     @Test func changesTheDateButNeverToTheFuture() async throws {
@@ -216,5 +216,36 @@ struct PlanActionTests {
         await model.delete(plan: try MakarraJSON.decode(Plan.self, from: Data(planJSON.utf8)))
         #expect(transport.writes == ["DELETE /api/plans/p1"])
         #expect(model.planError == nil)
+    }
+}
+
+private let pairJSON = #"{"id":"w1","client_request_id":null,"performed_on":"2026-11-20","type":"strength","notes":null,"exercises":["# + entryJSON + ","
+    + entryJSON.replacingOccurrences(of: #""id":"e1""#, with: #""id":"e2""#).replacingOccurrences(of: "set1", with: "set3").replacingOccurrences(of: "set2", with: "set4")
+    + #"],"created_at":"2026-11-20T18:00:00.000Z","updated_at":"2026-11-20T18:00:00.000Z"}"#
+
+@MainActor
+struct WorkoutEditorSupersetTests {
+    @Test func linkingSendsOnePatchPerEntryWithTheSameNumber() async throws {
+        let (editor, transport) = try makeEditor([
+            "PATCH /api/session-exercises/e1": (200, entryJSON),
+            "PATCH /api/session-exercises/e2": (200, entryJSON),
+        ], workoutJSON: pairJSON)
+        await editor.link(try firstEntry(editor))
+        #expect(transport.writes == [
+            #"PATCH /api/session-exercises/e1 {"superset":1}"#,
+            #"PATCH /api/session-exercises/e2 {"superset":1}"#,
+        ])
+    }
+
+    @Test func unlinkingWritesNull() async throws {
+        let grouped = pairJSON.replacingOccurrences(of: #""notes":null,"sets""#, with: #""notes":null,"superset":2,"sets""#)
+        let (editor, transport) = try makeEditor([
+            "PATCH /api/session-exercises/e1": (200, entryJSON),
+            "PATCH /api/session-exercises/e2": (200, entryJSON),
+        ], workoutJSON: grouped)
+        #expect(editor.letter(of: try firstEntry(editor)) == "A")
+        await editor.unlink(try firstEntry(editor))
+        #expect(transport.writes.count == 2)
+        #expect(transport.writes.first == #"PATCH /api/session-exercises/e1 {"superset":null}"#)
     }
 }

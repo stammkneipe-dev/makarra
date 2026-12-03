@@ -77,8 +77,9 @@ struct EditableExerciseSection: View {
             }
         } header: {
             HStack {
-                Text(exercise.displayName)
+                SupersetTitle(name: exercise.displayName, letter: editor.letter(of: exercise), partners: [])
                 Spacer()
+                SupersetMenu(editor: editor, exercise: exercise)
                 Button("Übung entfernen", systemImage: "trash", role: .destructive) { confirmingDelete = true }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
@@ -90,6 +91,28 @@ struct EditableExerciseSection: View {
             Button("Entfernen", role: .destructive) { Task { await editor.deleteExercise(exercise) } }
         } message: {
             Text("Alle Sätze dieser Übung werden gelöscht.")
+        }
+    }
+}
+
+/// "Mit nächster Übung verbinden" or "Supersatz auflösen" in a logged workout's edit mode (ADR-012).
+private struct SupersetMenu: View {
+    let editor: WorkoutEditor
+    let exercise: WorkoutExercise
+
+    var body: some View {
+        if editor.letter(of: exercise) != nil {
+            Button("Supersatz auflösen", systemImage: "link.badge.minus") { Task { await editor.unlink(exercise) } }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .frame(minWidth: 44, minHeight: 44)
+                .disabled(editor.saving)
+        } else if editor.canLink(exercise) {
+            Button("Mit nächster Übung verbinden", systemImage: "link") { Task { await editor.link(exercise) } }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .frame(minWidth: 44, minHeight: 44)
+                .disabled(editor.saving)
         }
     }
 }

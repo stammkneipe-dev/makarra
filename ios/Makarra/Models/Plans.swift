@@ -45,6 +45,8 @@ struct PlanExercise: Codable, Sendable, Equatable, Identifiable {
     @Nullable var exerciseNameDE: String?
     let position: Int
     @Nullable var notes: String?
+    /// Same number as adjacent entries: one superset (ADR-012); nil from a Worker that predates it.
+    @OrAbsent var superset: Int? = nil
     @OrAbsent var warmupSets: [PlanSet] = []
     /// Work sets only.
     let sets: [PlanSet]
@@ -56,6 +58,7 @@ struct PlanExercise: Codable, Sendable, Equatable, Identifiable {
         case exerciseNameDE = "exercise_name_de"
         case position
         case notes
+        case superset
         case warmupSets = "warmup_sets"
         case sets
     }

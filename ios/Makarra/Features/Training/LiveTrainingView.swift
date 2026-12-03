@@ -17,17 +17,18 @@ struct LiveTrainingView: View {
                         .listRowBackground(Color.surface)
                 }
                 ForEach(draft.exercises) { exercise in
+                    let letter = draft.letter(of: exercise)
                     Section {
                         ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
                             if let interval = set.cardio {
                                 CardioSetRow(training: training, exerciseID: exercise.id, set: set, interval: interval, number: index + 1)
                             } else {
-                                SetRow(training: training, exerciseID: exercise.id, set: set, label: exercise.label(of: set), focused: $focusedWeight)
+                                SetRow(training: training, exerciseID: exercise.id, set: set, label: exercise.label(of: set, letter: letter), focused: $focusedWeight)
                             }
                         }
                     } header: {
                         HStack {
-                            Text(exercise.name)
+                            SupersetTitle(name: exercise.name, letter: letter, partners: draft.partners(of: exercise).map(\.name))
                             Spacer()
                             ExerciseInfoButton(exerciseID: exercise.exerciseID, name: exercise.name) { howTo = $0 }
                             if !exercise.isCardio {
