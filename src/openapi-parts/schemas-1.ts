@@ -90,6 +90,7 @@ export const schemas1 = {
       "instructions_de",
       "image_count",
       "created_at",
+      "muscles",
     ],
     properties: {
       id: {
@@ -137,6 +138,12 @@ export const schemas1 = {
       created_at: {
         type: "string",
         format: "date-time",
+      },
+      muscles: {
+        type: "array",
+        items: { $ref: "#/components/schemas/ExerciseMuscle" },
+        description:
+          "Worked muscle groups of catalog strength exercises. Empty for custom, cardio and bike exercises. New muscle ids may appear; skip unknown ones.",
       },
     },
   },

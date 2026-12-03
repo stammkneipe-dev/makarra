@@ -25,6 +25,8 @@ export type Exercise = {
   /** How-to images at https://images.makarra.stammkneipe.dev/<id>/<n>.jpg for n below this. */
   image_count: number;
   created_at: string;
+  /** Empty for custom, cardio and bike exercises (ADR-011). */
+  muscles: readonly ExerciseMuscle[];
 };
 
 /** A cardio set is one interval: duration_s is set, reps is 1 and weight_kg 0. Strength sets leave the interval fields null. */
@@ -307,7 +309,7 @@ export type Muscle =
 
 export type MuscleRole = "primary" | "secondary";
 
-export type ExerciseMuscle = { muscle: Muscle; role: MuscleRole };
+export type ExerciseMuscle = { readonly muscle: Muscle; readonly role: MuscleRole };
 
 /** Best Epley estimate of one session: weight_kg * (1 + reps / 30) for reps 1..12 and weight above 0. */
 export type E1rmEstimate = { e1rm_kg: number; set_number: number; reps: number; weight_kg: number };

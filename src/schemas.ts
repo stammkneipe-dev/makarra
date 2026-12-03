@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { musclesFromColumn } from "./muscle-schemas";
 import { entryCreateSchema, exerciseIdSchema, kindSchema, notesSchema } from "./set-schemas";
 
 export const tokenNameSchema = z.string().trim().min(1).max(80);
@@ -121,6 +122,7 @@ export const exerciseRowSchema = z.object({
   instructions_de: z.string().transform(stepsFromColumn),
   image_count: z.number().int().min(0),
   created_at: z.string(),
+  muscles: z.string().transform(musclesFromColumn),
 });
 
 const trainingRowCommon = {
