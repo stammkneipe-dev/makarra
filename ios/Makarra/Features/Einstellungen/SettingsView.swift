@@ -3,6 +3,7 @@ import SwiftUI
 /// Einstellungen from docs/ios/plan.md: access status, Profil, API-Token, Konto.
 struct SettingsView: View {
     @State private var settings: SettingsModel
+    @State private var appIcon = AppIconModel(switcher: UIApplication.shared)
     @State private var draft: ProfileDraft?
     @State private var confirmingDelete = false
     @State private var deleteEmail = ""
@@ -80,6 +81,7 @@ struct SettingsView: View {
                 profileSection
                 trainingSection
                 ReminderSection(app: app)
+                AppIconSection(model: appIcon)
                 HealthSettingsSection(health: health)
                 tokenSection(account.tokens)
                 accountSection
