@@ -29,7 +29,7 @@ Agenten wie Claude, ChatGPT oder Grok Bot binden Makarra als Remote-MCP-Server a
 - **OAuth:** Der Client registriert sich selbst, der Nutzer meldet sich an und bestätigt die Freigabe. Freigaben stehen im Dashboard und lassen sich dort widerrufen.
 - **API-Token:** Header `Authorization: Bearer ft_…` mit einem Token aus dem Dashboard.
 
-Die Tools lesen Trainings, Statistiken, Pläne und Vorlagen und legen Pläne, Vorlagen und Gewichtseinträge an. Löschen dürfen sie nur Pläne. Die Liste steht in [ADR-008](docs/decisions/ADR-008-mcp-server.md).
+Die Tools lesen Trainings, Statistiken, Pläne, Vorlagen und Trainingspläne und legen Pläne, Vorlagen, Trainingspläne und Gewichtseinträge an; sie starten auch einen Trainingsplan. Löschen dürfen sie nur Pläne. Die Liste steht in [ADR-008](docs/decisions/ADR-008-mcp-server.md).
 
 ```bash
 npx -y @modelcontextprotocol/inspector --cli https://makarra.stammkneipe.dev/mcp \

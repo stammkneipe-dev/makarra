@@ -20,6 +20,8 @@ const READ_TOOLS = [
   "get_bodyweight_trend",
   "list_plans",
   "list_templates",
+  "list_programs",
+  "get_program_progress",
 ];
 
 const WRITE_TOOLS = [
@@ -28,6 +30,8 @@ const WRITE_TOOLS = [
   "create_template",
   "log_bodyweight",
   "update_profile",
+  "start_program",
+  "create_program",
 ];
 
 const SessionDatesSchema = z.object({
