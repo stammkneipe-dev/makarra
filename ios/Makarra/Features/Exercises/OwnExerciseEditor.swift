@@ -37,6 +37,9 @@ struct OwnExerciseEditor: View {
                     Text(failure).typeRole(.footnote).foregroundStyle(Color.danger)
                 }
                 if let existing { existingSection(existing) }
+                if case .edit(let exercise) = mode {
+                    OwnExerciseActions(app: app, exercise: exercise) { dismiss() }
+                }
             }
             .scrollContentBackground(.hidden)
             .background(Color.paper)
