@@ -1,4 +1,4 @@
-import type { ExerciseMuscle } from "./muscle-types";
+import type { E1rmEstimate, ExerciseMuscle } from "./muscle-types";
 
 export type * from "./muscle-types";
 
@@ -143,6 +143,8 @@ export type ExerciseProgress = {
   first_best_in_window: LiftSummary | null;
   sessions_in_window: number;
   suggestion: Progression;
+  /** Best Epley estimate of the latest session; null without an estimable set. */
+  last_e1rm_kg: number | null;
 };
 
 export type ProgressionOverview = { exercises: ExerciseProgress[] };
@@ -179,6 +181,7 @@ export type HistoryEntry = {
   performed_on: DateString;
   warmup_sets: SetEntry[];
   sets: SetEntry[];
+  e1rm: E1rmEstimate | null;
 };
 
 export type ExerciseHistory = { exercise: Exercise; entries: HistoryEntry[] };

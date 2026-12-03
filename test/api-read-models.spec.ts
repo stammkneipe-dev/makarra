@@ -20,6 +20,14 @@ const HistorySchema = z.strictObject({
       performed_on: z.string(),
       warmup_sets: z.array(SetSchema),
       sets: z.array(SetSchema),
+      e1rm: z
+        .strictObject({
+          e1rm_kg: z.number(),
+          set_number: z.number(),
+          reps: z.number(),
+          weight_kg: z.number(),
+        })
+        .nullable(),
     }),
   ),
 });
@@ -55,6 +63,7 @@ describe("exercise read models", () => {
     expect(read.entries).toHaveLength(2);
     expect(read.entries[0]?.session_id).toBe(latest.id);
     expect(read.entries[0]?.sets.map((set) => set.weight_kg)).toEqual([60, 70]);
+    expect(read.entries[0]?.e1rm).toEqual({ e1rm_kg: 84, set_number: 2, reps: 6, weight_kg: 70 });
 
     const best = await send(token, "GET", EXERCISE_PATH + "/personal-best");
     expect(best.status).toBe(200);
