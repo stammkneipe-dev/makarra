@@ -44,13 +44,17 @@ struct RestLiveActivity: Widget {
                     .foregroundStyle(Color.kraft)
                     .accessibilityHidden(true)
             } compactTrailing: {
-                RestCountdown(state: context.state, stale: context.isStale, short: true)
+                // A timer Text claims all the width it is offered, so neither a fixed frame
+                // (truncated to "1:…") nor fixedSize (blew the island up, empty) works. A hidden
+                // placeholder in the same font sizes the slot; the countdown draws over it.
+                Text(compactPlaceholder(context.state))
+                    .hidden()
+                    .overlay(alignment: .trailing) {
+                        RestCountdown(state: context.state, stale: context.isStale, short: true)
+                    }
                     .font(.body.monospacedDigit())
                     .foregroundStyle(Color.kraft)
-                    // The compact region is narrow: cap the type size and keep "1:30" whole
-                    // instead of a fixed 48 pt box that truncated it at larger text sizes.
                     .dynamicTypeSize(...DynamicTypeSize.large)
-                    .fixedSize()
             } minimal: {
                 Image(systemName: "timer")
                     .foregroundStyle(Color.kraft)
@@ -68,6 +72,11 @@ private func isRunning(_ state: RestActivityAttributes.ContentState, stale: Bool
 
 private func progress(_ state: RestActivityAttributes.ContentState) -> String {
     "\(state.setsDone) von \(state.setsTotal) Sätzen"
+}
+
+/// The widest text the compact slot shows: the countdown at its start, or "Los" once it ends.
+private func compactPlaceholder(_ state: RestActivityAttributes.ContentState) -> String {
+    state.restSeconds >= 600 ? "00:00" : "0:00"
 }
 
 private struct RestCountdown: View {
