@@ -2,6 +2,9 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import { groupOfMuscle } from "../src/domain/own-exercise";
+import { musclesFromColumn } from "../src/muscle-schemas";
+
 const CountSchema = z.object({ n: z.number() });
 
 async function count(sql: string): Promise<number> {
@@ -98,5 +101,33 @@ describe("exercise muscles", () => {
     ).first("muscles");
 
     expect(muscles).toContain('{"muscle":"chest","role":"primary"}');
+  });
+});
+
+function primaryMatchesGroup(row: Readonly<{ muscle_group: string; muscles: string }>): boolean {
+  return musclesFromColumn(row.muscles).some(
+    (entry) => entry.role === "primary" && groupOfMuscle(entry.muscle) === row.muscle_group,
+  );
+}
+
+describe("muscle groups of the catalog", () => {
+  it("match the group of the primary muscle except for the bench press overrides", async () => {
+    const rows = z
+      .array(z.object({ id: z.string(), muscle_group: z.string(), muscles: z.string() }))
+      .parse(
+        (
+          await env.DB.prepare(
+            "SELECT id, muscle_group, muscles FROM exercises WHERE user_id IS NULL AND kind = 'strength'",
+          ).all()
+        ).results,
+      );
+
+    const mismatched = rows.filter((row) => !primaryMatchesGroup(row));
+
+    expect(rows.length - mismatched.length).toBe(737);
+    expect(mismatched.map((row) => row.id).toSorted()).toEqual([
+      "bench-press-powerlifting",
+      "bench-press-with-chains",
+    ]);
   });
 });
