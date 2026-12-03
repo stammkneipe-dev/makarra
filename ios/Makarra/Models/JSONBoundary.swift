@@ -169,3 +169,42 @@ struct TrueLiteral: Codable, Sendable, Equatable {
         try container.encode(true)
     }
 }
+
+/// A value a newer server adds to a shape: a missing key decodes to `absent`, so the app still
+/// reads a Worker from before the field (ADR-009). A present key of the wrong type still fails.
+protocol AbsentDefault: Codable, Equatable {
+    static var absent: Self { get }
+}
+
+extension Bool: AbsentDefault {
+    static var absent: Bool { false }
+}
+
+extension Array: AbsentDefault where Element: Codable & Equatable {
+    static var absent: [Element] { [] }
+}
+
+@propertyWrapper
+struct OrAbsent<Value: AbsentDefault & Sendable>: Codable, Sendable, Equatable {
+    var wrappedValue: Value
+
+    init(wrappedValue: Value) {
+        self.wrappedValue = wrappedValue
+    }
+
+    init(from decoder: any Decoder) throws {
+        wrappedValue = try decoder.singleValueContainer().decode(Value.self)
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(wrappedValue)
+    }
+}
+
+extension KeyedDecodingContainer {
+    /// Picked by synthesized `Codable` for `@OrAbsent` fields, so a missing key is the default.
+    func decode<Value>(_ type: OrAbsent<Value>.Type, forKey key: Key) throws -> OrAbsent<Value> {
+        OrAbsent(wrappedValue: try decodeIfPresent(Value.self, forKey: key) ?? .absent)
+    }
+}
