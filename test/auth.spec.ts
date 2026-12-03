@@ -177,7 +177,8 @@ describe("api token auth", () => {
 
     expect(apiCreate.status).toBe(201);
     const created = TokenCreatedSchema.parse(await apiCreate.json());
-    expect(created.token).toMatch(/^ft_[A-Za-z0-9_-]{43}$/u);
+    // New keys come from Talos (#81); browser-made ft_ tokens above keep working.
+    expect(created.token).toMatch(/^stk_v1_/u);
     expect(created.revoked_at).toBeNull();
   });
 });

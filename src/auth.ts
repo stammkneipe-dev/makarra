@@ -234,19 +234,6 @@ export async function loginIdentity(
   }
 }
 
-const NO_USER: AuthenticatedUser | undefined = undefined;
-
-/** Resolves an `Authorization: Bearer ft_…` header to its user; see {@link apiTokenUser}. */
-export function bearerUser(
-  db: Readonly<D1Database>,
-  authorization: string | undefined,
-): Promise<AuthenticatedUser | undefined> {
-  if (authorization === undefined || !authorization.startsWith("Bearer "))
-    return Promise.resolve(NO_USER);
-
-  return apiTokenUser(db, authorization.slice("Bearer ".length));
-}
-
 /**
  * Resolves an API token to its user. A revoked token and an unknown token get
  * the same answer; last_used_at moves at most once a minute per token.
