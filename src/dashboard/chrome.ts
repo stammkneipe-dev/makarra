@@ -19,6 +19,7 @@ export function siteFooter(): string {
     '<a href="/impressum">Impressum</a>' +
     '<a href="/datenschutz">Datenschutz</a>' +
     '<a href="/support">Support</a>' +
+    '<a href="https://privacy.stammkneipe.dev/nutzungsbedingungen/">Nutzungsbedingungen</a>' +
     "</nav><p>Makarra ist ein Projekt von Henry Sachs.</p></footer>"
   );
 }
