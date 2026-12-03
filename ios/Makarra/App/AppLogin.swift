@@ -2,13 +2,13 @@ import AuthenticationServices
 import Foundation
 import UIKit
 
-/// The browser login for the app (ADR-004): Cloudflare Access in `ASWebAuthenticationSession`,
+/// The browser login for the app (ADR-004, ADR-015): the stammkneipe account (Ory) in `ASWebAuthenticationSession`,
 /// then a one-time code from `makarra://auth/finish` traded for an app API token.
 enum AppLogin {
     static let callbackScheme = "makarra"
-    static let providerID = "access"
+    static let providerID = "ory"
 
-    /// `/auth/oidc/access/start?client=ios` on the configured server.
+    /// `/auth/oidc/ory/start?client=ios` on the configured server.
     static func startURL(server: APIServer) -> URL? {
         server.pageURL(.oidcStart(providerID))
             .map { $0.appending(queryItems: [URLQueryItem(name: "client", value: "ios")]) }
@@ -48,7 +48,7 @@ extension Endpoint where Response == IssuedToken {
     }
 }
 
-/// Shows the Access login and returns the callback URL. A seam so tests skip the system sheet.
+/// Shows the Ory login and returns the callback URL. A seam so tests skip the system sheet.
 @MainActor
 protocol WebAuthenticator {
     func authenticate(url: URL, callbackScheme: String) async throws -> URL
@@ -84,7 +84,7 @@ struct SystemWebAuthenticator: WebAuthenticator {
                 }
             }
             session.presentationContextProvider = anchor
-            // Shares the Safari cookie jar, so a live Access session signs in without a new PIN.
+            // Shares the Safari cookie jar, so a live Ory session signs in without a new prompt.
             session.prefersEphemeralWebBrowserSession = false
             withExtendedLifetime(anchor) { _ = session.start() }
         }

@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// First launch: sign in with Cloudflare Access. Pasting a token stays as a fallback, for example
-/// when the coach bot's token should run the app.
+/// First launch: sign in with the stammkneipe account (Ory). Pasting a token or Talos API key stays as a
+/// fallback, for example when the coach bot's token should run the app.
 struct TokenEntryView: View {
     let session: LoginState
     @State private var pasted = ""
@@ -18,7 +18,10 @@ struct TokenEntryView: View {
                         Text("Willkommen bei \(AppName.current)")
                             .typeRole(.sectionHead)
                             .foregroundStyle(Color.ink)
-                        Text("Du meldest dich einmal mit deiner E-Mail an und bekommst einen Code. Danach bleibt die App angemeldet.")
+                        Text("Du meldest dich einmal mit deinem stammkneipe-Konto an. Danach bleibt die App angemeldet.")
+                            .typeRole(.subhead)
+                            .foregroundStyle(Color.inkSecondary)
+                        Text("Google oder Passkey")
                             .typeRole(.subhead)
                             .foregroundStyle(Color.inkSecondary)
                     }
@@ -29,7 +32,7 @@ struct TokenEntryView: View {
                         if busy {
                             ProgressView()
                         } else {
-                            Label("Anmelden", systemImage: "person.crop.circle.badge.checkmark")
+                            Label("Mit stammkneipe-Konto anmelden", systemImage: "person.crop.circle.badge.checkmark")
                         }
                     }
                     // Icon and title centered together; a form row would give the Label an icon column.
@@ -48,7 +51,7 @@ struct TokenEntryView: View {
 
                 Section {
                     DisclosureGroup("Mit API-Token anmelden", isExpanded: $showsTokenEntry) {
-                        TextField("ft_…", text: $pasted, axis: .vertical)
+                        TextField("ft_… oder stk_v1_…", text: $pasted, axis: .vertical)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .font(.body.monospaced())
