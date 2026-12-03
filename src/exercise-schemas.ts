@@ -28,16 +28,29 @@ const videoUrlSchema = z
   .max(500)
   .nullable();
 
+const ownExerciseFields = {
+  name: exerciseNameSchema,
+  muscles: musclesInputSchema.optional(),
+  muscle_group: muscleGroupSchema.optional(),
+  equipment: exerciseEquipmentSchema.nullable().optional(),
+  notes: exerciseNotesSchema.optional(),
+};
+
 export const exerciseCreateSchema = z
   .strictObject({
+    ...ownExerciseFields,
     id: exerciseIdSchema.optional(),
-    name: exerciseNameSchema,
     kind: kindSchema,
-    muscles: musclesInputSchema.optional(),
-    muscle_group: muscleGroupSchema.optional(),
-    equipment: exerciseEquipmentSchema.nullable().optional(),
-    notes: exerciseNotesSchema.optional(),
     video_url: videoUrlSchema.optional(),
+  })
+  .readonly();
+
+/** MCP create_exercise: the REST body without id, video_url, and bike (ADR-008). */
+export const mcpExerciseCreateSchema = z
+  .strictObject({
+    ...ownExerciseFields,
+    name: exerciseNameSchema.describe("As the user calls it; German is fine"),
+    kind: z.enum(["strength", "cardio"]),
   })
   .readonly();
 
