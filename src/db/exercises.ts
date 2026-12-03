@@ -1,14 +1,29 @@
-import { exerciseRowSchema } from "../schemas";
+import type { ExerciseName } from "../domain/own-exercise";
+import { exerciseNameRowSchema, exerciseRowSchema } from "../exercise-schemas";
 import type { Exercise } from "../types";
 
 const EXERCISE_SELECT =
   "SELECT id, user_id, name, muscle_group, kind, video_url, name_de, instructions," +
-  " instructions_de, image_count, created_at, muscles FROM exercises";
+  " instructions_de, image_count, created_at, muscles, equipment, notes, archived_at FROM exercises";
+
+/** active leaves out the user's archived exercises; all keeps them. */
+export type ExerciseScope = "active" | "all";
 
 /** Global catalog rows (user_id IS NULL) plus the user's own, ordered by name. */
-export async function listExercises(db: Readonly<D1Database>, userId: string): Promise<Exercise[]> {
+export async function listExercises(
+  db: Readonly<D1Database>,
+  userId: string,
+  scope: ExerciseScope,
+): Promise<Exercise[]> {
+  const archived = scope === "active" ? " AND archived_at IS NULL" : "";
+
   const result = await db
-    .prepare(EXERCISE_SELECT + " WHERE user_id IS NULL OR user_id = ?1 ORDER BY name, id")
+    .prepare(
+      EXERCISE_SELECT +
+        " WHERE (user_id IS NULL OR user_id = ?1)" +
+        archived +
+        " ORDER BY name, id",
+    )
     .bind(userId)
     .all();
 
@@ -19,7 +34,7 @@ export async function listExercises(db: Readonly<D1Database>, userId: string): P
   return exercises;
 }
 
-/** Only the user's custom exercises, ordered by name. */
+/** Only the user's custom exercises, archived included, ordered by name. */
 export async function ownExercises(db: Readonly<D1Database>, userId: string): Promise<Exercise[]> {
   const result = await db
     .prepare(EXERCISE_SELECT + " WHERE user_id = ?1 ORDER BY name, id")
@@ -33,7 +48,26 @@ export async function ownExercises(db: Readonly<D1Database>, userId: string): Pr
   return exercises;
 }
 
-/** Finds a global or own exercise; another user's custom exercise reads as missing. */
+/** Names of the catalog and the user's own exercises, archived included, for the duplicate check. */
+export async function exerciseNames(
+  db: Readonly<D1Database>,
+  userId: string,
+): Promise<ExerciseName[]> {
+  const result = await db
+    .prepare(
+      "SELECT id, user_id, name, name_de FROM exercises WHERE user_id IS NULL OR user_id = ?1",
+    )
+    .bind(userId)
+    .all();
+
+  const names: ExerciseName[] = [];
+
+  for (const raw of result.results) names.push(exerciseNameRowSchema.parse(raw));
+
+  return names;
+}
+
+/** Finds a global or own exercise, archived too; another user's custom exercise reads as missing. */
 export async function findExercise(
   db: Readonly<D1Database>,
   id: string,
@@ -54,8 +88,9 @@ export async function insertExercise(
 ): Promise<boolean> {
   const result = await db
     .prepare(
-      "INSERT INTO exercises (id, user_id, name, muscle_group, kind, video_url, created_at)" +
-        " VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT (id) DO NOTHING",
+      "INSERT INTO exercises (id, user_id, name, muscle_group, kind, video_url, created_at," +
+        " muscles, equipment, notes, archived_at)" +
+        " VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11) ON CONFLICT (id) DO NOTHING",
     )
     .bind(
       exercise.id,
@@ -65,6 +100,10 @@ export async function insertExercise(
       exercise.kind,
       exercise.video_url,
       exercise.created_at,
+      JSON.stringify(exercise.muscles),
+      exercise.equipment,
+      exercise.notes,
+      exercise.archived_at,
     )
     .run();
 
@@ -78,10 +117,20 @@ export async function updateExercise(
 ): Promise<void> {
   await db
     .prepare(
-      "UPDATE exercises SET name = ?3, muscle_group = ?4, video_url = ?5" +
-        " WHERE id = ?1 AND user_id = ?2",
+      "UPDATE exercises SET name = ?3, muscle_group = ?4, video_url = ?5, muscles = ?6," +
+        " equipment = ?7, notes = ?8, archived_at = ?9 WHERE id = ?1 AND user_id = ?2",
     )
-    .bind(exercise.id, userId, exercise.name, exercise.muscle_group, exercise.video_url)
+    .bind(
+      exercise.id,
+      userId,
+      exercise.name,
+      exercise.muscle_group,
+      exercise.video_url,
+      JSON.stringify(exercise.muscles),
+      exercise.equipment,
+      exercise.notes,
+      exercise.archived_at,
+    )
     .run();
 }
 

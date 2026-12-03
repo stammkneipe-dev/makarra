@@ -37,6 +37,11 @@ export const ExerciseSchema = z.strictObject({
       role: z.enum(["primary", "secondary"]),
     }),
   ),
+  equipment: z
+    .enum(["barbell", "dumbbell", "kettlebell", "cable", "machine", "bodyweight", "band", "other"])
+    .nullable(),
+  notes: z.string().nullable(),
+  archived_at: z.string().nullable(),
 });
 
 export const SetSchema = z.strictObject({
@@ -93,7 +98,7 @@ const ExerciseListSchema = z.object({ exercises: z.array(ExerciseSchema) });
 const SessionListSchema = z.object({ sessions: z.array(SessionSchema) });
 
 export const CUSTOM_EXERCISE = JSON.stringify({
-  name: "Cable Row",
+  name: "Eigenes Kabelrudern",
   muscle_group: "back",
   kind: "strength",
   video_url: "https://example.com/row",

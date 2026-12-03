@@ -7,6 +7,15 @@ export const paths4 = {
           bearerAuth: [],
         },
       ],
+      parameters: [
+        {
+          name: "include_archived",
+          in: "query",
+          required: false,
+          schema: { type: "string", enum: ["true", "false"], default: "false" },
+          description: "true also lists the user's archived own exercises.",
+        },
+      ],
       responses: {
         "200": {
           description: "Exercise list",
@@ -51,7 +60,7 @@ export const paths4 = {
           "application/json": {
             schema: {
               type: "object",
-              required: ["name", "muscle_group", "kind"],
+              required: ["name", "kind"],
               properties: {
                 id: {
                   type: "string",
@@ -61,14 +70,41 @@ export const paths4 = {
                   minLength: 1,
                   maxLength: 80,
                 },
-                muscle_group: {
-                  type: "string",
-                  minLength: 1,
-                  maxLength: 40,
-                },
                 kind: {
                   type: "string",
                   enum: ["strength", "bike", "cardio"],
+                },
+                muscles: {
+                  type: "array",
+                  maxItems: 4,
+                  items: { $ref: "#/components/schemas/ExerciseMuscle" },
+                  description:
+                    "Strength only: exactly one primary and at most three secondary muscles. muscle_group follows the primary muscle.",
+                },
+                muscle_group: {
+                  type: "string",
+                  enum: ["chest", "back", "shoulders", "arms", "core", "legs", "cardio"],
+                  description:
+                    "Without muscles a strength exercise needs a body group; chest, back, shoulders and core also set muscles.",
+                },
+                equipment: {
+                  type: ["string", "null"],
+                  enum: [
+                    "barbell",
+                    "dumbbell",
+                    "kettlebell",
+                    "cable",
+                    "machine",
+                    "bodyweight",
+                    "band",
+                    "other",
+
+                    null,
+                  ],
+                },
+                notes: {
+                  type: ["string", "null"],
+                  maxLength: 500,
                 },
                 video_url: {
                   type: ["string", "null"],
@@ -110,7 +146,8 @@ export const paths4 = {
           },
         },
         "409": {
-          description: "Id exists",
+          description:
+            "details.reason catalog_name or own_name: an exercise with this name exists, details.id names it. id_taken: the chosen id exists.",
           content: {
             "application/json": {
               schema: {

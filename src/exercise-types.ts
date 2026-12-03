@@ -36,4 +36,9 @@ export type Exercise = {
   created_at: string;
   /** Empty for custom, cardio and bike exercises (ADR-011). */
   muscles: readonly ExerciseMuscle[];
+  /** Own exercises only; null on catalog rows. */
+  equipment: ExerciseEquipment | null;
+  notes: string | null;
+  /** Set: hidden from lists, still valid by id in sessions, plans, templates, and programs. */
+  archived_at: string | null;
 };

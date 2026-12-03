@@ -1,7 +1,13 @@
 import type { Exercise } from "./exercise-types";
 import type { E1rmEstimate } from "./muscle-types";
 
-export type { AttachableKind, Exercise, ExerciseKind } from "./exercise-types";
+export type {
+  AttachableKind,
+  Exercise,
+  ExerciseEquipment,
+  ExerciseKind,
+  MuscleGroup,
+} from "./exercise-types";
 
 export type DateString = string;
 

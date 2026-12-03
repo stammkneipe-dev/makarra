@@ -82,7 +82,7 @@ function profileTools(registry: ToolRegistry, context: ToolContext): void {
     annotations: READ_ONLY,
     input: searchInput,
     run: async (input) => {
-      const all = await listExercises(context.db, context.userId);
+      const all = await listExercises(context.db, context.userId, "active");
 
       const exercises = all
         .filter((exercise: Readonly<Exercise>) => matches(exercise, input))
