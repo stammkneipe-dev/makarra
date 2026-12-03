@@ -1,12 +1,5 @@
 import { z } from "zod";
-import {
-  createUserWithIdentity,
-  findApiToken,
-  findIdentity,
-  findSession,
-  insertSession,
-  touchApiToken,
-} from "./db/users";
+import { findApiToken, findSession, insertSession, touchApiToken } from "./db/users";
 import type { LoginTransaction } from "./db/users";
 import type { IdentityClaims, OidcProviderConfig } from "./oidc";
 import { OidcClient } from "./oidc";
@@ -14,6 +7,9 @@ import { AUTHORIZE_PATH } from "./oauth";
 
 export const SESSION_COOKIE = "ft_session";
 export const OIDC_STATE_COOKIE = "ft_oidc";
+
+/** A first login waiting for the user to confirm a new account (ADR-015); holds the signup code. */
+export const SIGNUP_COOKIE = "ft_signup";
 
 /** An MCP client's pending /oauth/authorize query, kept across the OIDC login (ADR-008). */
 export const OAUTH_RETURN_COOKIE = "ft_oauth";
@@ -30,10 +26,6 @@ const SessionCookieSchema = z.string().min(1);
 export interface AuthenticatedUser {
   readonly userId: string;
 }
-
-export type IdentityResolution =
-  | { readonly kind: "user"; readonly userId: string }
-  | { readonly kind: "email_not_verified" };
 
 function randomBase64Url(bytes: number): string {
   const buffer = new Uint8Array(bytes);
@@ -124,6 +116,23 @@ export function clearedOidcStateCookie(secure: boolean): string {
   );
 }
 
+export function signupCookie(code: string, secure: boolean): string {
+  return (
+    SIGNUP_COOKIE +
+    "=" +
+    code +
+    "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" +
+    LOGIN_TRANSACTION_TTL_SECONDS +
+    (secure ? "; Secure" : "")
+  );
+}
+
+export function clearedSignupCookie(secure: boolean): string {
+  return (
+    SIGNUP_COOKIE + "=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" + (secure ? "; Secure" : "")
+  );
+}
+
 export function oauthReturnCookie(query: string, secure: boolean): string {
   return (
     OAUTH_RETURN_COOKIE +
@@ -189,40 +198,6 @@ export function sessionUser(
   cookieHeader: string | null,
 ): Promise<AuthenticatedUser | undefined> {
   return readSession(db, readCookie(cookieHeader, SESSION_COOKIE));
-}
-
-/**
- * Identity is (issuer, subject) only; email equality never links accounts. A
- * known identity logs in as is; the verified-email gate guards account creation.
- */
-export async function resolveUserIdentity(
-  db: Readonly<D1Database>,
-  identity: IdentityClaims,
-  requireEmailVerified: boolean,
-  nowIso: string,
-): Promise<IdentityResolution> {
-  const known = await findIdentity(db, identity.iss, identity.sub);
-
-  if (known !== undefined) return { kind: "user", userId: known.userId };
-
-  if (requireEmailVerified && identity.email_verified !== true) {
-    // Names the failed check, never the address: without it a refused first login leaves empty logs.
-    console.warn("oidc login refused: email_verified is not true");
-
-    return { kind: "email_not_verified" };
-  }
-
-  const userId = crypto.randomUUID();
-  await createUserWithIdentity(db, {
-    userId,
-    email: identity.email,
-    issuer: identity.iss,
-    subject: identity.sub,
-    displayName: (identity.email.split("@")[0] ?? identity.email).slice(0, 80),
-    nowIso,
-  });
-
-  return { kind: "user", userId };
 }
 
 export async function issueSession(

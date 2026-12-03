@@ -4,7 +4,7 @@ import type { GrantView } from "../dashboard/dashboard";
 import { dashboardPage } from "../dashboard/dashboard";
 import { errorBody } from "../http";
 import { oauthHelpers } from "../oauth";
-import { DASHBOARD_PATH } from "./pages";
+import { DASHBOARD_PATH } from "./login-finish";
 
 /** The user's OAuth grants with the client name each was registered under. */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the library reads OAUTH_KV from the runtime's mutable Env type.

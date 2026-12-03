@@ -14,7 +14,7 @@ Trainingslog fürs Studio: eine iPhone-App und ein Cloudflare Worker als Backend
 | `/impressum`                  | Impressum                                                                                  |
 | `/datenschutz`, `/support`    | 301 auf <https://privacy.stammkneipe.dev/makarra/> und `…/makarra/support/`                |
 | `/robots.txt`, `/sitemap.xml` | Crawler-Regeln und Sitemap                                                                 |
-| `/login`                      | Anmeldung per OIDC (Cloudflare Access), `noindex`                                          |
+| `/login`                      | Anmeldung per OIDC (Cloudflare Access, danach stammkneipe-Konto, ADR-015), `noindex`       |
 | `/dashboard`                  | API-Tokens für Coach oder KI-Agent anlegen. Session nötig, `noindex`, `no-store`           |
 | `/api/health`                 | Einziger öffentlicher API-Endpunkt. Alles andere unter `/api/` braucht einen Bearer-Token. |
 | `/mcp`                        | MCP-Server für KI-Agenten, siehe unten                                                     |

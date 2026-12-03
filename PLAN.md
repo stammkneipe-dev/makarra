@@ -324,7 +324,7 @@ ADR-015, issue #81. Login moves from Cloudflare Access (email one-time PIN) to t
 Checklist:
 
 - [x] ADR-015 and this section
-- [ ] Provider `ory`, legacy takeover, `access` alias, login texts, outbound test router with a second test issuer
+- [x] Provider `ory`, legacy takeover, `access` alias, login texts, outbound test router with a second test issuer
 - [ ] Hydra live, deploy with `OIDC_PROVIDERS="ory,access"`, three users migrated
 - [ ] Access removed
 

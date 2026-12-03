@@ -6,6 +6,8 @@ export type OidcVars = Readonly<Record<string, string | undefined>>;
 export interface OidcProviderConfig {
   readonly id: string;
   readonly displayName: string;
+  /** One line under the login button, e.g. which accounts the provider takes. */
+  readonly hint: string | undefined;
   readonly issuer: string;
   readonly clientId: string;
   readonly clientSecret: string;
@@ -35,7 +37,7 @@ const IdentityClaimsSchema = z.object({
   email_verified: z.boolean().optional(),
 });
 
-const ProviderIdSchema = z
+export const ProviderIdSchema = z
   .string()
   .regex(/^[\w-]+$/u)
   .min(1)
@@ -135,6 +137,7 @@ function parseProvider(env: OidcVars, id: string): OidcProviderConfig {
       .min(1)
       .max(80)
       .parse(read("DISPLAY_NAME") ?? id),
+    hint: z.string().trim().min(1).max(120).optional().parse(read("HINT")),
     clientId: z.string().trim().min(1).parse(read("CLIENT_ID")),
     clientSecret: z.string().trim().min(1).parse(read("CLIENT_SECRET")),
     scopes: parseScopes(read("SCOPES")),

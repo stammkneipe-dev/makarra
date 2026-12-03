@@ -24,7 +24,7 @@ export const paths1 = {
     get: {
       summary: "Begin the OIDC authorization code flow with PKCE",
       description:
-        "Creates a one-time login transaction and redirects to the provider. Sets an HttpOnly ft_oidc cookie holding the state. client=ios makes the callback hand the app a code instead of a session cookie.",
+        "Creates a one-time login transaction and redirects to the provider. Sets an HttpOnly ft_oidc cookie holding the state. client=ios makes the callback hand the app a code instead of a session cookie. A removed provider listed in OIDC_PROVIDER_ALIASES (access=ory) redirects to its target's start path with the same query.",
       security: [],
       parameters: [
         {
@@ -36,7 +36,8 @@ export const paths1 = {
       ],
       responses: {
         "302": {
-          description: "Redirect to the provider's authorization endpoint",
+          description:
+            "Redirect to the provider's authorization endpoint, or for an aliased provider to /auth/oidc/{target}/start",
         },
         "404": {
           description: "Unknown provider, HTML error page",
@@ -58,12 +59,16 @@ export const paths1 = {
     get: {
       summary: "OIDC callback",
       description:
-        "Exchanges the code with PKCE, verifies the ID token, requires a verified email, creates or reuses the user, sets ft_session, clears ft_oidc.",
+        "Exchanges the code with PKCE, verifies the ID token, requires a verified email, creates or reuses the user, sets ft_session, clears ft_oidc. While OIDC_LEGACY_LINK_ISSUER is set, a first login of another issuer links to the one legacy account with the same verified email, refuses several matches or an account already linked (error=legacy_unmatched), and asks before creating an account when nothing matches.",
       security: [],
       responses: {
         "302": {
           description:
             "Redirect to /dashboard with ft_session on success (web), to makarra://auth/finish?code=… (ios), or to /login?error=… on failure",
+        },
+        "200": {
+          description:
+            "HTML page asking to create a new account; sets the HttpOnly ft_signup cookie for POST /auth/signup",
         },
       },
     },
