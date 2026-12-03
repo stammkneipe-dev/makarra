@@ -28,7 +28,6 @@ final class WorkoutEditor {
 
     private(set) var workout: Workout
     private(set) var saving = false
-    private(set) var catalog: [Exercise] = []
     /// True once a write went through; the list behind the detail reloads then.
     private(set) var changed = false
     private(set) var error: APIError?
@@ -151,11 +150,6 @@ final class WorkoutEditor {
         } catch {
             if self.error == nil { self.error = error }
         }
-    }
-
-    func loadCatalog() async {
-        guard catalog.isEmpty, let list = try? await app.send(.exercises) else { return }
-        catalog = ExerciseCatalog.attachable(list)
     }
 
     func clearError() {

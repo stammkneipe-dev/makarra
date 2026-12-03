@@ -14,7 +14,6 @@ final class TrainingModel {
     private(set) var phase: Phase = .loading
     private(set) var draft: WorkoutDraft?
     private(set) var finishing = false
-    private(set) var catalog: [Exercise] = []
     var finishError: APIError?
     /// The workout the last finish saved, until the Kraft tab's "Gespeichert" row is closed. It
     /// offers "Als Vorlage speichern" (ADR-006).
@@ -276,12 +275,6 @@ final class TrainingModel {
         update(nil)
         await notifier.cancel()
         await session.discard()
-    }
-
-    func loadCatalog() async {
-        guard catalog.isEmpty else { return }
-        guard let list = try? await app.send(.exercises) else { return }
-        catalog = ExerciseCatalog.attachable(list)
     }
 
     private func begin(_ draft: WorkoutDraft) {
