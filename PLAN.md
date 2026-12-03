@@ -384,18 +384,18 @@ Browser, no session required:
 | ----------------------------------- | ------------------------------------------------------------------------------- |
 | `GET /login`                        | Provider buttons. No training data.                                             |
 | `GET /auth/oidc/:provider/start`    | 302 to the provider, `ft_oidc` cookie. Unknown provider: `404` HTML error page. |
-| `GET /auth/oidc/:provider/callback` | 302 `/` on success, 302 `/login?error=…` on failure.                            |
+| `GET /auth/oidc/:provider/callback` | 302 `/dashboard` on success, 302 `/login?error=…` on failure.                   |
 | `POST /logout`                      | Deletes the session, clears the cookie, 302 `/login`.                           |
 
 Browser, session required (`ft_session`):
 
-| Method and path           | Behavior                                                                  |
-| ------------------------- | ------------------------------------------------------------------------- |
-| `GET /`                   | German dashboard.                                                         |
-| `GET /export`             | The JSON export as a download.                                            |
-| `POST /account/delete`    | Form field `email`. Deletes the account, clears the cookie, 302 `/login`. |
-| `POST /tokens`            | Form field `name`. Creates a token; the page shows the value once.        |
-| `POST /tokens/:id/revoke` | Sets `revoked_at`.                                                        |
+| Method and path           | Behavior                                                                    |
+| ------------------------- | --------------------------------------------------------------------------- |
+| `GET /dashboard`          | German token dashboard. `noindex`, `no-store`. `GET /` is the landing page. |
+| `GET /export`             | The JSON export as a download.                                              |
+| `POST /account/delete`    | Form field `email`. Deletes the account, clears the cookie, 302 `/login`.   |
+| `POST /tokens`            | Form field `name`. Creates a token; the page shows the value once.          |
+| `POST /tokens/:id/revoke` | Sets `revoked_at`.                                                          |
 
 Bearer API token required (`Authorization: Bearer <token>`):
 

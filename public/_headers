@@ -1,0 +1,3 @@
+# Workers Static Assets header rules. File names carry no hash, so one day, not immutable.
+/*
+  Cache-Control: public, max-age=86400

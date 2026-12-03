@@ -55,6 +55,10 @@ struct APIClientTests {
         return (APIClient(server: server, transport: transport, tokens: FixedToken(value: token)), transport)
     }
 
+    @Test func dashboardPageIsNotTheLandingPage() {
+        #expect(APIServer.production.pageURL(.dashboard)?.absoluteString == "https://makarra.stammkneipe.dev/dashboard")
+    }
+
     private func thrown<R>(_ client: APIClient, _ endpoint: Endpoint<R>) async -> APIError? {
         do {
             _ = try await client.send(endpoint)

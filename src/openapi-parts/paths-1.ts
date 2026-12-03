@@ -63,7 +63,7 @@ export const paths1 = {
       responses: {
         "302": {
           description:
-            "Redirect to / with ft_session on success (web), to makarra://auth/finish?code=… (ios), or to /login?error=… on failure",
+            "Redirect to /dashboard with ft_session on success (web), to makarra://auth/finish?code=… (ios), or to /login?error=… on failure",
         },
       },
     },
@@ -79,9 +79,9 @@ export const paths1 = {
       },
     },
   },
-  "/": {
+  "/dashboard": {
     get: {
-      summary: "German dashboard",
+      summary: "German token dashboard, noindex and Cache-Control no-store",
       security: [
         {
           cookieAuth: [],

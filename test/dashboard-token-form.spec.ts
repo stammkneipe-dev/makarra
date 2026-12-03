@@ -9,7 +9,7 @@ describe("dashboard token form", () => {
       email: "dash-form@example.com",
     });
 
-    const page = await appFetch("/", { headers: { Cookie: session } });
+    const page = await appFetch("/dashboard", { headers: { Cookie: session } });
 
     expect(page.status).toBe(200);
 
