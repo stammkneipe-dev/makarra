@@ -231,11 +231,14 @@ struct ExerciseHistory: Codable, Sendable, Equatable {
     struct Entry: Codable, Sendable, Equatable {
         let sessionID: String
         let performedOn: CalendarDate
+        @OrAbsent var warmupSets: [SetEntry] = []
+        /// Work sets only.
         let sets: [SetEntry]
 
         enum CodingKeys: String, CodingKey {
             case sessionID = "session_id"
             case performedOn = "performed_on"
+            case warmupSets = "warmup_sets"
             case sets
         }
     }

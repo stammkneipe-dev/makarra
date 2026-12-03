@@ -35,13 +35,13 @@ extension Endpoint where Response == WorkoutExercise {
 
 extension Endpoint where Response == SetEntry {
     /// Appends the set after the entry's last one.
-    static func appendSet(entryID: String, _ set: NewSet) throws(UnencodableBody) -> Self {
-        Endpoint(.post, ["api", "session-exercises", entryID, "sets"], body: try MakarraJSON.encode(set))
+    static func appendSet(entryID: String, _ set: NewSet, warmup: Bool = false) throws(UnencodableBody) -> Self {
+        Endpoint(.post, ["api", "session-exercises", entryID, "sets"], body: try MakarraJSON.encode(SetWrite(set: set, warmup: warmup)))
     }
 
-    /// Sends every field of the set's kind; the set number stays.
-    static func updateSet(id: String, _ set: NewSet) throws(UnencodableBody) -> Self {
-        Endpoint(.patch, ["api", "sets", id], body: try MakarraJSON.encode(set))
+    /// Sends every field of the set's kind and its role; the set number stays.
+    static func updateSet(id: String, _ set: NewSet, warmup: Bool) throws(UnencodableBody) -> Self {
+        Endpoint(.patch, ["api", "sets", id], body: try MakarraJSON.encode(SetWrite(set: set, warmup: warmup)))
     }
 }
 

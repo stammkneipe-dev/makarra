@@ -33,11 +33,16 @@ struct PlanItem: Equatable, Identifiable, Sendable {
     let exerciseID: String
     let name: String
     private(set) var targets: Targets
+    /// Warm-ups before the strength sets (ADR-009); always empty on a cardio item.
+    var warmups: [Lift] = [] {
+        didSet { if isCardio { warmups = [] } }
+    }
 
-    init(id: UUID = UUID(), exerciseID: String, name: String, targets: Targets) {
+    init(id: UUID = UUID(), exerciseID: String, name: String, targets: Targets, warmups: [Lift] = []) {
         self.id = id
         self.exerciseID = exerciseID
         self.name = name
+        if case .strength = targets { self.warmups = warmups }
         switch targets {
         case .strength(let lifts) where lifts.isEmpty:
             self.targets = .strength([Lift(reps: Self.defaultReps, weightKg: nil, restSeconds: Self.defaultRest)])
@@ -142,7 +147,8 @@ struct PlanItem: Equatable, Identifiable, Sendable {
         case .strength(let lifts): lifts.map { .strength(reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds) }
         case .cardio(let intervals): intervals.map { .cardio($0.interval, restSeconds: $0.restSeconds) }
         }
-        return NewTargetExercise(exerciseID: exerciseID, sets: sets)
+        let warmupSets: [NewTargetSet] = warmups.map { .strength(reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds) }
+        return NewTargetExercise(exerciseID: exerciseID, warmupSets: warmupSets, sets: sets)
     }
 
     private static func resized<T>(_ sets: [T], to count: Int) -> [T] {
@@ -224,7 +230,7 @@ struct PlanDraft: Equatable, Sendable {
         let items = workout.exercises.filter { !$0.sets.isEmpty }.map { exercise in
             PlanItem(exerciseID: exercise.exerciseID, name: exercise.displayName, targets: PlanItem.targets(exercise.sets.map {
                 ($0.reps, $0.cardio == nil ? $0.weightKg : nil, PlanItem.defaultRest, $0.cardio)
-            }))
+            }), warmups: exercise.warmupSets.map { .init(reps: $0.reps, weightKg: $0.weightKg, restSeconds: WarmupRamp.restSeconds) })
         }
         return PlanDraft(origin: .fresh, title: workout.notes ?? "Letztes Training", items: items, requestID: requestID)
     }
@@ -234,7 +240,7 @@ struct PlanDraft: Equatable, Sendable {
         let items = template.exercises.map { exercise in
             PlanItem(exerciseID: exercise.exerciseID, name: exercise.displayName, targets: PlanItem.targets(exercise.sets.map {
                 ($0.reps, $0.weightKg, $0.restSeconds, $0.cardio)
-            }))
+            }), warmups: exercise.warmupSets.map { .init(reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds) })
         }
         var draft = PlanDraft(origin: .template(id: template.id), title: template.title, items: items, requestID: requestID)
         draft.weekdays = Set(template.weekdays)

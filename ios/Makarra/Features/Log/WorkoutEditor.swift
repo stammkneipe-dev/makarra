@@ -64,6 +64,23 @@ final class WorkoutEditor {
         await update(set, to: .strength(reps: set.reps, weightKg: weight))
     }
 
+    /// Switches a strength set between warm-up and work set (ADR-009).
+    func toggleWarmup(_ set: SetEntry) async {
+        guard set.cardio == nil else { return }
+        await update(set, to: .strength(reps: set.reps, weightKg: set.weightKg), warmup: !set.warmup)
+    }
+
+    /// Copies the last warm-up, or adds the empty bar for 10.
+    func appendWarmup(to entry: WorkoutExercise) async {
+        let last = entry.warmupSets.last
+        let set = NewSet.strength(reps: last?.reps ?? 10, weightKg: last?.weightKg ?? WarmupRamp.barKg)
+        do {
+            await write(try .appendSet(entryID: entry.id, set, warmup: true))
+        } catch {
+            self.error = .invalidRequest(error.detail)
+        }
+    }
+
     /// Sends the duration, level, and distance of a cardio set; a strength set is left alone.
     func setInterval(_ interval: CardioInterval, of set: SetEntry) async {
         guard let current = set.cardio, current != interval else { return }
@@ -145,9 +162,9 @@ final class WorkoutEditor {
         error = nil
     }
 
-    private func update(_ set: SetEntry, to next: NewSet) async {
+    private func update(_ set: SetEntry, to next: NewSet, warmup: Bool? = nil) async {
         do {
-            await write(try .updateSet(id: set.id, next))
+            await write(try .updateSet(id: set.id, next, warmup: warmup ?? set.warmup))
         } catch {
             self.error = .invalidRequest(error.detail)
         }

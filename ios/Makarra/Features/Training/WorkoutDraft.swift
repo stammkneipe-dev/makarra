@@ -7,11 +7,15 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
         let id: UUID
         var reps: Int
         var weightKg: Double?
-        let restSeconds: Int
+        var restSeconds: Int
         var done: Bool
         /// Set on a cardio set; checking it off counts this interval down instead of a rest.
         /// Optional, so drafts saved before cardio still load.
         var cardio: CardioInterval?
+        /// True on a warm-up strength set (ADR-009). Optional, so drafts saved before warm-ups load.
+        var warmup: Bool?
+
+        var isWarmup: Bool { warmup == true }
 
         static func cardioStarter() -> DraftSet {
             DraftSet(id: UUID(), reps: 1, weightKg: nil, restSeconds: 0, done: false, cardio: .starter)
@@ -51,8 +55,11 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
                     exerciseID: exercise.exerciseID,
                     name: exercise.displayName,
                     notes: exercise.notes,
-                    sets: exercise.sets.map {
-                        DraftSet(id: UUID(), reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds, done: false, cardio: $0.cardio)
+                    sets: (exercise.warmupSets + exercise.sets).map {
+                        DraftSet(
+                            id: UUID(), reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds, done: false,
+                            cardio: $0.cardio, warmup: $0.warmup ? true : nil
+                        )
                     }
                 )
             }
@@ -74,14 +81,17 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
         }
     }
 
-    /// Only completed sets are logged. A set without a weight is bodyweight and goes in as 0 kg;
-    /// a cardio set goes in as its interval.
+    /// Only completed sets are logged, warm-ups apart from work sets. A set without a weight is
+    /// bodyweight and goes in as 0 kg; a cardio set goes in as its interval. An exercise with only
+    /// warm-ups done is logged too.
     func newWorkout() -> NewWorkout? {
         let logged = exercises.compactMap { exercise -> NewWorkoutExercise? in
-            let sets = exercise.sets.filter(\.done).map { set in
-                set.cardio.map(NewSet.cardio) ?? .strength(reps: set.reps, weightKg: set.weightKg ?? 0)
-            }
-            return sets.isEmpty ? nil : NewWorkoutExercise(exerciseID: exercise.exerciseID, notes: nil, sets: sets)
+            let done = exercise.sets.filter(\.done)
+            let body = { (set: DraftSet) in set.cardio.map(NewSet.cardio) ?? .strength(reps: set.reps, weightKg: set.weightKg ?? 0) }
+            let warmups = done.filter(\.isWarmup).map(body)
+            let sets = done.filter { !$0.isWarmup }.map(body)
+            guard !warmups.isEmpty || !sets.isEmpty else { return nil }
+            return NewWorkoutExercise(exerciseID: exercise.exerciseID, notes: nil, warmupSets: warmups, sets: sets)
         }
         guard !logged.isEmpty else { return nil }
         return .strength(clientRequestID: clientRequestID, performedOn: performedOn, notes: planID == nil ? nil : title, exercises: logged)
@@ -125,7 +135,7 @@ extension WorkoutDraft {
             FlowExercise(
                 superset: nil,
                 strength: !exercise.sets.contains { $0.cardio != nil },
-                sets: exercise.sets.map { FlowSet(done: $0.done, warmup: false, cardio: $0.cardio != nil, restSeconds: $0.restSeconds) }
+                sets: exercise.sets.map { FlowSet(done: $0.done, warmup: $0.isWarmup, cardio: $0.cardio != nil, restSeconds: $0.restSeconds) }
             )
         }
     }

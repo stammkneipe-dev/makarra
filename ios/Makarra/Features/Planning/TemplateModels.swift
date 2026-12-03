@@ -40,6 +40,7 @@ struct TemplateSet: Codable, Sendable, Equatable, Identifiable {
     @Nullable var durationS: Int?
     @Nullable var distanceM: Int?
     @Nullable var level: Int?
+    @OrAbsent var warmup: Bool = false
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -50,6 +51,7 @@ struct TemplateSet: Codable, Sendable, Equatable, Identifiable {
         case durationS = "duration_s"
         case distanceM = "distance_m"
         case level
+        case warmup
     }
 
     /// The target interval of a cardio set, nil for a strength set.
@@ -65,6 +67,8 @@ struct TemplateExercise: Codable, Sendable, Equatable, Identifiable {
     @Nullable var exerciseNameDE: String?
     let position: Int
     @Nullable var notes: String?
+    @OrAbsent var warmupSets: [TemplateSet] = []
+    /// Work sets only.
     let sets: [TemplateSet]
 
     enum CodingKeys: String, CodingKey {
@@ -74,6 +78,7 @@ struct TemplateExercise: Codable, Sendable, Equatable, Identifiable {
         case exerciseNameDE = "exercise_name_de"
         case position
         case notes
+        case warmupSets = "warmup_sets"
         case sets
     }
 
@@ -164,12 +169,16 @@ enum NewTargetSet: Encodable, Sendable, Equatable {
     }
 }
 
+/// `warmupSets` is always sent, also empty: a `PATCH /api/templates/:id` without it keeps the stored
+/// warm-ups (ADR-009), so leaving it out could never clear them.
 struct NewTargetExercise: Encodable, Sendable, Equatable {
     let exerciseID: String
+    var warmupSets: [NewTargetSet] = []
     let sets: [NewTargetSet]
 
     enum CodingKeys: String, CodingKey {
         case exerciseID = "exercise_id"
+        case warmupSets = "warmup_sets"
         case sets
     }
 }

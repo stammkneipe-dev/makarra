@@ -49,12 +49,16 @@ struct EditableExerciseSection: View {
 
     var body: some View {
         Section {
-            ForEach(exercise.sets) { set in
+            ForEach(exercise.allSets) { set in
                 Group {
                     if let interval = set.cardio {
-                        EditableCardioRow(editor: editor, set: set, interval: interval)
+                        EditableCardioRow(editor: editor, set: set, interval: interval, label: exercise.label(of: set))
                     } else {
-                        EditableSetRow(editor: editor, set: set)
+                        EditableSetRow(editor: editor, set: set, label: exercise.label(of: set))
+                            .swipeActions(edge: .leading) { roleButton(set) }
+                            .accessibilityAction(named: set.warmup ? "Als Arbeitssatz" : "Als Aufwärmsatz") {
+                                Task { await editor.toggleWarmup(set) }
+                            }
                     }
                 }
                 .swipeActions {
@@ -65,6 +69,12 @@ struct EditableExerciseSection: View {
                 Label("Satz hinzufügen", systemImage: "plus")
             }
             .disabled(editor.saving)
+            if exercise.sets.allSatisfy({ $0.cardio == nil }) {
+                Button { Task { await editor.appendWarmup(to: exercise) } } label: {
+                    Label("Aufwärmsatz hinzufügen", systemImage: "flame")
+                }
+                .disabled(editor.saving)
+            }
         } header: {
             HStack {
                 Text(exercise.displayName)
@@ -84,17 +94,27 @@ struct EditableExerciseSection: View {
     }
 }
 
+extension EditableExerciseSection {
+    private func roleButton(_ set: SetEntry) -> some View {
+        Button(set.warmup ? "Als Arbeitssatz" : "Als Aufwärmsatz", systemImage: set.warmup ? "dumbbell" : "flame") {
+            Task { await editor.toggleWarmup(set) }
+        }
+        .tint(Color.inkSecondary)
+    }
+}
+
 /// Reps save on every stepper tap; the weight saves when the field loses focus or on return, so
 /// typing "62,5" is one request and not four.
 private struct EditableSetRow: View {
     let editor: WorkoutEditor
     let set: SetEntry
+    let label: String
     @State private var text = ""
     @FocusState private var focused: Bool
 
     var body: some View {
         HStack(spacing: Theme.Space.cardGap) {
-            Text("Satz \(set.setNumber)")
+            Text(label)
                 .typeRole(.footnote)
                 .foregroundStyle(Color.inkSecondary)
             Stepper(value: reps, in: 1...100) {
@@ -111,7 +131,7 @@ private struct EditableSetRow: View {
                     .focused($focused)
                     .frame(minWidth: 40)
                     .foregroundStyle(WeightInput.parse(text) == .invalid ? Color.danger : Color.ink)
-                    .accessibilityLabel("Gewicht Satz \(set.setNumber) in Kilogramm")
+                    .accessibilityLabel("Gewicht \(label) in Kilogramm")
                     .onSubmit { commit() }
                 Text("kg")
                     .typeRole(.footnote)
@@ -148,10 +168,11 @@ private struct EditableCardioRow: View {
     let editor: WorkoutEditor
     let set: SetEntry
     let interval: CardioInterval
+    let label: String
 
     var body: some View {
         HStack(spacing: Theme.Space.cardGap) {
-            Text("Satz \(set.setNumber)")
+            Text(label)
                 .typeRole(.footnote)
                 .foregroundStyle(Color.inkSecondary)
             Text(CardioFormat.interval(interval))
@@ -160,11 +181,11 @@ private struct EditableCardioRow: View {
             Spacer(minLength: 0)
             Stepper("Dauer", value: duration, in: CardioInterval.durationRange, step: CardioInterval.step)
                 .labelsHidden()
-                .accessibilityLabel("Dauer Satz \(set.setNumber)")
+                .accessibilityLabel("Dauer \(label)")
                 .accessibilityValue(CardioFormat.duration(interval.durationS))
             Stepper("Stufe", value: level, in: CardioInterval.levelRange)
                 .labelsHidden()
-                .accessibilityLabel("Stufe Satz \(set.setNumber)")
+                .accessibilityLabel("Stufe \(label)")
                 .accessibilityValue(interval.level.map(CardioFormat.level) ?? "keine")
         }
         .disabled(editor.saving)

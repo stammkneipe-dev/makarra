@@ -96,8 +96,8 @@ struct WorkoutEditorTests {
         await editor.setWeight(62.5, of: set)
         await editor.setWeight(60, of: set)
         #expect(transport.writes == [
-            #"PATCH /api/sets/set1 {"reps":10,"weight_kg":60}"#,
-            #"PATCH /api/sets/set1 {"reps":8,"weight_kg":62.5}"#,
+            #"PATCH /api/sets/set1 {"reps":10,"warmup":false,"weight_kg":60}"#,
+            #"PATCH /api/sets/set1 {"reps":8,"warmup":false,"weight_kg":62.5}"#,
         ])
         #expect(transport.requests.last?.httpMethod == "GET")
         #expect(editor.changed)
@@ -107,7 +107,7 @@ struct WorkoutEditorTests {
     @Test func appendsACopyOfTheLastSet() async throws {
         let (editor, transport) = try makeEditor(["POST /api/session-exercises/e1/sets": (201, lastSetJSON)])
         await editor.appendSet(to: try firstEntry(editor))
-        #expect(transport.writes == [#"POST /api/session-exercises/e1/sets {"reps":6,"weight_kg":72.5}"#])
+        #expect(transport.writes == [#"POST /api/session-exercises/e1/sets {"reps":6,"warmup":false,"weight_kg":72.5}"#])
     }
 
     @Test func deletesASetAndAnExercise() async throws {
@@ -126,7 +126,7 @@ struct WorkoutEditorTests {
         let catalog = #"{"exercises":[{"id":"plank","user_id":null,"name":"Plank","muscle_group":"core","kind":"strength","video_url":null,"name_de":"Unterarmstütz","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-01-01T00:00:00.000Z"}]}"#
         let exercise = try #require(try MakarraJSON.decode(ExerciseList.self, from: Data(catalog.utf8)).exercises.first)
         await editor.addExercise(exercise)
-        #expect(transport.writes == [#"POST /api/sessions/w1/exercises {"exercise_id":"plank","sets":[{"reps":8,"weight_kg":0}]}"#])
+        #expect(transport.writes == [#"POST /api/sessions/w1/exercises {"exercise_id":"plank","sets":[{"reps":8,"weight_kg":0}],"warmup_sets":[]}"#])
     }
 
     @Test func sendsTheDurationAndLevelOfACardioSet() async throws {
@@ -143,8 +143,8 @@ struct WorkoutEditorTests {
         await editor.setReps(5, of: set)
         await editor.appendSet(to: entry)
         #expect(transport.writes == [
-            #"PATCH /api/sets/set9 {"distance_m":null,"duration_s":330,"level":3}"#,
-            #"POST /api/session-exercises/e9/sets {"distance_m":null,"duration_s":300,"level":3}"#,
+            #"PATCH /api/sets/set9 {"distance_m":null,"duration_s":330,"level":3,"warmup":false}"#,
+            #"POST /api/session-exercises/e9/sets {"distance_m":null,"duration_s":300,"level":3,"warmup":false}"#,
         ])
     }
 
@@ -153,7 +153,7 @@ struct WorkoutEditorTests {
         let catalog = #"{"exercises":[{"id":"treadmill","user_id":null,"name":"Treadmill","muscle_group":"cardio","kind":"cardio","video_url":null,"name_de":"Laufband","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-01-01T00:00:00.000Z"}]}"#
         let exercise = try #require(try MakarraJSON.decode(ExerciseList.self, from: Data(catalog.utf8)).exercises.first)
         await editor.addExercise(exercise)
-        #expect(transport.writes == [#"POST /api/sessions/w1/exercises {"exercise_id":"treadmill","sets":[{"distance_m":null,"duration_s":300,"level":null}]}"#])
+        #expect(transport.writes == [#"POST /api/sessions/w1/exercises {"exercise_id":"treadmill","sets":[{"distance_m":null,"duration_s":300,"level":null}],"warmup_sets":[]}"#])
     }
 
     @Test func changesTheDateButNeverToTheFuture() async throws {

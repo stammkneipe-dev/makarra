@@ -18,6 +18,7 @@ struct PlanSet: Codable, Sendable, Equatable, Identifiable {
     @Nullable var durationS: Int?
     @Nullable var distanceM: Int?
     @Nullable var level: Int?
+    @OrAbsent var warmup: Bool = false
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -28,6 +29,7 @@ struct PlanSet: Codable, Sendable, Equatable, Identifiable {
         case durationS = "duration_s"
         case distanceM = "distance_m"
         case level
+        case warmup
     }
 
     /// The target interval of a cardio set, nil for a strength set.
@@ -43,6 +45,8 @@ struct PlanExercise: Codable, Sendable, Equatable, Identifiable {
     @Nullable var exerciseNameDE: String?
     let position: Int
     @Nullable var notes: String?
+    @OrAbsent var warmupSets: [PlanSet] = []
+    /// Work sets only.
     let sets: [PlanSet]
 
     enum CodingKeys: String, CodingKey {
@@ -52,6 +56,7 @@ struct PlanExercise: Codable, Sendable, Equatable, Identifiable {
         case exerciseNameDE = "exercise_name_de"
         case position
         case notes
+        case warmupSets = "warmup_sets"
         case sets
     }
 

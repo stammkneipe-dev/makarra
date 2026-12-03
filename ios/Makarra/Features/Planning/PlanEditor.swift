@@ -96,7 +96,7 @@ private struct ItemRow: View {
     }
 
     private var summary: some View {
-        Text(item.summary)
+        Text(item.warmups.isEmpty ? item.summary : String(localized: "\(item.summary) · Aufwärmen"))
             .typeRole(.footnote)
             .foregroundStyle(Color.inkSecondary)
             .monospacedDigit()
@@ -118,6 +118,7 @@ private struct PlanItemEditor: View {
                     CardioTargetRows(item: $item)
                 } else {
                     StrengthTargetRows(item: $item)
+                    PlanWarmupSection(item: $item)
                 }
             }
             .navigationTitle(item.name)

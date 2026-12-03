@@ -108,9 +108,9 @@ private struct ExerciseSection: View {
 
     var body: some View {
         Section(exercise.displayName) {
-            ForEach(exercise.sets) { set in
+            ForEach(exercise.allSets) { set in
                 HStack {
-                    Text("Satz \(set.setNumber)").typeRole(.caption).foregroundStyle(Color.inkTertiary)
+                    Text(exercise.label(of: set)).typeRole(.caption).foregroundStyle(Color.inkTertiary)
                     Spacer()
                     Text(LogFormat.set(set)).typeRole(.body).monospacedDigit()
                 }

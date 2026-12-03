@@ -11,6 +11,7 @@ struct SettingsView: View {
     @AppStorage(RestPreference.key) private var restSeconds = RestPreference.defaultSeconds
     @AppStorage(RestCuePreference.gongKey) private var restGong = RestCuePreference.defaultOn
     @AppStorage(RestCuePreference.hapticKey) private var restHaptic = RestCuePreference.defaultOn
+    @AppStorage(WarmupPreference.key) private var suggestWarmups = WarmupPreference.defaultOn
 
     private let server: APIServer
     private let health: HealthSync
@@ -180,10 +181,12 @@ struct SettingsView: View {
                 .typeRole(.body)
             Toggle("Vibration bei Pausenende", isOn: $restHaptic)
                 .typeRole(.body)
+            Toggle("Aufwärmsätze vorschlagen", isOn: $suggestWarmups)
+                .typeRole(.body)
         } header: {
             Text("Training")
         } footer: {
-            Text("Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft.")
+            Text("Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft. Aufwärmsätze vorschlagen setzt vor jede Kraftübung mit Gewicht leere Stange, 50, 70 und 85 % des Arbeitsgewichts. Aufwärmsätze zählen nicht in Bestleistungen und Statistiken.")
                 .typeRole(.caption)
                 .foregroundStyle(Color.inkTertiary)
         }
