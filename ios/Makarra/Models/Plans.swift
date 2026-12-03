@@ -92,6 +92,9 @@ struct Plan: Codable, Sendable, Equatable, Identifiable {
     let exercises: [PlanExercise]
     let createdAt: Date
     let updatedAt: Date
+    /// Set on plans a Trainingsplan created. Plain optionals: a Worker before ADR-010 omits them.
+    var programRunID: String? = nil
+    var programSession: Int? = nil
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -104,6 +107,8 @@ struct Plan: Codable, Sendable, Equatable, Identifiable {
         case exercises
         case createdAt = "created_at"
         case updatedAt = "updated_at"
+        case programRunID = "program_run_id"
+        case programSession = "program_session"
     }
 }
 
