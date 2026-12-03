@@ -1,0 +1,5 @@
+{
+  "bench-press-powerlifting": { "primary": ["chest"] },
+  "bench-press-with-chains": { "primary": ["chest"] },
+  "kettlebell-halo-with-overhead-extension": { "primary": ["shoulders"] }
+}

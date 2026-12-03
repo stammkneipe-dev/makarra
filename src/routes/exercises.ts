@@ -54,6 +54,7 @@ function exerciseCollectionRoutes(): Hono<TrainingEnv> {
       instructions: [],
       instructions_de: [],
       image_count: 0,
+      muscles: [],
       created_at: new Date().toISOString(),
     };
 

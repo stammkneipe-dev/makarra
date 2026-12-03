@@ -3,6 +3,20 @@ import { expect } from "vitest";
 import { z } from "zod";
 import { appFetch, createBrowserToken, loginSessionCookie } from "./auth-flow";
 
+const MUSCLE_IDS = [
+  "chest",
+  "back",
+  "shoulders",
+  "biceps",
+  "triceps",
+  "forearms",
+  "quads",
+  "hamstrings",
+  "glutes",
+  "calves",
+  "abs",
+] as const;
+
 export const GLOBAL_EXERCISE_ID = "barbell-squat";
 
 export const ExerciseSchema = z.strictObject({
@@ -17,6 +31,12 @@ export const ExerciseSchema = z.strictObject({
   instructions_de: z.array(z.string()),
   image_count: z.number().int().min(0),
   created_at: z.string(),
+  muscles: z.array(
+    z.strictObject({
+      muscle: z.enum(MUSCLE_IDS),
+      role: z.enum(["primary", "secondary"]),
+    }),
+  ),
 });
 
 export const SetSchema = z.strictObject({

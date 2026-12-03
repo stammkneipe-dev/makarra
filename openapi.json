@@ -115,7 +115,8 @@
           "instructions",
           "instructions_de",
           "image_count",
-          "created_at"
+          "created_at",
+          "muscles"
         ],
         "properties": {
           "id": {
@@ -165,6 +166,13 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "muscles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseMuscle"
+            },
+            "description": "Worked muscle groups of catalog strength exercises. Empty for custom, cardio and bike exercises. New muscle ids may appear; skip unknown ones."
           }
         }
       },
@@ -1642,6 +1650,36 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 120
+          }
+        }
+      },
+      "Muscle": {
+        "type": "string",
+        "enum": [
+          "chest",
+          "back",
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms",
+          "quads",
+          "hamstrings",
+          "glutes",
+          "calves",
+          "abs"
+        ],
+        "description": "Muscle group of the volume stats (ADR-011), in taxonomy order."
+      },
+      "ExerciseMuscle": {
+        "type": "object",
+        "required": ["muscle", "role"],
+        "properties": {
+          "muscle": {
+            "$ref": "#/components/schemas/Muscle"
+          },
+          "role": {
+            "type": "string",
+            "enum": ["primary", "secondary"]
           }
         }
       },

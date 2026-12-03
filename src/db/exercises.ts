@@ -3,7 +3,7 @@ import type { Exercise } from "../types";
 
 const EXERCISE_SELECT =
   "SELECT id, user_id, name, muscle_group, kind, video_url, name_de, instructions," +
-  " instructions_de, image_count, created_at FROM exercises";
+  " instructions_de, image_count, created_at, muscles FROM exercises";
 
 /** Global catalog rows (user_id IS NULL) plus the user's own, ordered by name. */
 export async function listExercises(db: Readonly<D1Database>, userId: string): Promise<Exercise[]> {
