@@ -62,6 +62,15 @@ POST /api/plans
 - `weights`: `progressive` (Standard) nimmt pro Übung das schwerste Gewicht des letzten Trainings mit den Wiederholungen der Vorlage, `fixed` die Gewichte der Vorlage. Cardio-Sätze (`duration_s`, `level`, `distance_m` wie im Plan) übernehmen immer Dauer und Stufe der Vorlage. Aufwärmsätze übernimmt jeder Routineplan unverändert.
 - Plan nicht doppelt anlegen: Liegt an einem Tag schon ein Routineplan (`notes = "Routine"`), frag Henry, bevor du einen zweiten Plan anlegst.
 
+## Trainingspläne (Programme über mehrere Wochen)
+- `GET /api/programs` → `{programs:[…]}`: eingebaute (`builtin: true`, z. B. `ganzkoerper-einsteiger-3`) zuerst, dann eigene. Jedes Programm hat `sessions_per_week`, `weeks`, optional `deload_week`, und `workouts` mit Übungen (`sets`, `reps`, `rest_seconds`, `main`, `progression`: `none`, `linear` oder `double`).
+- Gewichte in kg. Bei Kurzhanteln gilt das Gewicht **pro Hantel**; Kurzhantel-Übungen steigen in Makarras Programmen um 2 kg.
+- Eigenes anlegen: `POST /api/programs {client_request_id, title, sessions_per_week, weeks, workouts:[{title, exercises:[…]} oder {title, template_id}]}`. Ohne Regel: Beine +5 kg, sonst +2,5 kg, Cardio keine.
+- Starten: `POST /api/program-runs {client_request_id, program_id, weekdays?, start_weights?:[{exercise_id, weight_kg}]}`. Läuft schon einer: `409` mit `details.reason = "active_run"`; nur nach Rückfrage mit `replace: true` ersetzen.
+- Fortschritt: `GET /api/program-runs/current` → `{run}` mit `sessions_done`, `sessions_total`, `next` (Nummer, Woche, Training, Plan) und Zielgewichten. Abgeschlossen: `summary`.
+- Programm-Pläne sind normale Pläne mit `program_run_id`, `program_session` und `notes = "Trainingsplan"`. Henry schließt sie wie jeden Plan ab (`PATCH /api/plans/{id} {status: "done", session_id}`), dann zählt die Einheit. Ohne Wochentage: `POST /api/program-runs/{id}/next-plan` legt den Plan für heute an.
+- Routinen laufen neben einem Programm weiter. Pausieren: `PATCH /api/templates/{id} {"paused": true}`.
+
 ## Training eintragen (was Henry schon gemacht hat)
 POST /api/sessions
 - Kraft: { "client_request_id": "agent-…", "performed_on": "YYYY-MM-DD", "type": "strength", "notes": "optional",
