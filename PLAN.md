@@ -389,13 +389,26 @@ Browser, no session required:
 
 Browser, session required (`ft_session`):
 
-| Method and path           | Behavior                                                                    |
-| ------------------------- | --------------------------------------------------------------------------- |
-| `GET /dashboard`          | German token dashboard. `noindex`, `no-store`. `GET /` is the landing page. |
-| `GET /export`             | The JSON export as a download.                                              |
-| `POST /account/delete`    | Form field `email`. Deletes the account, clears the cookie, 302 `/login`.   |
-| `POST /tokens`            | Form field `name`. Creates a token; the page shows the value once.          |
-| `POST /tokens/:id/revoke` | Sets `revoked_at`.                                                          |
+| Method and path                 | Behavior                                                                    |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| `GET /dashboard`                | German token dashboard. `noindex`, `no-store`. `GET /` is the landing page. |
+| `GET /export`                   | The JSON export as a download.                                              |
+| `POST /account/delete`          | Form field `email`. Deletes the account, clears the cookie, 302 `/login`.   |
+| `POST /tokens`                  | Form field `name`. Creates a token; the page shows the value once.          |
+| `POST /tokens/:id/revoke`       | Sets `revoked_at`.                                                          |
+| `GET /oauth/authorize`          | MCP OAuth consent (ADR-008). No session: login first, then back here.       |
+| `POST /oauth/authorize`         | Consent form: allow or deny, CSRF-bound to the session. 302 to the client.  |
+| `POST /oauth/grants/:id/revoke` | Revokes one of the user's OAuth grants. 302 `/dashboard`.                   |
+
+MCP and OAuth (ADR-008), served by `@cloudflare/workers-oauth-provider` in front of Hono:
+
+| Method and path                                 | Behavior                                                                    |
+| ----------------------------------------------- | --------------------------------------------------------------------------- |
+| `POST /mcp`                                     | MCP Streamable HTTP. Bearer `ft_` API token or OAuth access token, else 401 |
+| `GET /.well-known/oauth-protected-resource/mcp` | RFC 9728 metadata for `/mcp`                                                |
+| `GET /.well-known/oauth-authorization-server`   | RFC 8414 metadata                                                           |
+| `POST /oauth/register`                          | Dynamic client registration, `201`                                          |
+| `POST /oauth/token`                             | Code exchange, refresh, revocation                                          |
 
 Bearer API token required (`Authorization: Bearer <token>`):
 
