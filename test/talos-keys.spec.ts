@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { appFetch, createBrowserToken, loginSessionCookie } from "./auth-flow";
+import { appFetch, legacyToken, loginSessionCookie, userIdOf } from "./auth-flow";
 import { gateCalls, setGateDown } from "./gate-flow";
 import { mcpPost } from "./mcp-flow";
 
@@ -40,7 +40,7 @@ function bearer(token: string, path: string, method = "GET"): Promise<Response> 
 /** A signed-in user with an ft_ token from the dashboard and a fresh stk_ key over the API. */
 async function userWithKey(subject: string) {
   const session = await loginSessionCookie({ subject, email: subject + "@example.com" });
-  const legacy = await createBrowserToken(session, "Legacy " + subject);
+  const legacy = await legacyToken(subject, "Legacy " + subject);
 
   const created = await appFetch("/api/tokens", {
     method: "POST",
@@ -52,14 +52,6 @@ async function userWithKey(subject: string) {
   expect(created.headers.get("Cache-Control")).toBe("no-store");
 
   return { session, legacy, key: KeySchema.parse(await created.json()) };
-}
-
-async function userIdOf(subject: string): Promise<string> {
-  const row = await env.DB.prepare("SELECT user_id FROM auth_identities WHERE subject = ?1")
-    .bind(subject)
-    .first();
-
-  return z.object({ user_id: z.string() }).parse(row).user_id;
 }
 
 /** Makes the cached verification older than 10 minutes, so the next request asks the gate. */

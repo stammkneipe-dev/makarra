@@ -1,5 +1,7 @@
 import { escapeHtml, htmlPage } from "../http";
+import type { ApiTokenInfo } from "../types";
 import { SITE_ORIGIN } from "./site";
+import { tokenSection } from "./tokens";
 
 /** One OAuth connection of the user, as the dashboard lists it. */
 export interface GrantView {
@@ -33,16 +35,20 @@ function grantList(grants: readonly GrantView[]): string {
   return "<ul>" + items.join("") + "</ul>";
 }
 
+/** The user's API keys as the dashboard lists them; `partial` while the gate is down. */
+export interface TokenView {
+  readonly tokens: readonly Readonly<ApiTokenInfo>[];
+  readonly partial: boolean;
+  readonly now: number;
+}
+
 /** The signed-in token page. Shows no training data. */
-export function dashboardPage(grants: readonly GrantView[]): string {
+export function dashboardPage(grants: readonly GrantView[], tokens: TokenView): string {
   return htmlPage(
     "Makarra",
     '<p><a href="/">Startseite</a></p>' +
       "<h1>Makarra</h1>" +
-      "<h2>API-Token</h2>" +
-      '<form method="post" action="/tokens">' +
-      '<label>Name <input name="name" required maxlength="80" value="iPhone"></label> ' +
-      '<button type="submit">Token anlegen</button></form>' +
+      tokenSection(tokens.tokens, tokens.partial, tokens.now) +
       mcpSection() +
       "<h3>Verbundene Apps</h3>" +
       grantList(grants) +
