@@ -9,6 +9,7 @@ final class KraftStatsModel {
     private(set) var weeks: WeeksResponse?
     private(set) var weekDays: [KraftStats.WeekDay] = []
     private(set) var progress: [ExerciseProgress] = []
+    let muscles: MuscleVolumeModel
 
     @ObservationIgnored let app: LoginState
     @ObservationIgnored private let now: @Sendable () -> Date
@@ -19,6 +20,7 @@ final class KraftStatsModel {
     init(app: LoginState, now: @escaping @Sendable () -> Date = { Date() }) {
         self.app = app
         self.now = now
+        muscles = MuscleVolumeModel(app: app)
     }
 
     func load() async {
@@ -26,7 +28,8 @@ final class KraftStatsModel {
         async let weeksResult = result(.weeks(8))
         async let sessionsResult = result(.sessions(limit: Self.weekSessionLimit))
         async let progressResult = result(.progressionOverview(weeks: 8))
-        let (loadedWeeks, loadedSessions, loadedProgress) = await (weeksResult, sessionsResult, progressResult)
+        async let musclesLoaded: Void = muscles.load()
+        let (loadedWeeks, loadedSessions, loadedProgress, _) = await (weeksResult, sessionsResult, progressResult, musclesLoaded)
         if case .success(let value) = loadedWeeks { weeks = value }
         if case .success(let list) = loadedSessions {
             weekDays = KraftStats.weekDays(list.sessions, today: today)
