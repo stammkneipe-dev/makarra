@@ -168,3 +168,28 @@ curl -s -X POST "$BASE/api/sessions/<session_id>/template" -H "Authorization: Be
 - **Agent und Routine am selben Tag:** Plant der Agent an einem Routinetag zusätzlich, entstehen beide Pläne. Vor dem Planen deshalb `GET /api/plans?from=…&to=…` lesen und `notes = "Routine"` beachten.
 - Eine Radübung in einer Vorlage gibt `409`, wie bei Plänen.
 - **Ausdauer in Vorlagen:** Cardio-Übungen (z. B. `rowing-machine`) stehen in Vorlagen wie in Plänen, mit `duration_s` und optional `level` und `distance_m`. Routinen übernehmen Dauer und Stufe aus der Vorlage, `progressive` ändert sie nie. `POST /api/sessions/{id}/template` übernimmt auch die Intervalle.
+
+## 6. Trainingspläne
+
+Ein Trainingsplan (`program`) bündelt mehrere Trainings über Wochen, mit einer Progressionsregel pro Übung. Einheit `n` ist Training `(n − 1) mod Anzahl`; ein verpasster Tag verschiebt nur. Gewichte in kg, bei Kurzhanteln **pro Hantel** (Steigerung 2 kg).
+
+```sh
+curl -s -H "Authorization: Bearer $TOKEN" "$BASE/api/programs"
+curl -s -X POST "$BASE/api/program-runs" -H "Authorization: Bearer $TOKEN" \
+  -H "content-type: application/json" -d '{
+    "client_request_id": "coach-start-1",
+    "program_id": "ganzkoerper-einsteiger-3",
+    "weekdays": [1, 3, 5],
+    "start_weights": [ { "exercise_id": "barbell-squat", "weight_kg": 60 } ]
+  }'
+curl -s -H "Authorization: Bearer $TOKEN" "$BASE/api/program-runs/current"
+curl -s -X POST "$BASE/api/program-runs/<run_id>/next-plan" -H "Authorization: Bearer $TOKEN"
+curl -s -X PATCH "$BASE/api/program-runs/<run_id>" -H "Authorization: Bearer $TOKEN" \
+  -H "content-type: application/json" -d '{ "exercises": [ { "exercise_id": "barbell-squat", "weight_kg": 62.5 } ] }'
+```
+
+- **Nur ein Lauf:** Ein zweiter Start ist `409` (`details.reason = "active_run"`). `replace: true` beendet den laufenden; frag Henry vorher.
+- **Pläne:** Mit `weekdays` legt der Server die Pläne der nächsten 7 Tage an (`client_request_id = "program:{run_id}:{datum}"`, `notes = "Trainingsplan"`, `program_session` = Nummer). Gelöschte kommen nicht zurück, übersprungene zählen nicht.
+- **Zählen:** Ein Programm-Plan auf `done` zählt als nächste Einheit, auch doppelt gesendet nur einmal. Danach stehen in den offenen Plänen die neuen Zielgewichte.
+- **Regeln:** `linear` steigert um `increment_kg`, wenn alle Sätze sitzen; `double` steigert erst die Wiederholungen bis `rep_max`. Nach `deload_after` Fehlversuchen sinkt das Gewicht um `deload_percent`. In der `deload_week` gilt `deload_load_percent` (70 %).
+- **Eigenes Programm:** `POST /api/programs` mit `workouts` aus Übungslisten oder `template_id`. `PATCH`/`DELETE` nur an eigenen; laufende Pläne behalten ihre Kopie.

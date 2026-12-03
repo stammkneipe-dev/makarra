@@ -4,6 +4,7 @@ import {
   originValidationResponse,
 } from "@modelcontextprotocol/server";
 import { planTools } from "./plan-tools";
+import { programTools } from "./program-tools";
 import { readTools } from "./read-tools";
 import { statsTools } from "./stats-tools";
 import { templateTools } from "./template-tools";
@@ -17,8 +18,9 @@ declare global {
 
 const INSTRUCTIONS =
   "Makarra is the user's training log. Weights are kg, durations seconds, dates YYYY-MM-DD in " +
-  "Europe/Berlin. Find exercise ids with search_exercises. Plans and templates can be written; " +
-  "logged sessions, sets, and weigh-ins cannot be deleted here.";
+  "Europe/Berlin. Find exercise ids with search_exercises. Plans, templates, and programs can be " +
+  "written; a program plans its sessions and moves on when one of its plans is marked done. " +
+  "Logged sessions, sets, and weigh-ins cannot be deleted here.";
 
 /** One server per request, scoped to one user: stateless, no MCP session to keep. */
 export function mcpServer(context: ToolContext): McpServer {
@@ -47,6 +49,7 @@ export function mcpServer(context: ToolContext): McpServer {
     ...statsTools,
     ...planTools,
     ...templateTools,
+    ...programTools,
     ...writeTools,
   ])
     register(registry, context);
