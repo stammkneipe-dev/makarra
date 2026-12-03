@@ -67,6 +67,7 @@ export const ExportSchema = z.strictObject({
   plans: z.array(z.object({ id: z.string(), planned_on: z.string() })),
   templates: z.array(z.object({ id: z.string(), title: z.string() })),
   programs: z.array(z.object({ id: z.string(), builtin: z.literal(false) })),
+  program_runs: z.array(z.object({ id: z.string(), status: z.string() })),
 });
 
 const BASE = "http://localhost:8787";

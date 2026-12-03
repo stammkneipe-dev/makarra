@@ -1,6 +1,7 @@
 import { createMiddleware } from "hono/factory";
 import { bearerUser } from "../auth";
 import { findExercise } from "../db/exercises";
+import { findSession } from "../db/sessions";
 import { errorBody, unauthorizedBody } from "../http";
 import type { AttachableKind, ErrorBody, Exercise } from "../types";
 
@@ -124,4 +125,17 @@ export function strengthLookup(
 
 export function notFound(what: string): ErrorBody {
   return errorBody("not_found", "No such " + what + ".");
+}
+
+/** A linked session must be the user's own strength session. */
+export async function sessionRefusal(
+  db: Readonly<D1Database>,
+  sessionId: string,
+  userId: string,
+): Promise<string | undefined> {
+  const session = await findSession(db, sessionId, userId);
+
+  if (session === undefined) return "No such session.";
+
+  return session.type === "strength" ? undefined : "A plan can only link a strength session.";
 }

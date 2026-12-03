@@ -2,6 +2,7 @@ import { z } from "zod";
 import { deletePlan, findPlan, findPlanByRequest, insertPlan, listPlans } from "../db/plans";
 import { findTemplate } from "../db/templates";
 import { planCreateSchema, planExerciseCreateSchema, planListQuerySchema } from "../plan-schemas";
+import { afterProgramPlan } from "../routes/program-run-support";
 import { preparePlan } from "../routes/plans";
 import { dateSchema, zodIssues } from "../schemas";
 import type { Routine } from "../domain/routines";
@@ -161,10 +162,15 @@ function deletePlanTool(registry: ToolRegistry, context: ToolContext): void {
     annotations: DESTRUCTIVE,
     input: z.strictObject({ id: z.string().min(1).max(80) }),
     run: async (input) => {
-      if ((await findPlan(context.db, input.id, context.userId)) === undefined)
-        return toolError("not_found", "No such plan.");
+      const plan = await findPlan(context.db, input.id, context.userId);
+
+      if (plan === undefined) return toolError("not_found", "No such plan.");
 
       await deletePlan(context.db, input.id, context.userId);
+
+      const deleted = { status: "deleted", sessionId: null } as const;
+
+      await afterProgramPlan(context.db, plan, deleted, context.userId, context.clock);
 
       return toolResult("Plan deleted.", { deleted: true, id: input.id });
     },
