@@ -540,6 +540,13 @@
             "items": {
               "$ref": "#/components/schemas/Template"
             }
+          },
+          "programs": {
+            "type": "array",
+            "description": "The user's own programs; built-in ones are not exported.",
+            "items": {
+              "$ref": "#/components/schemas/Program"
+            }
           }
         }
       },
@@ -1629,6 +1636,459 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 120
+          }
+        }
+      },
+      "ProgressionRule": {
+        "description": "none keeps targets. linear adds increment_kg when every set reaches the reps at the target weight. double raises reps up to rep_max, then adds increment_kg and goes back to rep_min. Unknown kinds may appear later.",
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["kind"],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "const": "none"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["kind", "increment_kg", "deload_after", "deload_percent"],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "const": "linear"
+              },
+              "increment_kg": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 20,
+                "description": "Added on success. Per dumbbell for dumbbell exercises."
+              },
+              "deload_after": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10,
+                "description": "Missed sessions in a row before the weight drops."
+              },
+              "deload_percent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 50,
+                "description": "How far the weight drops, rounded down to the load step."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "rep_min",
+              "rep_max",
+              "increment_kg",
+              "deload_after",
+              "deload_percent"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "const": "double"
+              },
+              "rep_min": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "rep_max": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "increment_kg": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 20,
+                "description": "Added on success. Per dumbbell for dumbbell exercises."
+              },
+              "deload_after": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10,
+                "description": "Missed sessions in a row before the weight drops."
+              },
+              "deload_percent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 50,
+                "description": "How far the weight drops, rounded down to the load step."
+              }
+            }
+          }
+        ]
+      },
+      "ProgramExercise": {
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "exercise_name",
+          "exercise_name_de",
+          "sets",
+          "reps",
+          "rest_seconds",
+          "duration_s",
+          "distance_m",
+          "level",
+          "main",
+          "progression",
+          "id",
+          "position",
+          "notes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "exercise_id": {
+            "type": "string"
+          },
+          "exercise_name": {
+            "type": "string"
+          },
+          "exercise_name_de": {
+            "type": ["string", "null"]
+          },
+          "sets": {
+            "type": "integer"
+          },
+          "reps": {
+            "type": "integer"
+          },
+          "rest_seconds": {
+            "type": "integer"
+          },
+          "duration_s": {
+            "type": ["integer", "null"]
+          },
+          "distance_m": {
+            "type": ["integer", "null"]
+          },
+          "level": {
+            "type": ["integer", "null"]
+          },
+          "main": {
+            "type": "boolean",
+            "description": "A main lift; the summary reports its gain."
+          },
+          "progression": {
+            "$ref": "#/components/schemas/ProgressionRule"
+          },
+          "notes": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "ProgramWorkout": {
+        "type": "object",
+        "required": ["id", "position", "title", "exercises"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramExercise"
+            }
+          }
+        }
+      },
+      "Program": {
+        "type": "object",
+        "description": "A multi-week program. builtin ones come from Makarra and cannot be changed. Session n is workout (n - 1) mod workouts; the program ends after weeks × sessions_per_week sessions.",
+        "required": [
+          "id",
+          "builtin",
+          "client_request_id",
+          "title",
+          "description",
+          "experience",
+          "equipment",
+          "sessions_per_week",
+          "weeks",
+          "deload_week",
+          "deload_load_percent",
+          "next_program_id",
+          "workouts",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "builtin": {
+            "type": "boolean"
+          },
+          "client_request_id": {
+            "type": ["string", "null"]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": ["string", "null"],
+            "maxLength": 2000
+          },
+          "experience": {
+            "type": "string",
+            "enum": ["beginner", "intermediate"]
+          },
+          "equipment": {
+            "type": "string",
+            "enum": ["gym", "dumbbells"]
+          },
+          "sessions_per_week": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "weeks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 26
+          },
+          "deload_week": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "maximum": 26
+          },
+          "deload_load_percent": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 100
+          },
+          "next_program_id": {
+            "type": ["string", "null"]
+          },
+          "workouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramWorkout"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProgramExerciseCreate": {
+        "type": "object",
+        "required": ["exercise_id", "sets"],
+        "additionalProperties": false,
+        "properties": {
+          "exercise_id": {
+            "type": "string"
+          },
+          "sets": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "reps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Optional under double (rep_min) and for cardio."
+          },
+          "rest_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 900,
+            "default": 120
+          },
+          "duration_s": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 36000,
+            "description": "Cardio only."
+          },
+          "distance_m": {
+            "type": ["integer", "null"]
+          },
+          "level": {
+            "type": ["integer", "null"]
+          },
+          "main": {
+            "type": "boolean",
+            "default": false
+          },
+          "progression": {
+            "$ref": "#/components/schemas/ProgressionRule",
+            "description": "Default: linear +5 kg for legs, else +2.5 kg; none for cardio."
+          },
+          "notes": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "ProgramWorkoutCreate": {
+        "type": "object",
+        "required": ["title"],
+        "additionalProperties": false,
+        "description": "Exactly one of template_id (copied now, with default rules) and exercises.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "template_id": {
+            "type": "string"
+          },
+          "exercises": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/ProgramExerciseCreate"
+            }
+          }
+        }
+      },
+      "ProgramCreate": {
+        "type": "object",
+        "required": ["title", "sessions_per_week", "weeks", "workouts"],
+        "additionalProperties": false,
+        "properties": {
+          "client_request_id": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": ["string", "null"],
+            "maxLength": 2000
+          },
+          "experience": {
+            "type": "string",
+            "enum": ["beginner", "intermediate"]
+          },
+          "equipment": {
+            "type": "string",
+            "enum": ["gym", "dumbbells"]
+          },
+          "sessions_per_week": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "weeks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 26
+          },
+          "deload_week": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "maximum": 26
+          },
+          "deload_load_percent": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 100
+          },
+          "workouts": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "$ref": "#/components/schemas/ProgramWorkoutCreate"
+            }
+          }
+        }
+      },
+      "ProgramPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Omitted fields stay. workouts replaces the list. Running programs keep their copy.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": ["string", "null"],
+            "maxLength": 2000
+          },
+          "experience": {
+            "type": "string",
+            "enum": ["beginner", "intermediate"]
+          },
+          "equipment": {
+            "type": "string",
+            "enum": ["gym", "dumbbells"]
+          },
+          "sessions_per_week": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "weeks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 26
+          },
+          "deload_week": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "maximum": 26
+          },
+          "deload_load_percent": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 100
+          },
+          "workouts": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "$ref": "#/components/schemas/ProgramWorkoutCreate"
+            }
+          }
+        }
+      },
+      "ProgramList": {
+        "type": "object",
+        "required": ["programs"],
+        "properties": {
+          "programs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Program"
+            }
           }
         }
       }
@@ -4565,6 +5025,291 @@
         "responses": {
           "200": {
             "description": "XML sitemap"
+          }
+        }
+      }
+    },
+    "/api/programs": {
+      "get": {
+        "summary": "Built-in programs first, then the user's own, oldest first",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Programs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create an own program from exercise lists or templates",
+        "description": "A template is copied now: order, set count, reps and rest of its first set, cardio targets. Rules default to linear +5 kg for legs, +2.5 kg otherwise, none for cardio. A repeated exercise takes the targets of its first entry. Dumbbell weights are per dumbbell.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Idempotent replay; header X-Idempotent-Replay: true",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Program"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Program"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A bike exercise",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/programs/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read a built-in or own program",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Program",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Program"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update an own program; running programs keep their copy",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Program"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A built-in program cannot be changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete an own program; runs keep their copy and program_id becomes null",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A built-in program cannot be changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
