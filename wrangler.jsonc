@@ -29,7 +29,7 @@
     },
   ],
   "vars": {
-    "OIDC_PROVIDERS": "access",
+    "OIDC_PROVIDERS": "ory,access",
     "OIDC_ACCESS_ISSUER": "https://cold-limit-f97e.cloudflareaccess.com/cdn-cgi/access/sso/oidc/808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607",
     "OIDC_ACCESS_CLIENT_ID": "808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607",
     "OIDC_ACCESS_DISPLAY_NAME": "Cloudflare",
@@ -42,7 +42,7 @@
     "OIDC_ORY_CLIENT_ID": "makarra-web",
     "OIDC_ORY_REDIRECT_URI": "https://makarra.stammkneipe.dev/auth/oidc/ory/callback",
     "OIDC_ORY_DISPLAY_NAME": "stammkneipe-Konto",
-    "OIDC_ORY_HINT": "Apple, Google oder Passkey",
+    "OIDC_ORY_HINT": "Google oder Passkey",
     "OIDC_ORY_REQUIRE_EMAIL_VERIFIED": "true",
     "OIDC_ORY_ID_TOKEN_ALG": "RS256",
     // One-time takeover of Access accounts by verified email; only acts on logins of another issuer.
@@ -53,7 +53,7 @@
     "OAUTH_ISSUER": "https://makarra.stammkneipe.dev",
   },
   "secrets": {
-    "required": ["OIDC_ACCESS_CLIENT_SECRET"],
+    "required": ["OIDC_ACCESS_CLIENT_SECRET", "OIDC_ORY_CLIENT_SECRET"],
   },
   "d1_databases": [
     {
