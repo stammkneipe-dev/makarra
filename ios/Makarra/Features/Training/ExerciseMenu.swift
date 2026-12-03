@@ -5,6 +5,7 @@ struct ExerciseMenu: View {
     let training: TrainingModel
     let draft: WorkoutDraft
     let exercise: WorkoutDraft.DraftExercise
+    @State private var editingRest = false
 
     private var canSuggest: Bool { !WarmupRamp.sets(workingKg: draft.workingWeight(of: exercise)).isEmpty }
 
@@ -21,6 +22,7 @@ struct ExerciseMenu: View {
             Button("Aufwärmsatz hinzufügen", systemImage: "plus") {
                 training.addWarmupSet(exerciseID: exercise.id)
             }
+            Button("Pause ändern", systemImage: "timer") { editingRest = true }
         } label: {
             Label("Optionen für \(exercise.name)", systemImage: "ellipsis.circle")
                 .labelStyle(.iconOnly)
@@ -33,6 +35,13 @@ struct ExerciseMenu: View {
                 Button("Aufwärmen vorschlagen") { training.suggestWarmups(exerciseID: exercise.id) }
             }
             Button("Aufwärmsatz hinzufügen") { training.addWarmupSet(exerciseID: exercise.id) }
+            Button("Pause ändern") { editingRest = true }
+        }
+        .sheet(isPresented: $editingRest) {
+            RestEditor(name: exercise.name, initial: draft.restSeconds(of: exercise)) { seconds in
+                training.setRest(seconds, exerciseID: exercise.id)
+            }
+            .presentationDetents([.medium])
         }
     }
 }

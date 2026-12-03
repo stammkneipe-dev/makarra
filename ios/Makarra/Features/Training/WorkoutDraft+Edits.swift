@@ -52,6 +52,19 @@ extension WorkoutDraft {
         exercises[index].sets.insert(set, at: position)
     }
 
+    /// The rest of the open work sets of a strength exercise; done sets and warm-ups keep theirs.
+    mutating func setRest(_ seconds: Int, exerciseID: UUID) {
+        guard let index = exercises.firstIndex(where: { $0.id == exerciseID }), !exercises[index].isCardio else { return }
+        for setIndex in exercises[index].sets.indices where !exercises[index].sets[setIndex].done && !exercises[index].sets[setIndex].isWarmup {
+            exercises[index].sets[setIndex].restSeconds = seconds
+        }
+    }
+
+    /// The rest the next open work set brings, for the "Pause ändern" sheet.
+    func restSeconds(of exercise: DraftExercise) -> Int {
+        exercise.sets.first { !$0.done && !$0.isWarmup }?.restSeconds ?? exercise.sets.last?.restSeconds ?? WorkoutDraft.defaultRestSeconds
+    }
+
     private static func warmup(_ step: WarmupRamp.Step) -> DraftSet {
         DraftSet(id: UUID(), reps: step.reps, weightKg: step.weightKg, restSeconds: WarmupRamp.restSeconds, done: false, warmup: true)
     }
