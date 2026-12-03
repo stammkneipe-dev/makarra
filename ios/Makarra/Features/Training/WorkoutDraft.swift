@@ -44,6 +44,9 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
     /// Set when the workout starts; the Health export runs from here to "Training beenden".
     /// Optional so drafts saved before this field still load.
     var startedAt: Date?
+    /// Who writes the Health workout (ADR-014). Nil in drafts saved before the watch recorded;
+    /// those behave like `.phone`.
+    var recorder: HealthRecorder?
 
     static func from(plan: Plan, performedOn: CalendarDate, clientRequestID: String) -> WorkoutDraft {
         WorkoutDraft(

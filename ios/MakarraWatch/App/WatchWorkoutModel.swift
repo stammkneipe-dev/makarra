@@ -26,6 +26,7 @@ final class WatchWorkoutModel {
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
     @ObservationIgnored private let haptic: @MainActor () -> Void
     @ObservationIgnored private let newID: @Sendable () -> UUID
+    @ObservationIgnored private let health: WatchHealth?
     @ObservationIgnored private var restAlarm: (end: Date, task: Task<Void, Never>)?
     @ObservationIgnored private var pendingEdit: Task<Void, Never>?
     @ObservationIgnored private var editedTarget: SetTarget?
@@ -35,13 +36,15 @@ final class WatchWorkoutModel {
         now: @escaping @Sendable () -> Date = { Date() },
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         haptic: @escaping @MainActor () -> Void = {},
-        newID: @escaping @Sendable () -> UUID = { UUID() }
+        newID: @escaping @Sendable () -> UUID = { UUID() },
+        health: WatchHealth? = nil
     ) {
         self.channel = channel
         self.now = now
         self.sleep = sleep
         self.haptic = haptic
         self.newID = newID
+        self.health = health
         channel.onReceive = { [weak self] data in self?.receive(data) }
     }
 
@@ -55,6 +58,9 @@ final class WatchWorkoutModel {
 
     var screen: Screen { screen(at: now()) }
 
+    /// The current heart rate while this watch records the workout, e.g. "128 SPM".
+    var heartRate: String? { HeartRateText.format(health?.heartRate) }
+
     func receive(_ data: Data) {
         guard let next = WatchWire.decode(WatchContext.self, from: data) else { return }
         apply(next)
@@ -62,6 +68,7 @@ final class WatchWorkoutModel {
 
     func apply(_ next: WatchContext) {
         context = next
+        health?.apply(next)
         guard case .workout(let snapshot) = next else {
             scheduleAlarm(nil)
             editedTarget = nil
@@ -121,8 +128,8 @@ final class WatchWorkoutModel {
         }
     }
 
-    /// One task per rest end. It only fires while the app runs; phase 2c's workout session keeps
-    /// it running with the wrist down.
+    /// One task per rest end. It only fires while the app runs; a recording workout session keeps
+    /// it running with the wrist down (ADR-014).
     private func scheduleAlarm(_ end: Date?) {
         guard restAlarm?.end != end else { return }
         restAlarm?.task.cancel()
