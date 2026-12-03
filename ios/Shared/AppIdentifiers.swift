@@ -4,6 +4,7 @@
 enum AppIdentifiers {
     static let app = "dev.stammkneipe.makarra"
     static let widgets = "dev.stammkneipe.makarra.widgets"
+    static let watchApp = "dev.stammkneipe.makarra.watchkitapp"
     static let appGroup = "group.dev.stammkneipe.makarra"
     /// App-only keychain service, no shared access group: widgets never see the token.
     static let tokenKeychainService = "dev.stammkneipe.makarra.token"

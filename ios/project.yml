@@ -3,6 +3,7 @@ name: Makarra
 options:
   deploymentTarget:
     iOS: "26.0"
+    watchOS: "26.0"
   createIntermediateGroups: true
 settings:
   base:
@@ -27,6 +28,8 @@ targets:
       - path: Shared
     dependencies:
       - target: MakarraWidgets
+      # XcodeGen embeds it as "Embed Watch Content" into $(CONTENTS_FOLDER_PATH)/Watch; ProjectTests checks the path.
+      - target: MakarraWatch
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra
@@ -73,6 +76,39 @@ targets:
         # Shared/Colors.xcassets holds the design tokens for app and extension alike.
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: true
         SKIP_INSTALL: true
+  MakarraWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: MakarraWatch
+      # No APIClient or TokenStore: the watch never reaches the API (issue #69, section 4).
+      - path: Shared/AppIdentifiers.swift
+      - path: Shared/Colors.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra.watchkitapp
+        # Base settings say iPhone ("1").
+        TARGETED_DEVICE_FAMILY: "4"
+        WATCHOS_DEPLOYMENT_TARGET: "26.0"
+        INFOPLIST_KEY_CFBundleDisplayName: Makarra
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: dev.stammkneipe.makarra
+        INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: false
+        GENERATE_INFOPLIST_FILE: true
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: true
+        SKIP_INSTALL: true
+  MakarraWatchTests:
+    type: bundle.unit-test
+    platform: watchOS
+    sources:
+      - path: MakarraWatchTests
+    dependencies:
+      - target: MakarraWatch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra.watchkitapp.tests
+        TARGETED_DEVICE_FAMILY: "4"
+        GENERATE_INFOPLIST_FILE: true
   MakarraTests:
     type: bundle.unit-test
     platform: iOS
@@ -94,3 +130,12 @@ schemes:
       config: Debug
       targets:
         - MakarraTests
+  MakarraWatch:
+    build:
+      targets:
+        MakarraWatch: all
+        MakarraWatchTests: [test]
+    test:
+      config: Debug
+      targets:
+        - MakarraWatchTests
