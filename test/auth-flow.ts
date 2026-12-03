@@ -1,6 +1,8 @@
 import { env, exports } from "cloudflare:workers";
 import { expect } from "vitest";
 import { z } from "zod";
+import { mintApiToken, sha256Hex } from "../src/auth";
+import { insertApiToken } from "../src/db/users";
 
 // Drives the real OIDC flow against the signing provider Worker from
 // test/oidc-provider.ts: start, authorize, token exchange, callback, session
@@ -16,6 +18,8 @@ export const TokenListSchema = z.object({
       created_at: z.string(),
       last_used_at: z.string().nullable(),
       revoked_at: z.string().nullable(),
+      kind: z.enum(["talos", "legacy"]),
+      expires_at: z.string().nullable(),
     }),
   ),
 });
@@ -26,6 +30,8 @@ export const TokenCreatedSchema = z.object({
   created_at: z.string(),
   last_used_at: z.string().nullable(),
   revoked_at: z.string().nullable(),
+  kind: z.literal("talos"),
+  expires_at: z.string(),
   token: z.string(),
 });
 
@@ -108,7 +114,33 @@ export async function createBrowserToken(session: string, name: string): Promise
   expect(created.status).toBe(200);
 
   const page = await created.text();
-  const match = page.match(/ft_[A-Za-z0-9_-]{43}/u);
+  const match = page.match(/stk_v1_[1-9A-HJ-NP-Za-km-z]+_[1-9A-HJ-NP-Za-km-z]+/u);
 
   return match?.[0] ?? "";
+}
+
+/** The Makarra user id behind a test provider subject. */
+export async function userIdOf(subject: string): Promise<string> {
+  const row = await env.DB.prepare("SELECT user_id FROM auth_identities WHERE subject = ?1")
+    .bind(subject)
+    .first();
+
+  return z.object({ user_id: z.string() }).parse(row).user_id;
+}
+
+/**
+ * An ft_ token as older dashboards minted them, stored straight in D1. New ones only come from the
+ * app login handoff; these keep working without the identity gate.
+ */
+export async function legacyToken(subject: string, name: string): Promise<string> {
+  const token = mintApiToken();
+
+  await insertApiToken(env.DB, {
+    tokenHash: await sha256Hex(token),
+    userId: await userIdOf(subject),
+    name,
+    createdAt: new Date().toISOString(),
+  });
+
+  return token;
 }

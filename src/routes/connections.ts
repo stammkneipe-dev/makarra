@@ -1,8 +1,10 @@
 import { Hono } from "hono";
+import { userApiTokens } from "../api-keys";
 import { sessionUser } from "../auth";
 import type { GrantView } from "../dashboard/dashboard";
 import { dashboardPage } from "../dashboard/dashboard";
 import { errorBody } from "../http";
+import { identityGate } from "../identity-gate";
 import { oauthHelpers } from "../oauth";
 import { DASHBOARD_PATH } from "./login-finish";
 
@@ -39,7 +41,12 @@ export function connectionRoutes(): Hono<{ Bindings: Env }> {
 
     c.header("Cache-Control", "no-store");
 
-    return c.html(dashboardPage(await grantViews(c.env, session.userId)));
+    const [grants, tokens] = await Promise.all([
+      grantViews(c.env, session.userId),
+      userApiTokens(c.env.DB, identityGate(c.env), session.userId),
+    ]);
+
+    return c.html(dashboardPage(grants, { ...tokens, now: Date.now() }));
   });
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
