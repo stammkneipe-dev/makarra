@@ -5,8 +5,13 @@ import { weekdaysFromColumn } from "./template-schemas";
 
 const NO_RULE: ProgressionRule = { kind: "none" };
 
+// Runs started before 0014 have no supersets; they read as no groups.
 const runWorkoutsSchema = z.array(
-  z.object({ title: z.string(), exercise_ids: z.array(z.string()) }),
+  z.object({
+    title: z.string(),
+    exercise_ids: z.array(z.string()),
+    supersets: z.array(z.number().nullable()).default([]),
+  }),
 );
 
 /** A broken rule reads as none, so a bad row never blocks a run. */
@@ -110,6 +115,7 @@ export const programExerciseRowSchema = z.object({
   workout_id: z.string(),
   position: z.number(),
   notes: z.string().nullable(),
+  superset: z.number().nullable(),
   ...targetColumns,
 });
 

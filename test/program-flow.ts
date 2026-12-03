@@ -64,6 +64,7 @@ export const ProgramSchema = z.strictObject({
           id: z.string(),
           position: z.number(),
           notes: z.string().nullable(),
+          superset: z.number().nullable(),
           ...targets,
         }),
       ),
@@ -100,7 +101,13 @@ export const RunSchema = z.strictObject({
       planned_on: z.string().nullable(),
     })
     .nullable(),
-  workouts: z.array(z.strictObject({ title: z.string(), exercise_ids: z.array(z.string()) })),
+  workouts: z.array(
+    z.strictObject({
+      title: z.string(),
+      exercise_ids: z.array(z.string()),
+      supersets: z.array(z.number().nullable()),
+    }),
+  ),
   exercises: z.array(
     z.strictObject({
       ...targets,
@@ -140,6 +147,7 @@ export interface ExerciseBody {
   readonly main?: boolean;
   readonly progression?: Readonly<Rule>;
   readonly warmup_sets?: readonly { readonly reps: number; readonly weight_kg?: number }[];
+  readonly superset?: number | null;
 }
 
 export interface WorkoutBody {

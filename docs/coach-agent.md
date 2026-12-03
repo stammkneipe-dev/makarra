@@ -83,6 +83,8 @@ Sätze pro Muskelgruppe der letzten Wochen liefert `GET /api/stats/muscles?weeks
 
 `POST /api/plans` legt den Plan für ein Datum an. Jede Übung hat Zielsätze mit `reps`, optional `weight_kg` und `rest_seconds`. Die Pause ist standardmäßig 120 Sekunden. Die App startet nach jedem erledigten Satz einen Timer mit dieser Pause. Aufwärmsätze stehen in `warmup_sets` vor den Arbeitssätzen, mit derselben Form und 60 Sekunden Pause als Standard. Sie gehen nur an Kraftübungen, und keine Statistik zählt sie: Bestleistung, Progression, Routinen-Gewicht und Wochenziel lesen nur `sets`.
 
+Ein Supersatz sind 2 bis 4 benachbarte Kraftübungen mit derselben Zahl in `superset` (1–15). Die App führt abwechselnd durch die Sätze (A1, B1, Pause, A2, B2, Pause) und startet die Pause erst, wenn die Runde fertig ist. Sie dauert `rest_seconds` des Satzes, der die Runde schließt, also bekommen alle Mitglieder dieselbe Pause. Im Beispiel unten bilden Bankdrücken und Rudern einen Supersatz. Vorlagen, Routinen und Programme übernehmen die Gruppen.
+
 `client_request_id` sollte immer gesetzt sein. Schickt der Agent denselben Plan nach einem Fehler erneut, entsteht kein zweiter Plan. Die API antwortet dann mit `200` und dem bestehenden Plan.
 
 ```sh
@@ -95,13 +97,13 @@ curl -s -X POST "$BASE/api/plans" \
     "exercises": [
       { "exercise_id": "rowing-machine",
         "sets": [ { "duration_s": 300, "level": 3 } ] },
-      { "exercise_id": "barbell-bench-press-medium-grip",
+      { "exercise_id": "barbell-bench-press-medium-grip", "superset": 1,
         "warmup_sets": [ { "reps": 10, "weight_kg": 20 }, { "reps": 5, "weight_kg": 30 } ],
         "sets": [ { "reps": 8, "weight_kg": 60, "rest_seconds": 150 },
                   { "reps": 8, "weight_kg": 60, "rest_seconds": 150 },
                   { "reps": 8, "weight_kg": 60, "rest_seconds": 150 } ] },
-      { "exercise_id": "bent-over-barbell-row",
-        "sets": [ { "reps": 10, "weight_kg": 50 }, { "reps": 10, "weight_kg": 50 }, { "reps": 10, "weight_kg": 50 } ] },
+      { "exercise_id": "bent-over-barbell-row", "superset": 1,
+        "sets": [ { "reps": 10, "weight_kg": 50, "rest_seconds": 150 }, { "reps": 10, "weight_kg": 50, "rest_seconds": 150 }, { "reps": 10, "weight_kg": 50, "rest_seconds": 150 } ] },
       { "exercise_id": "dumbbell-shoulder-press",
         "sets": [ { "reps": 10, "weight_kg": 16 }, { "reps": 10, "weight_kg": 16 }, { "reps": 10, "weight_kg": 16 } ] },
       { "exercise_id": "wide-grip-lat-pulldown",

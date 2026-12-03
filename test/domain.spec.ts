@@ -10,7 +10,8 @@ import {
 import { personalBest } from "../src/domain/personal-best";
 import { suggestProgression } from "../src/domain/progression";
 import { bodyweightTrend } from "../src/domain/trend";
-import type { SetSnapshot, TrendPoint } from "../src/types";
+import type { TrendPoint } from "../src/trend-types";
+import type { SetSnapshot } from "../src/types";
 
 function set(
   sessionId: string,

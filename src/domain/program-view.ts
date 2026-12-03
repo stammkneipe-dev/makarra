@@ -64,7 +64,11 @@ export function copyWorkouts(workouts: RunCopy["workouts"]): RunWorkout[] {
   const copy: RunWorkout[] = [];
 
   for (const workout of workouts)
-    copy.push({ title: workout.title, exercise_ids: [...workout.exercise_ids] });
+    copy.push({
+      title: workout.title,
+      exercise_ids: [...workout.exercise_ids],
+      supersets: workout.exercise_ids.map((_, index) => workout.supersets?.[index] ?? null),
+    });
 
   return copy;
 }

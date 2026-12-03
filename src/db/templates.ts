@@ -66,7 +66,7 @@ async function loadTemplateExercises(
   const [exerciseResult, setResult] = await Promise.all([
     db
       .prepare(
-        "SELECT te.id, te.template_id, te.exercise_id, te.position, te.notes, e.name AS exercise_name," +
+        "SELECT te.id, te.template_id, te.exercise_id, te.position, te.notes, te.superset, e.name AS exercise_name," +
           " e.name_de AS exercise_name_de FROM template_exercises te JOIN exercises e ON e.id = te.exercise_id" +
           " WHERE te.template_id IN (SELECT value FROM json_each(?1)) ORDER BY te.position",
       )
@@ -164,10 +164,17 @@ function exerciseStatements(
     return [
       db
         .prepare(
-          "INSERT INTO template_exercises (id, template_id, exercise_id, position, notes)" +
-            " VALUES (?1, ?2, ?3, ?4, ?5)",
+          "INSERT INTO template_exercises (id, template_id, exercise_id, position, notes, superset)" +
+            " VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         )
-        .bind(exerciseRowId, templateId, exercise.exercise_id, index + 1, exercise.notes ?? null),
+        .bind(
+          exerciseRowId,
+          templateId,
+          exercise.exercise_id,
+          index + 1,
+          exercise.notes ?? null,
+          exercise.superset ?? null,
+        ),
       ...targetSetStatements(
         db,
         { table: "template_sets", parent: "template_exercise_id" },

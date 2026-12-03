@@ -30,6 +30,7 @@ export const PlanSchema = z.strictObject({
       exercise_name_de: z.string().nullable(),
       position: z.number(),
       notes: z.string().nullable(),
+      superset: z.number().nullable(),
       warmup_sets: z.array(PlanSetSchema),
       sets: z.array(PlanSetSchema),
     }),

@@ -4,7 +4,7 @@ import { findTemplate } from "../db/templates";
 import { defaultRule, warmupTargets } from "../domain/program-progression";
 import type { NewProgramExercise, NewProgramWorkout } from "../domain/programs";
 import { normalizeProgram } from "../domain/programs";
-import { targetSet } from "../domain/set-kind";
+import { supersetIssue, targetSet } from "../domain/set-kind";
 import { validationError } from "../http";
 import type { programExerciseCreateSchema, programWorkoutCreateSchema } from "../program-schemas";
 import type { AttachableKind, ErrorBody, Exercise } from "../types";
@@ -101,6 +101,7 @@ function bodyExercise(
       progression: rule,
       warmup_sets: warmupTargets(warmups),
       notes: entry.notes ?? null,
+      superset: entry.superset ?? null,
     },
   };
 }
@@ -145,6 +146,7 @@ async function templateWorkout(
       progression: defaultRule(kind.kind, kind.muscle_group),
       warmup_sets: warmupTargets(exercise.warmup_sets),
       notes: exercise.notes,
+      superset: kind.kind === "cardio" ? null : exercise.superset,
     });
   }
 
@@ -176,6 +178,15 @@ async function bodyWorkout(
 
     exercises.push(checked.value);
   }
+
+  const grouped = exercises.map((exercise) => ({
+    superset: exercise.superset,
+    kind: lookup(known.value, exercise.exercise_id).kind,
+  }));
+
+  const issue = supersetIssue(grouped);
+
+  if (issue !== undefined) return invalid(path + "." + issue.path, issue.message);
 
   return { ok: true, value: { title: workout.title, exercises } };
 }

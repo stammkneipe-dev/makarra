@@ -75,6 +75,7 @@ export const templateExerciseRowSchema = z.object({
   exercise_name_de: z.string().nullable(),
   position: z.number(),
   notes: z.string().nullable(),
+  superset: z.number().nullable(),
 });
 
 export const templateSetRowSchema = z.object({

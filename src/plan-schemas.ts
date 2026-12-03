@@ -8,6 +8,7 @@ import {
   liftSchema,
   notesSchema,
   repsSchema,
+  supersetSchema,
 } from "./set-schemas";
 
 const planStatusSchema = z.enum(["planned", "done", "skipped"]);
@@ -28,6 +29,7 @@ export const planExerciseCreateSchema = z
   .strictObject({
     exercise_id: exerciseIdSchema,
     notes: notesSchema.optional(),
+    superset: supersetSchema.nullable().optional(),
     /** No default: PATCH /api/templates/:id tells a missing key (old app) from an empty list. */
     warmup_sets: z.array(planSetCreateSchema).max(10).readonly().optional(),
     sets: z.array(planSetCreateSchema).min(1).max(20).readonly(),
@@ -79,6 +81,7 @@ export const planExerciseRowSchema = z.object({
   exercise_name_de: z.string().nullable(),
   position: z.number(),
   notes: z.string().nullable(),
+  superset: z.number().nullable(),
 });
 
 export const planSetRowSchema = z.object({

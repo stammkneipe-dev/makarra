@@ -1,5 +1,6 @@
 import { bodyweightRowSchema } from "../schemas";
-import type { Bodyweight, DateString, TrendPoint } from "../types";
+import type { TrendPoint } from "../trend-types";
+import type { Bodyweight, DateString } from "../types";
 
 const BODYWEIGHT_SELECT = "SELECT id, measured_on, weight_kg, notes, created_at FROM bodyweight";
 
