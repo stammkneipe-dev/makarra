@@ -69,23 +69,17 @@ struct ProgramOnboarding: View {
             .listRowBackground(Color.surface)
             if let pick = ProgramSuggestion.pick(answers, programs: programs.programs.value ?? []) {
                 Section {
-                    VStack(alignment: .leading, spacing: Theme.Space.row) {
-                        ProgramRow(program: pick.best)
-                        if answers.frequency == .two {
-                            Text("Läuft auch mit zwei Einheiten pro Woche, dauert dann länger.")
-                                .typeRole(.footnote)
-                                .foregroundStyle(Color.inkSecondary)
+                    NavigationLink(value: ProgramRoute(id: pick.best.id)) {
+                        VStack(alignment: .leading, spacing: Theme.Space.row) {
+                            ProgramRow(program: pick.best)
+                            if answers.frequency == .two {
+                                Text("Läuft auch mit zwei Einheiten pro Woche, dauert dann länger.")
+                                    .typeRole(.footnote)
+                                    .foregroundStyle(Color.inkSecondary)
+                            }
                         }
-                        NavigationLink(value: ProgramRoute(id: pick.best.id)) {
-                            Label("Ansehen", systemImage: "arrow.right")
-                                .foregroundStyle(.white)
-                        }
-                        .labelStyle(.titleAndIcon)
-                        .buttonSizing(.flexible)
-                        .buttonStyle(.glassProminent)
-                        .tint(Color.kraftFill)
                     }
-                    .padding(.vertical, Theme.Space.unit)
+                    .accessibilityHint("Ansehen")
                 } header: {
                     Text("Vorschlag")
                 }
