@@ -230,3 +230,12 @@ struct DecodingTests {
         #expect(try decode(AuthConfig.self, Fixture.authConfig).providers.first?.displayName == "Cloudflare Access")
     }
 }
+
+extension DecodingTests {
+    @Test func muscleVolumeDecodesAndSkipsUnknownMuscles() throws {
+        let volume = try MakarraJSON.decode(MuscleVolumeResponse.self, from: Data(muscleVolumeJSON.utf8))
+        #expect(volume.summary.first?.averageSets == 9.5)
+        #expect(!volume.summary.contains { $0.muscle.rawValue == "neck" })
+        #expect(volume.weeks.last?.unassignedSets == 2)
+    }
+}
