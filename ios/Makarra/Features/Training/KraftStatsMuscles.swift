@@ -33,6 +33,17 @@ extension KraftStats {
             .map { MuscleRow(muscle: $0.muscle, current: $0.currentSets, average: $0.averageSets) }
     }
 
+    /// The shared end of every bar's scale: the largest current or average value, at least 1.
+    static func muscleScaleMax(_ rows: [MuscleRow]) -> Double {
+        max(rows.map { max($0.current, $0.average ?? 0) }.max() ?? 0, 1)
+    }
+
+    /// Share of the bar width for a value on the shared scale, clamped to 0...1.
+    static func barFraction(_ value: Double, scaleMax: Double) -> Double {
+        guard scaleMax > 0 else { return 0 }
+        return min(max(value / scaleMax, 0), 1)
+    }
+
     /// "Ohne Sätze: Bizeps, Waden", or nil when every muscle has sets.
     static func musclesWithoutSets(_ summary: [MuscleSummary], locale: Locale = .current) -> String? {
         let names = summary
