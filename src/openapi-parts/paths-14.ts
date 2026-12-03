@@ -1,4 +1,18 @@
 export const paths14 = {
+  "/auth/signup": {
+    post: {
+      summary: "Confirm a new account after a login without a legacy match",
+      description:
+        "Only while the legacy takeover runs (ADR-015). Needs the ft_signup cookie from the confirmation page; it is single-use and expires after 5 minutes. Finishes the login like the callback.",
+      security: [],
+      responses: {
+        "302": {
+          description:
+            "Redirect to /dashboard with ft_session (web), to makarra://auth/finish?code=… (ios), or to /login?error=expired",
+        },
+      },
+    },
+  },
   "/auth/app/exchange": {
     post: {
       summary: "Trade an app login code for an API token",

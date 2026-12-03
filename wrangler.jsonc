@@ -36,6 +36,19 @@
     "OIDC_ACCESS_REDIRECT_URI": "https://makarra.stammkneipe.dev/auth/oidc/access/callback",
     "OIDC_ACCESS_REQUIRE_EMAIL_VERIFIED": "false",
     "OIDC_ACCESS_ID_TOKEN_ALG": "RS256",
+    // Ory via Hydra (ADR-015). Configured but inactive until OIDC_PROVIDERS lists "ory" and the
+    // secret OIDC_ORY_CLIENT_SECRET is set; then OIDC_PROVIDERS becomes "ory,access", later "ory".
+    "OIDC_ORY_ISSUER": "https://auth.stammkneipe.dev",
+    "OIDC_ORY_CLIENT_ID": "makarra-web",
+    "OIDC_ORY_REDIRECT_URI": "https://makarra.stammkneipe.dev/auth/oidc/ory/callback",
+    "OIDC_ORY_DISPLAY_NAME": "stammkneipe-Konto",
+    "OIDC_ORY_HINT": "Apple, Google oder Passkey",
+    "OIDC_ORY_REQUIRE_EMAIL_VERIFIED": "true",
+    "OIDC_ORY_ID_TOKEN_ALG": "RS256",
+    // One-time takeover of Access accounts by verified email; only acts on logins of another issuer.
+    "OIDC_LEGACY_LINK_ISSUER": "https://cold-limit-f97e.cloudflareaccess.com/cdn-cgi/access/sso/oidc/808bbb4b6cba62d49380053d286f88040ff02ae50486aab0f99ed68a8fef9607",
+    // Applies only once "access" is gone from OIDC_PROVIDERS: installed app builds start "access".
+    "OIDC_PROVIDER_ALIASES": "access=ory",
     // OAuth issuer for MCP clients; the MCP resource is this origin plus /mcp (ADR-008).
     "OAUTH_ISSUER": "https://makarra.stammkneipe.dev",
   },
