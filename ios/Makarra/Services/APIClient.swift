@@ -52,7 +52,7 @@ enum WebPage: Equatable, Sendable {
     var path: String {
         switch self {
         case .login: "/login"
-        case .dashboard: "/"
+        case .dashboard: "/dashboard"
         case .export: "/export"
         case .oidcStart(let provider): "/auth/oidc/\(provider)/start"
         }
