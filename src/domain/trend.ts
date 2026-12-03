@@ -1,5 +1,6 @@
 import { daysBetween } from "./dates";
-import type { DateString, TrendPoint, TrendResponse } from "../types";
+import type { TrendPoint, TrendResponse } from "../trend-types";
+import type { DateString } from "../types";
 
 type DaySample = { readonly day: number; readonly weight: number };
 

@@ -51,6 +51,8 @@ export type SessionExercise = {
   exercise_name_de: string | null;
   position: number;
   notes: string | null;
+  /** Same number as adjacent entries: one superset, in position order (ADR-012); null is none. */
+  superset: number | null;
   /** Warm-up strength sets; no statistic reads them. */
   warmup_sets: SetEntry[];
   /** Work sets only. */
@@ -157,23 +159,6 @@ export type WeekStat = {
 
 export type WeeksResponse = { target: number; weeks: WeekStat[] };
 
-export type TrendPoint = {
-  id: string;
-  measured_on: DateString;
-  weight_kg: number;
-  notes: string | null;
-};
-
-export type TrendResponse = {
-  from: DateString;
-  to: DateString;
-  points: TrendPoint[];
-  latest: TrendPoint | null;
-  delta_kg: number | null;
-  window_delta_kg: number | null;
-  slope_kg_per_week: number | null;
-};
-
 export type HistoryEntry = {
   session_id: string;
   performed_on: DateString;
@@ -207,6 +192,8 @@ export type PlanExercise = {
   exercise_name_de: string | null;
   position: number;
   notes: string | null;
+  /** Same number as adjacent entries: one superset, in position order (ADR-012); null is none. */
+  superset: number | null;
   warmup_sets: PlanSet[];
   /** Work sets only. */
   sets: PlanSet[];
@@ -265,6 +252,8 @@ export type TemplateExercise = {
   exercise_name_de: string | null;
   position: number;
   notes: string | null;
+  /** Same number as adjacent entries: one superset, in position order (ADR-012); null is none. */
+  superset: number | null;
   warmup_sets: TemplateSet[];
   /** Work sets only. */
   sets: TemplateSet[];

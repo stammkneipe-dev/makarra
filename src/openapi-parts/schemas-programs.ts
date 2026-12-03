@@ -88,12 +88,17 @@ export const targetFields = {
 
 const ProgramExercise = {
   type: "object",
-  required: [...Object.keys(targetFields), "id", "position", "notes"],
+  required: [...Object.keys(targetFields), "id", "position", "notes", "superset"],
   properties: {
     id: { type: "string" },
     position: { type: "integer" },
     ...targetFields,
     notes: nullableString,
+    superset: {
+      type: ["integer", "null"],
+      description:
+        "Same number on adjacent entries of the workout: a superset of 2 to 4 strength exercises. Plans of a run copy it.",
+    },
   },
 };
 
@@ -182,6 +187,13 @@ const ProgramExerciseCreate = {
           rest_seconds: { type: "integer", minimum: 0, maximum: 900 },
         },
       },
+    },
+    superset: {
+      type: ["integer", "null"],
+      minimum: 1,
+      maximum: 15,
+      description:
+        "Same number on 2 to 4 adjacent strength entries of the workout: a superset. Cardio or more than 4 in a row is 400.",
     },
     notes: nullableString,
   },

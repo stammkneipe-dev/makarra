@@ -9,6 +9,7 @@ export type NewSet = LoggedSet;
 export interface NewEntry {
   readonly exercise_id: string;
   readonly notes?: string | null | undefined;
+  readonly superset?: number | null | undefined;
   readonly warmup_sets: readonly NewSet[];
   readonly sets: readonly NewSet[];
 }
@@ -19,6 +20,7 @@ export interface OwnedEntry {
   readonly exerciseId: string;
   readonly position: number;
   readonly notes: string | null;
+  readonly superset: number | null;
 }
 
 /** Entry ids inside training sessions of the user bound to ?2. */
@@ -91,10 +93,17 @@ export function entryStatements(
     return [
       db
         .prepare(
-          "INSERT INTO session_exercises (id, session_id, exercise_id, position, notes)" +
-            " VALUES (?1, ?2, ?3, ?4, ?5)",
+          "INSERT INTO session_exercises (id, session_id, exercise_id, position, notes, superset)" +
+            " VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         )
-        .bind(entryId, sessionId, entry.exercise_id, index + 1, entry.notes ?? null),
+        .bind(
+          entryId,
+          sessionId,
+          entry.exercise_id,
+          index + 1,
+          entry.notes ?? null,
+          entry.superset ?? null,
+        ),
       ...setStatements(db, entryId, entry),
     ];
   });
@@ -124,7 +133,7 @@ export async function loadEntries(
   const [entryResult, setResult] = await Promise.all([
     db
       .prepare(
-        "SELECT se.id, se.session_id, se.exercise_id, se.position, se.notes, e.name AS exercise_name, e.name_de AS exercise_name_de" +
+        "SELECT se.id, se.session_id, se.exercise_id, se.position, se.notes, se.superset, e.name AS exercise_name, e.name_de AS exercise_name_de" +
           " FROM session_exercises se JOIN exercises e ON e.id = se.exercise_id" +
           " WHERE se.session_id IN (SELECT value FROM json_each(?1)) ORDER BY se.position",
       )
@@ -157,6 +166,7 @@ export async function loadEntries(
       exercise_name_de: row.exercise_name_de,
       position: row.position,
       notes: row.notes,
+      superset: row.superset,
       ...splitSets(setsByEntry.get(row.id) ?? []),
     });
     bySession.set(row.session_id, list);
@@ -172,7 +182,7 @@ export async function findOwnedEntry(
 ): Promise<OwnedEntry | undefined> {
   const raw = await db
     .prepare(
-      "SELECT id, session_id, exercise_id, position, notes FROM session_exercises" +
+      "SELECT id, session_id, exercise_id, position, notes, superset FROM session_exercises" +
         " WHERE id = ?1 AND id IN (" +
         OWNED_ENTRY_IDS +
         ")",
@@ -190,6 +200,7 @@ export async function findOwnedEntry(
     exerciseId: row.exercise_id,
     position: row.position,
     notes: row.notes,
+    superset: row.superset,
   };
 }
 
@@ -218,11 +229,11 @@ export async function insertEntry(
   const [inserted] = await db.batch([
     db
       .prepare(
-        "INSERT INTO session_exercises (id, session_id, exercise_id, position, notes)" +
-          " SELECT ?1, ?2, ?3, COALESCE(MAX(position), 0) + 1, ?4 FROM session_exercises" +
+        "INSERT INTO session_exercises (id, session_id, exercise_id, position, notes, superset)" +
+          " SELECT ?1, ?2, ?3, COALESCE(MAX(position), 0) + 1, ?4, ?5 FROM session_exercises" +
           " WHERE session_id = ?2 RETURNING position",
       )
-      .bind(entryId, sessionId, entry.exercise_id, entry.notes ?? null),
+      .bind(entryId, sessionId, entry.exercise_id, entry.notes ?? null, entry.superset ?? null),
     ...setStatements(db, entryId, entry),
     touchByEntry(db, entryId, nowIso),
   ]);
@@ -235,6 +246,7 @@ export async function insertEntry(
     exerciseId: entry.exercise_id,
     position,
     notes: entry.notes ?? null,
+    superset: entry.superset ?? null,
   };
 }
 
@@ -261,12 +273,12 @@ export async function updateEntry(
   await db.batch([
     db
       .prepare(
-        "UPDATE session_exercises SET exercise_id = ?3, position = ?4, notes = ?5" +
+        "UPDATE session_exercises SET exercise_id = ?3, position = ?4, notes = ?5, superset = ?6" +
           " WHERE id = ?1 AND id IN (" +
           OWNED_ENTRY_IDS +
           ")",
       )
-      .bind(entry.id, userId, entry.exerciseId, entry.position, entry.notes),
+      .bind(entry.id, userId, entry.exerciseId, entry.position, entry.notes, entry.superset),
     touchByEntry(db, entry.id, nowIso),
   ]);
 }

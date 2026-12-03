@@ -1,4 +1,7 @@
 import type { AttachableKind } from "../types";
+import { supersetIssue } from "./supersets";
+
+export { supersetIssue } from "./supersets";
 
 /** A set as the API reads it, before the exercise kind decides which fields it needs. */
 export type SetInput = Readonly<{
@@ -155,7 +158,11 @@ export function checkSets<I extends SetInput, S>(
   return { ok: true, value: checked };
 }
 
-type Roled<I> = Readonly<{ sets: readonly I[]; warmup_sets?: readonly I[] | undefined }>;
+type Roled<I> = Readonly<{
+  sets: readonly I[];
+  warmup_sets?: readonly I[] | undefined;
+  superset?: number | null | undefined;
+}>;
 
 export type CheckedEntry<E, S> = Omit<E, "sets" | "warmup_sets"> & {
   readonly warmup_sets: S[];
@@ -182,7 +189,7 @@ export function checkEntry<I extends SetInput, E extends Roled<I>, S>(
   return { ok: true, value: { ...entry, warmup_sets: warmupSets.value, sets: sets.value } };
 }
 
-/** Checks the sets of every entry; issue paths read exercises.<n>.<field>. */
+/** Checks the sets of every entry, then the supersets; issue paths read exercises.<n>.<field>. */
 export function checkEntries<I extends SetInput, E extends Roled<I>, S>(
   entries: readonly Kinded<E>[],
   check: SetCheck<I, S>,
@@ -198,5 +205,8 @@ export function checkEntries<I extends SetInput, E extends Roled<I>, S>(
     checked.push(result.value);
   }
 
-  return { ok: true, value: checked };
+  const grouped = entries.map(({ entry, kind }) => ({ superset: entry.superset ?? null, kind }));
+  const issue = supersetIssue(grouped);
+
+  return issue === undefined ? { ok: true, value: checked } : { ok: false, issue };
 }

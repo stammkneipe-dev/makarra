@@ -22,6 +22,8 @@ export type RunCopy = {
   readonly workouts: readonly {
     readonly title: string;
     readonly exercise_ids: readonly string[];
+    /** Superset number per exercise_ids entry (ADR-012); missing in runs started before 0014. */
+    readonly supersets?: readonly (number | null)[] | undefined;
   }[];
 };
 
@@ -88,9 +90,10 @@ export function plannedExercises(
   exercises: readonly Readonly<RunExerciseState>[],
   number: number,
 ): RoutineExercise[] {
-  const ids = run.workouts[workoutIndex(run, number)]?.exercise_ids ?? [];
+  const workout = run.workouts[workoutIndex(run, number)];
+  const ids = workout?.exercise_ids ?? [];
 
-  return ids.flatMap((id) => {
+  return ids.flatMap((id, index) => {
     const state = exercises.find((exercise) => exercise.exercise_id === id);
 
     if (state === undefined) return [];
@@ -111,6 +114,7 @@ export function plannedExercises(
       {
         exercise_id: id,
         notes: null,
+        superset: cardio ? null : (workout?.supersets?.[index] ?? null),
         warmup_sets: cardio ? [] : plannedWarmups(state),
         sets: Array.from({ length: state.sets }, () => set),
       },
@@ -225,7 +229,11 @@ export function advanceRun(
   };
 }
 
-export type NewProgramExercise = NormalizedExercise & { readonly notes: string | null };
+/** notes and superset belong to the entry in its workout, not to the exercise's targets. */
+export type NewProgramExercise = NormalizedExercise & {
+  readonly notes: string | null;
+  readonly superset: number | null;
+};
 
 export type NewProgramWorkout = {
   readonly title: string;
@@ -245,6 +253,7 @@ export function normalizeProgram(workouts: readonly NewProgramWorkout[]): NewPro
     exercises: workout.exercises.map((exercise) => ({
       ...(first.get(exercise.exercise_id) ?? exercise),
       notes: exercise.notes,
+      superset: exercise.superset,
     })),
   }));
 }

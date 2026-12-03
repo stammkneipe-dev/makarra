@@ -22,6 +22,7 @@ type LoggedSet = Interval & {
 type LoggedEntry = {
   readonly exercise_id: string;
   readonly notes: string | null;
+  readonly superset: number | null;
   readonly warmup_sets: readonly LoggedSet[];
   readonly sets: readonly LoggedSet[];
 };
@@ -52,6 +53,7 @@ export function sessionExercises(entries: readonly LoggedEntry[]): NewTemplateEx
     exercises.push({
       exercise_id: entry.exercise_id,
       notes: entry.notes,
+      superset: entry.superset,
       warmup_sets: entry.warmup_sets.map(templateSet),
       sets: entry.sets.map(templateSet),
     });

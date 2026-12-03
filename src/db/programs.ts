@@ -57,7 +57,7 @@ async function loadWorkouts(
     db
       .prepare(
         "SELECT pe.id, pe.workout_id, pe.exercise_id, pe.position, pe.sets, pe.reps, pe.rest_seconds," +
-          " pe.duration_s, pe.distance_m, pe.level, pe.main, pe.progression, pe.warmup_sets, pe.notes," +
+          " pe.duration_s, pe.distance_m, pe.level, pe.main, pe.progression, pe.warmup_sets, pe.notes, pe.superset," +
           " e.name AS exercise_name, e.name_de AS exercise_name_de FROM program_exercises pe" +
           " JOIN exercises e ON e.id = pe.exercise_id JOIN program_workouts pw ON pw.id = pe.workout_id" +
           " WHERE pw.program_id IN (SELECT value FROM json_each(?1)) ORDER BY pe.position",
@@ -172,8 +172,8 @@ function workoutStatements(
         db
           .prepare(
             "INSERT INTO program_exercises (id, workout_id, exercise_id, position, sets, reps," +
-              " rest_seconds, duration_s, distance_m, level, main, progression, warmup_sets, notes)" +
-              " VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+              " rest_seconds, duration_s, distance_m, level, main, progression, warmup_sets, notes," +
+              " superset) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
           )
           .bind(
             crypto.randomUUID(),
@@ -190,6 +190,7 @@ function workoutStatements(
             JSON.stringify(exercise.progression),
             JSON.stringify(exercise.warmup_sets),
             exercise.notes,
+            exercise.superset,
           ),
       ),
     ];

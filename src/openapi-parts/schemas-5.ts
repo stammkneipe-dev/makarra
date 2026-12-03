@@ -102,6 +102,7 @@ export const schemas5 = {
       "exercise_name_de",
       "position",
       "notes",
+      "superset",
       "warmup_sets",
       "sets",
     ],
@@ -123,6 +124,11 @@ export const schemas5 = {
       },
       notes: {
         type: ["string", "null"],
+      },
+      superset: {
+        type: ["integer", "null"],
+        description:
+          "Superset number (1-15) or null. Adjacent entries with the same number form one superset of 2 to 4 strength exercises, in position order; the app alternates their sets and rests after each round. A lone number or equal numbers apart read as plain exercises.",
       },
       warmup_sets: {
         type: "array",

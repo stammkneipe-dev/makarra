@@ -229,6 +229,7 @@
           "exercise_name_de",
           "position",
           "notes",
+          "superset",
           "warmup_sets",
           "sets"
         ],
@@ -250,6 +251,10 @@
           },
           "notes": {
             "type": ["string", "null"]
+          },
+          "superset": {
+            "type": ["integer", "null"],
+            "description": "Superset number (1-15) or null. Adjacent entries with the same number form one superset of 2 to 4 strength exercises, in position order; the app alternates their sets and rests after each round. A lone number or equal numbers apart read as plain exercises."
           },
           "warmup_sets": {
             "type": "array",
@@ -904,6 +909,7 @@
           "exercise_name_de",
           "position",
           "notes",
+          "superset",
           "warmup_sets",
           "sets"
         ],
@@ -925,6 +931,10 @@
           },
           "notes": {
             "type": ["string", "null"]
+          },
+          "superset": {
+            "type": ["integer", "null"],
+            "description": "Superset number (1-15) or null. Adjacent entries with the same number form one superset of 2 to 4 strength exercises, in position order; the app alternates their sets and rests after each round. A lone number or equal numbers apart read as plain exercises."
           },
           "warmup_sets": {
             "type": "array",
@@ -1042,6 +1052,12 @@
                 "notes": {
                   "type": ["string", "null"],
                   "maxLength": 2000
+                },
+                "superset": {
+                  "type": ["integer", "null"],
+                  "minimum": 1,
+                  "maximum": 15,
+                  "description": "Same number on 2 to 4 adjacent strength exercises: a superset. Cardio or more than 4 in a row is 400 at exercises.<n>.superset."
                 },
                 "warmup_sets": {
                   "type": "array",
@@ -1258,6 +1274,7 @@
           "exercise_name_de",
           "position",
           "notes",
+          "superset",
           "warmup_sets",
           "sets"
         ],
@@ -1279,6 +1296,10 @@
           },
           "notes": {
             "type": ["string", "null"]
+          },
+          "superset": {
+            "type": ["integer", "null"],
+            "description": "Superset number (1-15) or null. Adjacent entries with the same number form one superset of 2 to 4 strength exercises, in position order; the app alternates their sets and rests after each round. A lone number or equal numbers apart read as plain exercises."
           },
           "warmup_sets": {
             "type": "array",
@@ -1414,6 +1435,12 @@
                 "notes": {
                   "type": ["string", "null"],
                   "maxLength": 2000
+                },
+                "superset": {
+                  "type": ["integer", "null"],
+                  "minimum": 1,
+                  "maximum": 15,
+                  "description": "Same number on 2 to 4 adjacent strength exercises: a superset. On PATCH, when no exercise has this key or warmup_sets, stored numbers are kept per exercise; null clears."
                 },
                 "warmup_sets": {
                   "type": "array",
@@ -1554,6 +1581,12 @@
                 "notes": {
                   "type": ["string", "null"],
                   "maxLength": 2000
+                },
+                "superset": {
+                  "type": ["integer", "null"],
+                  "minimum": 1,
+                  "maximum": 15,
+                  "description": "Same number on 2 to 4 adjacent strength exercises: a superset. On PATCH, when no exercise has this key or warmup_sets, stored numbers are kept per exercise; null clears."
                 },
                 "warmup_sets": {
                   "type": "array",
@@ -1890,7 +1923,8 @@
           "warmup_sets",
           "id",
           "position",
-          "notes"
+          "notes",
+          "superset"
         ],
         "properties": {
           "id": {
@@ -1956,6 +1990,10 @@
           },
           "notes": {
             "type": ["string", "null"]
+          },
+          "superset": {
+            "type": ["integer", "null"],
+            "description": "Same number on adjacent entries of the workout: a superset of 2 to 4 strength exercises. Plans of a run copy it."
           }
         }
       },
@@ -2137,6 +2175,12 @@
                 }
               }
             }
+          },
+          "superset": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "maximum": 15,
+            "description": "Same number on 2 to 4 adjacent strength entries of the workout: a superset. Cardio or more than 4 in a row is 400."
           },
           "notes": {
             "type": ["string", "null"]
@@ -2536,7 +2580,7 @@
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["title", "exercise_ids"],
+              "required": ["title", "exercise_ids", "supersets"],
               "properties": {
                 "title": {
                   "type": "string"
@@ -2545,6 +2589,13 @@
                   "type": "array",
                   "items": {
                     "type": "string"
+                  }
+                },
+                "supersets": {
+                  "type": "array",
+                  "description": "Superset number of each exercise_ids entry, null outside a group.",
+                  "items": {
+                    "type": ["integer", "null"]
                   }
                 }
               }
@@ -4228,7 +4279,7 @@
       ],
       "patch": {
         "summary": "Update an exercise entry",
-        "description": "A new exercise_id must have the same kind as the old one, so logged sets keep their shape; otherwise 409.",
+        "description": "A new exercise_id must have the same kind as the old one, so logged sets keep their shape; otherwise 409. superset sets or (null) clears the group number; the session after the change must keep supersets strength-only and at most 4 in a row, else 400. Omitted superset stays.",
         "security": [
           {
             "bearerAuth": []

@@ -13,7 +13,7 @@ export const paths9 = {
     patch: {
       summary: "Update an exercise entry",
       description:
-        "A new exercise_id must have the same kind as the old one, so logged sets keep their shape; otherwise 409.",
+        "A new exercise_id must have the same kind as the old one, so logged sets keep their shape; otherwise 409. superset sets or (null) clears the group number; the session after the change must keep supersets strength-only and at most 4 in a row, else 400. Omitted superset stays.",
       security: [
         {
           bearerAuth: [],

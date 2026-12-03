@@ -15,11 +15,11 @@ export type {
   SetEntry,
   SetSnapshot,
   StrengthSession,
-  TrendPoint,
-  TrendResponse,
   WeekStat,
   WeeksResponse,
 } from "./types";
+
+export type { TrendPoint, TrendResponse } from "./trend-types";
 
 export default {
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the ExportedHandler contract fixes the runtime's mutable Request, Env, and ExecutionContext types.

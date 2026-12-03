@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { findExercise } from "../db/exercises";
 import {
   deleteEntry,
   findOwnedEntry,
@@ -14,8 +13,9 @@ import { errorBody, validationError } from "../http";
 import { zodIssues } from "../schemas";
 import { entryCreateSchema, entryPatchSchema } from "../set-schemas";
 import { setRoutes } from "./sets";
-import type { AttachRefusal, TrainingEnv } from "./training-support";
-import { attachable, notFound } from "./training-support";
+import type { TrainingEnv } from "./training-support";
+import { notFound } from "./training-support";
+import { entriesAfter, entryTarget, groupIssue, swapRefusal } from "./entry-groups";
 
 export function sessionEntryRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
@@ -47,7 +47,7 @@ function entryCreateRoutes(): Hono<TrainingEnv> {
       return c.json(validationError("Invalid exercise entry.", zodIssues(body.error.issues)), 400);
 
     const exerciseId = body.data.exercise_id;
-    const target = attachable(await findExercise(c.env.DB, exerciseId, userId), exerciseId);
+    const target = await entryTarget(c.env.DB, exerciseId, userId);
 
     if (!target.ok) return c.json(target.refusal.body, target.refusal.status);
 
@@ -55,6 +55,12 @@ function entryCreateRoutes(): Hono<TrainingEnv> {
 
     if (!checked.ok)
       return c.json(validationError("Invalid exercise entry.", [checked.issue]), 400);
+
+    const after = [...session.exercises, { ...body.data, superset: body.data.superset ?? null }];
+    const grouped = await groupIssue(c.env.DB, after, userId);
+
+    if (grouped !== undefined)
+      return c.json(validationError("Invalid exercise entry.", [grouped]), 400);
 
     const entry = await insertEntry(c.env.DB, session.id, checked.value, new Date().toISOString());
 
@@ -93,10 +99,16 @@ function entryItemRoutes(): Hono<TrainingEnv> {
       exerciseId: exerciseId ?? entry.exerciseId,
       position: body.data.position ?? entry.position,
       notes: body.data.notes === undefined ? entry.notes : body.data.notes,
+      superset: body.data.superset === undefined ? entry.superset : body.data.superset,
     };
 
     if (await positionTaken(c.env.DB, updated))
       return c.json(errorBody("conflict", "Position taken."), 409);
+
+    const grouped = await groupIssue(c.env.DB, await entriesAfter(c.env.DB, updated), userId);
+
+    if (grouped !== undefined)
+      return c.json(validationError("Invalid exercise entry.", [grouped]), 400);
 
     await updateEntry(c.env.DB, updated, userId, new Date().toISOString());
 
@@ -104,36 +116,6 @@ function entryItemRoutes(): Hono<TrainingEnv> {
   });
 
   return app;
-}
-
-/** A swap keeps the kind: strength sets cannot turn into cardio intervals or back. */
-async function swapRefusal(
-  db: Readonly<D1Database>,
-  currentId: string,
-  nextId: string,
-  userId: string,
-): Promise<AttachRefusal | undefined> {
-  const [current, next] = await Promise.all([
-    findExercise(db, currentId, userId),
-    findExercise(db, nextId, userId),
-  ]);
-
-  const target = attachable(next, nextId);
-
-  if (!target.ok) return target.refusal;
-
-  if (current === undefined || current.kind === target.kind) return undefined;
-
-  return {
-    status: 409,
-    body: {
-      error: {
-        code: "conflict",
-        message: "The logged sets do not fit an exercise of another kind.",
-        details: { id: nextId, reason: "exercise_kind" },
-      },
-    },
-  };
 }
 
 function entryDeleteRoutes(): Hono<TrainingEnv> {
