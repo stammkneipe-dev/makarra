@@ -226,6 +226,21 @@ struct ProgressionResponse: Codable, Sendable, Equatable {
     }
 }
 
+/// The best Epley estimate of one session and the set it came from.
+struct E1rmEstimate: Codable, Sendable, Equatable {
+    let e1rmKg: Double
+    let setNumber: Int
+    let reps: Int
+    let weightKg: Double
+
+    enum CodingKeys: String, CodingKey {
+        case e1rmKg = "e1rm_kg"
+        case setNumber = "set_number"
+        case reps
+        case weightKg = "weight_kg"
+    }
+}
+
 /// `GET /api/exercises/:id/history`, newest first.
 struct ExerciseHistory: Codable, Sendable, Equatable {
     struct Entry: Codable, Sendable, Equatable {
@@ -234,12 +249,15 @@ struct ExerciseHistory: Codable, Sendable, Equatable {
         @OrAbsent var warmupSets: [SetEntry] = []
         /// Work sets only.
         let sets: [SetEntry]
+        /// Nil without an estimable set or from a Worker before ADR-011.
+        var e1rm: E1rmEstimate? = nil
 
         enum CodingKeys: String, CodingKey {
             case sessionID = "session_id"
             case performedOn = "performed_on"
             case warmupSets = "warmup_sets"
             case sets
+            case e1rm
         }
     }
 

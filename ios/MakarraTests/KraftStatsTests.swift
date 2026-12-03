@@ -86,3 +86,45 @@ struct KraftStatsTests {
         #expect(KraftStats.suggestion(.repeat(sets: [])).text == "Letzte Sätze wiederholen")
     }
 }
+
+private let e1rmHistoryJSON = #"""
+{"exercise":{"id":"bench","user_id":null,"name":"Bench","muscle_group":"chest","kind":"strength","video_url":null,"name_de": null, "instructions": [], "instructions_de": [], "image_count": 0,"created_at":"2026-12-01T00:00:00.000Z"},
+ "entries":[
+  {"session_id":"w2","performed_on":"2026-11-30","sets":[{"id":"a","set_number":1,"reps":6,"weight_kg":70,"duration_s":null,"distance_m":null,"level":null}],"e1rm":{"e1rm_kg":84,"set_number":1,"reps":6,"weight_kg":70}},
+  {"session_id":"w1","performed_on":"2026-11-27","sets":[{"id":"c","set_number":1,"reps":20,"weight_kg":40,"duration_s":null,"distance_m":null,"level":null}],"e1rm":null}
+ ]}
+"""#
+
+struct OneRepMaxTests {
+    private let de = Locale(identifier: "de_DE")
+
+    @Test func progressPointsCarryTheEstimate() throws {
+        let history = try MakarraJSON.decode(ExerciseHistory.self, from: Data(e1rmHistoryJSON.utf8))
+        let points = KraftStats.progressPoints(history)
+        #expect(points.map(\.e1rmKg) == [nil, 84])
+        #expect(points.compactMap { KraftStats.value($0, metric: .e1rm) } == [84])
+        #expect(points.compactMap { KraftStats.value($0, metric: .heaviest) } == [40, 70])
+    }
+
+    @Test func historyWithoutE1rmStillDecodes() throws {
+        let history = try MakarraJSON.decode(ExerciseHistory.self, from: Data(historyJSON.utf8))
+        #expect(history.entries.allSatisfy { $0.e1rm == nil })
+    }
+
+    @Test func writesTheEstimateAndItsSourceSet() {
+        #expect(KraftStats.e1rmText(84, locale: de) == "84 kg")
+        #expect(KraftStats.e1rmText(116.67, locale: de) == "116,7 kg")
+        #expect(KraftStats.e1rmSource(weightKg: 70, reps: 6, locale: de) == "aus 70 kg × 6")
+        #expect(KraftStats.e1rmSource(weightKg: 62.5, reps: 8, locale: de) == "aus 62,5 kg × 8")
+    }
+
+    @Test func progressionOverviewDecodesWithAndWithoutLastE1rm() throws {
+        let old = try MakarraJSON.decode(ProgressionOverview.self, from: Data(Fixture.progressionOverview.utf8))
+        #expect(old.exercises.allSatisfy { $0.lastE1rmKg == nil })
+        let withField = Fixture.progressionOverview.replacingOccurrences(
+            of: #""sessions_in_window""#, with: #""last_e1rm_kg": 84, "sessions_in_window""#)
+        let new = try MakarraJSON.decode(ProgressionOverview.self, from: Data(withField.utf8))
+        #expect(new.exercises.allSatisfy { $0.lastE1rmKg == 84 })
+        #expect(new.exercises.first.flatMap { KraftStats.lastE1rm($0, locale: de) } == "1RM geschätzt 84 kg")
+    }
+}
