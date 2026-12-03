@@ -35,7 +35,7 @@ describe("exercises api", () => {
     const path = "/api/exercises/" + exercise.id;
     const read = await send(token, "GET", path);
     expect(read.status).toBe(200);
-    expect(ExerciseSchema.parse(await read.json()).name).toBe("Cable Row");
+    expect(ExerciseSchema.parse(await read.json()).name).toBe("Eigenes Kabelrudern");
 
     const patch = JSON.stringify({ name: "Seated Cable Row", video_url: null });
     const patched = await send(token, "PATCH", path, patch);

@@ -137,11 +137,11 @@ describe("muscle volume, averages from the fi", () => {
 });
 
 describe("muscle volume, counts a custom", () => {
-  it("counts a custom taxonomy group and leaves free text unassigned", async () => {
+  it("counts a custom taxonomy group and leaves arms unassigned", async () => {
     const token = await userToken("mv-custom");
 
     await customExercise(token, "mv-fly", "chest");
-    await customExercise(token, "mv-arme", "Arme");
+    await customExercise(token, "mv-arme", "arms");
     await session(token, "2026-12-01", [
       { exercise_id: "mv-fly", sets: [BENCH_SET] },
       { exercise_id: "mv-arme", sets: [BENCH_SET, BENCH_SET] },

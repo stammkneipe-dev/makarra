@@ -91,6 +91,9 @@ export const schemas1 = {
       "image_count",
       "created_at",
       "muscles",
+      "equipment",
+      "notes",
+      "archived_at",
     ],
     properties: {
       id: {
@@ -143,7 +146,33 @@ export const schemas1 = {
         type: "array",
         items: { $ref: "#/components/schemas/ExerciseMuscle" },
         description:
-          "Worked muscle groups of catalog strength exercises. Empty for custom, cardio and bike exercises. New muscle ids may appear; skip unknown ones.",
+          "Worked muscle groups of strength exercises. Empty for cardio and bike exercises and for old own exercises without a muscle. New muscle ids may appear; skip unknown ones.",
+      },
+      equipment: {
+        type: ["string", "null"],
+        enum: [
+          "barbell",
+          "dumbbell",
+          "kettlebell",
+          "cable",
+          "machine",
+          "bodyweight",
+          "band",
+          "other",
+
+          null,
+        ],
+        description: "Own exercises only; null on catalog rows. New values may appear.",
+      },
+      notes: {
+        type: ["string", "null"],
+        description: "The user's note on an own exercise; null on catalog rows.",
+      },
+      archived_at: {
+        type: ["string", "null"],
+        format: "date-time",
+        description:
+          "Set on an archived own exercise: left out of GET /api/exercises by default, still valid by id.",
       },
     },
   },

@@ -16,7 +16,8 @@ function one(exercise: Readonly<ExerciseBody>): string {
 }
 
 async function ownExercise(token: string, kind: "strength" | "bike"): Promise<string> {
-  const json = JSON.stringify({ name: "Eigene " + kind, muscle_group: "back", kind });
+  const muscleGroup = kind === "strength" ? "back" : "cardio";
+  const json = JSON.stringify({ name: "Eigene " + kind, muscle_group: muscleGroup, kind });
   const response = await send(token, "POST", "/api/exercises", json);
 
   return IdSchema.parse(await response.json()).id;

@@ -1,18 +1,13 @@
 import { Hono } from "hono";
+import { deleteExercise, findExercise, listExercises } from "../db/exercises";
 import {
-  deleteExercise,
-  exerciseInUse,
-  findExercise,
-  insertExercise,
-  listExercises,
-  updateExercise,
-} from "../db/exercises";
-import { exerciseInPlan } from "../db/plans";
-import { exerciseInProgram } from "../db/programs";
-import { exerciseInTemplate } from "../db/templates";
+  exerciseCreateSchema,
+  exerciseListQuerySchema,
+  exercisePatchSchema,
+} from "../exercise-schemas";
 import { errorBody, validationError } from "../http";
-import { exerciseCreateSchema, exercisePatchSchema, zodIssues } from "../schemas";
-import type { Exercise } from "../types";
+import { zodIssues } from "../schemas";
+import { createOwnExercise, exerciseUsed, patchOwnExercise } from "./exercise-support";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
 
@@ -32,9 +27,16 @@ function exerciseCollectionRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
-  app.get("/api/exercises", async (c) =>
-    c.json({ exercises: await listExercises(c.env.DB, c.get("userId")) }),
-  );
+  app.get("/api/exercises", async (c) => {
+    const query = exerciseListQuerySchema.safeParse(c.req.query());
+
+    if (!query.success)
+      return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
+
+    const scope = query.data.include_archived === "true" ? "all" : "active";
+
+    return c.json({ exercises: await listExercises(c.env.DB, c.get("userId"), scope) });
+  });
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.post("/api/exercises", async (c) => {
@@ -43,32 +45,14 @@ function exerciseCollectionRoutes(): Hono<TrainingEnv> {
     if (!body.success)
       return c.json(validationError("Invalid exercise.", zodIssues(body.error.issues)), 400);
 
-    const exercise: Exercise = {
-      id: body.data.id ?? crypto.randomUUID(),
-      user_id: c.get("userId"),
-      name: body.data.name,
-      muscle_group: body.data.muscle_group,
-      kind: body.data.kind,
-      video_url: body.data.video_url ?? null,
-      name_de: null,
-      instructions: [],
-      instructions_de: [],
-      image_count: 0,
-      muscles: [],
-      created_at: new Date().toISOString(),
-    };
+    const outcome = await createOwnExercise(
+      c.env.DB,
+      body.data,
+      c.get("userId"),
+      new Date().toISOString(),
+    );
 
-    const inserted = await insertExercise(c.env.DB, exercise);
-
-    if (!inserted)
-      return c.json(
-        {
-          error: { code: "conflict", message: "Exercise id taken.", details: { id: exercise.id } },
-        },
-        409,
-      );
-
-    return c.json(exercise, 201);
+    return outcome.ok ? c.json(outcome.exercise, 201) : c.json(outcome.body, outcome.status);
   });
 
   return app;
@@ -98,16 +82,15 @@ function exerciseItemRoutes(): Hono<TrainingEnv> {
     if (!body.success)
       return c.json(validationError("Invalid exercise patch.", zodIssues(body.error.issues)), 400);
 
-    const updated: Exercise = {
-      ...exercise,
-      name: body.data.name ?? exercise.name,
-      muscle_group: body.data.muscle_group ?? exercise.muscle_group,
-      video_url: body.data.video_url === undefined ? exercise.video_url : body.data.video_url,
-    };
+    const outcome = await patchOwnExercise(
+      c.env.DB,
+      exercise,
+      body.data,
+      userId,
+      new Date().toISOString(),
+    );
 
-    await updateExercise(c.env.DB, updated, userId);
-
-    return c.json(updated);
+    return outcome.ok ? c.json(outcome.exercise) : c.json(outcome.body, outcome.status);
   });
 
   return app;
@@ -126,14 +109,15 @@ function exerciseDeleteRoutes(): Hono<TrainingEnv> {
 
     if (exercise.user_id === null) return c.json(GLOBAL_CONFLICT, 409);
 
-    if (
-      (await exerciseInUse(c.env.DB, id)) ||
-      (await exerciseInPlan(c.env.DB, id)) ||
-      (await exerciseInTemplate(c.env.DB, id)) ||
-      (await exerciseInProgram(c.env.DB, id))
-    )
+    if (await exerciseUsed(c.env.DB, id))
       return c.json(
-        { error: { code: "conflict", message: "Exercise is still used.", details: { id } } },
+        {
+          error: {
+            code: "conflict",
+            message: "Exercise is still used.",
+            details: { id, reason: "in_use" },
+          },
+        },
         409,
       );
 
