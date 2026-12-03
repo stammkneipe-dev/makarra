@@ -5,7 +5,7 @@ import { muscleVolume } from "../domain/muscle-volume";
 import { validationError } from "../http";
 import { zodIssues } from "../schemas";
 import { progressionQuerySchema } from "../stats-schemas";
-import type { MuscleVolume } from "../types";
+import type { MuscleVolume } from "../muscle-types";
 import type { Clock, TrainingEnv } from "./training-support";
 
 /** The same ISO-week window as /api/stats/weeks. */

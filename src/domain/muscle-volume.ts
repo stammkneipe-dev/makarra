@@ -1,12 +1,12 @@
 import type {
-  DateString,
   ExerciseMuscle,
   Muscle,
   MuscleSummary,
   MuscleVolume,
   MuscleWeek,
   MuscleWeekVolume,
-} from "../types";
+} from "../muscle-types";
+import type { DateString } from "../types";
 import type { WeekSpan } from "./dates";
 import { isoWeekStart } from "./dates";
 import { MUSCLES, muscleWeights } from "./muscles";

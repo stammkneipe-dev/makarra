@@ -1,4 +1,4 @@
-import type { E1rmEstimate } from "../types";
+import type { E1rmEstimate } from "../muscle-types";
 
 type LiftSet = Readonly<{ set_number: number; reps: number; weight_kg: number }>;
 

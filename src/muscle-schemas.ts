@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isMuscle } from "./domain/muscles";
-import type { ExerciseMuscle } from "./types";
+import type { ExerciseMuscle } from "./muscle-types";
 
 const entrySchema = z.object({ muscle: z.string(), role: z.enum(["primary", "secondary"]) });
 
