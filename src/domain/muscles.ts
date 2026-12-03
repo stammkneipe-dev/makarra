@@ -1,4 +1,4 @@
-import type { ExerciseMuscle, Muscle } from "../types";
+import type { ExerciseMuscle, Muscle } from "../muscle-types";
 
 export const MUSCLES: readonly Muscle[] = [
   "chest",

@@ -1,7 +1,5 @@
 import type { E1rmEstimate, ExerciseMuscle } from "./muscle-types";
 
-export type * from "./muscle-types";
-
 export type DateString = string;
 
 export type User = {
