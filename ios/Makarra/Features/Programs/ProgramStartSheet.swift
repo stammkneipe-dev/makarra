@@ -114,7 +114,9 @@ private struct StartWeightRow: View {
     @Binding var row: ProgramStartDraft.WeightRow
 
     var body: some View {
-        LabeledContent {
+        // Name above the field, so long exercise names wrap instead of truncating.
+        VStack(alignment: .leading, spacing: Theme.Space.unit) {
+            label
             HStack(spacing: Theme.Space.unit) {
                 TextField(row.suggestionKg.map { ProgramFormat.kg($0) } ?? String(localized: "leer"), text: $row.text)
                     .keyboardType(.decimalPad)
@@ -126,8 +128,11 @@ private struct StartWeightRow: View {
                     .foregroundStyle(Color.inkSecondary)
                     .accessibilityHidden(true)
             }
-        } label: {
-            VStack(alignment: .leading, spacing: Theme.Space.unit) {
+        }
+    }
+
+    private var label: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.unit) {
                 Text(row.name)
                 if let suggestion = row.suggestionKg {
                     Button("Zuletzt \(ProgramFormat.kg(suggestion))") {
@@ -137,7 +142,6 @@ private struct StartWeightRow: View {
                     .buttonStyle(.borderless)
                     .accessibilityHint("Übernimmt das Gewicht")
                 }
-            }
         }
     }
 }

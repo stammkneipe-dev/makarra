@@ -12,8 +12,13 @@ struct ProgramCompletionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.row) {
-            Label("Trainingsplan abgeschlossen", systemImage: "calendar.badge.checkmark")
-                .typeRole(.sectionHead)
+            Label {
+                Text("Trainingsplan abgeschlossen")
+            } icon: {
+                Image(systemName: "calendar.badge.checkmark")
+                    .foregroundStyle(Color.kraft)
+            }
+            .typeRole(.sectionHead)
             Text(run.title)
                 .typeRole(.subhead)
                 .foregroundStyle(Color.inkSecondary)
