@@ -254,7 +254,7 @@ Personal best, for one strength exercise, over every logged work set of that use
 
 - `best_weight`. Highest `weight_kg`. Tie breaks on higher `reps`, then later `performed_on`.
 - `best_reps`. Highest `reps`. Tie breaks on higher `weight_kg`, then later `performed_on`.
-- `best_epley`. Highest Epley estimate `weight_kg * (1 + reps / 30)`, rounded to 2 decimals. Sets with `reps` outside 1..12 are ignored. Tie breaks on later `performed_on`.
+- `best_epley`. Highest Epley estimate `weight_kg * (1 + reps / 30)`, rounded to 2 decimals. Sets with `reps` outside 1..12 or `weight_kg` 0 are ignored (`src/domain/one-rep-max.ts`). Tie breaks on later `performed_on`.
 
 Progression reads the work sets of the user's latest strength session with a work set of the exercise. Its output numbers work sets from 1. Weights match when they differ by less than `0.001`.
 
@@ -456,6 +456,7 @@ Bearer API token required (`Authorization: Bearer <token>`):
 | `DELETE /api/bodyweight/:id`             | `{ "deleted": true, "id": string }`                                                                               |
 | `GET /api/bodyweight/trend?weeks=`       | `TrendResponse`                                                                                                   |
 | `GET /api/stats/weeks?weeks=&target=`    | `WeeksResponse`                                                                                                   |
+| `GET /api/stats/muscles?weeks=`          | `MuscleVolume`: sets per muscle and ISO week, primary 1, secondary 0.5 (ADR-011)                                  |
 
 Register `/api/bodyweight/trend` before `/api/bodyweight/:id`.
 

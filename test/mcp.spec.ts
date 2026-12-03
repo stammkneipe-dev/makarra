@@ -18,6 +18,7 @@ const READ_TOOLS = [
   "get_week_stats",
   "get_progression",
   "get_bodyweight_trend",
+  "get_muscle_volume",
   "list_plans",
   "list_templates",
   "list_programs",
@@ -218,5 +219,18 @@ describe("mcp delete_plan", () => {
 
     expect(await toolErrorCode(owner, "delete_plan", JSON.stringify({ id: plan.id }))).toBe("ok");
     expect(await rowCount("SELECT count(*) AS n FROM plans WHERE id = ?1", plan.id)).toBe(0);
+  });
+});
+
+describe("mcp muscle volume", () => {
+  it("reads muscle volume with every taxonomy muscle in the summary", async () => {
+    const token = await userToken("mcp-muscles");
+
+    const volume = z
+      .object({ weeks: z.array(z.unknown()), summary: z.array(z.object({ muscle: z.string() })) })
+      .parse(await structured(token, "get_muscle_volume", '{"weeks":3}'));
+
+    expect(volume.weeks).toHaveLength(3);
+    expect(volume.summary).toHaveLength(11);
   });
 });
