@@ -183,6 +183,8 @@ struct SettingsView: View {
                 .typeRole(.body)
             Toggle("Aufwärmsätze vorschlagen", isOn: $suggestWarmups)
                 .typeRole(.body)
+            NavigationLink(String(localized: "Eigene Übungen")) { OwnExercisesView(app: app) }
+                .typeRole(.body)
         } header: {
             Text("Training")
         } footer: {

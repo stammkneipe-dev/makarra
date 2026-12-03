@@ -80,7 +80,12 @@ struct ExerciseDetailView: View {
                             .typeRole(.subhead)
                             .foregroundStyle(Color.inkSecondary)
                     }
-                    Text(MuscleGroupLabel.german(exercise.muscleGroup))
+                    if exercise.isOwn {
+                        Text(String(localized: "Eigene Übung"))
+                            .typeRole(.caption)
+                            .foregroundStyle(Color.inkSecondary)
+                    }
+                    Text(ExerciseCaption.text(exercise))
                         .typeRole(.caption)
                         .foregroundStyle(Color.inkTertiary)
                 }
@@ -91,6 +96,12 @@ struct ExerciseDetailView: View {
                 }
             }
             .listRowBackground(Color.surface)
+            if let notes = exercise.notes {
+                Section(String(localized: "Notiz")) {
+                    Text(notes).typeRole(.body).foregroundStyle(Color.ink)
+                }
+                .listRowBackground(Color.surface)
+            }
             if let shown = howTo.preferredSteps(in: language) {
                 StepsSection(steps: shown.steps, howTo: howTo, language: $language)
             }
