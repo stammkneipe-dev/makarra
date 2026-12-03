@@ -1,0 +1,71 @@
+import {
+  createMcpHandler,
+  McpServer,
+  originValidationResponse,
+} from "@modelcontextprotocol/server";
+import { planTools } from "./plan-tools";
+import { readTools } from "./read-tools";
+import { statsTools } from "./stats-tools";
+import { templateTools } from "./template-tools";
+import type { ToolContext, ToolRegistry } from "./tool-kit";
+import { writeTools } from "./write-tools";
+
+/** The SDK's types reference Node's Buffer; the Worker build has no Node types, so name it here. */
+declare global {
+  interface Buffer extends Uint8Array {}
+}
+
+const INSTRUCTIONS =
+  "Makarra is the user's training log. Weights are kg, durations seconds, dates YYYY-MM-DD in " +
+  "Europe/Berlin. Find exercise ids with search_exercises. Plans and templates can be written; " +
+  "logged sessions, sets, and weigh-ins cannot be deleted here.";
+
+/** One server per request, scoped to one user: stateless, no MCP session to keep. */
+export function mcpServer(context: ToolContext): McpServer {
+  const server = new McpServer(
+    { name: "makarra", title: "Makarra", version: "1.0.0" },
+    { instructions: INSTRUCTIONS },
+  );
+
+  const registry: ToolRegistry = {
+    add: (spec) => {
+      server.registerTool(
+        spec.name,
+        {
+          title: spec.title,
+          description: spec.description,
+          annotations: spec.annotations,
+          inputSchema: spec.input,
+        },
+        spec.run,
+      );
+    },
+  };
+
+  for (const register of [
+    ...readTools,
+    ...statsTools,
+    ...planTools,
+    ...templateTools,
+    ...writeTools,
+  ])
+    register(registry, context);
+
+  return server;
+}
+
+/**
+ * Browsers must not drive /mcp from a foreign page (DNS rebinding, MCP transport spec). Clients
+ * outside a browser send no Origin and pass.
+ */
+const ALLOWED_ORIGIN_HOSTS = ["makarra.stammkneipe.dev", "localhost", "127.0.0.1", "[::1]"];
+
+/** Serves one Streamable HTTP request for an authenticated user. */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the SDK handler takes the runtime's mutable Request.
+export function mcpResponse(request: Request, context: ToolContext): Promise<Response> {
+  const refused = originValidationResponse(request, ALLOWED_ORIGIN_HOSTS);
+
+  if (refused !== undefined) return Promise.resolve(refused);
+
+  return createMcpHandler(() => mcpServer(context)).fetch(request);
+}

@@ -36,7 +36,7 @@ export function planRoutes(): Hono<TrainingEnv> {
 
 type PlanSetBody = PlanCreate["exercises"][number]["sets"][number];
 
-type PreparedPlan =
+export type PreparedPlan =
   | { readonly ok: true; readonly plan: NewPlan }
   | { readonly ok: false; readonly status: 400 | 404 | 409; readonly body: ErrorBody };
 
@@ -49,7 +49,7 @@ function planSet(kind: AttachableKind, input: PlanSetBody): Checked<NewPlanSet> 
 }
 
 /** Refuses unknown and bike exercises, then checks every target set against its exercise kind. */
-async function preparePlan(
+export async function preparePlan(
   db: Readonly<D1Database>,
   body: Readonly<PlanCreate>,
   userId: string,

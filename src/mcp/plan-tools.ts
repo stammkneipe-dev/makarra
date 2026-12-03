@@ -1,0 +1,176 @@
+import { z } from "zod";
+import { deletePlan, findPlan, findPlanByRequest, insertPlan, listPlans } from "../db/plans";
+import { findTemplate } from "../db/templates";
+import { planCreateSchema, planExerciseCreateSchema, planListQuerySchema } from "../plan-schemas";
+import { preparePlan } from "../routes/plans";
+import { dateSchema, zodIssues } from "../schemas";
+import type { Routine } from "../domain/routines";
+import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
+import {
+  DESTRUCTIVE,
+  issueText,
+  plural,
+  READ_ONLY,
+  toolError,
+  toolResult,
+  WRITE,
+} from "./tool-kit";
+
+const createInput = z.strictObject({
+  planned_on: dateSchema.describe("Training day, YYYY-MM-DD (Europe/Berlin)"),
+  template_id: z.string().min(1).max(80).optional().describe("Copy exercises and sets from it"),
+  exercises: z
+    .array(planExerciseCreateSchema)
+    .min(1)
+    .max(30)
+    .readonly()
+    .optional()
+    .describe(
+      "Instead of template_id. Strength sets: reps, optional weight_kg (kg). Cardio sets: " +
+        "duration_s (seconds), optional distance_m, level. rest_seconds defaults to 120.",
+    ),
+  title: z.string().optional().describe("Defaults to the template title"),
+  notes: z.string().nullable().optional(),
+  client_request_id: z.string().optional().describe("Repeat it to make a retry safe"),
+});
+
+type CreateInput = z.infer<typeof createInput>;
+
+type PlanBody =
+  | { readonly ok: true; readonly body: z.infer<typeof planCreateSchema> }
+  | { readonly ok: false; readonly error: string };
+
+type PlanExerciseBody = z.input<typeof planExerciseCreateSchema>;
+
+/** The template's exercises as plan create exercises: same order, sets, and target weights. */
+function templateExercises(template: Readonly<Routine>): PlanExerciseBody[] {
+  const exercises: PlanExerciseBody[] = [];
+
+  for (const exercise of template.exercises) {
+    const sets: PlanExerciseBody["sets"][number][] = [];
+
+    for (const set of exercise.sets) {
+      const target = { reps: set.reps, weight_kg: set.weight_kg, rest_seconds: set.rest_seconds };
+      const interval = { duration_s: set.duration_s, distance_m: set.distance_m, level: set.level };
+
+      // A strength set carries no interval fields; set-kind refuses them on strength exercises.
+      sets.push(set.duration_s === null ? target : { ...target, ...interval });
+    }
+
+    exercises.push({ exercise_id: exercise.exercise_id, notes: exercise.notes, sets });
+  }
+
+  return exercises;
+}
+
+/** Builds the REST create body, so the plan passes exactly the checks POST /api/plans runs. */
+async function planBody(context: ToolContext, input: Readonly<CreateInput>): Promise<PlanBody> {
+  if ((input.template_id === undefined) === (input.exercises === undefined))
+    return { ok: false, error: "Give either template_id or exercises." };
+
+  const template =
+    input.template_id === undefined
+      ? undefined
+      : await findTemplate(context.db, input.template_id, context.userId);
+
+  if (input.template_id !== undefined && template === undefined)
+    return { ok: false, error: "No such template." };
+
+  const parsed = planCreateSchema.safeParse({
+    planned_on: input.planned_on,
+    title: input.title ?? template?.title,
+    notes: input.notes,
+    client_request_id: input.client_request_id,
+    exercises: template === undefined ? input.exercises : templateExercises(template),
+  });
+
+  if (!parsed.success) return { ok: false, error: issueText(zodIssues(parsed.error.issues)) };
+
+  return { ok: true, body: parsed.data };
+}
+
+function listPlansTool(registry: ToolRegistry, context: ToolContext): void {
+  registry.add({
+    name: "list_plans",
+    title: "List training plans",
+    description:
+      "Planned workouts, oldest planned_on first. from and to are inclusive dates YYYY-MM-DD " +
+      "(Europe/Berlin). status is planned, done, or skipped.",
+    annotations: READ_ONLY,
+    input: planListQuerySchema,
+    run: async (input) => {
+      const plans = await listPlans(
+        context.db,
+        context.userId,
+        input.from ?? null,
+        input.to ?? null,
+      );
+
+      return toolResult(plural(plans.length, "plan", "plans") + ".", { plans });
+    },
+  });
+}
+
+function createPlanTool(registry: ToolRegistry, context: ToolContext): void {
+  registry.add({
+    name: "create_plan",
+    title: "Create a training plan",
+    description:
+      "Plans a workout for a day, from a template (template_id) or an exercise list. The app " +
+      "shows it on that day. Use search_exercises for exercise ids.",
+    annotations: WRITE,
+    input: createInput,
+    run: async (input) => {
+      const built = await planBody(context, input);
+
+      if (!built.ok) return toolError("validation", built.error);
+
+      const requestId = built.body.client_request_id;
+
+      const replay =
+        requestId === undefined
+          ? undefined
+          : await findPlanByRequest(context.db, requestId, context.userId);
+
+      if (replay !== undefined) return toolResult("Plan already exists.", { ...replay });
+
+      const prepared = await preparePlan(context.db, built.body, context.userId);
+
+      if (!prepared.ok) return toolError(prepared.body.error.code, prepared.body.error.message);
+
+      await insertPlan(context.db, prepared.plan);
+
+      const plan = await findPlan(context.db, prepared.plan.id, context.userId);
+
+      return toolResult("Planned " + prepared.plan.title + " on " + prepared.plan.plannedOn + ".", {
+        ...plan,
+      });
+    },
+  });
+}
+
+function deletePlanTool(registry: ToolRegistry, context: ToolContext): void {
+  registry.add({
+    name: "delete_plan",
+    title: "Delete a training plan",
+    description:
+      "Deletes one of the user's plans by id. Logged sessions stay. A deleted routine plan does " +
+      "not come back.",
+    annotations: DESTRUCTIVE,
+    input: z.strictObject({ id: z.string().min(1).max(80) }),
+    run: async (input) => {
+      if ((await findPlan(context.db, input.id, context.userId)) === undefined)
+        return toolError("not_found", "No such plan.");
+
+      await deletePlan(context.db, input.id, context.userId);
+
+      return toolResult("Plan deleted.", { deleted: true, id: input.id });
+    },
+  });
+}
+
+export const planTools: readonly ToolRegistration[] = [
+  listPlansTool,
+  createPlanTool,
+  deletePlanTool,
+];

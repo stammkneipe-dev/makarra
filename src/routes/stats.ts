@@ -6,8 +6,29 @@ import { weekStats } from "../domain/weeks";
 import { validationError } from "../http";
 import { weeksQuerySchema, zodIssues } from "../schemas";
 import { progressionStatsRoutes } from "./progression-stats";
+import type { WeeksResponse } from "../types";
 import type { Clock, TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
+
+/** The ISO weeks ending with the current Berlin week; target defaults to the profile's. */
+export async function weekStatsFor(
+  db: Readonly<D1Database>,
+  userId: string,
+  now: number,
+  query: Readonly<{ weeks: number; target?: number | undefined }>,
+): Promise<WeeksResponse | undefined> {
+  const profile = await findProfile(db, userId);
+
+  if (profile === undefined) return undefined;
+
+  const target = query.target ?? profile.weekly_strength_target;
+  const spans = weekWindow(berlinToday(now), query.weeks);
+  const from = spans.at(0)?.week_start ?? "";
+  const to = spans.at(-1)?.week_end ?? "";
+  const days = await sessionDayCounts(db, userId, from, to);
+
+  return { target, weeks: weekStats(spans, days, target) };
+}
 
 export function statsRoutes(clock: Clock): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
@@ -20,17 +41,9 @@ export function statsRoutes(clock: Clock): Hono<TrainingEnv> {
     if (!query.success)
       return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
 
-    const profile = await findProfile(c.env.DB, userId);
+    const stats = await weekStatsFor(c.env.DB, userId, clock(), query.data);
 
-    if (profile === undefined) return c.json(notFound("profile"), 404);
-
-    const target = query.data.target ?? profile.weekly_strength_target;
-    const spans = weekWindow(berlinToday(clock()), query.data.weeks);
-    const from = spans.at(0)?.week_start ?? "";
-    const to = spans.at(-1)?.week_end ?? "";
-    const days = await sessionDayCounts(c.env.DB, userId, from, to);
-
-    return c.json({ target, weeks: weekStats(spans, days, target) });
+    return stats === undefined ? c.json(notFound("profile"), 404) : c.json(stats);
   });
 
   app.route("/", progressionStatsRoutes(clock));
