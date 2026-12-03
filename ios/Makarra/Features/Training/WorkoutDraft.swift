@@ -74,6 +74,11 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
         exercises.reduce(0) { count, exercise in count + exercise.sets.filter(\.done).count }
     }
 
+    /// Completed sets without warm-ups: what the finish button counts, like every stat does.
+    var doneWorkSetCount: Int {
+        exercises.reduce(0) { count, exercise in count + exercise.sets.filter { $0.done && !$0.isWarmup }.count }
+    }
+
     /// Seconds of the completed cardio sets.
     var cardioSeconds: Int {
         exercises.reduce(0) { total, exercise in

@@ -104,7 +104,7 @@ private struct BottomBar: View {
                         if training.finishing {
                             ProgressView()
                         } else {
-                            Text("Training beenden · \(draft.doneSetCount) Sätze")
+                            Text("Training beenden · \(draft.doneWorkSetCount) Sätze")
                         }
                     }
                     .frame(maxWidth: .infinity)
