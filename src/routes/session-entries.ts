@@ -9,7 +9,7 @@ import {
   updateEntry,
 } from "../db/session-entries";
 import { findSession } from "../db/sessions";
-import { checkSets, loggedSet } from "../domain/set-kind";
+import { checkEntry, loggedSet } from "../domain/set-kind";
 import { errorBody, validationError } from "../http";
 import { zodIssues } from "../schemas";
 import { entryCreateSchema, entryPatchSchema } from "../set-schemas";
@@ -51,16 +51,12 @@ function entryCreateRoutes(): Hono<TrainingEnv> {
 
     if (!target.ok) return c.json(target.refusal.body, target.refusal.status);
 
-    const sets = checkSets(target.kind, body.data.sets, loggedSet);
+    const checked = checkEntry({ entry: body.data, kind: target.kind }, loggedSet);
 
-    if (!sets.ok) return c.json(validationError("Invalid exercise entry.", [sets.issue]), 400);
+    if (!checked.ok)
+      return c.json(validationError("Invalid exercise entry.", [checked.issue]), 400);
 
-    const entry = await insertEntry(
-      c.env.DB,
-      session.id,
-      { ...body.data, sets: sets.value },
-      new Date().toISOString(),
-    );
+    const entry = await insertEntry(c.env.DB, session.id, checked.value, new Date().toISOString());
 
     return c.json(await readEntry(c.env.DB, entry), 201);
   });

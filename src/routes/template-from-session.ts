@@ -1,7 +1,9 @@
 import { Hono } from "hono";
 import { findSession } from "../db/sessions";
+import type { NewPlanSet } from "../db/plans";
 import type { NewTemplateExercise } from "../db/templates";
 import type { Interval } from "../domain/set-kind";
+import { WARMUP_REST_SECONDS } from "../domain/warmups";
 import { findTemplate, insertTemplate } from "../db/templates";
 import { errorBody, validationError } from "../http";
 import { zodIssues } from "../schemas";
@@ -11,15 +13,35 @@ import { notFound } from "./training-support";
 
 const SESSION_REST_SECONDS = 120;
 
+type LoggedSet = Interval & {
+  readonly reps: number;
+  readonly weight_kg: number;
+  readonly warmup: boolean;
+};
+
 type LoggedEntry = {
   readonly exercise_id: string;
   readonly notes: string | null;
-  readonly sets: readonly (Interval & { readonly reps: number; readonly weight_kg: number })[];
+  readonly warmup_sets: readonly LoggedSet[];
+  readonly sets: readonly LoggedSet[];
 };
 
+/** A strength set keeps reps and weight; a cardio set keeps its interval and, like a cardio plan target, has no weight. */
+function templateSet(set: LoggedSet): NewPlanSet {
+  return {
+    reps: set.reps,
+    weight_kg: set.duration_s === null ? set.weight_kg : null,
+    rest_seconds: set.warmup ? WARMUP_REST_SECONDS : SESSION_REST_SECONDS,
+    duration_s: set.duration_s,
+    distance_m: set.distance_m,
+    level: set.level,
+    warmup: set.warmup,
+  };
+}
+
 /**
- * Each logged exercise in order, one template set per logged set. A strength set keeps reps and
- * weight; a cardio set keeps its interval and, like a cardio plan target, has no weight.
+ * Each logged exercise in order, one template set per logged set, warm-ups included. An exercise
+ * without a work set is left out: a template exercise needs at least one.
  */
 export function sessionExercises(entries: readonly LoggedEntry[]): NewTemplateExercise[] {
   const exercises: NewTemplateExercise[] = [];
@@ -30,14 +52,8 @@ export function sessionExercises(entries: readonly LoggedEntry[]): NewTemplateEx
     exercises.push({
       exercise_id: entry.exercise_id,
       notes: entry.notes,
-      sets: entry.sets.map((set) => ({
-        reps: set.reps,
-        weight_kg: set.duration_s === null ? set.weight_kg : null,
-        rest_seconds: SESSION_REST_SECONDS,
-        duration_s: set.duration_s,
-        distance_m: set.distance_m,
-        level: set.level,
-      })),
+      warmup_sets: entry.warmup_sets.map(templateSet),
+      sets: entry.sets.map(templateSet),
     });
   }
 

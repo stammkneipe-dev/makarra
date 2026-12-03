@@ -43,7 +43,7 @@ export const paths6 = {
                     type: "array",
                     items: {
                       type: "object",
-                      required: ["session_id", "performed_on", "sets"],
+                      required: ["session_id", "performed_on", "warmup_sets", "sets"],
                       properties: {
                         session_id: {
                           type: "string",
@@ -52,8 +52,15 @@ export const paths6 = {
                           type: "string",
                           format: "date",
                         },
+                        warmup_sets: {
+                          type: "array",
+                          items: {
+                            $ref: "#/components/schemas/Set",
+                          },
+                        },
                         sets: {
                           type: "array",
+                          description: "Work sets only.",
                           items: {
                             $ref: "#/components/schemas/Set",
                           },

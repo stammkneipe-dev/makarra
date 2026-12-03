@@ -117,7 +117,7 @@ export const paths9 = {
     post: {
       summary: "Append a set",
       description:
-        "Strength: reps and weight_kg. Cardio: duration_s, optional distance_m and level. A mismatch is 400.",
+        "Strength: reps and weight_kg, optional warmup true for a warm-up set. Cardio: duration_s, optional distance_m and level; warmup true is 400. A mismatch is 400.",
       security: [
         {
           bearerAuth: [],

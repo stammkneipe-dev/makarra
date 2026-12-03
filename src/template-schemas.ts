@@ -87,6 +87,7 @@ export const templateSetRowSchema = z.object({
   duration_s: z.number().nullable(),
   distance_m: z.number().nullable(),
   level: z.number().nullable(),
+  warmup: z.number().transform((value) => value === 1),
 });
 
 export const routineRunRowSchema = z.object({ template_id: z.string(), planned_on: z.string() });

@@ -15,7 +15,7 @@ import { validationError } from "../http";
 import { zodIssues } from "../schemas";
 import { templateCreateSchema, templatePatchSchema } from "../template-schemas";
 import type { Clock, TrainingEnv } from "./training-support";
-import { prepareTemplateExercises } from "./template-support";
+import { carryOver, prepareTemplateExercises } from "./template-support";
 import { notFound } from "./training-support";
 
 type TemplateCreate = z.infer<typeof templateCreateSchema>;
@@ -168,7 +168,11 @@ function templatePatchRoutes(clock: Clock): Hono<TrainingEnv> {
     const prepared =
       patch.exercises === undefined
         ? undefined
-        : await prepareTemplateExercises(c.env.DB, patch.exercises, userId);
+        : await prepareTemplateExercises(
+            c.env.DB,
+            carryOver(template.exercises, patch.exercises),
+            userId,
+          );
 
     if (prepared !== undefined && !prepared.ok) return c.json(prepared.body, prepared.status);
 

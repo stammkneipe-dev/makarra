@@ -15,11 +15,15 @@ export type Interval = {
   readonly level: number | null;
 };
 
+/** A warm-up is a strength set no statistic counts (ADR-009). */
+type Role = { readonly warmup: boolean };
+
 /** A set to store in a session. */
-export type LoggedSet = Interval & { readonly reps: number; readonly weight_kg: number };
+export type LoggedSet = Interval & Role & { readonly reps: number; readonly weight_kg: number };
 
 /** A target set to store in a plan; weight_kg null means no weight target. */
-export type TargetSet = Interval & { readonly reps: number; readonly weight_kg: number | null };
+export type TargetSet = Interval &
+  Role & { readonly reps: number; readonly weight_kg: number | null };
 
 export type SetIssue = { readonly path: string; readonly message: string };
 
@@ -29,7 +33,13 @@ export type Checked<T> =
 
 export type Kinded<E> = { readonly entry: E; readonly kind: AttachableKind };
 
-export type SetCheck<I extends SetInput, S> = (kind: AttachableKind, input: I) => Checked<S>;
+export type SetCheck<I extends SetInput, S> = (
+  kind: AttachableKind,
+  input: I,
+  warmup: boolean,
+) => Checked<S>;
+
+const CARDIO_WARMUP = "A cardio set cannot be a warm-up; the cardio exercise is the warm-up.";
 
 const INTERVAL_FIELDS: readonly ("duration_s" | "distance_m" | "level")[] = [
   "duration_s",
@@ -77,50 +87,67 @@ function cardioInterval(input: SetInput): Interval {
 
 const NO_INTERVAL: Interval = { duration_s: null, distance_m: null, level: null };
 
-export function loggedSet(kind: AttachableKind, input: SetInput): Checked<LoggedSet> {
+export function loggedSet(
+  kind: AttachableKind,
+  input: SetInput,
+  warmup: boolean,
+): Checked<LoggedSet> {
   const issue = kindIssue(kind, input);
 
   if (issue !== undefined) return { ok: false, issue };
 
   if (kind === "cardio")
-    return { ok: true, value: { reps: 1, weight_kg: 0, ...cardioInterval(input) } };
+    return warmup
+      ? refuse("warmup", CARDIO_WARMUP)
+      : { ok: true, value: { reps: 1, weight_kg: 0, warmup, ...cardioInterval(input) } };
 
   if (input.reps === undefined) return refuse("reps", "Required on a strength exercise.");
 
   if (!present(input.weight_kg)) return refuse("weight_kg", "Required on a strength exercise.");
 
-  return { ok: true, value: { reps: input.reps, weight_kg: input.weight_kg, ...NO_INTERVAL } };
+  return {
+    ok: true,
+    value: { reps: input.reps, weight_kg: input.weight_kg, warmup, ...NO_INTERVAL },
+  };
 }
 
-export function targetSet(kind: AttachableKind, input: SetInput): Checked<TargetSet> {
+export function targetSet(
+  kind: AttachableKind,
+  input: SetInput,
+  warmup: boolean,
+): Checked<TargetSet> {
   const issue = kindIssue(kind, input);
 
   if (issue !== undefined) return { ok: false, issue };
 
   if (kind === "cardio")
-    return { ok: true, value: { reps: 1, weight_kg: null, ...cardioInterval(input) } };
+    return warmup
+      ? refuse("warmup", CARDIO_WARMUP)
+      : { ok: true, value: { reps: 1, weight_kg: null, warmup, ...cardioInterval(input) } };
 
   if (input.reps === undefined) return refuse("reps", "Required on a strength exercise.");
 
   return {
     ok: true,
-    value: { reps: input.reps, weight_kg: input.weight_kg ?? null, ...NO_INTERVAL },
+    value: { reps: input.reps, weight_kg: input.weight_kg ?? null, warmup, ...NO_INTERVAL },
   };
 }
 
-/** Checks every set against the kind; issue paths read sets.<n>.<field>. */
+/** Checks every set against the kind; issue paths read <field>.<n>.<set field>. */
 export function checkSets<I extends SetInput, S>(
   kind: AttachableKind,
   sets: readonly I[],
   check: SetCheck<I, S>,
+  warmup = false,
 ): Checked<S[]> {
   const checked: S[] = [];
+  const field = warmup ? "warmup_sets." : "sets.";
 
   for (const [index, input] of sets.entries()) {
-    const result = check(kind, input);
+    const result = check(kind, input, warmup);
 
     if (!result.ok)
-      return refuse("sets." + String(index) + "." + result.issue.path, result.issue.message);
+      return refuse(field + String(index) + "." + result.issue.path, result.issue.message);
 
     checked.push(result.value);
   }
@@ -128,20 +155,47 @@ export function checkSets<I extends SetInput, S>(
   return { ok: true, value: checked };
 }
 
-/** Checks the sets of every entry; issue paths read exercises.<n>.sets.<m>.<field>. */
-export function checkEntries<I extends SetInput, E extends Readonly<{ sets: readonly I[] }>, S>(
+type Roled<I> = Readonly<{ sets: readonly I[]; warmup_sets?: readonly I[] | undefined }>;
+
+export type CheckedEntry<E, S> = Omit<E, "sets" | "warmup_sets"> & {
+  readonly warmup_sets: S[];
+  readonly sets: S[];
+};
+
+/** Warm-ups then work sets of one entry; cardio has no warm-ups (ADR-005, ADR-009). */
+export function checkEntry<I extends SetInput, E extends Roled<I>, S>(
+  { entry, kind }: Readonly<Kinded<E>>,
+  check: SetCheck<I, S>,
+): Checked<CheckedEntry<E, S>> {
+  const warmups = entry.warmup_sets ?? [];
+
+  if (kind === "cardio" && warmups.length > 0) return refuse("warmup_sets", CARDIO_WARMUP);
+
+  const warmupSets = checkSets(kind, warmups, check, true);
+
+  if (!warmupSets.ok) return warmupSets;
+
+  const sets = checkSets(kind, entry.sets, check);
+
+  if (!sets.ok) return sets;
+
+  return { ok: true, value: { ...entry, warmup_sets: warmupSets.value, sets: sets.value } };
+}
+
+/** Checks the sets of every entry; issue paths read exercises.<n>.<field>. */
+export function checkEntries<I extends SetInput, E extends Roled<I>, S>(
   entries: readonly Kinded<E>[],
   check: SetCheck<I, S>,
-): Checked<(Omit<E, "sets"> & { readonly sets: S[] })[]> {
-  const checked: (Omit<E, "sets"> & { readonly sets: S[] })[] = [];
+): Checked<CheckedEntry<E, S>[]> {
+  const checked: CheckedEntry<E, S>[] = [];
 
-  for (const [index, { entry, kind }] of entries.entries()) {
-    const sets = checkSets(kind, entry.sets, check);
+  for (const [index, kinded] of entries.entries()) {
+    const result = checkEntry(kinded, check);
 
-    if (!sets.ok)
-      return refuse("exercises." + String(index) + "." + sets.issue.path, sets.issue.message);
+    if (!result.ok)
+      return refuse("exercises." + String(index) + "." + result.issue.path, result.issue.message);
 
-    checked.push({ ...entry, sets: sets.value });
+    checked.push(result.value);
   }
 
   return { ok: true, value: checked };

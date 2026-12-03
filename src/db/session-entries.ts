@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { entryRowSchema, namedEntryRowSchema, setRowSchema } from "../set-schemas";
 import type { LoggedSet } from "../domain/set-kind";
+import { splitSets } from "../domain/warmups";
 import type { SessionExercise, SetEntry } from "../types";
 
 export type NewSet = LoggedSet;
@@ -8,6 +9,7 @@ export type NewSet = LoggedSet;
 export interface NewEntry {
   readonly exercise_id: string;
   readonly notes?: string | null | undefined;
+  readonly warmup_sets: readonly NewSet[];
   readonly sets: readonly NewSet[];
 }
 
@@ -25,7 +27,7 @@ export const OWNED_ENTRY_IDS =
   " WHERE sd.user_id = ?2";
 
 export const SET_COLUMNS =
-  "id, session_exercise_id, set_number, reps, weight_kg, duration_s, distance_m, level";
+  "id, session_exercise_id, set_number, reps, weight_kg, duration_s, distance_m, level, warmup";
 
 /** Bumps updated_at of the session that owns the entry bound to ?1, so an edited child shows as an edited session. */
 export function touchByEntry(
@@ -50,18 +52,19 @@ export function toSetEntry(row: Readonly<z.infer<typeof setRowSchema>>): SetEntr
     duration_s: row.duration_s,
     distance_m: row.distance_m,
     level: row.level,
+    warmup: row.warmup,
   };
 }
 
-/** Set numbers run from 1 in array order. */
+/** Set numbers run from 1: warm-ups first, then work sets. */
 export function setStatements(
   db: Readonly<D1Database>,
   entryId: string,
-  sets: readonly NewSet[],
+  entry: Readonly<Pick<NewEntry, "warmup_sets" | "sets">>,
 ): D1PreparedStatement[] {
-  return sets.map((set, index) =>
+  return [...entry.warmup_sets, ...entry.sets].map((set, index) =>
     db
-      .prepare("INSERT INTO sets (" + SET_COLUMNS + ") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)")
+      .prepare("INSERT INTO sets (" + SET_COLUMNS + ") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)")
       .bind(
         crypto.randomUUID(),
         entryId,
@@ -71,6 +74,7 @@ export function setStatements(
         set.duration_s,
         set.distance_m,
         set.level,
+        set.warmup ? 1 : 0,
       ),
   );
 }
@@ -91,7 +95,7 @@ export function entryStatements(
             " VALUES (?1, ?2, ?3, ?4, ?5)",
         )
         .bind(entryId, sessionId, entry.exercise_id, index + 1, entry.notes ?? null),
-      ...setStatements(db, entryId, entry.sets),
+      ...setStatements(db, entryId, entry),
     ];
   });
 }
@@ -129,7 +133,7 @@ export async function loadEntries(
     db
       .prepare(
         "SELECT s.id, s.session_exercise_id, s.set_number, s.reps, s.weight_kg, s.duration_s," +
-          " s.distance_m, s.level FROM sets s JOIN session_exercises se ON se.id = s.session_exercise_id" +
+          " s.distance_m, s.level, s.warmup FROM sets s JOIN session_exercises se ON se.id = s.session_exercise_id" +
           " WHERE se.session_id IN (SELECT value FROM json_each(?1)) ORDER BY s.set_number",
       )
       .bind(ids)
@@ -153,7 +157,7 @@ export async function loadEntries(
       exercise_name_de: row.exercise_name_de,
       position: row.position,
       notes: row.notes,
-      sets: setsByEntry.get(row.id) ?? [],
+      ...splitSets(setsByEntry.get(row.id) ?? []),
     });
     bySession.set(row.session_id, list);
   }
@@ -219,7 +223,7 @@ export async function insertEntry(
           " WHERE session_id = ?2 RETURNING position",
       )
       .bind(entryId, sessionId, entry.exercise_id, entry.notes ?? null),
-    ...setStatements(db, entryId, entry.sets),
+    ...setStatements(db, entryId, entry),
     touchByEntry(db, entryId, nowIso),
   ]);
 

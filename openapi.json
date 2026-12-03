@@ -171,7 +171,16 @@
       "Set": {
         "type": "object",
         "description": "On a cardio exercise a set is one interval: duration_s is set, reps is 1 and weight_kg 0.",
-        "required": ["id", "set_number", "reps", "weight_kg", "duration_s", "distance_m", "level"],
+        "required": [
+          "id",
+          "set_number",
+          "reps",
+          "weight_kg",
+          "duration_s",
+          "distance_m",
+          "level",
+          "warmup"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -196,6 +205,10 @@
           "level": {
             "type": ["integer", "null"],
             "description": "Cardio only, optional: machine level or resistance."
+          },
+          "warmup": {
+            "type": "boolean",
+            "description": "True for a warm-up strength set. Warm-ups sit in warmup_sets; no statistic counts them."
           }
         }
       },
@@ -208,6 +221,7 @@
           "exercise_name_de",
           "position",
           "notes",
+          "warmup_sets",
           "sets"
         ],
         "properties": {
@@ -229,8 +243,16 @@
           "notes": {
             "type": ["string", "null"]
           },
+          "warmup_sets": {
+            "type": "array",
+            "description": "Warm-up strength sets, before the work sets in set_number order. No statistic counts them.",
+            "items": {
+              "$ref": "#/components/schemas/Set"
+            }
+          },
           "sets": {
             "type": "array",
+            "description": "Work sets only. Warm-up sets are in warmup_sets; no statistic counts them.",
             "items": {
               "$ref": "#/components/schemas/Set"
             }
@@ -814,7 +836,8 @@
           "rest_seconds",
           "duration_s",
           "distance_m",
-          "level"
+          "level",
+          "warmup"
         ],
         "properties": {
           "id": {
@@ -831,7 +854,7 @@
           },
           "rest_seconds": {
             "type": "integer",
-            "description": "Rest after this set; the app starts a timer with it. Default 120."
+            "description": "Rest after this set; the app starts a timer with it. Default 120, 60 on a warm-up set."
           },
           "duration_s": {
             "type": ["integer", "null"],
@@ -844,6 +867,10 @@
           "level": {
             "type": ["integer", "null"],
             "description": "Cardio only, optional: machine level or resistance."
+          },
+          "warmup": {
+            "type": "boolean",
+            "description": "True for a warm-up strength set. Warm-ups sit in warmup_sets; no statistic counts them."
           }
         }
       },
@@ -856,6 +883,7 @@
           "exercise_name_de",
           "position",
           "notes",
+          "warmup_sets",
           "sets"
         ],
         "properties": {
@@ -877,8 +905,16 @@
           "notes": {
             "type": ["string", "null"]
           },
+          "warmup_sets": {
+            "type": "array",
+            "description": "Warm-up strength sets, before the work sets in set_number order. No statistic counts them.",
+            "items": {
+              "$ref": "#/components/schemas/PlanSet"
+            }
+          },
           "sets": {
             "type": "array",
+            "description": "Work sets only. Warm-up sets are in warmup_sets; no statistic counts them.",
             "items": {
               "$ref": "#/components/schemas/PlanSet"
             }
@@ -977,6 +1013,15 @@
                 "notes": {
                   "type": ["string", "null"],
                   "maxLength": 2000
+                },
+                "warmup_sets": {
+                  "type": "array",
+                  "maxItems": 10,
+                  "description": "Warm-up strength sets before the work sets, same shape as sets; rest_seconds defaults to 60. Never counted in statistics. Not allowed on cardio (400).",
+                  "items": {
+                    "type": "object",
+                    "description": "Strength target set: reps required, optional weight_kg and rest_seconds."
+                  }
                 },
                 "sets": {
                   "type": "array",
@@ -1136,7 +1181,8 @@
           "rest_seconds",
           "duration_s",
           "distance_m",
-          "level"
+          "level",
+          "warmup"
         ],
         "properties": {
           "id": {
@@ -1162,6 +1208,10 @@
           },
           "level": {
             "type": ["integer", "null"]
+          },
+          "warmup": {
+            "type": "boolean",
+            "description": "True for a warm-up strength set."
           }
         }
       },
@@ -1174,6 +1224,7 @@
           "exercise_name_de",
           "position",
           "notes",
+          "warmup_sets",
           "sets"
         ],
         "properties": {
@@ -1195,8 +1246,16 @@
           "notes": {
             "type": ["string", "null"]
           },
+          "warmup_sets": {
+            "type": "array",
+            "description": "Warm-up strength sets; no statistic counts them.",
+            "items": {
+              "$ref": "#/components/schemas/TemplateSet"
+            }
+          },
           "sets": {
             "type": "array",
+            "description": "Work sets only.",
             "items": {
               "$ref": "#/components/schemas/TemplateSet"
             }
@@ -1322,6 +1381,49 @@
                   "type": ["string", "null"],
                   "maxLength": 2000
                 },
+                "warmup_sets": {
+                  "type": "array",
+                  "maxItems": 10,
+                  "description": "Warm-up strength sets before the work sets; rest_seconds defaults to 60. Not allowed on cardio (400). On PATCH, when no exercise has this key, stored warm-ups are kept per exercise; [] clears them.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "description": "Strength: reps required, no interval fields. Cardio: duration_s required, reps 1 and weight_kg 0 or omitted. A mismatch is 400.",
+                    "properties": {
+                      "reps": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      "weight_kg": {
+                        "type": ["number", "null"],
+                        "minimum": 0,
+                        "maximum": 500
+                      },
+                      "rest_seconds": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 900,
+                        "default": 120
+                      },
+                      "duration_s": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 36000
+                      },
+                      "distance_m": {
+                        "type": ["integer", "null"],
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      "level": {
+                        "type": ["integer", "null"],
+                        "minimum": 0,
+                        "maximum": 50
+                      }
+                    }
+                  }
+                },
                 "sets": {
                   "type": "array",
                   "minItems": 1,
@@ -1418,6 +1520,49 @@
                 "notes": {
                   "type": ["string", "null"],
                   "maxLength": 2000
+                },
+                "warmup_sets": {
+                  "type": "array",
+                  "maxItems": 10,
+                  "description": "Warm-up strength sets before the work sets; rest_seconds defaults to 60. Not allowed on cardio (400). On PATCH, when no exercise has this key, stored warm-ups are kept per exercise; [] clears them.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "description": "Strength: reps required, no interval fields. Cardio: duration_s required, reps 1 and weight_kg 0 or omitted. A mismatch is 400.",
+                    "properties": {
+                      "reps": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      },
+                      "weight_kg": {
+                        "type": ["number", "null"],
+                        "minimum": 0,
+                        "maximum": 500
+                      },
+                      "rest_seconds": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 900,
+                        "default": 120
+                      },
+                      "duration_s": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 36000
+                      },
+                      "distance_m": {
+                        "type": ["integer", "null"],
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      "level": {
+                        "type": ["integer", "null"],
+                        "minimum": 0,
+                        "maximum": 50
+                      }
+                    }
+                  }
                 },
                 "sets": {
                   "type": "array",
@@ -2381,7 +2526,7 @@
                       "type": "array",
                       "items": {
                         "type": "object",
-                        "required": ["session_id", "performed_on", "sets"],
+                        "required": ["session_id", "performed_on", "warmup_sets", "sets"],
                         "properties": {
                           "session_id": {
                             "type": "string"
@@ -2390,8 +2535,15 @@
                             "type": "string",
                             "format": "date"
                           },
+                          "warmup_sets": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/Set"
+                            }
+                          },
                           "sets": {
                             "type": "array",
+                            "description": "Work sets only.",
                             "items": {
                               "$ref": "#/components/schemas/Set"
                             }
@@ -3027,7 +3179,7 @@
       ],
       "post": {
         "summary": "Append a set",
-        "description": "Strength: reps and weight_kg. Cardio: duration_s, optional distance_m and level. A mismatch is 400.",
+        "description": "Strength: reps and weight_kg, optional warmup true for a warm-up set. Cardio: duration_s, optional distance_m and level; warmup true is 400. A mismatch is 400.",
         "security": [
           {
             "bearerAuth": []
@@ -3090,7 +3242,7 @@
       ],
       "patch": {
         "summary": "Update reps or weight, or the duration, distance, and level of a cardio interval",
-        "description": "Omitted fields stay. duration_s on a strength set, or reps other than 1 on a cardio set, is 400.",
+        "description": "Omitted fields stay, warmup included. warmup switches a strength set between warm-up and work set. duration_s on a strength set, reps other than 1 or warmup true on a cardio set, is 400.",
         "security": [
           {
             "bearerAuth": []

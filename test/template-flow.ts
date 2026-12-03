@@ -4,6 +4,18 @@ import { createApp } from "../src/app";
 import { PlanListSchema } from "./plan-flow";
 import { GLOBAL_EXERCISE_ID } from "./training-flow";
 
+const TemplateSetSchema = z.strictObject({
+  id: z.string(),
+  set_number: z.number(),
+  reps: z.number(),
+  weight_kg: z.number().nullable(),
+  rest_seconds: z.number(),
+  duration_s: z.number().nullable(),
+  distance_m: z.number().nullable(),
+  level: z.number().nullable(),
+  warmup: z.boolean(),
+});
+
 export const TemplateSchema = z.strictObject({
   id: z.string(),
   client_request_id: z.string().nullable(),
@@ -20,18 +32,8 @@ export const TemplateSchema = z.strictObject({
       exercise_name_de: z.string().nullable(),
       position: z.number(),
       notes: z.string().nullable(),
-      sets: z.array(
-        z.strictObject({
-          id: z.string(),
-          set_number: z.number(),
-          reps: z.number(),
-          weight_kg: z.number().nullable(),
-          rest_seconds: z.number(),
-          duration_s: z.number().nullable(),
-          distance_m: z.number().nullable(),
-          level: z.number().nullable(),
-        }),
-      ),
+      warmup_sets: z.array(TemplateSetSchema),
+      sets: z.array(TemplateSetSchema),
     }),
   ),
   created_at: z.string(),

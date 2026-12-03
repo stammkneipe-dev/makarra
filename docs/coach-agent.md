@@ -79,7 +79,7 @@ curl -s -H "Authorization: Bearer $TOKEN" "$BASE/api/exercises/barbell-bench-pre
 
 ## 3. Plan anlegen
 
-`POST /api/plans` legt den Plan für ein Datum an. Jede Übung hat Zielsätze mit `reps`, optional `weight_kg` und `rest_seconds`. Die Pause ist standardmäßig 120 Sekunden. Die App startet nach jedem erledigten Satz einen Timer mit dieser Pause.
+`POST /api/plans` legt den Plan für ein Datum an. Jede Übung hat Zielsätze mit `reps`, optional `weight_kg` und `rest_seconds`. Die Pause ist standardmäßig 120 Sekunden. Die App startet nach jedem erledigten Satz einen Timer mit dieser Pause. Aufwärmsätze stehen in `warmup_sets` vor den Arbeitssätzen, mit derselben Form und 60 Sekunden Pause als Standard. Sie gehen nur an Kraftübungen, und keine Statistik zählt sie: Bestleistung, Progression, Routinen-Gewicht und Wochenziel lesen nur `sets`.
 
 `client_request_id` sollte immer gesetzt sein. Schickt der Agent denselben Plan nach einem Fehler erneut, entsteht kein zweiter Plan. Die API antwortet dann mit `200` und dem bestehenden Plan.
 
@@ -94,6 +94,7 @@ curl -s -X POST "$BASE/api/plans" \
       { "exercise_id": "rowing-machine",
         "sets": [ { "duration_s": 300, "level": 3 } ] },
       { "exercise_id": "barbell-bench-press-medium-grip",
+        "warmup_sets": [ { "reps": 10, "weight_kg": 20 }, { "reps": 5, "weight_kg": 30 } ],
         "sets": [ { "reps": 8, "weight_kg": 60, "rest_seconds": 150 },
                   { "reps": 8, "weight_kg": 60, "rest_seconds": 150 },
                   { "reps": 8, "weight_kg": 60, "rest_seconds": 150 } ] },

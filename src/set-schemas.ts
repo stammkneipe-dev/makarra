@@ -9,8 +9,11 @@ export const distanceSchema = z.number().int().min(0).max(100_000);
 export const levelSchema = z.number().int().min(0).max(50);
 export const exerciseIdSchema = z.string().trim().min(1).max(80);
 
-/** Which fields a set needs depends on the exercise kind; src/domain/set-kind.ts checks that after the lookup. */
-export const setCreateSchema = z.strictObject({
+/**
+ * A set inside an array. Which fields it needs depends on the exercise kind; src/domain/set-kind.ts
+ * checks that after the lookup. It has no warmup key: the array (sets or warmup_sets) decides the role.
+ */
+export const setBodySchema = z.strictObject({
   reps: repsSchema.optional(),
   weight_kg: liftSchema.optional(),
   duration_s: durationSchema.optional(),
@@ -18,7 +21,10 @@ export const setCreateSchema = z.strictObject({
   level: levelSchema.nullable().optional(),
 });
 
-/** Every field is optional on create too, so a patch has the same shape. */
+/** POST /api/session-exercises/:id/sets; warmup true appends a warm-up set. */
+export const setCreateSchema = setBodySchema.extend({ warmup: z.boolean().optional() });
+
+/** Every field is optional on create too, so a patch has the same shape; omitted warmup keeps the role. */
 export const setPatchSchema = setCreateSchema;
 
 export type SetPatch = z.infer<typeof setPatchSchema>;
@@ -27,7 +33,8 @@ export const entryCreateSchema = z
   .strictObject({
     exercise_id: exerciseIdSchema,
     notes: notesSchema.optional(),
-    sets: z.array(setCreateSchema.readonly()).max(100).default([]).readonly(),
+    warmup_sets: z.array(setBodySchema.readonly()).max(10).optional().readonly(),
+    sets: z.array(setBodySchema.readonly()).max(100).default([]).readonly(),
   })
   .readonly();
 
@@ -59,6 +66,7 @@ export const setRowSchema = z.object({
   duration_s: z.number().nullable(),
   distance_m: z.number().nullable(),
   level: z.number().nullable(),
+  warmup: z.number().transform((value) => value === 1),
 });
 
 export const setKindRowSchema = z.object({ kind: kindSchema });

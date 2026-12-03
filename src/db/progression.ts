@@ -1,8 +1,9 @@
 import type { WindowSet } from "../domain/progression-overview";
 import { windowSetRowSchema } from "../stats-schemas";
 import type { DateString } from "../types";
+import { WORK_SET_SQL } from "./work-sets";
 
-/** Every set of the user's strength sessions with from <= performed_on <= to, in one query. */
+/** Every strength work set of the user's strength sessions with from <= performed_on <= to, in one query. */
 export async function strengthSetsInWindow(
   db: Readonly<D1Database>,
   userId: string,
@@ -16,7 +17,8 @@ export async function strengthSetsInWindow(
         " FROM sets s JOIN session_exercises se ON se.id = s.session_exercise_id" +
         " JOIN sessions_data sd ON sd.id = se.session_id" +
         " JOIN exercises e ON e.id = se.exercise_id" +
-        " WHERE sd.user_id = ?1 AND sd.type = 'strength' AND e.kind = 'strength'" +
+        " WHERE sd.user_id = ?1 AND sd.type = 'strength' AND e.kind = 'strength' AND " +
+        WORK_SET_SQL +
         " AND sd.performed_on BETWEEN ?2 AND ?3" +
         " ORDER BY sd.performed_on, s.set_number",
     )

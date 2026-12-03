@@ -13,6 +13,21 @@ const weights = {
     "progressive: each routine plan takes the heaviest weight of the last strength session with the exercise, with the template's reps. fixed: the template's weights. Cardio sets always keep the template's duration and level.",
 };
 
+const setCreate = {
+  type: "object",
+  additionalProperties: false,
+  description:
+    "Strength: reps required, no interval fields. Cardio: duration_s required, reps 1 and weight_kg 0 or omitted. A mismatch is 400.",
+  properties: {
+    reps: { type: "integer", minimum: 1, maximum: 100 },
+    weight_kg: { type: ["number", "null"], minimum: 0, maximum: 500 },
+    rest_seconds: { type: "integer", minimum: 0, maximum: 900, default: 120 },
+    duration_s: { type: "integer", minimum: 1, maximum: 36000 },
+    distance_m: { type: ["integer", "null"], minimum: 0, maximum: 100000 },
+    level: { type: ["integer", "null"], minimum: 0, maximum: 50 },
+  },
+};
+
 const exercises = {
   type: "array",
   minItems: 1,
@@ -26,24 +41,18 @@ const exercises = {
     properties: {
       exercise_id: { type: "string" },
       notes: { type: ["string", "null"], maxLength: 2000 },
+      warmup_sets: {
+        type: "array",
+        maxItems: 10,
+        description:
+          "Warm-up strength sets before the work sets; rest_seconds defaults to 60. Not allowed on cardio (400). On PATCH, when no exercise has this key, stored warm-ups are kept per exercise; [] clears them.",
+        items: setCreate,
+      },
       sets: {
         type: "array",
         minItems: 1,
         maxItems: 20,
-        items: {
-          type: "object",
-          additionalProperties: false,
-          description:
-            "Strength: reps required, no interval fields. Cardio: duration_s required, reps 1 and weight_kg 0 or omitted. A mismatch is 400.",
-          properties: {
-            reps: { type: "integer", minimum: 1, maximum: 100 },
-            weight_kg: { type: ["number", "null"], minimum: 0, maximum: 500 },
-            rest_seconds: { type: "integer", minimum: 0, maximum: 900, default: 120 },
-            duration_s: { type: "integer", minimum: 1, maximum: 36000 },
-            distance_m: { type: ["integer", "null"], minimum: 0, maximum: 100000 },
-            level: { type: ["integer", "null"], minimum: 0, maximum: 50 },
-          },
-        },
+        items: setCreate,
       },
     },
   },
@@ -67,6 +76,7 @@ export const schemas8 = {
       "duration_s",
       "distance_m",
       "level",
+      "warmup",
     ],
     properties: {
       id: { type: "string" },
@@ -77,6 +87,7 @@ export const schemas8 = {
       duration_s: { type: ["integer", "null"] },
       distance_m: { type: ["integer", "null"] },
       level: { type: ["integer", "null"] },
+      warmup: { type: "boolean", description: "True for a warm-up strength set." },
     },
   },
   TemplateExercise: {
@@ -88,6 +99,7 @@ export const schemas8 = {
       "exercise_name_de",
       "position",
       "notes",
+      "warmup_sets",
       "sets",
     ],
     properties: {
@@ -97,7 +109,16 @@ export const schemas8 = {
       exercise_name_de: { type: ["string", "null"] },
       position: { type: "integer" },
       notes: { type: ["string", "null"] },
-      sets: { type: "array", items: { $ref: "#/components/schemas/TemplateSet" } },
+      warmup_sets: {
+        type: "array",
+        description: "Warm-up strength sets; no statistic counts them.",
+        items: { $ref: "#/components/schemas/TemplateSet" },
+      },
+      sets: {
+        type: "array",
+        description: "Work sets only.",
+        items: { $ref: "#/components/schemas/TemplateSet" },
+      },
     },
   },
   Template: {

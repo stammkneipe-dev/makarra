@@ -36,6 +36,8 @@ export type SetEntry = {
   duration_s: number | null;
   distance_m: number | null;
   level: number | null;
+  /** True for a warm-up strength set; it sits in warmup_sets and no statistic reads it. */
+  warmup: boolean;
 };
 
 export type SessionExercise = {
@@ -45,6 +47,9 @@ export type SessionExercise = {
   exercise_name_de: string | null;
   position: number;
   notes: string | null;
+  /** Warm-up strength sets; no statistic reads them. */
+  warmup_sets: SetEntry[];
+  /** Work sets only. */
   sets: SetEntry[];
 };
 
@@ -163,7 +168,12 @@ export type TrendResponse = {
   slope_kg_per_week: number | null;
 };
 
-export type HistoryEntry = { session_id: string; performed_on: DateString; sets: SetEntry[] };
+export type HistoryEntry = {
+  session_id: string;
+  performed_on: DateString;
+  warmup_sets: SetEntry[];
+  sets: SetEntry[];
+};
 
 export type ExerciseHistory = { exercise: Exercise; entries: HistoryEntry[] };
 
@@ -180,6 +190,7 @@ export type PlanSet = {
   duration_s: number | null;
   distance_m: number | null;
   level: number | null;
+  warmup: boolean;
 };
 
 export type PlanExercise = {
@@ -189,6 +200,8 @@ export type PlanExercise = {
   exercise_name_de: string | null;
   position: number;
   notes: string | null;
+  warmup_sets: PlanSet[];
+  /** Work sets only. */
   sets: PlanSet[];
 };
 
@@ -232,6 +245,7 @@ export type TemplateSet = {
   duration_s: number | null;
   distance_m: number | null;
   level: number | null;
+  warmup: boolean;
 };
 
 export type TemplateExercise = {
@@ -241,6 +255,8 @@ export type TemplateExercise = {
   exercise_name_de: string | null;
   position: number;
   notes: string | null;
+  warmup_sets: TemplateSet[];
+  /** Work sets only. */
   sets: TemplateSet[];
 };
 
