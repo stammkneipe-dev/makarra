@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { strengthSetsInWindow } from "../db/progression";
 import { berlinToday, weekWindow } from "../domain/dates";
 import { progressionOverview } from "../domain/progression-overview";
+import { muscleStatsRoutes } from "./muscle-stats";
 import { validationError } from "../http";
 import { zodIssues } from "../schemas";
 import { progressionQuerySchema } from "../stats-schemas";
@@ -35,6 +36,8 @@ export function progressionStatsRoutes(clock: Clock): Hono<TrainingEnv> {
 
     return c.json(await progressionFor(c.env.DB, c.get("userId"), clock(), query.data.weeks));
   });
+
+  app.route("/", muscleStatsRoutes(clock));
 
   return app;
 }

@@ -1683,6 +1683,84 @@
           }
         }
       },
+      "MuscleVolume": {
+        "type": "object",
+        "required": ["weeks", "summary"],
+        "properties": {
+          "weeks": {
+            "type": "array",
+            "description": "Oldest first; empty weeks stay in.",
+            "items": {
+              "type": "object",
+              "required": ["week_start", "week_end", "muscles", "unassigned_sets"],
+              "properties": {
+                "week_start": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "week_end": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "muscles": {
+                  "type": "array",
+                  "description": "Only muscles with sets, in taxonomy order. Skip unknown muscle ids.",
+                  "items": {
+                    "type": "object",
+                    "required": ["muscle", "sets", "direct_sets", "tonnage_kg"],
+                    "properties": {
+                      "muscle": {
+                        "$ref": "#/components/schemas/Muscle"
+                      },
+                      "sets": {
+                        "type": "number",
+                        "description": "A set counts 1 for a primary muscle and 0.5 for a secondary one."
+                      },
+                      "direct_sets": {
+                        "type": "integer",
+                        "description": "Sets with the muscle as primary."
+                      },
+                      "tonnage_kg": {
+                        "type": "integer",
+                        "description": "reps * weight_kg over direct sets, whole kg."
+                      }
+                    }
+                  }
+                },
+                "unassigned_sets": {
+                  "type": "integer",
+                  "description": "Sets of exercises without a muscle, such as custom ones with free text."
+                }
+              }
+            }
+          },
+          "summary": {
+            "type": "array",
+            "description": "Every muscle in taxonomy order. Skip unknown muscle ids.",
+            "items": {
+              "type": "object",
+              "required": ["muscle", "current_sets", "average_sets", "weeks_averaged"],
+              "properties": {
+                "muscle": {
+                  "$ref": "#/components/schemas/Muscle"
+                },
+                "current_sets": {
+                  "type": "number",
+                  "description": "Sets of the current week, 1 decimal."
+                },
+                "average_sets": {
+                  "type": ["number", "null"],
+                  "description": "Mean of the earlier weeks from the first week with strength sets, 1 decimal. Null without such weeks."
+                },
+                "weeks_averaged": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      },
       "ProgressionRule": {
         "description": "none keeps targets. linear adds increment_kg when every set reaches the reps at the target weight. double raises reps up to rep_max, then adds increment_kg and goes back to rep_min. Unknown kinds may appear later.",
         "oneOf": [
@@ -3807,6 +3885,61 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats/muscles": {
+      "get": {
+        "summary": "Sets per muscle group and ISO week",
+        "description": "The same window as GET /api/stats/weeks. Counts work sets of strength exercises in strength sessions; cardio and bike do not count (ADR-011).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "weeks",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 52,
+              "default": 8
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Volume",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MuscleVolume"
                 }
               }
             }

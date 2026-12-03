@@ -1,3 +1,7 @@
+import type { ExerciseMuscle } from "./muscle-types";
+
+export type * from "./muscle-types";
+
 export type DateString = string;
 
 export type User = {
@@ -292,24 +296,3 @@ export type ErrorBody = {
     };
   };
 };
-
-/** Muscle groups of the volume stats (ADR-011), in taxonomy order. */
-export type Muscle =
-  | "chest"
-  | "back"
-  | "shoulders"
-  | "biceps"
-  | "triceps"
-  | "forearms"
-  | "quads"
-  | "hamstrings"
-  | "glutes"
-  | "calves"
-  | "abs";
-
-export type MuscleRole = "primary" | "secondary";
-
-export type ExerciseMuscle = { readonly muscle: Muscle; readonly role: MuscleRole };
-
-/** Best Epley estimate of one session: weight_kg * (1 + reps / 30) for reps 1..12 and weight above 0. */
-export type E1rmEstimate = { e1rm_kg: number; set_number: number; reps: number; weight_kg: number };
