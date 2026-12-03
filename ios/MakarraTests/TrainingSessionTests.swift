@@ -282,7 +282,7 @@ struct RestFeedbackTests {
 
 @MainActor
 struct CardioCountdownTests {
-    private func warmUp(_ model: TrainingModel) throws -> WorkoutDraft.DraftExercise {
+    private func cardioStarter(_ model: TrainingModel) throws -> WorkoutDraft.DraftExercise {
         model.startFree()
         model.addExercise(try MakarraJSON.decode(Exercise.self, from: Data(rowingJSON.utf8)))
         return try #require(model.draft?.exercises.first)
@@ -290,14 +290,14 @@ struct CardioCountdownTests {
 
     @Test func aNewCardioEntryStartsWithOneFiveMinuteSet() async throws {
         let rig = try await rig(suite: "cardio-new")
-        let exercise = try warmUp(rig.model)
+        let exercise = try cardioStarter(rig.model)
         #expect(exercise.sets.count == 1)
         #expect(exercise.sets[0].cardio == CardioInterval(durationS: 300, level: nil, distanceM: nil))
     }
 
     @Test func checkingOffStartsACountdownOverTheDurationAndRingsAtItsEnd() async throws {
         let rig = try await rig(suite: "cardio-countdown")
-        let exercise = try warmUp(rig.model)
+        let exercise = try cardioStarter(rig.model)
         rig.model.setInterval(CardioInterval(durationS: 330, level: 3, distanceM: nil), exerciseID: exercise.id, setID: exercise.sets[0].id)
         await rig.model.toggleSet(exerciseID: exercise.id, setID: exercise.sets[0].id)
         let rest = try #require(rig.model.draft?.rest)
@@ -314,7 +314,7 @@ struct CardioCountdownTests {
         session.starts = false
         let clock = Clock()
         let rig = try await rig(suite: "cardio-export", session: session, clock: clock)
-        let exercise = try warmUp(rig.model)
+        let exercise = try cardioStarter(rig.model)
         await rig.model.toggleSet(exerciseID: exercise.id, setID: exercise.sets[0].id)
         clock.now = start.addingTimeInterval(600)
         await rig.model.finish()

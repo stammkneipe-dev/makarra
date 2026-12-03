@@ -89,7 +89,7 @@ final class WorkoutEditor {
 
     /// Adds the exercise with one set to fill in: bodyweight for strength, five minutes for cardio.
     func addExercise(_ exercise: Exercise) async {
-        let set: NewSet = exercise.kind == .cardio ? .cardio(.warmUp) : .strength(reps: Self.defaultReps, weightKg: 0)
+        let set: NewSet = exercise.kind == .cardio ? .cardio(.starter) : .strength(reps: Self.defaultReps, weightKg: 0)
         let entry = NewWorkoutExercise(exerciseID: exercise.id, notes: nil, sets: [set])
         do {
             await write(try .addSessionExercise(sessionID: workout.id, entry))

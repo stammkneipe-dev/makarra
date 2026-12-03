@@ -116,7 +116,7 @@ final class TrainingModel {
     func addExercise(_ exercise: Exercise) {
         guard var current = draft else { return }
         let rest = defaultRest()
-        let sets = exercise.kind == .cardio ? [.warmUp()] : (0..<3).map { _ in
+        let sets = exercise.kind == .cardio ? [.cardioStarter()] : (0..<3).map { _ in
             WorkoutDraft.DraftSet(id: UUID(), reps: 8, weightKg: nil, restSeconds: rest, done: false)
         }
         current.exercises.append(.init(id: UUID(), exerciseID: exercise.id, name: exercise.displayName, notes: nil, sets: sets))

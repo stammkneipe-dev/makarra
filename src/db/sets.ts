@@ -1,4 +1,4 @@
-import { setKindRowSchema, setRowSchema } from "../schemas";
+import { setKindRowSchema, setRowSchema } from "../set-schemas";
 import type { ExerciseKind, SetEntry } from "../types";
 import type { NewSet } from "./session-entries";
 import { OWNED_ENTRY_IDS, SET_COLUMNS, toSetEntry, touchByEntry } from "./session-entries";
