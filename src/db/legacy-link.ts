@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { LoginClient } from "./users";
 import { loginClientSchema } from "../schemas";
+import { mailboxKey } from "../domain/mailbox";
 
 /** A user whose legacy identity carries the login's email, and whether the new issuer is linked already. */
 export interface LegacyMatch {
@@ -16,7 +17,11 @@ export interface PendingSignup {
   readonly client: LoginClient;
 }
 
-const legacyMatchRowSchema = z.object({ user_id: z.string(), linked: z.number() });
+const legacyMatchRowSchema = z.object({
+  user_id: z.string(),
+  email: z.string(),
+  linked: z.number(),
+});
 
 const pendingSignupRowSchema = z.object({
   issuer: z.string(),
@@ -26,8 +31,9 @@ const pendingSignupRowSchema = z.object({
 });
 
 /**
- * Users with an identity of the legacy issuer and the same email, compared case-insensitively. Two
- * rows are enough to tell "exactly one" from "several", so the query stops there.
+ * Users with an identity of the legacy issuer and the same mailbox (`mailboxKey`: case, and for
+ * Gmail dots, "+tag" and googlemail.com). The legacy issuer has a handful of identities, so they
+ * are compared in code; two distinct users are enough to tell "exactly one" from "several".
  */
 export async function legacyMatches(
   db: Readonly<D1Database>,
@@ -37,21 +43,26 @@ export async function legacyMatches(
 ): Promise<LegacyMatch[]> {
   const result = await db
     .prepare(
-      "SELECT DISTINCT i.user_id, EXISTS (SELECT 1 FROM auth_identities o" +
+      "SELECT DISTINCT i.user_id, i.email, EXISTS (SELECT 1 FROM auth_identities o" +
         " WHERE o.user_id = i.user_id AND o.issuer = ?2) AS linked" +
-        " FROM auth_identities i WHERE i.issuer = ?1 AND lower(i.email) = lower(?3) LIMIT 2",
+        " FROM auth_identities i WHERE i.issuer = ?1 AND i.email IS NOT NULL",
     )
-    .bind(legacyIssuer, issuer, email)
+    .bind(legacyIssuer, issuer)
     .all();
 
-  const matches: LegacyMatch[] = [];
+  const wanted = mailboxKey(email);
+  const matches = new Map<string, LegacyMatch>();
 
   for (const raw of result.results) {
     const row = legacyMatchRowSchema.parse(raw);
-    matches.push({ userId: row.user_id, linked: row.linked === 1 });
+
+    if (mailboxKey(row.email) === wanted)
+      matches.set(row.user_id, { userId: row.user_id, linked: row.linked === 1 });
+
+    if (matches.size > 1) break;
   }
 
-  return matches;
+  return [...matches.values()];
 }
 
 /**
