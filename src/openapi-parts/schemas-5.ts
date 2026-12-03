@@ -193,6 +193,14 @@ export const schemas5 = {
         type: "string",
         format: "date-time",
       },
+      program_run_id: {
+        type: ["string", "null"],
+        description: "The program run that planned it; null outside a program.",
+      },
+      program_session: {
+        type: ["integer", "null"],
+        description: "The program session number this plan carries; null outside a program.",
+      },
     },
     description:
       "A training plan a coach agent writes ahead of time. The app works through it and links the finished strength session.",

@@ -67,6 +67,8 @@ export const planRowSchema = z.object({
   session_id: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
+  program_run_id: z.string().nullable(),
+  program_session: z.number().nullable(),
 });
 
 export const planExerciseRowSchema = z.object({

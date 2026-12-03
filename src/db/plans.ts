@@ -23,6 +23,8 @@ export interface NewPlan {
   readonly notes: string | null;
   readonly exercises: readonly NewPlanExercise[];
   readonly nowIso: string;
+  readonly programRunId?: string | undefined;
+  readonly programSession?: number | undefined;
 }
 
 export interface PlanChanges {
@@ -35,7 +37,7 @@ export interface PlanChanges {
 
 const PLAN_SELECT =
   "SELECT id, client_request_id, planned_on, title, notes, status, session_id, created_at," +
-  " updated_at FROM plans";
+  " updated_at, program_run_id, program_session FROM plans";
 
 function groupPlanSets(rows: readonly unknown[]): Map<string, PlanSet[]> {
   const setsByExercise = new Map<string, PlanSet[]>();
@@ -214,7 +216,7 @@ export function planStatements(
     db
       .prepare(
         "INSERT INTO plans (id, user_id, client_request_id, planned_on, title, notes, created_at," +
-          " updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
+          " updated_at, program_run_id, program_session) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8, ?9)",
       )
       .bind(
         plan.id,
@@ -224,6 +226,8 @@ export function planStatements(
         plan.title,
         plan.notes,
         plan.nowIso,
+        plan.programRunId ?? null,
+        plan.programSession ?? null,
       ),
     ...exerciseStatements(db, plan.id, plan.exercises),
   ];

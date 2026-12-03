@@ -8,7 +8,7 @@ const templateWeightsSchema = z.enum(["progressive", "fixed"]);
 const weekdaySchema = z.literal([1, 2, 3, 4, 5, 6, 7]);
 
 /** Sorted and without duplicates, so a routine has one plan per weekday. */
-const weekdaysSchema = z
+export const weekdaysSchema = z
   .array(weekdaySchema)
   .max(7)
   .readonly()
@@ -45,7 +45,7 @@ export const templatePatchSchema = z
 export const templateFromSessionSchema = z.strictObject({ title: templateTitleSchema }).readonly();
 
 /** A D1 TEXT column with a JSON weekday array. A broken value reads as no routine. */
-function weekdaysFromColumn(column: string): z.infer<typeof weekdaysSchema> {
+export function weekdaysFromColumn(column: string): z.infer<typeof weekdaysSchema> {
   try {
     const parsed = weekdaysSchema.safeParse(JSON.parse(column));
 
