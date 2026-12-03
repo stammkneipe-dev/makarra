@@ -1,4 +1,7 @@
-import type { E1rmEstimate, ExerciseMuscle } from "./muscle-types";
+import type { Exercise } from "./exercise-types";
+import type { E1rmEstimate } from "./muscle-types";
+
+export type { AttachableKind, Exercise, ExerciseKind } from "./exercise-types";
 
 export type DateString = string;
 
@@ -6,29 +9,6 @@ export type User = {
   id: string;
   email: string;
   created_at: string;
-};
-
-/** strength and cardio go into strength sessions and plans; bike is a session of its own (ADR-005). */
-export type ExerciseKind = "strength" | "bike" | "cardio";
-
-export type AttachableKind = "strength" | "cardio";
-
-export type Exercise = {
-  id: string;
-  user_id: string | null;
-  name: string;
-  muscle_group: string;
-  kind: ExerciseKind;
-  video_url: string | null;
-  /** German catalog name; null for custom exercises. */
-  name_de: string | null;
-  instructions: readonly string[];
-  instructions_de: readonly string[];
-  /** How-to images at https://images.makarra.stammkneipe.dev/<id>/<n>.jpg for n below this. */
-  image_count: number;
-  created_at: string;
-  /** Empty for custom, cardio and bike exercises (ADR-011). */
-  muscles: readonly ExerciseMuscle[];
 };
 
 /** A cardio set is one interval: duration_s is set, reps is 1 and weight_kg 0. Strength sets leave the interval fields null. */
