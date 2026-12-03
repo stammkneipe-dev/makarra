@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Archives a Release build and uploads it to TestFlight with the App Store Connect API key.
 # The archive is signed for development (automatic signing). The export re-signs it with the
-# local "Apple Distribution" certificate and the App Store profiles "Makarra AppStore" and
-# "Makarra Widgets AppStore", created once through the API key. Cloud signing needs an Admin
+# local "Apple Distribution" certificate and the App Store profiles "Makarra AppStore",
+# "Makarra Widgets AppStore" and "Makarra Watch AppStore", created once through the API key. Cloud signing needs an Admin
 # key, and ours is App Manager, so the export signs locally.
 # Needs Henry's go for every upload. Usage: ios/scripts/testflight.sh [--validate-only]
 # Builds are open to external groups (the public link); each new version still passes Beta App Review.
@@ -53,6 +53,7 @@ cat > build/ExportOptions.plist <<PLIST
 	<dict>
 		<key>dev.stammkneipe.makarra</key><string>Makarra AppStore</string>
 		<key>dev.stammkneipe.makarra.widgets</key><string>Makarra Widgets AppStore</string>
+		<key>dev.stammkneipe.makarra.watchkitapp</key><string>Makarra Watch AppStore</string>
 	</dict>
 	<key>manageAppVersionAndBuildNumber</key><false/>
 	<key>testFlightInternalTestingOnly</key><false/>

@@ -13,6 +13,13 @@ struct ProjectTests {
         #expect(widgets.bundleIdentifier == AppIdentifiers.widgets)
     }
 
+    /// XcodeGen #1613: the watch app must sit in Watch/, where iOS looks for it on install.
+    @Test func watchAppIsEmbeddedUnderWatch() throws {
+        let url = Bundle.main.bundleURL.appending(path: "Watch/MakarraWatch.app")
+        let watch = try #require(Bundle(url: url))
+        #expect(watch.bundleIdentifier == AppIdentifiers.watchApp)
+    }
+
     @Test func refreshTaskIsPermitted() {
         let permitted = Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String]
         #expect(permitted == [AppIdentifiers.refreshTask])
