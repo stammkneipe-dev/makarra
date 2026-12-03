@@ -1,9 +1,11 @@
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
 import { defineConfig } from "vitest/config";
+import { experimental_readRawConfig } from "wrangler";
 
 // The provider Worker takes its issuer from the request origin, so each loopback port is an issuer
 // of its own: the default test provider, legacy Access accounts, and Ory (ADR-015).
@@ -31,23 +33,75 @@ const OIDC_BINDINGS = {
   OAUTH_ISSUER: "http://localhost:8787",
 };
 
+// The identity gate double (test/identity-gate.ts) checks the header secret like Traefik does.
+const IDENTITY_GATE_SECRET = "test-gate-secret";
+
+/**
+ * wrangler.jsonc without its mTLS certificate binding. Miniflare can only run that binding
+ * remotely, against the live gate, so the tests bind IDENTITY_GATE to the gate double instead.
+ * Paths become absolute because the copy lives under .wrangler/.
+ */
+async function testWranglerConfig(): Promise<string> {
+  const { rawConfig } = experimental_readRawConfig({ config: "wrangler.jsonc" });
+  const { mtls_certificates: _remoteOnly, $schema: _schema, ...config } = rawConfig;
+  const path = resolve(".wrangler/vitest/wrangler.json");
+
+  await mkdir(resolve(".wrangler/vitest"), { recursive: true });
+  await writeFile(
+    path,
+    JSON.stringify({
+      ...config,
+      main: resolve(config.main ?? "src/index.ts"),
+      assets: { ...config.assets, directory: resolve(config.assets?.directory ?? "public") },
+    }),
+  );
+
+  return path;
+}
+
 async function auxiliaryScript(path: string): Promise<string> {
   return transpileModule(await readFile(path, "utf8"), {
     compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2023 },
   }).outputText;
 }
 
-/** The outbound router and the signing provider it reaches over a service binding. */
-function auxiliaryWorkers(provider: string, router: string) {
+interface AuxiliaryScripts {
+  readonly provider: string;
+  readonly router: string;
+  readonly gate: string;
+  readonly talos: string;
+  readonly keto: string;
+}
+
+/** The outbound router and the signing provider; the identity gate with Talos and Keto behind it. */
+function auxiliaryWorkers(scripts: AuxiliaryScripts) {
   return [
     {
       name: "outbound-router",
       modules: true,
-      script: router,
+      script: scripts.router,
       compatibilityDate: "2026-11-26",
       serviceBindings: { OIDC_PROVIDER: { name: "oidc-provider", entrypoint: "OidcProvider" } },
     },
-    { name: "oidc-provider", modules: true, script: provider, compatibilityDate: "2026-11-26" },
+    {
+      name: "oidc-provider",
+      modules: true,
+      script: scripts.provider,
+      compatibilityDate: "2026-11-26",
+    },
+    {
+      name: "identity-gate",
+      modules: true,
+      script: scripts.gate,
+      compatibilityDate: "2026-11-26",
+      bindings: { GATE_SECRET: IDENTITY_GATE_SECRET },
+      serviceBindings: {
+        TALOS: { name: "talos", entrypoint: "TalosDouble" },
+        KETO: { name: "keto", entrypoint: "KetoDouble" },
+      },
+    },
+    { name: "talos", modules: true, script: scripts.talos, compatibilityDate: "2026-11-26" },
+    { name: "keto", modules: true, script: scripts.keto, compatibilityDate: "2026-11-26" },
   ];
 }
 
@@ -57,23 +111,32 @@ export default defineConfig(async () => {
   const migrations = await readD1Migrations("migrations");
 
   // Auxiliary Workers load plain JavaScript; the provider and the router are TypeScript like the tests.
-  const provider = await auxiliaryScript("test/oidc-provider.ts");
-  const router = await auxiliaryScript("test/outbound.ts");
+  const scripts: AuxiliaryScripts = {
+    provider: await auxiliaryScript("test/oidc-provider.ts"),
+    router: await auxiliaryScript("test/outbound.ts"),
+    gate: await auxiliaryScript("test/identity-gate.ts"),
+    talos: await auxiliaryScript("test/talos-double.ts"),
+    keto: await auxiliaryScript("test/keto-double.ts"),
+  };
 
   return {
     plugins: [
       cloudflareTest({
-        wrangler: { configPath: "./wrangler.jsonc" },
+        wrangler: { configPath: await testWranglerConfig() },
         miniflare: {
           bindings: {
             TEST_MIGRATIONS: migrations,
             TEST_OPENAPI_JSON: readFileSync("openapi.json", "utf8"),
             ...OIDC_BINDINGS,
+            IDENTITY_GATE_SECRET,
+          },
+          serviceBindings: {
+            IDENTITY_GATE: { name: "identity-gate", entrypoint: "IdentityGateDouble" },
           },
           // Every outbound fetch of the Worker under test, and of the tests that
           // share its isolate, goes through the router in test/outbound.ts.
           outboundService: { name: "outbound-router", entrypoint: "OutboundRouter" },
-          workers: auxiliaryWorkers(provider, router),
+          workers: auxiliaryWorkers(scripts),
         },
       }),
     ],

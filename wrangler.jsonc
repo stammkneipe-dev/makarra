@@ -53,8 +53,16 @@
     "OAUTH_ISSUER": "https://makarra.stammkneipe.dev",
   },
   "secrets": {
-    "required": ["OIDC_ACCESS_CLIENT_SECRET", "OIDC_ORY_CLIENT_SECRET"],
+    "required": ["OIDC_ACCESS_CLIENT_SECRET", "OIDC_ORY_CLIENT_SECRET", "IDENTITY_GATE_SECRET"],
   },
+  // Client certificate for gate.auth.stammkneipe.dev, the mTLS gate to Talos and Keto (#81). The
+  // Worker reaches the gate only through this binding, never through the global fetch.
+  "mtls_certificates": [
+    {
+      "binding": "IDENTITY_GATE",
+      "certificate_id": "588f2e7d-7a38-41f3-ac32-105f6790ccc2",
+    },
+  ],
   "d1_databases": [
     {
       "binding": "DB",
