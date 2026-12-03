@@ -59,10 +59,14 @@ enum ExerciseCatalog {
         list.exercises.filter { $0.kind != .bike }.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
     }
 
-    /// Cardio first under "Ausdauer", then strength under "Kraft"; empty groups are left out.
+    /// Own exercises first under "Eigene" (ADR-013), then catalog cardio under "Ausdauer" and strength
+    /// under "Kraft"; archived ones and empty groups are left out.
     static func groups(_ exercises: [Exercise]) -> [(title: String, exercises: [Exercise])] {
-        let cardio = exercises.filter { $0.kind == .cardio }
-        let strength = exercises.filter { $0.kind == .strength }
-        return [("Ausdauer", cardio), ("Kraft", strength)].filter { !$0.1.isEmpty }
+        let active = exercises.filter { !$0.isArchived }
+        let own = active.filter(\.isOwn)
+        let cardio = active.filter { !$0.isOwn && $0.kind == .cardio }
+        let strength = active.filter { !$0.isOwn && $0.kind == .strength }
+        return [(String(localized: "Eigene"), own), (String(localized: "Ausdauer"), cardio), (String(localized: "Kraft"), strength)]
+            .filter { !$0.1.isEmpty }
     }
 }
