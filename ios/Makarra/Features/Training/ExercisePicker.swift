@@ -7,6 +7,7 @@ struct ExercisePicker: View {
     let pick: (Exercise) -> Void
     @State private var query = ""
     @State private var howTo: ExerciseRef?
+    @State private var creating: NewOwnName?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -19,9 +20,18 @@ struct ExercisePicker: View {
                         }
                     }
                 }
+                if !trimmedQuery.isEmpty, !filtered.isEmpty {
+                    Section { createButton }
+                }
             }
             .sheet(item: $howTo) { ref in
                 ExerciseDetailSheet(app: app, ref: ref)
+            }
+            .sheet(item: $creating) { new in
+                OwnExerciseEditor(app: app, mode: .create(name: new.name)) { exercise in
+                    pick(exercise)
+                    dismiss()
+                }
             }
             .overlay { overlay }
             .searchable(text: $query, prompt: "Übung suchen")
@@ -52,7 +62,7 @@ struct ExercisePicker: View {
                         Text(exercise.displayName)
                             .typeRole(.body)
                             .foregroundStyle(Color.ink)
-                        Text(MuscleGroupLabel.german(exercise.muscleGroup))
+                        Text(ExerciseCaption.text(exercise))
                             .typeRole(.caption)
                             .foregroundStyle(Color.inkTertiary)
                     }
@@ -61,13 +71,26 @@ struct ExercisePicker: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            if exercise.imageCount > 0 || !exercise.instructionsDE.isEmpty {
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(exercise.isOwn ? Text(String(localized: "Eigene Übung")) : Text(""))
+            if exercise.imageCount > 0 || !exercise.instructionsDE.isEmpty || exercise.notes != nil {
                 ExerciseInfoButton(exerciseID: exercise.id, name: exercise.displayName) { howTo = $0 }
             }
         }
     }
 
     private var catalog: ExerciseCatalogStore { app.exerciseCatalog }
+
+    private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var createButton: some View {
+        Button {
+            creating = NewOwnName(name: trimmedQuery)
+        } label: {
+            Label(String(localized: "„\(trimmedQuery)“ als eigene Übung anlegen"), systemImage: "plus.circle")
+                .frame(minHeight: 44)
+        }
+    }
 
     private var filtered: [Exercise] {
         ExerciseSearch.filter(catalog.attachable, query: query)
@@ -87,10 +110,24 @@ struct ExercisePicker: View {
                 Button("Erneut") { Task { await catalog.reload(using: app) } }
                     .buttonStyle(.glass)
             }
+        case .loaded where filtered.isEmpty && !trimmedQuery.isEmpty:
+            ContentUnavailableView {
+                Label(String(localized: "Keine Übung gefunden"), systemImage: "magnifyingglass")
+            } description: {
+                Text(String(localized: "„\(trimmedQuery)“ ist nicht im Katalog."))
+            } actions: {
+                createButton.buttonStyle(.glass)
+            }
         case .loaded:
             EmptyView()
         }
     }
+}
+
+/// The search text the editor starts from.
+private struct NewOwnName: Identifiable {
+    let name: String
+    var id: String { name }
 }
 
 enum MuscleGroupLabel {
