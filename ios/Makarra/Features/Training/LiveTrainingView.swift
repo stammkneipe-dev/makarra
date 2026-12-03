@@ -22,7 +22,7 @@ struct LiveTrainingView: View {
                             if let interval = set.cardio {
                                 CardioSetRow(training: training, exerciseID: exercise.id, set: set, interval: interval, number: index + 1)
                             } else {
-                                SetRow(training: training, exerciseID: exercise.id, set: set, number: index + 1, focused: $focusedWeight)
+                                SetRow(training: training, exerciseID: exercise.id, set: set, label: exercise.label(of: set), focused: $focusedWeight)
                             }
                         }
                     } header: {
@@ -30,6 +30,9 @@ struct LiveTrainingView: View {
                             Text(exercise.name)
                             Spacer()
                             ExerciseInfoButton(exerciseID: exercise.exerciseID, name: exercise.name) { howTo = $0 }
+                            if !exercise.isCardio {
+                                ExerciseMenu(training: training, draft: draft, exercise: exercise)
+                            }
                         }
                     } footer: {
                         if let notes = exercise.notes {
@@ -76,87 +79,6 @@ struct LiveTrainingView: View {
             } message: { error in
                 Text("\(error.userMessage) Das Training bleibt erhalten, versuch es gleich noch einmal.")
             }
-        }
-    }
-}
-
-private struct SetRow: View {
-    let training: TrainingModel
-    let exerciseID: UUID
-    let set: WorkoutDraft.DraftSet
-    let number: Int
-    let focused: FocusState<UUID?>.Binding
-
-    var body: some View {
-        HStack(spacing: Theme.Space.cardGap) {
-            Text("Satz \(number)")
-                .typeRole(.footnote)
-                .foregroundStyle(Color.inkSecondary)
-            Stepper(value: reps, in: 1...100) {
-                Text("\(set.reps) WH")
-                    .typeRole(.body)
-                    .monospacedDigit()
-            }
-            WeightField(training: training, exerciseID: exerciseID, set: set, focused: focused)
-            Button {
-                focused.wrappedValue = nil
-                Task { await training.toggleSet(exerciseID: exerciseID, setID: set.id) }
-            } label: {
-                Image(systemName: set.done ? "checkmark.circle.fill" : "checkmark.circle")
-                    .font(.title2)
-                    .foregroundStyle(set.done ? Color.kraft : Color.inkTertiary)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(set.done ? "Satz \(number) erledigt" : "Satz \(number) erledigen")
-        }
-        .listRowBackground(set.done ? Color.kraftSoft : Color.surface)
-        .sensoryFeedback(.success, trigger: set.done) { _, done in done }
-    }
-
-    private var reps: Binding<Int> {
-        Binding(get: { set.reps }, set: { training.setReps($0, exerciseID: exerciseID, setID: set.id) })
-    }
-
-}
-
-/// The weight with its unit always visible. The text is the field's own state, so typing "62,"
-/// is never rewritten mid-entry; every valid keystroke reaches the draft at once.
-private struct WeightField: View {
-    let training: TrainingModel
-    let exerciseID: UUID
-    let set: WorkoutDraft.DraftSet
-    let focused: FocusState<UUID?>.Binding
-    @State private var text = ""
-
-    var body: some View {
-        HStack(spacing: Theme.Space.unit) {
-            TextField("0", text: $text)
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-                .monospacedDigit()
-                .focused(focused, equals: set.id)
-                .frame(minWidth: 40)
-                .foregroundStyle(WeightInput.parse(text) == .invalid ? Color.danger : Color.ink)
-                .accessibilityLabel("Gewicht in Kilogramm")
-            Text("kg")
-                .typeRole(.footnote)
-                .foregroundStyle(Color.inkSecondary)
-                .accessibilityHidden(true)
-        }
-        .frame(width: 76)
-        .contentShape(Rectangle())
-        .onTapGesture { focused.wrappedValue = set.id }
-        .onAppear { text = WeightInput.text(for: set.weightKg) }
-        .onChange(of: text) { _, new in
-            switch WeightInput.parse(new) {
-            case .empty: training.setWeight(nil, exerciseID: exerciseID, setID: set.id)
-            case .value(let weight): training.setWeight(weight, exerciseID: exerciseID, setID: set.id)
-            case .invalid: break
-            }
-        }
-        .onChange(of: focused.wrappedValue == set.id) { _, isFocused in
-            if !isFocused { text = WeightInput.text(for: set.weightKg) }
         }
     }
 }

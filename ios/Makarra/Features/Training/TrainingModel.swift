@@ -35,6 +35,7 @@ final class TrainingModel {
     @ObservationIgnored private let session: WorkoutSessionLink
     @ObservationIgnored private let feedback: any RestFeedback
     @ObservationIgnored private let cues: @MainActor () -> RestCues
+    @ObservationIgnored private let warmups: @MainActor () -> Bool
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
     @ObservationIgnored private var activitySync: Task<Void, Never>?
     @ObservationIgnored private var restWatch: (end: Date, task: Task<Void, Never>)?
@@ -54,6 +55,7 @@ final class TrainingModel {
         session: any WorkoutSessionController = SystemWorkoutSession.shared,
         feedback: any RestFeedback = SystemRestFeedback.shared,
         cues: @escaping @MainActor () -> RestCues = { RestCuePreference.cues() },
+        warmups: @escaping @MainActor () -> Bool = { WarmupPreference.isOn() },
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.app = app
@@ -66,6 +68,7 @@ final class TrainingModel {
         self.session = WorkoutSessionLink(session)
         self.feedback = feedback
         self.cues = cues
+        self.warmups = warmups
         self.sleep = sleep
         draft = store.load()
         LiveTraining.model = self
@@ -105,7 +108,9 @@ final class TrainingModel {
 
     func start(plan: Plan) {
         guard draft == nil, let today = CalendarDate.today(now: now()) else { return }
-        begin(WorkoutDraft.from(plan: plan, performedOn: today, clientRequestID: Self.newRequestID()))
+        var next = WorkoutDraft.from(plan: plan, performedOn: today, clientRequestID: Self.newRequestID())
+        if warmups() { next.suggestMissingWarmups() }
+        begin(next)
     }
 
     func startFree() {
@@ -120,6 +125,13 @@ final class TrainingModel {
             WorkoutDraft.DraftSet(id: UUID(), reps: 8, weightKg: nil, restSeconds: rest, done: false)
         }
         current.exercises.append(.init(id: UUID(), exerciseID: exercise.id, name: exercise.displayName, notes: nil, sets: sets))
+        update(current)
+    }
+
+    /// Applies one edit from `WorkoutDraft+Edits.swift` to the running draft and saves it.
+    func edit(_ change: (inout WorkoutDraft) -> Void) {
+        guard var current = draft else { return }
+        change(&current)
         update(current)
     }
 

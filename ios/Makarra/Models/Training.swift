@@ -74,6 +74,8 @@ struct SetEntry: Codable, Sendable, Equatable, Identifiable {
     @Nullable var durationS: Int?
     @Nullable var distanceM: Int?
     @Nullable var level: Int?
+    /// A warm-up strength set; no statistic counts it (ADR-009). It sits in `warmupSets`.
+    @OrAbsent var warmup: Bool = false
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -83,6 +85,7 @@ struct SetEntry: Codable, Sendable, Equatable, Identifiable {
         case durationS = "duration_s"
         case distanceM = "distance_m"
         case level
+        case warmup
     }
 
     /// The interval of a cardio set, nil for a strength set.
@@ -98,6 +101,9 @@ struct WorkoutExercise: Codable, Sendable, Equatable, Identifiable {
     @Nullable var exerciseNameDE: String?
     let position: Int
     @Nullable var notes: String?
+    /// Warm-ups before the work sets; empty from a Worker that predates them.
+    @OrAbsent var warmupSets: [SetEntry] = []
+    /// Work sets only.
     let sets: [SetEntry]
 
     enum CodingKeys: String, CodingKey {
@@ -107,10 +113,22 @@ struct WorkoutExercise: Codable, Sendable, Equatable, Identifiable {
         case exerciseNameDE = "exercise_name_de"
         case position
         case notes
+        case warmupSets = "warmup_sets"
         case sets
     }
 
     var displayName: String { exerciseNameDE ?? exerciseName }
+
+    /// Warm-ups first, then work sets, as logged.
+    var allSets: [SetEntry] { warmupSets + sets }
+
+    /// "Aufwärmen 1" or "Satz 1", counted by position in its group rather than by `setNumber`,
+    /// which counts the warm-ups too.
+    func label(of set: SetEntry) -> String {
+        let group = set.warmup ? warmupSets : sets
+        let number = (group.firstIndex { $0.id == set.id } ?? 0) + 1
+        return set.warmup ? String(localized: "Aufwärmen \(number)") : String(localized: "Satz \(number)")
+    }
 }
 
 /// `StrengthWorkout` without its `type` tag; `Workout` owns the tag.

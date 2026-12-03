@@ -57,15 +57,34 @@ enum NewSet: Encodable, Sendable, Equatable {
     }
 }
 
+/// `warmupSets` is always sent, also empty, so the server never takes this body for an old app's.
 struct NewWorkoutExercise: Encodable, Sendable, Equatable {
     let exerciseID: String
     let notes: String?
+    var warmupSets: [NewSet] = []
     let sets: [NewSet]
 
     enum CodingKeys: String, CodingKey {
         case exerciseID = "exercise_id"
         case notes
+        case warmupSets = "warmup_sets"
         case sets
+    }
+}
+
+/// `POST /api/session-exercises/:id/sets` and `PATCH /api/sets/:id` with the set's role.
+struct SetWrite: Encodable, Sendable, Equatable {
+    let set: NewSet
+    let warmup: Bool
+
+    private enum CodingKeys: String, CodingKey {
+        case warmup
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        try set.encode(to: encoder)
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(warmup, forKey: .warmup)
     }
 }
 

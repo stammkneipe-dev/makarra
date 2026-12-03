@@ -1,0 +1,16 @@
+import Foundation
+
+/// Warm-up actions of the live workout's exercise menu and set rows (ADR-009).
+extension TrainingModel {
+    func suggestWarmups(exerciseID: UUID) {
+        edit { $0.suggestWarmups(exerciseID: exerciseID) }
+    }
+
+    func addWarmupSet(exerciseID: UUID) {
+        edit { $0.addWarmupSet(exerciseID: exerciseID) }
+    }
+
+    func toggleWarmup(exerciseID: UUID, setID: UUID) {
+        edit { $0.toggleWarmup(exerciseID: exerciseID, setID: setID) }
+    }
+}

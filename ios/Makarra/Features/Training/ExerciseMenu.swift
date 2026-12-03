@@ -1,0 +1,38 @@
+import SwiftUI
+
+/// The "…" menu in a strength exercise's header during the live workout.
+struct ExerciseMenu: View {
+    let training: TrainingModel
+    let draft: WorkoutDraft
+    let exercise: WorkoutDraft.DraftExercise
+
+    private var canSuggest: Bool { !WarmupRamp.sets(workingKg: draft.workingWeight(of: exercise)).isEmpty }
+
+    var body: some View {
+        Menu {
+            Section {
+                Button("Aufwärmen vorschlagen", systemImage: "flame") {
+                    training.suggestWarmups(exerciseID: exercise.id)
+                }
+                .disabled(!canSuggest)
+            } footer: {
+                if !canSuggest { Text("Erst Arbeitsgewicht über 20 kg eintragen") }
+            }
+            Button("Aufwärmsatz hinzufügen", systemImage: "plus") {
+                training.addWarmupSet(exerciseID: exercise.id)
+            }
+        } label: {
+            Label("Optionen für \(exercise.name)", systemImage: "ellipsis.circle")
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .buttonStyle(.borderless)
+        .tint(Color.inkSecondary)
+        .accessibilityActions {
+            if canSuggest {
+                Button("Aufwärmen vorschlagen") { training.suggestWarmups(exerciseID: exercise.id) }
+            }
+            Button("Aufwärmsatz hinzufügen") { training.addWarmupSet(exerciseID: exercise.id) }
+        }
+    }
+}
