@@ -25,8 +25,16 @@ struct GoldVariantRenderTests {
                 renderer.scale = 1
                 renderer.proposedSize = ProposedViewSize(ShareFormat.story.size)
                 let png = try #require(renderer.uiImage?.pngData())
-                try png.write(to: dir.appending(path: "\(style.rawValue)-\(name).png"))
+                try png.write(to: dir.appending(path: "minimal-\(Self.letter(style))-\(name).png"))
             }
+        }
+    }
+
+    private static func letter(_ style: GoldStyle) -> String {
+        switch style {
+        case .line: "a"
+        case .hairline: "b"
+        case .signature: "c"
         }
     }
 
@@ -43,7 +51,7 @@ private struct Backdrop: View {
     let lights: [(Color, UnitPoint, CGFloat)]
 
     static let bright = Backdrop(
-        base: [Color(red: 0.86, green: 0.84, blue: 0.80), Color(red: 0.70, green: 0.66, blue: 0.60), Color(red: 0.38, green: 0.34, blue: 0.30)],
+        base: [Color(red: 0.86, green: 0.84, blue: 0.80), Color(red: 0.78, green: 0.74, blue: 0.68), Color(red: 0.62, green: 0.58, blue: 0.52)],
         lights: [(.white, UnitPoint(x: 0.25, y: 0.12), 520), (Color(red: 1, green: 0.95, blue: 0.85), UnitPoint(x: 0.85, y: 0.3), 420),
                  (Color(red: 0.55, green: 0.58, blue: 0.62), UnitPoint(x: 0.6, y: 0.7), 380)]
     )

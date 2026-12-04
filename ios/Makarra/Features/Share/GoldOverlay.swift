@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The Gold style (ADR-018): the featured exercise, its best set and the date in metal type, laid
-/// out by `GoldStyle`, with a narrow sheen and a sparkle. The font comes from the Gold pack; without
+/// The Gold style (ADR-018): the featured exercise, its best set and the date, with gold as an accent, laid
+/// out by `GoldStyle`, with a thin, faint sheen. The font comes from the Gold pack; without
 /// one, a system serif.
 struct GoldOverlay: View {
     enum Mode: Equatable {
@@ -32,13 +32,6 @@ struct GoldOverlay: View {
                         .mask { layout(.mask) }
                     }
                 }
-                .overlayPreferenceValue(GoldHeroKey.self) { hero in
-                    if let sheen, let hero {
-                        GeometryReader { proxy in
-                            GoldSparkle(phase: sheen, size: proxy.size, hero: proxy[hero])
-                        }
-                    }
-                }
         }
     }
 
@@ -48,19 +41,19 @@ struct GoldOverlay: View {
         return GeometryReader { proxy in
             Group {
                 switch style {
-                case .medal: GoldMedal(lines: lines, font: fontName, ink: ink)
-                case .plaque: GoldPlaque(lines: lines, font: fontName, ink: ink)
-                case .monogram: GoldMonogram(lines: lines, font: fontName, ink: ink)
+                case .line: GoldLine(lines: lines, font: fontName, ink: ink)
+                case .hairline: GoldHairlineLayout(lines: lines, font: fontName, ink: ink)
+                case .signature: GoldSignature(lines: lines, ink: ink)
                 }
             }
             .padding(edge == .top ? .top : .bottom, proxy.size.height * GoldSheen.edgeClearance)
-            .frame(width: proxy.size.width, height: proxy.size.height, alignment: edge == .top ? .top : .bottom)
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: Alignment(horizontal: style.alignment, vertical: edge == .top ? .top : .bottom))
         }
     }
 
-    /// The light end of the metal, for the lock badge and other small gold accents.
+    /// Brushed gold over the whole box, for the lock badge and other small gold accents.
     static let gradient = LinearGradient(
-        stops: GoldPalette.metal.map { .init(color: $0.0, location: $0.1) },
+        stops: GoldPalette.brushed.map { .init(color: $0.0, location: $0.1) },
         startPoint: .top,
         endPoint: .bottom
     )
@@ -82,64 +75,21 @@ private struct GoldSheenBand: View {
     }
 }
 
-/// A four-pointed star where the streak crosses the top of the hero line.
-private struct GoldSparkle: View {
-    let phase: Double
-    let size: CGSize
-    let hero: CGRect
-
-    var body: some View {
-        let x = GoldSheen.centerX(phase: phase, frame: CGRect(origin: .zero, size: size), at: hero.minY + hero.height * 0.22)
-        let reach = min(hero.height * 0.5, 72)
-        if x > hero.minX, x < hero.maxX {
-            ZStack {
-                Circle()
-                    .fill(RadialGradient(colors: [GoldPalette.highlight.opacity(0.7), GoldPalette.light.opacity(0)], center: .center, startRadius: 0, endRadius: reach * 0.22))
-                    .frame(width: reach * 0.44, height: reach * 0.44)
-                SparkleShape()
-                    .fill(GoldPalette.highlight)
-                    .frame(width: reach * 0.7, height: reach)
-                SparkleShape()
-                    .fill(GoldPalette.highlight.opacity(0.75))
-                    .frame(width: reach * 0.32, height: reach * 0.32)
-                    .rotationEffect(.degrees(45))
-            }
-            .shadow(color: GoldPalette.light.opacity(0.8), radius: 4)
-            .position(x: x, y: hero.minY + hero.height * 0.22)
-            .allowsHitTesting(false)
-        }
-    }
-}
-
-private struct SparkleShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        let c = CGPoint(x: rect.midX, y: rect.midY)
-        let pinch = min(rect.width, rect.height) * 0.03
-        var path = Path()
-        path.move(to: CGPoint(x: c.x, y: rect.minY))
-        path.addQuadCurve(to: CGPoint(x: rect.maxX, y: c.y), control: CGPoint(x: c.x + pinch, y: c.y - pinch))
-        path.addQuadCurve(to: CGPoint(x: c.x, y: rect.maxY), control: CGPoint(x: c.x + pinch, y: c.y + pinch))
-        path.addQuadCurve(to: CGPoint(x: rect.minX, y: c.y), control: CGPoint(x: c.x - pinch, y: c.y + pinch))
-        path.addQuadCurve(to: CGPoint(x: c.x, y: rect.minY), control: CGPoint(x: c.x - pinch, y: c.y - pinch))
-        return path
-    }
-}
-
 /// Where the sheen is: the still image freezes it, the video sweeps it twice in 8 s.
 enum GoldSheen {
-    static let stillPhase = 0.42
+    static let stillPhase = 0.45
     /// The streak's width across its axis, as a share of the frame width.
-    static let bandRatio = 0.08
-    static let slantDegrees = 20.0
-    /// One sweep takes `sweep` seconds, then the text rests until the next `period` starts.
-    static let sweep = 2.4
+    static let bandRatio = 0.05
+    static let slantDegrees = 16.0
+    /// One slow sweep takes `sweep` seconds, then the text rests until the next `period` starts.
+    static let sweep = 3.2
     static let period = 4.0
     /// Space between the layout and its frame edge, as a share of the frame height.
-    static let edgeClearance: CGFloat = 0.19
+    static let edgeClearance: CGFloat = 0.2
 
-    /// Opacity across the streak: a soft rim and a sharp, bright core.
-    static let alphas: [Double] = [0, 0.22, 0.7, 1, 0.7, 0.22, 0]
-    static let locations: [CGFloat] = [0, 0.28, 0.45, 0.5, 0.55, 0.72, 1]
+    /// Opacity across the streak: faint, so it reads as light passing, not a flash.
+    static let alphas: [Double] = [0, 0.12, 0.4, 0.12, 0]
+    static let locations: [CGFloat] = [0, 0.3, 0.5, 0.7, 1]
 
     /// The streak centre's x on the frame's horizontal middle: fully left of the frame at 0, right of it at 1.
     static func centerX(phase: Double, frame: CGRect) -> CGFloat {

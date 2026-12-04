@@ -150,8 +150,8 @@ struct GoldExportTests {
 
     @Test func sheenSweepsAndRests() {
         #expect(GoldSheen.phase(at: 0) == 0)
-        #expect(GoldSheen.phase(at: 1.2) == 0.5)
-        #expect(GoldSheen.phase(at: 3) == nil)
+        #expect(GoldSheen.phase(at: 1.6) == 0.5)
+        #expect(GoldSheen.phase(at: 3.5) == nil)
         #expect(GoldSheen.phase(at: 4) == 0)
     }
 
