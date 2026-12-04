@@ -75,19 +75,19 @@ describe("time sets in a session", () => {
     expect(session.exercises[0]?.sets[0]).toMatchObject({ reps: 1, duration_s: 30 });
   });
 
-  it("refuses level, and a weight without a time", async () => {
+  it("refuses level, and reps above 1 next to a time", async () => {
     const token = await userToken("time-refuse");
     const level = sessionBody([{ duration_s: 30, level: 3 }]);
-    const weight = sessionBody([{ weight_kg: 5 }]);
+    const reps = sessionBody([{ duration_s: 30, reps: 5 }]);
 
     expect(await refusal(token, "POST", "/api/sessions", level)).toEqual({
       status: 400,
       path: "exercises.0.sets.0.level",
     });
 
-    expect(await refusal(token, "POST", "/api/sessions", weight)).toEqual({
+    expect(await refusal(token, "POST", "/api/sessions", reps)).toEqual({
       status: 400,
-      path: "exercises.0.sets.0.duration_s",
+      path: "exercises.0.sets.0.reps",
     });
   });
 });
@@ -170,5 +170,28 @@ describe("time sets in plans, templates, and programs", () => {
     const path = "/api/session-exercises/" + entryId;
 
     expect(await statusOf(token, ["PATCH", path, { exercise_id: "barbell-squat" }])).toBe(409);
+  });
+});
+
+describe("time sets from an old app", () => {
+  it("reads a plank of 1 rep, as old starters plan it, as 30 s", async () => {
+    const token = await userToken("time-old-starter");
+
+    const body = JSON.stringify({
+      title: "A",
+      exercises: [{ exercise_id: PLANK, sets: [{ reps: 1 }] }],
+    });
+
+    const template = await send(token, "POST", "/api/templates", body);
+
+    expect(template.status).toBe(201);
+
+    expect(await template.json()).toMatchObject({
+      exercises: [{ sets: [{ reps: 1, duration_s: 30 }] }],
+    });
+
+    const session = await plankSession(token, "2026-12-01", [{ reps: 1, weight_kg: 0 }]);
+
+    expect(session.exercises[0]?.sets[0]).toMatchObject({ reps: 1, duration_s: 30 });
   });
 });
