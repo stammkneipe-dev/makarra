@@ -51,7 +51,7 @@ struct SettingsView: View {
                     }
                     Button("Abbrechen", role: .cancel) {}
                 } message: {
-                    Text("Löscht alle Sessions, Wiegungen, Übungen und Tokens. Zur Bestätigung die E-Mail des Kontos eingeben.")
+                    Text(AccountDeletionText.confirmation)
                 }
         }
     }
@@ -222,6 +222,9 @@ struct SettingsView: View {
                         .typeRole(.footnote)
                         .foregroundStyle(Color.danger)
                 }
+                Text(AccountDeletionText.loginAccountNote)
+                    .typeRole(.footnote)
+                    .foregroundStyle(Color.inkSecondary)
             }
             Button("Abmelden") { settings.signOut() }
         }
