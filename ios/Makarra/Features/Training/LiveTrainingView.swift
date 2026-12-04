@@ -3,6 +3,7 @@ import SwiftUI
 struct LiveTrainingView: View {
     @Bindable var training: TrainingModel
     @State private var picking = false
+    @State private var ordering = false
     @State private var confirmingDiscard = false
     @State private var howTo: ExerciseRef?
     @FocusState private var focusedWeight: UUID?
@@ -36,9 +37,7 @@ struct LiveTrainingView: View {
                             }
                             Spacer()
                             ExerciseInfoButton(exerciseID: exercise.exerciseID, name: exercise.name) { howTo = $0 }
-                            if !exercise.isCardio {
-                                ExerciseMenu(training: training, draft: draft, exercise: exercise)
-                            }
+                            ExerciseMenu(training: training, draft: draft, exercise: exercise)
                         }
                     } footer: {
                         if let notes = exercise.notes {
@@ -60,6 +59,11 @@ struct LiveTrainingView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Verwerfen", role: .destructive) { confirmingDiscard = true }
                 }
+                if draft.exercises.count > 1 {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Reihenfolge", systemImage: "arrow.up.arrow.down") { ordering = true }
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { picking = true } label: {
                         Label("Übung hinzufügen", systemImage: "plus")
@@ -71,6 +75,15 @@ struct LiveTrainingView: View {
             }
             .sheet(isPresented: $picking) {
                 ExercisePicker(app: training.app) { training.addExercise($0) }
+            }
+            .sheet(isPresented: $ordering) {
+                ExerciseOrderList(rows: orderRows(draft), disabled: false) { source, destination in
+                    training.moveExercises(from: source, to: destination)
+                } move: { row, move in
+                    if let exercise = draft.exercises.first(where: { $0.id.uuidString == row.id }) {
+                        training.move(exerciseID: exercise.id, move)
+                    }
+                }
             }
             .sheet(item: $howTo) { ref in
                 ExerciseDetailSheet(app: training.app, ref: ref)
@@ -85,6 +98,18 @@ struct LiveTrainingView: View {
             } message: { error in
                 Text("\(error.userMessage) Das Training bleibt erhalten, versuch es gleich noch einmal.")
             }
+        }
+    }
+}
+
+extension LiveTrainingView {
+    /// The rows of "Reihenfolge", read from the current draft on every change.
+    private func orderRows(_ draft: WorkoutDraft) -> [ExerciseOrderList.Row] {
+        draft.exercises.map { exercise in
+            ExerciseOrderList.Row(
+                id: exercise.id.uuidString, name: exercise.name, letter: draft.letter(of: exercise),
+                moves: ExerciseOrder.Move.allCases.filter { draft.canMove(exercise, $0) }
+            )
         }
     }
 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The "…" menu in a strength exercise's header during the live workout.
+/// The "…" menu in an exercise's header during the live workout; a cardio exercise only moves.
 struct ExerciseMenu: View {
     let training: TrainingModel
     let draft: WorkoutDraft
@@ -22,9 +22,43 @@ struct ExerciseMenu: View {
         }
     }
 
+    private var moves: [ExerciseOrder.Move] { ExerciseOrder.Move.allCases.filter { draft.canMove(exercise, $0) } }
+
     private var canSuggest: Bool { !WarmupRamp.sets(workingKg: draft.workingWeight(of: exercise)).isEmpty }
 
     var body: some View {
+        if exercise.isCardio {
+            moveMenu
+        } else {
+            strengthMenu
+        }
+    }
+
+    /// A cardio exercise only moves (issue #92); `moves` is empty with a single exercise.
+    @ViewBuilder private var moveMenu: some View {
+        if !moves.isEmpty {
+            Menu {
+                ExerciseMoveButtons(moves: moves) { training.move(exerciseID: exercise.id, $0) }
+            } label: {
+                menuLabel
+            }
+            .buttonStyle(.borderless)
+            .tint(Color.inkSecondary)
+            .accessibilityActions {
+                ForEach(moves, id: \.self) { move in
+                    Button(move.title) { training.move(exerciseID: exercise.id, move) }
+                }
+            }
+        }
+    }
+
+    private var menuLabel: some View {
+        Label("Optionen für \(exercise.name)", systemImage: "ellipsis.circle")
+            .labelStyle(.iconOnly)
+            .frame(minWidth: 44, minHeight: 44)
+    }
+
+    private var strengthMenu: some View {
         Menu {
             Section {
                 Button("Aufwärmen vorschlagen", systemImage: "flame") {
@@ -42,10 +76,9 @@ struct ExerciseMenu: View {
                 Button("Einstellungen merken", systemImage: "slider.horizontal.3") { editingSettings = true }
             }
             Section { supersetButton }
+            Section { ExerciseMoveButtons(moves: moves) { training.move(exerciseID: exercise.id, $0) } }
         } label: {
-            Label("Optionen für \(exercise.name)", systemImage: "ellipsis.circle")
-                .labelStyle(.iconOnly)
-                .frame(minWidth: 44, minHeight: 44)
+            menuLabel
         }
         .buttonStyle(.borderless)
         .tint(Color.inkSecondary)
@@ -59,6 +92,9 @@ struct ExerciseMenu: View {
                 Button("Einstellungen merken") { editingSettings = true }
             }
             supersetButton
+            ForEach(moves, id: \.self) { move in
+                Button(move.title) { training.move(exerciseID: exercise.id, move) }
+            }
         }
         .sheet(isPresented: $editingRest) {
             RestEditor(name: exercise.name, initial: draft.restSeconds(of: exercise)) { seconds in
