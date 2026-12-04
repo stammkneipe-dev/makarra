@@ -5,28 +5,47 @@ import Testing
 import UIKit
 @testable import Makarra
 
-/// Renders every `GoldStyle` over a bright and a dark backdrop as story PNGs, for picking a style
-/// by eye. Runs only with `TEST_RUNNER_GOLD_VARIANTS_DIR` set; `TEST_RUNNER_GOLD_FONT` points at
-/// a local copy of the pack font (Cinzel, OFL), otherwise the system serif draws.
-private let variantsDir = ProcessInfo.processInfo.environment["GOLD_VARIANTS_DIR"]
+/// Renders Gold over a bright and a dark backdrop as story PNGs, for picking a look by eye. Runs only
+/// with `TEST_RUNNER_GOLD_VARIANTS_DIR` set. Fonts come from local copies (all OFL): `TEST_RUNNER_GOLD_FONT`
+/// (Cinzel), `TEST_RUNNER_GOLD_INTER` (Inter Tight), `TEST_RUNNER_GOLD_GEIST` (Geist).
+private let environment = ProcessInfo.processInfo.environment
+private let variantsDir = environment["GOLD_VARIANTS_DIR"]
 
 @MainActor
 struct GoldVariantRenderTests {
     @Test(.enabled(if: variantsDir != nil))
     func rendersEveryStyleOverLightAndDark() throws {
+        let font = GoldFont.pack(register("GOLD_FONT"))
+        for style in GoldStyle.allCases {
+            try write(style: style, font: font, name: "minimal-\(Self.letter(style))")
+        }
+    }
+
+    @Test(.enabled(if: variantsDir != nil))
+    func rendersHairlineInSansFonts() throws {
+        let inter: String = try #require(register("GOLD_INTER"))
+        let geist: String = try #require(register("GOLD_GEIST"))
+        let fonts: [(String, GoldFont)] = [("helvetica", .helveticaNeue), ("inter", .pack(inter)), ("geist", .pack(geist))]
+        for (name, font) in fonts {
+            try write(style: .hairline, font: font, name: "sans-\(name)")
+        }
+    }
+
+    private func register(_ key: String) -> String? {
+        environment[key].flatMap { GoldPackCache.registerWithCoreText(URL(filePath: $0)) }
+    }
+
+    private func write(style: GoldStyle, font: GoldFont, name: String) throws {
         let dir = URL(filePath: try #require(variantsDir))
-        let font = ProcessInfo.processInfo.environment["GOLD_FONT"].flatMap { GoldPackCache.registerWithCoreText(URL(filePath: $0)) }
         let stats = try variantStats()
-        for (name, backdrop) in [("light", Backdrop.bright), ("dark", Backdrop.dark)] {
+        for (tone, backdrop) in [("light", Backdrop.bright), ("dark", Backdrop.dark)] {
             let photo = try #require(render(backdrop))
-            for style in GoldStyle.allCases {
-                let canvas = ShareCanvas(background: .photo(photo), stats: stats, options: ShareOptions(style: .gold), goldFont: font, goldStyle: style)
-                let renderer = ImageRenderer(content: canvas)
-                renderer.scale = 1
-                renderer.proposedSize = ProposedViewSize(ShareFormat.story.size)
-                let png = try #require(renderer.uiImage?.pngData())
-                try png.write(to: dir.appending(path: "minimal-\(Self.letter(style))-\(name).png"))
-            }
+            let canvas = ShareCanvas(background: .photo(photo), stats: stats, options: ShareOptions(style: .gold), goldStyle: style, goldTypeface: font)
+            let renderer = ImageRenderer(content: canvas)
+            renderer.scale = 1
+            renderer.proposedSize = ProposedViewSize(ShareFormat.story.size)
+            let png = try #require(renderer.uiImage?.pngData())
+            try png.write(to: dir.appending(path: "\(name)-\(tone).png"))
         }
     }
 
