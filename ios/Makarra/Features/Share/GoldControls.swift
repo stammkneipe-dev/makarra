@@ -27,23 +27,6 @@ enum GoldVideoState: Equatable {
     }
 }
 
-/// Shown over the Gold preview without a verified proof: no purchase page, only a note.
-struct GoldLockBadge: View {
-    var body: some View {
-        VStack(spacing: Theme.Space.row) {
-            Image(systemName: "lock.fill")
-                .font(.system(size: 64, weight: .semibold))
-            Text("Kommt bald")
-                .font(.system(size: 56, weight: .bold, design: .serif))
-        }
-        .foregroundStyle(GoldOverlay.gradient)
-        .padding(48)
-        .background(.black.opacity(0.55), in: .rect(cornerRadius: 40))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Gold gesperrt, kommt bald")
-    }
-}
-
 /// The export row of the Gold page: Bild or Video, then save and share.
 struct GoldExportRow: View {
     @Binding var kind: GoldExportKind

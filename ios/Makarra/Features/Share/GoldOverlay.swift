@@ -40,22 +40,13 @@ struct GoldOverlay: View {
         return GeometryReader { proxy in
             Group {
                 switch style {
-                case .line: GoldLine(lines: lines, font: font, ink: ink)
                 case .hairline: GoldHairlineLayout(lines: lines, font: font, ink: ink)
-                case .signature: GoldSignature(lines: lines, ink: ink)
                 }
             }
             .padding(edge == .top ? .top : .bottom, proxy.size.height * GoldSheen.edgeClearance)
-            .frame(width: proxy.size.width, height: proxy.size.height, alignment: Alignment(horizontal: style.alignment, vertical: edge == .top ? .top : .bottom))
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: edge == .top ? .top : .bottom)
         }
     }
-
-    /// Brushed gold over the whole box, for the lock badge and other small gold accents.
-    static let gradient = LinearGradient(
-        stops: GoldPalette.brushed.map { .init(color: $0.0, location: $0.1) },
-        startPoint: .top,
-        endPoint: .bottom
-    )
 }
 
 /// A narrow slanted streak across the frame; the caller masks it to the glyphs.
