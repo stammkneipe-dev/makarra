@@ -22,7 +22,7 @@ struct ExerciseDetailSheet: View {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .loaded(let exercise):
-                    ExerciseDetailView(exercise: exercise)
+                    ExerciseDetailView(app: app, exercise: exercise)
                 case .failed(let error):
                     ContentUnavailableView {
                         Label("Nicht geladen", systemImage: "wifi.exclamationmark")
@@ -56,6 +56,7 @@ struct ExerciseDetailSheet: View {
 }
 
 struct ExerciseDetailView: View {
+    let app: LoginState
     let exercise: Exercise
     @AppStorage(HowToPreference.languageKey) private var language: ExerciseHowTo.Language = .german
     @Environment(\.openURL) private var openURL
@@ -96,6 +97,9 @@ struct ExerciseDetailView: View {
                 }
             }
             .listRowBackground(Color.surface)
+            if exercise.kind != .bike {
+                MachineSettingsSection(app: app, exerciseID: exercise.id, name: exercise.displayName)
+            }
             if let notes = exercise.notes {
                 Section(String(localized: "Notiz")) {
                     Text(notes).typeRole(.body).foregroundStyle(Color.ink)
