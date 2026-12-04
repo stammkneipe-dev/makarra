@@ -14,6 +14,8 @@ enum ExerciseKind: String, Codable, Sendable, CaseIterable {
 enum WorkoutType: String, Codable, Sendable, CaseIterable {
     case strength
     case bike
+    /// ADR-017. Mixed lists carry it only when the request says `include=swim`.
+    case swim
 }
 
 /// How a strength exercise counts a set (ADR-016): reps, or the seconds held in `duration_s`.
@@ -217,16 +219,51 @@ struct BikeWorkout: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
+/// `SwimWorkout` without its `type` tag (ADR-017). `poolLengthM` is nil in open water.
+struct SwimWorkout: Codable, Sendable, Equatable, Identifiable {
+    let id: String
+    let clientRequestID: String?
+    let performedOn: CalendarDate
+    @Nullable var notes: String?
+    let durationMin: Int
+    let distanceM: Int?
+    let poolLengthM: Int?
+    let kcal: Int?
+    let createdAt: Date
+    let updatedAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case clientRequestID = "client_request_id"
+        case performedOn = "performed_on"
+        case notes
+        case durationMin = "duration_min"
+        case distanceM = "distance_m"
+        case poolLengthM = "pool_length_m"
+        case kcal
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+    }
+
+    /// Whole lengths of the pool; nil in open water or without a distance.
+    var laps: Int? {
+        guard let distanceM, let poolLengthM, poolLengthM > 0 else { return nil }
+        return distanceM / poolLengthM
+    }
+}
+
 /// `Workout`, the `oneOf` over `type`. A strength session without `exercises` or a bike
 /// session without `duration_min` cannot be built, so no view has to handle one.
 enum Workout: Codable, Sendable, Equatable, Identifiable {
     case strength(StrengthWorkout)
     case bike(BikeWorkout)
+    case swim(SwimWorkout)
 
     var id: String {
         switch self {
         case .strength(let session): session.id
         case .bike(let session): session.id
+        case .swim(let session): session.id
         }
     }
 
@@ -234,6 +271,7 @@ enum Workout: Codable, Sendable, Equatable, Identifiable {
         switch self {
         case .strength(let session): session.performedOn
         case .bike(let session): session.performedOn
+        case .swim(let session): session.performedOn
         }
     }
 
@@ -246,6 +284,7 @@ enum Workout: Codable, Sendable, Equatable, Identifiable {
         switch try container.decode(WorkoutType.self, forKey: .type) {
         case .strength: self = .strength(try StrengthWorkout(from: decoder))
         case .bike: self = .bike(try BikeWorkout(from: decoder))
+        case .swim: self = .swim(try SwimWorkout(from: decoder))
         }
     }
 
@@ -257,6 +296,9 @@ enum Workout: Codable, Sendable, Equatable, Identifiable {
             try session.encode(to: encoder)
         case .bike(let session):
             try container.encode(WorkoutType.bike, forKey: .type)
+            try session.encode(to: encoder)
+        case .swim(let session):
+            try container.encode(WorkoutType.swim, forKey: .type)
             try session.encode(to: encoder)
         }
     }

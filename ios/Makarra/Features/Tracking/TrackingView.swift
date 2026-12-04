@@ -8,6 +8,7 @@ struct TrackingView: View {
     // Owned here, so switching pages keeps what each one loaded.
     @State private var weight: WeightModel
     @State private var rides: WorkoutHistory
+    @State private var swims: WorkoutHistory
     private let health: HealthSync
     private let router = IntentRouter.shared
     private let app: LoginState
@@ -18,14 +19,19 @@ struct TrackingView: View {
         self.health = health
         _weight = State(initialValue: WeightModel(app: app, health: health))
         _rides = State(initialValue: WorkoutHistory(app: app, scope: .bike))
+        _swims = State(initialValue: WorkoutHistory(app: app, scope: .swim))
     }
 
     var body: some View {
         NavigationStack {
             page
                 .navigationTitle(AppTab.tracking.title)
-                // On the stack, not on the Rad page, which leaves the hierarchy when the picker switches.
-                .navigationDestination(for: Workout.self) { WorkoutDetail(workout: $0, app: app) { await rides.reload() } }
+                // On the stack, not on a page, which leaves the hierarchy when the picker switches.
+                .navigationDestination(for: Workout.self) { workout in
+                    WorkoutDetail(workout: workout, app: app) {
+                        if case .swim = workout { await swims.reload() } else { await rides.reload() }
+                    }
+                }
                 .safeAreaBar(edge: .top) {
                     Picker("Tracker", selection: $tracker) {
                         ForEach(Tracker.allCases) { Text($0.title).tag($0) }
@@ -58,6 +64,7 @@ struct TrackingView: View {
         switch tracker {
         case .weight: WeightTrackerPage(weight: weight, adding: addingBinding(.weight))
         case .bike: BikeTrackerPage(history: rides, health: health, app: app, adding: addingBinding(.bike))
+        case .swim: SwimTrackerPage(history: swims, health: health, app: app, adding: addingBinding(.swim))
         }
     }
 

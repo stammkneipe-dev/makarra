@@ -101,14 +101,19 @@ struct LogFormatTests {
 @MainActor
 struct WorkoutHistoryTests {
     @Test func mapsTheFilterToTheTypeQuery() async {
-        let transport = PagedTransport([(200, list([])), (200, list([])), (200, list([]))])
+        let transport = PagedTransport([(200, list([])), (200, list([])), (200, list([])), (200, list([]))])
         let history = WorkoutHistory(app: login(transport))
         await history.reload()
         await history.reload(scope: .strength)
         await history.reload(scope: .bike)
+        await history.reload(scope: .swim)
         #expect(!transport.queries[0].contains("type="))
+        // ADR-017: the mixed list asks for swims, which older apps never get.
+        #expect(transport.queries[0].contains("include=swim"))
         #expect(transport.queries[1].contains("type=strength"))
+        #expect(!transport.queries[1].contains("include="))
         #expect(transport.queries[2].contains("type=bike"))
+        #expect(transport.queries[3].contains("type=swim"))
     }
 
     @Test func pagesWithBeforeAndDropsWorkoutsSeenTwice() async {

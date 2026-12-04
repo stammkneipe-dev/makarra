@@ -21,6 +21,23 @@ enum PlaceholderData {
         }
     }
 
+    static var swims: [SwimWorkout] {
+        days.enumerated().map { index, day in
+            SwimWorkout(
+                id: "placeholder-swim-\(index)",
+                clientRequestID: nil,
+                performedOn: day,
+                notes: nil,
+                durationMin: 40,
+                distanceM: 1500,
+                poolLengthM: 25,
+                kcal: nil,
+                createdAt: .distantPast,
+                updatedAt: .distantPast
+            )
+        }
+    }
+
     static var weighIns: [Bodyweight] {
         days.enumerated().map { index, day in
             Bodyweight(id: "placeholder-weight-\(index)", measuredOn: day, weightKg: 80.0, notes: nil, createdAt: .distantPast)

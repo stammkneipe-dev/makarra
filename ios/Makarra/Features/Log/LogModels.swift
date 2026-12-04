@@ -15,6 +15,37 @@ enum LogFormat {
         return parts.joined(separator: " · ")
     }
 
+    /// "40 min · 1.500 m · 2:40 /100 m · 60 Bahnen"; empty fields are left out.
+    static func swim(_ swim: SwimWorkout, locale: Locale = .current) -> String {
+        var parts = ["\(swim.durationMin) min"]
+        if let meters = swim.distanceM {
+            parts.append(meters.formatted(.number.locale(locale)) + " m")
+        }
+        if let pace = pace(durationMin: swim.durationMin, distanceM: swim.distanceM) {
+            parts.append(pace + " /100 m")
+        }
+        if let laps = swim.laps {
+            parts.append(laps == 1 ? "1 Bahn" : "\(laps) Bahnen")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Minutes per 100 m as "m:ss", rounded to the second; nil without a distance. The Worker's
+    /// `swimPace` in src/domain/swim.ts uses the same rule.
+    static func pace(durationMin: Int, distanceM: Int?) -> String? {
+        guard let distanceM, distanceM > 0 else { return nil }
+        let seconds = Int((Double(durationMin * 60 * 100) / Double(distanceM)).rounded())
+        let rest = seconds % 60
+        return "\(seconds / 60):\(rest < 10 ? "0" : "")\(rest)"
+    }
+
+    /// Swim minutes and meters inside the week that starts on `weekStart`.
+    static func swimTotals(_ swims: [SwimWorkout], weekStart: CalendarDate) -> (minutes: Int, meters: Int) {
+        guard let weekEnd = weekStart.adding(days: 6) else { return (0, 0) }
+        let inWeek = swims.filter { $0.performedOn >= weekStart && $0.performedOn <= weekEnd }
+        return (inWeek.reduce(0) { $0 + $1.durationMin }, inWeek.reduce(0) { $0 + ($1.distanceM ?? 0) })
+    }
+
     /// Exercise names of a strength workout, in order.
     static func strength(_ workout: StrengthWorkout) -> String {
         workout.exercises.isEmpty ? "Keine Übungen" : workout.exercises.map(\.displayName).joined(separator: " · ")
@@ -60,6 +91,7 @@ enum WorkoutScope: String, CaseIterable, Identifiable, Sendable {
     case all
     case strength
     case bike
+    case swim
 
     var id: Self { self }
 
@@ -68,6 +100,7 @@ enum WorkoutScope: String, CaseIterable, Identifiable, Sendable {
         case .all: "Alle"
         case .strength: "Kraft"
         case .bike: "Rad"
+        case .swim: "Schwimmen"
         }
     }
 
@@ -76,6 +109,7 @@ enum WorkoutScope: String, CaseIterable, Identifiable, Sendable {
         case .all: nil
         case .strength: .strength
         case .bike: .bike
+        case .swim: .swim
         }
     }
 }
@@ -182,6 +216,10 @@ final class WorkoutHistory {
 extension [Workout] {
     var rides: [BikeWorkout] {
         compactMap { if case .bike(let ride) = $0 { ride } else { nil } }
+    }
+
+    var swims: [SwimWorkout] {
+        compactMap { if case .swim(let swim) = $0 { swim } else { nil } }
     }
 }
 

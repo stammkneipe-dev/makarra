@@ -54,6 +54,7 @@ final class HealthSync {
     func disconnect(_ scope: HealthScope) {
         defaults.removeObject(forKey: scope.connectedKey)
         defaults.removeObject(forKey: scope.anchorKey)
+        if scope == .workouts { defaults.removeObject(forKey: HealthScope.swimAnchorKey) }
         if scope == .bodyMass { defaults.removeObject(forKey: Self.lastWeightKey) }
     }
 
@@ -82,6 +83,24 @@ final class HealthSync {
         }
         defaults.set(batch.anchor, forKey: HealthScope.workouts.anchorKey)
         return rides.count
+    }
+
+    /// Imports new swimming workouts from other apps, like `importRides`. Returns how many were posted.
+    @discardableResult
+    func importSwims() async throws(APIError) -> Int {
+        guard let since = importStart(.workouts) else { return 0 }
+        let batch: HealthBatch<HealthSwim>
+        do {
+            batch = try await store.swims(since: since, after: defaults.data(forKey: HealthScope.swimAnchorKey))
+        } catch {
+            return 0
+        }
+        let swims = batch.items.filter { !$0.fromThisApp }.compactMap(Self.workout)
+        for swim in swims {
+            _ = try await app.send(try Self.endpoint(.createSession(swim)))
+        }
+        defaults.set(batch.anchor, forKey: HealthScope.swimAnchorKey)
+        return swims.count
     }
 
     /// Imports body mass from other apps, the latest reading per Berlin day. A day that already
@@ -173,6 +192,23 @@ final class HealthSync {
             durationMin: min(max(minutes, 1), 600),
             distanceKm: ride.distanceKm.flatMap { (0...500).contains($0) ? ($0 * 100).rounded() / 100 : nil },
             kcal: ride.kcal.flatMap { (0...10_000).contains($0) ? Int($0.rounded()) : nil }
+        )
+    }
+
+    /// The API body for one swim. Open water has no pool length; a pool swim keeps the lap length
+    /// Health recorded, rounded to whole meters, or none when it is missing or out of range.
+    static func workout(_ swim: HealthSwim) -> NewWorkout? {
+        guard let day = CalendarDate.today(now: swim.start) else { return nil }
+        let minutes = Int((swim.end.timeIntervalSince(swim.start) / 60).rounded())
+        let lap = swim.lapLengthM.map { Int($0.rounded()) }.flatMap { (10...100).contains($0) ? $0 : nil }
+        return .swim(
+            clientRequestID: "hk-" + swim.id.uuidString.lowercased(),
+            performedOn: day,
+            notes: swim.sourceName.isEmpty ? nil : swim.sourceName,
+            durationMin: min(max(minutes, 1), 600),
+            distanceM: swim.distanceM.map { Int($0.rounded()) }.flatMap { (0...100_000).contains($0) ? $0 : nil },
+            poolLengthM: swim.location == .openWater ? nil : lap,
+            kcal: swim.kcal.flatMap { (0...10_000).contains($0) ? Int($0.rounded()) : nil }
         )
     }
 
