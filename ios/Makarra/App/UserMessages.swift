@@ -5,19 +5,19 @@ import Foundation
 extension APIError {
     var userMessage: String {
         switch self {
-        case .unauthorized: "Token ungültig oder widerrufen"
-        case .forbidden: "Für dein Konto nicht freigeschaltet."
+        case .unauthorized: String(localized: "Token ungültig oder widerrufen")
+        case .forbidden: String(localized: "Für dein Konto nicht freigeschaltet.")
         case .validation(let message, let issues):
             issues.isEmpty ? message : issues.map(\.message).joined(separator: "\n")
-        case .notFound: "Nicht gefunden."
+        case .notFound: String(localized: "Nicht gefunden.")
         case .conflict(let message, _): message
-        case .server: "Fehler auf dem Server. Bitte erneut versuchen."
-        case .unexpectedStatus(let status, _): "Unerwartete Antwort vom Server (HTTP \(status))."
-        case .malformedResponse: "Die Antwort des Servers passt nicht zur App."
-        case .transport: "Keine Verbindung zum Server."
-        case .missingToken: "Kein Token gespeichert."
-        case .tokenStore: "Der Schlüsselbund ist nicht lesbar."
-        case .invalidRequest: "Die Anfrage ließ sich nicht bauen."
+        case .server: String(localized: "Fehler auf dem Server. Bitte erneut versuchen.")
+        case .unexpectedStatus(let status, _): String(localized: "Unerwartete Antwort vom Server (HTTP \(status)).")
+        case .malformedResponse: String(localized: "Die Antwort des Servers passt nicht zur App.")
+        case .transport: String(localized: "Keine Verbindung zum Server.")
+        case .missingToken: String(localized: "Kein Token gespeichert.")
+        case .tokenStore: String(localized: "Der Schlüsselbund ist nicht lesbar.")
+        case .invalidRequest: String(localized: "Die Anfrage ließ sich nicht bauen.")
         }
     }
 }
@@ -25,10 +25,10 @@ extension APIError {
 extension LoginState.PasteFailure {
     var userMessage: String {
         switch self {
-        case .notAToken: "Das ist kein Token. Er beginnt mit ft_ oder stk_v1_."
-        case .rejected: "Der Server kennt diesen Token nicht. Leg auf der Website einen neuen an."
-        case .unreachable: "Der Server ist nicht erreichbar. Prüfe die Verbindung."
-        case .keychain: "Der Token ließ sich nicht im Schlüsselbund speichern."
+        case .notAToken: String(localized: "Das ist kein Token. Er beginnt mit ft_ oder stk_v1_.")
+        case .rejected: String(localized: "Der Server kennt diesen Token nicht. Leg auf der Website einen neuen an.")
+        case .unreachable: String(localized: "Der Server ist nicht erreichbar. Prüfe die Verbindung.")
+        case .keychain: String(localized: "Der Token ließ sich nicht im Schlüsselbund speichern.")
         }
     }
 }
@@ -37,9 +37,9 @@ extension LoginState.BrowserFailure {
     var userMessage: String? {
         switch self {
         case .cancelled: nil
-        case .rejected: "Die Anmeldung wurde nicht angenommen. Versuch es noch einmal."
-        case .unreachable: "Der Server ist nicht erreichbar. Prüfe die Verbindung."
-        case .keychain: "Die Anmeldung ließ sich nicht im Schlüsselbund speichern."
+        case .rejected: String(localized: "Die Anmeldung wurde nicht angenommen. Versuch es noch einmal.")
+        case .unreachable: String(localized: "Der Server ist nicht erreichbar. Prüfe die Verbindung.")
+        case .keychain: String(localized: "Die Anmeldung ließ sich nicht im Schlüsselbund speichern.")
         }
     }
 }

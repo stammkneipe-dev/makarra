@@ -276,7 +276,6 @@ private struct PlanTimingSection: View {
                 EmptyView()
             case .date:
                 DatePicker("Datum", selection: $draft.pickedDay, in: Date()..., displayedComponents: .date)
-                    .environment(\.locale, Locale(identifier: "de_DE"))
                     .environment(\.timeZone, PlanDraft.berlin)
                     // A date starts on tomorrow, so "Datum" can be saved without touching the picker.
                     .onAppear { if draft.date == nil { draft.date = draft.tomorrow } }

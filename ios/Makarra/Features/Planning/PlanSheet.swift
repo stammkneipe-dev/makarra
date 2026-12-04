@@ -65,7 +65,7 @@ private struct PlanSourceList: View {
             if let last = planning.lastWorkout {
                 Section {
                     Button { choose(.repeating(last)) } label: {
-                        SourceRow(title: "Letztes Training wiederholen", detail: LogFormat.strength(last))
+                        SourceRow(title: String(localized: "Letztes Training wiederholen"), detail: LogFormat.strength(last))
                     }
                 }
                 .listRowBackground(Color.surface)
@@ -96,7 +96,7 @@ private struct PlanSourceList: View {
             }
             Section {
                 Button { choose(.empty()) } label: {
-                    SourceRow(title: "Leer", detail: "Übungen selbst auswählen")
+                    SourceRow(title: String(localized: "Leer"), detail: String(localized: "Übungen selbst auswählen"))
                 }
             }
             .listRowBackground(Color.surface)

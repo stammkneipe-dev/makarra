@@ -43,9 +43,9 @@ private struct Badge: View {
 
     var body: some View {
         let (title, text, fill): (String, Color, Color) = switch workout {
-        case .strength: ("KRAFT", .kraft, .kraftSoft)
-        case .bike: ("RAD", .rad, .radSoft)
-        case .swim: ("SCHWIMMEN", .wasser, .wasserSoft)
+        case .strength: (String(localized: "KRAFT"), .kraft, .kraftSoft)
+        case .bike: (String(localized: "RAD"), .rad, .radSoft)
+        case .swim: (String(localized: "SCHWIMMEN"), .wasser, .wasserSoft)
         }
         Text(title)
             .typeRole(.footnote)

@@ -75,4 +75,6 @@ sys.exit(0 if s["result"] == "Passed" else 1)
 }
 
 run_tests Makarra "platform=iOS Simulator,id=$DEVICE_ID" "$RESULT_BUNDLE"
+# Issue #52: a literal the code gained or lost must be in the String Catalogs before it ships.
+scripts/strings-sync.sh --check
 run_tests MakarraWatch "platform=watchOS Simulator,id=$WATCH_ID" "$WATCH_RESULT_BUNDLE"

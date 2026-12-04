@@ -12,7 +12,7 @@ struct WeightTrackerPage: View {
     var body: some View {
         List {
             if weight.health.isAvailable, !weight.healthConnected {
-                HealthConnectRow(text: "Wiegungen deiner Waage aus Apple Health übernehmen") {
+                HealthConnectRow(text: String(localized: "Wiegungen deiner Waage aus Apple Health übernehmen")) {
                     await weight.connectHealth()
                 }
             } else if weight.healthConnected, weight.healthQuiet {
@@ -43,7 +43,7 @@ struct WeightTrackerPage: View {
                 }
                 Section("Wiegungen") {
                     if log.entries.isEmpty {
-                        TrackerEmptyState(tracker: .weight, title: "Noch keine Wiegung", message: "Trag dein Gewicht ein, dann erscheint hier der Trend.") {
+                        TrackerEmptyState(tracker: .weight, title: String(localized: "Noch keine Wiegung"), message: String(localized: "Trag dein Gewicht ein, dann erscheint hier der Trend.")) {
                             editing = .new
                         }
                     }
@@ -130,10 +130,10 @@ private struct TrendCard: View {
     @ViewBuilder
     private var chips: some View {
         if let window = LogFormat.signedKg(trend.windowDeltaKg) {
-            Chip(text: "\(window) im Fenster")
+            Chip(text: String(localized: "\(window) im Fenster"))
         }
         if let slope = LogFormat.signedKg(trend.slopeKgPerWeek) {
-            Chip(text: "ca. \(slope)/Woche")
+            Chip(text: String(localized: "ca. \(slope)/Woche"))
         }
     }
 }
@@ -239,7 +239,7 @@ private struct WeighInSheet: View {
 
     private func save() async {
         guard case .value(let kg) = WeightInput.parse(text), (30...300).contains(kg) else {
-            failure = "Gewicht von 30 bis 300 kg."
+            failure = String(localized: "Gewicht von 30 bis 300 kg.")
             return
         }
         saving = true
@@ -256,7 +256,7 @@ private struct WeighInSheet: View {
         switch outcome {
         case .saved: dismiss()
         case .dateTaken(let id):
-            failure = "Für diesen Tag gibt es schon eine Wiegung."
+            failure = String(localized: "Für diesen Tag gibt es schon eine Wiegung.")
             takenID = id
         case .failed(let error): failure = error.userMessage
         }

@@ -24,8 +24,14 @@ extension KraftStats {
         var id: CalendarDate { date }
     }
 
-    private static let shortNames = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
-    private static let names = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+    private static let shortNames = [
+        String(localized: "Mo"), String(localized: "Di"), String(localized: "Mi"), String(localized: "Do"),
+        String(localized: "Fr"), String(localized: "Sa"), String(localized: "So"),
+    ]
+    private static let names = [
+        String(localized: "Montag"), String(localized: "Dienstag"), String(localized: "Mittwoch"),
+        String(localized: "Donnerstag"), String(localized: "Freitag"), String(localized: "Samstag"), String(localized: "Sonntag"),
+    ]
 
     /// The ISO 8601 week number of the date, as Berlin counts weeks: Monday first, week 1 holds the first Thursday.
     static func isoWeekNumber(_ date: CalendarDate) -> Int {
@@ -36,12 +42,12 @@ extension KraftStats {
     }
 
     static func weekLabel(_ week: WeekStat) -> String {
-        "KW \(isoWeekNumber(week.weekStart))"
+        String(localized: "KW \(isoWeekNumber(week.weekStart))")
     }
 
     static func barAccessibilityLabel(_ week: WeekStat) -> String {
         let count = week.strengthSessions
-        return "\(weekLabel(week)): \(count) \(count == 1 ? "Krafttraining" : "Krafttrainings")"
+        return "\(weekLabel(week)): \(String(localized: "\(count) Krafttrainings"))"
     }
 
     /// Monday to Sunday of today's ISO week, each marked with the kinds of training logged that day
@@ -68,14 +74,16 @@ extension KraftStats {
     static func weekAccessibilityLabel(_ days: [WeekDay]) -> String {
         let trained = days.compactMap { day -> String? in
             switch (day.strength, day.bike, day.planned) {
-            case (true, true, _): "\(day.name) Kraft und Rad"
-            case (true, false, _): "\(day.name) Kraft"
-            case (false, true, true): "\(day.name) Rad, Kraft geplant"
-            case (false, true, false): "\(day.name) Rad"
-            case (false, false, true): "\(day.name) geplant"
+            case (true, true, _): String(localized: "\(day.name) Kraft und Rad")
+            case (true, false, _): String(localized: "\(day.name) Kraft")
+            case (false, true, true): String(localized: "\(day.name) Rad, Kraft geplant")
+            case (false, true, false): String(localized: "\(day.name) Rad")
+            case (false, false, true): String(localized: "\(day.name) geplant")
             case (false, false, false): nil
             }
         }
-        return trained.isEmpty ? "Diese Woche: noch kein Training" : "Diese Woche: " + trained.joined(separator: ", ")
+        return trained.isEmpty
+            ? String(localized: "Diese Woche: noch kein Training")
+            : String(localized: "Diese Woche: \(trained.joined(separator: ", "))")
     }
 }

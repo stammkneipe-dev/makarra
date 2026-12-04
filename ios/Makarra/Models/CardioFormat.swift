@@ -13,7 +13,7 @@ enum CardioFormat {
             : "\(minutes):\(twoDigits(rest))"
     }
 
-    static func level(_ level: Int) -> String { "Stufe \(level)" }
+    static func level(_ level: Int) -> String { String(localized: "Stufe \(level)") }
 
     /// "1,2 km" from 1000 m on, "800 m" below.
     static func distance(_ meters: Int, locale: Locale = .current) -> String {

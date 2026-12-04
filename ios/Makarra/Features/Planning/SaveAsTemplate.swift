@@ -51,8 +51,8 @@ private struct SaveAsTemplatePrompt: ViewModifier {
     }
 
     private static func title(_ outcome: Outcome) -> String {
-        if case .failed = outcome { return "Nicht gespeichert" }
-        return "Vorlage gespeichert"
+        if case .failed = outcome { return String(localized: "Nicht gespeichert") }
+        return String(localized: "Vorlage gespeichert")
     }
 
     private func save(_ pending: TemplateSaveRequest) async {

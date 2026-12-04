@@ -19,7 +19,7 @@ struct BikeTrackerPage: View {
     var body: some View {
         List {
             if health.isAvailable, !healthConnected {
-                HealthConnectRow(text: "Fahrten aus Zwift und anderen Apps übernehmen, Krafttrainings in Health eintragen") {
+                HealthConnectRow(text: String(localized: "Fahrten aus Zwift und anderen Apps übernehmen, Krafttrainings in Health eintragen")) {
                     healthConnected = await health.connect(.workouts)
                     await refresh()
                 }
@@ -66,7 +66,7 @@ struct BikeTrackerPage: View {
     @ViewBuilder
     private func rideRows(_ rides: [BikeWorkout]) -> some View {
         if rides.isEmpty {
-            TrackerEmptyState(tracker: .bike, title: "Noch keine Fahrt", message: "Trag deine erste Fahrt ein.") {
+            TrackerEmptyState(tracker: .bike, title: String(localized: "Noch keine Fahrt"), message: String(localized: "Trag deine erste Fahrt ein.")) {
                 adding = true
             }
         }
@@ -110,9 +110,9 @@ private struct WeekRideMetrics: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.cardGap))
             : AnyLayout(HStackLayout(alignment: .top))
         layout {
-            Metric(value: "\(rides.filter { $0.performedOn >= weekStart }.count)", label: "Fahrten diese Woche")
+            Metric(value: "\(rides.filter { $0.performedOn >= weekStart }.count)", label: String(localized: "Fahrten diese Woche"))
             if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: Theme.Space.cardGap) }
-            Metric(value: "\(LogFormat.rideMinutes(rides, weekStart: weekStart))", label: "Minuten diese Woche")
+            Metric(value: "\(LogFormat.rideMinutes(rides, weekStart: weekStart))", label: String(localized: "Minuten diese Woche"))
         }
     }
 }

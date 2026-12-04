@@ -20,7 +20,7 @@ struct SwimTrackerPage: View {
     var body: some View {
         List {
             if health.isAvailable, !healthConnected {
-                HealthConnectRow(text: "Schwimmen von der Apple Watch und anderen Apps übernehmen") {
+                HealthConnectRow(text: String(localized: "Schwimmen von der Apple Watch und anderen Apps übernehmen")) {
                     healthConnected = await health.connect(.workouts)
                     await refresh()
                 }
@@ -67,7 +67,7 @@ struct SwimTrackerPage: View {
     @ViewBuilder
     private func swimRows(_ swims: [SwimWorkout]) -> some View {
         if swims.isEmpty {
-            TrackerEmptyState(tracker: .swim, title: "Noch kein Schwimmen", message: "Trag deine erste Einheit ein.") {
+            TrackerEmptyState(tracker: .swim, title: String(localized: "Noch kein Schwimmen"), message: String(localized: "Trag deine erste Einheit ein.")) {
                 adding = true
             }
         }
@@ -110,11 +110,11 @@ private struct WeekSwimMetrics: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.cardGap))
             : AnyLayout(HStackLayout(alignment: .top))
         layout {
-            SwimMetric(value: "\(swims.filter { $0.performedOn >= weekStart }.count)", label: "Einheiten diese Woche")
+            SwimMetric(value: "\(swims.filter { $0.performedOn >= weekStart }.count)", label: String(localized: "Einheiten diese Woche"))
             if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: Theme.Space.cardGap) }
-            SwimMetric(value: "\(totals.minutes)", label: "Minuten")
+            SwimMetric(value: "\(totals.minutes)", label: String(localized: "Minuten"))
             if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: Theme.Space.cardGap) }
-            SwimMetric(value: totals.meters.formatted(), label: "Meter")
+            SwimMetric(value: totals.meters.formatted(), label: String(localized: "Meter"))
         }
     }
 }
@@ -149,7 +149,7 @@ enum SwimPool: Int, CaseIterable, Identifiable {
         switch self {
         case .short: "25 m"
         case .long: "50 m"
-        case .openWater: "Freiwasser"
+        case .openWater: String(localized: "Freiwasser")
         }
     }
 

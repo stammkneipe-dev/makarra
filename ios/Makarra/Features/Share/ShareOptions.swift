@@ -14,11 +14,11 @@ enum ShareStyle: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .minimal: "Minimal"
-        case .exercises: "Übungen"
-        case .record: "Bestleistung"
-        case .week: "Woche"
-        case .gold: "Gold"
+        case .minimal: String(localized: "Minimal")
+        case .exercises: String(localized: "Übungen")
+        case .record: String(localized: "Bestleistung")
+        case .week: String(localized: "Woche")
+        case .gold: String(localized: "Gold")
         }
     }
 
@@ -54,8 +54,8 @@ enum ShareFormat: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .story: "Story 9:16"
-        case .feed: "Feed 4:5"
+        case .story: String(localized: "Story 9:16")
+        case .feed: String(localized: "Feed 4:5")
         }
     }
 }
@@ -69,8 +69,8 @@ enum OverlayTint: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .white: "Weiß"
-        case .black: "Schwarz"
+        case .white: String(localized: "Weiß")
+        case .black: String(localized: "Schwarz")
         }
     }
 }
@@ -83,8 +83,8 @@ enum OverlayEdge: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .top: "Oben"
-        case .bottom: "Unten"
+        case .top: String(localized: "Oben")
+        case .bottom: String(localized: "Unten")
         }
     }
 }
@@ -99,10 +99,10 @@ enum LockupCorner: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .topLeading: "Oben links"
-        case .topTrailing: "Oben rechts"
-        case .bottomLeading: "Unten links"
-        case .bottomTrailing: "Unten rechts"
+        case .topLeading: String(localized: "Oben links")
+        case .topTrailing: String(localized: "Oben rechts")
+        case .bottomLeading: String(localized: "Unten links")
+        case .bottomTrailing: String(localized: "Unten rechts")
         }
     }
 

@@ -111,7 +111,7 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
     }
 
     static func free(performedOn: CalendarDate, clientRequestID: String) -> WorkoutDraft {
-        WorkoutDraft(clientRequestID: clientRequestID, planID: nil, title: "Freies Training", performedOn: performedOn, exercises: [])
+        WorkoutDraft(clientRequestID: clientRequestID, planID: nil, title: String(localized: "Freies Training"), performedOn: performedOn, exercises: [])
     }
 
     var doneSetCount: Int {

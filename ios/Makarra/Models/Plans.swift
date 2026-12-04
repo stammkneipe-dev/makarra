@@ -77,19 +77,19 @@ struct PlanExercise: Codable, Sendable, Equatable, Identifiable {
         guard let first = sets.first else { return "" }
         if isTimed {
             let same = sets.allSatisfy { $0.durationS == first.durationS && $0.weightKg == first.weightKg }
-            guard same, let seconds = first.durationS else { return "\(sets.count) Sätze" }
+            guard same, let seconds = first.durationS else { return String(localized: "\(sets.count) Sätze") }
             return "\(sets.count) × " + HoldFormat.hold(seconds: seconds, weightKg: first.weightKg)
         }
         if let interval = first.cardio {
             let same = sets.allSatisfy { $0.cardio == interval }
-            guard same else { return "\(sets.count) Intervalle" }
+            guard same else { return String(localized: "\(sets.count) Intervalle") }
             return sets.count == 1 ? CardioFormat.interval(interval) : "\(sets.count) × " + CardioFormat.interval(interval)
         }
         let sameReps = sets.allSatisfy { $0.reps == first.reps }
         let sameWeight = sets.allSatisfy { $0.weightKg == first.weightKg }
-        var text = sameReps ? "\(sets.count) × \(first.reps)" : "\(sets.count) Sätze"
+        var text = sameReps ? "\(sets.count) × \(first.reps)" : String(localized: "\(sets.count) Sätze")
         if sameWeight, let weight = first.weightKg {
-            text += " · \(weight.formatted()) kg"
+            text += String(localized: " · \(weight.formatted()) kg")
         }
         return text
     }
@@ -123,6 +123,14 @@ struct Plan: Codable, Sendable, Equatable, Identifiable {
         case updatedAt = "updated_at"
         case programRunID = "program_run_id"
         case programSession = "program_session"
+    }
+
+    /// The notes to show. A plan a routine created carries the fixed German word "Routine"
+    /// (src/db/routines.ts) and a `routine:` request id; that word shows in the device language (#52).
+    var displayNotes: String? {
+        guard let notes else { return nil }
+        let fromRoutine = notes == "Routine" && clientRequestID?.hasPrefix("routine:") == true
+        return fromRoutine ? String(localized: "Routine") : notes
     }
 }
 

@@ -12,13 +12,13 @@ enum Weekday: Int, Codable, Sendable, CaseIterable, Comparable, Identifiable {
     /// "Mo" … "So", the German short names on the chips and in "jeden Mo, Do".
     var short: String {
         switch self {
-        case .monday: "Mo"
-        case .tuesday: "Di"
-        case .wednesday: "Mi"
-        case .thursday: "Do"
-        case .friday: "Fr"
-        case .saturday: "Sa"
-        case .sunday: "So"
+        case .monday: String(localized: "Mo")
+        case .tuesday: String(localized: "Di")
+        case .wednesday: String(localized: "Mi")
+        case .thursday: String(localized: "Do")
+        case .friday: String(localized: "Fr")
+        case .saturday: String(localized: "Sa")
+        case .sunday: String(localized: "So")
         }
     }
 
@@ -288,14 +288,14 @@ enum RoutineFormat {
     /// "jeden Mo, Do", "jeden Tag" for all seven, "keine Tage" for none.
     static func weekdays(_ days: [Weekday]) -> String {
         let sorted = Set(days).sorted()
-        if sorted.isEmpty { return "keine Tage" }
-        if sorted.count == Weekday.allCases.count { return "jeden Tag" }
-        return "jeden " + sorted.map(\.short).joined(separator: ", ")
+        if sorted.isEmpty { return String(localized: "keine Tage") }
+        if sorted.count == Weekday.allCases.count { return String(localized: "jeden Tag") }
+        return String(localized: "jeden \(sorted.map(\.short).joined(separator: ", "))")
     }
 
     /// The routine line in the Kraft tab: weekdays, and "pausiert" while paused.
     static func line(_ template: Template) -> String {
         let days = weekdays(template.weekdays)
-        return template.paused ? days + " · pausiert" : days
+        return template.paused ? String(localized: "\(days) · pausiert") : days
     }
 }

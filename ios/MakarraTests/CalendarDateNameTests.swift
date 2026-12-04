@@ -9,7 +9,7 @@ struct CalendarDateNameTests {
     private let today = CalendarDate(year: 2026, month: 12, day: 2)
 
     private func name(_ text: String, today: CalendarDate? = nil, _ style: CalendarDate.NameStyle = .abbreviated) throws -> String {
-        try #require(CalendarDate(text)).name(style, today: today ?? self.today)
+        try #require(CalendarDate(text)).name(style, today: today ?? self.today, locale: Locale(identifier: "de_DE"))
     }
 
     @Test func relativeDays() throws {
@@ -50,7 +50,7 @@ struct CalendarDateNameTests {
         #expect(try name("2026-12-27", today: newYear) == "So., 27. Dez. 2026")
     }
 
-    @Test func germanMonthNamesWhateverTheDeviceLocale() throws {
+    @Test func germanMonthNames() throws {
         #expect(try name("2026-03-09") == "Mo., 9. März")
         #expect(try name("2026-06-01") == "Mo., 1. Juni")
         #expect(try name("2026-09-01") == "Di., 1. Sept.")
@@ -66,13 +66,13 @@ struct CalendarDateNameTests {
 
     @Test func withoutTodayTheYearIsAlwaysShown() throws {
         let date = try #require(CalendarDate("2026-12-02"))
-        #expect(date.name(today: nil) == "Mi., 2. Dez. 2026")
+        #expect(date.name(today: nil, locale: Locale(identifier: "de_DE")) == "Mi., 2. Dez. 2026")
     }
 
     @Test func todayComesFromBerlin() throws {
         // 2026-12-01 23:30 UTC is already 2026-12-02 in Berlin.
         let lateEvening = Date(timeIntervalSince1970: 1_796_167_800)
-        #expect(try #require(CalendarDate("2026-12-02")).name(now: lateEvening) == "Heute")
+        #expect(try #require(CalendarDate("2026-12-02")).name(now: lateEvening, locale: Locale(identifier: "de_DE")) == "Heute")
     }
 
     @Test func descriptionStaysTheApiFormat() throws {

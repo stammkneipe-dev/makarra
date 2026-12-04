@@ -9,10 +9,10 @@ struct ProgramAnswers: Equatable, Sendable {
 
         var label: String {
             switch self {
-            case .two: "2×"
-            case .three: "3×"
-            case .four: "4×"
-            case .fiveToSix: "5–6×"
+            case .two: String(localized: "2×")
+            case .three: String(localized: "3×")
+            case .four: String(localized: "4×")
+            case .fiveToSix: String(localized: "5–6×")
             }
         }
     }
