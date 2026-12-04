@@ -11,6 +11,9 @@ final class WeightModel {
     /// Mirrors `health.isConnected(.bodyMass)`. HealthSync keeps it in UserDefaults, which SwiftUI
     /// does not observe, so the connect row would stay until the next launch without this.
     private(set) var healthConnected: Bool
+    /// Connected, but no reading came from Health for a week: the read permission may be off.
+    /// Set after each import, so it never flashes before the first one finished.
+    private(set) var healthQuiet = false
 
     @ObservationIgnored private let app: LoginState
     @ObservationIgnored let health: HealthSync
@@ -21,6 +24,8 @@ final class WeightModel {
         self.health = sync
         healthConnected = sync.isConnected(.bodyMass)
     }
+
+    static let quietHint = "Aus Apple Health kommen keine Werte. Prüfe in Health → Apps → Makarra, ob Körpergewicht lesen erlaubt ist."
 
     var entries: [Bodyweight] { log.value?.entries ?? [] }
 
@@ -35,6 +40,7 @@ final class WeightModel {
         } catch {
             self.error = error
         }
+        healthQuiet = health.weightsQuiet
     }
 
     func connectHealth() async {
@@ -157,8 +163,21 @@ struct BodyweightUpdate: Encodable, Sendable, Equatable {
     }
 }
 
+/// `PATCH /api/bodyweight/:id` with the weight only, so the notes stay as they are.
+struct BodyweightWeight: Encodable, Sendable, Equatable {
+    let weightKg: Double
+
+    enum CodingKeys: String, CodingKey {
+        case weightKg = "weight_kg"
+    }
+}
+
 extension Endpoint where Response == Bodyweight {
     static func updateBodyweight(id: String, _ update: BodyweightUpdate) throws(UnencodableBody) -> Self {
+        Endpoint(.patch, ["api", "bodyweight", id], body: try MakarraJSON.encode(update))
+    }
+
+    static func updateBodyweightWeight(id: String, _ update: BodyweightWeight) throws(UnencodableBody) -> Self {
         Endpoint(.patch, ["api", "bodyweight", id], body: try MakarraJSON.encode(update))
     }
 }
