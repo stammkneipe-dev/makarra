@@ -4,6 +4,11 @@ import Observation
 /// The watch end of issue #69 phase 2b. It renders the phone's snapshot and sends commands; the
 /// phone applies them and answers with a new snapshot. Reps and weight are edited here first, so
 /// the Digital Crown stays smooth, and reach the phone once the crown rests.
+///
+/// The watch never waits for the phone: a tap goes into the outbox and the screen plays it forward
+/// along the snapshot's steps at once, rest and haptic included. The whole outbox goes out with
+/// every tap and on every reconnect until a snapshot lists the commands as applied, so a locked or
+/// suspended phone catches up later, in order and once.
 @MainActor
 @Observable
 final class WatchWorkoutModel {
@@ -14,12 +19,17 @@ final class WatchWorkoutModel {
         case done(WatchSnapshot)
     }
 
+    /// The phone's last context with the unconfirmed commands played forward.
     private(set) var context: WatchContext = .idle
     private(set) var reps = 0
     private(set) var weightKg: Double?
+    /// Taps the phone has not confirmed yet, oldest first.
+    private(set) var outbox: [WatchCommand] = []
 
     static let weightStep = 2.5
     static let editDelay: Duration = .milliseconds(600)
+    /// How long a tap may go unconfirmed before the watch says it is not connected.
+    static let confirmTimeout: TimeInterval = 10
 
     @ObservationIgnored private let channel: any WatchChannel
     @ObservationIgnored private let now: @Sendable () -> Date
@@ -27,6 +37,7 @@ final class WatchWorkoutModel {
     @ObservationIgnored private let haptic: @MainActor () -> Void
     @ObservationIgnored private let newID: @Sendable () -> UUID
     @ObservationIgnored private let health: WatchHealth?
+    @ObservationIgnored private var phone: WatchContext = .idle
     @ObservationIgnored private var restAlarm: (end: Date, task: Task<Void, Never>)?
     @ObservationIgnored private var pendingEdit: Task<Void, Never>?
     @ObservationIgnored private var editedTarget: SetTarget?
@@ -46,6 +57,7 @@ final class WatchWorkoutModel {
         self.newID = newID
         self.health = health
         channel.onReceive = { [weak self] data in self?.receive(data) }
+        channel.onConnect = { [weak self] in self?.flush() }
     }
 
     /// The rest counts as over once its end date has passed, even before the phone says so.
@@ -58,6 +70,12 @@ final class WatchWorkoutModel {
 
     var screen: Screen { screen(at: now()) }
 
+    /// True once the oldest unconfirmed tap waited longer than `confirmTimeout`.
+    func disconnected(at date: Date) -> Bool {
+        guard let oldest = outbox.first?.sentAt else { return false }
+        return date.timeIntervalSince(oldest) > Self.confirmTimeout
+    }
+
     /// The current heart rate while this watch records the workout, e.g. "128 SPM".
     var heartRate: String? { HeartRateText.format(health?.heartRate) }
 
@@ -67,21 +85,15 @@ final class WatchWorkoutModel {
     }
 
     func apply(_ next: WatchContext) {
-        context = next
+        phone = next
         health?.apply(next)
-        guard case .workout(let snapshot) = next else {
-            scheduleAlarm(nil)
-            editedTarget = nil
-            return
+        if case .workout(let snapshot) = next, snapshot.steps != nil, let applied = snapshot.applied {
+            outbox.removeAll { applied.contains($0.id) }
+        } else {
+            // No workout any more, or a 2b phone that cannot confirm: nothing left to replay.
+            outbox = []
         }
-        scheduleAlarm(snapshot.restEndsAt)
-        // A new set, or the phone changed the one shown: take its values. Own edits on the shown
-        // set stay until the phone echoes them.
-        if let set = snapshot.next, set.target != editedTarget || pendingEdit == nil {
-            reps = set.reps
-            weightKg = set.weightKg
-            editedTarget = set.target
-        }
+        refresh()
     }
 
     func setReps(_ value: Int) {
@@ -105,6 +117,12 @@ final class WatchWorkoutModel {
         send(.skipRest)
     }
 
+    /// Sends every unconfirmed tap again, e.g. once the phone is reachable.
+    func flush() {
+        guard !outbox.isEmpty, let data = WatchWire.encode(outbox) else { return }
+        channel.deliver(data)
+    }
+
     /// Waits until the scheduled edit was sent or cancelled.
     func settleEdit() async {
         await pendingEdit?.value
@@ -113,6 +131,25 @@ final class WatchWorkoutModel {
     /// Waits until the rest alarm fired or was cancelled.
     func settleAlarm() async {
         await restAlarm?.task.value
+    }
+
+    private func refresh() {
+        guard case .workout(let snapshot) = phone else {
+            context = phone
+            scheduleAlarm(nil)
+            editedTarget = nil
+            return
+        }
+        let played = snapshot.playing(outbox)
+        context = .workout(played)
+        scheduleAlarm(played.restEndsAt)
+        // A new set, or the phone changed the one shown: take its values. Own edits on the shown
+        // set stay until they are sent.
+        if let set = played.next, set.target != editedTarget || pendingEdit == nil {
+            reps = set.reps
+            weightKg = set.weightKg
+            editedTarget = set.target
+        }
     }
 
     private func scheduleEdit() {
@@ -146,8 +183,15 @@ final class WatchWorkoutModel {
         restAlarm = (end, task)
     }
 
+    /// A newer complete or edit of a set carries its values, so older edits of it are dropped.
     private func send(_ action: WatchCommand.Action) {
-        guard let data = WatchWire.encode(WatchCommand(id: newID(), action: action)) else { return }
-        channel.deliver(data)
+        let target: SetTarget? = switch action {
+        case .complete(let target, _, _), .edit(let target, _, _): target
+        case .skipRest: nil
+        }
+        if let target { outbox.removeAll { $0.action.edits(target) } }
+        outbox.append(WatchCommand(id: newID(), action: action, sentAt: now()))
+        refresh()
+        flush()
     }
 }

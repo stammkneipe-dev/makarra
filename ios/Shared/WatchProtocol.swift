@@ -1,7 +1,8 @@
 import Foundation
 
 /// What the watch shows of a phone-started workout (issue #69, phase 2b). The iPhone owns the
-/// workout and computes everything with `WorkoutFlow`; the watch only renders this.
+/// workout and computes everything with `WorkoutFlow`; the watch renders this, plus the commands
+/// the phone has not confirmed yet, played forward along `steps`.
 struct WatchSnapshot: Codable, Sendable, Equatable {
     /// The set "Erledigt" checks off: the next open set in workout order.
     struct NextSet: Codable, Sendable, Equatable {
@@ -16,11 +17,18 @@ struct WatchSnapshot: Codable, Sendable, Equatable {
         let cardio: Bool
     }
 
+    /// One open set in workout order and what checking it off starts, assuming every set before
+    /// it was checked off first.
+    struct Step: Codable, Sendable, Equatable {
+        let set: NextSet
+        let after: AfterSet
+    }
+
     let title: String
     /// Nil once every set is done.
-    let next: NextSet?
-    let restEndsAt: Date?
-    let setsDone: Int
+    var next: NextSet?
+    var restEndsAt: Date?
+    var setsDone: Int
     let setsTotal: Int
     /// The draft's id; the watch's Health workout belongs to it (phase 2c). Optional, so snapshots
     /// of the 2b phone still decode.
@@ -29,6 +37,11 @@ struct WatchSnapshot: Codable, Sendable, Equatable {
     /// How the workout before this one ended. The phone repeats it, so a watch that missed the
     /// `.ended` context while out of reach still saves or discards the right Health workout.
     var ended: WatchEnding? = nil
+    /// Every open set from `next` on, so a watch whose commands go unanswered keeps going on its
+    /// own and the phone catches up later.
+    var steps: [Step]? = nil
+    /// Ids of the commands the phone applied most recently. The watch replays the others.
+    var applied: [UUID]? = nil
 }
 
 /// Who writes the workout to Apple Health, chosen once when the workout starts (ADR-014).
@@ -77,23 +90,37 @@ struct SetTarget: Codable, Sendable, Equatable, Hashable {
 }
 
 /// A watch tap. The id makes a resend harmless; the phone also ignores a complete or edit of a set
-/// that is already done.
+/// that is already done. The watch sends every command the phone has not confirmed as one JSON
+/// array, oldest first, so a late or repeated delivery can neither reorder nor double them.
 struct WatchCommand: Codable, Sendable, Equatable {
     enum Action: Codable, Sendable, Equatable {
         case complete(SetTarget, reps: Int, weightKg: Double?)
         case edit(SetTarget, reps: Int, weightKg: Double?)
         case skipRest
+
+        /// True for an edit of `target`; a later complete or edit of the same set carries newer values.
+        func edits(_ target: SetTarget) -> Bool {
+            if case .edit(let edited, _, _) = self { edited == target } else { false }
+        }
     }
 
     let id: UUID
     let action: Action
+    /// The tap on the watch. A replayed complete starts its rest from here, not from its arrival.
+    var sentAt: Date? = nil
 }
 
 /// The ids of recently applied commands, so a message that arrives twice (sendMessage and the
-/// queued transferUserInfo fallback) applies once.
+/// queued transferUserInfo fallback, or a replayed batch) applies once. The phone sends them back
+/// in `WatchSnapshot.applied`.
 struct CommandLedger: Sendable {
-    static let capacity = 64
+    /// More than a long workout's unconfirmed taps, so a replayed batch never outlives its ids.
+    static let capacity = 128
     private var seen: [UUID] = []
+
+    func contains(_ id: UUID) -> Bool {
+        seen.contains(id)
+    }
 
     /// True the first time an id is seen.
     mutating func admit(_ id: UUID) -> Bool {
@@ -101,6 +128,58 @@ struct CommandLedger: Sendable {
         seen.append(id)
         if seen.count > Self.capacity { seen.removeFirst(seen.count - Self.capacity) }
         return true
+    }
+
+    /// The remembered ids, oldest first.
+    var ids: [UUID] { seen }
+}
+
+extension WatchSnapshot.NextSet {
+    func with(reps: Int, weightKg: Double?) -> Self {
+        .init(target: target, heading: heading, label: label, reps: reps, weightKg: weightKg, warmup: warmup, cardio: cardio)
+    }
+}
+
+extension AfterSet {
+    /// When the countdown started at `start` ends, as `RestTimer` counts it; nil for no countdown.
+    func countdownEnd(from start: Date) -> Date? {
+        switch self {
+        case .rest(let seconds), .interval(let seconds): seconds > 0 ? start.addingTimeInterval(TimeInterval(seconds)) : nil
+        case .next: nil
+        }
+    }
+}
+
+extension WatchSnapshot {
+    /// The snapshot after `commands`, tapped on the watch but not yet confirmed by the phone,
+    /// played forward along `steps` by the rules the phone applies. Without steps (a 2b phone)
+    /// only edits of the shown set apply; a complete waits for the phone.
+    func playing(_ commands: [WatchCommand]) -> WatchSnapshot {
+        guard !commands.isEmpty else { return self }
+        let steps = steps ?? []
+        var out = self
+        var index = 0
+        var current = next
+        for command in commands {
+            let at = command.sentAt ?? .distantPast
+            switch command.action {
+            case .complete(let target, _, _):
+                guard current?.target == target, index < steps.count else { continue }
+                out.restEndsAt = steps[index].after.countdownEnd(from: at)
+                out.setsDone += 1
+                index += 1
+                current = index < steps.count ? steps[index].set : nil
+            case .edit(let target, let reps, let weightKg):
+                guard let set = current, set.target == target, !set.cardio else { continue }
+                current = set.with(reps: reps, weightKg: weightKg)
+            case .skipRest:
+                guard let end = out.restEndsAt, end > at, !steps.isEmpty else { continue }
+                out.restEndsAt = nil
+            }
+        }
+        out.next = current
+        if self.steps != nil { out.steps = Array(steps.dropFirst(index)) }
+        return out
     }
 }
 
@@ -112,5 +191,10 @@ enum WatchWire {
 
     static func decode<Value: Decodable>(_ type: Value.Type, from data: Data) -> Value? {
         try? JSONDecoder().decode(type, from: data)
+    }
+
+    /// The watch's batch of unconfirmed commands, or the single command a 2b watch sends.
+    static func commands(from data: Data) -> [WatchCommand]? {
+        decode([WatchCommand].self, from: data) ?? decode(WatchCommand.self, from: data).map { [$0] }
     }
 }

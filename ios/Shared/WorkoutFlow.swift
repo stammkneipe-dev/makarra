@@ -21,7 +21,7 @@ struct SetPath: Equatable, Sendable {
 
 /// What follows checking off a set: a rest, a cardio countdown, or straight on to the next
 /// exercise of the superset round, with no countdown, gong, or notification (ADR-012).
-enum AfterSet: Equatable, Sendable {
+enum AfterSet: Codable, Equatable, Sendable {
     case rest(seconds: Int)
     case interval(seconds: Int)
     case next
