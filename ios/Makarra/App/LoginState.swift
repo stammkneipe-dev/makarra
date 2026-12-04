@@ -35,6 +35,8 @@ final class LoginState {
     let exerciseCatalog = ExerciseCatalogStore()
     /// Machine settings per exercise (#94), loaded as exercises appear.
     let machineSettings = MachineSettingsStore()
+    /// Gold overlay access (ADR-018), from a verified proof in memory only.
+    let entitlements = EntitlementStore()
     private let vault: any TokenVault
     private let makeClient: @Sendable (any TokenSource) -> APIClient
 
@@ -146,6 +148,7 @@ final class LoginState {
         state = .signedOut
         exerciseCatalog.reset()
         machineSettings.reset()
+        entitlements.reset()
     }
 
     /// Any `401` from the API means the token was revoked or deleted.

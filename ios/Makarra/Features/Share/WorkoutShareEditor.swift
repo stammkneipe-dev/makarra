@@ -13,11 +13,29 @@ struct WorkoutShareEditor: View {
     @State private var libraryItem: PhotosPickerItem?
     @State private var showingCamera = false
     @State private var saveResult: ShareExport.SaveResult?
+    @State private var goldKind = GoldExportKind.image
+    @State private var video = GoldVideoState.idle
+    @State private var videoTask: Task<Void, Never>?
     @Environment(\.dismiss) private var dismiss
+    private let app: LoginState
 
     init(workout: StrengthWorkout, durationSeconds: Int?, app: LoginState) {
+        self.app = app
         _model = State(initialValue: WorkoutShareModel(workout: workout, durationSeconds: durationSeconds, app: app))
     }
+
+    private var entitlements: EntitlementStore { app.entitlements }
+
+    /// Gold only with a verified, unexpired proof in memory (ADR-018).
+    private var goldUnlocked: Bool {
+        if case .unlocked = entitlements.access { true } else { false }
+    }
+
+    private var goldFont: String? {
+        if case .unlocked(_, let fontName) = entitlements.access { fontName } else { nil }
+    }
+
+    private var onGold: Bool { options.style == .gold }
 
     private var styles: [ShareStyle] { ShareStyle.available(model.stats) }
 
@@ -26,7 +44,7 @@ struct WorkoutShareEditor: View {
             Color.black.ignoresSafeArea()
             TabView(selection: $options.style) {
                 ForEach(styles) { style in
-                    ScaledCanvas(background: background, stats: model.stats, options: withStyle(style))
+                    ScaledCanvas(background: background, stats: model.stats, options: withStyle(style), goldFont: goldFont, locked: style == .gold && !goldUnlocked)
                         .padding(.horizontal, Theme.Space.edge)
                         // Room below the canvas for the page dots, so they never cover the stats.
                         .padding(.bottom, Theme.Space.section * 2)
@@ -44,17 +62,28 @@ struct WorkoutShareEditor: View {
             ShareBottomBar(
                 options: $options,
                 libraryItem: $libraryItem,
-                rendered: rendered,
                 camera: CameraPicker.isAvailable ? { showingCamera = true } : nil,
-                plain: { setBackground($0) },
-                save: { Task { await save() } }
-            )
+                plain: { setBackground($0) }
+            ) {
+                if onGold, goldUnlocked {
+                    GoldExportRow(kind: $goldKind, image: rendered, video: video, makeVideo: makeVideo, save: { Task { await save() } })
+                } else {
+                    ShareImageRow(rendered: rendered, save: { Task { await save() } })
+                }
+            }
         }
         // Controls float over the photo on black, whatever the app's appearance.
         .environment(\.colorScheme, .dark)
         .tint(.white)
         .task { await model.load() }
-        .task(id: renderKey) { rendered = ShareExport.render(background: background, stats: model.stats, options: options) }
+        .task { await entitlements.refresh(using: app) }
+        .task(id: renderKey) {
+            discardVideo()
+            entitlements.expireIfNeeded()
+            // A locked Gold page exports nothing; the lock badge is only in the preview.
+            rendered = onGold && !goldUnlocked ? nil : ShareExport.render(background: background, stats: model.stats, options: options, goldFont: goldFont)
+        }
+        .onDisappear { discardVideo() }
         .onChange(of: styles) { _, available in
             if !available.contains(options.style) { options.style = .minimal }
         }
@@ -83,9 +112,34 @@ struct WorkoutShareEditor: View {
         let options: ShareOptions
         let stats: WorkoutShareStats
         let background: Int
+        let gold: EntitlementStore.Access
     }
 
-    private var renderKey: RenderKey { RenderKey(options: options, stats: model.stats, background: backgroundRevision) }
+    private var renderKey: RenderKey {
+        RenderKey(options: options, stats: model.stats, background: backgroundRevision, gold: entitlements.access)
+    }
+
+    private func makeVideo() {
+        guard entitlements.isUnlocked() else { return }
+        video = .rendering
+        let (background, stats, options, font) = (background, model.stats, options, goldFont)
+        videoTask = Task {
+            do {
+                let shared = try await GoldVideo.export(background: background, stats: stats, options: options, goldFont: font)
+                if Task.isCancelled { try? FileManager.default.removeItem(at: shared.url) } else { video = .ready(shared.url) }
+            } catch {
+                if !Task.isCancelled { video = .failed }
+            }
+        }
+    }
+
+    /// The video file lives in tmp only until the inputs change or the editor closes.
+    private func discardVideo() {
+        videoTask?.cancel()
+        videoTask = nil
+        if case .ready(let url) = video { try? FileManager.default.removeItem(at: url) }
+        video = .idle
+    }
 
     private func setBackground(_ next: ShareBackground) {
         background = next
@@ -109,6 +163,11 @@ struct WorkoutShareEditor: View {
     }
 
     private func save() async {
+        if onGold, goldKind == .video {
+            guard let shared = video.video else { return }
+            saveResult = await ShareExport.saveToPhotos(shared)
+            return
+        }
         guard let rendered else { return }
         saveResult = await ShareExport.saveToPhotos(rendered)
     }
@@ -127,7 +186,7 @@ struct WorkoutShareEditor: View {
 
     private var saveMessage: String {
         switch saveResult {
-        case .saved: "Das Bild liegt jetzt in deiner Mediathek."
+        case .saved: onGold && goldKind == .video ? "Das Video liegt jetzt in deiner Mediathek." : "Das Bild liegt jetzt in deiner Mediathek."
         case .denied: "Erlaube Makarra in den Einstellungen, Fotos hinzuzufügen."
         case .failed, nil: "Das Bild konnte nicht gesichert werden. Versuch es noch einmal."
         }
@@ -139,19 +198,23 @@ private struct ScaledCanvas: View {
     let background: ShareBackground
     let stats: WorkoutShareStats
     let options: ShareOptions
+    let goldFont: String?
+    let locked: Bool
 
     var body: some View {
         let size = options.format.size
         GeometryReader { proxy in
             let scale = min(proxy.size.width / size.width, proxy.size.height / size.height)
-            ShareCanvas(background: background, stats: stats, options: options)
+            ShareCanvas(background: background, stats: stats, options: options, goldFont: goldFont)
+                .blur(radius: locked ? 24 : 0)
+                .overlay { if locked { GoldLockBadge() } }
                 .scaleEffect(scale, anchor: .topLeading)
                 .frame(width: size.width * scale, height: size.height * scale, alignment: .topLeading)
                 .clipShape(.rect(cornerRadius: Theme.Radius.card))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Vorschau, Stil \(options.style.title)")
+        .accessibilityLabel(locked ? "Vorschau, Stil Gold, gesperrt, kommt bald" : "Vorschau, Stil \(options.style.title)")
         .accessibilityHint("Wische nach links oder rechts für einen anderen Stil.")
     }
 }

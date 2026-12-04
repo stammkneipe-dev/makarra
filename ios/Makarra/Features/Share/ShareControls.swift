@@ -78,15 +78,14 @@ struct ShareTopBar: View {
     }
 }
 
-/// Photo source, stats edge, and the two ways out: share sheet and "In Fotos sichern".
-struct ShareBottomBar: View {
+/// Photo source, stats edge, and the ways out below: `ShareImageRow`, or `GoldExportRow` on Gold.
+struct ShareBottomBar<Exports: View>: View {
     @Binding var options: ShareOptions
     @Binding var libraryItem: PhotosPickerItem?
-    let rendered: SharedImage?
     /// Nil where the device has no camera, such as the simulator.
     let camera: (() -> Void)?
     let plain: (ShareBackground) -> Void
-    let save: () -> Void
+    @ViewBuilder let exports: () -> Exports
 
     var body: some View {
         GlassEffectContainer(spacing: Theme.Space.row) {
@@ -118,30 +117,40 @@ struct ShareBottomBar: View {
                     .fixedSize()
                     .glassEffect(.regular, in: .capsule)
                 }
-                HStack(spacing: Theme.Space.row) {
-                    Button(action: save) {
-                        Label("In Fotos sichern", systemImage: "square.and.arrow.down")
-                            .lineLimit(1)
-                    }
-                    .labelStyle(.titleAndIcon)
-                    .buttonSizing(.flexible)
-                    .buttonStyle(.glass)
-                    .disabled(rendered == nil)
-                    if let rendered {
-                        ShareLink(item: rendered, preview: SharePreview("Training", image: Image(.plateMark))) {
-                            Label("Teilen", systemImage: "square.and.arrow.up")
-                                .lineLimit(1)
-                        }
-                        .labelStyle(.titleAndIcon)
-                        .buttonSizing(.fitted)
-                        .buttonStyle(.glassProminent)
-                        .tint(Color.kraftFill)
-                    }
-                }
-                .controlSize(.large)
+                exports()
             }
         }
         .padding(.horizontal, Theme.Space.edge)
         .padding(.bottom, Theme.Space.row)
+    }
+}
+
+/// The two ways out of every style but Gold: "In Fotos sichern" and the share sheet.
+struct ShareImageRow: View {
+    let rendered: SharedImage?
+    let save: () -> Void
+
+    var body: some View {
+        HStack(spacing: Theme.Space.row) {
+            Button(action: save) {
+                Label("In Fotos sichern", systemImage: "square.and.arrow.down")
+                    .lineLimit(1)
+            }
+            .labelStyle(.titleAndIcon)
+            .buttonSizing(.flexible)
+            .buttonStyle(.glass)
+            .disabled(rendered == nil)
+            if let rendered {
+                ShareLink(item: rendered, preview: SharePreview("Training", image: Image(.plateMark))) {
+                    Label("Teilen", systemImage: "square.and.arrow.up")
+                        .lineLimit(1)
+                }
+                .labelStyle(.titleAndIcon)
+                .buttonSizing(.fitted)
+                .buttonStyle(.glassProminent)
+                .tint(Color.kraftFill)
+            }
+        }
+        .controlSize(.large)
     }
 }

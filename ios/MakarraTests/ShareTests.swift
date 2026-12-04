@@ -130,7 +130,7 @@ struct ShareTests {
 
     @Test func recordStyleIsHiddenWithoutARecord() throws {
         var stats = WorkoutShareStats(workout: try strength(workoutJSON), durationSeconds: nil)
-        #expect(ShareStyle.available(stats) == [.minimal, .exercises])
+        #expect(ShareStyle.available(stats) == [.minimal, .exercises, .gold])
         stats.records = ShareStats.records(try strength(workoutJSON), histories: [:])
         #expect(!ShareStyle.available(stats).contains(.record))
     }

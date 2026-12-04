@@ -22,9 +22,11 @@ enum ShareExport {
         background: ShareBackground,
         stats: WorkoutShareStats,
         options: ShareOptions,
-        marginRatio: CGFloat = ShareLayout.defaultMarginRatio
+        marginRatio: CGFloat = ShareLayout.defaultMarginRatio,
+        goldFont: String? = nil
     ) -> SharedImage? {
-        let renderer = ImageRenderer(content: ShareCanvas(background: background, stats: stats, options: options, marginRatio: marginRatio))
+        let canvas = ShareCanvas(background: background, stats: stats, options: options, marginRatio: marginRatio, goldFont: goldFont)
+        let renderer = ImageRenderer(content: canvas)
         renderer.scale = 1
         renderer.proposedSize = ProposedViewSize(options.format.size)
         guard let image = renderer.uiImage, let png = image.pngData() else { return nil }
@@ -39,13 +41,21 @@ enum ShareExport {
 
     /// Asks for add-only access, never read access, then adds the image as a new photo.
     static func saveToPhotos(_ image: SharedImage) async -> SaveResult {
+        let data = image.png
+        return await addToPhotos { $0.addResource(with: .photo, data: data, options: nil) }
+    }
+
+    /// The Gold video as a new video in the library; same add-only access as the image.
+    static func saveToPhotos(_ video: SharedVideo) async -> SaveResult {
+        let url = video.url
+        return await addToPhotos { $0.addResource(with: .video, fileURL: url, options: nil) }
+    }
+
+    private static func addToPhotos(_ add: @escaping @Sendable (PHAssetCreationRequest) -> Void) async -> SaveResult {
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else { return .denied }
-        let data = image.png
         do {
-            try await PHPhotoLibrary.shared().performChanges {
-                PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: nil)
-            }
+            try await PHPhotoLibrary.shared().performChanges { add(PHAssetCreationRequest.forAsset()) }
             return .saved
         } catch {
             return .failed

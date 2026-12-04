@@ -15,6 +15,8 @@ struct StatsOverlay: View {
             case .exercises: ExerciseStats(top: stats.top)
             case .record: RecordStats(records: stats.records)
             case .week: if let week = stats.week { WeekStats(week: week, tint: tint) }
+            // ShareCanvas draws Gold with GoldOverlay instead.
+            case .gold: EmptyView()
             }
         }
         .foregroundStyle(tint.color)
