@@ -77,8 +77,11 @@ export function templateFromSessionRoutes(): Hono<TrainingEnv> {
 
     if (session === undefined) return c.json(notFound("session"), 404);
 
-    if (session.type === "bike")
-      return c.json(errorBody("conflict", "A bike session cannot become a template."), 409);
+    if (session.type !== "strength")
+      return c.json(
+        errorBody("conflict", "A " + session.type + " session cannot become a template."),
+        409,
+      );
 
     const body = templateFromSessionSchema.safeParse(await c.req.json().catch(() => {}));
 

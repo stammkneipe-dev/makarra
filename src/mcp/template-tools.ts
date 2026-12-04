@@ -52,8 +52,12 @@ async function templateExercises(
 
   if (session === undefined) return { ok: false, code: "not_found", message: "No such session." };
 
-  if (session.type === "bike")
-    return { ok: false, code: "conflict", message: "A bike session cannot become a template." };
+  if (session.type !== "strength")
+    return {
+      ok: false,
+      code: "conflict",
+      message: "A " + session.type + " session cannot become a template.",
+    };
 
   const exercises = sessionExercises(session.exercises);
 

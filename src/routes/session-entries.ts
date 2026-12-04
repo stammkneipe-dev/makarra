@@ -38,8 +38,8 @@ function entryCreateRoutes(): Hono<TrainingEnv> {
 
     if (session === undefined) return c.json(notFound("session"), 404);
 
-    if (session.type === "bike")
-      return c.json(errorBody("conflict", "A bike session has no exercises."), 409);
+    if (session.type !== "strength")
+      return c.json(errorBody("conflict", "A " + session.type + " session has no exercises."), 409);
 
     const body = entryCreateSchema.safeParse(await c.req.json().catch(() => {}));
 

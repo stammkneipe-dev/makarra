@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { trainingSessionRowSchema } from "../schemas";
-import type { BikeSession, Session, SessionExercise } from "../types";
+import type { BikeSession, Session, SessionExercise, SwimSession } from "../types";
 import type { NewEntry } from "./session-entries";
 import { entryStatements, loadEntries } from "./session-entries";
 import type { OrderedEntry } from "./session-order";
@@ -8,8 +8,10 @@ import { reorderStatements } from "./session-order";
 
 export interface SessionFilter {
   readonly limit: number;
-  readonly type?: "strength" | "bike" | undefined;
+  readonly type?: "strength" | "bike" | "swim" | undefined;
   readonly before?: string | undefined;
+  /** A list without type leaves swim sessions out unless include is "swim" (ADR-017). */
+  readonly include?: "swim" | undefined;
 }
 
 export interface NewSessionBase {
@@ -28,15 +30,24 @@ export type NewSession =
       readonly durationMin: number;
       readonly distanceKm: number | null;
       readonly kcal: number | null;
+    })
+  | (NewSessionBase & {
+      readonly type: "swim";
+      readonly durationMin: number;
+      readonly distanceM: number | null;
+      readonly poolLengthM: number | null;
+      readonly kcal: number | null;
     });
 
-/** The stored metadata a patch starts from; bike fields are null on a strength session. */
+/** The stored metadata a patch starts from; fields of another type are null. */
 export interface SessionMetadata {
   readonly id: string;
   readonly performed_on: string;
   readonly notes: string | null;
   readonly duration_min: number | null;
   readonly distance_km: number | null;
+  readonly distance_m: number | null;
+  readonly pool_length_m: number | null;
   readonly kcal: number | null;
 }
 
@@ -45,12 +56,14 @@ export type SessionChanges = Readonly<{
   notes?: string | null | undefined;
   duration_min?: number | undefined;
   distance_km?: number | null | undefined;
+  distance_m?: number | null | undefined;
+  pool_length_m?: number | null | undefined;
   kcal?: number | null | undefined;
 }>;
 
 const SESSION_SELECT =
   "SELECT id, client_request_id, performed_on, type, notes, duration_min, distance_km, kcal," +
-  " created_at, updated_at FROM sessions_data";
+  " distance_m, pool_length_m, created_at, updated_at FROM sessions_data";
 
 type TrainingSessionRow = z.infer<typeof trainingSessionRowSchema>;
 
@@ -78,6 +91,19 @@ async function toSessions(
     if (row.type === "strength")
       return { ...base, type: "strength", exercises: entries.get(row.id) ?? [] };
 
+    if (row.type === "swim") {
+      const swim: SwimSession = {
+        ...base,
+        type: "swim",
+        duration_min: row.duration_min,
+        distance_m: row.distance_m,
+        pool_length_m: row.pool_length_m,
+        kcal: row.kcal,
+      };
+
+      return swim;
+    }
+
     const bike: BikeSession = {
       ...base,
       type: "bike",
@@ -90,7 +116,7 @@ async function toSessions(
   });
 }
 
-/** Newest performed_on first; `before` is exclusive. */
+/** Newest performed_on first; `before` is exclusive. A swim needs type or include (ADR-017). */
 export async function listSessions(
   db: Readonly<D1Database>,
   userId: string,
@@ -100,9 +126,10 @@ export async function listSessions(
     .prepare(
       SESSION_SELECT +
         " WHERE user_id = ?1 AND (?2 IS NULL OR type = ?2) AND (?3 IS NULL OR performed_on < ?3)" +
+        " AND (?2 IS NOT NULL OR ?5 IS NOT NULL OR type <> 'swim')" +
         " ORDER BY performed_on DESC, created_at DESC, id LIMIT ?4",
     )
-    .bind(userId, filter.type ?? null, filter.before ?? null, filter.limit)
+    .bind(userId, filter.type ?? null, filter.before ?? null, filter.limit, filter.include ?? null)
     .all();
 
   const rows: TrainingSessionRow[] = [];
@@ -165,8 +192,8 @@ export async function insertSession(db: Readonly<D1Database>, session: NewSessio
   const insert = db
     .prepare(
       "INSERT INTO sessions_data (id, user_id, client_request_id, performed_on, type, notes," +
-        " duration_min, distance_km, kcal, created_at, updated_at)" +
-        " VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10)",
+        " duration_min, distance_km, kcal, distance_m, pool_length_m, created_at, updated_at)" +
+        " VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12)",
     )
     .bind(
       session.id,
@@ -175,9 +202,11 @@ export async function insertSession(db: Readonly<D1Database>, session: NewSessio
       session.performedOn,
       session.type,
       session.notes,
-      session.type === "bike" ? session.durationMin : null,
+      session.type === "strength" ? null : session.durationMin,
       session.type === "bike" ? session.distanceKm : null,
-      session.type === "bike" ? session.kcal : null,
+      session.type === "strength" ? null : session.kcal,
+      session.type === "swim" ? session.distanceM : null,
+      session.type === "swim" ? session.poolLengthM : null,
       session.nowIso,
     );
 
@@ -199,7 +228,8 @@ export async function updateSession(
   const update = db
     .prepare(
       "UPDATE sessions_data SET performed_on = ?3, notes = ?4, duration_min = ?5," +
-        " distance_km = ?6, kcal = ?7, updated_at = ?8 WHERE id = ?1 AND user_id = ?2",
+        " distance_km = ?6, kcal = ?7, updated_at = ?8, distance_m = ?9, pool_length_m = ?10" +
+        " WHERE id = ?1 AND user_id = ?2",
     )
     .bind(
       session.id,
@@ -210,6 +240,8 @@ export async function updateSession(
       changes.distance_km === undefined ? session.distance_km : changes.distance_km,
       changes.kcal === undefined ? session.kcal : changes.kcal,
       nowIso,
+      changes.distance_m === undefined ? session.distance_m : changes.distance_m,
+      changes.pool_length_m === undefined ? session.pool_length_m : changes.pool_length_m,
     );
 
   const reorder = order.length === 0 ? [] : reorderStatements(db, session.id, order);

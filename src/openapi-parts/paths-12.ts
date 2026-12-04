@@ -1,7 +1,8 @@
 export const paths12 = {
   "/api/stats/weeks": {
     get: {
-      summary: "Strength sessions per ISO week against the target. Bike rides are separate.",
+      summary:
+        "Strength sessions per ISO week against the target. Bike rides and swims are separate.",
       security: [
         {
           bearerAuth: [],

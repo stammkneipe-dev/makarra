@@ -203,7 +203,7 @@ export const paths8 = {
           },
         },
         "409": {
-          description: "Bike session",
+          description: "Bike or swim session",
           content: {
             "application/json": {
               schema: {
