@@ -67,7 +67,7 @@ async function loadTemplateExercises(
     db
       .prepare(
         "SELECT te.id, te.template_id, te.exercise_id, te.position, te.notes, te.superset, e.name AS exercise_name," +
-          " e.name_de AS exercise_name_de FROM template_exercises te JOIN exercises e ON e.id = te.exercise_id" +
+          " e.name_de AS exercise_name_de, e.measure AS exercise_measure FROM template_exercises te JOIN exercises e ON e.id = te.exercise_id" +
           " WHERE te.template_id IN (SELECT value FROM json_each(?1)) ORDER BY te.position",
       )
       .bind(ids)

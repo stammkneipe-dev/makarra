@@ -101,6 +101,7 @@ export const schemas5 = {
       "exercise_id",
       "exercise_name",
       "exercise_name_de",
+      "exercise_measure",
       "position",
       "notes",
       "superset",
@@ -119,6 +120,12 @@ export const schemas5 = {
       },
       exercise_name_de: {
         type: ["string", "null"],
+      },
+      exercise_measure: {
+        type: "string",
+        enum: ["reps", "time"],
+        description:
+          "measure of the exercise: time means duration_s of a strength set is the hold in seconds. New values may appear; treat unknown as reps.",
       },
       position: {
         type: "integer",

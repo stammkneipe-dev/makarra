@@ -1,4 +1,4 @@
-import type { Exercise } from "./exercise-types";
+import type { Exercise, ExerciseMeasure } from "./exercise-types";
 import type { E1rmEstimate } from "./muscle-types";
 
 export type {
@@ -36,6 +36,7 @@ export type SessionExercise = {
   exercise_id: string;
   exercise_name: string;
   exercise_name_de: string | null;
+  exercise_measure: ExerciseMeasure;
   position: number;
   notes: string | null;
   /** Same number as adjacent entries: one superset, in position order (ADR-012); null is none. */
@@ -198,6 +199,7 @@ export type PlanExercise = {
   exercise_id: string;
   exercise_name: string;
   exercise_name_de: string | null;
+  exercise_measure: ExerciseMeasure;
   position: number;
   notes: string | null;
   /** Same number as adjacent entries: one superset, in position order (ADR-012); null is none. */
@@ -258,6 +260,7 @@ export type TemplateExercise = {
   exercise_id: string;
   exercise_name: string;
   exercise_name_de: string | null;
+  exercise_measure: ExerciseMeasure;
   position: number;
   notes: string | null;
   /** Same number as adjacent entries: one superset, in position order (ADR-012); null is none. */
