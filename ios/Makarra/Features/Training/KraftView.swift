@@ -48,6 +48,7 @@ private struct PlanOverview: View {
     @State private var doomed: Plan?
     @State private var planSheet: PlanSheetRequest?
     @State private var savingTemplate: TemplateSaveRequest?
+    @State private var sharing: StrengthWorkout?
 
     var body: some View {
         content
@@ -67,6 +68,10 @@ private struct PlanOverview: View {
             }
             .logErrorAlert(training.planError) { training.clearPlanError() }
             .saveAsTemplatePrompt(app: training.app, request: $savingTemplate) { await planning.load() }
+            // Outside the list: see FinishedWorkoutSection.
+            .fullScreenCover(item: $sharing) { workout in
+                WorkoutShareEditor(workout: workout, durationSeconds: training.finishedDurationSeconds, app: training.app)
+            }
             .navigationDestination(for: ExerciseProgress.self) { progress in
                 ExerciseProgressDetail(app: stats.app, progress: progress)
             }
@@ -114,7 +119,7 @@ private struct PlanOverview: View {
         case .loaded(let today, let upcoming):
             List {
                 if let finished = training.finished {
-                    FinishedWorkoutSection(workout: finished, durationSeconds: training.finishedDurationSeconds, app: training.app, saveAsTemplate: { savingTemplate = $0 }) {
+                    FinishedWorkoutSection(workout: finished, saveAsTemplate: { savingTemplate = $0 }, share: { sharing = finished }) {
                         training.finished = nil
                     }
                 }
