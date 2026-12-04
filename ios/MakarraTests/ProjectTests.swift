@@ -38,6 +38,24 @@ struct ProjectTests {
         let manifest = try #require(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
         let plist = try #require(NSDictionary(contentsOf: manifest))
         #expect(plist["NSPrivacyTracking"] as? Bool == false)
+        let collected = try #require(plist["NSPrivacyCollectedDataTypes"] as? [[String: Any]])
+        let types = collected.compactMap { $0["NSPrivacyCollectedDataType"] as? String }
+        #expect(Set(types) == [
+            "NSPrivacyCollectedDataTypeFitness", "NSPrivacyCollectedDataTypeHealth",
+            "NSPrivacyCollectedDataTypeEmailAddress", "NSPrivacyCollectedDataTypeName",
+            "NSPrivacyCollectedDataTypeUserID",
+        ])
+        #expect(collected.allSatisfy { $0["NSPrivacyCollectedDataTypeTracking"] as? Bool == false })
+    }
+
+    /// Every embedded bundle ships its own manifest; the watch and widgets never reach the API.
+    @Test(arguments: ["PlugIns/MakarraWidgets.appex", "Watch/MakarraWatch.app"])
+    func embeddedBundleShipsAPrivacyManifest(path: String) throws {
+        let bundle = try #require(Bundle(url: Bundle.main.bundleURL.appending(path: path)))
+        let manifest = try #require(bundle.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        let plist = try #require(NSDictionary(contentsOf: manifest))
+        #expect(plist["NSPrivacyTracking"] as? Bool == false)
+        #expect((plist["NSPrivacyCollectedDataTypes"] as? [Any])?.isEmpty == true)
     }
 
     @Test func registersTheLoginCallbackScheme() throws {
