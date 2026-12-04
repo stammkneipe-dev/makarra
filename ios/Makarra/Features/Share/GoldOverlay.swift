@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// The Gold style (ADR-018): the featured exercise, its best set and the date, with gold as an accent, laid
-/// out by `GoldStyle`, with a thin, faint sheen. The font comes from the Gold pack; without
-/// one, a system serif.
+/// out by `GoldStyle`, with a thin, faint sheen, in the letters `GoldFont` picks.
 struct GoldOverlay: View {
     enum Mode: Equatable {
         /// Gold with the sheen at `phase` (0 before the text, 1 past it); nil draws no sheen.
@@ -13,7 +12,7 @@ struct GoldOverlay: View {
 
     let stats: WorkoutShareStats
     let exercise: String?
-    let fontName: String?
+    let font: GoldFont
     let mode: Mode
     var edge = OverlayEdge.bottom
     var style = GoldStyle.current
@@ -41,8 +40,8 @@ struct GoldOverlay: View {
         return GeometryReader { proxy in
             Group {
                 switch style {
-                case .line: GoldLine(lines: lines, font: fontName, ink: ink)
-                case .hairline: GoldHairlineLayout(lines: lines, font: fontName, ink: ink)
+                case .line: GoldLine(lines: lines, font: font, ink: ink)
+                case .hairline: GoldHairlineLayout(lines: lines, font: font, ink: ink)
                 case .signature: GoldSignature(lines: lines, ink: ink)
                 }
             }
@@ -67,7 +66,7 @@ private struct GoldSheenBand: View {
     var body: some View {
         let axis = GoldSheen.axis(phase: phase, frame: CGRect(origin: .zero, size: size))
         LinearGradient(
-            stops: zip(GoldSheen.alphas, GoldSheen.locations).map { .init(color: GoldPalette.highlight.opacity($0), location: $1) },
+            stops: zip(GoldSheen.alphas, GoldSheen.locations).map { .init(color: GoldPalette.pale.opacity($0), location: $1) },
             startPoint: UnitPoint(x: axis.start.x / size.width, y: axis.start.y / size.height),
             endPoint: UnitPoint(x: axis.end.x / size.width, y: axis.end.y / size.height)
         )
@@ -88,7 +87,7 @@ enum GoldSheen {
     static let edgeClearance: CGFloat = 0.2
 
     /// Opacity across the streak: faint, so it reads as light passing, not a flash.
-    static let alphas: [Double] = [0, 0.12, 0.4, 0.12, 0]
+    static let alphas: [Double] = [0, 0.1, 0.3, 0.1, 0]
     static let locations: [CGFloat] = [0, 0.3, 0.5, 0.7, 1]
 
     /// The streak centre's x on the frame's horizontal middle: fully left of the frame at 0, right of it at 1.
