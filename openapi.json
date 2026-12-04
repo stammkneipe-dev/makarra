@@ -615,6 +615,13 @@
             "items": {
               "$ref": "#/components/schemas/ProgramRun"
             }
+          },
+          "exercise_settings": {
+            "type": "array",
+            "description": "Machine settings per exercise; exercises without any are left out.",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSettings"
+            }
           }
         }
       },
@@ -2946,6 +2953,46 @@
             "items": {
               "$ref": "#/components/schemas/ShareEntry"
             }
+          }
+        }
+      },
+      "ExerciseSetting": {
+        "type": "object",
+        "required": ["label", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24,
+            "examples": ["Sitz"]
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24,
+            "examples": ["4"]
+          }
+        }
+      },
+      "ExerciseSettings": {
+        "type": "object",
+        "required": ["exercise_id", "settings", "updated_at"],
+        "properties": {
+          "exercise_id": {
+            "type": "string"
+          },
+          "settings": {
+            "type": "array",
+            "maxItems": 5,
+            "description": "Display order. Labels are unique per exercise, case-insensitive.",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseSetting"
+            }
+          },
+          "updated_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
           }
         }
       }
@@ -7534,6 +7581,129 @@
           },
           "503": {
             "description": "HTML: identity service unreachable"
+          }
+        }
+      }
+    },
+    "/api/exercises/{id}/settings": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Machine settings the user remembers for a catalog or own exercise",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The user's list for the exercise; empty when none is stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Replace the machine settings of an exercise; [] clears them",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["settings"],
+                "additionalProperties": false,
+                "properties": {
+                  "settings": {
+                    "type": "array",
+                    "maxItems": 5,
+                    "description": "Display order. Labels are unique per exercise, case-insensitive.",
+                    "items": {
+                      "$ref": "#/components/schemas/ExerciseSetting"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The user's list for the exercise; empty when none is stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }

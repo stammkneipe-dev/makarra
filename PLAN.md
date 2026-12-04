@@ -462,6 +462,8 @@ Bearer API token required (`Authorization: Bearer <token>`):
 | `GET /api/exercises/:id/history?limit=`  | `{ "exercise": Exercise, "entries": { session_id, performed_on, sets: SetEntry[] }[] }` newest first. Bike: `400`                                                    |
 | `GET /api/exercises/:id/personal-best`   | `PersonalBest`. Bike: `400`                                                                                                                                          |
 | `GET /api/exercises/:id/progression`     | `{ "exercise_id": string, "suggestion": Progression }`. Bike: `400`                                                                                                  |
+| `GET /api/exercises/:id/settings`        | `ExerciseSettings` `{ exercise_id, settings: { label, value }[], updated_at }`. Catalog or own (#94)                                                                 |
+| `PUT /api/exercises/:id/settings`        | Body `{ settings }` replaces the list. At most 5, label and value 1..24 chars, labels unique                                                                         |
 | `GET /api/sessions?limit=&type=&before=` | `{ "sessions": Session[] }` newest `performed_on` first                                                                                                              |
 | `POST /api/sessions`                     | `201` `Session`, or `200` replay on repeated `client_request_id`                                                                                                     |
 | `GET /api/sessions/:id`                  | `Session`                                                                                                                                                            |

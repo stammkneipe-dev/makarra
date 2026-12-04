@@ -68,6 +68,13 @@ export const ExportSchema = z.strictObject({
   templates: z.array(z.object({ id: z.string(), title: z.string() })),
   programs: z.array(z.object({ id: z.string(), builtin: z.literal(false) })),
   program_runs: z.array(z.object({ id: z.string(), status: z.string() })),
+  exercise_settings: z.array(
+    z.strictObject({
+      exercise_id: z.string(),
+      settings: z.array(z.strictObject({ label: z.string(), value: z.string() })),
+      updated_at: z.string().nullable(),
+    }),
+  ),
 });
 
 const BASE = "http://localhost:8787";

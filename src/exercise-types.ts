@@ -51,3 +51,17 @@ export type Exercise = {
   /** time only on strength: a set holds duration_s with reps 1 and an optional weight. */
   measure: ExerciseMeasure;
 };
+
+/** One machine setting the user remembers for an exercise, e.g. label "Sitz", value "4" (#94). */
+export type ExerciseSetting = {
+  label: string;
+  value: string;
+};
+
+/** The user's settings for one catalog or own exercise, in display order; at most 5. */
+export type ExerciseSettings = {
+  exercise_id: string;
+  settings: ExerciseSetting[];
+  /** When the list was last replaced; null while it is empty. */
+  updated_at: string | null;
+};

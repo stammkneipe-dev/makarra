@@ -145,6 +145,11 @@ export const schemas3 = {
           $ref: "#/components/schemas/ProgramRun",
         },
       },
+      exercise_settings: {
+        type: "array",
+        description: "Machine settings per exercise; exercises without any are left out.",
+        items: { $ref: "#/components/schemas/ExerciseSettings" },
+      },
     },
   },
   PersonalBest: {
