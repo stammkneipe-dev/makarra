@@ -21,7 +21,7 @@ struct TokenEntryView: View {
                         Text("Du meldest dich einmal mit deinem stammkneipe-Konto an. Danach bleibt die App angemeldet.")
                             .typeRole(.subhead)
                             .foregroundStyle(Color.inkSecondary)
-                        Text("Google oder Passkey")
+                        Text("Apple, Google oder Passkey")
                             .typeRole(.subhead)
                             .foregroundStyle(Color.inkSecondary)
                     }
