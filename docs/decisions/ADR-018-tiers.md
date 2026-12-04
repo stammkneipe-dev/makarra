@@ -24,6 +24,14 @@ Issue #103: Fundament für die Stufen Plus, Premium und VIP, noch ohne Verkauf. 
 ## Folgen
 
 - Fehlercode `forbidden` kommt hinzu. Alte Apps rufen die neuen Routen nie auf; die neue App kennt den Code.
-- Der öffentliche Schlüssel aus Billings JWKS steht in `ios/Makarra/Services/EntitlementKey.swift`; ein Test prüft ihn gegen den `kid` (RFC 7638). Ein neuer Billing-Schlüssel braucht einen neuen App-Build.
+- Die öffentlichen Schlüssel aus Billings JWKS stehen in `ios/Makarra/Services/EntitlementKey.swift`; ein Test prüft sie gegen ihren `kid` (RFC 7638). Siehe Schlüsselrotation.
 - Das Gold-Video (8 s, 1080×1920, H.264) entsteht auf dem Gerät und liegt nur in `tmp`, bis der Editor schließt.
 - Der Bucket `stammkneipe-premium-assets` und der Billing-Worker müssen vor dem Deploy existieren, sonst schlägt `wrangler deploy` fehl.
+
+## Schlüsselrotation
+
+Nachtrag. Billing veröffentlicht zwei Schlüssel: den aktiven, der jeden Nachweis signiert, und eine Reserve, die nie signiert. Die App hat beide eingebaut (`EntitlementKey.trusted`) und wählt den Schlüssel über den `kid` im Header. Ein Nachweis ohne `kid` oder mit unbekanntem `kid` gilt nicht (`unknownKey`); vorher wurde ein fehlender `kid` akzeptiert. Der `kid` wählt nur aus, vertraut wird allein der Signatur.
+
+Rotieren heißt: Billing tauscht aktiv und Reserve. Installierte Apps kennen die Reserve schon und laufen ohne Update weiter. Danach setzt Billing eine neue Reserve, und der nächste App-Build trägt den dann aktiven und die neue Reserve. Vor dem nächsten Tausch muss dieser Build draußen sein. Ablauf und Notfall bei einem geleakten Schlüssel: README von `stammkneipe-billing`, „Schlüsselrotation“.
+
+Abgelehnt: die App lädt das JWKS zur Laufzeit. Wer Netz oder DNS kontrolliert, könnte dann eigene Schlüssel unterschieben; der eingebaute Schlüssel ist gerade der Schutz.

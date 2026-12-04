@@ -47,7 +47,9 @@ private final class Registrations: @unchecked Sendable {
 private let now = Date(timeIntervalSince1970: 1_796_000_000)
 
 private func signedProof(_ key: P256.Signing.PrivateKey, tier: String, exp: Date) throws -> String {
-    let header = Base64URL.encode(Data(#"{"alg":"ES256"}"#.utf8))
+    let raw = key.publicKey.rawRepresentation
+    let kid = EntitlementKey(x: Base64URL.encode(raw.prefix(32)), y: Base64URL.encode(raw.suffix(32))).kid
+    let header = Base64URL.encode(Data(#"{"alg":"ES256","kid":"\#(kid)"}"#.utf8))
     let claims = Base64URL.encode(Data(#"{"iss":"https://billing.stammkneipe.dev","sub":"ory-henry","aud":"makarra","tier":"\#(tier)","iat":0,"exp":\#(Int(exp.timeIntervalSince1970))}"#.utf8))
     let signature = try key.signature(for: Data((header + "." + claims).utf8))
     return header + "." + claims + "." + Base64URL.encode(signature.rawRepresentation)
@@ -78,7 +80,7 @@ struct GoldStoreTests {
         let proof = try signedProof(signing, tier: tier, exp: exp)
         let transport = GoldTransport(entitlement: #"{"tier":"\#(tier)","proof":"\#(proof)","ory_id":"ory-henry"}"#, pack: pack)
         let app = LoginState(vault: MemoryVault()) { tokens in APIClient(transport: transport, tokens: tokens) }
-        return (EntitlementStore(verifier: ProofVerifier(key: key), cache: cache), app, transport)
+        return (EntitlementStore(verifier: ProofVerifier(keys: [key]), cache: cache), app, transport)
     }
 
     @Test func plusUnlocksAndLoadsThePackIntoCaches() async throws {

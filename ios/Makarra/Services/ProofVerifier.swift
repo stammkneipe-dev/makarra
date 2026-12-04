@@ -10,6 +10,8 @@ struct VerifiedProof: Sendable, Equatable {
 enum ProofRejection: Error, Sendable, Equatable {
     case malformed
     case unsupportedHeader
+    /// No `kid`, or one this build does not trust.
+    case unknownKey
     case badSignature
     case wrongIssuer
     case wrongSubject
@@ -18,16 +20,17 @@ enum ProofRejection: Error, Sendable, Equatable {
     case unknownTier
 }
 
-/// Checks billing's compact JWS (ADR-018): ES256 with the built-in key, `iss`, `sub` = the user's
-/// own Ory id, `aud` = `makarra`, `exp` in the future. The tier comes only out of a checked proof.
+/// Checks billing's compact JWS (ADR-018): ES256 with the built-in key named by the header `kid`,
+/// `iss`, `sub` = the user's own Ory id, `aud` = `makarra`, `exp` in the future. The tier comes only
+/// out of a checked proof.
 struct ProofVerifier: Sendable {
     static let issuer = "https://billing.stammkneipe.dev"
     static let audience = "makarra"
 
-    let key: EntitlementKey
+    let keys: [EntitlementKey]
 
-    init(key: EntitlementKey = .production) {
-        self.key = key
+    init(keys: [EntitlementKey] = EntitlementKey.trusted) {
+        self.keys = keys
     }
 
     private struct Header: Decodable {
@@ -75,9 +78,9 @@ struct ProofVerifier: Sendable {
         else { throw .malformed }
 
         guard header.alg == "ES256" else { throw .unsupportedHeader }
-        // Another kid names a key this build does not have, so the built-in key did not sign it.
-        guard header.kid == nil || header.kid == key.kid,
-              let publicKey = key.publicKey,
+        // The kid only picks the key; the signature check below is what trusts it.
+        guard let kid = header.kid, let key = keys.first(where: { $0.kid == kid }) else { throw .unknownKey }
+        guard let publicKey = key.publicKey,
               let signature = try? P256.Signing.ECDSASignature(rawRepresentation: signatureData),
               publicKey.isValidSignature(signature, for: Data((parts[0] + "." + parts[1]).utf8))
         else { throw .badSignature }
