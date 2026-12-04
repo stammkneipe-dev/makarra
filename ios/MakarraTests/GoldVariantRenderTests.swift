@@ -1,59 +1,41 @@
-import CoreText
 import Foundation
 import SwiftUI
 import Testing
 import UIKit
 @testable import Makarra
 
-/// Renders Gold over a bright and a dark backdrop as story PNGs, for picking a look by eye. Runs only
-/// with `TEST_RUNNER_GOLD_VARIANTS_DIR` set. Fonts come from local copies (all OFL): `TEST_RUNNER_GOLD_FONT`
-/// (Cinzel), `TEST_RUNNER_GOLD_INTER` (Inter Tight), `TEST_RUNNER_GOLD_GEIST` (Geist).
+/// Renders Gold over a bright and a dark backdrop as story PNGs, for judging the look by eye. Runs
+/// only with `TEST_RUNNER_GOLD_VARIANTS_DIR` and `TEST_RUNNER_GOLD_PACK` (a Gold pack JSON) set. The
+/// pack goes through `GoldPackCache` like a download, so the render uses the font the app would.
 private let environment = ProcessInfo.processInfo.environment
 private let variantsDir = environment["GOLD_VARIANTS_DIR"]
+private let packPath = environment["GOLD_PACK"]
 
 @MainActor
 struct GoldVariantRenderTests {
-    @Test(.enabled(if: variantsDir != nil))
-    func rendersEveryStyleOverLightAndDark() throws {
-        let font = GoldFont.pack(register("GOLD_FONT"))
-        for style in GoldStyle.allCases {
-            try write(style: style, font: font, name: "minimal-\(Self.letter(style))")
-        }
-    }
-
-    @Test(.enabled(if: variantsDir != nil))
-    func rendersHairlineInSansFonts() throws {
-        let inter: String = try #require(register("GOLD_INTER"))
-        let geist: String = try #require(register("GOLD_GEIST"))
-        let fonts: [(String, GoldFont)] = [("helvetica", .helveticaNeue), ("inter", .pack(inter)), ("geist", .pack(geist))]
-        for (name, font) in fonts {
-            try write(style: .hairline, font: font, name: "sans-\(name)")
-        }
-    }
-
-    private func register(_ key: String) -> String? {
-        environment[key].flatMap { GoldPackCache.registerWithCoreText(URL(filePath: $0)) }
-    }
-
-    private func write(style: GoldStyle, font: GoldFont, name: String) throws {
+    @Test(.enabled(if: variantsDir != nil && packPath != nil))
+    func rendersHairlineWithThePack() throws {
         let dir = URL(filePath: try #require(variantsDir))
+        let pack = try MakarraJSON.decode(GoldPack.self, from: Data(contentsOf: URL(filePath: try #require(packPath))))
+        let cache = GoldPackCache(directory: URL.temporaryDirectory.appending(path: "GoldVariantPack-\(UUID().uuidString)", directoryHint: .isDirectory))
+        defer { cache.purge() }
+        let name: String = try #require(cache.store(pack, expiresAt: Date().addingTimeInterval(600)))
+        // Light and Medium come from the one variable font, not from a fallback.
+        let light = GoldType.uiFont(.pack(name), size: 72, weight: .light)
+        let medium = GoldType.uiFont(.pack(name), size: 24, weight: .medium)
+        #expect(light.familyName == "Inter Tight")
+        #expect(light.fontName.hasSuffix("_Light"))
+        #expect(medium.fontName.hasSuffix("_Medium"))
+
         let stats = try variantStats()
         for (tone, backdrop) in [("light", Backdrop.bright), ("dark", Backdrop.dark)] {
             let photo = try #require(render(backdrop))
-            let canvas = ShareCanvas(background: .photo(photo), stats: stats, options: ShareOptions(style: .gold), goldStyle: style, goldTypeface: font)
+            let canvas = ShareCanvas(background: .photo(photo), stats: stats, options: ShareOptions(style: .gold), goldFont: name)
             let renderer = ImageRenderer(content: canvas)
             renderer.scale = 1
             renderer.proposedSize = ProposedViewSize(ShareFormat.story.size)
             let png = try #require(renderer.uiImage?.pngData())
-            try png.write(to: dir.appending(path: "\(name)-\(tone).png"))
-        }
-    }
-
-    private static func letter(_ style: GoldStyle) -> String {
-        switch style {
-        case .line: "a"
-        case .hairline: "b"
-        case .signature: "c"
+            try png.write(to: dir.appending(path: "\(GoldStyle.current.rawValue)-inter-\(tone).png"))
         }
     }
 

@@ -142,7 +142,7 @@ private struct GoldMaskCanvas: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.black
-            GoldOverlay(stats: stats, exercise: options.chosenExercise, font: .shipped(pack: goldFont), mode: .mask, edge: options.edge)
+            GoldOverlay(stats: stats, exercise: options.chosenExercise, font: GoldFont(pack: goldFont), mode: .mask, edge: options.edge)
                 .frame(width: layout.statsFrame.width, height: layout.statsFrame.height)
                 .offset(x: layout.statsFrame.minX, y: layout.statsFrame.minY)
         }

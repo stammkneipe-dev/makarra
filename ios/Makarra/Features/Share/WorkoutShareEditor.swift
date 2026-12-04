@@ -37,14 +37,14 @@ struct WorkoutShareEditor: View {
 
     private var onGold: Bool { options.style == .gold }
 
-    private var styles: [ShareStyle] { ShareStyle.available(model.stats) }
+    private var styles: [ShareStyle] { ShareStyle.available(model.stats, goldUnlocked: goldUnlocked) }
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             TabView(selection: $options.style) {
                 ForEach(styles) { style in
-                    ScaledCanvas(background: background, stats: model.stats, options: withStyle(style), goldFont: goldFont, locked: style == .gold && !goldUnlocked)
+                    ScaledCanvas(background: background, stats: model.stats, options: withStyle(style), goldFont: goldFont)
                         .padding(.horizontal, Theme.Space.edge)
                         // Room below the canvas for the page dots, so they never cover the stats.
                         .padding(.bottom, Theme.Space.section * 2)
@@ -80,7 +80,7 @@ struct WorkoutShareEditor: View {
         .task(id: renderKey) {
             discardVideo()
             entitlements.expireIfNeeded()
-            // A locked Gold page exports nothing; the lock badge is only in the preview.
+            // Gold without a proof exports nothing, even in the moment before `styles` drops the page.
             rendered = onGold && !goldUnlocked ? nil : ShareExport.render(background: background, stats: model.stats, options: options, goldFont: goldFont)
         }
         .onDisappear { discardVideo() }
@@ -199,22 +199,19 @@ private struct ScaledCanvas: View {
     let stats: WorkoutShareStats
     let options: ShareOptions
     let goldFont: String?
-    let locked: Bool
 
     var body: some View {
         let size = options.format.size
         GeometryReader { proxy in
             let scale = min(proxy.size.width / size.width, proxy.size.height / size.height)
             ShareCanvas(background: background, stats: stats, options: options, goldFont: goldFont)
-                .blur(radius: locked ? 24 : 0)
-                .overlay { if locked { GoldLockBadge() } }
                 .scaleEffect(scale, anchor: .topLeading)
                 .frame(width: size.width * scale, height: size.height * scale, alignment: .topLeading)
                 .clipShape(.rect(cornerRadius: Theme.Radius.card))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(locked ? "Vorschau, Stil Gold, gesperrt, kommt bald" : "Vorschau, Stil \(options.style.title)")
+        .accessibilityLabel("Vorschau, Stil \(options.style.title)")
         .accessibilityHint("Wische nach links oder rechts für einen anderen Stil.")
     }
 }

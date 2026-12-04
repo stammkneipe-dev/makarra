@@ -130,9 +130,17 @@ struct ShareTests {
 
     @Test func recordStyleIsHiddenWithoutARecord() throws {
         var stats = WorkoutShareStats(workout: try strength(workoutJSON), durationSeconds: nil)
-        #expect(ShareStyle.available(stats) == [.minimal, .exercises, .gold])
+        #expect(ShareStyle.available(stats, goldUnlocked: true) == [.minimal, .exercises, .gold])
         stats.records = ShareStats.records(try strength(workoutJSON), histories: [:])
-        #expect(!ShareStyle.available(stats).contains(.record))
+        #expect(!ShareStyle.available(stats, goldUnlocked: true).contains(.record))
+    }
+
+    /// App Review rejects locked features that can't be bought: without a proof, Gold is not a page,
+    /// so there is nothing locked, blurred or "Kommt bald" to swipe to.
+    @Test func goldIsListedOnlyWhenUnlocked() throws {
+        let stats = WorkoutShareStats(workout: try strength(workoutJSON), durationSeconds: nil)
+        #expect(ShareStyle.available(stats, goldUnlocked: false) == [.minimal, .exercises])
+        #expect(ShareStyle.available(stats, goldUnlocked: true) == [.minimal, .exercises, .gold])
     }
 
     @Test func weekDotsRunToTheWorkoutDayAndCountIt() throws {
@@ -178,7 +186,7 @@ struct ShareTests {
         ])
         let sessions = try MakarraJSON.decode(WorkoutList.self, from: Data("{\"sessions\":[\(strengthJSON("w-mon", on: "2026-11-30"))]}".utf8)).sessions
         stats.week = ShareStats.week(workout, sessions: sessions, target: 3, today: try #require(CalendarDate("2026-12-02")))
-        #expect(ShareStyle.available(stats) == ShareStyle.allCases)
+        #expect(ShareStyle.available(stats, goldUnlocked: true) == ShareStyle.allCases)
         let photo = env["SHARE_SAMPLE_PHOTO"].flatMap { UIImage(contentsOfFile: $0) }
             ?? UIGraphicsImageRenderer(size: CGSize(width: 400, height: 600)).image { context in
                 UIColor.darkGray.setFill()

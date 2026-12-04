@@ -24,13 +24,10 @@ struct ShareCanvas: View {
     let stats: WorkoutShareStats
     let options: ShareOptions
     var marginRatio = ShareLayout.defaultMarginRatio
-    /// The registered Gold font; nil draws Gold in a system serif.
+    /// The registered Gold pack font; nil draws Gold in Helvetica Neue.
     var goldFont: String?
     /// The still image freezes the sheen; the video's base frame has none and adds it per frame.
     var goldMode = GoldOverlay.Mode.gold(sheen: GoldSheen.stillPhase)
-    var goldStyle = GoldStyle.current
-    /// Overrides the shipped Gold font, to compare typefaces.
-    var goldTypeface: GoldFont?
 
     var body: some View {
         let size = options.format.size
@@ -45,7 +42,7 @@ struct ShareCanvas: View {
                     .frame(width: size.width, height: size.height)
             }
             if options.style == .gold {
-                GoldOverlay(stats: stats, exercise: options.chosenExercise, font: goldTypeface ?? .shipped(pack: goldFont), mode: goldMode, edge: options.edge, style: goldStyle)
+                GoldOverlay(stats: stats, exercise: options.chosenExercise, font: GoldFont(pack: goldFont), mode: goldMode, edge: options.edge)
                     .frame(width: layout.statsFrame.width, height: layout.statsFrame.height)
                     .offset(x: layout.statsFrame.minX, y: layout.statsFrame.minY)
             } else {

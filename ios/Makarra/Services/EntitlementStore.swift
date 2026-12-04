@@ -36,7 +36,7 @@ final class EntitlementStore {
     enum Access: Equatable {
         case unknown
         case locked
-        /// `fontName` is the registered Gold font; nil falls back to a system serif.
+        /// `fontName` is the registered Gold font; nil falls back to Helvetica Neue.
         case unlocked(expiresAt: Date, fontName: String?)
     }
 
@@ -93,7 +93,7 @@ final class EntitlementStore {
     }
 
     /// A cached pack of this proof's lifetime, or a fresh download. A missing pack (404 until Henry
-    /// uploads one) or an unreadable font leaves the serif fallback.
+    /// uploads one) or an unreadable font leaves the Helvetica Neue fallback.
     private func font(using app: LoginState, expiresAt: Date, now: Date) async -> String? {
         if let cached = cache.cachedFont(now: now) { return cached }
         guard let pack = try? await app.send(.goldPack) else { return nil }
