@@ -72,8 +72,8 @@ async function loadPlanExercises(
   const [exerciseResult, setResult] = await Promise.all([
     db
       .prepare(
-        "SELECT pe.id, pe.plan_id, pe.exercise_id, pe.position, pe.notes, pe.superset, e.name AS exercise_name, e.name_de AS exercise_name_de" +
-          " FROM plan_exercises pe JOIN exercises e ON e.id = pe.exercise_id" +
+        "SELECT pe.id, pe.plan_id, pe.exercise_id, pe.position, pe.notes, pe.superset, e.name AS exercise_name, e.name_de AS exercise_name_de," +
+          " e.measure AS exercise_measure FROM plan_exercises pe JOIN exercises e ON e.id = pe.exercise_id" +
           " WHERE pe.plan_id IN (SELECT value FROM json_each(?1)) ORDER BY pe.position",
       )
       .bind(ids)
@@ -100,6 +100,7 @@ async function loadPlanExercises(
       exercise_id: row.exercise_id,
       exercise_name: row.exercise_name,
       exercise_name_de: row.exercise_name_de,
+      exercise_measure: row.exercise_measure,
       position: row.position,
       notes: row.notes,
       superset: row.superset,
