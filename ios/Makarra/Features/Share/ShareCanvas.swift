@@ -24,6 +24,10 @@ struct ShareCanvas: View {
     let stats: WorkoutShareStats
     let options: ShareOptions
     var marginRatio = ShareLayout.defaultMarginRatio
+    /// The registered Gold font; nil draws Gold in a system serif.
+    var goldFont: String?
+    /// The still image freezes the sheen; the video's base frame has none and adds it per frame.
+    var goldMode = GoldOverlay.Mode.gold(sheen: GoldSheen.stillPhase)
 
     var body: some View {
         let size = options.format.size
@@ -33,12 +37,19 @@ struct ShareCanvas: View {
                 .frame(width: size.width, height: size.height)
                 .clipped()
             if case .photo = background {
-                Scrim(edge: options.edge, tint: options.tint)
+                // Gold reads best on a dark scrim, whatever the text colour says.
+                Scrim(edge: options.edge, tint: options.style == .gold ? .white : options.tint)
                     .frame(width: size.width, height: size.height)
             }
-            StatsOverlay(style: options.style, stats: stats, tint: options.tint, exercise: options.chosenExercise)
-                .frame(width: layout.statsFrame.width, height: layout.statsFrame.height, alignment: options.edge == .top ? .top : .bottom)
-                .offset(x: layout.statsFrame.minX, y: layout.statsFrame.minY)
+            if options.style == .gold {
+                GoldOverlay(stats: stats, exercise: options.chosenExercise, fontName: goldFont, mode: goldMode)
+                    .frame(width: layout.statsFrame.width, height: layout.statsFrame.height)
+                    .offset(x: layout.statsFrame.minX, y: layout.statsFrame.minY)
+            } else {
+                StatsOverlay(style: options.style, stats: stats, tint: options.tint, exercise: options.chosenExercise)
+                    .frame(width: layout.statsFrame.width, height: layout.statsFrame.height, alignment: options.edge == .top ? .top : .bottom)
+                    .offset(x: layout.statsFrame.minX, y: layout.statsFrame.minY)
+            }
             BrandLockup(text: options.tint)
                 .frame(width: layout.lockupFrame.width, height: layout.lockupFrame.height, alignment: options.corner.isLeading ? .leading : .trailing)
                 .offset(x: layout.lockupFrame.minX, y: layout.lockupFrame.minY)

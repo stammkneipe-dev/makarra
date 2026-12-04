@@ -4,6 +4,8 @@ import Foundation
 struct ErrorBody: Codable, Sendable, Equatable {
     enum Code: String, Codable, Sendable, CaseIterable {
         case unauthorized
+        /// 403: signed in, but the tier does not cover the route (ADR-018).
+        case forbidden
         case validation
         case notFound = "not_found"
         case conflict
@@ -31,10 +33,12 @@ struct ErrorBody: Codable, Sendable, Equatable {
     let error: Payload
 }
 
-/// Everything `APIClient` can throw. The first five cases mirror `error.code`.
+/// Everything `APIClient` can throw. The first six cases mirror `error.code`.
 enum APIError: Error, Sendable, Equatable {
     /// 401: missing, unknown, or revoked token.
     case unauthorized(message: String)
+    /// 403: the account's tier does not unlock this (ADR-018). The token stays valid.
+    case forbidden(message: String)
     /// 400: `issues` name the fields to mark in a form.
     case validation(message: String, issues: [ErrorBody.Issue])
     /// 404, including ids that belong to another user.
@@ -61,6 +65,7 @@ enum APIError: Error, Sendable, Equatable {
         let details = body.error.details
         switch body.error.code {
         case .unauthorized: self = .unauthorized(message: message)
+        case .forbidden: self = .forbidden(message: message)
         case .validation: self = .validation(message: message, issues: details?.issues ?? [])
         case .notFound: self = .notFound(message: message, id: details?.id)
         case .conflict: self = .conflict(message: message, id: details?.id)

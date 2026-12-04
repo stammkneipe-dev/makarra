@@ -24,5 +24,6 @@ Issue #103: Fundament für die Stufen Plus, Premium und VIP, noch ohne Verkauf. 
 ## Folgen
 
 - Fehlercode `forbidden` kommt hinzu. Alte Apps rufen die neuen Routen nie auf; die neue App kennt den Code.
-- Den echten öffentlichen Schlüssel trägt Henry in `ios/Makarra/Services/EntitlementKey.swift` ein, sobald Billing seinen JWKS veröffentlicht.
+- Der öffentliche Schlüssel aus Billings JWKS steht in `ios/Makarra/Services/EntitlementKey.swift`; ein Test prüft ihn gegen den `kid` (RFC 7638). Ein neuer Billing-Schlüssel braucht einen neuen App-Build.
+- Das Gold-Video (8 s, 1080×1920, H.264) entsteht auf dem Gerät und liegt nur in `tmp`, bis der Editor schließt.
 - Der Bucket `stammkneipe-premium-assets` und der Billing-Worker müssen vor dem Deploy existieren, sonst schlägt `wrangler deploy` fehl.
