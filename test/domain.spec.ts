@@ -26,6 +26,7 @@ function set(
     set_number: setNumber,
     reps,
     weight_kg: weightKg,
+    duration_s: null,
   };
 }
 
@@ -90,6 +91,7 @@ describe("personalBest best_weight", () => {
       best_weight: null,
       best_reps: null,
       best_epley: null,
+      best_duration: null,
     });
   });
 

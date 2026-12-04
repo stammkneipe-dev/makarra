@@ -4,7 +4,8 @@ import type { Exercise } from "../types";
 
 const EXERCISE_SELECT =
   "SELECT id, user_id, name, muscle_group, kind, video_url, name_de, instructions," +
-  " instructions_de, image_count, created_at, muscles, equipment, notes, archived_at FROM exercises";
+  " instructions_de, image_count, created_at, muscles, equipment, notes, archived_at, measure" +
+  " FROM exercises";
 
 /** active leaves out the user's archived exercises; all keeps them. */
 export type ExerciseScope = "active" | "all";
@@ -89,8 +90,8 @@ export async function insertExercise(
   const result = await db
     .prepare(
       "INSERT INTO exercises (id, user_id, name, muscle_group, kind, video_url, created_at," +
-        " muscles, equipment, notes, archived_at)" +
-        " VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11) ON CONFLICT (id) DO NOTHING",
+        " muscles, equipment, notes, archived_at, measure)" +
+        " VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12) ON CONFLICT (id) DO NOTHING",
     )
     .bind(
       exercise.id,
@@ -104,6 +105,7 @@ export async function insertExercise(
       exercise.equipment,
       exercise.notes,
       exercise.archived_at,
+      exercise.measure,
     )
     .run();
 
@@ -118,7 +120,7 @@ export async function updateExercise(
   await db
     .prepare(
       "UPDATE exercises SET name = ?3, muscle_group = ?4, video_url = ?5, muscles = ?6," +
-        " equipment = ?7, notes = ?8, archived_at = ?9 WHERE id = ?1 AND user_id = ?2",
+        " equipment = ?7, notes = ?8, archived_at = ?9, measure = ?10 WHERE id = ?1 AND user_id = ?2",
     )
     .bind(
       exercise.id,
@@ -130,6 +132,7 @@ export async function updateExercise(
       exercise.equipment,
       exercise.notes,
       exercise.archived_at,
+      exercise.measure,
     )
     .run();
 }

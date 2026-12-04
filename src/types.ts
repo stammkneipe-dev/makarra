@@ -2,11 +2,12 @@ import type { Exercise } from "./exercise-types";
 import type { E1rmEstimate } from "./muscle-types";
 
 export type {
-  AttachableKind,
   Exercise,
   ExerciseEquipment,
   ExerciseKind,
+  ExerciseMeasure,
   MuscleGroup,
+  SetKind,
 } from "./exercise-types";
 
 export type DateString = string;
@@ -101,9 +102,11 @@ export type ApiTokenInfo = {
 
 export type AuthConfig = { providers: { id: string; display_name: string }[] };
 
+/** duration_s is the time held on a time set (issue #93); null on a rep set. */
 export type SetSnapshot = {
   weight_kg: number;
   reps: number;
+  duration_s: number | null;
   performed_on: DateString;
   session_id: string;
   set_number: number;
@@ -114,15 +117,26 @@ export type PersonalBest = {
   best_weight: SetSnapshot | null;
   best_reps: SetSnapshot | null;
   best_epley: (SetSnapshot & { epley_1rm: number }) | null;
+  /** Longest time set, heavier on a tie; null on a rep exercise. */
+  best_duration: SetSnapshot | null;
+};
+
+/** On a time exercise a repeat set carries duration_s: the next target, 5 s above the last. */
+export type RepeatSet = {
+  set_number: number;
+  reps: number;
+  weight_kg: number;
+  duration_s?: number;
 };
 
 export type Progression =
   | { kind: "no_history"; sets: 3; reps: 8 }
   | { kind: "add_weight"; weight_kg: number; reps: 8; sets: number }
   | { kind: "add_reps"; weight_kg: number; targets: { set_number: number; reps: number }[] }
-  | { kind: "repeat"; sets: { set_number: number; reps: number; weight_kg: number }[] };
+  | { kind: "repeat"; sets: RepeatSet[] };
 
-export type LiftSummary = { weight_kg: number; reps: number };
+/** duration_s is set on a time exercise: the longest hold, not the heaviest set. */
+export type LiftSummary = { weight_kg: number; reps: number; duration_s: number | null };
 
 /** One strength exercise the user trained inside the window of GET /api/stats/progression. */
 export type ExerciseProgress = {
@@ -131,9 +145,9 @@ export type ExerciseProgress = {
   exercise_name_de: string | null;
   muscle_group: string;
   last_performed_on: DateString;
-  /** Heaviest set of the latest session; on equal weight the one with more reps. */
+  /** Heaviest set of the latest session, more reps on a tie; on a time exercise the longest hold. */
   last_best: LiftSummary;
-  /** Heaviest set of the earliest session in the window; null with only one session. */
+  /** Same pick in the earliest session in the window; null with only one session. */
   first_best_in_window: LiftSummary | null;
   sessions_in_window: number;
   suggestion: Progression;

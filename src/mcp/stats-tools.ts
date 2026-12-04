@@ -23,7 +23,8 @@ function exerciseProgressionTool(registry: ToolRegistry, context: ToolContext): 
     title: "Exercise progression",
     description:
       "For one strength exercise: the next-session suggestion (add_weight, add_reps, repeat, or " +
-      "no_history; weight_kg in kg) and the recent sessions with their sets, newest first.",
+      "no_history; weight_kg in kg; on a time exercise repeat sets carry duration_s, 5 s longer) " +
+      "and the recent sessions with their sets, newest first.",
     annotations: READ_ONLY,
     input: historyInput,
     run: async (input) => {
@@ -53,8 +54,9 @@ function personalBestTool(registry: ToolRegistry, context: ToolContext): void {
     name: "get_personal_best",
     title: "Personal best",
     description:
-      "For one strength exercise: heaviest set, most reps, and best estimated one-rep max " +
-      "(Epley, kg), each with its date.",
+      "For one strength exercise: heaviest set, most reps, best estimated one-rep max " +
+      "(Epley, kg), and on a time exercise the longest hold (best_duration, seconds), each with " +
+      "its date.",
     annotations: READ_ONLY,
     input: exerciseInput,
     run: async (input) => {
@@ -68,7 +70,14 @@ function personalBestTool(registry: ToolRegistry, context: ToolContext): void {
       const weight =
         best.best_weight === null ? "none" : String(best.best_weight.weight_kg) + " kg";
 
-      return toolResult(lookup.exercise.name + " best weight: " + weight + ".", { ...best });
+      const held = best.best_duration;
+
+      const text =
+        held === null
+          ? " best weight: " + weight + "."
+          : " longest hold: " + String(held.duration_s) + " s.";
+
+      return toolResult(lookup.exercise.name + text, { ...best });
     },
   });
 }

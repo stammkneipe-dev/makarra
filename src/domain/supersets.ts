@@ -1,9 +1,9 @@
-import type { AttachableKind } from "../types";
+import type { SetKind } from "../types";
 
 /** At most four exercises alternate in one superset; letters A–D fit the Live Activity (ADR-012). */
 export const SUPERSET_MAX = 4;
 
-export type Grouped = Readonly<{ superset: number | null; kind: AttachableKind }>;
+export type Grouped = Readonly<{ superset: number | null; kind: SetKind }>;
 
 type Issue = { readonly path: string; readonly message: string };
 

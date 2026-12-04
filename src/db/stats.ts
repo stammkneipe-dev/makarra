@@ -5,11 +5,11 @@ import { splitSets } from "../domain/warmups";
 import type { DayCount } from "../domain/weeks";
 import type { DateString, HistoryEntry, SetEntry, SetSnapshot } from "../types";
 import { SET_COLUMNS, toSetEntry } from "./session-entries";
-import { bestEstimate } from "../domain/one-rep-max";
+import { bestEstimate, repSets } from "../domain/one-rep-max";
 import { COUNTED_SESSION_SQL, WORK_SET_SQL } from "./work-sets";
 
 const SNAPSHOT_SELECT =
-  "SELECT sd.id AS session_id, sd.performed_on, s.set_number, s.reps, s.weight_kg" +
+  "SELECT sd.id AS session_id, sd.performed_on, s.set_number, s.reps, s.weight_kg, s.duration_s" +
   " FROM sets s JOIN session_exercises se ON se.id = s.session_exercise_id" +
   " JOIN sessions_data sd ON sd.id = se.session_id";
 
@@ -123,7 +123,7 @@ export async function exerciseHistory(
     const split = splitSets(sets.get(row.id) ?? []);
 
     return Object.assign({ session_id: row.session_id, performed_on: row.performed_on }, split, {
-      e1rm: bestEstimate(split.sets),
+      e1rm: bestEstimate(repSets(split.sets)),
     });
   });
 }

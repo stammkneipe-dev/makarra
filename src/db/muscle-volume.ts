@@ -12,7 +12,7 @@ export async function volumeSetsInWindow(
 ): Promise<VolumeSet[]> {
   const result = await db
     .prepare(
-      "SELECT sd.performed_on, s.reps, s.weight_kg, e.muscles, e.muscle_group" +
+      "SELECT sd.performed_on, s.reps, s.weight_kg, s.duration_s, e.muscles, e.muscle_group" +
         " FROM sets s JOIN session_exercises se ON se.id = s.session_exercise_id" +
         " JOIN sessions_data sd ON sd.id = se.session_id" +
         " JOIN exercises e ON e.id = se.exercise_id" +

@@ -32,14 +32,21 @@ describe("bestEstimate", () => {
 
 describe("setTonnage", () => {
   it("multiplies reps and weight", () => {
-    expect(setTonnage({ reps: 8, weight_kg: 60 })).toBe(480);
+    expect(setTonnage({ reps: 8, weight_kg: 60, duration_s: null })).toBe(480);
   });
 });
 
 describe("personalBest with bodyweight sets", () => {
   it("reports no epley best when every set has 0 kg", () => {
     const best = personalBest("push-up", [
-      { session_id: "s1", performed_on: "2026-12-01", set_number: 1, reps: 10, weight_kg: 0 },
+      {
+        session_id: "s1",
+        performed_on: "2026-12-01",
+        set_number: 1,
+        reps: 10,
+        weight_kg: 0,
+        duration_s: null,
+      },
     ]);
 
     expect(best.best_epley).toBeNull();

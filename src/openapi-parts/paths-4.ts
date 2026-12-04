@@ -106,6 +106,12 @@ export const paths4 = {
                   type: ["string", "null"],
                   maxLength: 500,
                 },
+                measure: {
+                  type: "string",
+                  enum: ["reps", "time"],
+                  description:
+                    "Strength only; default reps. time: sets hold duration_s. Cannot change once the exercise is used.",
+                },
                 video_url: {
                   type: ["string", "null"],
                 },

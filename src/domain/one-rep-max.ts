@@ -35,6 +35,16 @@ export function bestEstimate(sets: readonly LiftSet[]): E1rmEstimate | null {
   return best;
 }
 
-export function setTonnage(set: Readonly<{ reps: number; weight_kg: number }>): number {
-  return set.reps * set.weight_kg;
+/** Load moved: reps × weight; a time set (duration_s) moves nothing, it is a hold. */
+export function setTonnage(
+  set: Readonly<{ reps: number; weight_kg: number; duration_s: number | null }>,
+): number {
+  return set.duration_s === null ? set.reps * set.weight_kg : 0;
+}
+
+/** Rep sets only: a time set has reps 1 and no one-rep max (issue #93). */
+export function repSets<S extends Readonly<{ duration_s: number | null }>>(
+  sets: readonly S[],
+): S[] {
+  return sets.filter((set) => set.duration_s === null);
 }

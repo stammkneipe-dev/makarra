@@ -17,7 +17,7 @@ const setCreate = {
   type: "object",
   additionalProperties: false,
   description:
-    "Strength: reps required, no interval fields. Cardio: duration_s required, reps 1 and weight_kg 0 or omitted. A mismatch is 400.",
+    "Strength: reps required, no interval fields. Time exercise (measure time): duration_s required, reps 1 or omitted, weight_kg optional, no distance_m or level; reps without duration_s read as seconds. Cardio: duration_s required, reps 1 and weight_kg 0 or omitted. A mismatch is 400.",
   properties: {
     reps: { type: "integer", minimum: 1, maximum: 100 },
     weight_kg: { type: ["number", "null"], minimum: 0, maximum: 500 },
@@ -73,7 +73,7 @@ export const schemas8 = {
   TemplateSet: {
     type: "object",
     description:
-      "Like PlanSet. On a cardio exercise a set is one interval: duration_s is set, reps 1 and weight_kg null.",
+      "Like PlanSet. On a cardio exercise a set is one interval: duration_s is set, reps 1 and weight_kg null. On a time exercise duration_s is the target hold.",
     required: [
       "id",
       "set_number",

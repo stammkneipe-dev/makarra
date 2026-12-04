@@ -85,6 +85,11 @@ export const schemas4 = {
                 weight_kg: {
                   type: "number",
                 },
+                duration_s: {
+                  type: "integer",
+                  description:
+                    "Time exercise only: the next hold in seconds, 5 s above the last. Weight stays.",
+                },
               },
             },
           },
@@ -168,13 +173,17 @@ export const schemas4 = {
   },
   SetSnapshot: {
     type: "object",
-    required: ["weight_kg", "reps", "performed_on", "session_id", "set_number"],
+    required: ["weight_kg", "reps", "duration_s", "performed_on", "session_id", "set_number"],
     properties: {
       weight_kg: {
         type: "number",
       },
       reps: {
         type: "integer",
+      },
+      duration_s: {
+        type: ["integer", "null"],
+        description: "Seconds held on a time set; null on a rep set.",
       },
       performed_on: {
         type: "string",
