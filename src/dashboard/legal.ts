@@ -8,10 +8,7 @@ export function impressumPage(visitor: Visitor): string {
     siteHeader(visitor) +
     '<main class="wrap legal"><h1>Impressum</h1>' +
     "<h2>Angaben gemäß § 5 DDG</h2>" +
-    "<p>Henry Sachs<br>" +
-    // Blocks release: § 5 DDG requires a postal address. Henry replaces the placeholder line.
-    "<!-- ANSCHRIFT: Straße Hausnummer<br>PLZ Ort -->" +
-    "Anschrift folgt</p>" +
+    "<p>Henry Sachs<br>Lange Brücke 36<br>99084 Erfurt</p>" +
     `<p>E-Mail: <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p>` +
     "<h2>Verantwortlich für den Inhalt</h2><p>Henry Sachs, Anschrift wie oben.</p>" +
     "</main>" +
