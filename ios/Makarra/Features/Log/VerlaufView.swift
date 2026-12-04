@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Verlauf tab: every workout, newest first, with an Alle/Kraft/Rad filter and paging.
+/// The Verlauf tab: every workout, newest first, with an Alle/Kraft/Rad/Schwimmen filter and paging.
 struct VerlaufView: View {
     @State private var history: WorkoutHistory
     /// The picker's selection; `history.scope` follows once the reload for it starts.
@@ -73,14 +73,16 @@ private extension WorkoutScope {
         case .all: "Noch keine Trainings"
         case .strength: "Noch kein Krafttraining"
         case .bike: "Noch keine Fahrt"
+        case .swim: "Noch kein Schwimmen"
         }
     }
 
     var emptyMessage: String {
         switch self {
-        case .all: "Beendete Krafttrainings und Fahrten erscheinen hier."
+        case .all: "Beendete Krafttrainings, Fahrten und Schwimmeinheiten erscheinen hier."
         case .strength: "Starte ein Training im Kraft-Tab."
         case .bike: "Trag eine Fahrt im Tracking-Tab ein oder verbinde Apple Health."
+        case .swim: "Trag Schwimmen im Tracking-Tab ein oder verbinde Apple Health."
         }
     }
 }

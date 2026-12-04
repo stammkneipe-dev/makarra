@@ -99,6 +99,7 @@ struct ProjectTests {
         ("kraft", 0xD9481C, 0xFF6A3D), ("kraftSoft", 0xF7DDD2, 0x3A1E14), ("rad", 0x4E7D1A, 0xC6F03C),
         ("radSoft", 0xE1EDCF, 0x2A3312), ("stahl", 0x35698F, 0x7FB2D9), ("stahlSoft", 0xD8E5EF, 0x18283A),
         ("danger", 0xB3261E, 0xFF6B60), ("radFill", 0x4E7D1A, 0x2F4D24), ("kraftFill", 0xC4411A, 0xC4411A),
+        ("wasser", 0x0B6F6E, 0x4FD8D0), ("wasserSoft", 0xD3EDEA, 0x12302E), ("wasserFill", 0x0B6F6E, 0x1D4F4C),
     ])
     func colorTokenHasBothAppearances(name: String, light: Int, dark: Int) throws {
         let color = try #require(UIColor(named: name, in: Bundle.main, compatibleWith: nil), "no asset color \(name)")
@@ -117,8 +118,8 @@ struct ProjectTests {
         #expect(rgb(inWidget, .dark) == rgb(inApp, .dark))
     }
 
-    /// Prominent buttons put white text on `radFill` and `kraftFill`: WCAG AA for body text, 4.5:1, in both modes.
-    @Test(arguments: ["radFill", "kraftFill"], [UIUserInterfaceStyle.light, .dark])
+    /// Prominent buttons put white text on the fill tokens: WCAG AA for body text, 4.5:1, in both modes.
+    @Test(arguments: ["radFill", "kraftFill", "wasserFill"], [UIUserInterfaceStyle.light, .dark])
     func whiteTextOnAButtonFillMeetsAA(name: String, style: UIUserInterfaceStyle) throws {
         let color = try #require(UIColor(named: name, in: Bundle.main, compatibleWith: nil), "no asset color \(name)")
         let ratio = Contrast.ratio(rgb(color, style), 0xFFFFFF)

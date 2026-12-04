@@ -16,6 +16,7 @@ private let takenJSON = #"{"error":{"code":"conflict","message":"A weigh-in exis
 
 private final class FakeHealth: HealthStore, @unchecked Sendable {
     var rideBatches: [[HealthRide]] = []
+    var swimBatches: [[HealthSwim]] = []
     var weightBatches: [[HealthWeight]] = []
     var anchorsSeen: [Data?] = []
     var strength: [(Date, Date)] = []
@@ -30,6 +31,12 @@ private final class FakeHealth: HealthStore, @unchecked Sendable {
         anchorsSeen.append(anchor)
         served += 1
         return HealthBatch(items: rideBatches.isEmpty ? [] : rideBatches.removeFirst(), anchor: Data("a\(served)".utf8))
+    }
+
+    func swims(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthSwim> {
+        anchorsSeen.append(anchor)
+        served += 1
+        return HealthBatch(items: swimBatches.isEmpty ? [] : swimBatches.removeFirst(), anchor: Data("a\(served)".utf8))
     }
 
     func weights(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthWeight> {
@@ -108,6 +115,27 @@ private func ride(id: UUID = rideID, own: Bool = false) -> HealthRide {
         distanceKm: 28.437,
         kcal: 640.4,
         sourceName: "Zwift",
+        fromThisApp: own
+    )
+}
+
+private let swimID = UUID(uuidString: "6A3F1C2E-0000-4000-8000-000000000002") ?? UUID()
+
+private let swimJSON = #"""
+{"id":"w1","client_request_id":"hk-y","performed_on":"2026-11-29","type":"swim","notes":null,"duration_min":40,"distance_m":1500,"pool_length_m":25,"kcal":380,
+ "created_at":"2026-11-29T18:00:00.000Z","updated_at":"2026-11-29T18:00:00.000Z"}
+"""#
+
+private func swim(lap: Double? = 25, location: SwimLocation = .pool, own: Bool = false) -> HealthSwim {
+    HealthSwim(
+        id: swimID,
+        start: connectedAt.addingTimeInterval(-3600 * 20),
+        end: connectedAt.addingTimeInterval(-3600 * 20 + 40 * 60 + 10),
+        distanceM: 1500.4,
+        kcal: 380.2,
+        lapLengthM: lap,
+        location: location,
+        sourceName: "Apple Watch",
         fromThisApp: own
     )
 }
@@ -312,5 +340,62 @@ struct HealthSyncTests {
         #expect(health.strength.count == 1)
         #expect(health.weights == [78.4])
         #expect(try await sync.importRides() == 0)
+    }
+}
+
+@MainActor
+struct HealthSwimImportTests {
+    @Test func turnsAPoolSwimIntoTheContractBody() async throws {
+        let health = FakeHealth()
+        health.swimBatches = [[swim()]]
+        let transport = BodyTransport([(201, swimJSON)])
+        let (sync, defaults) = try await makeSync(transport, health, suite: "health-swim-pool")
+        #expect(try await sync.importSwims() == 1)
+        let body = try #require(transport.bodies.first)
+        #expect(body["type"] as? String == "swim")
+        #expect(body["client_request_id"] as? String == "hk-" + swimID.uuidString.lowercased())
+        #expect(body["duration_min"] as? Int == 40)
+        #expect(body["distance_m"] as? Int == 1500)
+        #expect(body["pool_length_m"] as? Int == 25)
+        #expect(body["kcal"] as? Int == 380)
+        #expect(body["distance_km"] == nil)
+        #expect(defaults.data(forKey: HealthScope.swimAnchorKey) == Data("a1".utf8))
+        #expect(defaults.data(forKey: HealthScope.workouts.anchorKey) == nil)
+    }
+
+    @Test func openWaterHasNoPoolLength() throws {
+        guard case .swim(_, _, _, _, _, let pool, _) = try #require(HealthSync.workout(swim(lap: 25, location: .openWater))) else {
+            Issue.record("expected a swim")
+            return
+        }
+        #expect(pool == nil)
+    }
+
+    @Test(arguments: [(Double?.some(50.2), Int?.some(50)), (nil, nil), (5, nil), (33.3, 33)])
+    func keepsALapLengthTheAPIAccepts(lap: Double?, expected: Int?) throws {
+        guard case .swim(_, _, _, _, _, let pool, _) = try #require(HealthSync.workout(swim(lap: lap, location: .unknown))) else {
+            Issue.record("expected a swim")
+            return
+        }
+        #expect(pool == expected)
+    }
+
+    @Test func skipsSwimsThisAppWrote() async throws {
+        let health = FakeHealth()
+        health.swimBatches = [[swim(own: true)]]
+        let transport = BodyTransport([])
+        let (sync, _) = try await makeSync(transport, health, suite: "health-swim-own")
+        #expect(try await sync.importSwims() == 0)
+        #expect(transport.bodies.isEmpty)
+    }
+
+    @Test func disconnectForgetsTheSwimAnchor() async throws {
+        let health = FakeHealth()
+        health.swimBatches = [[swim()]]
+        let transport = BodyTransport([(201, swimJSON)])
+        let (sync, defaults) = try await makeSync(transport, health, suite: "health-swim-disconnect")
+        try await sync.importSwims()
+        sync.disconnect(.workouts)
+        #expect(defaults.data(forKey: HealthScope.swimAnchorKey) == nil)
     }
 }

@@ -79,6 +79,7 @@ private final class StrengthHealth: HealthStore, @unchecked Sendable {
     var isAvailable: Bool { true }
     func requestAccess(_ scope: HealthScope) async -> Bool { true }
     func rides(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthRide> { HealthBatch(items: [], anchor: Data()) }
+    func swims(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthSwim> { HealthBatch(items: [], anchor: Data()) }
     func weights(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthWeight> { HealthBatch(items: [], anchor: Data()) }
     func saveStrength(start: Date, end: Date, syncIdentifier: String) async throws { strength.append((start, end)); syncIdentifiers.append(syncIdentifier) }
     func saveWeight(kg: Double, at date: Date) async throws {}

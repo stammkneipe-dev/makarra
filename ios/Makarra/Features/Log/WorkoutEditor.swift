@@ -14,6 +14,7 @@ enum WorkoutEdits {
         switch workout {
         case .strength(let session): editedAt(createdAt: session.createdAt, updatedAt: session.updatedAt)
         case .bike(let ride): editedAt(createdAt: ride.createdAt, updatedAt: ride.updatedAt)
+        case .swim(let swim): editedAt(createdAt: swim.createdAt, updatedAt: swim.updatedAt)
         }
     }
 }
@@ -47,6 +48,7 @@ final class WorkoutEditor {
         switch workout {
         case .strength(let session): session.notes
         case .bike(let ride): ride.notes
+        case .swim(let swim): swim.notes
         }
     }
 

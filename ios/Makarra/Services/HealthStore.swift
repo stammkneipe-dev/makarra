@@ -4,7 +4,7 @@ import HealthKit
 /// What the app shares with Apple Health. Each scope is asked for where it is used: workouts in the
 /// Rad tab, body mass in the Gewicht tab, never at launch.
 enum HealthScope: String, CaseIterable, Sendable {
-    /// Cycling workouts in, strength workouts out.
+    /// Cycling and swimming workouts in, strength workouts out.
     case workouts
     /// Body mass in and out.
     case bodyMass
@@ -12,6 +12,15 @@ enum HealthScope: String, CaseIterable, Sendable {
     /// When Henry connected the scope, as seconds since 1970; 0 means not connected.
     var connectedKey: String { "health.\(rawValue).connectedAt" }
     var anchorKey: String { "health.\(rawValue).anchor" }
+    /// Swims run their own anchored query beside the rides of `workouts`.
+    static let swimAnchorKey = "health.workouts.swimAnchor"
+}
+
+/// Where a swim took place, from `HKMetadataKeySwimmingLocationType`.
+enum SwimLocation: Sendable, Equatable {
+    case pool
+    case openWater
+    case unknown
 }
 
 struct HealthRide: Sendable, Equatable {
@@ -20,6 +29,19 @@ struct HealthRide: Sendable, Equatable {
     let end: Date
     let distanceKm: Double?
     let kcal: Double?
+    let sourceName: String
+    let fromThisApp: Bool
+}
+
+struct HealthSwim: Sendable, Equatable {
+    let id: UUID
+    let start: Date
+    let end: Date
+    let distanceM: Double?
+    let kcal: Double?
+    /// `HKMetadataKeyLapLength` in meters, when the recording app set it.
+    let lapLengthM: Double?
+    let location: SwimLocation
     let sourceName: String
     let fromThisApp: Bool
 }
@@ -42,6 +64,7 @@ protocol HealthStore: Sendable {
     var isAvailable: Bool { get }
     func requestAccess(_ scope: HealthScope) async -> Bool
     func rides(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthRide>
+    func swims(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthSwim>
     func weights(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthWeight>
     func saveStrength(start: Date, end: Date, syncIdentifier: String) async throws
     func saveWeight(kg: Double, at date: Date) async throws
@@ -58,8 +81,10 @@ struct SystemHealthStore: HealthStore {
         case .workouts: [HKObjectType.workoutType()]
         case .bodyMass: [HKQuantityType(.bodyMass)]
         }
+        // Swim distance is read from the workout's statistics, never written.
+        let extraReads: Set<HKObjectType> = scope == .workouts ? [HKQuantityType(.distanceSwimming)] : []
         do {
-            try await store.requestAuthorization(toShare: types, read: Set(types.map { (type) -> HKObjectType in type }))
+            try await store.requestAuthorization(toShare: types, read: Set(types.map { (type) -> HKObjectType in type }).union(extraReads))
             return true
         } catch {
             return false
@@ -87,6 +112,39 @@ struct SystemHealthStore: HealthStore {
             )
         }
         return HealthBatch(items: rides, anchor: try Self.encode(result.newAnchor))
+    }
+
+    func swims(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthSwim> {
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForWorkouts(with: .swimming),
+            HKQuery.predicateForSamples(withStart: since, end: nil, options: .strictStartDate),
+        ])
+        let query = HKAnchoredObjectQueryDescriptor(predicates: [.workout(predicate)], anchor: try Self.decode(anchor))
+        let result = try await query.result(for: store)
+        let distance = HKQuantityType(.distanceSwimming)
+        let energy = HKQuantityType(.activeEnergyBurned)
+        let swims = result.addedSamples.map { workout in
+            HealthSwim(
+                id: workout.uuid,
+                start: workout.startDate,
+                end: workout.endDate,
+                distanceM: workout.statistics(for: distance)?.sumQuantity()?.doubleValue(for: .meter()),
+                kcal: workout.statistics(for: energy)?.sumQuantity()?.doubleValue(for: .kilocalorie()),
+                lapLengthM: (workout.metadata?[HKMetadataKeyLapLength] as? HKQuantity)?.doubleValue(for: .meter()),
+                location: Self.location(workout.metadata?[HKMetadataKeySwimmingLocationType] as? NSNumber),
+                sourceName: workout.sourceRevision.source.name,
+                fromThisApp: Self.isOwn(workout)
+            )
+        }
+        return HealthBatch(items: swims, anchor: try Self.encode(result.newAnchor))
+    }
+
+    private static func location(_ raw: NSNumber?) -> SwimLocation {
+        switch raw.flatMap({ HKWorkoutSwimmingLocationType(rawValue: $0.intValue) }) {
+        case .pool: .pool
+        case .openWater: .openWater
+        default: .unknown
+        }
     }
 
     func weights(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthWeight> {

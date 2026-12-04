@@ -41,7 +41,7 @@ final class IntentRouter {
     }
 }
 
-/// "Fahrt eintragen": opens the Tracking tab with the tracker's add sheet. Logging a weight
+/// "Fahrt eintragen", "Schwimmen eintragen": opens the Tracking tab with the tracker's add sheet. Logging a weight
 /// without opening the app stays `LogWeightIntent`.
 struct AddEntryIntent: AppIntent {
     static let title: LocalizedStringResource = "Eintrag hinzufügen"
@@ -73,6 +73,7 @@ extension Tracker: AppEnum {
     static let caseDisplayRepresentations: [Tracker: DisplayRepresentation] = [
         .weight: DisplayRepresentation(title: "Gewicht", image: .init(systemName: "scalemass")),
         .bike: DisplayRepresentation(title: "Rad", image: .init(systemName: "bicycle")),
+        .swim: DisplayRepresentation(title: "Schwimmen", image: .init(systemName: "figure.pool.swim")),
     ]
 }
 
@@ -161,6 +162,12 @@ struct MakarraShortcuts: AppShortcutsProvider {
             phrases: ["Fahrt in \(.applicationName) eintragen", "Neue Fahrt in \(.applicationName)"],
             shortTitle: "Neue Fahrt",
             systemImageName: "bicycle"
+        )
+        AppShortcut(
+            intent: AddEntryIntent(tracker: .swim),
+            phrases: ["Schwimmen in \(.applicationName) eintragen", "Schwimmen eintragen in \(.applicationName)"],
+            shortTitle: "Schwimmen eintragen",
+            systemImageName: "figure.pool.swim"
         )
         AppShortcut(
             intent: StartWorkoutIntent(),
