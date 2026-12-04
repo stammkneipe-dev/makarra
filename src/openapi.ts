@@ -1,5 +1,6 @@
 // The OpenAPI 3.1 contract, split into parts under 300 lines each. `pnpm openapi` writes openapi.json
 // from it, and a test fails when the committed file drifts. Change routes and these parts together.
+import { entitlementPaths, entitlementSchemas } from "./openapi-parts/entitlement";
 import { exerciseSettingsPaths, exerciseSettingsSchemas } from "./openapi-parts/exercise-settings";
 import { meta } from "./openapi-parts/meta";
 import { pathsa } from "./openapi-parts/paths-a";
@@ -15,9 +16,22 @@ export const openApiDocument = {
   security: meta.security,
   components: {
     securitySchemes: meta.securitySchemes,
-    schemas: { ...schemas, ...programSchemas, ...shareSchemas, ...exerciseSettingsSchemas },
+    schemas: {
+      ...schemas,
+      ...programSchemas,
+      ...shareSchemas,
+      ...exerciseSettingsSchemas,
+      ...entitlementSchemas,
+    },
   },
-  paths: { ...pathsa, ...pathsb, ...programPaths, ...pathsShares, ...exerciseSettingsPaths },
+  paths: {
+    ...pathsa,
+    ...pathsb,
+    ...programPaths,
+    ...pathsShares,
+    ...exerciseSettingsPaths,
+    ...entitlementPaths,
+  },
 };
 
 export function openApiJson(): string {
