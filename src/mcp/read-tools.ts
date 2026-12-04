@@ -124,16 +124,19 @@ function sessionTools(registry: ToolRegistry, context: ToolContext): void {
     description:
       "The user's logged sessions, newest performed_on first, with exercises and sets " +
       "(weight_kg in kg, duration_s in seconds). Page with before=<oldest performed_on seen>, " +
-      "a date YYYY-MM-DD (Europe/Berlin), exclusive. With owner, the sessions of a user who " +
-      "shares their training log.",
+      "a date YYYY-MM-DD (Europe/Berlin), exclusive. type strength, bike, or swim filters; swim " +
+      "has duration_min, distance_m in meters, and pool_length_m (null in open water). With " +
+      "owner, the sessions of a user who shares their training log.",
     annotations: READ_ONLY,
-    input: sessionListQuerySchema.extend({ owner: ownerInput }),
+    input: sessionListQuerySchema.omit({ include: true }).extend({ owner: ownerInput }),
     run: async (input) => {
       const owner = await dataOwner(context, input.owner, "training");
 
       if (!owner.ok) return owner.refusal;
 
-      const sessions = await listSessions(context.db, owner.userId, input);
+      // An agent reads JSON, not a fixed decoder, so it always gets swims (ADR-017).
+      const filter = { ...input, include: "swim" } as const;
+      const sessions = await listSessions(context.db, owner.userId, filter);
       const oldest = sessions.at(-1)?.performed_on;
       const tail = oldest === undefined ? "." : ", oldest " + oldest + ".";
 
@@ -163,7 +166,7 @@ function getSessionTool(registry: ToolRegistry, context: ToolContext): void {
       const summary = session.type + " session on " + session.performed_on + ".";
 
       // A share covers the training log, not how the owner sets up a machine.
-      if (session.type === "bike" || owner.userId !== context.userId)
+      if (session.type !== "strength" || owner.userId !== context.userId)
         return toolResult(summary, { ...session });
 
       const byExercise = await settingsByExercise(context);

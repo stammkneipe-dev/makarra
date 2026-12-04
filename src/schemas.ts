@@ -37,7 +37,7 @@ export const apiTokenRowSchema = z.object({
 });
 
 export const dateSchema = z.iso.date();
-const sessionTypeSchema = z.enum(["strength", "bike"]);
+const sessionTypeSchema = z.enum(["strength", "bike", "swim"]);
 
 const sessionCreateCommon = {
   client_request_id: z.string().trim().min(1).max(200).optional(),
@@ -45,7 +45,14 @@ const sessionCreateCommon = {
   notes: notesSchema.optional(),
 };
 
-// Strict objects turn bike fields on a strength body, and exercises on a bike body, into 400s.
+const durationMinSchema = z.number().int().min(1).max(600);
+const kcalSchema = z.number().int().min(0).max(10_000).nullable().optional();
+const swimDistanceSchema = z.number().int().min(0).max(100_000).nullable().optional();
+
+/** The lap length of a pool; null is open water or unknown (ADR-017). */
+const poolLengthSchema = z.number().int().min(10).max(100).nullable().optional();
+
+// Strict objects turn bike or swim fields on another type, and exercises on a ride, into 400s.
 export const sessionCreateSchema = z
   .discriminatedUnion("type", [
     z.strictObject({
@@ -56,9 +63,17 @@ export const sessionCreateSchema = z
     z.strictObject({
       ...sessionCreateCommon,
       type: z.literal("bike"),
-      duration_min: z.number().int().min(1).max(600),
+      duration_min: durationMinSchema,
       distance_km: z.number().min(0).max(500).nullable().optional(),
-      kcal: z.number().int().min(0).max(10_000).nullable().optional(),
+      kcal: kcalSchema,
+    }),
+    z.strictObject({
+      ...sessionCreateCommon,
+      type: z.literal("swim"),
+      duration_min: durationMinSchema,
+      distance_m: swimDistanceSchema,
+      pool_length_m: poolLengthSchema,
+      kcal: kcalSchema,
     }),
   ])
   .readonly();
@@ -74,15 +89,28 @@ export const sessionPatchSchema = z.strictObject({
   notes: notesSchema.optional(),
   /** Every entry of a strength session once, in the new order; positions follow from 1 (issue #92). */
   exercise_order: z.array(entryOrderSchema).min(1).max(50).readonly().optional(),
-  duration_min: z.number().int().min(1).max(600).optional(),
+  duration_min: durationMinSchema.optional(),
   distance_km: z.number().min(0).max(500).nullable().optional(),
-  kcal: z.number().int().min(0).max(10_000).nullable().optional(),
+  distance_m: swimDistanceSchema,
+  pool_length_m: poolLengthSchema,
+  kcal: kcalSchema,
+});
+
+/** The MCP log_swim body: a swim session without its type tag. */
+export const swimCreateSchema = z.strictObject({
+  ...sessionCreateCommon,
+  duration_min: durationMinSchema,
+  distance_m: swimDistanceSchema,
+  pool_length_m: poolLengthSchema,
+  kcal: kcalSchema,
 });
 
 export const sessionListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   type: sessionTypeSchema.optional(),
   before: dateSchema.optional(),
+  /** Mixed lists leave swim sessions out unless the client knows them (ADR-017). */
+  include: z.literal("swim").optional(),
 });
 
 const trainingRowCommon = {
@@ -101,6 +129,14 @@ export const trainingSessionRowSchema = z.discriminatedUnion("type", [
     type: z.literal("bike"),
     duration_min: z.number(),
     distance_km: z.number().nullable(),
+    kcal: z.number().nullable(),
+  }),
+  z.object({
+    ...trainingRowCommon,
+    type: z.literal("swim"),
+    duration_min: z.number(),
+    distance_m: z.number().nullable(),
+    pool_length_m: z.number().nullable(),
     kcal: z.number().nullable(),
   }),
 ]);
@@ -189,6 +225,8 @@ export const dayCountRowSchema = z.object({
   performed_on: z.string(),
   type: sessionTypeSchema,
   n: z.number(),
+  minutes: z.number(),
+  distance_m: z.number(),
 });
 
 export function zodIssues(

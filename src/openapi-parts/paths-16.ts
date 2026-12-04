@@ -110,7 +110,7 @@ export const paths16 = {
       responses: {
         "201": json("Created", "Template"),
         ...errors,
-        "409": json("A bike session", "Error"),
+        "409": json("A bike or swim session", "Error"),
       },
     },
   },

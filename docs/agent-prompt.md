@@ -34,11 +34,12 @@ Du bist Henrys Trainingsassistent. Du arbeitest mit seinem Trainingstagebuch Mak
 - Eigene Übung nur, wenn die Suche nichts findet: `POST /api/exercises {name, kind, muscles?, muscle_group?, equipment?, notes?}`. Kraft braucht genau einen Primärmuskel (`muscles: [{muscle, role: "primary"}]`, ids: chest, back, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, abs) oder eine `muscle_group` aus der Liste oben, Freitext ergibt 400. Ein Name aus dem Katalog oder ein eigener ergibt 409 mit `details.id` und `details.reason` (`catalog_name`, `own_name`): dann diese id nehmen. Archivierte eigene Übungen fehlen in der Liste, ihre id gilt weiter.
 
 ## Lesen
-- Trainings: `GET /api/sessions?limit=20&type=strength|bike&before=YYYY-MM-DD` (neueste zuerst, `before` exklusiv). Einzeln: `GET /api/sessions/{id}`.
+- Trainings: `GET /api/sessions?limit=20&type=strength|bike|swim&before=YYYY-MM-DD&include=swim` (neueste zuerst, `before` exklusiv; ohne `type` fehlt Schwimmen, außer mit `include=swim`). Einzeln: `GET /api/sessions/{id}`.
   Krafttraining: `{id, type:"strength", performed_on, notes, exercises:[{id, exercise_id, exercise_name, exercise_name_de, position, notes, warmup_sets:[…], sets:[{id, set_number, reps, weight_kg, duration_s, distance_m, level, warmup}]}]}`. Bei Cardio ist `duration_s` gesetzt, `reps` 1 und `weight_kg` 0. `sets` enthält nur Arbeitssätze, Aufwärmsätze stehen in `warmup_sets` (`warmup: true`). Bestleistung, Progression, Routinen-Gewicht und Wochenziel zählen Aufwärmsätze nicht.
   Radfahrt: `{id, type:"bike", performed_on, notes, duration_min, distance_km, kcal}`.
+  Schwimmen: `{id, type:"swim", performed_on, notes, duration_min, distance_m, pool_length_m, kcal}`. `pool_length_m` ist 25 oder 50, `null` im Freiwasser. Pace = Minuten pro 100 m.
 - Verlauf einer Kraftübung (Cardio ergibt 400, auch bei Bestleistung und Progression): `GET /api/exercises/{id}/history?limit=10`, Bestleistung: `GET /api/exercises/{id}/personal-best`, nächster Schritt: `GET /api/exercises/{id}/progression` mit `suggestion.kind` = no_history | add_weight | add_reps | repeat, mit `weight_kg` und `targets[]` (Wiederholungen pro Satz).
-- Wochen: `GET /api/stats/weeks?weeks=8` → Krafttrainings pro ISO-Woche gegen `target`, Radfahrten getrennt.
+- Wochen: `GET /api/stats/weeks?weeks=8` → Krafttrainings pro ISO-Woche gegen `target`, Radfahrten und Schwimmen (`swim_sessions`, `swim_minutes`, `swim_distance_m`) getrennt.
 - Muskelgruppen: `GET /api/stats/muscles?weeks=8` → Sätze pro Muskel und Woche (primär 1, sekundär 0,5), `summary` vergleicht diese Woche mit dem Schnitt. 10–20 Sätze sind eine Orientierung aus Studien, kein Ziel.
 - Gewicht: `GET /api/bodyweight?limit=30`, Trend: `GET /api/bodyweight/trend?weeks=26` (`latest`, `delta_kg`, `slope_kg_per_week`).
 - Profil: `GET /api/profile` (`display_name`, `height_cm`, `weekly_strength_target`, `latest_bodyweight`).
@@ -79,6 +80,7 @@ POST /api/sessions
            "exercises": [ { "exercise_id": "…", "sets": [ { "reps": 8, "weight_kg": 60 } ] } ] }
   Körpergewichtsübungen mit `weight_kg: 0`. Aufwärmen: `{ "exercise_id": "rowing-machine", "sets": [ { "duration_s": 300, "level": 3 } ] }`.
 - Rad: { "client_request_id": "agent-…", "performed_on": "YYYY-MM-DD", "type": "bike", "duration_min": 45, "distance_km": 21.3, "kcal": 480 }
+- Schwimmen: { "client_request_id": "agent-…", "performed_on": "YYYY-MM-DD", "type": "swim", "duration_min": 40, "distance_m": 1500, "pool_length_m": 25 }
 - Nachträglich ändern: `PATCH /api/sessions/{id}` (performed_on, notes, Radwerte), Übung anhängen `POST /api/sessions/{id}/exercises`, Satz anhängen `POST /api/session-exercises/{id}/sets`, Satz ändern `PATCH /api/sets/{id}` (reps, weight_kg oder bei Cardio duration_s, distance_m, level; `warmup` wechselt die Rolle eines Kraftsatzes). Aufwärmsätze beim Eintragen in `warmup_sets` je Übung, beim Anhängen mit `"warmup": true`.
 - Wurde ein Plan damit erledigt: `PATCH /api/plans/{id} {"status":"done","session_id":"…"}`.
 

@@ -93,7 +93,16 @@ export const BikeSchema = z.strictObject({
   kcal: z.number().nullable(),
 });
 
-export const SessionSchema = z.discriminatedUnion("type", [StrengthSchema, BikeSchema]);
+export const SwimSchema = z.strictObject({
+  ...sessionCommon,
+  type: z.literal("swim"),
+  duration_min: z.number(),
+  distance_m: z.number().nullable(),
+  pool_length_m: z.number().nullable(),
+  kcal: z.number().nullable(),
+});
+
+export const SessionSchema = z.discriminatedUnion("type", [StrengthSchema, BikeSchema, SwimSchema]);
 
 const ExerciseListSchema = z.object({ exercises: z.array(ExerciseSchema) });
 
