@@ -197,6 +197,12 @@ struct SettingsView: View {
 
     private var accountSection: some View {
         Section("Konto") {
+            // The shared stammkneipe.dev account (Ory): linking Apple/Google, passkeys.
+            Button {
+                if let url = URL(string: "https://auth.stammkneipe.dev/settings") { openURL(url) }
+            } label: {
+                Label("Konto verwalten", systemImage: "person.crop.circle")
+            }
             Button {
                 if let url = server.pageURL(.export) { openURL(url) }
             } label: {
