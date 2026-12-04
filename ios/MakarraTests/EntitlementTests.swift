@@ -174,7 +174,7 @@ struct GoldGateTests {
         #expect(decision == .locked(.rejected(.wrongSubject)))
     }
 
-    @Test func goldIsAlwaysListed() {
+    @Test func goldIsTheLastStyle() {
         #expect(ShareStyle.allCases.last == .gold)
         #expect(ShareStyle.gold.title == "Gold")
     }

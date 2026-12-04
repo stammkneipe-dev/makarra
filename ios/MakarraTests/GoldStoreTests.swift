@@ -143,6 +143,22 @@ private func goldStats() throws -> WorkoutShareStats {
 
 @MainActor
 struct GoldExportTests {
+    @Test func goldFontFallsBackToHelveticaNeueWithoutAPack() {
+        #expect(GoldFont(pack: nil) == .helveticaNeue)
+        #expect(GoldFont(pack: "InterTight-Regular_Thin") == .pack("InterTight-Regular_Thin"))
+        #expect(GoldType.uiFont(.helveticaNeue, size: 20, weight: .light).fontName == "HelveticaNeue-Light")
+        #expect(GoldType.uiFont(.helveticaNeue, size: 20, weight: .medium).fontName == "HelveticaNeue-Medium")
+    }
+
+    /// The pack is one variable font; Light and Medium are points on its `wght` axis.
+    @Test(arguments: [(GoldType.Weight.light, 300.0), (.medium, 500.0)])
+    func packFontAsksForTheWeightOnItsAxis(weight: GoldType.Weight, value: Double) {
+        let descriptor = GoldType.packDescriptor("InterTight-Regular_Thin", weight: weight)
+        let variation = UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String)
+        let axes = descriptor.fontAttributes[variation] as? [Int: Double]
+        #expect(axes?[GoldType.weightAxis] == value)
+    }
+
     @Test func goldStillRendersAtStorySize() throws {
         let image = try #require(ShareExport.render(background: .dark, stats: try goldStats(), options: ShareOptions(style: .gold)))
         #expect(image.size == ShareFormat.story.size)
