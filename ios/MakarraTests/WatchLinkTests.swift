@@ -22,7 +22,7 @@ private let planJSON = #"{"id":"p1","client_request_id":null,"planned_on":"2026-
 @MainActor
 final class FakeWatchChannel: WatchChannel {
     var onReceive: (@MainActor (Data) -> Void)?
-    var onActivate: (@MainActor () -> Void)?
+    var onConnect: (@MainActor () -> Void)?
     var delivered: [WatchContext] = []
     func deliver(_ data: Data) {
         if let context = WatchWire.decode(WatchContext.self, from: data) { delivered.append(context) }
@@ -86,6 +86,10 @@ private final class Rig {
 
     func send(_ action: WatchCommand.Action, id: UUID = UUID()) async throws {
         await link.receive(try #require(WatchWire.encode(WatchCommand(id: id, action: action))))
+    }
+
+    func send(batch: [WatchCommand]) async throws {
+        await link.receive(try #require(WatchWire.encode(batch)))
     }
 }
 
@@ -219,6 +223,103 @@ struct WatchLinkTests {
         #expect(metadata["HKMetadataKeySyncIdentifier"] as? String == "app-x")
         #expect(metadata["HKMetadataKeySyncVersion"] as? Int == 1)
         #expect(WorkoutSyncVersion.watch > WorkoutSyncVersion.phone)
+    }
+
+    @Test func snapshotListsEveryOpenStepWithWhatItStarts() throws {
+        let rig = Rig()
+        _ = try rig.started()
+        let steps = try #require(rig.snapshot?.steps)
+        #expect(steps.map(\.set.heading) == ["Bankdrücken", "A1 Bankdrücken", "B1 Rudern"])
+        #expect(steps.map(\.after) == [.rest(seconds: 60), .next, .rest(seconds: 150)])
+    }
+
+    @Test func aQueuedBatchAppliesOnceInOrderAndIsConfirmed() async throws {
+        let rig = Rig()
+        _ = try rig.started()
+        let steps = try #require(rig.snapshot?.steps)
+        let batch = steps.enumerated().map { index, step in
+            WatchCommand(id: UUID(), action: .complete(step.set.target, reps: 5 + index, weightKg: 40), sentAt: start)
+        }
+        try await rig.send(batch: Array(batch.prefix(2)))
+        // The full batch arrives later again, e.g. through transferUserInfo after the message.
+        try await rig.send(batch: batch)
+        try await rig.send(batch: batch)
+        let draft = try #require(try rig.trainingModel.draft)
+        #expect(draft.doneSetCount == 3)
+        #expect(draft.exercises.flatMap(\.sets).map(\.reps) == [5, 6, 7])
+        let snapshot = try #require(rig.snapshot)
+        #expect(snapshot.next == nil)
+        #expect(Set(batch.map(\.id)).isSubset(of: Set(snapshot.applied ?? [])))
+    }
+
+    @Test func aLateTapRestsFromWhenItWasTapped() async throws {
+        let rig = Rig()
+        _ = try rig.started()
+        let target = try #require(rig.snapshot?.next?.target)
+        let tapped = start.addingTimeInterval(-20)
+        try await rig.send(batch: [WatchCommand(id: UUID(), action: .complete(target, reps: 8, weightKg: 20), sentAt: tapped)])
+        #expect(rig.snapshot?.restEndsAt == tapped.addingTimeInterval(60))
+    }
+
+    @Test func aReplayedSkipLeavesANewerRestAlone() async throws {
+        let rig = Rig()
+        _ = try rig.started()
+        let steps = try #require(rig.snapshot?.steps)
+        let early = start.addingTimeInterval(-30)
+        try await rig.send(batch: [
+            WatchCommand(id: UUID(), action: .complete(steps[0].set.target, reps: 8, weightKg: 20), sentAt: early),
+            WatchCommand(id: UUID(), action: .skipRest, sentAt: early.addingTimeInterval(-1)),
+        ])
+        #expect(rig.snapshot?.restEndsAt == early.addingTimeInterval(60))
+    }
+
+    @Test func withoutAModelTheSavedDraftTakesTheCommands() async throws {
+        let rig = Rig()
+        _ = try rig.started()
+        let draft = try #require(try rig.trainingModel.draft)
+        let store = MemoryDraftStore()
+        store.stored = draft
+        let channel = FakeWatchChannel()
+        let link = PhoneWatchLink(channel: channel, model: { nil }, store: store, activity: NoActivity(), notifier: SilentNotifier(), now: { start })
+        let target = try #require(rig.snapshot?.next?.target)
+        let command = WatchCommand(id: UUID(), action: .complete(target, reps: 9, weightKg: 30), sentAt: start)
+        await link.receive(try #require(WatchWire.encode([command])))
+        await link.receive(try #require(WatchWire.encode([command])))
+        #expect(store.stored?.doneSetCount == 1)
+        #expect(store.stored?.exercises.first?.sets.first?.reps == 9)
+        guard case .workout(let snapshot) = channel.delivered.last else { Issue.record("no snapshot"); return }
+        #expect(snapshot.setsDone == 1)
+        #expect(snapshot.applied == [command.id])
+    }
+
+    @Test func aFreshLinkSendsNothingBeforeItKnowsTheDraft() {
+        let channel = FakeWatchChannel()
+        let store = MemoryDraftStore()
+        let link = PhoneWatchLink(channel: channel, model: { nil }, store: store, activity: NoActivity(), notifier: SilentNotifier(), now: { start })
+        #expect(channel.delivered.isEmpty)
+        channel.onConnect?()
+        #expect(channel.delivered == [.idle])
+        _ = link
+    }
+
+    @Test func playingOnTheWatchMatchesThePhone() async throws {
+        let rig = Rig()
+        _ = try rig.started()
+        let before = try #require(rig.snapshot)
+        let steps = try #require(before.steps)
+        let commands = steps.map { WatchCommand(id: UUID(), action: .complete($0.set.target, reps: 8, weightKg: 60), sentAt: start) }
+        for count in 1...commands.count {
+            let played = before.playing(Array(commands.prefix(count)))
+            let fresh = Rig()
+            _ = try fresh.started()
+            let ids = try #require(fresh.snapshot?.steps).map(\.set.target)
+            let batch = zip(ids, commands.prefix(count)).map { WatchCommand(id: $1.id, action: .complete($0, reps: 8, weightKg: 60), sentAt: start) }
+            try await fresh.send(batch: batch)
+            let phone = try #require(fresh.snapshot)
+            #expect(played.restEndsAt == phone.restEndsAt)
+            #expect(played.setsDone == phone.setsDone)
+            #expect(played.next?.heading == phone.next?.heading)
+        }
     }
 
     @Test func ledgerForgetsOldIDs() {

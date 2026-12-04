@@ -9,6 +9,7 @@ final class SystemWatchRecorder: NSObject, WatchWorkoutRecorder {
     static let shared = SystemWatchRecorder()
 
     var onHeartRate: (@MainActor (Double) -> Void)?
+    var onEnded: (@MainActor () -> Void)?
 
     private let store = HKHealthStore()
     private var session: HKWorkoutSession?
@@ -39,13 +40,16 @@ final class SystemWatchRecorder: NSObject, WatchWorkoutRecorder {
         next.startActivity(with: date)
         do {
             try await collector.beginCollection(at: date)
-            try await next.startMirroringToCompanionDevice()
-            return true
         } catch {
             next.end()
             detach()
             return false
         }
+        // The mirror is only the phone's start handshake. Without it the phone falls back to
+        // `.phone` and the snapshot discards this session; ending it here would also end the
+        // session a restart after a failure needs.
+        try? await next.startMirroringToCompanionDevice()
+        return true
     }
 
     func recover() async -> RecoveredWorkout? {
@@ -95,6 +99,14 @@ final class SystemWatchRecorder: NSObject, WatchWorkoutRecorder {
         return collector
     }
 
+    /// The system ended the session (a failure, or the workout ended outside the app). Save and
+    /// discard detach first, so this only sees ends nobody asked for.
+    private func ended(_ ended: HKWorkoutSession) {
+        guard ended === session else { return }
+        detach()
+        onEnded?()
+    }
+
     private func detach() {
         session?.delegate = nil
         builder?.delegate = nil
@@ -115,9 +127,15 @@ extension SystemWatchRecorder: HKLiveWorkoutBuilderDelegate {
 }
 
 extension SystemWatchRecorder: HKWorkoutSessionDelegate {
-    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState, from fromState: HKWorkoutSessionState, date: Date) {}
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState, from fromState: HKWorkoutSessionState, date: Date) {
+        guard toState == .ended else { return }
+        Task { @MainActor in self.ended(workoutSession) }
+    }
 
-    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: any Error) {}
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: any Error) {
+        guard workoutSession.state == .ended else { return }
+        Task { @MainActor in self.ended(workoutSession) }
+    }
 
     /// The phone went away mid-workout. The watch keeps recording; HealthKit reconnects the mirror.
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didDisconnectFromRemoteDeviceWithError error: (any Error)?) {}

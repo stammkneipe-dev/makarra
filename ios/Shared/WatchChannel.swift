@@ -5,9 +5,11 @@ import WatchConnectivity
 @MainActor
 protocol WatchChannel: AnyObject {
     var onReceive: (@MainActor (Data) -> Void)? { get set }
-    var onActivate: (@MainActor () -> Void)? { get set }
+    /// The session activated or the counterpart became reachable: a good moment to resend.
+    var onConnect: (@MainActor () -> Void)? { get set }
     /// Phone: replaces the application context and also messages a reachable watch. Watch: messages
-    /// a reachable phone, else queues the payload with `transferUserInfo`.
+    /// a reachable phone, else queues the payload with `transferUserInfo`, replacing the one queued
+    /// before, since every payload carries all unconfirmed commands.
     func deliver(_ data: Data)
 }
 
@@ -17,7 +19,7 @@ final class SystemWatchChannel: NSObject, WatchChannel {
     nonisolated static let key = "makarra"
 
     var onReceive: (@MainActor (Data) -> Void)?
-    var onActivate: (@MainActor () -> Void)?
+    var onConnect: (@MainActor () -> Void)?
     private var session: WCSession?
 
     /// A phone without a watch never gets past `isSupported` or `isPaired`: nothing changes there.
@@ -40,12 +42,25 @@ final class SystemWatchChannel: NSObject, WatchChannel {
         }
         #else
         if session.isReachable {
-            session.sendMessage(payload, replyHandler: nil) { _ in WCSession.default.transferUserInfo(payload) }
+            session.sendMessage(payload, replyHandler: nil) { _ in
+                Task { @MainActor in SystemWatchChannel.queue(payload) }
+            }
         } else {
-            session.transferUserInfo(payload)
+            Self.queue(payload)
         }
         #endif
     }
+
+    #if os(watchOS)
+    /// The system delivers queued transfers when the phone app runs again, also after a relaunch.
+    private static func queue(_ payload: [String: Data]) {
+        let session = WCSession.default
+        for transfer in session.outstandingUserInfoTransfers where transfer.isTransferring {
+            transfer.cancel()
+        }
+        session.transferUserInfo(payload)
+    }
+    #endif
 
     private func receive(_ data: Data?) {
         guard let data else { return }
@@ -57,9 +72,14 @@ extension SystemWatchChannel: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: (any Error)?) {
         let context = session.receivedApplicationContext[Self.key] as? Data
         Task { @MainActor in
-            self.onActivate?()
             self.receive(context)
+            self.onConnect?()
         }
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        guard session.isReachable else { return }
+        Task { @MainActor in self.onConnect?() }
     }
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {

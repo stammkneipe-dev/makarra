@@ -7,6 +7,8 @@ import Observation
 protocol WatchWorkoutRecorder: AnyObject {
     /// Called with each new heart rate in beats per minute.
     var onHeartRate: (@MainActor (Double) -> Void)? { get set }
+    /// Called when the session ended without `save` or `discard`, e.g. after a HealthKit failure.
+    var onEnded: (@MainActor () -> Void)? { get set }
     /// Starts the primary session and mirrors it to the phone. False without Health access.
     func start() async -> Bool
     /// The session that outlived a crash of this app, with the draft id it was bound to.
@@ -27,7 +29,9 @@ struct RecoveredWorkout: Equatable, Sendable {
 /// records and when the workout ended; this only follows its contexts:
 /// - a workout with `recorder == .watch` binds the running session to its draft,
 /// - `.saved` for the bound draft saves once, `.discarded` discards,
-/// - a session the phone did not pick (fallback to `.phone`, or no draft) is discarded.
+/// - a session the phone did not pick (fallback to `.phone`, or no draft) is discarded,
+/// - a bound session the system ended starts again for the same draft: only a running session
+///   keeps the app alive with the wrist down, and with it the rest haptic.
 @MainActor
 @Observable
 final class WatchHealth {
@@ -60,6 +64,7 @@ final class WatchHealth {
             guard let self, state != .none else { return }
             heartRate = bpm
         }
+        recorder.onEnded = { [weak self] in self?.sessionEnded() }
     }
 
     /// Waits until every queued HealthKit call is done.
@@ -81,6 +86,14 @@ final class WatchHealth {
         enqueue { [self] in
             guard state == .none, let recovered = await recorder.recover() else { return }
             state = recovered.clientRequestID.map(State.bound) ?? .unbound(since: now())
+            await follow()
+        }
+    }
+
+    private func sessionEnded() {
+        enqueue { [self] in
+            guard case .bound(let id) = state, await recorder.start() else { return reset() }
+            await recorder.bind(to: id)
             await follow()
         }
     }
