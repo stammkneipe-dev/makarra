@@ -52,6 +52,8 @@ export const paths8 = {
     },
     patch: {
       summary: "Update session metadata. type cannot change.",
+      description:
+        "Optional exercise_order on a strength session: every entry once as { id, superset? }, in the new order. Positions are renumbered from 1 in array order, together with the metadata. Omitted superset keeps the entry's number, null clears it; the result must keep supersets strength-only and at most 4 in a row, else 400. A missing, unknown, or repeated id is 400.",
       security: [
         {
           bearerAuth: [],

@@ -3,6 +3,8 @@ import { trainingSessionRowSchema } from "../schemas";
 import type { BikeSession, Session, SessionExercise } from "../types";
 import type { NewEntry } from "./session-entries";
 import { entryStatements, loadEntries } from "./session-entries";
+import type { OrderedEntry } from "./session-order";
+import { reorderStatements } from "./session-order";
 
 export interface SessionFilter {
   readonly limit: number;
@@ -185,15 +187,16 @@ export async function insertSession(db: Readonly<D1Database>, session: NewSessio
   await db.batch([insert, ...entries]);
 }
 
-/** Omitted fields keep their value. */
+/** Omitted fields keep their value. A new entry order (issue #92) lands in the same batch. */
 export async function updateSession(
   db: Readonly<D1Database>,
   session: SessionMetadata,
   userId: string,
   changes: SessionChanges,
   nowIso: string,
+  order: readonly OrderedEntry[] = [],
 ): Promise<void> {
-  await db
+  const update = db
     .prepare(
       "UPDATE sessions_data SET performed_on = ?3, notes = ?4, duration_min = ?5," +
         " distance_km = ?6, kcal = ?7, updated_at = ?8 WHERE id = ?1 AND user_id = ?2",
@@ -207,8 +210,11 @@ export async function updateSession(
       changes.distance_km === undefined ? session.distance_km : changes.distance_km,
       changes.kcal === undefined ? session.kcal : changes.kcal,
       nowIso,
-    )
-    .run();
+    );
+
+  const reorder = order.length === 0 ? [] : reorderStatements(db, session.id, order);
+
+  await db.batch([...reorder, update]);
 }
 
 export async function deleteSession(

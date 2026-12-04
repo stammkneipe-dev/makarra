@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { entryCreateSchema, notesSchema } from "./set-schemas";
+import { entryCreateSchema, notesSchema, supersetSchema } from "./set-schemas";
 
 export { exerciseCreateSchema, exercisePatchSchema, exerciseRowSchema } from "./exercise-schemas";
 
@@ -63,9 +63,17 @@ export const sessionCreateSchema = z
   ])
   .readonly();
 
+/** One entry of a strength session in its new place; superset omitted keeps the number, null clears it. */
+const entryOrderSchema = z.strictObject({
+  id: z.string().min(1).max(80),
+  superset: supersetSchema.nullable().optional(),
+});
+
 export const sessionPatchSchema = z.strictObject({
   performed_on: dateSchema.optional(),
   notes: notesSchema.optional(),
+  /** Every entry of a strength session once, in the new order; positions follow from 1 (issue #92). */
+  exercise_order: z.array(entryOrderSchema).min(1).max(50).readonly().optional(),
   duration_min: z.number().int().min(1).max(600).optional(),
   distance_km: z.number().min(0).max(500).nullable().optional(),
   kcal: z.number().int().min(0).max(10_000).nullable().optional(),

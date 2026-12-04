@@ -467,7 +467,7 @@ Bearer API token required (`Authorization: Bearer <token>`):
 | `GET /api/sessions?limit=&type=&before=` | `{ "sessions": Session[] }` newest `performed_on` first                                                                                                              |
 | `POST /api/sessions`                     | `201` `Session`, or `200` replay on repeated `client_request_id`                                                                                                     |
 | `GET /api/sessions/:id`                  | `Session`                                                                                                                                                            |
-| `PATCH /api/sessions/:id`                | `Session`. Metadata only. Not exercises                                                                                                                              |
+| `PATCH /api/sessions/:id`                | `Session`. Metadata, plus optional `exercise_order: { id, superset? }[]` listing every entry once; positions follow from 1 (#92)                                     |
 | `DELETE /api/sessions/:id`               | `{ "deleted": true, "id": string }`                                                                                                                                  |
 | `POST /api/sessions/:id/exercises`       | `201` `SessionExercise`. Bike session: `409`                                                                                                                         |
 | `PATCH /api/session-exercises/:id`       | `SessionExercise`. Body `{ notes?, position?, exercise_id? }`                                                                                                        |
