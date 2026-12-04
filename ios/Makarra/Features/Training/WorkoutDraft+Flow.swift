@@ -33,8 +33,7 @@ extension WorkoutDraft {
 
     /// What follows checking off the set at `path`, which is already marked done.
     func after(_ path: SetPath) -> AfterSet {
-        let set = exercises[path.exercise].sets[path.set]
-        return WorkoutFlow.after(path, in: flow, durationS: set.cardio?.durationS)
+        WorkoutFlow.after(path, in: flow)
     }
 
     /// "A", "B" for a superset member, nil for a plain exercise.
@@ -89,8 +88,7 @@ extension WorkoutDraft {
     /// the round starts without one.
     mutating func startCountdown(_ after: AfterSet, now: Date) {
         switch after {
-        case .rest(let seconds): rest.start(seconds: seconds, now: now)
-        case .interval(let seconds): rest.startInterval(seconds: seconds, now: now)
+        case .rest(let seconds), .interval(let seconds): rest.start(seconds: seconds, now: now)
         case .next: rest.skip()
         }
     }

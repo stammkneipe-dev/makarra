@@ -63,6 +63,7 @@ struct WorkoutRoot: View {
                 switch model.screen(at: timeline.date) {
                 case .startOnPhone: StartOnPhoneView()
                 case .set(let snapshot, let set): SetView(model: model, snapshot: snapshot, set: set)
+                case .stopwatch(_, let running): StopwatchView(model: model, running: running)
                 case .rest(let snapshot, let end): RestView(model: model, snapshot: snapshot, endsAt: end)
                 case .done(let snapshot): DoneView(snapshot: snapshot)
                 }
@@ -121,7 +122,11 @@ struct SetView: View {
                 .font(.footnote)
                 .foregroundStyle(set.warmup ? Color.kraft : .secondary)
             HeartRateLabel(text: model.heartRate)
-            if set.cardio {
+            if set.usesStopwatch {
+                if let target = set.targetS {
+                    Text(String(localized: "Ziel \(WatchStopwatch.clock(target))"))
+                        .font(.title3.monospacedDigit())
+                }
                 Spacer(minLength: 0)
             } else if reduced {
                 Text(summary)
@@ -135,10 +140,12 @@ struct SetView: View {
                 }
             }
             if !reduced {
-                Button(String(localized: "Erledigt"), action: model.complete)
+                Button(set.usesStopwatch ? String(localized: "Start") : String(localized: "Erledigt"), action: model.complete)
                     .buttonStyle(.borderedProminent)
                     .tint(.kraft)
-                    .accessibilityHint(String(localized: "\(set.label) \(set.heading) abhaken"))
+                    .accessibilityHint(set.usesStopwatch
+                        ? String(localized: "Stoppuhr für \(set.heading) starten")
+                        : String(localized: "\(set.label) \(set.heading) abhaken"))
             }
         }
         .onAppear { focus = .reps }
@@ -183,6 +190,36 @@ struct SetView: View {
                 case .weight: model.setWeight((model.weightKg ?? 0) + step * WatchWorkoutModel.weightStep)
                 }
             }
+    }
+}
+
+/// The phone's stopwatch counting up; "Stopp" writes the time into the set and starts its rest.
+struct StopwatchView: View {
+    let model: WatchWorkoutModel
+    let running: WatchStopwatch
+    @Environment(\.isLuminanceReduced) private var reduced
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text(running.heading)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Text(timerInterval: running.startedAt...running.startedAt.addingTimeInterval(36_000), countsDown: false)
+                .font(.system(size: 44, weight: .semibold).monospacedDigit())
+                .foregroundStyle(reduced ? .secondary : Color.kraft)
+                .accessibilityLabel(String(localized: "Stoppuhr"))
+            if let target = running.targetS {
+                Text(String(localized: "Ziel \(WatchStopwatch.clock(target))"))
+                    .font(.footnote.monospacedDigit())
+            }
+            HeartRateLabel(text: model.heartRate)
+            if !reduced {
+                Button(String(localized: "Stopp"), action: model.complete)
+                    .buttonStyle(.borderedProminent)
+                    .tint(.kraft)
+            }
+        }
     }
 }
 

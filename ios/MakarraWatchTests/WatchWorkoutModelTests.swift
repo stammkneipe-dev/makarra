@@ -270,3 +270,58 @@ private extension WatchContext {
         if case .workout(let snapshot) = self { snapshot } else { nil }
     }
 }
+
+@MainActor
+@Suite("Watch stopwatch")
+struct WatchStopwatchTests {
+    private func running(_ startedAt: Date) -> WatchContext {
+        .workout(WatchSnapshot(
+            title: "Core", next: nil, restEndsAt: nil, setsDone: 0, setsTotal: 3,
+            stopwatch: WatchStopwatch(target: bench, heading: "Unterarmstütz", startedAt: startedAt, targetS: 30)
+        ))
+    }
+
+    @Test func showsTheStopwatchBuzzesAtTheTargetAndStoppCompletes() async throws {
+        let rig = Rig()
+        rig.model.apply(running(start))
+        guard case .stopwatch(_, let shown) = rig.model.screen else { Issue.record("no stopwatch"); return }
+        #expect(shown.heading == "Unterarmstütz")
+        await rig.model.settleAlarm()
+        #expect(rig.haptics == 1)
+        rig.model.complete()
+        #expect(rig.channel.sent == [.complete(bench, reps: 1, weightKg: nil)])
+    }
+
+    /// Offline (#95): Start and Stopp play forward on the watch at once and go out as one batch
+    /// with their tap times, so the phone counts the hold the watch measured.
+    @Test func offlineStartAndStoppPlayForwardAndQueueTheirTapTimes() async throws {
+        let rig = Rig()
+        rig.channel.reachable = false
+        let hold = WatchSnapshot.NextSet(
+            target: bench, heading: "Unterarmstütz", label: "Satz 1", reps: 1, weightKg: nil, warmup: false, cardio: false,
+            timed: true, targetS: 30
+        )
+        rig.model.apply(.workout(WatchSnapshot(
+            title: "Core", next: hold, restEndsAt: nil, setsDone: 0, setsTotal: 1,
+            steps: [.init(set: hold, after: .rest(seconds: 60))], applied: []
+        )))
+        rig.model.complete()
+        guard case .stopwatch(_, let running) = rig.model.screen else { Issue.record("no stopwatch"); return }
+        #expect(running.startedAt == start)
+        rig.wait(45)
+        rig.model.complete()
+        #expect(rig.model.screen == .rest(try #require(rig.model.context.snapshot), endsAt: start.addingTimeInterval(105)))
+        #expect(rig.model.outbox.map(\.sentAt) == [start, start.addingTimeInterval(45)])
+        #expect(rig.channel.delivered.isEmpty)
+        rig.wait(20)
+        #expect(rig.model.disconnected(at: rig.clock.now))
+        rig.channel.reachable = true
+        rig.model.flush()
+        #expect(rig.channel.delivered.last?.map(\.sentAt) == [start, start.addingTimeInterval(45)])
+    }
+
+    @Test func formatsTheTarget() {
+        #expect(WatchStopwatch.clock(30) == "0:30")
+        #expect(WatchStopwatch.clock(95) == "1:35")
+    }
+}

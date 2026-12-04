@@ -43,8 +43,12 @@ enum KraftStats {
             ("arrow.up.right", "\(weightKg.formatted()) kg bei \(sets) × \(reps)")
         case .addReps(let weightKg, _):
             ("arrow.up", "\(weightKg.formatted()) kg halten, +1 WH bis 12")
-        case .repeat:
-            ("arrow.uturn.backward", "Letzte Sätze wiederholen")
+        case .repeat(let sets):
+            if let hold = sets.first?.durationS {
+                ("arrow.up", "\(HoldFormat.duration(hold)) halten, +\(HoldFormat.step) s je Training")
+            } else {
+                ("arrow.uturn.backward", "Letzte Sätze wiederholen")
+            }
         }
     }
 }

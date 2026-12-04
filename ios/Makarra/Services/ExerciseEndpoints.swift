@@ -12,6 +12,8 @@ struct OwnExerciseDraft: Sendable, Equatable {
     var muscle: Muscle?
     var equipment: ExerciseEquipment?
     var notes: String = ""
+    /// Strength only: time for a hold like a wall sit (ADR-016).
+    var measure: ExerciseMeasure = .reps
 
     init(name: String, kind: Kind = .strength) {
         self.name = name
@@ -24,6 +26,7 @@ struct OwnExerciseDraft: Sendable, Equatable {
         muscle = exercise.primaryMuscle
         equipment = exercise.equipment
         notes = exercise.notes ?? ""
+        measure = exercise.measure
     }
 
     var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -35,13 +38,13 @@ struct OwnExerciseDraft: Sendable, Equatable {
 }
 
 /// `POST /api/exercises` and the details of `PATCH /api/exercises/:id`. `kind` goes out only on create,
-/// because it cannot change.
+/// because it cannot change; `measure` only on a strength exercise.
 struct OwnExerciseBody: Encodable, Sendable, Equatable {
     let draft: OwnExerciseDraft
     let includesKind: Bool
 
     private enum CodingKeys: String, CodingKey {
-        case name, kind, muscles, equipment, notes
+        case name, kind, muscles, equipment, notes, measure
     }
 
     private struct MuscleEntry: Encodable {
@@ -56,6 +59,7 @@ struct OwnExerciseBody: Encodable, Sendable, Equatable {
         if draft.kind == .strength, let muscle = draft.muscle {
             try container.encode([MuscleEntry(muscle: muscle)], forKey: .muscles)
         }
+        if draft.kind == .strength { try container.encode(draft.measure, forKey: .measure) }
         try container.encode(draft.equipment, forKey: .equipment)
         let notes = draft.notes.trimmingCharacters(in: .whitespacesAndNewlines)
         try container.encode(notes.isEmpty ? nil : notes, forKey: .notes)

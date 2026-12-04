@@ -112,7 +112,7 @@ private struct ExerciseSection: View {
                 HStack {
                     Text(exercise.label(of: set)).typeRole(.caption).foregroundStyle(Color.inkTertiary)
                     Spacer()
-                    Text(LogFormat.set(set)).typeRole(.body).monospacedDigit()
+                    Text(LogFormat.set(set, timed: exercise.isTimed)).typeRole(.body).monospacedDigit()
                 }
             }
         }

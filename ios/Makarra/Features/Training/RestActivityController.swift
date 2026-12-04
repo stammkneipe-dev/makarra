@@ -7,9 +7,9 @@ protocol RestActivityController {
     func sync(_ draft: WorkoutDraft?) async
 }
 
-/// One activity per workout: the first rest starts it, later changes update it, finishing or
-/// discarding ends it. `staleDate` is the rest's end, so the widget can switch to "Pause vorbei"
-/// even while the app is suspended.
+/// One activity per workout: the first rest or stopwatch starts it, later changes update it,
+/// finishing or discarding ends it. `staleDate` is the rest's end, so the widget can switch to
+/// "Pause vorbei" even while the app is suspended; a running stopwatch never goes stale.
 struct SystemRestActivity: RestActivityController {
     func sync(_ draft: WorkoutDraft?) async {
         let running = Activity<RestActivityAttributes>.activities
@@ -19,13 +19,13 @@ struct SystemRestActivity: RestActivityController {
             }
             return
         }
-        let content = ActivityContent(state: draft.activityState, staleDate: draft.rest.endsAt)
+        let content = ActivityContent(state: draft.activityState, staleDate: draft.stopwatch == nil ? draft.rest.endsAt : nil)
         if let activity = running.first {
             await activity.update(content)
             for extra in running.dropFirst() {
                 await extra.end(nil, dismissalPolicy: .immediate)
             }
-        } else if draft.rest.endsAt != nil, ActivityAuthorizationInfo().areActivitiesEnabled {
+        } else if draft.rest.endsAt != nil || draft.stopwatch != nil, ActivityAuthorizationInfo().areActivitiesEnabled {
             _ = try? Activity.request(attributes: RestActivityAttributes(title: draft.title), content: content, pushType: nil)
         }
     }
@@ -33,7 +33,8 @@ struct SystemRestActivity: RestActivityController {
 
 extension WorkoutDraft {
     var activityState: RestActivityAttributes.ContentState {
-        let next = nextOpenExercise ?? exercises.last
+        let timed = stopwatch.flatMap { running in exercises.first { $0.id == running.exerciseID } }
+        let next = timed ?? nextOpenExercise ?? exercises.last
         let total = exercises.reduce(0) { count, exercise in count + exercise.sets.count }
         return .init(
             exerciseName: next?.name ?? title,
@@ -42,7 +43,9 @@ extension WorkoutDraft {
             restEndsAt: rest.endsAt,
             restSeconds: Int(rest.total),
             interval: rest.isInterval,
-            nextLabel: nextLabel
+            nextLabel: timed == nil ? nextLabel : nil,
+            stopwatchStartedAt: stopwatch?.startedAt,
+            stopwatchTargetS: stopwatch?.targetS
         )
     }
 }

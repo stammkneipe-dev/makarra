@@ -14,6 +14,8 @@ struct Starter: Identifiable, Equatable, Sendable {
         let name: String
         let sets: Int
         let reps: Int
+        /// Target seconds of a hold (ADR-016); nil on a rep exercise.
+        var holdS: Int? = nil
     }
 
     let id: ID
@@ -22,12 +24,16 @@ struct Starter: Identifiable, Equatable, Sendable {
 
     var items: [PlanItem] {
         entries.map { entry in
+            if let seconds = entry.holdS {
+                let hold = PlanItem.Hold(seconds: seconds, weightKg: nil, restSeconds: PlanItem.defaultRest)
+                return PlanItem(exerciseID: entry.exerciseID, name: entry.name, targets: .hold(Array(repeating: hold, count: entry.sets)))
+            }
             let lift = PlanItem.Lift(reps: entry.reps, weightKg: nil, restSeconds: PlanItem.defaultRest)
             return PlanItem(exerciseID: entry.exerciseID, name: entry.name, targets: .strength(Array(repeating: lift, count: entry.sets)))
         }
     }
 
-    /// Holds are one rep per set: the plank and side bridge are timed by feel, not counted.
+    /// The plank and side bridge are holds in seconds (ADR-016).
     static let all: [Starter] = [
         Starter(id: .fullBodyA, title: "Ganzkörper A", entries: [
             Entry(exerciseID: "barbell-bench-press-medium-grip", name: "Bankdrücken mit Langhantel, mittlerer Griff", sets: 3, reps: 8),
@@ -36,7 +42,7 @@ struct Starter: Identifiable, Equatable, Sendable {
             Entry(exerciseID: "barbell-squat", name: "Kniebeuge mit Langhantel", sets: 3, reps: 8),
             Entry(exerciseID: "side-lateral-raise", name: "Seitheben mit Kurzhanteln", sets: 3, reps: 12),
             Entry(exerciseID: "standing-military-press", name: "Schulterdrücken mit Langhantel, stehend", sets: 3, reps: 8),
-            Entry(exerciseID: "plank", name: "Unterarmstütz", sets: 3, reps: 1),
+            Entry(exerciseID: "plank", name: "Unterarmstütz", sets: 3, reps: 1, holdS: 30),
         ]),
         Starter(id: .upperBodyB, title: "Oberkörper B", entries: [
             Entry(exerciseID: "incline-dumbbell-press", name: "Kurzhantel-Schrägbankdrücken", sets: 3, reps: 10),
@@ -44,7 +50,7 @@ struct Starter: Identifiable, Equatable, Sendable {
             Entry(exerciseID: "reverse-machine-flyes", name: "Reverse Flys an der Maschine", sets: 3, reps: 12),
             Entry(exerciseID: "dumbbell-bicep-curl", name: "Kurzhantel-Curl", sets: 3, reps: 10),
             Entry(exerciseID: "seated-triceps-press", name: "Trizepsdrücken sitzend mit Kurzhantel", sets: 3, reps: 10),
-            Entry(exerciseID: "side-bridge", name: "Seitstütz", sets: 2, reps: 1),
+            Entry(exerciseID: "side-bridge", name: "Seitstütz", sets: 2, reps: 1, holdS: 30),
         ]),
         Starter(id: .legs, title: "Beine", entries: [
             Entry(exerciseID: "barbell-squat", name: "Kniebeuge mit Langhantel", sets: 3, reps: 8),

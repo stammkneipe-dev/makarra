@@ -20,7 +20,9 @@ struct LiveTrainingView: View {
                     let letter = draft.letter(of: exercise)
                     Section {
                         ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
-                            if let interval = set.cardio {
+                            if let seconds = set.hold {
+                                TimeSetRow(training: training, exerciseID: exercise.id, set: set, seconds: seconds, label: exercise.label(of: set, letter: letter), focused: $focusedWeight)
+                            } else if let interval = set.cardio {
                                 CardioSetRow(training: training, exerciseID: exercise.id, set: set, interval: interval, number: index + 1)
                             } else {
                                 SetRow(training: training, exerciseID: exercise.id, set: set, label: exercise.label(of: set, letter: letter), focused: $focusedWeight)
@@ -93,7 +95,11 @@ private struct BottomBar: View {
     var body: some View {
         GlassEffectContainer(spacing: Theme.Space.cardGap) {
             VStack(spacing: Theme.Space.cardGap) {
-                if let endsAt = draft.rest.endsAt, endsAt > Date() {
+                if let running = draft.stopwatch {
+                    StopwatchBar(running: running, name: draft.exercises.first { $0.id == running.exerciseID }?.name ?? draft.title) {
+                        Task { await training.stopStopwatch() }
+                    }
+                } else if let endsAt = draft.rest.endsAt, endsAt > Date() {
                     RestBar(endsAt: endsAt, total: draft.rest.total, interval: draft.rest.isInterval) {
                         Task { await training.skipRest() }
                     }
@@ -120,6 +126,41 @@ private struct BottomBar: View {
         }
         // Beyond this the bar would cover most of the sets it floats over.
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+}
+
+/// The running stopwatch above "Training beenden": the time counting up, the target, and Stopp.
+private struct StopwatchBar: View {
+    let running: WorkoutDraft.Stopwatch
+    let name: String
+    let stop: () -> Void
+
+    var body: some View {
+        HStack(spacing: Theme.Space.cardGap) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(running.startedAt, style: .timer)
+                    .typeRole(.display)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .foregroundStyle(Color.ink)
+                Text(running.targetS.map { String(localized: "\(name) · Ziel \(HoldFormat.duration($0))") } ?? name)
+                    .typeRole(.footnote)
+                    .foregroundStyle(Color.inkSecondary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, Theme.Space.cardPad)
+            .padding(.vertical, Theme.Space.row)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassEffect(.regular, in: .capsule)
+            Button(action: stop) {
+                Text("Stopp").lineLimit(1)
+            }
+            .buttonStyle(.glassProminent)
+            .controlSize(.large)
+            .tint(Color.kraftFill)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Stoppuhr")
     }
 }
 

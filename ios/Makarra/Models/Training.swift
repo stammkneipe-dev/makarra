@@ -16,6 +16,17 @@ enum WorkoutType: String, Codable, Sendable, CaseIterable {
     case bike
 }
 
+/// How a strength exercise counts a set (ADR-016): reps, or the seconds held in `duration_s`.
+enum ExerciseMeasure: String, Codable, Sendable, CaseIterable {
+    case reps
+    case time
+
+    /// A value a newer server adds reads as reps, the way an old app sees every set.
+    init(raw: String?) {
+        self = raw.flatMap(ExerciseMeasure.init(rawValue:)) ?? .reps
+    }
+}
+
 /// One cardio interval: a set of a cardio exercise, or its target in a plan.
 struct CardioInterval: Codable, Sendable, Equatable {
     var durationS: Int
@@ -51,6 +62,8 @@ struct Exercise: Codable, Sendable, Equatable, Identifiable {
     let equipmentRaw: String?
     let notes: String?
     let archivedAt: Date?
+    /// A plain optional: a Worker before ADR-016 does not send it; read it through `measure`.
+    let measureRaw: String?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -68,6 +81,7 @@ struct Exercise: Codable, Sendable, Equatable, Identifiable {
         case equipmentRaw = "equipment"
         case notes
         case archivedAt = "archived_at"
+        case measureRaw = "measure"
     }
 
     /// The name to show: German when the catalog has one.
@@ -77,6 +91,7 @@ struct Exercise: Codable, Sendable, Equatable, Identifiable {
     var isArchived: Bool { archivedAt != nil }
     var equipment: ExerciseEquipment? { equipmentRaw.flatMap(ExerciseEquipment.init(rawValue:)) }
     var primaryMuscle: Muscle? { muscles.elements.first { $0.role == .primary }?.muscle }
+    var measure: ExerciseMeasure { ExerciseMeasure(raw: measureRaw) }
 }
 
 /// `Set`. Named `SetEntry` as in src/types.ts, because `Set` is the Swift collection. A set of a
@@ -103,7 +118,8 @@ struct SetEntry: Codable, Sendable, Equatable, Identifiable {
         case warmup
     }
 
-    /// The interval of a cardio set, nil for a strength set.
+    /// The interval of a cardio set, nil for a strength set. A time set also has `durationS`; its
+    /// entry's `isTimed` tells the two apart.
     var cardio: CardioInterval? {
         durationS.map { CardioInterval(durationS: $0, level: level, distanceM: distanceM) }
     }
@@ -122,6 +138,8 @@ struct WorkoutExercise: Codable, Sendable, Equatable, Identifiable {
     @OrAbsent var warmupSets: [SetEntry] = []
     /// Work sets only.
     let sets: [SetEntry]
+    /// A plain optional: a Worker before ADR-016 does not send it.
+    let exerciseMeasureRaw: String?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -133,9 +151,13 @@ struct WorkoutExercise: Codable, Sendable, Equatable, Identifiable {
         case superset
         case warmupSets = "warmup_sets"
         case sets
+        case exerciseMeasureRaw = "exercise_measure"
     }
 
     var displayName: String { exerciseNameDE ?? exerciseName }
+
+    /// A time exercise: `durationS` of each set is the hold, not a cardio interval (ADR-016).
+    var isTimed: Bool { ExerciseMeasure(raw: exerciseMeasureRaw) == .time }
 
     /// Warm-ups first, then work sets, as logged.
     var allSets: [SetEntry] { warmupSets + sets }

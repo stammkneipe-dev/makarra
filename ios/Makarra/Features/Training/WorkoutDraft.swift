@@ -14,12 +14,46 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
         var cardio: CardioInterval?
         /// True on a warm-up strength set (ADR-009). Optional, so drafts saved before warm-ups load.
         var warmup: Bool?
+        /// Seconds of a time set (ADR-016): the target until the stopwatch stops, then the time held.
+        /// Optional, so drafts saved before time sets load.
+        var hold: Int?
 
         var isWarmup: Bool { warmup == true }
+
+        /// Time and cardio sets run on the stopwatch; "Stopp" writes their time (issue #93).
+        var usesStopwatch: Bool { hold != nil || cardio != nil }
+
+        /// The planned seconds the stopwatch gongs at.
+        var targetSeconds: Int? { hold ?? cardio?.durationS }
 
         static func cardioStarter() -> DraftSet {
             DraftSet(id: UUID(), reps: 1, weightKg: nil, restSeconds: 0, done: false, cardio: .starter)
         }
+
+        static func holdStarter(restSeconds: Int) -> DraftSet {
+            DraftSet(id: UUID(), reps: 1, weightKg: nil, restSeconds: restSeconds, done: false, hold: HoldFormat.starter)
+        }
+    }
+
+    /// A stopwatch counting a time or cardio set up from `startedAt` (issue #93). Only its start is
+    /// stored, so it stays right in the background, on the lock screen, and on the watch.
+    struct Stopwatch: Codable, Sendable, Equatable {
+        let exerciseID: UUID
+        let setID: UUID
+        let startedAt: Date
+        /// The planned seconds; the gong plays once there and the stopwatch keeps counting.
+        let targetS: Int?
+        /// True once the target cue played.
+        var cued: Bool
+
+        var targetAt: Date? { targetS.map { startedAt.addingTimeInterval(TimeInterval($0)) } }
+
+        /// Whole seconds since the start, within what the API stores.
+        func elapsed(at now: Date) -> Int {
+            min(Self.maxSeconds, max(1, Int(now.timeIntervalSince(startedAt).rounded())))
+        }
+
+        static let maxSeconds = 36_000
     }
 
     struct DraftExercise: Codable, Sendable, Equatable, Identifiable {
@@ -47,6 +81,8 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
     /// Who writes the Health workout (ADR-014). Nil in drafts saved before the watch recorded;
     /// those behave like `.phone`.
     var recorder: HealthRecorder?
+    /// The running stopwatch, nil when none runs.
+    var stopwatch: Stopwatch?
 
     static func from(plan: Plan, performedOn: CalendarDate, clientRequestID: String) -> WorkoutDraft {
         WorkoutDraft(
@@ -61,9 +97,11 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
                     name: exercise.displayName,
                     notes: exercise.notes,
                     sets: (exercise.warmupSets + exercise.sets).map {
-                        DraftSet(
-                            id: UUID(), reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds, done: false,
-                            cardio: $0.cardio, warmup: $0.warmup ? true : nil
+                        let timed = exercise.isTimed
+                        return DraftSet(
+                            id: UUID(), reps: timed ? 1 : $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds, done: false,
+                            cardio: timed ? nil : $0.cardio, warmup: $0.warmup ? true : nil,
+                            hold: timed ? ($0.durationS ?? HoldFormat.starter) : nil
                         )
                     },
                     superset: exercise.superset
@@ -93,12 +131,15 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
     }
 
     /// Only completed sets are logged, warm-ups apart from work sets. A set without a weight is
-    /// bodyweight and goes in as 0 kg; a cardio set goes in as its interval. An exercise with only
-    /// warm-ups done is logged too.
+    /// bodyweight and goes in as 0 kg; a cardio set goes in as its interval, a time set as its
+    /// seconds. An exercise with only warm-ups done is logged too.
     func newWorkout() -> NewWorkout? {
         let logged = exercises.compactMap { exercise -> NewWorkoutExercise? in
             let done = exercise.sets.filter(\.done)
-            let body = { (set: DraftSet) in set.cardio.map(NewSet.cardio) ?? .strength(reps: set.reps, weightKg: set.weightKg ?? 0) }
+            let body = { (set: DraftSet) -> NewSet in
+                if let seconds = set.hold { return .hold(seconds: seconds, weightKg: set.weightKg ?? 0) }
+                return set.cardio.map(NewSet.cardio) ?? .strength(reps: set.reps, weightKg: set.weightKg ?? 0)
+            }
             let warmups = done.filter(\.isWarmup).map(body)
             let sets = done.filter { !$0.isWarmup }.map(body)
             guard !warmups.isEmpty || !sets.isEmpty else { return nil }
@@ -106,6 +147,34 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
         }
         guard !logged.isEmpty else { return nil }
         return .strength(clientRequestID: clientRequestID, performedOn: performedOn, notes: planID == nil ? nil : title, exercises: logged)
+    }
+
+    /// Starts the stopwatch on an open time or cardio set; a running rest ends, the set comes first.
+    @discardableResult
+    mutating func startStopwatch(exerciseID: UUID, setID: UUID, now: Date) -> Bool {
+        guard stopwatch == nil, let exercise = exercises.first(where: { $0.id == exerciseID }),
+              let set = exercise.sets.first(where: { $0.id == setID }), !set.done, set.usesStopwatch
+        else { return false }
+        rest.skip()
+        stopwatch = Stopwatch(exerciseID: exerciseID, setID: setID, startedAt: now, targetS: set.targetSeconds, cued: false)
+        return true
+    }
+
+    /// Stops the stopwatch and writes the counted seconds into its set, which stays open; the caller
+    /// checks it off. Nil when none runs.
+    mutating func stopStopwatch(now: Date) -> (exerciseID: UUID, setID: UUID)? {
+        guard let running = stopwatch else { return nil }
+        stopwatch = nil
+        guard let exercise = exercises.firstIndex(where: { $0.id == running.exerciseID }),
+              let set = exercises[exercise].sets.firstIndex(where: { $0.id == running.setID })
+        else { return nil }
+        let seconds = running.elapsed(at: now)
+        if exercises[exercise].sets[set].hold != nil {
+            exercises[exercise].sets[set].hold = seconds
+        } else {
+            exercises[exercise].sets[set].cardio?.durationS = seconds
+        }
+        return (running.exerciseID, running.setID)
     }
 }
 

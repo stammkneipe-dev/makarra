@@ -81,7 +81,15 @@ struct OwnExerciseEditor: View {
         }
         .listRowBackground(Color.surface)
         Section {
-            if draft.kind == .strength { musclePicker }
+            if draft.kind == .strength {
+                musclePicker
+                Picker(String(localized: "Zählt"), selection: $draft.measure) {
+                    Text(String(localized: "Wiederholungen")).tag(ExerciseMeasure.reps)
+                    Text(String(localized: "Zeit")).tag(ExerciseMeasure.time)
+                }
+                .pickerStyle(.segmented)
+                issue("measure")
+            }
             Picker(String(localized: "Gerät"), selection: $draft.equipment) {
                 Text(String(localized: "Keins")).tag(ExerciseEquipment?.none)
                 ForEach(ExerciseEquipment.allCases, id: \.self) { equipment in
@@ -92,7 +100,7 @@ struct OwnExerciseEditor: View {
             TextField(String(localized: "Notiz"), text: $draft.notes, axis: .vertical)
             issue("notes")
         } footer: {
-            Text(String(localized: "Zum Beispiel Sitzhöhe oder Stufe."))
+            Text(String(localized: "Zeit für Halteübungen wie Wandsitzen. Zum Beispiel Sitzhöhe oder Stufe als Notiz."))
                 .typeRole(.caption)
                 .foregroundStyle(Color.inkTertiary)
         }
@@ -167,7 +175,9 @@ struct OwnExerciseEditor: View {
         do {
             finish(try await app.exerciseCatalog.update(id: exercise.id, .details(draft), using: app))
         } catch {
-            if case .conflict = error {
+            if case .conflict(_, _) = error, draft.measure != exercise.measure {
+                failure = String(localized: "Die Übung ist schon im Einsatz; Wiederholungen oder Zeit lassen sich nicht mehr ändern.")
+            } else if case .conflict = error {
                 failure = String(localized: "Eine Übung mit diesem Namen gibt es schon.")
             } else {
                 show(error)

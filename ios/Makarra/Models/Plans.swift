@@ -50,6 +50,8 @@ struct PlanExercise: Codable, Sendable, Equatable, Identifiable {
     @OrAbsent var warmupSets: [PlanSet] = []
     /// Work sets only.
     let sets: [PlanSet]
+    /// A plain optional: a Worker before ADR-016 does not send it.
+    let exerciseMeasureRaw: String?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -61,14 +63,23 @@ struct PlanExercise: Codable, Sendable, Equatable, Identifiable {
         case superset
         case warmupSets = "warmup_sets"
         case sets
+        case exerciseMeasureRaw = "exercise_measure"
     }
 
     var displayName: String { exerciseNameDE ?? exerciseName }
 
+    /// A time exercise: `durationS` of each set is the target hold (ADR-016).
+    var isTimed: Bool { ExerciseMeasure(raw: exerciseMeasureRaw) == .time }
+
     /// "3 × 8 · 60 kg" when every set matches, otherwise just the set count. A cardio warm-up
-    /// reads "5:00 · Stufe 3", intervals "4 × 1:00".
+    /// reads "5:00 · Stufe 3", intervals "4 × 1:00", holds "3 × 30 s".
     var setsSummary: String {
         guard let first = sets.first else { return "" }
+        if isTimed {
+            let same = sets.allSatisfy { $0.durationS == first.durationS && $0.weightKg == first.weightKg }
+            guard same, let seconds = first.durationS else { return "\(sets.count) Sätze" }
+            return "\(sets.count) × " + HoldFormat.hold(seconds: seconds, weightKg: first.weightKg)
+        }
         if let interval = first.cardio {
             let same = sets.allSatisfy { $0.cardio == interval }
             guard same else { return "\(sets.count) Intervalle" }

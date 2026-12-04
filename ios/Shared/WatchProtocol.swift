@@ -15,6 +15,13 @@ struct WatchSnapshot: Codable, Sendable, Equatable {
         let weightKg: Double?
         let warmup: Bool
         let cardio: Bool
+        /// True on a time set (ADR-016). Optional, so snapshots of an older phone still decode.
+        var timed: Bool? = nil
+        /// The planned seconds of a time or cardio set.
+        var targetS: Int? = nil
+
+        /// "Start" runs the stopwatch on the phone instead of checking the set off.
+        var usesStopwatch: Bool { cardio || timed == true }
     }
 
     /// One open set in workout order and what checking it off starts, assuming every set before
@@ -42,6 +49,27 @@ struct WatchSnapshot: Codable, Sendable, Equatable {
     var steps: [Step]? = nil
     /// Ids of the commands the phone applied most recently. The watch replays the others.
     var applied: [UUID]? = nil
+    /// The running stopwatch of a time or cardio set (issue #93); "Stopp" on the watch is a
+    /// `.complete` of its target.
+    var stopwatch: WatchStopwatch? = nil
+}
+
+/// A stopwatch running on the phone, as the watch counts it up.
+struct WatchStopwatch: Codable, Sendable, Equatable {
+    let target: SetTarget
+    let heading: String
+    let startedAt: Date
+    let targetS: Int?
+
+    /// When the target is reached; the watch buzzes there once.
+    var targetAt: Date? { targetS.map { startedAt.addingTimeInterval(TimeInterval($0)) } }
+
+    /// "0:30" for a target, as the watch shows it.
+    static func clock(_ seconds: Int) -> String {
+        let clamped = max(0, seconds)
+        let rest = clamped % 60
+        return "\(clamped / 60):" + (rest < 10 ? "0\(rest)" : "\(rest)")
+    }
 }
 
 /// Who writes the workout to Apple Health, chosen once when the workout starts (ADR-014).
@@ -136,7 +164,7 @@ struct CommandLedger: Sendable {
 
 extension WatchSnapshot.NextSet {
     func with(reps: Int, weightKg: Double?) -> Self {
-        .init(target: target, heading: heading, label: label, reps: reps, weightKg: weightKg, warmup: warmup, cardio: cardio)
+        .init(target: target, heading: heading, label: label, reps: reps, weightKg: weightKg, warmup: warmup, cardio: cardio, timed: timed, targetS: targetS)
     }
 }
 
@@ -153,7 +181,8 @@ extension AfterSet {
 extension WatchSnapshot {
     /// The snapshot after `commands`, tapped on the watch but not yet confirmed by the phone,
     /// played forward along `steps` by the rules the phone applies. Without steps (a 2b phone)
-    /// only edits of the shown set apply; a complete waits for the phone.
+    /// only edits of the shown set apply; a complete waits for the phone. A stopwatch started or
+    /// stopped here counts from its tap, as the phone will when the commands arrive.
     func playing(_ commands: [WatchCommand]) -> WatchSnapshot {
         guard !commands.isEmpty else { return self }
         let steps = steps ?? []
@@ -164,13 +193,24 @@ extension WatchSnapshot {
             let at = command.sentAt ?? .distantPast
             switch command.action {
             case .complete(let target, _, _):
-                guard current?.target == target, index < steps.count else { continue }
+                guard let set = current, set.target == target, index < steps.count else {
+                    // Stopp on a stopwatch the phone started off the shown set: it ends there.
+                    if out.stopwatch?.target == target { out.stopwatch = nil }
+                    continue
+                }
+                // A time or cardio set: the first tap starts its stopwatch, the next stops it.
+                if set.usesStopwatch, out.stopwatch?.target != target {
+                    out.stopwatch = WatchStopwatch(target: target, heading: set.heading, startedAt: at, targetS: set.targetS)
+                    out.restEndsAt = nil
+                    continue
+                }
+                out.stopwatch = nil
                 out.restEndsAt = steps[index].after.countdownEnd(from: at)
                 out.setsDone += 1
                 index += 1
                 current = index < steps.count ? steps[index].set : nil
             case .edit(let target, let reps, let weightKg):
-                guard let set = current, set.target == target, !set.cardio else { continue }
+                guard let set = current, set.target == target, !set.usesStopwatch else { continue }
                 current = set.with(reps: reps, weightKg: weightKg)
             case .skipRest:
                 guard let end = out.restEndsAt, end > at, !steps.isEmpty else { continue }

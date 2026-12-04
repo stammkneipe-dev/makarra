@@ -15,6 +15,8 @@ final class WatchWorkoutModel {
     enum Screen: Equatable {
         case startOnPhone
         case set(WatchSnapshot, WatchSnapshot.NextSet)
+        /// A time or cardio set counting up on the phone (issue #93); "Stopp" completes it.
+        case stopwatch(WatchSnapshot, WatchStopwatch)
         case rest(WatchSnapshot, endsAt: Date)
         case done(WatchSnapshot)
     }
@@ -63,6 +65,7 @@ final class WatchWorkoutModel {
     /// The rest counts as over once its end date has passed, even before the phone says so.
     func screen(at date: Date) -> Screen {
         guard case .workout(let snapshot) = context else { return .startOnPhone }
+        if let running = snapshot.stopwatch { return .stopwatch(snapshot, running) }
         if let end = snapshot.restEndsAt, end > date { return .rest(snapshot, endsAt: end) }
         guard let next = snapshot.next else { return .done(snapshot) }
         return .set(snapshot, next)
@@ -106,11 +109,18 @@ final class WatchWorkoutModel {
         scheduleEdit()
     }
 
+    /// "Erledigt", "Start", or "Stopp": the phone checks the set off, or starts or stops its stopwatch.
     func complete() {
-        guard case .set(_, let set) = screen else { return }
-        pendingEdit?.cancel()
-        pendingEdit = nil
-        send(.complete(set.target, reps: reps, weightKg: weightKg))
+        switch screen {
+        case .set(_, let set):
+            pendingEdit?.cancel()
+            pendingEdit = nil
+            send(.complete(set.target, reps: reps, weightKg: weightKg))
+        case .stopwatch(_, let running):
+            send(.complete(running.target, reps: 1, weightKg: weightKg))
+        case .startOnPhone, .rest, .done:
+            return
+        }
     }
 
     func skipRest() {
@@ -142,7 +152,8 @@ final class WatchWorkoutModel {
         }
         let played = snapshot.playing(outbox)
         context = .workout(played)
-        scheduleAlarm(played.restEndsAt)
+        // The stopwatch's target buzzes like a rest end; the stopwatch keeps counting.
+        scheduleAlarm(played.stopwatch?.targetAt ?? played.restEndsAt)
         // A new set, or the phone changed the one shown: take its values. Own edits on the shown
         // set stay until they are sent.
         if let set = played.next, set.target != editedTarget || pendingEdit == nil {

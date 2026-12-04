@@ -97,7 +97,7 @@ private struct ItemRow: View {
             }
         }
         .contentShape(.rect)
-        .accessibilityHint(item.isCardio ? "Intervalle, Dauer und Stufe ändern" : "Sätze, Wiederholungen und Gewicht ändern")
+        .accessibilityHint(item.isCardio ? "Intervalle, Dauer und Stufe ändern" : item.isTimed ? "Sätze, Zeit und Gewicht ändern" : "Sätze, Wiederholungen und Gewicht ändern")
     }
 
     private var name: some View {
@@ -140,6 +140,8 @@ private struct PlanItemEditor: View {
                 }
                 if item.isCardio {
                     CardioTargetRows(item: $item)
+                } else if item.isTimed {
+                    HoldTargetRows(item: $item)
                 } else {
                     StrengthTargetRows(item: $item)
                     PlanWarmupSection(item: $item)
@@ -163,6 +165,44 @@ private struct StrengthTargetRows: View {
     var body: some View {
         Stepper(value: $item.reps, in: PlanItem.repsRange) {
             LabeledContent("Wiederholungen", value: "\(item.reps)")
+        }
+        Stepper(value: $item.restSeconds, in: PlanItem.restRange, step: PlanItem.restStep) {
+            LabeledContent("Pause", value: RestPreference.label(item.restSeconds))
+                .monospacedDigit()
+        }
+        LabeledContent("Gewicht") {
+            HStack(spacing: Theme.Space.unit) {
+                TextField("ohne", text: $weightText)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+                    .foregroundStyle(WeightInput.parse(weightText) == .invalid ? Color.danger : Color.ink)
+                    .accessibilityLabel("Gewicht in Kilogramm")
+                Text("kg")
+                    .foregroundStyle(Color.inkSecondary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .onAppear { weightText = WeightInput.text(for: item.weightKg) }
+        .onChange(of: weightText) { _, text in
+            switch WeightInput.parse(text) {
+            case .empty: item.weightKg = nil
+            case .value(let weight): item.weightKg = weight
+            case .invalid: break
+            }
+        }
+    }
+}
+
+/// Seconds in 5 s steps, rest, and an optional plate of a time exercise (ADR-016).
+private struct HoldTargetRows: View {
+    @Binding var item: PlanItem
+    @State private var weightText = ""
+
+    var body: some View {
+        Stepper(value: $item.holdSeconds, in: HoldFormat.range, step: HoldFormat.step) {
+            LabeledContent("Zeit", value: HoldFormat.duration(item.holdSeconds))
+                .monospacedDigit()
         }
         Stepper(value: $item.restSeconds, in: PlanItem.restRange, step: PlanItem.restStep) {
             LabeledContent("Pause", value: RestPreference.label(item.restSeconds))
