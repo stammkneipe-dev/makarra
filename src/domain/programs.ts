@@ -84,7 +84,10 @@ function plannedWarmups(state: Readonly<RunExerciseState>): RoutineSet[] {
   return sets;
 }
 
-/** The target sets of session `number`, in workout order; cardio keeps its interval and no weight. */
+/**
+ * The target sets of session `number`, in workout order; cardio and time sets keep their interval
+ * and no weight. Supersets and warm-ups are copied as stored: a cardio entry never has either.
+ */
 export function plannedExercises(
   run: Readonly<RunCopy>,
   exercises: readonly Readonly<RunExerciseState>[],
@@ -114,8 +117,8 @@ export function plannedExercises(
       {
         exercise_id: id,
         notes: null,
-        superset: cardio ? null : (workout?.supersets?.[index] ?? null),
-        warmup_sets: cardio ? [] : plannedWarmups(state),
+        superset: workout?.supersets?.[index] ?? null,
+        warmup_sets: plannedWarmups(state),
         sets: Array.from({ length: state.sets }, () => set),
       },
     ];

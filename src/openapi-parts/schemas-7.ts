@@ -1,12 +1,17 @@
 const liftSummary = {
   type: "object",
-  required: ["weight_kg", "reps"],
+  required: ["weight_kg", "reps", "duration_s"],
   properties: {
     weight_kg: {
       type: "number",
     },
     reps: {
       type: "integer",
+    },
+    duration_s: {
+      type: ["integer", "null"],
+      description:
+        "Time exercise: seconds held; the longest hold is the best set. Null on rep sets.",
     },
   },
 };

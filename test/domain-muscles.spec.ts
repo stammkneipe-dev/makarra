@@ -51,6 +51,7 @@ const BENCH: VolumeSet = {
   performed_on: "2026-12-28",
   reps: 5,
   weight_kg: 100,
+  duration_s: null,
   muscles: [
     { muscle: "chest", role: "primary" },
     { muscle: "triceps", role: "secondary" },

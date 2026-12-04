@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { EXERCISE_EQUIPMENT, MUSCLE_GROUPS } from "./domain/own-exercise";
 import { musclesFromColumn } from "./muscle-schemas";
-import { exerciseIdSchema, kindSchema } from "./set-schemas";
+import { exerciseIdSchema, kindSchema, measureSchema } from "./set-schemas";
 
 const exerciseNameSchema = z.string().trim().min(1).max(80);
 export const muscleGroupSchema = z.enum(MUSCLE_GROUPS);
@@ -34,6 +34,9 @@ const ownExerciseFields = {
   muscle_group: muscleGroupSchema.optional(),
   equipment: exerciseEquipmentSchema.nullable().optional(),
   notes: exerciseNotesSchema.optional(),
+  measure: measureSchema
+    .optional()
+    .describe("Strength only: time for holds like a plank, counted in seconds; default reps"),
 };
 
 export const exerciseCreateSchema = z
@@ -63,6 +66,7 @@ export const exercisePatchSchema = z
     muscle_group: muscleGroupSchema.optional(),
     equipment: exerciseEquipmentSchema.nullable().optional(),
     notes: exerciseNotesSchema.optional(),
+    measure: measureSchema.optional(),
     video_url: videoUrlSchema.optional(),
     archived: z.boolean().optional(),
   })
@@ -103,6 +107,7 @@ export const exerciseRowSchema = z.object({
   equipment: exerciseEquipmentSchema.nullable(),
   notes: z.string().nullable(),
   archived_at: z.string().nullable(),
+  measure: measureSchema,
 });
 
 export const exerciseNameRowSchema = z.object({

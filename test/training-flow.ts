@@ -42,6 +42,7 @@ export const ExerciseSchema = z.strictObject({
     .nullable(),
   notes: z.string().nullable(),
   archived_at: z.string().nullable(),
+  measure: z.enum(["reps", "time"]),
 });
 
 export const SetSchema = z.strictObject({

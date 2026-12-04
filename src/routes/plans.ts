@@ -14,7 +14,7 @@ import { checkEntries, targetSet } from "../domain/set-kind";
 import { validationError } from "../http";
 import { planCreateSchema, planListQuerySchema, planPatchSchema } from "../plan-schemas";
 import { zodIssues } from "../schemas";
-import type { AttachableKind, ErrorBody } from "../types";
+import type { SetKind, ErrorBody } from "../types";
 import { afterProgramPlan } from "./program-run-support";
 import type { Clock, TrainingEnv } from "./training-support";
 import { entryKinds, notFound, sessionRefusal } from "./training-support";
@@ -40,7 +40,7 @@ export type PreparedPlan =
   | { readonly ok: true; readonly plan: NewPlan }
   | { readonly ok: false; readonly status: 400 | 404 | 409; readonly body: ErrorBody };
 
-function planSet(kind: AttachableKind, input: PlanSetBody, warmup: boolean): Checked<NewPlanSet> {
+function planSet(kind: SetKind, input: PlanSetBody, warmup: boolean): Checked<NewPlanSet> {
   const target = targetSet(kind, input, warmup);
 
   return target.ok

@@ -1,4 +1,4 @@
-import type { AttachableKind } from "../types";
+import type { ExerciseKind, ExerciseMeasure, SetKind } from "../types";
 import { supersetIssue } from "./supersets";
 
 export { supersetIssue } from "./supersets";
@@ -34,13 +34,24 @@ export type Checked<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly issue: SetIssue };
 
-export type Kinded<E> = { readonly entry: E; readonly kind: AttachableKind };
+export type Kinded<E> = { readonly entry: E; readonly kind: SetKind };
 
 export type SetCheck<I extends SetInput, S> = (
-  kind: AttachableKind,
+  kind: SetKind,
   input: I,
   warmup: boolean,
 ) => Checked<S>;
+
+/** The set shape an exercise takes; a bike exercise has none, it is a session of its own. */
+export function setKindOf(
+  exercise: Readonly<{ kind: ExerciseKind; measure: ExerciseMeasure }>,
+): SetKind | undefined {
+  if (exercise.kind === "bike") return undefined;
+
+  if (exercise.kind === "cardio") return "cardio";
+
+  return exercise.measure === "time" ? "time" : "strength";
+}
 
 const CARDIO_WARMUP = "A cardio set cannot be a warm-up; the cardio exercise is the warm-up.";
 
@@ -58,21 +69,35 @@ function refuse<T>(path: string, message: string): Checked<T> {
   return { ok: false, issue: { path, message } };
 }
 
-/** A strength set has no interval fields; a cardio set needs duration_s and keeps reps 1, weight_kg 0. */
-function kindIssue(kind: AttachableKind, input: SetInput): SetIssue | undefined {
-  if (kind === "strength") {
-    const field = INTERVAL_FIELDS.find((name) => present(input[name]));
+const CARDIO_FIELDS: readonly ("distance_m" | "level")[] = ["distance_m", "level"];
 
-    return field === undefined
-      ? undefined
-      : { path: field, message: "Not allowed on a strength exercise." };
-  }
+function firstPresent(
+  input: SetInput,
+  fields: readonly ("duration_s" | "distance_m" | "level")[],
+  message: string,
+): SetIssue | undefined {
+  const field = fields.find((name) => present(input[name]));
+
+  return field === undefined ? undefined : { path: field, message };
+}
+
+/**
+ * A strength set has no interval fields. A time or cardio set needs duration_s and keeps reps 1;
+ * a time set has no distance or level, a cardio set keeps weight_kg 0.
+ */
+function kindIssue(kind: SetKind, input: SetInput): SetIssue | undefined {
+  if (kind === "strength")
+    return firstPresent(input, INTERVAL_FIELDS, "Not allowed on a strength exercise.");
+
+  const name = kind === "time" ? "time" : "cardio";
 
   if (!present(input.duration_s))
-    return { path: "duration_s", message: "Required on a cardio exercise." };
+    return { path: "duration_s", message: "Required on a " + name + " exercise." };
 
   if (input.reps !== undefined && input.reps !== 1)
-    return { path: "reps", message: "A cardio set has reps 1." };
+    return { path: "reps", message: "A " + name + " set has reps 1." };
+
+  if (kind === "time") return firstPresent(input, CARDIO_FIELDS, "Not allowed on a time exercise.");
 
   if (present(input.weight_kg) && input.weight_kg !== 0)
     return { path: "weight_kg", message: "A cardio set has weight_kg 0." };
@@ -90,11 +115,23 @@ function cardioInterval(input: SetInput): Interval {
 
 const NO_INTERVAL: Interval = { duration_s: null, distance_m: null, level: null };
 
-export function loggedSet(
-  kind: AttachableKind,
-  input: SetInput,
-  warmup: boolean,
-): Checked<LoggedSet> {
+/** A time set holds duration_s only; distance and level belong to cardio. */
+function held(input: SetInput): Interval {
+  return { duration_s: input.duration_s ?? null, distance_m: null, level: null };
+}
+
+/**
+ * An app from before issue #93 sends a plank as reps; the user meant seconds ("30 WH" was 30 s).
+ * Without duration_s, reps on a time set are read as the seconds held.
+ */
+export function heldInput(input: SetInput): SetInput {
+  if (present(input.duration_s) || input.reps === undefined) return input;
+
+  return { ...input, reps: 1, duration_s: input.reps };
+}
+
+export function loggedSet(kind: SetKind, sent: SetInput, warmup: boolean): Checked<LoggedSet> {
+  const input = kind === "time" ? heldInput(sent) : sent;
   const issue = kindIssue(kind, input);
 
   if (issue !== undefined) return { ok: false, issue };
@@ -103,6 +140,13 @@ export function loggedSet(
     return warmup
       ? refuse("warmup", CARDIO_WARMUP)
       : { ok: true, value: { reps: 1, weight_kg: 0, warmup, ...cardioInterval(input) } };
+
+  // A plank without a plate weighs 0 kg; the weight is optional on a time set.
+  if (kind === "time")
+    return {
+      ok: true,
+      value: { reps: 1, weight_kg: input.weight_kg ?? 0, warmup, ...held(input) },
+    };
 
   if (input.reps === undefined) return refuse("reps", "Required on a strength exercise.");
 
@@ -114,11 +158,8 @@ export function loggedSet(
   };
 }
 
-export function targetSet(
-  kind: AttachableKind,
-  input: SetInput,
-  warmup: boolean,
-): Checked<TargetSet> {
+export function targetSet(kind: SetKind, sent: SetInput, warmup: boolean): Checked<TargetSet> {
+  const input = kind === "time" ? heldInput(sent) : sent;
   const issue = kindIssue(kind, input);
 
   if (issue !== undefined) return { ok: false, issue };
@@ -127,6 +168,12 @@ export function targetSet(
     return warmup
       ? refuse("warmup", CARDIO_WARMUP)
       : { ok: true, value: { reps: 1, weight_kg: null, warmup, ...cardioInterval(input) } };
+
+  if (kind === "time")
+    return {
+      ok: true,
+      value: { reps: 1, weight_kg: input.weight_kg ?? null, warmup, ...held(input) },
+    };
 
   if (input.reps === undefined) return refuse("reps", "Required on a strength exercise.");
 
@@ -138,7 +185,7 @@ export function targetSet(
 
 /** Checks every set against the kind; issue paths read <field>.<n>.<set field>. */
 export function checkSets<I extends SetInput, S>(
-  kind: AttachableKind,
+  kind: SetKind,
   sets: readonly I[],
   check: SetCheck<I, S>,
   warmup = false,

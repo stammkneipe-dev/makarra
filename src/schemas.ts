@@ -168,6 +168,7 @@ export const setSnapshotRowSchema = z.object({
   set_number: z.number(),
   reps: z.number(),
   weight_kg: z.number(),
+  duration_s: z.number().nullable(),
 });
 
 export const historyEntryRowSchema = z.object({

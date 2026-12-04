@@ -7,7 +7,7 @@ import { normalizeProgram } from "../domain/programs";
 import { supersetIssue, targetSet } from "../domain/set-kind";
 import { validationError } from "../http";
 import type { programExerciseCreateSchema, programWorkoutCreateSchema } from "../program-schemas";
-import type { AttachableKind, ErrorBody, Exercise } from "../types";
+import type { SetKind, ErrorBody, Exercise } from "../types";
 import { attachable, notFound } from "./training-support";
 
 type ExerciseBody = z.infer<typeof programExerciseCreateSchema>;
@@ -24,7 +24,7 @@ export type PreparedProgram =
 
 type Known = {
   readonly id: string;
-  readonly kind: AttachableKind;
+  readonly kind: SetKind;
   readonly muscle_group: string;
 };
 
@@ -66,7 +66,7 @@ function lookup(known: readonly Known[], id: string): Known {
   return known.find((entry) => entry.id === id) ?? STRENGTH;
 }
 
-/** A body entry against its exercise kind; a cardio entry takes no rule but none. */
+/** A body entry against its exercise kind; a cardio or time entry takes no rule but none. */
 function bodyExercise(
   entry: Readonly<ExerciseBody>,
   known: Readonly<Known>,
@@ -74,8 +74,8 @@ function bodyExercise(
 ): Checked<NewProgramExercise> {
   const rule = entry.progression ?? defaultRule(known.kind, known.muscle_group);
 
-  if (known.kind === "cardio" && rule.kind !== "none")
-    return invalid(path + ".progression", "A cardio exercise has no progression rule.");
+  if (known.kind !== "strength" && rule.kind !== "none")
+    return invalid(path + ".progression", "A " + known.kind + " exercise has no progression rule.");
 
   const warmups = entry.warmup_sets ?? [];
 

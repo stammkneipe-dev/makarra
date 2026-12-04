@@ -149,7 +149,7 @@ export const schemas3 = {
   },
   PersonalBest: {
     type: "object",
-    required: ["exercise_id", "best_weight", "best_reps", "best_epley"],
+    required: ["exercise_id", "best_weight", "best_reps", "best_epley", "best_duration"],
     properties: {
       exercise_id: {
         type: "string",
@@ -191,6 +191,17 @@ export const schemas3 = {
                 },
               },
             ],
+          },
+          {
+            type: "null",
+          },
+        ],
+      },
+      best_duration: {
+        description: "Longest time set (seconds held), heavier on a tie. Null on a rep exercise.",
+        oneOf: [
+          {
+            $ref: "#/components/schemas/SetSnapshot",
           },
           {
             type: "null",

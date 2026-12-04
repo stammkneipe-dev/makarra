@@ -5,7 +5,7 @@ import type { Checked } from "../domain/set-kind";
 import { checkEntries, targetSet } from "../domain/set-kind";
 import { validationError } from "../http";
 import type { planExerciseCreateSchema } from "../plan-schemas";
-import type { AttachableKind, ErrorBody } from "../types";
+import type { SetKind, ErrorBody } from "../types";
 import { entryKinds } from "./training-support";
 
 export { carryOver } from "../domain/template-carry";
@@ -18,7 +18,7 @@ export type PreparedExercises =
   | { readonly ok: true; readonly exercises: readonly NewTemplateExercise[] }
   | { readonly ok: false; readonly status: 400 | 404 | 409; readonly body: ErrorBody };
 
-function templateSet(kind: AttachableKind, input: SetBody, warmup: boolean): Checked<NewPlanSet> {
+function templateSet(kind: SetKind, input: SetBody, warmup: boolean): Checked<NewPlanSet> {
   const target = targetSet(kind, input, warmup);
 
   return target.ok

@@ -1,5 +1,6 @@
 import { setKindRowSchema, setRowSchema } from "../set-schemas";
-import type { ExerciseKind, SetEntry } from "../types";
+import { setKindOf } from "../domain/set-kind";
+import type { SetEntry, SetKind } from "../types";
 import type { NewSet } from "./session-entries";
 import { OWNED_ENTRY_IDS, SET_COLUMNS, toSetEntry, touchByEntry } from "./session-entries";
 
@@ -110,15 +111,15 @@ export async function deleteSet(
   ]);
 }
 
-/** The kind of the exercise that owns the user's set, or undefined for a set that is not theirs. */
+/** The set kind of the exercise that owns the user's set, or undefined for a set that is not theirs. */
 export async function ownedSetKind(
   db: Readonly<D1Database>,
   setId: string,
   userId: string,
-): Promise<ExerciseKind | undefined> {
+): Promise<SetKind | undefined> {
   const raw = await db
     .prepare(
-      "SELECT e.kind FROM sets s JOIN session_exercises se ON se.id = s.session_exercise_id" +
+      "SELECT e.kind, e.measure FROM sets s JOIN session_exercises se ON se.id = s.session_exercise_id" +
         " JOIN exercises e ON e.id = se.exercise_id WHERE s.id = ?1 AND se.id IN (" +
         OWNED_ENTRY_IDS +
         ")",
@@ -126,5 +127,5 @@ export async function ownedSetKind(
     .bind(setId, userId)
     .first();
 
-  return raw === null ? undefined : setKindRowSchema.parse(raw).kind;
+  return raw === null ? undefined : setKindOf(setKindRowSchema.parse(raw));
 }

@@ -2,9 +2,10 @@ import { createMiddleware } from "hono/factory";
 import { bearerAuth, RETRY_AFTER_SECONDS } from "../bearer";
 import { findExercise } from "../db/exercises";
 import { findSession } from "../db/sessions";
+import { setKindOf } from "../domain/set-kind";
 import { errorBody, unauthorizedBody, unavailableBody } from "../http";
 import { identityGate } from "../identity-gate";
-import type { AttachableKind, ErrorBody, Exercise } from "../types";
+import type { SetKind, ErrorBody, Exercise } from "../types";
 
 export type TrainingEnv = { Bindings: Env; Variables: { userId: string } };
 
@@ -37,7 +38,7 @@ export const requireUser = createMiddleware<TrainingEnv>(
 export type AttachRefusal = { readonly status: 404 | 409; readonly body: ErrorBody };
 
 export type Attachable =
-  | { readonly ok: true; readonly kind: AttachableKind }
+  | { readonly ok: true; readonly kind: SetKind }
   | { readonly ok: false; readonly refusal: AttachRefusal };
 
 /** Only global or own strength and cardio exercises can be attached to a strength session or plan. */
@@ -49,7 +50,9 @@ export function attachable(
 
   if (refusal !== undefined) return { ok: false, refusal };
 
-  return { ok: true, kind: exercise?.kind === "cardio" ? "cardio" : "strength" };
+  const kind = exercise === undefined ? undefined : setKindOf(exercise);
+
+  return { ok: true, kind: kind ?? "strength" };
 }
 
 export function attachRefusal(
@@ -80,7 +83,7 @@ export function attachRefusal(
 }
 
 export type EntryKinds<E> =
-  | { readonly ok: true; readonly entries: { readonly entry: E; readonly kind: AttachableKind }[] }
+  | { readonly ok: true; readonly entries: { readonly entry: E; readonly kind: SetKind }[] }
   | { readonly ok: false; readonly refusal: AttachRefusal };
 
 /** Looks every exercise up once and pairs each entry with its kind, or names the first refusal. */
@@ -91,7 +94,7 @@ export async function entryKinds<E extends Readonly<{ exercise_id: string }>>(
 ): Promise<EntryKinds<E>> {
   const ids = [...new Set(entries.map((entry) => entry.exercise_id))];
   const exercises = await Promise.all(ids.map((id) => findExercise(db, id, userId)));
-  const kinds = new Map<string, AttachableKind>();
+  const kinds = new Map<string, SetKind>();
 
   for (const [index, id] of ids.entries()) {
     const result = attachable(exercises[index], id);

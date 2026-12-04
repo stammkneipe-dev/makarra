@@ -1,5 +1,5 @@
 import type { ProgramSummary, ProgramWarmupSet, ProgressionRule } from "../program-types";
-import type { AttachableKind } from "../types";
+import type { SetKind } from "../types";
 import type { LastWeight } from "./routines";
 import type { Interval, LoggedSet } from "./set-kind";
 import { isWorkSet, WARMUP_REST_SECONDS } from "./warmups";
@@ -248,9 +248,9 @@ export function programSummary(
   return { sessions_done: sessions.length, volume_kg: Math.round(volume * 1000) / 1000, lifts };
 }
 
-/** The rule a template exercise gets: none for cardio, linear +5 kg for legs, else +2.5 kg. */
-export function defaultRule(kind: AttachableKind, muscleGroup: string): ProgressionRule {
-  if (kind === "cardio") return { kind: "none" };
+/** The rule a template exercise gets: none for cardio and time, linear +5 kg for legs, else +2.5 kg. */
+export function defaultRule(kind: SetKind, muscleGroup: string): ProgressionRule {
+  if (kind !== "strength") return { kind: "none" };
 
   return {
     kind: "linear",

@@ -4,6 +4,7 @@ export const notesSchema = z.string().max(2000).nullable();
 export const repsSchema = z.number().int().min(1).max(100);
 export const liftSchema = z.number().min(0).max(500);
 export const kindSchema = z.enum(["strength", "bike", "cardio"]);
+export const measureSchema = z.enum(["reps", "time"]);
 export const durationSchema = z.number().int().min(1).max(36_000);
 export const distanceSchema = z.number().int().min(0).max(100_000);
 export const levelSchema = z.number().int().min(0).max(50);
@@ -76,4 +77,4 @@ export const setRowSchema = z.object({
   warmup: z.number().transform((value) => value === 1),
 });
 
-export const setKindRowSchema = z.object({ kind: kindSchema });
+export const setKindRowSchema = z.object({ kind: kindSchema, measure: measureSchema });

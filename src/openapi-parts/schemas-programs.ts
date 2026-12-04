@@ -164,7 +164,12 @@ const ProgramExerciseCreate = {
       description: "Optional under double (rep_min) and for cardio.",
     },
     rest_seconds: { type: "integer", minimum: 0, maximum: 900, default: 120 },
-    duration_s: { type: "integer", minimum: 1, maximum: 36_000, description: "Cardio only." },
+    duration_s: {
+      type: "integer",
+      minimum: 1,
+      maximum: 36_000,
+      description: "Cardio interval or target hold of a time exercise, in seconds.",
+    },
     distance_m: nullableInt,
     level: nullableInt,
     main: { type: "boolean", default: false },

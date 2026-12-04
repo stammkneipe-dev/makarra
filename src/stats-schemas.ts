@@ -12,6 +12,7 @@ export const windowSetRowSchema = z.object({
   set_number: z.number(),
   reps: z.number(),
   weight_kg: z.number(),
+  duration_s: z.number().nullable(),
   exercise_id: z.string(),
   exercise_name: z.string(),
   exercise_name_de: z.string().nullable(),
@@ -22,6 +23,7 @@ export const volumeSetRowSchema = z.object({
   performed_on: z.string(),
   reps: z.number(),
   weight_kg: z.number(),
+  duration_s: z.number().nullable(),
   muscles: z.string().transform(musclesFromColumn),
   muscle_group: z.string(),
 });

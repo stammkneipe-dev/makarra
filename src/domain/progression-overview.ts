@@ -1,5 +1,5 @@
 import type { DateString, ExerciseProgress, LiftSummary, SetSnapshot } from "../types";
-import { bestEstimate } from "./one-rep-max";
+import { bestEstimate, repSets } from "./one-rep-max";
 import { suggestProgression } from "./progression";
 
 /** One set of a strength session inside the window, with its exercise and session. */
@@ -28,15 +28,20 @@ function newerFirst(left: SessionSets, right: SessionSets): number {
   return left.id < right.id ? -1 : 1;
 }
 
-/** The heaviest set; on equal weight the one with more reps. */
+/** The heaviest set, more reps on a tie; a time set ranks by its hold first (issue #93). */
 function heaviest(sets: readonly WindowSet[]): LiftSummary {
-  let best = { weight_kg: 0, reps: 0 };
+  let best: LiftSummary = { weight_kg: 0, reps: 0, duration_s: null };
 
   for (const set of sets) {
-    const heavier = set.weight_kg > best.weight_kg;
-    const moreReps = set.weight_kg === best.weight_kg && set.reps > best.reps;
+    const held = set.duration_s ?? 0;
+    const bestHeld = best.duration_s ?? 0;
+    const longer = held > bestHeld;
+    const sameHold = held === bestHeld;
+    const heavier = sameHold && set.weight_kg > best.weight_kg;
+    const moreReps = sameHold && set.weight_kg === best.weight_kg && set.reps > best.reps;
 
-    if (heavier || moreReps) best = { weight_kg: set.weight_kg, reps: set.reps };
+    if (longer || heavier || moreReps)
+      best = { weight_kg: set.weight_kg, reps: set.reps, duration_s: set.duration_s };
   }
 
   return best;
@@ -93,7 +98,7 @@ function summarize(rows: readonly WindowSet[]): ExerciseProgress | undefined {
     first_best_in_window: sessions.length > 1 ? heaviest(earliest.sets) : null,
     sessions_in_window: sessions.length,
     suggestion: suggestProgression(latest.sets),
-    last_e1rm_kg: bestEstimate(latest.sets)?.e1rm_kg ?? null,
+    last_e1rm_kg: bestEstimate(repSets(latest.sets))?.e1rm_kg ?? null,
   };
 }
 

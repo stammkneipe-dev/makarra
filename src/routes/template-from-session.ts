@@ -27,11 +27,16 @@ type LoggedEntry = {
   readonly sets: readonly LoggedSet[];
 };
 
-/** A strength set keeps reps and weight; a cardio set keeps its interval and, like a cardio plan target, has no weight. */
+/**
+ * A strength set keeps reps and weight; a cardio set keeps its interval and, like a cardio plan
+ * target, has no weight. A time set keeps its hold and a plate it was held with.
+ */
 function templateSet(set: LoggedSet): NewPlanSet {
+  const interval = set.duration_s !== null;
+
   return {
     reps: set.reps,
-    weight_kg: set.duration_s === null ? set.weight_kg : null,
+    weight_kg: !interval || set.weight_kg > 0 ? set.weight_kg : null,
     rest_seconds: set.warmup ? WARMUP_REST_SECONDS : SESSION_REST_SECONDS,
     duration_s: set.duration_s,
     distance_m: set.distance_m,
