@@ -122,17 +122,13 @@ enum GoldVideo {
         return buffer
     }
 
-    /// The same band as the still's `SheenBand`, in CoreGraphics' bottom-left coordinates.
+    /// The same streak as the still's, in CoreGraphics' bottom-left coordinates.
     private static func drawSheen(in context: CGContext, phase: Double, text: CGRect) {
-        let band = text.width * GoldSheen.bandRatio
-        let centerX = text.minX + GoldSheen.bandX(phase: phase, width: text.width) + band / 2
-        let center = CGPoint(x: centerX, y: size.height - text.midY)
-        let angle = GoldSheen.slantDegrees * .pi / 180
-        let axis = CGVector(dx: cos(angle) * band / 2, dy: -sin(angle) * band / 2)
-        let colors = [CGColor(gray: 1, alpha: 0), CGColor(gray: 1, alpha: 0.75), CGColor(gray: 1, alpha: 0)]
-        guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 0.5, 1]) else { return }
-        context.drawLinearGradient(gradient, start: CGPoint(x: center.x - axis.dx, y: center.y - axis.dy),
-                                   end: CGPoint(x: center.x + axis.dx, y: center.y + axis.dy), options: [])
+        let axis = GoldSheen.axis(phase: phase, frame: text)
+        let colors = GoldSheen.alphas.map { CGColor(red: 1, green: 0.99, blue: 0.93, alpha: $0) }
+        guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: GoldSheen.locations) else { return }
+        context.drawLinearGradient(gradient, start: CGPoint(x: axis.start.x, y: size.height - axis.start.y),
+                                   end: CGPoint(x: axis.end.x, y: size.height - axis.end.y), options: [])
     }
 }
 
@@ -146,7 +142,7 @@ private struct GoldMaskCanvas: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.black
-            GoldOverlay(stats: stats, exercise: options.chosenExercise, fontName: goldFont, mode: .mask)
+            GoldOverlay(stats: stats, exercise: options.chosenExercise, fontName: goldFont, mode: .mask, edge: options.edge)
                 .frame(width: layout.statsFrame.width, height: layout.statsFrame.height)
                 .offset(x: layout.statsFrame.minX, y: layout.statsFrame.minY)
         }

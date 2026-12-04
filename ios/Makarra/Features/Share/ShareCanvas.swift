@@ -28,6 +28,7 @@ struct ShareCanvas: View {
     var goldFont: String?
     /// The still image freezes the sheen; the video's base frame has none and adds it per frame.
     var goldMode = GoldOverlay.Mode.gold(sheen: GoldSheen.stillPhase)
+    var goldStyle = GoldStyle.current
 
     var body: some View {
         let size = options.format.size
@@ -42,7 +43,7 @@ struct ShareCanvas: View {
                     .frame(width: size.width, height: size.height)
             }
             if options.style == .gold {
-                GoldOverlay(stats: stats, exercise: options.chosenExercise, fontName: goldFont, mode: goldMode)
+                GoldOverlay(stats: stats, exercise: options.chosenExercise, fontName: goldFont, mode: goldMode, edge: options.edge, style: goldStyle)
                     .frame(width: layout.statsFrame.width, height: layout.statsFrame.height)
                     .offset(x: layout.statsFrame.minX, y: layout.statsFrame.minY)
             } else {
