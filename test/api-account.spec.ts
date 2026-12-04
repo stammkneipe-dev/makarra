@@ -35,6 +35,7 @@ const OWNED_ROWS = [
   "SELECT count(*) AS n FROM templates WHERE user_id = ?1",
   "SELECT count(*) AS n FROM programs WHERE user_id = ?1",
   "SELECT count(*) AS n FROM program_runs WHERE user_id = ?1",
+  "SELECT count(*) AS n FROM exercise_settings WHERE user_id = ?1",
 ];
 
 async function exportOf(token: string) {
@@ -165,6 +166,10 @@ describe("account delete", () => {
     await createExercise(token);
     await weighIn(token, "2026-11-12", 80);
     await createTemplate(token, { weekdays: [4] });
+    const seat = JSON.stringify({ settings: [{ label: "Sitz", value: "4" }] });
+    expect((await send(token, "PUT", "/api/exercises/barbell-squat/settings", seat)).status).toBe(
+      200,
+    );
     const userId = (await exportOf(token)).user.id;
     const survivor = await userToken("del-survivor");
 

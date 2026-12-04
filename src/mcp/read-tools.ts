@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { findProfile } from "../db/account";
+import { allExerciseSettings } from "../db/exercise-settings";
 import { listExercises } from "../db/exercises";
 import { findSession, listSessions } from "../db/sessions";
 import { sessionListQuerySchema } from "../schemas";
-import type { Exercise } from "../types";
+import type { Exercise, ExerciseSetting } from "../types";
 import { dataOwner, ownerInput } from "./owner";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
 import { plural, READ_ONLY, toolError, toolResult } from "./tool-kit";
@@ -56,6 +57,16 @@ function catalogEntry(exercise: Readonly<Exercise>) {
     equipment: exercise.equipment,
     custom: exercise.user_id !== null,
   };
+}
+
+/** The caller's settings lists by exercise id (#94). */
+async function settingsByExercise(context: ToolContext): Promise<Map<string, ExerciseSetting[]>> {
+  const byExercise = new Map<string, ExerciseSetting[]>();
+
+  for (const list of await allExerciseSettings(context.db, context.userId))
+    byExercise.set(list.exercise_id, list.settings);
+
+  return byExercise;
 }
 
 function profileTools(registry: ToolRegistry, context: ToolContext): void {
@@ -129,13 +140,15 @@ function sessionTools(registry: ToolRegistry, context: ToolContext): void {
       return toolResult(plural(sessions.length, "session", "sessions") + tail, { sessions });
     },
   });
+}
 
+function getSessionTool(registry: ToolRegistry, context: ToolContext): void {
   registry.add({
     name: "get_session",
     title: "Get a training session",
     description:
-      "One logged session by id, with exercises and sets. With owner, a session of a user who " +
-      "shares their training log.",
+      "One logged session by id, with exercises and sets. Own sessions also carry each exercise's " +
+      "machine settings. With owner, a session of a user who shares their training log.",
     annotations: READ_ONLY,
     input: z.strictObject({ id: z.string().min(1).max(80), owner: ownerInput }),
     run: async (input) => {
@@ -147,11 +160,21 @@ function sessionTools(registry: ToolRegistry, context: ToolContext): void {
 
       if (session === undefined) return toolError("not_found", "No such session.");
 
-      return toolResult(session.type + " session on " + session.performed_on + ".", {
-        ...session,
-      });
+      const summary = session.type + " session on " + session.performed_on + ".";
+
+      // A share covers the training log, not how the owner sets up a machine.
+      if (session.type === "bike" || owner.userId !== context.userId)
+        return toolResult(summary, { ...session });
+
+      const byExercise = await settingsByExercise(context);
+      const exercises = [];
+
+      for (const entry of session.exercises)
+        exercises.push({ ...entry, settings: byExercise.get(entry.exercise_id) ?? [] });
+
+      return toolResult(summary, { ...session, exercises });
     },
   });
 }
 
-export const readTools: readonly ToolRegistration[] = [profileTools, sessionTools];
+export const readTools: readonly ToolRegistration[] = [profileTools, sessionTools, getSessionTool];
