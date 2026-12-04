@@ -6,6 +6,7 @@ struct WorkoutDetail: View {
     @State private var editor: WorkoutEditor
     @State private var editing = false
     @State private var picking = false
+    @State private var ordering = false
     @State private var confirmingDelete = false
     @State private var savingTemplate: TemplateSaveRequest?
     @State private var sharing: StrengthWorkout?
@@ -37,6 +38,9 @@ struct WorkoutDetail: View {
                 if editing {
                     Section {
                         Button { picking = true } label: { Label("Übung hinzufügen", systemImage: "plus") }
+                        if strength.exercises.count > 1 {
+                            Button { ordering = true } label: { Label("Reihenfolge", systemImage: "arrow.up.arrow.down") }
+                        }
                     }
                     .listRowBackground(Color.surface)
                 }
@@ -54,6 +58,14 @@ struct WorkoutDetail: View {
         .sheet(isPresented: $picking) {
             ExercisePicker(app: editor.app) { exercise in Task { await editor.addExercise(exercise) } }
         }
+        .sheet(isPresented: $ordering) {
+            ExerciseOrderList(rows: orderRows, disabled: editor.saving) { source, destination in
+                Task { await editor.moveEntries(from: source, to: destination) }
+            } move: { row, move in
+                guard let entry = entries.first(where: { $0.id == row.id }) else { return }
+                Task { await editor.move(entry, move) }
+            }
+        }
         .confirmationDialog("Training löschen?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Löschen", role: .destructive) { Task { await delete() } }
         } message: {
@@ -66,6 +78,20 @@ struct WorkoutDetail: View {
         }
         .onDisappear {
             if editor.changed { Task { await changed() } }
+        }
+    }
+
+    private var entries: [WorkoutExercise] {
+        if case .strength(let session) = editor.workout { session.exercises } else { [] }
+    }
+
+    /// The rows of "Reihenfolge", from what the server stored after the last write.
+    private var orderRows: [ExerciseOrderList.Row] {
+        entries.map { entry in
+            ExerciseOrderList.Row(
+                id: entry.id, name: entry.displayName, letter: editor.letter(of: entry),
+                moves: ExerciseOrder.Move.allCases.filter { editor.canMove(entry, $0) }
+            )
         }
     }
 

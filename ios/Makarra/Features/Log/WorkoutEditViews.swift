@@ -83,6 +83,7 @@ struct EditableExerciseSection: View {
                 SupersetTitle(name: exercise.displayName, letter: editor.letter(of: exercise), partners: [])
                 Spacer()
                 SupersetMenu(editor: editor, exercise: exercise)
+                MoveMenu(editor: editor, exercise: exercise)
                 Button("Übung entfernen", systemImage: "trash", role: .destructive) { confirmingDelete = true }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
@@ -94,6 +95,33 @@ struct EditableExerciseSection: View {
             Button("Entfernen", role: .destructive) { Task { await editor.deleteExercise(exercise) } }
         } message: {
             Text("Alle Sätze dieser Übung werden gelöscht.")
+        }
+    }
+}
+
+/// "An den Anfang", "Nach oben", "Nach unten" in a logged workout's edit mode (issue #92).
+private struct MoveMenu: View {
+    let editor: WorkoutEditor
+    let exercise: WorkoutExercise
+
+    private var moves: [ExerciseOrder.Move] { ExerciseOrder.Move.allCases.filter { editor.canMove(exercise, $0) } }
+
+    var body: some View {
+        if !moves.isEmpty {
+            Menu {
+                ExerciseMoveButtons(moves: moves) { move in Task { await editor.move(exercise, move) } }
+            } label: {
+                Label("\(exercise.displayName) verschieben", systemImage: "arrow.up.arrow.down")
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            .buttonStyle(.borderless)
+            .disabled(editor.saving)
+            .accessibilityActions {
+                ForEach(moves, id: \.self) { move in
+                    Button(move.title) { Task { await editor.move(exercise, move) } }
+                }
+            }
         }
     }
 }

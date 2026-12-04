@@ -249,3 +249,24 @@ struct WorkoutEditorSupersetTests {
         #expect(transport.writes.first == #"PATCH /api/session-exercises/e1 {"superset":null}"#)
     }
 }
+
+@MainActor
+struct WorkoutEditorOrderTests {
+    @Test func movingSendsTheWholeOrderInOnePatch() async throws {
+        let (editor, transport) = try makeEditor(["PATCH /api/sessions/w1": (200, pairJSON)], workoutJSON: pairJSON)
+        let first = try firstEntry(editor)
+        #expect(!editor.canMove(first, .up))
+        #expect(editor.canMove(first, .down))
+        await editor.move(first, .down)
+        #expect(transport.writes == [
+            #"PATCH /api/sessions/w1 {"exercise_order":[{"id":"e2","superset":null},{"id":"e1","superset":null}]}"#,
+        ])
+    }
+
+    @Test func aGroupHasNothingToMoveAgainst() throws {
+        let grouped = pairJSON.replacingOccurrences(of: #""notes":null,"sets""#, with: #""notes":null,"superset":2,"sets""#)
+        let (editor, _) = try makeEditor([:], workoutJSON: grouped)
+        let first = try firstEntry(editor)
+        #expect(ExerciseOrder.Move.allCases.allSatisfy { !editor.canMove(first, $0) })
+    }
+}

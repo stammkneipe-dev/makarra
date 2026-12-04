@@ -120,6 +120,103 @@ enum WorkoutFlow {
     }
 }
 
+/// Reordering exercises (issue #92), the same rules for the live workout, the plan editor, and a
+/// logged workout. A superset moves as one block, and nothing lands inside a foreign group: a drop
+/// between two members lands after the group.
+enum ExerciseOrder {
+    enum Move: CaseIterable, Sendable {
+        case top
+        case up
+        case down
+
+        var title: String {
+            switch self {
+            case .top: String(localized: "An den Anfang")
+            case .up: String(localized: "Nach oben")
+            case .down: String(localized: "Nach unten")
+            }
+        }
+
+        var systemImage: String {
+            switch self {
+            case .top: "arrow.up.to.line"
+            case .up: "arrow.up"
+            case .down: "arrow.down"
+            }
+        }
+    }
+
+    /// The new order as old indexes, and the superset numbers in that new order. Numbers stay,
+    /// except where a block would touch a neighbor with the same number: a plain entry then loses
+    /// its stray number and a group gets a free one, so no two blocks merge by moving.
+    struct Reordered: Equatable, Sendable {
+        let order: [Int]
+        let supersets: [Int?]
+
+        /// `items` in the new order with the new numbers; `items` is what `order` indexes.
+        func apply<Item>(_ items: [Item], superset: WritableKeyPath<Item, Int?>) -> [Item] {
+            zip(order, supersets).map { index, number in
+                var item = items[index]
+                item[keyPath: superset] = number
+                return item
+            }
+        }
+    }
+
+    static func moved(_ exercises: [FlowExercise], at index: Int, _ move: Move) -> Reordered? {
+        let blocks = WorkoutFlow.blocks(exercises)
+        guard let from = blocks.firstIndex(where: { $0.contains(index) }) else { return nil }
+        let gap = switch move {
+        case .top: 0
+        case .up: from - 1
+        case .down: from + 2
+        }
+        return placed(exercises, blocks: blocks, from: from, gap: gap)
+    }
+
+    /// A drag of the entry at `source` to before `destination`, in `List.onMove` offsets.
+    static func dropped(_ exercises: [FlowExercise], from source: Int, to destination: Int) -> Reordered? {
+        let blocks = WorkoutFlow.blocks(exercises)
+        guard let from = blocks.firstIndex(where: { $0.contains(source) }) else { return nil }
+        // Every block starting before the drop lies in front of it, a group the drop splits too.
+        let gap = blocks.filter { ($0.first ?? 0) < destination }.count
+        return placed(exercises, blocks: blocks, from: from, gap: gap)
+    }
+
+    static func canMove(_ exercises: [FlowExercise], at index: Int, _ move: Move) -> Bool {
+        moved(exercises, at: index, move) != nil
+    }
+
+    /// Moves block `from` into the gap before block `gap`; nil when it would stay where it is.
+    private static func placed(_ exercises: [FlowExercise], blocks: [[Int]], from: Int, gap: Int) -> Reordered? {
+        guard gap >= 0, gap <= blocks.count, gap != from, gap != from + 1 else { return nil }
+        var next = blocks
+        let block = next.remove(at: from)
+        next.insert(block, at: gap > from ? gap - 1 : gap)
+        guard let supersets = numbers(next, of: exercises) else { return nil }
+        return Reordered(order: next.flatMap { $0 }, supersets: supersets)
+    }
+
+    private static func numbers(_ blocks: [[Int]], of exercises: [FlowExercise]) -> [Int?]? {
+        var used = Set(exercises.compactMap(\.superset))
+        var out: [Int?] = []
+        for block in blocks {
+            var numbers = block.map { exercises[$0].superset }
+            if let number = numbers.first ?? nil, let previous = out.last ?? nil, number == previous {
+                if block.count == 1 {
+                    numbers = [nil]
+                } else {
+                    guard let fresh = SupersetLinks.numbers.first(where: { !used.contains($0) }) else { return nil }
+                    used.insert(fresh)
+                    numbers = block.map { _ in fresh }
+                }
+            }
+            out += numbers
+        }
+        return out
+    }
+}
+
 /// "Mit nächster Übung verbinden" and "Supersatz auflösen" on a list of superset numbers, the
 /// same rules for the live workout, the plan editor, and a logged workout (ADR-012).
 enum SupersetLinks {

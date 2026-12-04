@@ -26,6 +26,27 @@ extension Endpoint where Response == Workout {
     }
 }
 
+/// One entry of `exercise_order` on `PATCH /api/sessions/:id` (issue #92); `nil` writes `null`.
+struct EntryOrder: Encodable, Sendable, Equatable {
+    let id: String
+    @Nullable var superset: Int?
+}
+
+private struct OrderChange: Encodable {
+    let exerciseOrder: [EntryOrder]
+
+    enum CodingKeys: String, CodingKey {
+        case exerciseOrder = "exercise_order"
+    }
+}
+
+extension Endpoint where Response == Workout {
+    /// Every entry once, in the new order; the server renumbers the positions from 1.
+    static func reorderSession(id: String, _ order: [EntryOrder]) throws(UnencodableBody) -> Self {
+        Endpoint(.patch, ["api", "sessions", id], body: try MakarraJSON.encode(OrderChange(exerciseOrder: order)))
+    }
+}
+
 extension Endpoint where Response == WorkoutExercise {
     /// Appends the entry after the session's last one.
     static func addSessionExercise(sessionID: String, _ exercise: NewWorkoutExercise) throws(UnencodableBody) -> Self {

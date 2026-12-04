@@ -43,4 +43,25 @@ extension PlanDraft {
     private mutating func apply(_ numbers: [Int?]) {
         for index in items.indices { items[index].superset = numbers[index] }
     }
+
+    func canMove(_ item: PlanItem, _ move: ExerciseOrder.Move) -> Bool {
+        items.firstIndex { $0.id == item.id }.map { ExerciseOrder.canMove(flow, at: $0, move) } ?? false
+    }
+
+    /// "An den Anfang", "Nach oben", "Nach unten" (issue #92); a superset moves as a block.
+    mutating func move(_ item: PlanItem, _ move: ExerciseOrder.Move) {
+        guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
+        apply(ExerciseOrder.moved(flow, at: index, move))
+    }
+
+    /// A drag in the list, in `List.onMove` offsets; a drop inside a group lands after it.
+    mutating func moveItems(from source: IndexSet, to destination: Int) {
+        guard let index = source.first else { return }
+        apply(ExerciseOrder.dropped(flow, from: index, to: destination))
+    }
+
+    private mutating func apply(_ reordered: ExerciseOrder.Reordered?) {
+        guard let reordered else { return }
+        items = reordered.apply(items, superset: \.superset)
+    }
 }

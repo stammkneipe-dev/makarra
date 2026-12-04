@@ -74,6 +74,31 @@ extension WorkoutDraft {
     }
 }
 
+/// Reordering the live workout (issue #92). Sets keep their ids and the stopwatch and rest only
+/// store ids and dates, so a running one is untouched; the next set follows the new order.
+extension WorkoutDraft {
+    func canMove(_ exercise: DraftExercise, _ move: ExerciseOrder.Move) -> Bool {
+        exercises.firstIndex { $0.id == exercise.id }.map { ExerciseOrder.canMove(flow, at: $0, move) } ?? false
+    }
+
+    /// "An den Anfang", "Nach oben", "Nach unten"; a superset moves as a block.
+    mutating func move(exerciseID: UUID, _ move: ExerciseOrder.Move) {
+        guard let index = exercises.firstIndex(where: { $0.id == exerciseID }) else { return }
+        apply(ExerciseOrder.moved(flow, at: index, move))
+    }
+
+    /// A drag in "Reihenfolge", in `List.onMove` offsets.
+    mutating func moveExercises(from source: IndexSet, to destination: Int) {
+        guard let index = source.first else { return }
+        apply(ExerciseOrder.dropped(flow, from: index, to: destination))
+    }
+
+    private mutating func apply(_ reordered: ExerciseOrder.Reordered?) {
+        guard let reordered else { return }
+        exercises = reordered.apply(exercises, superset: \.superset)
+    }
+}
+
 extension WorkoutDraft.DraftExercise {
     /// "A1" in a superset, else "Aufwärmen 1" or "Satz 1" from `label(of:)`.
     func label(of set: WorkoutDraft.DraftSet, letter: String?) -> String {
