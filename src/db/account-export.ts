@@ -1,6 +1,7 @@
 import type { ProgramAccountExport } from "../program-types";
 import { findProfile, findUser, listIdentities } from "./account";
 import { allBodyweight } from "./bodyweight";
+import { allExerciseSettings } from "./exercise-settings";
 import { ownExercises } from "./exercises";
 import { allPlans } from "./plans";
 import { ownPrograms } from "./programs";
@@ -24,6 +25,7 @@ export async function accountExport(
     templates,
     programs,
     runs,
+    settings,
   ] = await Promise.all([
     findUser(db, userId),
     findProfile(db, userId),
@@ -35,6 +37,7 @@ export async function accountExport(
     listTemplates(db, userId),
     ownPrograms(db, userId),
     listRuns(db, userId, "0000-00-00"),
+    allExerciseSettings(db, userId),
   ]);
 
   if (user === undefined || profile === undefined) return undefined;
@@ -50,5 +53,6 @@ export async function accountExport(
     templates,
     programs,
     program_runs: runs,
+    exercise_settings: settings,
   };
 }

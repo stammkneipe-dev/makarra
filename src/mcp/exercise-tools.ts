@@ -1,7 +1,11 @@
+import { z } from "zod";
+import { findExercise } from "../db/exercises";
+import { findExerciseSettings } from "../db/exercise-settings";
 import { mcpExerciseCreateSchema } from "../exercise-schemas";
 import { createOwnExercise } from "../routes/exercise-support";
+import { exerciseIdSchema } from "../set-schemas";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
-import { issueText, toolError, toolResult, WRITE } from "./tool-kit";
+import { issueText, plural, READ_ONLY, toolError, toolResult, WRITE } from "./tool-kit";
 
 function createExerciseTool(registry: ToolRegistry, context: ToolContext): void {
   registry.add({
@@ -38,4 +42,31 @@ function createExerciseTool(registry: ToolRegistry, context: ToolContext): void 
   });
 }
 
-export const exerciseTools: readonly ToolRegistration[] = [createExerciseTool];
+function exerciseSettingsTool(registry: ToolRegistry, context: ToolContext): void {
+  registry.add({
+    name: "get_exercise_settings",
+    title: "Machine settings of an exercise",
+    description:
+      "The machine settings the user remembers for one catalog or own exercise, in display " +
+      "order, e.g. label Sitz, value 4. Empty when none are stored. Only the app writes them.",
+    annotations: READ_ONLY,
+    input: z.strictObject({ exercise_id: exerciseIdSchema }),
+    run: async (input) => {
+      const exercise = await findExercise(context.db, input.exercise_id, context.userId);
+
+      if (exercise === undefined) return toolError("not_found", "No such exercise.");
+
+      const settings = await findExerciseSettings(context.db, context.userId, exercise.id);
+
+      return toolResult(
+        plural(settings.settings.length, "setting", "settings") + " for " + exercise.name + ".",
+        { ...settings },
+      );
+    },
+  });
+}
+
+export const exerciseTools: readonly ToolRegistration[] = [
+  createExerciseTool,
+  exerciseSettingsTool,
+];

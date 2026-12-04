@@ -74,6 +74,40 @@ export const exercisePatchSchema = z
 
 export type ExercisePatch = z.infer<typeof exercisePatchSchema>;
 
+/** Limits of migrations/0019; the iOS editor uses the same ones. */
+export const SETTINGS_MAX = 5;
+const SETTING_TEXT_MAX = 24;
+
+const settingTextSchema = z.string().trim().min(1).max(SETTING_TEXT_MAX);
+
+function labelsDistinct(settings: readonly Readonly<{ label: string }>[]): boolean {
+  const keys = new Set(settings.map((setting) => setting.label.toLocaleLowerCase("de")));
+
+  return keys.size === settings.length;
+}
+
+/** PUT /api/exercises/:id/settings: the whole list, in display order; [] clears it. */
+export const exerciseSettingsPutSchema = z
+  .strictObject({
+    settings: z
+      .array(z.strictObject({ label: settingTextSchema, value: settingTextSchema }).readonly())
+      .max(SETTINGS_MAX)
+      .refine(labelsDistinct, "Each label once.")
+      .readonly(),
+  })
+  .readonly();
+
+export type ExerciseSettingsPut = z.infer<typeof exerciseSettingsPutSchema>;
+
+export const exerciseSettingRowSchema = z.object({
+  exercise_id: z.string(),
+  label: z.string(),
+  value: z.string(),
+  updated_at: z.string(),
+});
+
+export type ExerciseSettingRow = z.infer<typeof exerciseSettingRowSchema>;
+
 export const exerciseListQuerySchema = z.object({
   include_archived: z.enum(["true", "false"]).default("false"),
 });

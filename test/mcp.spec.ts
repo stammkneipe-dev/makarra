@@ -23,6 +23,7 @@ const READ_TOOLS = [
   "list_templates",
   "list_programs",
   "get_program_progress",
+  "get_exercise_settings",
 ];
 
 const WRITE_TOOLS = [

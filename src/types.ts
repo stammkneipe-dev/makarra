@@ -1,14 +1,7 @@
-import type { Exercise, ExerciseMeasure } from "./exercise-types";
+import type { Exercise, ExerciseMeasure, ExerciseSettings } from "./exercise-types";
 import type { E1rmEstimate } from "./muscle-types";
 
-export type {
-  Exercise,
-  ExerciseEquipment,
-  ExerciseKind,
-  ExerciseMeasure,
-  MuscleGroup,
-  SetKind,
-} from "./exercise-types";
+export type * from "./exercise-types";
 
 export type DateString = string;
 
@@ -234,6 +227,8 @@ export type AccountExport = {
   bodyweight: Bodyweight[];
   plans: Plan[];
   templates: Template[];
+  /** Machine settings per exercise (#94), catalog and own; exercises without any are left out. */
+  exercise_settings: ExerciseSettings[];
 };
 
 /** ISO weekday: 1 is Monday, 7 is Sunday. */
