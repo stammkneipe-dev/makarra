@@ -32,6 +32,7 @@ const WRITE_TOOLS = [
   "create_template",
   "log_bodyweight",
   "update_profile",
+  "log_swim",
   "start_program",
   "create_program",
   "create_exercise",

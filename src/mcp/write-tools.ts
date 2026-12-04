@@ -1,7 +1,9 @@
 import { findProfile, updateProfile } from "../db/account";
 import { insertBodyweight } from "../db/bodyweight";
+import { findSession, findSessionByRequest, insertSession } from "../db/sessions";
+import { swimPace } from "../domain/swim";
 import { dateTaken } from "../routes/bodyweight";
-import { bodyweightCreateSchema, profilePatchSchema } from "../schemas";
+import { bodyweightCreateSchema, profilePatchSchema, swimCreateSchema } from "../schemas";
 import type { Bodyweight } from "../types";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
 import { toolError, toolResult, WRITE } from "./tool-kit";
@@ -64,4 +66,53 @@ function updateProfileTool(registry: ToolRegistry, context: ToolContext): void {
   });
 }
 
-export const writeTools: readonly ToolRegistration[] = [logBodyweightTool, updateProfileTool];
+function logSwimTool(registry: ToolRegistry, context: ToolContext): void {
+  registry.add({
+    name: "log_swim",
+    title: "Log a swim",
+    description:
+      "Records one swim session: duration_min (1 to 600), optional distance_m in whole meters, " +
+      "pool_length_m (25 or 50; null or omitted in open water), kcal, notes, performed_on " +
+      "YYYY-MM-DD (Europe/Berlin). Repeat client_request_id to make a retry safe.",
+    annotations: WRITE,
+    input: swimCreateSchema,
+    run: async (input) => {
+      const requestId = input.client_request_id;
+
+      const replay =
+        requestId === undefined
+          ? undefined
+          : await findSessionByRequest(context.db, requestId, context.userId);
+
+      if (replay !== undefined) return toolResult("Swim already logged.", { ...replay });
+
+      const id = crypto.randomUUID();
+
+      await insertSession(context.db, {
+        id,
+        userId: context.userId,
+        clientRequestId: requestId ?? null,
+        performedOn: input.performed_on,
+        notes: input.notes ?? null,
+        nowIso: new Date().toISOString(),
+        type: "swim",
+        durationMin: input.duration_min,
+        distanceM: input.distance_m ?? null,
+        poolLengthM: input.pool_length_m ?? null,
+        kcal: input.kcal ?? null,
+      });
+
+      const session = await findSession(context.db, id, context.userId);
+      const pace = swimPace(input.duration_min, input.distance_m ?? null);
+      const tail = pace === null ? "." : ", " + pace + " /100 m.";
+
+      return toolResult("Logged a swim on " + input.performed_on + tail, { ...session });
+    },
+  });
+}
+
+export const writeTools: readonly ToolRegistration[] = [
+  logBodyweightTool,
+  updateProfileTool,
+  logSwimTool,
+];

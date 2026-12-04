@@ -17,6 +17,17 @@ export const schemas5 = {
       bike_sessions: {
         type: "integer",
       },
+      swim_sessions: {
+        type: "integer",
+        description: "Swims of the week; they do not count toward the strength target.",
+      },
+      swim_minutes: {
+        type: "integer",
+      },
+      swim_distance_m: {
+        type: "integer",
+        description: "Sum of distance_m of the week's swims; a swim without distance adds 0.",
+      },
       met_target: {
         type: "boolean",
       },

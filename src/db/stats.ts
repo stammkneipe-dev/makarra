@@ -128,7 +128,10 @@ export async function exerciseHistory(
   });
 }
 
-/** Counted session counts per date and type, with from <= performed_on <= to; a warm-up-only session does not count. */
+/**
+ * Counted sessions per date and type with their minutes and swim meters, from <= performed_on <= to;
+ * a warm-up-only session does not count.
+ */
 export async function sessionDayCounts(
   db: Readonly<D1Database>,
   userId: string,
@@ -137,7 +140,8 @@ export async function sessionDayCounts(
 ): Promise<DayCount[]> {
   const result = await db
     .prepare(
-      "SELECT performed_on, type, count(*) AS n FROM sessions_data" +
+      "SELECT performed_on, type, count(*) AS n, coalesce(sum(duration_min), 0) AS minutes," +
+        " coalesce(sum(distance_m), 0) AS distance_m FROM sessions_data" +
         " WHERE user_id = ?1 AND performed_on BETWEEN ?2 AND ?3 AND " +
         COUNTED_SESSION_SQL +
         " GROUP BY performed_on, type",

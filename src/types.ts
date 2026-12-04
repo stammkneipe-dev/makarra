@@ -3,6 +3,8 @@ import type { E1rmEstimate } from "./muscle-types";
 
 export type * from "./exercise-types";
 
+export type * from "./week-types";
+
 export type DateString = string;
 
 export type User = {
@@ -61,7 +63,16 @@ export type BikeSession = SessionBase & {
   kcal: number | null;
 };
 
-export type Session = StrengthSession | BikeSession;
+/** distance_m in whole meters; pool_length_m is the lap length, null in open water (ADR-017). */
+export type SwimSession = SessionBase & {
+  type: "swim";
+  duration_min: number;
+  distance_m: number | null;
+  pool_length_m: number | null;
+  kcal: number | null;
+};
+
+export type Session = StrengthSession | BikeSession | SwimSession;
 
 export type Bodyweight = {
   id: string;
@@ -150,16 +161,6 @@ export type ExerciseProgress = {
 };
 
 export type ProgressionOverview = { exercises: ExerciseProgress[] };
-
-export type WeekStat = {
-  week_start: DateString;
-  week_end: DateString;
-  strength_sessions: number;
-  bike_sessions: number;
-  met_target: boolean;
-};
-
-export type WeeksResponse = { target: number; weeks: WeekStat[] };
 
 export type HistoryEntry = {
   session_id: string;

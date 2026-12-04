@@ -17,12 +17,14 @@ import {
   sessionPatchSchema,
   zodIssues,
 } from "../schemas";
-import type { BikeSession, ErrorBody, StrengthSession } from "../types";
+import type { BikeSession, ErrorBody, StrengthSession, SwimSession } from "../types";
 import { checkedOrder } from "./session-order";
 import type { TrainingEnv } from "./training-support";
 import { entryKinds, notFound } from "./training-support";
 
 type SessionCreate = z.infer<typeof sessionCreateSchema>;
+
+type SessionPatch = z.infer<typeof sessionPatchSchema>;
 
 export function sessionRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
@@ -51,7 +53,7 @@ function sessionBase(body: SessionBody, userId: string): NewSessionBase {
   };
 }
 
-/** Refuses unknown and bike exercises, then checks every set against its exercise kind. */
+/** Bike and swim take their own fields; a strength session checks its exercises and sets. */
 async function prepareSession(
   db: Readonly<D1Database>,
   body: SessionBody,
@@ -71,6 +73,19 @@ async function prepareSession(
       },
     };
 
+  if (body.type === "swim")
+    return {
+      ok: true,
+      session: {
+        ...base,
+        type: "swim",
+        durationMin: body.duration_min,
+        distanceM: body.distance_m ?? null,
+        poolLengthM: body.pool_length_m ?? null,
+        kcal: body.kcal ?? null,
+      },
+    };
+
   const kinds = await entryKinds(db, body.exercises, userId);
 
   if (!kinds.ok) return { ok: false, ...kinds.refusal };
@@ -84,18 +99,62 @@ async function prepareSession(
 }
 
 function metadataOf(
-  session: Readonly<Omit<StrengthSession, "exercises">> | Readonly<BikeSession>,
+  session:
+    | Readonly<Omit<StrengthSession, "exercises">>
+    | Readonly<BikeSession>
+    | Readonly<SwimSession>,
 ): SessionMetadata {
-  const bike = session.type === "bike";
-
-  return {
+  const common = {
     id: session.id,
     performed_on: session.performed_on,
     notes: session.notes,
-    duration_min: bike ? session.duration_min : null,
-    distance_km: bike ? session.distance_km : null,
-    kcal: bike ? session.kcal : null,
+    duration_min: null,
+    distance_km: null,
+    distance_m: null,
+    pool_length_m: null,
+    kcal: null,
   };
+
+  if (session.type === "bike")
+    return {
+      ...common,
+      duration_min: session.duration_min,
+      distance_km: session.distance_km,
+      kcal: session.kcal,
+    };
+
+  if (session.type === "swim")
+    return {
+      ...common,
+      duration_min: session.duration_min,
+      distance_m: session.distance_m,
+      pool_length_m: session.pool_length_m,
+      kcal: session.kcal,
+    };
+
+  return common;
+}
+
+/** The first patch field the session's type does not have, or null; type cannot change. */
+function foreignField(type: SessionCreate["type"], patch: Readonly<SessionPatch>): string | null {
+  const fields = {
+    duration_min: patch.duration_min,
+    distance_km: patch.distance_km,
+    distance_m: patch.distance_m,
+    pool_length_m: patch.pool_length_m,
+    kcal: patch.kcal,
+  };
+
+  const allowed: readonly string[] = {
+    strength: [],
+    bike: ["duration_min", "distance_km", "kcal"],
+    swim: ["duration_min", "distance_m", "pool_length_m", "kcal"],
+  }[type];
+
+  for (const [name, value] of Object.entries(fields))
+    if (value !== undefined && !allowed.includes(name)) return name;
+
+  return null;
 }
 
 function sessionCollectionRoutes(): Hono<TrainingEnv> {
@@ -183,15 +242,12 @@ function sessionPatchRoutes(): Hono<TrainingEnv> {
     if (!body.success)
       return c.json(validationError("Invalid session patch.", zodIssues(body.error.issues)), 400);
 
-    const { duration_min, distance_km, kcal } = body.data;
+    const foreign = foreignField(session.type, body.data);
 
-    if (
-      session.type === "strength" &&
-      (duration_min !== undefined || distance_km !== undefined || kcal !== undefined)
-    )
+    if (foreign !== null)
       return c.json(
-        validationError("A strength session has no bike fields.", [
-          { path: "duration_min", message: "Not allowed on a strength session." },
+        validationError("A " + session.type + " session has no " + foreign + ".", [
+          { path: foreign, message: "Not allowed on a " + session.type + " session." },
         ]),
         400,
       );

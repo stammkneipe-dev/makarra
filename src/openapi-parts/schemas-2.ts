@@ -74,6 +74,63 @@ export const schemas2 = {
       },
     },
   },
+  SwimSession: {
+    type: "object",
+    description:
+      "A swim (ADR-017). Pace is duration_min per 100 m of distance_m; laps are distance_m / pool_length_m. Lists without type leave swims out unless include=swim.",
+    required: [
+      "id",
+      "type",
+      "performed_on",
+      "notes",
+      "duration_min",
+      "distance_m",
+      "pool_length_m",
+      "kcal",
+      "created_at",
+      "updated_at",
+    ],
+    properties: {
+      id: {
+        type: "string",
+      },
+      client_request_id: {
+        type: ["string", "null"],
+      },
+      performed_on: {
+        type: "string",
+        format: "date",
+      },
+      type: {
+        const: "swim",
+      },
+      notes: {
+        type: ["string", "null"],
+      },
+      duration_min: {
+        type: "integer",
+      },
+      distance_m: {
+        type: ["integer", "null"],
+        description: "Whole meters.",
+      },
+      pool_length_m: {
+        type: ["integer", "null"],
+        description: "Lap length in meters, 25 or 50 in practice; null in open water or unknown.",
+      },
+      kcal: {
+        type: ["integer", "null"],
+      },
+      created_at: {
+        type: "string",
+        format: "date-time",
+      },
+      updated_at: {
+        type: "string",
+        format: "date-time",
+      },
+    },
+  },
   Session: {
     oneOf: [
       {
@@ -81,6 +138,9 @@ export const schemas2 = {
       },
       {
         $ref: "#/components/schemas/BikeSession",
+      },
+      {
+        $ref: "#/components/schemas/SwimSession",
       },
     ],
   },

@@ -119,6 +119,9 @@ describe("weekly stats", () => {
         week_end: "2025-12-28",
         strength_sessions: 0,
         bike_sessions: 1,
+        swim_sessions: 0,
+        swim_minutes: 0,
+        swim_distance_m: 0,
         met_target: false,
       },
       {
@@ -126,6 +129,9 @@ describe("weekly stats", () => {
         week_end: "2026-01-04",
         strength_sessions: 2,
         bike_sessions: 1,
+        swim_sessions: 0,
+        swim_minutes: 0,
+        swim_distance_m: 0,
         met_target: false,
       },
     ]);

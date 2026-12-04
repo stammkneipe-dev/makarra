@@ -19,7 +19,7 @@ type CheckedOrder =
 
 /**
  * `exercise_order` of PATCH /api/sessions/:id (issue #92), checked like a superset patch. Absent
- * is an empty list, which changes nothing. `stored` is undefined for a bike session.
+ * is an empty list, which changes nothing. `stored` is undefined for a bike or swim session.
  */
 export async function checkedOrder(
   db: Readonly<D1Database>,
@@ -32,8 +32,8 @@ export async function checkedOrder(
   if (stored === undefined)
     return {
       ok: false,
-      body: validationError("A bike session has no exercises.", [
-        { path: "exercise_order", message: "Not allowed on a bike session." },
+      body: validationError("Only a strength session has exercises.", [
+        { path: "exercise_order", message: "Not allowed on a bike or swim session." },
       ]),
     };
 

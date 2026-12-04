@@ -246,7 +246,7 @@ Foreign keys are declared. Deleting a user cascades to everything they own. Dele
 
 Dates are calendar dates `YYYY-MM-DD`. Week math uses UTC date parts of that calendar date. "Today" for the weekly window is the calendar date in `Europe/Berlin`.
 
-An ISO week starts on Monday. `GET /api/stats/weeks` returns the Berlin week that contains today, plus the previous `weeks - 1` weeks, computed for the requesting user. Empty weeks stay in the list. `strength_sessions` counts the user's rows with `type = 'strength'`. `bike_sessions` counts `type = 'bike'`. `met_target` is `strength_sessions >= target`. The default target is the user's `weekly_strength_target`. A `target` query parameter overrides it for that response only. Bike rides do not count toward the strength target. The dashboard shows them beside it.
+An ISO week starts on Monday. `GET /api/stats/weeks` returns the Berlin week that contains today, plus the previous `weeks - 1` weeks, computed for the requesting user. Empty weeks stay in the list. `strength_sessions` counts the user's rows with `type = 'strength'`. `bike_sessions` counts `type = 'bike'`. `met_target` is `strength_sessions >= target`. The default target is the user's `weekly_strength_target`. A `target` query parameter overrides it for that response only. Bike rides do not count toward the strength target. The dashboard shows them beside it. `swim_sessions`, `swim_minutes`, and `swim_distance_m` count `type = 'swim'` the same way and do not count toward it either (ADR-017).
 
 A warm-up set (`sets.warmup = 1`, ADR-009) is a strength set no statistic reads. JSON puts warm-ups in `warmup_sets` and work sets in `sets`. Personal best, progression, the progression overview, and routine weights read only strength work sets (`src/db/work-sets.ts`). A session whose sets are all warm-ups does not count toward the week goal; a session without sets still does.
 
@@ -279,9 +279,11 @@ Validation limits, rejected with `400` and `error.code = "validation"`:
 | ------------------------------- | -------------------------------------- |
 | `reps`                          | integer 1..100                         |
 | `weight_kg`                     | number 0..500                          |
-| `duration_min`                  | integer 1..600, required for bike      |
+| `duration_min`                  | integer 1..600, required for bike/swim |
 | `distance_km`                   | number 0..500 or null                  |
 | `kcal`                          | integer 0..10000 or null               |
+| `distance_m` on a swim          | integer 0..100000 or null              |
+| `pool_length_m` on a swim       | integer 10..100 or null (open water)   |
 | `weight_kg` on a bodyweight row | number 30..300                         |
 | `notes`                         | string up to 2000 characters, or null  |
 | `performed_on`, `measured_on`   | `YYYY-MM-DD`                           |
@@ -296,7 +298,7 @@ Validation limits, rejected with `400` and `error.code = "validation"`:
 | `weeks` on stats                | integer 1..52, default 8               |
 | `weeks` on trend                | integer 1..104, default 26             |
 
-A strength session body must not include `duration_min`, `distance_km`, or `kcal`. A bike session body must not include `exercises`. Changing `type` on an existing session is rejected. A strength exercise cannot be attached to a bike session, and a `kind = 'bike'` exercise cannot be attached to a strength session. A user can only attach exercises that are global or their own.
+A strength session body must not include `duration_min`, `distance_km`, or `kcal`. A bike session body must not include `exercises`. A swim session (ADR-017) has `duration_min`, `distance_m`, `pool_length_m`, and `kcal`, and no `exercises` or `distance_km`. `GET /api/sessions` without `type` leaves swims out unless `include=swim`, because installed apps before ADR-017 cannot decode them. Changing `type` on an existing session is rejected. A strength exercise cannot be attached to a bike session, and a `kind = 'bike'` exercise cannot be attached to a strength session. A user can only attach exercises that are global or their own.
 
 ## Auth rules
 
