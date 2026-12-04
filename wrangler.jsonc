@@ -65,6 +65,21 @@
       "migrations_dir": "migrations",
     },
   ],
+  // Tiers (ADR-018): the billing Worker owns entitlements and signs proofs; only RPC, no public URL.
+  "services": [
+    {
+      "binding": "BILLING",
+      "service": "stammkneipe-billing",
+      "entrypoint": "Billing",
+    },
+  ],
+  // Private Gold pack (font and manifest), streamed only to callers with tier plus or higher.
+  "r2_buckets": [
+    {
+      "binding": "PREMIUM_ASSETS",
+      "bucket_name": "stammkneipe-premium-assets",
+    },
+  ],
   // OAuth grants, clients, and tokens for MCP connect cards (ADR-008). Tokens are stored hashed.
   "kv_namespaces": [
     {

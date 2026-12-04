@@ -9,7 +9,7 @@ export const schemas1 = {
         properties: {
           code: {
             type: "string",
-            enum: ["unauthorized", "validation", "not_found", "conflict", "internal"],
+            enum: ["unauthorized", "forbidden", "validation", "not_found", "conflict", "internal"],
           },
           message: {
             type: "string",
