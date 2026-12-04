@@ -1,19 +1,30 @@
 import CryptoKit
 import Foundation
 
-/// The public key that signs entitlement proofs (ADR-018): one EC P-256 JWK of stammkneipe-billing.
+/// A public key that signs entitlement proofs (ADR-018): one EC P-256 JWK of stammkneipe-billing.
 /// `kid` is derived, not stored, so a typo in `x` or `y` can never pass with a matching kid.
 struct EntitlementKey: Sendable {
     let x: String
     let y: String
 
-    /// From `https://billing.stammkneipe.dev/.well-known/jwks.json`, kid
-    /// `P7dGjtS7Gf0swmspM2NqA-FdDie8aq_zhcmy7BqXiV8`. A rotated billing key needs a new app build:
-    /// replace `x` and `y` here, and the kid test in EntitlementTests with the new kid.
-    static let production = EntitlementKey(
+    /// Billing's active key when this build was made (`ENTITLEMENT_SIGNING_JWK`), kid
+    /// `P7dGjtS7Gf0swmspM2NqA-FdDie8aq_zhcmy7BqXiV8`.
+    static let active = EntitlementKey(
         x: "WabCe4ieVwxz5lsPWZZFHSe4gq5QNna99B-8Z8VkTRU",
         y: "hTK4-1z2T8-ubUOR3xMvg6WxeNE7PyXAKJPoYBzgFR4"
     )
+
+    /// Billing's standby key (`ENTITLEMENT_SIGNING_JWK_NEXT`), kid
+    /// `RDxHa1D2VygK-PNXeP5dt3MGOQbN3APXW8XTlljjqzo`. It signs after billing swaps the two secrets.
+    static let standby = EntitlementKey(
+        x: "mtyoPsEq1y6PO2y4bFiCZcl-293qdv0cqLMyMF2wA5A",
+        y: "CVgeZe5WK1dJ40fnu3ZFVUcmZM7btCJpj2r9cu2mLkI"
+    )
+
+    /// Both keys from `https://billing.stammkneipe.dev/.well-known/jwks.json`. After a rotation
+    /// (stammkneipe-billing README, "Schlüsselrotation") the new build carries the then active and the
+    /// new standby key; update the kid tests in EntitlementTests with them.
+    static let trusted = [active, standby]
 
     /// Nil when `x` or `y` is not a point on P-256.
     var publicKey: P256.Signing.PublicKey? {
