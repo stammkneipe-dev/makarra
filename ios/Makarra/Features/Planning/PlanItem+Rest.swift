@@ -6,12 +6,24 @@ extension PlanItem {
     static let restStep = 15
 
     var restSeconds: Int {
-        get { if case .strength(let lifts) = targets { lifts.first?.restSeconds ?? Self.defaultRest } else { 0 } }
+        get {
+            switch targets {
+            case .strength(let lifts): lifts.first?.restSeconds ?? Self.defaultRest
+            case .hold(let holds): holds.first?.restSeconds ?? Self.defaultRest
+            case .cardio: 0
+            }
+        }
         set {
-            guard case .strength(var lifts) = targets else { return }
             let clamped = min(max(newValue, Self.restRange.lowerBound), Self.restRange.upperBound)
-            for index in lifts.indices { lifts[index].restSeconds = clamped }
-            setTargets(.strength(lifts))
+            switch targets {
+            case .strength(var lifts):
+                for index in lifts.indices { lifts[index].restSeconds = clamped }
+                setTargets(.strength(lifts))
+            case .hold(var holds):
+                for index in holds.indices { holds[index].restSeconds = clamped }
+                setTargets(.hold(holds))
+            case .cardio: return
+            }
         }
     }
 }

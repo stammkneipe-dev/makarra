@@ -74,9 +74,9 @@ private final class Rig {
         get throws { try #require(model) }
     }
 
-    func started() throws -> TrainingModel {
+    func started(_ json: String = planJSON) throws -> TrainingModel {
         let model = try trainingModel
-        model.start(plan: try MakarraJSON.decode(Plan.self, from: Data(planJSON.utf8)))
+        model.start(plan: try MakarraJSON.decode(Plan.self, from: Data(json.utf8)))
         return model
     }
 
@@ -330,5 +330,93 @@ struct WatchLinkTests {
         for _ in 0..<CommandLedger.capacity { _ = ledger.admit(UUID()) }
         let forgotten = ledger.admit(first)
         #expect(fresh && !repeated && forgotten)
+    }
+}
+
+/// A plank plan of one 30 s hold (ADR-016).
+private let plankPlanJSON = #"{"id":"p2","client_request_id":null,"planned_on":"2026-12-02","title":"Core","notes":null,"status":"planned","session_id":null,"exercises":[{"id":"pe1","exercise_id":"plank","exercise_name":"Plank","exercise_name_de":"Unterarmstütz","exercise_measure":"time","position":1,"notes":null,"superset":null,"warmup_sets":[],"sets":[{"id":"h1","set_number":1,"reps":1,"weight_kg":null,"rest_seconds":60,"duration_s":30,"distance_m":null,"level":null,"warmup":false}]}],"created_at":"2026-12-01T20:00:00.000Z","updated_at":"2026-12-01T20:00:00.000Z"}"#
+
+@MainActor
+@Suite("Watch link: stopwatch")
+struct WatchStopwatchLinkTests {
+    @Test func erledigtStartsTheStopwatchAndAgainStopsIt() async throws {
+        let rig = Rig()
+        _ = try rig.started(plankPlanJSON)
+        let next = try #require(rig.snapshot?.next)
+        #expect(next.timed == true && next.targetS == 30 && next.usesStopwatch)
+
+        try await rig.send(.complete(next.target, reps: 1, weightKg: nil))
+        let running = try #require(rig.snapshot?.stopwatch)
+        #expect(running.target == next.target && running.startedAt == start && running.targetS == 30)
+        #expect(running.heading == "Unterarmstütz")
+        #expect(running.targetAt == start.addingTimeInterval(30))
+
+        try await rig.send(.complete(next.target, reps: 1, weightKg: nil))
+        #expect(rig.snapshot?.stopwatch == nil)
+        let set = try #require(try rig.trainingModel.draft?.exercises.first?.sets.first)
+        #expect(set.done && set.hold == 1)
+        #expect(rig.snapshot?.restEndsAt == start.addingTimeInterval(60))
+    }
+
+    /// #95 replay: Start and Stopp tapped offline arrive late in one batch; the hold is what the
+    /// watch measured between the taps, and the rest runs from the Stopp tap.
+    @Test func aQueuedStoppReplaysWithTheSecondsMeasuredOnTheWatch() async throws {
+        let rig = Rig()
+        _ = try rig.started(plankPlanJSON)
+        let target = try #require(rig.snapshot?.next?.target)
+        try await rig.send(batch: [
+            WatchCommand(id: UUID(), action: .complete(target, reps: 1, weightKg: nil), sentAt: start),
+            WatchCommand(id: UUID(), action: .complete(target, reps: 1, weightKg: nil), sentAt: start.addingTimeInterval(45)),
+        ])
+        let set = try #require(try rig.trainingModel.draft?.exercises.first?.sets.first)
+        #expect(set.done && set.hold == 45)
+        #expect(try rig.trainingModel.draft?.stopwatch == nil)
+        #expect(rig.snapshot?.restEndsAt == start.addingTimeInterval(105))
+        #expect(rig.snapshot?.applied?.count == 2)
+    }
+
+    @Test func withoutAModelTheSavedDraftTimesTheHoldToo() async throws {
+        let rig = Rig()
+        _ = try rig.started(plankPlanJSON)
+        let draft = try #require(try rig.trainingModel.draft)
+        let store = MemoryDraftStore()
+        store.stored = draft
+        let channel = FakeWatchChannel()
+        let link = PhoneWatchLink(channel: channel, model: { nil }, store: store, activity: NoActivity(), notifier: SilentNotifier(), now: { start.addingTimeInterval(600) })
+        let target = try #require(rig.snapshot?.next?.target)
+        let batch = [
+            WatchCommand(id: UUID(), action: .complete(target, reps: 1, weightKg: nil), sentAt: start.addingTimeInterval(10)),
+            WatchCommand(id: UUID(), action: .complete(target, reps: 1, weightKg: nil), sentAt: start.addingTimeInterval(62)),
+        ]
+        await link.receive(try #require(WatchWire.encode(batch)))
+        await link.receive(try #require(WatchWire.encode(batch)))
+        let set = try #require(store.stored?.exercises.first?.sets.first)
+        #expect(set.done && set.hold == 52)
+        #expect(store.stored?.rest.endsAt == start.addingTimeInterval(122))
+    }
+
+    @Test func playingAStartAndStoppOnTheWatchMatchesThePhone() async throws {
+        let rig = Rig()
+        _ = try rig.started(plankPlanJSON)
+        let before = try #require(rig.snapshot)
+        let target = try #require(before.next?.target)
+        let startTap = WatchCommand(id: UUID(), action: .complete(target, reps: 1, weightKg: nil), sentAt: start)
+        let stopTap = WatchCommand(id: UUID(), action: .complete(target, reps: 1, weightKg: nil), sentAt: start.addingTimeInterval(40))
+        let running = before.playing([startTap])
+        #expect(running.stopwatch?.startedAt == start && running.stopwatch?.targetS == 30)
+        #expect(running.setsDone == 0)
+        let stopped = before.playing([startTap, stopTap])
+        #expect(stopped.stopwatch == nil)
+        try await rig.send(batch: [startTap, stopTap])
+        let phone = try #require(rig.snapshot)
+        #expect(stopped.restEndsAt == phone.restEndsAt && stopped.setsDone == phone.setsDone)
+    }
+
+    @Test func aSnapshotOfAnOlderPhoneStillDecodes() throws {
+        let old = #"{"workout":{"_0":{"title":"T","next":{"target":{"exercise":"3F2504E0-4F89-11D3-9A0C-0305E82C3301","set":"3F2504E0-4F89-11D3-9A0C-0305E82C3302"},"heading":"Rudern","label":"Satz 1","reps":1,"weightKg":null,"warmup":false,"cardio":true},"restEndsAt":null,"setsDone":0,"setsTotal":1}}}"#
+        let context = try #require(WatchWire.decode(WatchContext.self, from: Data(old.utf8)))
+        guard case .workout(let snapshot) = context else { Issue.record("expected a workout"); return }
+        #expect(snapshot.stopwatch == nil)
+        #expect(snapshot.next?.usesStopwatch == true)
     }
 }

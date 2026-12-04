@@ -109,7 +109,20 @@ private struct ProgressionCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.kraftSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.control))
 
-            if let set = model.best?.bestWeight {
+            if let held = model.best?.bestDuration, let seconds = held.durationS {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Längste Zeit")
+                        .typeRole(.caption)
+                        .foregroundStyle(Color.inkTertiary)
+                    Spacer()
+                    Text(HoldFormat.hold(seconds: seconds, weightKg: held.weightKg))
+                        .typeRole(.metric)
+                    Text(held.performedOn.name())
+                        .typeRole(.caption)
+                        .foregroundStyle(Color.inkTertiary)
+                }
+                .accessibilityElement(children: .combine)
+            } else if let set = model.best?.bestWeight {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Bestleistung")
                         .typeRole(.caption)

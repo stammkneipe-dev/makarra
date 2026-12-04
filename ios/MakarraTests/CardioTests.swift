@@ -108,15 +108,11 @@ struct CardioPickerTests {
 }
 
 struct IntervalTimerTests {
-    @Test func anIntervalCountsDownAndReplacesARest() {
-        let now = Date(timeIntervalSince1970: 1_796_000_000)
-        var timer = RestTimer()
-        timer.start(seconds: 120, now: now)
-        timer.startInterval(seconds: 300, now: now)
+    /// A draft saved by the countdown app still decodes; the interval runs out like a rest.
+    @Test func aSavedIntervalCountdownStillDecodes() throws {
+        let saved = #"{"state":{"interval":{"endsAt":"2026-12-02T12:05:00.000Z","total":300}}}"#
+        let timer = try MakarraJSON.decode(RestTimer.self, from: Data(saved.utf8))
         #expect(timer.isInterval)
         #expect(timer.total == 300)
-        #expect(timer.endsAt == now.addingTimeInterval(300))
-        timer.skip()
-        #expect(!timer.isInterval)
     }
 }

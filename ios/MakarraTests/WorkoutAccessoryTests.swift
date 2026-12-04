@@ -38,12 +38,15 @@ struct WorkoutAccessoryTests {
         #expect(content.title == "Bankdrücken")
     }
 
-    @Test func countsDownACardioIntervalSeparately() throws {
-        var running = try draft([("Rudern", [set(done: true, cardio: .starter)])])
-        running.rest.startInterval(seconds: 300, now: now)
-        let content = WorkoutAccessoryContent(draft: running, now: now)
-        #expect(content.countdown == .cardio(now...now.addingTimeInterval(300)))
-        #expect(content.countdown?.label == "Ausdauer")
+    @Test func countsARunningStopwatchUp() throws {
+        var running = try draft([("Rudern", [set(done: false, cardio: .starter)])])
+        let exercise = try #require(running.exercises.first)
+        let started = running.startStopwatch(exerciseID: exercise.id, setID: exercise.sets[0].id, now: now)
+        #expect(started)
+        let content = WorkoutAccessoryContent(draft: running, now: now.addingTimeInterval(20))
+        #expect(content.countdown == .stopwatch(now...now.addingTimeInterval(36_000)))
+        #expect(content.countdown?.countsDown == false)
+        #expect(content.countdown?.label == "Stoppuhr")
     }
 
     @Test func dropsACountdownThatHasRunOut() throws {

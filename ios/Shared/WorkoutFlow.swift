@@ -19,10 +19,13 @@ struct SetPath: Equatable, Sendable {
     let set: Int
 }
 
-/// What follows checking off a set: a rest, a cardio countdown, or straight on to the next
-/// exercise of the superset round, with no countdown, gong, or notification (ADR-012).
+/// What follows checking off a set: a rest, or straight on to the next exercise of the superset
+/// round, with no countdown, gong, or notification (ADR-012). A cardio set rests like any other;
+/// its time runs on the stopwatch before it is checked off (issue #93).
 enum AfterSet: Codable, Equatable, Sendable {
     case rest(seconds: Int)
+    /// The cardio countdown of a phone before issue #93. Never produced any more; it stays so a
+    /// watch still decodes the steps of such a phone.
     case interval(seconds: Int)
     case next
 }
@@ -60,10 +63,9 @@ enum WorkoutFlow {
 
     /// `path` is already marked done. In a superset a round rests only once no member has its
     /// round's work set open; the rest is that of the set that closed the round.
-    static func after(_ path: SetPath, in exercises: [FlowExercise], durationS: Int?) -> AfterSet {
+    static func after(_ path: SetPath, in exercises: [FlowExercise]) -> AfterSet {
         let set = exercises[path.exercise].sets[path.set]
-        if set.cardio { return .interval(seconds: durationS ?? 0) }
-        guard !set.warmup, let block = group(of: path.exercise, in: exercises),
+        guard !set.cardio, !set.warmup, let block = group(of: path.exercise, in: exercises),
               let round = workSets(exercises[path.exercise]).firstIndex(of: path.set)
         else { return .rest(seconds: set.restSeconds) }
         let open = block.contains { member in

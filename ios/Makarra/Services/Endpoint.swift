@@ -33,6 +33,8 @@ typealias WorkoutFilter = WorkoutType
 /// exercise kind and fills reps 1 and weight 0 for cardio. `nil` level or distance writes `null`.
 enum NewSet: Encodable, Sendable, Equatable {
     case strength(reps: Int, weightKg: Double)
+    /// A time set (ADR-016): seconds held, reps 1 on the server.
+    case hold(seconds: Int, weightKg: Double)
     case cardio(CardioInterval)
 
     private enum CodingKeys: String, CodingKey {
@@ -48,6 +50,9 @@ enum NewSet: Encodable, Sendable, Equatable {
         switch self {
         case .strength(let reps, let weightKg):
             try container.encode(reps, forKey: .reps)
+            try container.encode(weightKg, forKey: .weightKg)
+        case .hold(let seconds, let weightKg):
+            try container.encode(seconds, forKey: .durationS)
             try container.encode(weightKg, forKey: .weightKg)
         case .cardio(let interval):
             try container.encode(interval.durationS, forKey: .durationS)

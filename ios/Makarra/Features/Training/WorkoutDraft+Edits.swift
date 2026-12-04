@@ -12,7 +12,8 @@ extension WorkoutDraft {
     /// warm-ups stay. False when there is nothing to suggest.
     @discardableResult
     mutating func suggestWarmups(exerciseID: UUID) -> Bool {
-        guard let index = exercises.firstIndex(where: { $0.id == exerciseID }), !exercises[index].isCardio else { return false }
+        guard let index = exercises.firstIndex(where: { $0.id == exerciseID }), !exercises[index].isCardio, !exercises[index].isTimed
+        else { return false }
         let ramp = WarmupRamp.sets(workingKg: workingWeight(of: exercises[index]))
         guard !ramp.isEmpty else { return false }
         let sets = exercises[index].sets
@@ -22,18 +23,29 @@ extension WorkoutDraft {
         return true
     }
 
-    /// Prepends the ramp to every strength exercise that has no warm-ups but a known weight.
+    /// Prepends the ramp to every strength exercise that has no warm-ups but a known weight. A time
+    /// exercise gets none: its ramp is a shorter hold, added by hand.
     mutating func suggestMissingWarmups() {
-        for exercise in exercises where !exercise.isCardio && !exercise.sets.contains(where: \.isWarmup) {
+        for exercise in exercises where !exercise.isCardio && !exercise.isTimed && !exercise.sets.contains(where: \.isWarmup) {
             suggestWarmups(exerciseID: exercise.id)
         }
     }
 
-    /// Adds an empty-bar warm-up after the last warm-up, or copies the last one.
+    /// Adds an empty-bar warm-up after the last warm-up, or copies the last one. A time exercise
+    /// warms up with a hold of half the first work set's.
     mutating func addWarmupSet(exerciseID: UUID) {
         guard let index = exercises.firstIndex(where: { $0.id == exerciseID }), !exercises[index].isCardio else { return }
         let sets = exercises[index].sets
         let last = sets.last(where: \.isWarmup)
+        if exercises[index].isTimed {
+            let work = sets.first { !$0.isWarmup }?.hold ?? HoldFormat.starter
+            var warmup = DraftSet.holdStarter(restSeconds: WarmupRamp.restSeconds)
+            warmup.hold = last?.hold ?? max(HoldFormat.step, work / 2)
+            warmup.warmup = true
+            let position = sets.lastIndex(where: \.isWarmup).map { $0 + 1 } ?? 0
+            exercises[index].sets.insert(warmup, at: position)
+            return
+        }
         let step = WarmupRamp.Step(reps: last?.reps ?? 10, weightKg: last?.weightKg ?? WarmupRamp.barKg)
         let position = sets.lastIndex(where: \.isWarmup).map { $0 + 1 } ?? 0
         exercises[index].sets.insert(Self.warmup(step), at: position)
@@ -72,6 +84,8 @@ extension WorkoutDraft {
 
 extension WorkoutDraft.DraftExercise {
     var isCardio: Bool { sets.contains { $0.cardio != nil } }
+    /// A time exercise (ADR-016): its sets hold seconds.
+    var isTimed: Bool { sets.contains { $0.hold != nil } }
 
     /// "Aufwärmen 1" for a warm-up, "Satz 1" for the first work set, both counted by position.
     func label(of set: WorkoutDraft.DraftSet) -> String {

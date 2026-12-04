@@ -120,6 +120,13 @@ final class PhoneWatchLink: WatchMirror {
 extension WorkoutDraft {
     var watchSnapshot: WatchSnapshot {
         let steps = watchSteps
+        let running = stopwatch.flatMap { running -> WatchStopwatch? in
+            guard let exercise = exercises.first(where: { $0.id == running.exerciseID }) else { return nil }
+            return WatchStopwatch(
+                target: SetTarget(exercise: running.exerciseID, set: running.setID),
+                heading: exercise.name, startedAt: running.startedAt, targetS: running.targetS
+            )
+        }
         return WatchSnapshot(
             title: title,
             next: steps.first?.set,
@@ -128,7 +135,8 @@ extension WorkoutDraft {
             setsTotal: exercises.reduce(0) { $0 + $1.sets.count },
             clientRequestID: clientRequestID,
             recorder: recorder ?? .phone,
-            steps: steps
+            steps: steps,
+            stopwatch: running
         )
     }
 
@@ -157,7 +165,9 @@ extension WorkoutDraft {
             reps: set.reps,
             weightKg: set.weightKg,
             warmup: set.isWarmup,
-            cardio: set.cardio != nil
+            cardio: set.cardio != nil,
+            timed: set.hold != nil,
+            targetS: set.targetSeconds
         )
     }
 
@@ -173,14 +183,20 @@ extension WorkoutDraft {
     }
 
     /// A watch command on the draft alone, for a phone without a live model. Same rules as
-    /// `TrainingModel.apply`. False when it changed nothing.
+    /// `TrainingModel.apply`. False when it changed nothing. "Erledigt" on a time or cardio set
+    /// starts its stopwatch at `date` and a second one stops it at `date` (issue #93).
     mutating func apply(_ action: WatchCommand.Action, at date: Date) -> Bool {
         switch action {
         case .complete(let target, let reps, let weightKg):
-            guard let set = openSet(target), set.cardio != nil || Self.validWatchValues(reps: reps, weightKg: weightKg),
+            guard let set = openSet(target), set.usesStopwatch || Self.validWatchValues(reps: reps, weightKg: weightKg),
                   let path = path(of: target)
             else { return false }
-            if set.cardio == nil {
+            if set.usesStopwatch {
+                guard stopwatch?.setID == target.set else {
+                    return startStopwatch(exerciseID: target.exercise, setID: target.set, now: date)
+                }
+                guard stopStopwatch(now: date) != nil else { return false }
+            } else {
                 exercises[path.exercise].sets[path.set].reps = reps
                 exercises[path.exercise].sets[path.set].weightKg = weightKg
             }
@@ -188,7 +204,7 @@ extension WorkoutDraft {
             startCountdown(after(path), now: date)
             return true
         case .edit(let target, let reps, let weightKg):
-            guard let set = openSet(target), set.cardio == nil, Self.validWatchValues(reps: reps, weightKg: weightKg),
+            guard let set = openSet(target), !set.usesStopwatch, Self.validWatchValues(reps: reps, weightKg: weightKg),
                   let path = path(of: target)
             else { return false }
             exercises[path.exercise].sets[path.set].reps = reps
@@ -224,18 +240,26 @@ extension RestTimer {
 
 extension TrainingModel {
     /// A watch command, applied like the matching taps in the live workout. A complete starts its
-    /// countdown at `date`, when it was tapped on the watch; nil means now.
+    /// countdown at `date`, when it was tapped on the watch; nil means now. On a time or cardio
+    /// set it is Start, then Stopp, each at its tap, so a replayed Stopp keeps the seconds the
+    /// watch measured (issue #93).
     func apply(_ action: WatchCommand.Action, at date: Date?) async {
         switch action {
         case .complete(let target, let reps, let weightKg):
             guard let set = draft?.openSet(target) else { return }
-            if set.cardio == nil {
-                guard WorkoutDraft.validWatchValues(reps: reps, weightKg: weightKg) else { return }
-                setValues(target, reps: reps, weightKg: weightKg)
+            if set.usesStopwatch {
+                if draft?.stopwatch?.setID == target.set {
+                    await stopStopwatch(at: date)
+                } else {
+                    await startStopwatch(exerciseID: target.exercise, setID: target.set, at: date)
+                }
+                return
             }
+            guard WorkoutDraft.validWatchValues(reps: reps, weightKg: weightKg) else { return }
+            setValues(target, reps: reps, weightKg: weightKg)
             await toggleSet(exerciseID: target.exercise, setID: target.set, at: date)
         case .edit(let target, let reps, let weightKg):
-            guard let set = draft?.openSet(target), set.cardio == nil, WorkoutDraft.validWatchValues(reps: reps, weightKg: weightKg) else { return }
+            guard let set = draft?.openSet(target), !set.usesStopwatch, WorkoutDraft.validWatchValues(reps: reps, weightKg: weightKg) else { return }
             setValues(target, reps: reps, weightKg: weightKg)
         case .skipRest:
             guard let rest = draft?.rest, date.map(rest.skippable) ?? true else { return }

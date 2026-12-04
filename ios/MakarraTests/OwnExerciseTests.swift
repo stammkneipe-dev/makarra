@@ -44,9 +44,21 @@ struct OwnExerciseTests {
         draft.muscle = .chest
         draft.equipment = .machine
         #expect(body(try .createExercise(draft))
-            == #"{"equipment":"machine","kind":"strength","muscles":[{"muscle":"chest","role":"primary"}],"name":"Brustpresse","notes":null}"#)
+            == #"{"equipment":"machine","kind":"strength","measure":"reps","muscles":[{"muscle":"chest","role":"primary"}],"name":"Brustpresse","notes":null}"#)
         #expect(body(try .createExercise(OwnExerciseDraft(name: "Rad", kind: .cardio)))
             == #"{"equipment":null,"kind":"cardio","name":"Rad","notes":null}"#)
+    }
+
+    /// ADR-016: a hold like a wall sit is created with measure time; cardio never sends it.
+    @Test func aTimeExerciseSendsItsMeasure() throws {
+        var draft = OwnExerciseDraft(name: "Wandsitzen")
+        draft.muscle = .quads
+        draft.measure = .time
+        #expect(body(try .createExercise(draft)).contains(#""measure":"time""#))
+        #expect(body(try .updateExercise(id: "o-1", .details(draft))).contains(#""measure":"time""#))
+        var cardio = OwnExerciseDraft(name: "Rad", kind: .cardio)
+        cardio.measure = .time
+        #expect(!body(try .createExercise(cardio)).contains("measure"))
     }
 
     @Test func archiveSendsOneField() throws {

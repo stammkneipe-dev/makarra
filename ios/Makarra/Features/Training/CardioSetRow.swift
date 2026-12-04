@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// A cardio set in the live workout: "5:00 · Stufe 3", a duration stepper in half minutes, a
-/// level stepper, and the check that starts the countdown over the duration.
+/// A cardio set in the live workout: "5:00 · Stufe 3", a target stepper in half minutes, a level
+/// stepper, and Start/Stopp. The stopwatch counts up, gongs at the target, and Stopp writes the
+/// real duration (issue #93).
 struct CardioSetRow: View {
     let training: TrainingModel
     let exerciseID: UUID
@@ -25,19 +26,10 @@ struct CardioSetRow: View {
                         .accessibilityLabel("Stufe")
                         .accessibilityValue(interval.level.map(CardioFormat.level) ?? "keine")
                 }
-                .disabled(set.done)
+                .disabled(set.done || training.draft?.stopwatch?.setID == set.id)
             }
             Spacer(minLength: 0)
-            Button {
-                Task { await training.toggleSet(exerciseID: exerciseID, setID: set.id) }
-            } label: {
-                Image(systemName: set.done ? "checkmark.circle.fill" : "play.circle")
-                    .font(.title2)
-                    .foregroundStyle(set.done ? Color.rad : Color.inkTertiary)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(set.done ? "Intervall \(number) erledigt" : "Intervall \(number) starten")
+            StopwatchButton(training: training, exerciseID: exerciseID, set: set, label: String(localized: "Intervall \(number)"), tint: Color.rad)
         }
         .listRowBackground(set.done ? Color.radSoft : Color.surface)
         .sensoryFeedback(.success, trigger: set.done) { _, done in done }
