@@ -98,6 +98,23 @@ async function revokeLegacyToken(
 }
 
 /**
+ * Revokes every active Makarra key of a deleted account in Talos. Best effort, like the Keto
+ * cleanup: the D1 cache rows are already gone with the user, so the bearer check refuses the keys
+ * either way; this only stops Talos from calling them valid.
+ */
+export async function revokeAllTalosKeys(gate: IdentityGate, userId: string): Promise<void> {
+  const keys = await listTalosKeys(gate, userId);
+
+  if (keys.kind === "unavailable") return;
+
+  await Promise.all(
+    keys.value
+      .filter((key) => key.status === "active")
+      .map((key) => revokeTalosKey(gate, key.keyId)),
+  );
+}
+
+/**
  * Revokes one of the user's keys. For a Talos key, ownership is checked against the user's own
  * list, and the D1 cache refuses the key before Talos is told, so it stops working here at once.
  */
