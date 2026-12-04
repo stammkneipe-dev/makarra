@@ -56,15 +56,31 @@ struct WorkoutRoot: View {
     var body: some View {
         // Ticks once a second, so the screen leaves the rest at its end without a new snapshot.
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
-            switch model.screen(at: timeline.date) {
-            case .startOnPhone: StartOnPhoneView()
-            case .set(let snapshot, let set): SetView(model: model, snapshot: snapshot, set: set)
-            case .rest(let snapshot, let end): RestView(model: model, snapshot: snapshot, endsAt: end)
-            case .done(let snapshot): DoneView(snapshot: snapshot)
+            VStack(spacing: 2) {
+                if model.disconnected(at: timeline.date) {
+                    OfflineBanner()
+                }
+                switch model.screen(at: timeline.date) {
+                case .startOnPhone: StartOnPhoneView()
+                case .set(let snapshot, let set): SetView(model: model, snapshot: snapshot, set: set)
+                case .rest(let snapshot, let end): RestView(model: model, snapshot: snapshot, endsAt: end)
+                case .done(let snapshot): DoneView(snapshot: snapshot)
+                }
             }
         }
         // watchOS is always dark and the system clock draws white: a paper background would hide it.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Taps the phone has not confirmed for a while; the watch keeps counting them.
+struct OfflineBanner: View {
+    var body: some View {
+        Label(String(localized: "Nicht verbunden – Sätze werden nachgereicht"), systemImage: "iphone.slash")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .lineLimit(2)
+            .minimumScaleFactor(0.8)
     }
 }
 

@@ -150,20 +150,21 @@ final class TrainingModel {
     /// Checking a set off starts what `WorkoutFlow.after` says: its rest, a cardio countdown, or,
     /// inside a superset round, nothing but the next member (ADR-012). Unchecking leaves a running
     /// countdown alone.
-    func toggleSet(exerciseID: UUID, setID: UUID) async {
+    /// `date` is when the set was checked off, now unless a watch tap arrives late.
+    func toggleSet(exerciseID: UUID, setID: UUID, at date: Date? = nil) async {
         guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
         current.exercises[path.exercise].sets[path.set].done.toggle()
         guard current.exercises[path.exercise].sets[path.set].done else { return update(current) }
         let after = current.after(SetPath(exercise: path.exercise, set: path.set))
-        current.startCountdown(after, now: now())
+        current.startCountdown(after, now: date ?? now())
         update(current)
         let next = current.nextSetName ?? current.exercises[path.exercise].name
         if after == .next {
             await notifier.cancel()
             announce(String(localized: "Weiter mit \(next)"))
-        } else if let end = current.rest.endsAt, current.recorder != .watch {
+        } else if let end = current.rest.endsAt, end > now(), current.recorder != .watch {
             // A recording watch buzzes at the wrist; a notification would buzz it twice.
-            await notifier.schedule(at: end, title: current.rest.isInterval ? "Ausdauer vorbei" : "Pause vorbei", body: next)
+            await notifier.schedule(at: end, title: current.rest.notificationTitle, body: next)
         }
     }
 

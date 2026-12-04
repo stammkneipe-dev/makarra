@@ -9,10 +9,22 @@ private let row = SetTarget(exercise: UUID(), set: UUID())
 @MainActor
 private final class FakeChannel: WatchChannel {
     var onReceive: (@MainActor (Data) -> Void)?
-    var onActivate: (@MainActor () -> Void)?
-    var sent: [WatchCommand.Action] = []
+    var onConnect: (@MainActor () -> Void)?
+    /// Every payload as it went out: the whole outbox each time.
+    var batches: [[WatchCommand]] = []
+    /// While false the phone is out of reach: payloads go nowhere.
+    var reachable = true
+    var delivered: [[WatchCommand]] = []
     func deliver(_ data: Data) {
-        if let command = WatchWire.decode(WatchCommand.self, from: data) { sent.append(command.action) }
+        guard let batch = WatchWire.decode([WatchCommand].self, from: data) else { return }
+        batches.append(batch)
+        if reachable { delivered.append(batch) }
+    }
+
+    /// Each command once, in the order it was first sent.
+    var sent: [WatchCommand.Action] {
+        var seen: Set<UUID> = []
+        return batches.joined().filter { seen.insert($0.id).inserted }.map(\.action)
     }
 }
 
@@ -24,11 +36,45 @@ private func snapshot(next: SetTarget?, reps: Int = 8, rest: Date? = nil, done: 
     ))
 }
 
+private func set(_ target: SetTarget, _ heading: String, reps: Int = 8) -> WatchSnapshot.NextSet {
+    .init(target: target, heading: heading, label: "Satz 1", reps: reps, weightKg: 60, warmup: false, cardio: false)
+}
+
+private let curl = SetTarget(exercise: UUID(), set: UUID())
+
+/// What a phone with steps sends: bench rests 90 s, row rests 60 s, curl ends the workout.
+private func phone(at index: Int, applied: [UUID] = [], rest: Date? = nil) -> WatchContext {
+    let steps: [WatchSnapshot.Step] = [
+        .init(set: set(bench, "Bankdrücken"), after: .rest(seconds: 90)),
+        .init(set: set(row, "Rudern"), after: .rest(seconds: 60)),
+        .init(set: set(curl, "Curls"), after: .rest(seconds: 0)),
+    ]
+    let open = Array(steps.dropFirst(index))
+    return .workout(WatchSnapshot(
+        title: "Oberkörper", next: open.first?.set, restEndsAt: rest, setsDone: index, setsTotal: 3,
+        clientRequestID: "app-a", recorder: .watch, steps: open, applied: applied
+    ))
+}
+
+private final class Clock: @unchecked Sendable {
+    var now = start
+}
+
 @MainActor
 private final class Rig {
     let channel = FakeChannel()
+    let clock = Clock()
     var haptics = 0
-    lazy var model = WatchWorkoutModel(channel: channel, now: { start }, sleep: { _ in }, haptic: { [unowned self] in haptics += 1 })
+    lazy var model = WatchWorkoutModel(channel: channel, now: { [clock] in clock.now }, sleep: { _ in }, haptic: { [unowned self] in haptics += 1 })
+
+    var heading: String? {
+        if case .set(_, let set) = model.screen { set.heading } else { nil }
+    }
+
+    /// Lets the rest run out, as the TimelineView does.
+    func wait(_ seconds: TimeInterval) {
+        clock.now = clock.now.addingTimeInterval(seconds)
+    }
 }
 
 @MainActor
@@ -95,6 +141,119 @@ struct WatchWorkoutModelTests {
         rig.model.apply(snapshot(next: bench, rest: start.addingTimeInterval(60)))
         rig.model.complete()
         #expect(rig.channel.sent.isEmpty)
+    }
+
+    @Test func staysUsableWhileThePhoneIsOutOfReach() async {
+        let rig = Rig()
+        rig.channel.reachable = false
+        rig.model.apply(phone(at: 0))
+        rig.model.complete()
+        guard case .rest(_, let end) = rig.model.screen else { Issue.record("no rest"); return }
+        #expect(end == start.addingTimeInterval(90))
+        await rig.model.settleAlarm()
+        #expect(rig.haptics == 1)
+        rig.wait(91)
+        #expect(rig.heading == "Rudern")
+        rig.model.setReps(10)
+        rig.model.complete()
+        rig.wait(61)
+        #expect(rig.heading == "Curls")
+        #expect(rig.model.disconnected(at: rig.clock.now))
+        rig.model.complete()
+        guard case .done(let snapshot) = rig.model.screen else { Issue.record("not done"); return }
+        #expect(snapshot.setsDone == 3)
+        #expect(rig.model.outbox.count == 3)
+    }
+
+    @Test func replaysEveryTapOnceInOrderWhenThePhoneIsBack() async throws {
+        let rig = Rig()
+        rig.channel.reachable = false
+        rig.model.apply(phone(at: 0))
+        rig.model.complete()
+        rig.wait(91)
+        rig.model.complete()
+        rig.wait(61)
+        #expect(rig.channel.delivered.isEmpty)
+
+        rig.channel.reachable = true
+        rig.model.flush()
+        let batch = try #require(rig.channel.delivered.last)
+        #expect(batch.map(\.action) == [.complete(bench, reps: 8, weightKg: 60), .complete(row, reps: 8, weightKg: 60)])
+        #expect(Set(batch.map(\.id)).count == 2)
+
+        // The phone confirms both; nothing is left to send.
+        rig.model.apply(phone(at: 2, applied: batch.map(\.id)))
+        #expect(rig.model.outbox.isEmpty)
+        #expect(!rig.model.disconnected(at: rig.clock.now))
+        #expect(rig.heading == "Curls")
+        let count = rig.channel.delivered.count
+        rig.model.flush()
+        #expect(rig.channel.delivered.count == count)
+    }
+
+    @Test func anOldSnapshotDoesNotUndoUnconfirmedTaps() {
+        let rig = Rig()
+        rig.model.apply(phone(at: 0))
+        rig.model.complete()
+        rig.wait(91)
+        // The phone's answer to something older, before it saw the complete.
+        rig.model.apply(phone(at: 0))
+        #expect(rig.heading == "Rudern")
+        #expect(rig.model.outbox.count == 1)
+    }
+
+    @Test func aNewerSnapshotAfterReconnectLeavesTheStuckExercise() {
+        let rig = Rig()
+        rig.model.apply(phone(at: 0))
+        rig.model.complete()
+        let tap = rig.model.outbox.map(\.id)
+        rig.wait(91)
+        // Meanwhile Henry ticked Rudern off on the phone, too.
+        rig.model.apply(phone(at: 2, applied: tap))
+        #expect(rig.heading == "Curls")
+        #expect(rig.model.outbox.isEmpty)
+    }
+
+    @Test func erledigtDuringAnUnansweredTapStillCounts() {
+        let rig = Rig()
+        rig.model.apply(phone(at: 0))
+        rig.model.complete()
+        rig.model.skipRest()
+        #expect(rig.heading == "Rudern")
+        rig.model.complete()
+        #expect(rig.channel.sent == [.complete(bench, reps: 8, weightKg: 60), .skipRest, .complete(row, reps: 8, weightKg: 60)])
+        #expect(rig.channel.batches.last?.count == 3)
+    }
+
+    @Test func aReconnectResendsTheOutbox() {
+        let rig = Rig()
+        rig.channel.reachable = false
+        rig.model.apply(phone(at: 0))
+        rig.model.complete()
+        rig.channel.reachable = true
+        rig.channel.onConnect?()
+        #expect(rig.channel.delivered.last?.map(\.action) == [.complete(bench, reps: 8, weightKg: 60)])
+    }
+
+    @Test func aNewerEditOfTheSameSetReplacesTheOlderOne() async {
+        let rig = Rig()
+        rig.channel.reachable = false
+        rig.model.apply(phone(at: 0))
+        rig.model.setReps(9)
+        await rig.model.settleEdit()
+        rig.model.setReps(11)
+        await rig.model.settleEdit()
+        #expect(rig.model.outbox.map(\.action) == [.edit(bench, reps: 11, weightKg: 60)])
+    }
+
+    @Test func theWorkoutEndingClearsTheOutbox() {
+        let rig = Rig()
+        rig.channel.reachable = false
+        rig.model.apply(phone(at: 0))
+        rig.model.complete()
+        rig.model.apply(.ended(WatchEnding(clientRequestID: "app-a", outcome: .discarded, at: start)))
+        #expect(rig.model.outbox.isEmpty)
+        #expect(rig.model.screen == .startOnPhone)
     }
 
     @Test func decodesWhatThePhoneSends() throws {

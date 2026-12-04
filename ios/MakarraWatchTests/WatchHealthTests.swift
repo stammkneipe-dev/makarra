@@ -7,7 +7,9 @@ private let start = Date(timeIntervalSince1970: 1_796_000_000)
 @MainActor
 private final class FakeRecorder: WatchWorkoutRecorder {
     var onHeartRate: (@MainActor (Double) -> Void)?
+    var onEnded: (@MainActor () -> Void)?
     var authorized = true
+    var starts = 0
     var recovered: RecoveredWorkout?
     var bound: [String] = []
     var saved: [Date] = []
@@ -15,6 +17,7 @@ private final class FakeRecorder: WatchWorkoutRecorder {
     private var running = false
 
     func start() async -> Bool {
+        starts += 1
         running = authorized
         return authorized
     }
@@ -37,6 +40,12 @@ private final class FakeRecorder: WatchWorkoutRecorder {
         guard running else { return }
         running = false
         discards += 1
+    }
+
+    /// HealthKit ended the session on its own.
+    func fail() {
+        running = false
+        onEnded?()
     }
 }
 
@@ -168,6 +177,27 @@ struct WatchHealthTests {
         #expect(rig.health.heartRate == nil)
     }
 
+    @Test func aSessionTheSystemEndedStartsAgainForTheSameDraft() async {
+        let rig = Rig()
+        await rig.started()
+        rig.recorder.fail()
+        await rig.health.settle()
+        #expect(rig.recorder.starts == 2)
+        #expect(rig.recorder.bound == ["app-a", "app-a"])
+        #expect(rig.health.state == .bound("app-a"))
+        await rig.send(.ended(WatchEnding(clientRequestID: "app-a", outcome: .saved, at: start)))
+        #expect(rig.recorder.saved == [start])
+    }
+
+    @Test func aFailedRestartLeavesNoSession() async {
+        let rig = Rig()
+        await rig.started()
+        rig.recorder.authorized = false
+        rig.recorder.fail()
+        await rig.health.settle()
+        #expect(rig.health.state == .none)
+    }
+
     @Test func heartRateText() {
         #expect(HeartRateText.format(128.4) == "128 SPM")
         #expect(HeartRateText.format(127.5) == "128 SPM")
@@ -192,6 +222,6 @@ struct WatchHealthTests {
 @MainActor
 private final class SilentChannel: WatchChannel {
     var onReceive: (@MainActor (Data) -> Void)?
-    var onActivate: (@MainActor () -> Void)?
+    var onConnect: (@MainActor () -> Void)?
     func deliver(_ data: Data) {}
 }
