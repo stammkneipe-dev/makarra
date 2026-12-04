@@ -53,12 +53,15 @@ private final class MemoryVault: TokenVault, @unchecked Sendable {
 private final class BodyTransport: HTTPTransport, @unchecked Sendable {
     var replies: [(Int, String)]
     var bodies: [[String: Any]] = []
+    /// "POST /api/bodyweight" per request, in order.
+    var calls: [String] = []
     private let lock = NSLock()
 
     init(_ replies: [(Int, String)]) { self.replies = replies }
 
     func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
         let reply = lock.withLock { () -> (Int, String)? in
+            calls.append("\(request.httpMethod ?? "") \(request.url?.path ?? "")")
             if let data = request.httpBody, let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
                 bodies.append(object)
             }
@@ -69,6 +72,32 @@ private final class BodyTransport: HTTPTransport, @unchecked Sendable {
         else { throw URLError(.cannotConnectToHost) }
         return (Data(body.utf8), response)
     }
+}
+
+/// Replies per path in order; the Gewicht page loads trend and list in parallel.
+private final class PathTransport: HTTPTransport, @unchecked Sendable {
+    var routes: [String: [(Int, String)]]
+    private let lock = NSLock()
+
+    init(_ routes: [String: [(Int, String)]]) { self.routes = routes }
+
+    func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        let path = request.url?.path ?? ""
+        let reply = lock.withLock { () -> (Int, String)? in
+            guard var queue = routes[path], !queue.isEmpty else { return nil }
+            let next = queue.removeFirst()
+            routes[path] = queue
+            return next
+        }
+        guard let (status, body) = reply, let url = request.url,
+              let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)
+        else { throw URLError(.cannotConnectToHost) }
+        return (Data(body.utf8), response)
+    }
+}
+
+private final class Clock: @unchecked Sendable {
+    var now = connectedAt
 }
 
 private func ride(id: UUID = rideID, own: Bool = false) -> HealthRide {
@@ -161,13 +190,102 @@ struct HealthSyncTests {
         #expect(transport.bodies.map { $0["weight_kg"] as? Double } == [79.1, 78.4])
     }
 
-    @Test func aTakenDayCountsAsDone() async throws {
+    @Test func aTakenDayTakesTheHealthValueAndKeepsItsNotes() async throws {
         let health = FakeHealth()
         health.weightBatches = [[reading(78.4, hoursBefore: 2)]]
-        let transport = BodyTransport([(409, takenJSON)])
+        let transport = BodyTransport([(409, takenJSON), (200, weighInJSON)])
         let (sync, defaults) = try await makeSync(transport, health, suite: "health-taken")
         #expect(try await sync.importWeights() == 1)
+        #expect(transport.calls == ["POST /api/bodyweight", "PATCH /api/bodyweight/bw0"])
+        let patch = try #require(transport.bodies.last)
+        #expect(patch["weight_kg"] as? Double == 78.4)
+        #expect(patch.keys.sorted() == ["weight_kg"])
         #expect(defaults.data(forKey: HealthScope.bodyMass.anchorKey) == Data("a1".utf8))
+    }
+
+    @Test func theNewestReadingOfATakenDayWins() async throws {
+        let health = FakeHealth()
+        // Both on the 29th in Berlin.
+        health.weightBatches = [[reading(76.2, hoursBefore: 2), reading(77.0, hoursBefore: 4)]]
+        let transport = BodyTransport([(409, takenJSON), (200, weighInJSON)])
+        let (sync, _) = try await makeSync(transport, health, suite: "health-taken-newest")
+        try await sync.importWeights()
+        #expect(transport.bodies.map { $0["weight_kg"] as? Double } == [76.2, 76.2])
+    }
+
+    @Test func aDayWhoseNewestReadingThisAppWroteIsLeftAlone() async throws {
+        let health = FakeHealth()
+        // The scale at 4 h before, then Henry's own weigh-in in the app at 2 h before, both the 29th.
+        health.weightBatches = [[reading(76.2, hoursBefore: 4), reading(75.0, hoursBefore: 2, own: true)]]
+        let transport = BodyTransport([])
+        let (sync, _) = try await makeSync(transport, health, suite: "health-own-newest")
+        #expect(try await sync.importWeights() == 0)
+        #expect(transport.calls.isEmpty)
+    }
+
+    @Test func aFailedOverwriteKeepsTheAnchor() async throws {
+        let health = FakeHealth()
+        health.weightBatches = [[reading(78.4, hoursBefore: 2)]]
+        let transport = BodyTransport([(409, takenJSON), (500, #"{"error":{"code":"internal","message":"boom"}}"#)])
+        let (sync, defaults) = try await makeSync(transport, health, suite: "health-taken-failed")
+        await #expect(throws: APIError.self) { try await sync.importWeights() }
+        #expect(defaults.data(forKey: HealthScope.bodyMass.anchorKey) == nil)
+    }
+
+    @Test func theFirstImportAfterTheUpdateReadsTheMonthAgain() async throws {
+        let health = FakeHealth()
+        let (sync, defaults) = try await makeSync(BodyTransport([]), health, suite: "health-reimport")
+        // An anchor the old import left behind, past the readings it counted as done.
+        defaults.set(Data("old".utf8), forKey: HealthScope.bodyMass.anchorKey)
+        try await sync.importWeights()
+        try await sync.importWeights()
+        #expect(health.anchorsSeen == [nil, Data("a1".utf8)])
+    }
+
+    @Test func theQuietHintNeedsAWeekWithoutReadings() async throws {
+        let health = FakeHealth()
+        let clock = Clock()
+        let suite = "health-quiet"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let login = LoginState(vault: MemoryVault()) { tokens in APIClient(transport: BodyTransport([(201, weighInJSON)]), tokens: tokens) }
+        let sync = HealthSync(app: login, store: health, defaults: defaults, now: { clock.now })
+        #expect(!sync.weightsQuiet)
+        _ = await sync.connect(.bodyMass)
+        try await sync.importWeights()
+        #expect(sync.weightsQuiet)
+        health.weightBatches = [[reading(78.4, hoursBefore: 2)]]
+        try await sync.importWeights()
+        #expect(!sync.weightsQuiet)
+        let measured = connectedAt.addingTimeInterval(-2 * 3600)
+        clock.now = measured.addingTimeInterval(HealthSync.quietWeights)
+        #expect(!sync.weightsQuiet)
+        clock.now = measured.addingTimeInterval(HealthSync.quietWeights + 3600)
+        #expect(sync.weightsQuiet)
+        sync.disconnect(.bodyMass)
+        #expect(!sync.weightsQuiet)
+    }
+
+    @Test func gewichtShowsTheQuietHintOnlyWithoutReadings() async throws {
+        let suite = "health-gewicht-quiet"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let trend = #"{"from":"2026-06-01","to":"2026-12-01","points":[],"latest":null,"delta_kg":null,"window_delta_kg":null,"slope_kg_per_week":null}"#
+        let list = #"{"entries":[]}"#
+        let health = FakeHealth()
+        let transport = PathTransport([
+            "/api/bodyweight/trend": Array(repeating: (200, trend), count: 4),
+            "/api/bodyweight": [(200, list), (200, list), (201, weighInJSON), (200, list)],
+        ])
+        let login = LoginState(vault: MemoryVault()) { tokens in APIClient(transport: transport, tokens: tokens) }
+        let model = WeightModel(app: login, health: HealthSync(app: login, store: health, defaults: defaults, now: { connectedAt }))
+        #expect(!model.healthQuiet)
+        await model.connectHealth()
+        #expect(model.healthQuiet)
+        health.weightBatches = [[reading(78.4, hoursBefore: 2)]]
+        await model.refresh()
+        #expect(!model.healthQuiet)
+        #expect(WeightModel.quietHint == "Aus Apple Health kommen keine Werte. Prüfe in Health → Apps → Makarra, ob Körpergewicht lesen erlaubt ist.")
     }
 
     @Test func gewichtHidesTheConnectRowRightAfterConnecting() async throws {

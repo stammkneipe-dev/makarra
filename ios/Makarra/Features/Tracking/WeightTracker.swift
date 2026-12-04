@@ -15,6 +15,13 @@ struct WeightTrackerPage: View {
                 HealthConnectRow(text: "Wiegungen deiner Waage aus Apple Health übernehmen") {
                     await weight.connectHealth()
                 }
+            } else if weight.healthConnected, weight.healthQuiet {
+                Section {
+                    Label(WeightModel.quietHint, systemImage: "heart.slash")
+                        .typeRole(.subhead)
+                        .foregroundStyle(Color.inkSecondary)
+                }
+                .listRowBackground(Color.surface)
             }
             switch weight.log {
             case .loading:

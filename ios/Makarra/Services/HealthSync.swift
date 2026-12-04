@@ -2,11 +2,20 @@ import Foundation
 
 /// Moves data between Apple Health and the API. Imports post with ids derived from the Health
 /// sample, so a repeated import is a harmless replay; the anchor only advances once every post of
-/// a batch went through. Samples this app wrote are skipped, so exports never come back in.
+/// a batch went through. Samples this app wrote are skipped, so exports never come back in. For
+/// body mass Health wins: a reading from another app replaces the weigh-in of its day.
 @MainActor
 final class HealthSync {
     /// How far back the first import after connecting reaches.
     static let lookback: TimeInterval = 30 * 24 * 60 * 60
+    /// Without a body mass reading for this long, the Gewicht page asks to check the Health access.
+    static let quietWeights: TimeInterval = 7 * 24 * 60 * 60
+    /// Version 1 counted a day that already had a weigh-in as done and moved the anchor past its
+    /// readings. Version 2 lets Health win, so it reads those readings once more.
+    static let weightImportVersion = 2
+    private static let weightImportVersionKey = "health.bodyMass.importVersion"
+    /// The newest body mass reading Health returned, as seconds since 1970.
+    private static let lastWeightKey = "health.bodyMass.lastReadingAt"
 
     private let app: LoginState
     private let store: any HealthStore
@@ -45,6 +54,16 @@ final class HealthSync {
     func disconnect(_ scope: HealthScope) {
         defaults.removeObject(forKey: scope.connectedKey)
         defaults.removeObject(forKey: scope.anchorKey)
+        if scope == .bodyMass { defaults.removeObject(forKey: Self.lastWeightKey) }
+    }
+
+    /// Body mass is connected, but Health returned no reading from the last `quietWeights`. iOS
+    /// answers a denied read with nothing, so this is the only sign of a missing permission.
+    var weightsQuiet: Bool {
+        guard isConnected(.bodyMass) else { return false }
+        let seconds = defaults.double(forKey: Self.lastWeightKey)
+        guard seconds > 0 else { return true }
+        return now().timeIntervalSince(Date(timeIntervalSince1970: seconds)) > Self.quietWeights
     }
 
     /// Imports new cycling workouts from other apps. Returns how many were posted.
@@ -65,27 +84,53 @@ final class HealthSync {
         return rides.count
     }
 
-    /// Imports body mass from other apps, the latest reading per Berlin day. Returns how many days
-    /// were posted; a day that already has a weigh-in counts as done.
+    /// Imports body mass from other apps, the latest reading per Berlin day. A day that already
+    /// has a weigh-in takes the reading's weight and keeps its notes. Returns how many days were
+    /// posted or updated.
     @discardableResult
     func importWeights() async throws(APIError) -> Int {
         guard let since = importStart(.bodyMass) else { return 0 }
+        if defaults.integer(forKey: Self.weightImportVersionKey) < Self.weightImportVersion {
+            defaults.removeObject(forKey: HealthScope.bodyMass.anchorKey)
+        }
         let batch: HealthBatch<HealthWeight>
         do {
             batch = try await store.weights(since: since, after: defaults.data(forKey: HealthScope.bodyMass.anchorKey))
         } catch {
             return 0
         }
-        let entries = Self.latestPerDay(batch.items.filter { !$0.fromThisApp })
+        // Own readings count too: they prove the read access the hint is about.
+        noteLatestReading(batch.items)
+        let entries = Self.latestPerDay(batch.items)
         for entry in entries {
-            do {
-                _ = try await app.send(try Self.endpoint(.createBodyweight(entry)))
-            } catch {
-                guard case .conflict = error else { throw error }
-            }
+            try await save(entry)
         }
         defaults.set(batch.anchor, forKey: HealthScope.bodyMass.anchorKey)
+        defaults.set(Self.weightImportVersion, forKey: Self.weightImportVersionKey)
         return entries.count
+    }
+
+    /// Posts the day; when it is taken, overwrites the weigh-in holding it. If that one was deleted
+    /// meanwhile, the post goes out once more.
+    private func save(_ entry: NewBodyweight) async throws(APIError) {
+        do {
+            _ = try await app.send(try Self.endpoint(.createBodyweight(entry)))
+        } catch {
+            guard case .conflict(_, let existing) = error else { throw error }
+            guard let existing else {
+                _ = try await app.send(try Self.endpoint(.createBodyweight(entry)))
+                return
+            }
+            _ = try await app.send(try Self.endpoint(.updateBodyweightWeight(id: existing, BodyweightWeight(weightKg: entry.weightKg))))
+        }
+    }
+
+    private func noteLatestReading(_ weights: [HealthWeight]) {
+        guard let latest = weights.map(\.measuredAt).max() else { return }
+        let seconds = latest.timeIntervalSince1970
+        if seconds > defaults.double(forKey: Self.lastWeightKey) {
+            defaults.set(seconds, forKey: Self.lastWeightKey)
+        }
     }
 
     /// Writes a finished strength workout. Health is optional, so a failure is dropped.
@@ -132,7 +177,8 @@ final class HealthSync {
     }
 
     /// The last reading of each Berlin calendar day, oldest day first. Readings outside the API's
-    /// 30–300 kg are dropped.
+    /// 30–300 kg are dropped. A day whose last reading this app wrote is left out: that weigh-in is
+    /// already in the log and newer than the scale's.
     static func latestPerDay(_ weights: [HealthWeight]) -> [NewBodyweight] {
         var latest: [CalendarDate: HealthWeight] = [:]
         for weight in weights where (30...300).contains(weight.kg) {
@@ -140,7 +186,7 @@ final class HealthSync {
             if let kept = latest[day], kept.measuredAt >= weight.measuredAt { continue }
             latest[day] = weight
         }
-        return latest.sorted { $0.key < $1.key }.map { day, weight in
+        return latest.filter { !$0.value.fromThisApp }.sorted { $0.key < $1.key }.map { day, weight in
             NewBodyweight(measuredOn: day, weightKg: (weight.kg * 10).rounded() / 10, notes: nil)
         }
     }
