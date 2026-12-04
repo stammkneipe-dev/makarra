@@ -9,6 +9,10 @@ struct WeekStat: Codable, Sendable, Equatable {
     let weekEnd: CalendarDate
     let strengthSessions: Int
     let bikeSessions: Int
+    /// Plain optionals: a Worker before ADR-017 does not send the swim keys.
+    let swimSessions: Int?
+    let swimMinutes: Int?
+    let swimDistanceM: Int?
     let metTarget: Bool
 
     enum CodingKeys: String, CodingKey {
@@ -16,6 +20,9 @@ struct WeekStat: Codable, Sendable, Equatable {
         case weekEnd = "week_end"
         case strengthSessions = "strength_sessions"
         case bikeSessions = "bike_sessions"
+        case swimSessions = "swim_sessions"
+        case swimMinutes = "swim_minutes"
+        case swimDistanceM = "swim_distance_m"
         case metTarget = "met_target"
     }
 }

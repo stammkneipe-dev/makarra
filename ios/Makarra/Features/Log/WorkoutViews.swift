@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One workout in a list: date, a Kraft or Rad badge, and a short line.
+/// One workout in a list: date, a Kraft, Rad, or Schwimmen badge, and a short line.
 struct WorkoutRow: View {
     let workout: Workout
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -33,6 +33,7 @@ struct WorkoutRow: View {
         switch workout {
         case .strength(let strength): LogFormat.strength(strength)
         case .bike(let ride): LogFormat.ride(ride)
+        case .swim(let swim): LogFormat.swim(swim)
         }
     }
 }
@@ -41,13 +42,17 @@ private struct Badge: View {
     let workout: Workout
 
     var body: some View {
-        let isBike = if case .bike = workout { true } else { false }
-        Text(isBike ? "RAD" : "KRAFT")
+        let (title, text, fill): (String, Color, Color) = switch workout {
+        case .strength: ("KRAFT", .kraft, .kraftSoft)
+        case .bike: ("RAD", .rad, .radSoft)
+        case .swim: ("SCHWIMMEN", .wasser, .wasserSoft)
+        }
+        Text(title)
             .typeRole(.footnote)
-            .foregroundStyle(isBike ? Color.rad : Color.kraft)
+            .foregroundStyle(text)
             .padding(.horizontal, Theme.Space.row)
             .padding(.vertical, 2)
-            .background(isBike ? Color.radSoft : Color.kraftSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.chip))
+            .background(fill, in: RoundedRectangle(cornerRadius: Theme.Radius.chip))
     }
 }
 

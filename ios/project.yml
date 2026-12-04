@@ -35,7 +35,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra
         # The only place the visible app name is written. Code reads it from the bundle.
         INFOPLIST_KEY_CFBundleDisplayName: Makarra
-        INFOPLIST_KEY_NSHealthShareUsageDescription: "Übernimmt Radtrainings aus Apps wie Zwift und das Gewicht deiner Waage ins Trainingslog."
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "Übernimmt Radtrainings aus Apps wie Zwift, Schwimmen von der Apple Watch und das Gewicht deiner Waage ins Trainingslog."
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Trägt beendete Krafttrainings und Wiegungen aus der App in Apple Health ein."
         # ADR-007: the share photo stays on the phone; saving only adds, it never reads the library.
         INFOPLIST_KEY_NSCameraUsageDescription: "Makarra nutzt die Kamera für ein Foto nach dem Training. Das Foto bleibt auf deinem iPhone."

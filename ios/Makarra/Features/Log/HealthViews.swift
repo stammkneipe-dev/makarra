@@ -45,7 +45,7 @@ struct HealthSettingsSection: View {
     var body: some View {
         Section {
             if health.isAvailable {
-                row("Fahrten und Krafttrainings", scope: .workouts)
+                row("Fahrten, Schwimmen und Krafttrainings", scope: .workouts)
                 row("Körpergewicht", scope: .bodyMass)
                 if let url = URL(string: "x-apple-health://") {
                     Button("Health-App öffnen") { openURL(url) }
@@ -58,7 +58,7 @@ struct HealthSettingsSection: View {
         } header: {
             Text("Apple Health")
         } footer: {
-            Text("Verbinden im Rad- und im Gewicht-Tab. Welche Daten die App lesen und schreiben darf, regelst du in der Health-App unter Profil → Apps.")
+            Text("Verbinden auf den Seiten Rad, Schwimmen und Gewicht. Welche Daten die App lesen und schreiben darf, regelst du in der Health-App unter Profil → Apps.")
                 .typeRole(.caption)
                 .foregroundStyle(Color.inkTertiary)
         }

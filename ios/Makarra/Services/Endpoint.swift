@@ -102,6 +102,8 @@ struct SetWrite: Encodable, Sendable, Equatable {
 enum NewWorkout: Encodable, Sendable, Equatable {
     case strength(clientRequestID: String, performedOn: CalendarDate, notes: String?, exercises: [NewWorkoutExercise])
     case bike(clientRequestID: String, performedOn: CalendarDate, notes: String?, durationMin: Int, distanceKm: Double?, kcal: Int?)
+    /// `poolLengthM` nil is open water (ADR-017).
+    case swim(clientRequestID: String, performedOn: CalendarDate, notes: String?, durationMin: Int, distanceM: Int?, poolLengthM: Int?, kcal: Int?)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -111,6 +113,8 @@ enum NewWorkout: Encodable, Sendable, Equatable {
         case exercises
         case durationMin = "duration_min"
         case distanceKm = "distance_km"
+        case distanceM = "distance_m"
+        case poolLengthM = "pool_length_m"
         case kcal
     }
 
@@ -130,6 +134,15 @@ enum NewWorkout: Encodable, Sendable, Equatable {
             try container.encode(notes, forKey: .notes)
             try container.encode(durationMin, forKey: .durationMin)
             try container.encode(distanceKm, forKey: .distanceKm)
+            try container.encode(kcal, forKey: .kcal)
+        case .swim(let clientRequestID, let performedOn, let notes, let durationMin, let distanceM, let poolLengthM, let kcal):
+            try container.encode(WorkoutType.swim, forKey: .type)
+            try container.encode(clientRequestID, forKey: .clientRequestID)
+            try container.encode(performedOn, forKey: .performedOn)
+            try container.encode(notes, forKey: .notes)
+            try container.encode(durationMin, forKey: .durationMin)
+            try container.encode(distanceM, forKey: .distanceM)
+            try container.encode(poolLengthM, forKey: .poolLengthM)
             try container.encode(kcal, forKey: .kcal)
         }
     }
@@ -225,10 +238,16 @@ extension Endpoint where Response == ProgressionResponse {
 }
 
 extension Endpoint where Response == WorkoutList {
+    /// Without a type the list asks for swims too: the server leaves them out for apps that predate
+    /// them (ADR-017).
     static func sessions(limit: Int? = nil, type: WorkoutFilter? = nil, before: CalendarDate? = nil) -> Self {
         var query: [URLQueryItem] = []
         if let limit { query.append(URLQueryItem(name: "limit", value: String(limit))) }
-        if let type { query.append(URLQueryItem(name: "type", value: type.rawValue)) }
+        if let type {
+            query.append(URLQueryItem(name: "type", value: type.rawValue))
+        } else {
+            query.append(URLQueryItem(name: "include", value: WorkoutType.swim.rawValue))
+        }
         if let before { query.append(URLQueryItem(name: "before", value: before.description)) }
         return Endpoint(.get, ["api", "sessions"], query: query)
     }

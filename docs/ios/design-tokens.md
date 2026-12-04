@@ -20,11 +20,14 @@ Hell ist warmes Papier, dunkel ist Kreide auf Eisen. Akzente nur für Flächen a
 | `radSoft`      | `#E1EDCF` | `#2A3312` | `RAD`-Badge-Fläche                       |
 | `radFill`      | `#4E7D1A` | `#2F4D24` | Rad-Button mit weißer Schrift            |
 | `kraftFill`    | `#C4411A` | `#C4411A` | Kraft-Button mit weißer Schrift          |
+| `wasser`       | `#0B6F6E` | `#4FD8D0` | Schwimmen: Kennzahlen, Badge-Text        |
+| `wasserSoft`   | `#D3EDEA` | `#12302E` | `SCHWIMMEN`-Badge-Fläche                 |
+| `wasserFill`   | `#0B6F6E` | `#1D4F4C` | Schwimmen-Button mit weißer Schrift      |
 | `stahl`        | `#35698F` | `#7FB2D9` | Gewicht: Trendlinie, Area, letzter Punkt |
 | `stahlSoft`    | `#D8E5EF` | `#18283A` | Delta-Chips auf der Gewicht-Seite        |
 | `danger`       | `#B3261E` | `#FF6B60` | Konto löschen, Feldfehler aus `issues`   |
 
-`rad` ist dunkel ein helles Grün für Text, Kennzahlen und Linien auf `surface`. Weiße Schrift darauf hätte nur 1,3:1. Deshalb füllt `radFill` den `glassProminent`-Button „Neue Fahrt“: Weiß darauf hat hell 4,9:1 und dunkel 9,5:1 (WCAG AA ab 4,5:1). Dunkel hebt sich `radFill` mit 1,8:1 gegen `surface` und 2,0:1 gegen `paper` vom Hintergrund ab. `kraftFill` füllt die orangen `glassProminent`-Buttons („Training starten“, „Training beenden“, „Training planen“, „Anmelden“, Teilen): Weiß darauf hat 5,1:1, `kraft` selbst hätte hell 4,3:1 und dunkel 2,9:1. `kraft` bleibt für Text, Ringe und Tab-Tint. `ProjectTests` prüft das Weiß-Verhältnis aus dem Asset-Katalog.
+`rad` ist dunkel ein helles Grün für Text, Kennzahlen und Linien auf `surface`. Weiße Schrift darauf hätte nur 1,3:1. Deshalb füllt `radFill` den `glassProminent`-Button „Neue Fahrt“: Weiß darauf hat hell 4,9:1 und dunkel 9,5:1 (WCAG AA ab 4,5:1). Dunkel hebt sich `radFill` mit 1,8:1 gegen `surface` und 2,0:1 gegen `paper` vom Hintergrund ab. `kraftFill` füllt die orangen `glassProminent`-Buttons („Training starten“, „Training beenden“, „Training planen“, „Anmelden“, Teilen): Weiß darauf hat 5,1:1, `kraft` selbst hätte hell 4,3:1 und dunkel 2,9:1. `kraft` bleibt für Text, Ringe und Tab-Tint. `wasserFill` folgt derselben Regel: Weiß darauf hat hell 6,0:1 und dunkel 9,2:1. `ProjectTests` prüft das Weiß-Verhältnis aus dem Asset-Katalog.
 
 Die Area unter der Gewichtslinie verläuft von `stahl` mit 35 % Deckkraft nach transparent.
 
@@ -75,6 +78,7 @@ SF Pro Text für Text, SF Pro Rounded mit `.monospacedDigit()` für jede Kennzah
 | Tab Tracking             | `chart.line.uptrend.xyaxis` | —                            |
 | Tracker Rad              | `bicycle`                   | —                            |
 | Tracker Gewicht          | `scalemass`                 | —                            |
+| Tracker Schwimmen        | `figure.pool.swim`          | —                            |
 | Tab Verlauf              | `list.bullet.rectangle`     | `list.bullet.rectangle.fill` |
 | Tab Einstellungen        | `gearshape`                 | `gearshape.fill`             |
 | Rad-Chip, Neue Fahrt     | `bicycle.fill`              | —                            |

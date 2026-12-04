@@ -5,6 +5,7 @@ import SwiftUI
 enum Tracker: String, CaseIterable, Identifiable, Sendable {
     case weight
     case bike
+    case swim
 
     var id: Self { self }
 
@@ -13,6 +14,7 @@ enum Tracker: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .weight: "Gewicht"
         case .bike: "Rad"
+        case .swim: "Schwimmen"
         }
     }
 
@@ -20,6 +22,7 @@ enum Tracker: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .weight: "scalemass"
         case .bike: "bicycle"
+        case .swim: "figure.pool.swim"
         }
     }
 
@@ -27,15 +30,17 @@ enum Tracker: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .weight: .stahl
         case .bike: .rad
+        case .swim: .wasser
         }
     }
 
     /// The fill of a prominent button with white text. `rad` is a text colour in dark mode and
-    /// too light for white on top, so Rad has its own fill token; docs/ios/design-tokens.md.
+    /// too light for white on top, so Rad and Schwimmen have their own fill tokens; docs/ios/design-tokens.md.
     var fill: Color {
         switch self {
         case .weight: .stahl
         case .bike: .radFill
+        case .swim: .wasserFill
         }
     }
 
@@ -44,6 +49,7 @@ enum Tracker: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .weight: "Wiegen"
         case .bike: "Neue Fahrt"
+        case .swim: "Schwimmen eintragen"
         }
     }
 

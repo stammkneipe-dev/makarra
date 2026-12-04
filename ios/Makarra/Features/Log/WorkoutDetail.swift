@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The sets of a strength workout, or the numbers of a ride. Strength workouts switch into an edit
+/// The sets of a strength workout, or the numbers of a ride or swim. Strength workouts switch into an edit
 /// mode where every change is saved at once; any workout can be deleted from the menu.
 struct WorkoutDetail: View {
     @State private var editor: WorkoutEditor
@@ -46,6 +46,8 @@ struct WorkoutDetail: View {
                 }
             case .bike(let ride):
                 RideSection(ride: ride)
+            case .swim(let swim):
+                SwimSection(swim: swim)
             }
         }
         .scrollContentBackground(.hidden)
@@ -155,6 +157,25 @@ private struct RideSection: View {
             if let km = ride.distanceKm { LabeledContent("Strecke", value: LogFormat.kg(km).replacingOccurrences(of: " kg", with: " km")) }
             if let kcal = ride.kcal { LabeledContent("Energie", value: "\(kcal) kcal") }
             if let notes = ride.notes { Text(notes) }
+        }
+        .listRowBackground(Color.surface)
+    }
+}
+
+private struct SwimSection: View {
+    let swim: SwimWorkout
+
+    var body: some View {
+        Section {
+            LabeledContent("Dauer", value: "\(swim.durationMin) min")
+            if let meters = swim.distanceM { LabeledContent("Strecke", value: meters.formatted() + " m") }
+            if let pace = LogFormat.pace(durationMin: swim.durationMin, distanceM: swim.distanceM) {
+                LabeledContent("Pace", value: pace + " /100 m")
+            }
+            LabeledContent("Becken", value: swim.poolLengthM.map { "\($0) m" } ?? "Freiwasser")
+            if let laps = swim.laps { LabeledContent("Bahnen", value: "\(laps)") }
+            if let kcal = swim.kcal { LabeledContent("Energie", value: "\(kcal) kcal") }
+            if let notes = swim.notes { Text(notes) }
         }
         .listRowBackground(Color.surface)
     }
