@@ -30,7 +30,10 @@ struct LiveTrainingView: View {
                         }
                     } header: {
                         HStack {
-                            SupersetTitle(name: exercise.name, letter: letter, partners: draft.partners(of: exercise).map(\.name))
+                            VStack(alignment: .leading, spacing: 0) {
+                                SupersetTitle(name: exercise.name, letter: letter, partners: draft.partners(of: exercise).map(\.name))
+                                MachineSettingsLine(app: training.app, exerciseID: exercise.exerciseID, name: exercise.name)
+                            }
                             Spacer()
                             ExerciseInfoButton(exerciseID: exercise.exerciseID, name: exercise.name) { howTo = $0 }
                             if !exercise.isCardio {

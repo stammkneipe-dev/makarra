@@ -6,6 +6,10 @@ struct ExerciseMenu: View {
     let draft: WorkoutDraft
     let exercise: WorkoutDraft.DraftExercise
     @State private var editingRest = false
+    @State private var editingSettings = false
+
+    /// With settings stored, the line under the name opens the editor instead (#94).
+    private var offersSettings: Bool { training.app.machineSettings.settings(for: exercise.exerciseID).isEmpty }
 
     private var grouped: Bool { draft.letter(of: exercise) != nil }
 
@@ -34,6 +38,9 @@ struct ExerciseMenu: View {
                 training.addWarmupSet(exerciseID: exercise.id)
             }
             Button("Pause ändern", systemImage: "timer") { editingRest = true }
+            if offersSettings {
+                Button("Einstellungen merken", systemImage: "slider.horizontal.3") { editingSettings = true }
+            }
             Section { supersetButton }
         } label: {
             Label("Optionen für \(exercise.name)", systemImage: "ellipsis.circle")
@@ -48,6 +55,9 @@ struct ExerciseMenu: View {
             }
             Button("Aufwärmsatz hinzufügen") { training.addWarmupSet(exerciseID: exercise.id) }
             Button("Pause ändern") { editingRest = true }
+            if offersSettings {
+                Button("Einstellungen merken") { editingSettings = true }
+            }
             supersetButton
         }
         .sheet(isPresented: $editingRest) {
@@ -55,6 +65,9 @@ struct ExerciseMenu: View {
                 training.setRest(seconds, exerciseID: exercise.id)
             }
             .presentationDetents([.medium])
+        }
+        .sheet(isPresented: $editingSettings) {
+            MachineSettingsEditor(app: training.app, exerciseID: exercise.exerciseID, name: exercise.name)
         }
     }
 }
