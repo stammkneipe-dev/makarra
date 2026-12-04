@@ -36,7 +36,7 @@ struct GoldLines {
 
 struct GoldLine: View {
     let lines: GoldLines
-    let font: String?
+    let font: GoldFont
     let ink: GoldInk
 
     var body: some View {
@@ -57,7 +57,7 @@ struct GoldLine: View {
 
 struct GoldHairlineLayout: View {
     let lines: GoldLines
-    let font: String?
+    let font: GoldFont
     let ink: GoldInk
 
     var body: some View {
@@ -65,12 +65,12 @@ struct GoldHairlineLayout: View {
             GoldHairline(ink: ink, width: 120)
                 .padding(.bottom, 34)
             if let set = lines.set {
-                GoldText(text: set.uppercased(), type: GoldType(font, size: 72, weight: .regular), fill: .flat, ink: ink, tracking: 1)
+                GoldText(text: set.uppercased(), type: GoldType(font, size: 72, weight: .light), fill: .rich, ink: ink, tracking: 1, lifted: true)
                     .padding(.bottom, 26)
             }
-            GoldText(text: lines.exercise.uppercased(), type: GoldType(font, size: 24, weight: .semibold), fill: .white(opacity: 0.92), ink: ink, tracking: 6)
-                .padding(.bottom, 10)
-            GoldText(text: lines.date.uppercased(), type: GoldType(font, size: 18, weight: .medium), fill: .flat, ink: ink, tracking: 5)
+            GoldText(text: lines.exercise.uppercased(), type: GoldType(font, size: 24, weight: .medium), fill: .white(opacity: 0.95), ink: ink, tracking: 6, lifted: true)
+                .padding(.bottom, 12)
+            GoldText(text: lines.date.uppercased(), type: GoldType(font, size: 20, weight: .medium), fill: .rich, ink: ink, tracking: 5, lifted: true)
         }
     }
 }
