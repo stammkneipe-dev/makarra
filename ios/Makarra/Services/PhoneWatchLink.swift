@@ -234,7 +234,7 @@ extension RestTimer {
     }
 
     var notificationTitle: String {
-        isInterval ? "Ausdauer vorbei" : "Pause vorbei"
+        isInterval ? String(localized: "Ausdauer vorbei") : String(localized: "Pause vorbei")
     }
 }
 

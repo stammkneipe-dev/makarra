@@ -25,7 +25,7 @@ final class WeightModel {
         healthConnected = sync.isConnected(.bodyMass)
     }
 
-    static let quietHint = "Aus Apple Health kommen keine Werte. Prüfe in Health → Apps → Makarra, ob Körpergewicht lesen erlaubt ist."
+    static let quietHint = String(localized: "Aus Apple Health kommen keine Werte. Prüfe in Health → Apps → Makarra, ob Körpergewicht lesen erlaubt ist.")
 
     var entries: [Bodyweight] { log.value?.entries ?? [] }
 

@@ -9,8 +9,8 @@ enum GoldExportKind: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .image: "Bild"
-        case .video: "Video"
+        case .image: String(localized: "Bild")
+        case .video: String(localized: "Video")
         }
     }
 }

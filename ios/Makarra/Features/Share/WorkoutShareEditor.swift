@@ -178,17 +178,17 @@ struct WorkoutShareEditor: View {
 
     private var saveTitle: String {
         switch saveResult {
-        case .saved: "In Fotos gesichert"
-        case .denied: "Kein Zugriff auf Fotos"
-        case .failed, nil: "Nicht gesichert"
+        case .saved: String(localized: "In Fotos gesichert")
+        case .denied: String(localized: "Kein Zugriff auf Fotos")
+        case .failed, nil: String(localized: "Nicht gesichert")
         }
     }
 
     private var saveMessage: String {
         switch saveResult {
-        case .saved: onGold && goldKind == .video ? "Das Video liegt jetzt in deiner Mediathek." : "Das Bild liegt jetzt in deiner Mediathek."
-        case .denied: "Erlaube Makarra in den Einstellungen, Fotos hinzuzufügen."
-        case .failed, nil: "Das Bild konnte nicht gesichert werden. Versuch es noch einmal."
+        case .saved: onGold && goldKind == .video ? String(localized: "Das Video liegt jetzt in deiner Mediathek.") : String(localized: "Das Bild liegt jetzt in deiner Mediathek.")
+        case .denied: String(localized: "Erlaube Makarra in den Einstellungen, Fotos hinzuzufügen.")
+        case .failed, nil: String(localized: "Das Bild konnte nicht gesichert werden. Versuch es noch einmal.")
         }
     }
 }

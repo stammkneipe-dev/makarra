@@ -186,14 +186,14 @@ struct PlanItem: Equatable, Identifiable, Sendable {
         case .strength(let lifts):
             let sameReps = lifts.allSatisfy { $0.reps == reps }
             let sameWeight = lifts.allSatisfy { $0.weightKg == weightKg }
-            var text = sameReps ? "\(lifts.count) × \(reps)" : "\(lifts.count) Sätze"
+            var text = sameReps ? "\(lifts.count) × \(reps)" : String(localized: "\(lifts.count) Sätze")
             if sameWeight, let weightKg { text += " · \(weightKg.formatted()) kg" }
             return text
         case .hold(let holds):
-            guard holds.allSatisfy({ $0.seconds == holdSeconds && $0.weightKg == weightKg }) else { return "\(holds.count) Sätze" }
+            guard holds.allSatisfy({ $0.seconds == holdSeconds && $0.weightKg == weightKg }) else { return String(localized: "\(holds.count) Sätze") }
             return "\(holds.count) × " + HoldFormat.hold(seconds: holdSeconds, weightKg: weightKg)
         case .cardio(let intervals):
-            guard intervals.allSatisfy({ $0.interval == interval }) else { return "\(intervals.count) Intervalle" }
+            guard intervals.allSatisfy({ $0.interval == interval }) else { return String(localized: "\(intervals.count) Intervalle") }
             let text = CardioFormat.interval(interval)
             return intervals.count == 1 ? text : "\(intervals.count) × " + text
         }
@@ -235,9 +235,9 @@ enum PlanTiming: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .today: "Heute"
-        case .date: "Datum"
-        case .weekly: "Jede Woche"
+        case .today: String(localized: "Heute")
+        case .date: String(localized: "Datum")
+        case .weekly: String(localized: "Jede Woche")
         }
     }
 }
@@ -282,7 +282,7 @@ struct PlanDraft: Equatable, Sendable {
     }
 
     static func empty(requestID: String = newRequestID()) -> PlanDraft {
-        PlanDraft(origin: .fresh, title: "Training", items: [], requestID: requestID)
+        PlanDraft(origin: .fresh, title: String(localized: "Training"), items: [], requestID: requestID)
     }
 
     static func repeating(_ workout: StrengthWorkout, requestID: String = newRequestID()) -> PlanDraft {
@@ -292,7 +292,7 @@ struct PlanDraft: Equatable, Sendable {
             }, timed: exercise.isTimed), warmups: exercise.warmupSets.map { .init(reps: $0.reps, weightKg: $0.weightKg, restSeconds: WarmupRamp.restSeconds) })
                 .grouped(exercise.superset)
         }
-        return PlanDraft(origin: .fresh, title: workout.notes ?? "Letztes Training", items: items, requestID: requestID)
+        return PlanDraft(origin: .fresh, title: workout.notes ?? String(localized: "Letztes Training"), items: items, requestID: requestID)
     }
 
     /// A routine opens on its weekdays and weights; a plain template opens on today.

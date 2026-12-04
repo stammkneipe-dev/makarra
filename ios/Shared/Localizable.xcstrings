@@ -1,0 +1,2566 @@
+{
+  "sourceLanguage" : "de",
+  "strings" : {
+    "" : {
+      "shouldTranslate" : false
+    },
+    " und " : {
+
+    },
+    " · %@ kg" : {
+
+    },
+    "${kg} kg eintragen" : {
+
+    },
+    "${tracker} eintragen" : {
+
+    },
+    "%@" : {
+      "shouldTranslate" : false
+    },
+    "%@  (vorher %@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@  (vorher %2$@)"
+          }
+        }
+      }
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "%@ %@ abhaken" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@ abhaken"
+          }
+        }
+      }
+    },
+    "%@ Das Training bleibt erhalten, versuch es gleich noch einmal." : {
+
+    },
+    "%@ Kraft" : {
+
+    },
+    "%@ Kraft und Rad" : {
+
+    },
+    "%@ Rad" : {
+
+    },
+    "%@ Rad, Kraft geplant" : {
+
+    },
+    "%@ bewegt" : {
+
+    },
+    "%@ entfernen?" : {
+
+    },
+    "%@ erledigen" : {
+
+    },
+    "%@ erledigt" : {
+
+    },
+    "%@ für %@ gespeichert." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ für %2$@ gespeichert."
+          }
+        }
+      }
+    },
+    "%@ geplant" : {
+
+    },
+    "%@ halten, +%lld s je Training" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ halten, +%2$lld s je Training"
+          }
+        }
+      }
+    },
+    "%@ hinzufügen" : {
+
+    },
+    "%@ im Fenster" : {
+
+    },
+    "%@ kg" : {
+
+    },
+    "%@ kg bei %lld × %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ kg bei %2$lld × %3$lld"
+          }
+        }
+      }
+    },
+    "%@ kg halten, +1 WH bis 12" : {
+
+    },
+    "%@ kg × %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ kg × %2$lld"
+          }
+        }
+      }
+    },
+    "%@ starten" : {
+
+    },
+    "%@ stoppen" : {
+
+    },
+    "%@ verschieben" : {
+
+    },
+    "%@ wird geladen" : {
+
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "%@ · Aufwärmen" : {
+
+    },
+    "%@ · Ziel %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · Ziel %2$@"
+          }
+        }
+      }
+    },
+    "%@ · nie genutzt" : {
+
+    },
+    "%@ · pausiert" : {
+
+    },
+    "%@ · zuletzt genutzt %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · zuletzt genutzt %2$@"
+          }
+        }
+      }
+    },
+    "%@ · Ø %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · Ø %2$@"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "%@, Schnitt %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, Schnitt %2$@"
+          }
+        }
+      }
+    },
+    "%@, Supersatz mit %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, Supersatz mit %2$@"
+          }
+        }
+      }
+    },
+    "%@: %@ Sätze diese Woche" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@ Sätze diese Woche"
+          }
+        }
+      }
+    },
+    "%@: 1 Satz diese Woche" : {
+
+    },
+    "%lld" : {
+      "shouldTranslate" : false
+    },
+    "%lld %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld %2$@"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "%lld Bahnen" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bahn"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bahnen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Einheiten erledigt" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Einheit erledigt"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Einheiten erledigt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Fahrten" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Fahrt"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Fahrten"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Intervalle" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Intervall"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Intervalle"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Krafttrainings" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Krafttraining"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Krafttrainings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld SPM" : {
+
+    },
+    "%lld Sätze" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Satz"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Sätze"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Sätze ohne Muskelgruppe" : {
+
+    },
+    "%lld WH" : {
+
+    },
+    "%lld Wdh." : {
+
+    },
+    "%lld kcal" : {
+
+    },
+    "%lld m" : {
+      "shouldTranslate" : false
+    },
+    "%lld min" : {
+
+    },
+    "%lld von %lld Sätzen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld von %2$lld Sätzen"
+          }
+        }
+      }
+    },
+    "%lld × %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld × %2$@"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "%lld × %lld–%lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld × %2$lld–%3$lld"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "%lld Übungen" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Übung"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Übungen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld/%lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "%lld/%lld %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld %3$@"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "%lld× pro Woche · %lld Wochen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld× pro Woche · %2$lld Wochen"
+          }
+        }
+      }
+    },
+    "+%@, wenn alle Sätze sitzen" : {
+
+    },
+    "0" : {
+      "shouldTranslate" : false
+    },
+    "1 Satz ohne Muskelgruppe" : {
+
+    },
+    "1 bis 14." : {
+
+    },
+    "1 bis 80 Zeichen." : {
+
+    },
+    "1RM geschätzt %@ kg" : {
+
+    },
+    "2×" : {
+      "shouldTranslate" : false
+    },
+    "3×" : {
+      "shouldTranslate" : false
+    },
+    "4" : {
+      "shouldTranslate" : false
+    },
+    "4×" : {
+      "shouldTranslate" : false
+    },
+    "5–6×" : {
+      "shouldTranslate" : false
+    },
+    "API-Token" : {
+
+    },
+    "Abbrechen" : {
+
+    },
+    "Abmelden" : {
+
+    },
+    "Abspielen" : {
+
+    },
+    "Aktiv" : {
+
+    },
+    "Alle" : {
+
+    },
+    "Alle Pläne" : {
+
+    },
+    "Alle Sätze dieser Übung werden gelöscht." : {
+
+    },
+    "Alle Sätze erledigt" : {
+
+    },
+    "Alle anzeigen (%lld)" : {
+
+    },
+    "Alle Übungen und Sätze dieses Trainings werden gelöscht." : {
+
+    },
+    "Als Arbeitssatz" : {
+
+    },
+    "Als Aufwärmsatz" : {
+
+    },
+    "Als Nächstes: %@" : {
+
+    },
+    "Als Nächstes: %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Als Nächstes: %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "Als Vorlage speichern" : {
+
+    },
+    "An den Anfang" : {
+
+    },
+    "An festen Tagen trainieren" : {
+
+    },
+    "Andere Pläne" : {
+
+    },
+    "Angemeldet als %@ (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Angemeldet als %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "Ansehen" : {
+
+    },
+    "Anzeigename" : {
+
+    },
+    "App und Coach-Bot bekommen getrennte Tokens. Abmelden in der App betrifft den Bot nie." : {
+
+    },
+    "App-Icon" : {
+
+    },
+    "App-Icon nicht geändert" : {
+
+    },
+    "Apple Health" : {
+
+    },
+    "Apple Health ist auf diesem Gerät nicht verfügbar." : {
+
+    },
+    "Apple, Google oder Passkey" : {
+
+    },
+    "Archiviere sie stattdessen. Verlauf und Bestleistungen bleiben." : {
+
+    },
+    "Archivieren" : {
+
+    },
+    "Archiviert" : {
+
+    },
+    "Arme" : {
+
+    },
+    "Art" : {
+
+    },
+    "Aufwärmen" : {
+
+    },
+    "Aufwärmen %lld" : {
+
+    },
+    "Aufwärmen vorschlagen" : {
+
+    },
+    "Aufwärmsatz hinzufügen" : {
+
+    },
+    "Aufwärmsätze vorschlagen" : {
+
+    },
+    "Aus Apple Health kommen keine Werte. Prüfe in Health → Apps → Makarra, ob Körpergewicht lesen erlaubt ist." : {
+
+    },
+    "Aus Vorlagen zusammenstellen" : {
+
+    },
+    "Aus Zwischenablage einfügen" : {
+
+    },
+    "Ausdauer" : {
+
+    },
+    "Ausdauer vorbei" : {
+
+    },
+    "Ausführung" : {
+
+    },
+    "Ausführung %@" : {
+
+    },
+    "Automatisch" : {
+
+    },
+    "Bahnen" : {
+
+    },
+    "Bankdrücken mit Langhantel, mittlerer Griff" : {
+
+    },
+    "Bearbeiten" : {
+
+    },
+    "Becken" : {
+
+    },
+    "Beende das Training auf dem iPhone." : {
+
+    },
+    "Beenden" : {
+
+    },
+    "Beenden und starten" : {
+
+    },
+    "Beendete Krafttrainings, Fahrten und Schwimmeinheiten erscheinen hier." : {
+
+    },
+    "Beine" : {
+
+    },
+    "Beinpresse" : {
+
+    },
+    "Bestehende Wiegung bearbeiten" : {
+
+    },
+    "Bestleistung" : {
+
+    },
+    "Bewegungsablauf %@" : {
+
+    },
+    "Bild" : {
+
+    },
+    "Bisher: %@" : {
+
+    },
+    "Bitte melde dich zuerst in Makarra mit deinem Token an." : {
+
+    },
+    "Bitte wählen" : {
+
+    },
+    "Brust" : {
+
+    },
+    "Danach: %@" : {
+
+    },
+    "Das Bild konnte nicht gesichert werden. Versuch es noch einmal." : {
+
+    },
+    "Das Bild liegt jetzt in deiner Mediathek." : {
+
+    },
+    "Das Gewicht muss zwischen 30 und 300 kg liegen." : {
+
+    },
+    "Das Video liegt jetzt in deiner Mediathek." : {
+
+    },
+    "Das ist kein Token. Er beginnt mit ft_ oder stk_v1_." : {
+
+    },
+    "Daten exportieren" : {
+
+    },
+    "Datum" : {
+
+    },
+    "Dauer" : {
+
+    },
+    "Dauer %@" : {
+
+    },
+    "Dein Wochenziel ist %lld. Der Wochenring passt dann zum Plan." : {
+
+    },
+    "Deine Routine „%@“ plant auch %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Deine Routine „%1$@“ plant auch %2$@."
+          }
+        }
+      }
+    },
+    "Deine letzte Wiegung und die Veränderung." : {
+
+    },
+    "Demnächst" : {
+
+    },
+    "Der Schlüsselbund ist nicht lesbar." : {
+
+    },
+    "Der Server ist nicht erreichbar. Prüfe die Verbindung." : {
+
+    },
+    "Der Server kennt diesen Token nicht. Leg auf der Website einen neuen an." : {
+
+    },
+    "Der Token ließ sich nicht im Schlüsselbund speichern." : {
+
+    },
+    "Di" : {
+
+    },
+    "Die Anfrage ließ sich nicht bauen." : {
+
+    },
+    "Die Anmeldung ließ sich nicht im Schlüsselbund speichern." : {
+
+    },
+    "Die Anmeldung wurde nicht angenommen. Versuch es noch einmal." : {
+
+    },
+    "Die Antwort des Servers passt nicht zur App." : {
+
+    },
+    "Die Pläne für die nächsten 7 Tage entstehen sofort, danach jeden Morgen." : {
+
+    },
+    "Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft. Aufwärmsätze vorschlagen setzt vor jede Kraftübung mit Gewicht leere Stange, 50, 70 und 85 % des Arbeitsgewichts. Aufwärmsätze zählen nicht in Bestleistungen und Statistiken." : {
+
+    },
+    "Die erledigten Sätze werden nicht gespeichert." : {
+
+    },
+    "Die Übung ist schon im Einsatz; Wiederholungen oder Zeit lassen sich nicht mehr ändern." : {
+
+    },
+    "Die Übungen werden aus den Vorlagen kopiert. Hauptübungen steigen um 2,5 kg, Beine um 5 kg, wenn alle Sätze sitzen." : {
+
+    },
+    "Dienstag" : {
+
+    },
+    "Diese Woche" : {
+
+    },
+    "Diese Woche fehlt noch %lld Krafttraining." : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Diese Woche fehlt noch ein Krafttraining."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Diese Woche fehlt noch %lld Krafttrainings."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Diese Woche: %@" : {
+
+    },
+    "Diese Woche: %@ kg bewegt, nur Sätze mit diesem Muskel als Hauptmuskel" : {
+
+    },
+    "Diese Woche: noch kein Training" : {
+
+    },
+    "Diese nehmen" : {
+
+    },
+    "Do" : {
+
+    },
+    "Donnerstag" : {
+
+    },
+    "Drei Fragen" : {
+
+    },
+    "Du hast schon eine eigene Übung mit diesem Namen." : {
+
+    },
+    "Du meldest dich einmal mit deinem stammkneipe-Konto an. Danach bleibt die App angemeldet." : {
+
+    },
+    "Dunkel" : {
+
+    },
+    "E-Mail" : {
+
+    },
+    "Eigene" : {
+
+    },
+    "Eigene Übung" : {
+
+    },
+    "Eigene Übung anlegen" : {
+
+    },
+    "Eigene Übungen" : {
+
+    },
+    "Eigener Plan" : {
+
+    },
+    "Ein Supersatz bewegt sich als Ganzes." : {
+
+    },
+    "Ein Trainingsplan gibt dir für einige Wochen vor, was als Nächstes dran ist, und steigert die Gewichte." : {
+
+    },
+    "Eine Übung mit diesem Namen gibt es schon." : {
+
+    },
+    "Einheit %lld von %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Einheit %1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "Einheiten" : {
+
+    },
+    "Einheiten diese Woche" : {
+
+    },
+    "Einheiten pro Woche" : {
+
+    },
+    "Einsteiger" : {
+
+    },
+    "Einstellung hinzufügen" : {
+
+    },
+    "Einstellungen" : {
+
+    },
+    "Einstellungen merken" : {
+
+    },
+    "Einstellungen ändern" : {
+
+    },
+    "Einstellungen: %@" : {
+
+    },
+    "Eintrag hinzufügen" : {
+
+    },
+    "Eintragen" : {
+
+    },
+    "Endgültig löschen" : {
+
+    },
+    "Endposition" : {
+
+    },
+    "Energie" : {
+
+    },
+    "Entfernen" : {
+
+    },
+    "Erfahrung" : {
+
+    },
+    "Erinnerung" : {
+
+    },
+    "Erlaube Makarra in den Einstellungen, Fotos hinzuzufügen." : {
+
+    },
+    "Erledigt" : {
+
+    },
+    "Erneut" : {
+
+    },
+    "Erneut versuchen" : {
+
+    },
+    "Erst Arbeitsgewicht über 20 kg eintragen" : {
+
+    },
+    "Es gibt schon eine Wiegung für %@. Ändere sie in der App." : {
+
+    },
+    "Export" : {
+
+    },
+    "Fahrten" : {
+
+    },
+    "Fahrten aus Zwift und anderen Apps übernehmen, Krafttrainings in Health eintragen" : {
+
+    },
+    "Fahrten diese Woche" : {
+
+    },
+    "Fahrten, Schwimmen und Krafttrainings" : {
+
+    },
+    "Feed 4:5" : {
+
+    },
+    "Fehler" : {
+
+    },
+    "Fehler auf dem Server. Bitte erneut versuchen." : {
+
+    },
+    "Fehlt dir eine Übung im Katalog, leg sie in der Übungssuche oder hier an." : {
+
+    },
+    "Fertig" : {
+
+    },
+    "Filter" : {
+
+    },
+    "Folgt dem Stil deines Home-Bildschirms (hell, dunkel, getönt)." : {
+
+    },
+    "Format" : {
+
+    },
+    "Format: %@" : {
+
+    },
+    "Fortgeschritten" : {
+
+    },
+    "Fortsetzen" : {
+
+    },
+    "Foto teilen" : {
+
+    },
+    "Foto wählen" : {
+
+    },
+    "Fr" : {
+
+    },
+    "Freies Training" : {
+
+    },
+    "Freitag" : {
+
+    },
+    "Freiwasser" : {
+
+    },
+    "Fußplatte" : {
+
+    },
+    "Füge mindestens eine Übung hinzu." : {
+
+    },
+    "Füge oben rechts eine Übung hinzu." : {
+
+    },
+    "Für %@, bis zu %lld Einstellungen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Für %1$@, bis zu %2$lld Einstellungen."
+          }
+        }
+      }
+    },
+    "Für dein Konto nicht freigeschaltet." : {
+
+    },
+    "Für diesen Tag gibt es schon eine Wiegung." : {
+
+    },
+    "Ganze Zahl von 100 bis 250 cm, oder leer." : {
+
+    },
+    "Ganzkörper A" : {
+
+    },
+    "Geht nur, solange sie in keinem Training, Plan, keiner Vorlage und keinem Programm vorkommt." : {
+
+    },
+    "Gerät" : {
+
+    },
+    "Geräte" : {
+
+    },
+    "Geschätztes 1RM" : {
+
+    },
+    "Gespeichert" : {
+
+    },
+    "Gewicht" : {
+
+    },
+    "Gewicht %@ in Kilogramm" : {
+
+    },
+    "Gewicht (kg)" : {
+
+    },
+    "Gewicht eintragen" : {
+
+    },
+    "Gewicht in Kilogramm" : {
+
+    },
+    "Gewicht von 30 bis 300 kg." : {
+
+    },
+    "Gewichte gelten pro Kurzhantel." : {
+
+    },
+    "Gewichte mitwachsen lassen" : {
+
+    },
+    "Gewichte pro Kurzhantel." : {
+
+    },
+    "Gewichtsstift" : {
+
+    },
+    "Gewichtsverlauf" : {
+
+    },
+    "Gilt für die offenen Arbeitssätze dieser Übung. Aufwärmsätze behalten ihre Pause." : {
+
+    },
+    "Gold" : {
+
+    },
+    "Gong bei Pausenende" : {
+
+    },
+    "Graphit" : {
+
+    },
+    "Griff" : {
+
+    },
+    "Größe (cm)" : {
+
+    },
+    "Hauptübung" : {
+
+    },
+    "Health-App öffnen" : {
+
+    },
+    "Heute" : {
+
+    },
+    "Hintergrund" : {
+
+    },
+    "How to" : {
+
+    },
+    "Höchster Wert %@ mit %@ Sätzen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Höchster Wert %1$@ mit %2$@ Sätzen"
+          }
+        }
+      }
+    },
+    "In Fotos gesichert" : {
+
+    },
+    "In Fotos sichern" : {
+
+    },
+    "In Woche" : {
+
+    },
+    "In der leichteren Woche gelten 70 % der Gewichte." : {
+
+    },
+    "Intervall %lld" : {
+
+    },
+    "Intervalle" : {
+
+    },
+    "Intervalle, Dauer und Stufe ändern" : {
+
+    },
+    "Jede Einstellung braucht Name und Wert." : {
+
+    },
+    "Jede Woche" : {
+
+    },
+    "Jeder Name nur einmal." : {
+
+    },
+    "Jetzt starten" : {
+
+    },
+    "KRAFT" : {
+
+    },
+    "KW %lld" : {
+
+    },
+    "Kalenderwoche" : {
+
+    },
+    "Kamera" : {
+
+    },
+    "Katalogübung nehmen" : {
+
+    },
+    "Kein Plan für heute." : {
+
+    },
+    "Kein Token gespeichert." : {
+
+    },
+    "Kein Zugriff auf Fotos" : {
+
+    },
+    "Kein gültiges Datum" : {
+
+    },
+    "Keine Verbindung zum Server." : {
+
+    },
+    "Keine Übung gefunden" : {
+
+    },
+    "Keine Übungen" : {
+
+    },
+    "Keins" : {
+
+    },
+    "Kniebeuge mit Langhantel" : {
+
+    },
+    "Konto" : {
+
+    },
+    "Konto löschen" : {
+
+    },
+    "Konto verwalten" : {
+
+    },
+    "Kraft" : {
+
+    },
+    "Kraft diese Woche" : {
+
+    },
+    "Kraft diese Woche: %lld von %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Kraft diese Woche: %1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "Kraft-Ziel noch offen" : {
+
+    },
+    "Kraft-Ziel pro Woche" : {
+
+    },
+    "Krafttrainings" : {
+
+    },
+    "Krafttrainings dieser Woche und dein Ziel." : {
+
+    },
+    "Kurzhantel-Curl" : {
+
+    },
+    "Kurzhantel-Schrägbankdrücken" : {
+
+    },
+    "Kurzhanteln" : {
+
+    },
+    "Körper" : {
+
+    },
+    "Körpergewicht" : {
+
+    },
+    "Langhantelrudern vorgebeugt" : {
+
+    },
+    "Latziehen mit breitem Griff" : {
+
+    },
+    "Laufenden Plan beenden?" : {
+
+    },
+    "Leer" : {
+
+    },
+    "Leer heißt: ergibt sich aus der ersten Einheit." : {
+
+    },
+    "Leere Stange, dann 50, 70 und 85 % des Gewichts. Aufwärmsätze zählen nicht in Bestleistungen und Statistiken." : {
+
+    },
+    "Leichtere Woche" : {
+
+    },
+    "Leichtere Woche: %lld %% Gewicht" : {
+
+    },
+    "Letzte 8 Wochen" : {
+
+    },
+    "Letzte Sätze wiederholen" : {
+
+    },
+    "Letztes Training" : {
+
+    },
+    "Letztes Training wiederholen" : {
+
+    },
+    "Liegendes Beinbeugen" : {
+
+    },
+    "Logo-Ecke" : {
+
+    },
+    "Logo-Ecke: %@" : {
+
+    },
+    "Los" : {
+
+    },
+    "Lädt" : {
+
+    },
+    "Längste Zeit" : {
+
+    },
+    "Läuft auch mit zwei Einheiten pro Woche, dauert dann länger." : {
+
+    },
+    "Löschen" : {
+
+    },
+    "Löscht dein Makarra-Konto mit allen Sessions, Wiegungen, Übungen, Plänen, Freigaben und Tokens. Daten in Apple Health bleiben dort. Dein stammkneipe.dev-Login bleibt bestehen; auf Wunsch löschen wir ihn, schreib dazu an %@. Zur Bestätigung die E-Mail des Kontos eingeben." : {
+
+    },
+    "Löscht dein Makarra-Konto sofort. Deinen stammkneipe.dev-Login verwaltest du unter auth.stammkneipe.dev/settings. Auf Wunsch löschen wir ihn, schreib dazu an %@." : {
+
+    },
+    "Mehr" : {
+
+    },
+    "Meine Pläne" : {
+
+    },
+    "Meine Vorlagen" : {
+
+    },
+    "Meter" : {
+
+    },
+    "Mi" : {
+
+    },
+    "Minimal" : {
+
+    },
+    "Minuten" : {
+
+    },
+    "Minuten diese Woche" : {
+
+    },
+    "Mit API-Token anmelden" : {
+
+    },
+    "Mit Apple Health verbinden" : {
+
+    },
+    "Mit Token anmelden" : {
+
+    },
+    "Mit der Krone ändern" : {
+
+    },
+    "Mit nächster Übung verbinden" : {
+
+    },
+    "Mit stammkneipe-Konto anmelden" : {
+
+    },
+    "Mitteilungen sind aus. Erlaube sie in den iOS-Einstellungen unter Makarra." : {
+
+    },
+    "Mittwoch" : {
+
+    },
+    "Mo" : {
+
+    },
+    "Montag" : {
+
+    },
+    "Muskel" : {
+
+    },
+    "Muskelgruppe" : {
+
+    },
+    "Muskelgruppen" : {
+
+    },
+    "Nach jeder Einheit steigt das Gewicht, wenn alle Sätze sitzen." : {
+
+    },
+    "Nach oben" : {
+
+    },
+    "Nach unten" : {
+
+    },
+    "Name" : {
+
+    },
+    "Name der Einstellung" : {
+
+    },
+    "Neu dabei" : {
+
+    },
+    "Neue Fahrt" : {
+
+    },
+    "Neuen Token im Browser anlegen" : {
+
+    },
+    "Neuer Rekord" : {
+
+    },
+    "Nicht gefunden." : {
+
+    },
+    "Nicht geladen" : {
+
+    },
+    "Nicht gesichert" : {
+
+    },
+    "Nicht gespeichert" : {
+
+    },
+    "Nicht gespeichert: %@" : {
+
+    },
+    "Nicht verbunden" : {
+
+    },
+    "Nicht verbunden – Sätze werden nachgereicht" : {
+
+    },
+    "Noch %lld offen" : {
+
+    },
+    "Noch kein Krafttraining" : {
+
+    },
+    "Noch kein Schwimmen" : {
+
+    },
+    "Noch kein eigener Plan." : {
+
+    },
+    "Noch keine Fahrt" : {
+
+    },
+    "Noch keine Kraftsätze in den letzten 8 Wochen." : {
+
+    },
+    "Noch keine Sätze. Start: %lld × %lld, Gewicht frei" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Noch keine Sätze. Start: %1$lld × %2$lld, Gewicht frei"
+          }
+        }
+      }
+    },
+    "Noch keine Trainings" : {
+
+    },
+    "Noch keine Wiegung" : {
+
+    },
+    "Noch keine eigenen Übungen" : {
+
+    },
+    "Notiz" : {
+
+    },
+    "Notizen" : {
+
+    },
+    "Nur Kurzhanteln" : {
+
+    },
+    "Nur wenn das Kraft-Ziel der Woche noch offen ist." : {
+
+    },
+    "Nächster Plan" : {
+
+    },
+    "OK" : {
+
+    },
+    "Oben" : {
+
+    },
+    "Oben links" : {
+
+    },
+    "Oben rechts" : {
+
+    },
+    "Oberkörper B" : {
+
+    },
+    "Offene Trainings des Plans werden gelöscht. Erledigte bleiben." : {
+
+    },
+    "Offene Trainings des laufenden Plans werden gelöscht. Erledigte bleiben." : {
+
+    },
+    "Ohne Plan starten" : {
+
+    },
+    "Ohne Sätze: %@" : {
+
+    },
+    "Ohne feste Tage startest du die nächste Einheit, wann du willst." : {
+
+    },
+    "Optionen für %@" : {
+
+    },
+    "Orange" : {
+
+    },
+    "Orientierung aus Studien zum Muskelaufbau: oft 10–20 Sätze pro Woche und Muskel. Kein persönliches Ziel." : {
+
+    },
+    "Pace" : {
+
+    },
+    "Papier" : {
+
+    },
+    "Pause" : {
+
+    },
+    "Pause vorbei" : {
+
+    },
+    "Pause ändern" : {
+
+    },
+    "Pause überspringen" : {
+
+    },
+    "Pausieren" : {
+
+    },
+    "Plan bearbeiten" : {
+
+    },
+    "Plan beenden" : {
+
+    },
+    "Plan beenden?" : {
+
+    },
+    "Plan für heute gespeichert" : {
+
+    },
+    "Plan löschen?" : {
+
+    },
+    "Plan starten" : {
+
+    },
+    "Polster" : {
+
+    },
+    "Pro Kurzhantel. Leer heißt: ergibt sich aus der ersten Einheit." : {
+
+    },
+    "Profil" : {
+
+    },
+    "Progression" : {
+
+    },
+    "Puls %@" : {
+
+    },
+    "RAD" : {
+
+    },
+    "Rad" : {
+
+    },
+    "Reihenfolge" : {
+
+    },
+    "Reverse Flys an der Maschine" : {
+
+    },
+    "Routine" : {
+
+    },
+    "Routine bearbeiten" : {
+
+    },
+    "Routinen" : {
+
+    },
+    "Routinen pausieren" : {
+
+    },
+    "Rudern sitzend am Kabelzug" : {
+
+    },
+    "Rumpf" : {
+
+    },
+    "Rumänisches Kreuzheben" : {
+
+    },
+    "Rücken" : {
+
+    },
+    "Rückenlehne" : {
+
+    },
+    "SCHWIMMEN" : {
+
+    },
+    "Sa" : {
+
+    },
+    "Samstag" : {
+
+    },
+    "Satz %lld" : {
+
+    },
+    "Satz hinzufügen" : {
+
+    },
+    "Schließen" : {
+
+    },
+    "Schritt %lld: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Schritt %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "Schulterdrücken mit Langhantel, stehend" : {
+
+    },
+    "Schultern" : {
+
+    },
+    "Schwarz" : {
+
+    },
+    "Schwerster Satz" : {
+
+    },
+    "Schwimmen" : {
+
+    },
+    "Schwimmen eintragen" : {
+
+    },
+    "Schwimmen von der Apple Watch und anderen Apps übernehmen" : {
+
+    },
+    "Seitheben mit Kurzhanteln" : {
+
+    },
+    "Seitstütz" : {
+
+    },
+    "Sichern" : {
+
+    },
+    "Sitz" : {
+
+    },
+    "So" : {
+
+    },
+    "Sonntag" : {
+
+    },
+    "Sonntag 18 Uhr erinnern" : {
+
+    },
+    "Sonst stehen an diesen Tagen zwei Pläne." : {
+
+    },
+    "Speichern" : {
+
+    },
+    "Sprache" : {
+
+    },
+    "Später" : {
+
+    },
+    "Standardpause" : {
+
+    },
+    "Start" : {
+
+    },
+    "Starte das Training auf dem iPhone." : {
+
+    },
+    "Starte ein Training im Kraft-Tab." : {
+
+    },
+    "Starten" : {
+
+    },
+    "Startgewicht %@ in Kilogramm" : {
+
+    },
+    "Startgewichte" : {
+
+    },
+    "Startposition" : {
+
+    },
+    "Stehendes Wadenheben an der Maschine" : {
+
+    },
+    "Stopp" : {
+
+    },
+    "Stoppuhr" : {
+
+    },
+    "Stoppuhr für %@ starten" : {
+
+    },
+    "Story 9:16" : {
+
+    },
+    "Strecke" : {
+
+    },
+    "Studio" : {
+
+    },
+    "Stufe" : {
+
+    },
+    "Stufe %@" : {
+
+    },
+    "Stufe %lld" : {
+
+    },
+    "Supersatz %@" : {
+
+    },
+    "Supersatz auflösen" : {
+
+    },
+    "Sätze" : {
+
+    },
+    "Sätze, Wiederholungen und Gewicht ändern" : {
+
+    },
+    "Sätze, Zeit und Gewicht ändern" : {
+
+    },
+    "Tage" : {
+
+    },
+    "Tage ändern" : {
+
+    },
+    "Teilen" : {
+
+    },
+    "Textfarbe" : {
+
+    },
+    "Textfarbe: %@" : {
+
+    },
+    "Titel" : {
+
+    },
+    "Token ungültig oder widerrufen" : {
+
+    },
+    "Tracker" : {
+
+    },
+    "Tracking" : {
+
+    },
+    "Trag Schwimmen im Tracking-Tab ein oder verbinde Apple Health." : {
+
+    },
+    "Trag dein Gewicht ein, dann erscheint hier der Trend." : {
+
+    },
+    "Trag deine erste Einheit ein." : {
+
+    },
+    "Trag deine erste Fahrt ein." : {
+
+    },
+    "Trag eine Fahrt im Tracking-Tab ein oder verbinde Apple Health." : {
+
+    },
+    "Training" : {
+
+    },
+    "Training beenden · %lld Sätze" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Training beenden · %lld Satz"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Training beenden · %lld Sätze"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Training gespeichert" : {
+
+    },
+    "Training gestartet." : {
+
+    },
+    "Training hinzufügen" : {
+
+    },
+    "Training läuft" : {
+
+    },
+    "Training löschen?" : {
+
+    },
+    "Training planen" : {
+
+    },
+    "Training starten" : {
+
+    },
+    "Training verwerfen?" : {
+
+    },
+    "Trainings im Wechsel" : {
+
+    },
+    "Trainingsplan" : {
+
+    },
+    "Trainingsplan %@" : {
+
+    },
+    "Trainingsplan abgeschlossen" : {
+
+    },
+    "Trainingsplan finden" : {
+
+    },
+    "Trainingsplan wählen" : {
+
+    },
+    "Trainingspläne" : {
+
+    },
+    "Trend %@" : {
+
+    },
+    "Trennen" : {
+
+    },
+    "Trizepsdrücken sitzend mit Kurzhantel" : {
+
+    },
+    "Trägt eine Wiegung in Makarra ein." : {
+
+    },
+    "Umfang" : {
+
+    },
+    "Unerwartete Antwort vom Server (HTTP %lld)." : {
+
+    },
+    "Unten" : {
+
+    },
+    "Unten links" : {
+
+    },
+    "Unten rechts" : {
+
+    },
+    "Unter einem Jahr" : {
+
+    },
+    "Unterarmstütz" : {
+
+    },
+    "Verbinden auf den Seiten Rad, Schwimmen und Gewicht. Welche Daten die App lesen und schreiben darf, regelst du in der Health-App unter Profil → Apps." : {
+
+    },
+    "Verlauf" : {
+
+    },
+    "Verwerfen" : {
+
+    },
+    "Vibration bei Pausenende" : {
+
+    },
+    "Video" : {
+
+    },
+    "Video ansehen" : {
+
+    },
+    "Video erstellen" : {
+
+    },
+    "Video wird erstellt" : {
+
+    },
+    "Von Makarra" : {
+
+    },
+    "Vorlage gespeichert" : {
+
+    },
+    "Vorlage löschen?" : {
+
+    },
+    "Vorlagen" : {
+
+    },
+    "Vorschau, Stil %@" : {
+
+    },
+    "Vorschlag" : {
+
+    },
+    "Vorschlagen" : {
+
+    },
+    "Vorschläge" : {
+
+    },
+    "Wann" : {
+
+    },
+    "Weiter" : {
+
+    },
+    "Weiter mit %@" : {
+
+    },
+    "Weiß" : {
+
+    },
+    "Welche Geräte?" : {
+
+    },
+    "Welcher Plan passt zu dir?" : {
+
+    },
+    "Weniger anzeigen" : {
+
+    },
+    "Wert" : {
+
+    },
+    "Wert für %@" : {
+
+    },
+    "Werte" : {
+
+    },
+    "Widerrufen" : {
+
+    },
+    "Wie oft pro Woche?" : {
+
+    },
+    "Wie viel Erfahrung?" : {
+
+    },
+    "Wiederherstellen" : {
+
+    },
+    "Wiederherstellen und nehmen" : {
+
+    },
+    "Wiederholen" : {
+
+    },
+    "Wiederholungen" : {
+
+    },
+    "Wiegen" : {
+
+    },
+    "Wiegung" : {
+
+    },
+    "Wiegungen" : {
+
+    },
+    "Wiegungen deiner Waage aus Apple Health übernehmen" : {
+
+    },
+    "Willkommen bei %@" : {
+
+    },
+    "Wird als Vorlage gespeichert, sobald du ihn planst." : {
+
+    },
+    "Wird noch verwendet" : {
+
+    },
+    "Wische nach links oder rechts für einen anderen Stil." : {
+
+    },
+    "Woche" : {
+
+    },
+    "Woche %lld von %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Woche %1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "Woche %lld, %lld %% Gewicht" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Woche %1$lld, %2$lld %% Gewicht"
+          }
+        }
+      }
+    },
+    "Wochen" : {
+
+    },
+    "Wochenziel auf %lld setzen" : {
+
+    },
+    "Wähle %lld Tage." : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Wähle %lld Tag."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Wähle %lld Tage."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Zeit" : {
+
+    },
+    "Zeit %@" : {
+
+    },
+    "Zeit erreicht" : {
+
+    },
+    "Zeit für Halteübungen wie Wandsitzen. Zum Beispiel Sitzhöhe oder Stufe als Notiz." : {
+
+    },
+    "Zeit um" : {
+
+    },
+    "Ziel" : {
+
+    },
+    "Ziel %@" : {
+
+    },
+    "Ziel %lld" : {
+
+    },
+    "Ziel erreicht" : {
+
+    },
+    "Zielzeit" : {
+
+    },
+    "Zuletzt %@" : {
+
+    },
+    "Zählt" : {
+
+    },
+    "angelegt %@" : {
+
+    },
+    "aus %@ kg × %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "aus %1$@ kg × %2$lld"
+          }
+        }
+      }
+    },
+    "bearbeitet am %@" : {
+
+    },
+    "bis" : {
+
+    },
+    "bis %lld Wdh." : {
+
+    },
+    "bis %lld Wdh., dann +%@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "bis %1$lld Wdh., dann +%2$@"
+          }
+        }
+      }
+    },
+    "bleibt gleich" : {
+
+    },
+    "ca. %@/Woche" : {
+
+    },
+    "dienstags" : {
+
+    },
+    "diese Woche" : {
+
+    },
+    "donnerstags" : {
+
+    },
+    "equipment.band" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Band"
+          }
+        }
+      }
+    },
+    "equipment.barbell" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Langhantel"
+          }
+        }
+      }
+    },
+    "equipment.bodyweight" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Körpergewicht"
+          }
+        }
+      }
+    },
+    "equipment.cable" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Kabelzug"
+          }
+        }
+      }
+    },
+    "equipment.dumbbell" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Kurzhantel"
+          }
+        }
+      }
+    },
+    "equipment.kettlebell" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Kettlebell"
+          }
+        }
+      }
+    },
+    "equipment.machine" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Maschine"
+          }
+        }
+      }
+    },
+    "equipment.other" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sonstiges"
+          }
+        }
+      }
+    },
+    "freitags" : {
+
+    },
+    "ft_… oder stk_v1_…" : {
+
+    },
+    "iOS bestätigt den Wechsel kurz mit einer Meldung." : {
+
+    },
+    "iOS hat den Wechsel zu „%@“ nicht übernommen. Bitte erneut versuchen." : {
+
+    },
+    "in KW %lld" : {
+
+    },
+    "jeden %@" : {
+
+    },
+    "jeden Tag" : {
+
+    },
+    "kcal" : {
+      "shouldTranslate" : false
+    },
+    "keine Tage" : {
+
+    },
+    "kg" : {
+      "shouldTranslate" : false
+    },
+    "km" : {
+      "shouldTranslate" : false
+    },
+    "leer" : {
+
+    },
+    "m" : {
+      "shouldTranslate" : false
+    },
+    "mittwochs" : {
+
+    },
+    "montags" : {
+
+    },
+    "muscle.abs" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bauch"
+          }
+        }
+      }
+    },
+    "muscle.back" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rücken"
+          }
+        }
+      }
+    },
+    "muscle.biceps" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bizeps"
+          }
+        }
+      }
+    },
+    "muscle.calves" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Waden"
+          }
+        }
+      }
+    },
+    "muscle.chest" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Brust"
+          }
+        }
+      }
+    },
+    "muscle.forearms" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Unterarme"
+          }
+        }
+      }
+    },
+    "muscle.glutes" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Gesäß"
+          }
+        }
+      }
+    },
+    "muscle.hamstrings" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Beinbeuger"
+          }
+        }
+      }
+    },
+    "muscle.quads" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quadrizeps"
+          }
+        }
+      }
+    },
+    "muscle.shoulders" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Schultern"
+          }
+        }
+      }
+    },
+    "muscle.triceps" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Trizeps"
+          }
+        }
+      }
+    },
+    "ohne" : {
+
+    },
+    "samstags" : {
+
+    },
+    "sonntags" : {
+
+    },
+    "von" : {
+
+    },
+    "widerrufen" : {
+
+    },
+    "zuletzt %@" : {
+
+    },
+    "zuletzt %@ kg × %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "zuletzt %1$@ kg × %2$lld"
+          }
+        }
+      }
+    },
+    "zuletzt %lld WH" : {
+
+    },
+    "Öffne Makarra" : {
+
+    },
+    "Öffnet Makarra im Tracking-Tab mit dem Formular für einen neuen Eintrag." : {
+
+    },
+    "Öffnet Makarra und startet ein freies Krafttraining." : {
+
+    },
+    "Öffnet das Training" : {
+
+    },
+    "Über ein Jahr" : {
+
+    },
+    "Übernimmt das Gewicht" : {
+
+    },
+    "Überspringen" : {
+
+    },
+    "Übersprungen" : {
+
+    },
+    "Übung" : {
+
+    },
+    "Übung entfernen" : {
+
+    },
+    "Übung hinzufügen" : {
+
+    },
+    "Übung löschen?" : {
+
+    },
+    "Übung suchen" : {
+
+    },
+    "Übung: %@" : {
+
+    },
+    "Übungen" : {
+
+    },
+    "Übungen selbst auswählen" : {
+
+    },
+    "Übungen, Sätze und Intervalle werden mit Wiederholungen, Gewichten und Dauer übernommen." : {
+
+    },
+    "„%@“ als eigene Übung anlegen" : {
+
+    },
+    "„%@“ ist nicht im Katalog." : {
+
+    },
+    "„%@“ steht jetzt unter Vorlagen im Kraft-Tab." : {
+
+    },
+    "„%@“ steht schon im Katalog." : {
+
+    },
+    "„%@“ wird gelöscht." : {
+
+    },
+    "„%@“ wird gelöscht. Ein laufender Plan behält seine Kopie." : {
+
+    },
+    "„%@“ wird gelöscht. Schon geplante Trainings bleiben." : {
+
+    }
+  },
+  "version" : "1.0"
+}

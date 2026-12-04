@@ -1,0 +1,75 @@
+{
+  "sourceLanguage" : "de",
+  "strings" : {
+    "Fahrt in ${applicationName} eintragen" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Fahrt in ${applicationName} eintragen",
+              "Neue Fahrt in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Pause überspringen in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Pause überspringen in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Schwimmen in ${applicationName} eintragen" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Schwimmen in ${applicationName} eintragen",
+              "Schwimmen eintragen in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Training starten in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Training starten in ${applicationName}",
+              "${applicationName} Training starten"
+            ]
+          }
+        }
+      }
+    },
+    "Wiegen in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Wiegen in ${applicationName}",
+              "Gewicht in ${applicationName} eintragen"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

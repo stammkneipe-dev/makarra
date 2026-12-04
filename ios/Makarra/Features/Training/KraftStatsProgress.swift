@@ -46,11 +46,11 @@ extension KraftStats {
     static func lastLift(_ progress: ExerciseProgress, locale: Locale = .current) -> String {
         let best = progress.lastBest
         if let held = best.durationS {
-            return "zuletzt " + HoldFormat.hold(seconds: held, weightKg: best.weightKg, locale: locale)
+            return String(localized: "zuletzt \(HoldFormat.hold(seconds: held, weightKg: best.weightKg, locale: locale))")
         }
-        guard best.weightKg > 0 else { return "zuletzt \(best.reps) WH" }
+        guard best.weightKg > 0 else { return String(localized: "zuletzt \(best.reps) WH") }
         let weight = best.weightKg.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(locale))
-        return "zuletzt \(weight) kg × \(best.reps)"
+        return String(localized: "zuletzt \(weight) kg × \(best.reps)")
     }
 
     /// The first `progressRowsShown` rows unless all are wanted.

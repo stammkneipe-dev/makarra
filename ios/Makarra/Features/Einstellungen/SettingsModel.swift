@@ -143,7 +143,7 @@ struct ProfileDraft: Sendable, Equatable {
         var issues: [String: String] = [:]
         let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
         if name.isEmpty || name.count > 80 {
-            issues["display_name"] = "1 bis 80 Zeichen."
+            issues["display_name"] = String(localized: "1 bis 80 Zeichen.")
         }
         let heightTrimmed = heightText.trimmingCharacters(in: .whitespaces)
         var height: Int?
@@ -151,11 +151,11 @@ struct ProfileDraft: Sendable, Equatable {
             if let value = Int(heightTrimmed), Self.heightRange.contains(value) {
                 height = value
             } else {
-                issues["height_cm"] = "Ganze Zahl von 100 bis 250 cm, oder leer."
+                issues["height_cm"] = String(localized: "Ganze Zahl von 100 bis 250 cm, oder leer.")
             }
         }
         if !Self.targetRange.contains(weeklyStrengthTarget) {
-            issues["weekly_strength_target"] = "1 bis 14."
+            issues["weekly_strength_target"] = String(localized: "1 bis 14.")
         }
         guard issues.isEmpty else { return .invalid(issues) }
         return .valid(ProfileUpdate(displayName: name, heightCm: height, weeklyStrengthTarget: weeklyStrengthTarget))

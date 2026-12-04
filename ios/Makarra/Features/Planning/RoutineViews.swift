@@ -109,7 +109,7 @@ private struct TemplateListView: View {
                         Text(template.title)
                             .typeRole(.body)
                             .foregroundStyle(Color.ink)
-                        Text(template.isRoutine ? RoutineFormat.line(template) : "\(template.exercises.count) Übungen")
+                        Text(template.isRoutine ? RoutineFormat.line(template) : String(localized: "\(template.exercises.count) Übungen"))
                             .typeRole(.caption)
                             .foregroundStyle(Color.inkTertiary)
                     }

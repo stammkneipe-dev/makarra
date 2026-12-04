@@ -130,7 +130,7 @@ private func nextLine(_ state: RestActivityAttributes.ContentState) -> String {
 }
 
 private func progress(_ state: RestActivityAttributes.ContentState) -> String {
-    "\(state.setsDone) von \(state.setsTotal) Sätzen"
+    String(localized: "\(state.setsDone) von \(state.setsTotal) Sätzen")
 }
 
 /// The widest text the compact slot shows: the countdown at its start, or "Los" once it ends. A
@@ -142,9 +142,9 @@ private func compactPlaceholder(_ state: RestActivityAttributes.ContentState) ->
 
 /// "Pause", "Ausdauer", or "Stoppuhr" while something runs, else "Weiter".
 private func phase(_ state: RestActivityAttributes.ContentState, stale: Bool) -> String {
-    guard isRunning(state, stale: stale) else { return "Weiter" }
-    if state.stopwatchStartedAt != nil { return "Stoppuhr" }
-    return state.interval ? "Ausdauer" : "Pause"
+    guard isRunning(state, stale: stale) else { return String(localized: "Weiter") }
+    if state.stopwatchStartedAt != nil { return String(localized: "Stoppuhr") }
+    return state.interval ? String(localized: "Ausdauer") : String(localized: "Pause")
 }
 
 private struct RestCountdown: View {

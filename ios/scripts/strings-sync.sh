@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# String Catalogs (issue #52): merges the keys the Swift compiler recorded (.stringsdata, written
+# because SWIFT_EMIT_LOC_STRINGS is on) into Shared/Localizable.xcstrings and
+# Makarra/Resources/AppShortcuts.xcstrings. xcodebuild does not do this; only the Xcode IDE does.
+#
+#   scripts/strings-sync.sh          sync the catalogs in place after a build into build/DerivedData
+#   scripts/strings-sync.sh --check  exit 1 when a sync would change a catalog (check.sh runs this)
+#
+# Needs a finished Debug build of the Makarra scheme in build/DerivedData (check.sh makes one).
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+DERIVED_DATA="build/DerivedData"
+CATALOGS=(Shared/Localizable.xcstrings Makarra/Resources/AppShortcuts.xcstrings)
+
+STRINGSDATA=()
+while IFS= read -r file; do STRINGSDATA+=(--stringsdata "$file"); done < <(
+  find "$DERIVED_DATA/Build/Intermediates.noindex" -path '*Tests.build' -prune -o -name '*.stringsdata' -print | sort
+)
+[ ${#STRINGSDATA[@]} -gt 0 ] || { echo "strings-sync.sh: no .stringsdata in $DERIVED_DATA, build first" >&2; exit 1; }
+
+if [ "${1:-}" != "--check" ]; then
+  xcrun xcstringstool sync "${CATALOGS[@]}" "${STRINGSDATA[@]}"
+  exit 0
+fi
+
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+COPIES=()
+for catalog in "${CATALOGS[@]}"; do
+  mkdir -p "$WORK/$(dirname "$catalog")"
+  cp "$catalog" "$WORK/$catalog"
+  COPIES+=("$WORK/$catalog")
+done
+xcrun xcstringstool sync "${COPIES[@]}" "${STRINGSDATA[@]}"
+for catalog in "${CATALOGS[@]}"; do
+  if ! cmp -s "$catalog" "$WORK/$catalog"; then
+    echo "strings-sync.sh: $catalog is out of date with the code; run ios/scripts/strings-sync.sh" >&2
+    diff -u "$catalog" "$WORK/$catalog" | head -40 >&2 || true
+    exit 1
+  fi
+done
+echo "strings-sync.sh: catalogs match the code"
