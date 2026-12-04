@@ -5,6 +5,10 @@ export type * from "./exercise-types";
 
 export type * from "./week-types";
 
+export type * from "./entitlement-types";
+
+export type * from "./error-types";
+
 export type DateString = string;
 
 export type User = {
@@ -278,18 +282,4 @@ export type Template = {
   exercises: TemplateExercise[];
   created_at: string;
   updated_at: string;
-};
-
-export type ErrorCode = "unauthorized" | "validation" | "not_found" | "conflict" | "internal";
-
-export type ErrorBody = {
-  error: {
-    code: ErrorCode;
-    message: string;
-    details?: {
-      id?: string;
-      reason?: string;
-      issues?: { path: string; message: string }[];
-    };
-  };
 };

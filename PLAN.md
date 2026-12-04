@@ -359,6 +359,13 @@ ADR Trainingspläne (`docs/decisions/ADR-010-programs.md`, number assigned at me
 
 `DELETE /api/account` (bearer) and `POST /account/delete` (session form) delete the account. Both require the account email as confirmation: the bearer body is `{ "email": string }`, the form field is `email`. A mismatch is `400` with `error.code = "validation"`. On a match, the `users` row is deleted and every foreign key cascades: profile, identities, training sessions with entries and sets, bodyweight, API tokens, and login sessions — including the session that made the request. No tombstones: this is full erasure. Re-registering with the same identity creates a fresh account.
 
+## Tiers
+
+ADR-018, issue #103. `none < plus < premium < vip`, owned by stammkneipe-billing and reached over the `BILLING` service binding (`entitlement(oryId, "makarra")`). `GET /api/entitlement` passes `tier`, `proof` (ES256 JWS), and `expires_at` on; a user without an Ory identity gets `{tier: "none"}`. `GET /api/entitlement/assets/gold` re-asks billing and streams `makarra/gold/pack.json` from the private R2 bucket `stammkneipe-premium-assets` from plus on, else `403 forbidden`. Both are `Cache-Control: private, no-store`. Nothing stores a tier flag.
+
+- [x] Binding, routes, billing double, tests
+- [ ] Billing Worker and bucket live, pack uploaded
+
 ## API surface
 
 Success JSON is the resource, or an object with a named list. Errors are always:

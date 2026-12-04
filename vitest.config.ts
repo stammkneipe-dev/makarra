@@ -39,13 +39,21 @@ const OIDC_BINDINGS = {
 const IDENTITY_GATE_SECRET = "test-gate-secret";
 
 /**
- * wrangler.jsonc without its mTLS certificate binding. Miniflare can only run that binding
- * remotely, against the live gate, so the tests bind IDENTITY_GATE to the gate double instead.
- * Paths become absolute because the copy lives under .wrangler/.
+ * wrangler.jsonc without its mTLS certificate binding and its service bindings. Miniflare can only
+ * run the certificate remotely, against the live gate, and stammkneipe-billing is another repo, so
+ * the tests bind IDENTITY_GATE and BILLING to doubles instead. Paths become absolute because the
+ * copy lives under .wrangler/.
  */
 async function testWranglerConfig(): Promise<string> {
   const { rawConfig } = experimental_readRawConfig({ config: "wrangler.jsonc" });
-  const { mtls_certificates: _remoteOnly, $schema: _schema, ...config } = rawConfig;
+
+  const {
+    mtls_certificates: _remoteOnly,
+    services: _otherRepos,
+    $schema: _schema,
+    ...config
+  } = rawConfig;
+
   const path = resolve(".wrangler/vitest/wrangler.json");
 
   await mkdir(resolve(".wrangler/vitest"), { recursive: true });
@@ -73,9 +81,13 @@ interface AuxiliaryScripts {
   readonly gate: string;
   readonly talos: string;
   readonly keto: string;
+  readonly billing: string;
 }
 
-/** The outbound router and the signing provider; the identity gate with Talos and Keto behind it. */
+/**
+ * The outbound router and the signing provider; the identity gate with Talos and Keto behind it;
+ * the billing double.
+ */
 function auxiliaryWorkers(scripts: AuxiliaryScripts) {
   return [
     {
@@ -104,6 +116,7 @@ function auxiliaryWorkers(scripts: AuxiliaryScripts) {
     },
     { name: "talos", modules: true, script: scripts.talos, compatibilityDate: "2026-11-26" },
     { name: "keto", modules: true, script: scripts.keto, compatibilityDate: "2026-11-26" },
+    { name: "billing", modules: true, script: scripts.billing, compatibilityDate: "2026-11-26" },
   ];
 }
 
@@ -119,6 +132,7 @@ export default defineConfig(async () => {
     gate: await auxiliaryScript("test/identity-gate.ts"),
     talos: await auxiliaryScript("test/talos-double.ts"),
     keto: await auxiliaryScript("test/keto-double.ts"),
+    billing: await auxiliaryScript("test/billing-double.ts"),
   };
 
   return {
@@ -134,6 +148,7 @@ export default defineConfig(async () => {
           },
           serviceBindings: {
             IDENTITY_GATE: { name: "identity-gate", entrypoint: "IdentityGateDouble" },
+            BILLING: { name: "billing", entrypoint: "BillingDouble" },
           },
           // Every outbound fetch of the Worker under test, and of the tests that
           // share its isolate, goes through the router in test/outbound.ts.
