@@ -1,7 +1,7 @@
 import Foundation
 
 /// Supersets of a logged workout (ADR-012): one `PATCH /api/session-exercises/:id` per entry whose
-/// number changes, each followed by a reload like every other edit.
+/// number changes, each followed by a reload like every other edit. The order of the entries too.
 extension WorkoutEditor {
     private var entries: [WorkoutExercise] {
         if case .strength(let session) = workout { session.exercises } else { [] }
@@ -11,10 +11,40 @@ extension WorkoutEditor {
 
     private var strength: [Bool] { entries.map { $0.isTimed || $0.allSets.allSatisfy { $0.cardio == nil } } }
 
+    private var flow: [FlowExercise] {
+        entries.indices.map { FlowExercise(superset: numbers[$0], strength: strength[$0], sets: []) }
+    }
+
     /// "A", "B" for a superset member, nil for a plain entry.
     func letter(of entry: WorkoutExercise) -> String? {
-        let flow = entries.indices.map { FlowExercise(superset: numbers[$0], strength: strength[$0], sets: []) }
-        return entries.firstIndex { $0.id == entry.id }.flatMap { WorkoutFlow.letter(of: $0, in: flow) }
+        entries.firstIndex { $0.id == entry.id }.flatMap { WorkoutFlow.letter(of: $0, in: flow) }
+    }
+
+    func canMove(_ entry: WorkoutExercise, _ move: ExerciseOrder.Move) -> Bool {
+        entries.firstIndex { $0.id == entry.id }.map { ExerciseOrder.canMove(flow, at: $0, move) } ?? false
+    }
+
+    /// "An den Anfang", "Nach oben", "Nach unten" (issue #92): one `PATCH /api/sessions/:id` with
+    /// the whole order, then a reload.
+    func move(_ entry: WorkoutExercise, _ move: ExerciseOrder.Move) async {
+        guard let index = entries.firstIndex(where: { $0.id == entry.id }) else { return }
+        await send(ExerciseOrder.moved(flow, at: index, move))
+    }
+
+    /// A drag in edit mode, in `List.onMove` offsets of the entries.
+    func moveEntries(from source: IndexSet, to destination: Int) async {
+        guard let index = source.first else { return }
+        await send(ExerciseOrder.dropped(flow, from: index, to: destination))
+    }
+
+    private func send(_ reordered: ExerciseOrder.Reordered?) async {
+        guard let reordered else { return }
+        let order = zip(reordered.order, reordered.supersets).map { EntryOrder(id: entries[$0].id, superset: $1) }
+        do {
+            await write(try .reorderSession(id: workout.id, order))
+        } catch {
+            fail(.invalidRequest(error.detail))
+        }
     }
 
     func canLink(_ entry: WorkoutExercise) -> Bool {

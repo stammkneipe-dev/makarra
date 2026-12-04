@@ -24,10 +24,16 @@ struct PlanEditor: View {
                 ForEach(draft.items) { item in
                     Button { editing = EditedItem(id: item.id) } label: { ItemRow(item: item, letter: draft.letter(of: item)) }
                         .swipeActions(edge: .leading) { linkButton(item) }
-                        .contextMenu { linkButton(item) }
-                        .accessibilityActions { linkButton(item) }
+                        .contextMenu {
+                            linkButton(item)
+                            moveButtons(item)
+                        }
+                        .accessibilityActions {
+                            linkButton(item)
+                            moveButtons(item)
+                        }
                 }
-                .onMove { draft.items.move(fromOffsets: $0, toOffset: $1) }
+                .onMove { draft.moveItems(from: $0, to: $1) }
                 .onDelete { draft.items.remove(atOffsets: $0) }
                 Button { picking = true } label: { Label("Übung hinzufügen", systemImage: "plus") }
             } header: {
@@ -70,6 +76,13 @@ extension PlanEditor {
             Button("Mit nächster Übung verbinden", systemImage: "link") { draft.link(item) }
                 .tint(Color.kraft)
         }
+    }
+}
+
+extension PlanEditor {
+    /// "An den Anfang", "Nach oben", "Nach unten" where the item can go (issue #92).
+    private func moveButtons(_ item: PlanItem) -> some View {
+        ExerciseMoveButtons(moves: ExerciseOrder.Move.allCases.filter { draft.canMove(item, $0) }) { draft.move(item, $0) }
     }
 }
 
