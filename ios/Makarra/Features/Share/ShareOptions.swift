@@ -7,6 +7,8 @@ enum ShareStyle: String, CaseIterable, Identifiable, Sendable {
     case exercises
     case record
     case week
+    /// Plus and up (ADR-018); without a verified proof the editor shows it locked.
+    case gold
 
     var id: Self { self }
 
@@ -16,10 +18,12 @@ enum ShareStyle: String, CaseIterable, Identifiable, Sendable {
         case .exercises: "Übungen"
         case .record: "Bestleistung"
         case .week: "Woche"
+        case .gold: "Gold"
         }
     }
 
     /// Minimal always works; a style without data is hidden instead of showing "Kein neuer Rekord".
+    /// Gold is always listed, locked or not, so the page is the same for every account.
     static func available(_ stats: WorkoutShareStats) -> [ShareStyle] {
         allCases.filter { style in
             switch style {
@@ -27,6 +31,7 @@ enum ShareStyle: String, CaseIterable, Identifiable, Sendable {
             case .exercises: !stats.top.isEmpty
             case .record: !stats.records.isEmpty
             case .week: stats.week != nil
+            case .gold: true
             }
         }
     }

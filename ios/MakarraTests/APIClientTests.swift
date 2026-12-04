@@ -180,7 +180,7 @@ struct APIClientTests {
             let body = ErrorBody(error: .init(code: code, message: "m", details: nil))
             let mapped = APIError(body)
             switch (code, mapped) {
-            case (.unauthorized, .unauthorized), (.validation, .validation), (.notFound, .notFound),
+            case (.unauthorized, .unauthorized), (.forbidden, .forbidden), (.validation, .validation), (.notFound, .notFound),
                  (.conflict, .conflict), (.internal, .server):
                 break
             default:

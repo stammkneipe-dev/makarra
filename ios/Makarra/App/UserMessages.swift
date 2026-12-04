@@ -6,6 +6,7 @@ extension APIError {
     var userMessage: String {
         switch self {
         case .unauthorized: "Token ungültig oder widerrufen"
+        case .forbidden: "Für dein Konto nicht freigeschaltet."
         case .validation(let message, let issues):
             issues.isEmpty ? message : issues.map(\.message).joined(separator: "\n")
         case .notFound: "Nicht gefunden."
