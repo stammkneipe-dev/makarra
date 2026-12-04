@@ -94,6 +94,7 @@ export const schemas1 = {
       "equipment",
       "notes",
       "archived_at",
+      "measure",
     ],
     properties: {
       id: {
@@ -174,12 +175,18 @@ export const schemas1 = {
         description:
           "Set on an archived own exercise: left out of GET /api/exercises by default, still valid by id.",
       },
+      measure: {
+        type: "string",
+        enum: ["reps", "time"],
+        description:
+          "How a strength exercise counts a set. time (plank, side bridge): a set holds duration_s in seconds with reps 1 and an optional weight_kg. Cardio and bike are reps. Missing in old responses means reps.",
+      },
     },
   },
   Set: {
     type: "object",
     description:
-      "On a cardio exercise a set is one interval: duration_s is set, reps is 1 and weight_kg 0.",
+      "On a cardio exercise a set is one interval: duration_s is set, reps is 1 and weight_kg 0. On a time exercise (measure time) duration_s is the time held, reps is 1, weight_kg optional (0 without).",
     required: [
       "id",
       "set_number",
@@ -205,7 +212,8 @@ export const schemas1 = {
       },
       duration_s: {
         type: ["integer", "null"],
-        description: "Cardio only: length of the interval in seconds. Null on strength sets.",
+        description:
+          "Cardio: length of the interval in seconds. Time exercise: seconds held. Null on rep sets.",
       },
       distance_m: {
         type: ["integer", "null"],

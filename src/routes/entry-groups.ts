@@ -2,6 +2,7 @@ import { findExercise } from "../db/exercises";
 import type { OwnedEntry } from "../db/session-entries";
 import { loadEntries } from "../db/session-entries";
 import type { SetIssue } from "../domain/set-kind";
+import { setKindOf } from "../domain/set-kind";
 import { supersetIssue } from "../domain/supersets";
 import type { AttachRefusal, Attachable } from "./training-support";
 import { attachable, entryKinds } from "./training-support";
@@ -55,7 +56,7 @@ export async function entryTarget(
   return attachable(await findExercise(db, exerciseId, userId), exerciseId);
 }
 
-/** A swap keeps the kind: strength sets cannot turn into cardio intervals or back. */
+/** A swap keeps the set kind: rep sets cannot turn into time sets or cardio intervals, or back. */
 export async function swapRefusal(
   db: Readonly<D1Database>,
   currentId: string,
@@ -71,7 +72,7 @@ export async function swapRefusal(
 
   if (!target.ok) return target.refusal;
 
-  if (current === undefined || current.kind === target.kind) return undefined;
+  if (current === undefined || setKindOf(current) === target.kind) return undefined;
 
   return {
     status: 409,

@@ -4,7 +4,11 @@ import { appFetch } from "./auth-flow";
 import { getAt } from "./read-flow";
 import { createBike, createStrength, GLOBAL_EXERCISE_ID, send, userToken } from "./training-flow";
 
-const LiftSchema = z.strictObject({ weight_kg: z.number(), reps: z.number() });
+const LiftSchema = z.strictObject({
+  weight_kg: z.number(),
+  reps: z.number(),
+  duration_s: z.number().nullable(),
+});
 
 const OverviewSchema = z.strictObject({
   exercises: z.array(

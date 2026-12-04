@@ -119,7 +119,8 @@
           "muscles",
           "equipment",
           "notes",
-          "archived_at"
+          "archived_at",
+          "measure"
         ],
         "properties": {
           "id": {
@@ -200,12 +201,17 @@
             "type": ["string", "null"],
             "format": "date-time",
             "description": "Set on an archived own exercise: left out of GET /api/exercises by default, still valid by id."
+          },
+          "measure": {
+            "type": "string",
+            "enum": ["reps", "time"],
+            "description": "How a strength exercise counts a set. time (plank, side bridge): a set holds duration_s in seconds with reps 1 and an optional weight_kg. Cardio and bike are reps. Missing in old responses means reps."
           }
         }
       },
       "Set": {
         "type": "object",
-        "description": "On a cardio exercise a set is one interval: duration_s is set, reps is 1 and weight_kg 0.",
+        "description": "On a cardio exercise a set is one interval: duration_s is set, reps is 1 and weight_kg 0. On a time exercise (measure time) duration_s is the time held, reps is 1, weight_kg optional (0 without).",
         "required": [
           "id",
           "set_number",
@@ -231,7 +237,7 @@
           },
           "duration_s": {
             "type": ["integer", "null"],
-            "description": "Cardio only: length of the interval in seconds. Null on strength sets."
+            "description": "Cardio: length of the interval in seconds. Time exercise: seconds held. Null on rep sets."
           },
           "distance_m": {
             "type": ["integer", "null"],
@@ -608,7 +614,7 @@
       },
       "PersonalBest": {
         "type": "object",
-        "required": ["exercise_id", "best_weight", "best_reps", "best_epley"],
+        "required": ["exercise_id", "best_weight", "best_reps", "best_epley", "best_duration"],
         "properties": {
           "exercise_id": {
             "type": "string"
@@ -650,6 +656,17 @@
                     }
                   }
                 ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "best_duration": {
+            "description": "Longest time set (seconds held), heavier on a tie. Null on a rep exercise.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SetSnapshot"
               },
               {
                 "type": "null"
@@ -742,6 +759,10 @@
                     },
                     "weight_kg": {
                       "type": "number"
+                    },
+                    "duration_s": {
+                      "type": "integer",
+                      "description": "Time exercise only: the next hold in seconds, 5 s above the last. Weight stays."
                     }
                   }
                 }
@@ -826,13 +847,17 @@
       },
       "SetSnapshot": {
         "type": "object",
-        "required": ["weight_kg", "reps", "performed_on", "session_id", "set_number"],
+        "required": ["weight_kg", "reps", "duration_s", "performed_on", "session_id", "set_number"],
         "properties": {
           "weight_kg": {
             "type": "number"
           },
           "reps": {
             "type": "integer"
+          },
+          "duration_s": {
+            "type": ["integer", "null"],
+            "description": "Seconds held on a time set; null on a rep set."
           },
           "performed_on": {
             "type": "string",
@@ -890,7 +915,7 @@
       },
       "PlanSet": {
         "type": "object",
-        "description": "On a cardio exercise a target set is one interval: duration_s is set, reps is 1 and weight_kg null.",
+        "description": "On a cardio exercise a target set is one interval: duration_s is set, reps is 1 and weight_kg null. On a time exercise duration_s is the target hold, reps 1, weight_kg optional.",
         "required": [
           "id",
           "set_number",
@@ -921,7 +946,7 @@
           },
           "duration_s": {
             "type": ["integer", "null"],
-            "description": "Cardio only: length of the interval in seconds. Null on strength sets."
+            "description": "Cardio: length of the interval in seconds. Time exercise: target hold in seconds. Null on rep sets."
           },
           "distance_m": {
             "type": ["integer", "null"],
@@ -1213,13 +1238,17 @@
           },
           "last_best": {
             "type": "object",
-            "required": ["weight_kg", "reps"],
+            "required": ["weight_kg", "reps", "duration_s"],
             "properties": {
               "weight_kg": {
                 "type": "number"
               },
               "reps": {
                 "type": "integer"
+              },
+              "duration_s": {
+                "type": ["integer", "null"],
+                "description": "Time exercise: seconds held; the longest hold is the best set. Null on rep sets."
               }
             },
             "description": "Heaviest set of the latest session in the window; on equal weight the one with more reps."
@@ -1229,13 +1258,17 @@
             "oneOf": [
               {
                 "type": "object",
-                "required": ["weight_kg", "reps"],
+                "required": ["weight_kg", "reps", "duration_s"],
                 "properties": {
                   "weight_kg": {
                     "type": "number"
                   },
                   "reps": {
                     "type": "integer"
+                  },
+                  "duration_s": {
+                    "type": ["integer", "null"],
+                    "description": "Time exercise: seconds held; the longest hold is the best set. Null on rep sets."
                   }
                 }
               },
@@ -1259,7 +1292,7 @@
       },
       "TemplateSet": {
         "type": "object",
-        "description": "Like PlanSet. On a cardio exercise a set is one interval: duration_s is set, reps 1 and weight_kg null.",
+        "description": "Like PlanSet. On a cardio exercise a set is one interval: duration_s is set, reps 1 and weight_kg null. On a time exercise duration_s is the target hold.",
         "required": [
           "id",
           "set_number",
@@ -1486,7 +1519,7 @@
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
-                    "description": "Strength: reps required, no interval fields. Cardio: duration_s required, reps 1 and weight_kg 0 or omitted. A mismatch is 400.",
+                    "description": "Strength: reps required, no interval fields. Time exercise (measure time): duration_s required, reps 1 or omitted, weight_kg optional, no distance_m or level; reps without duration_s read as seconds. Cardio: duration_s required, reps 1 and weight_kg 0 or omitted. A mismatch is 400.",
                     "properties": {
                       "reps": {
                         "type": "integer",
@@ -1529,7 +1562,7 @@
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
-                    "description": "Strength: reps required, no interval fields. Cardio: duration_s required, reps 1 and weight_kg 0 or omitted. A mismatch is 400.",
+                    "description": "Strength: reps required, no interval fields. Time exercise (measure time): duration_s required, reps 1 or omitted, weight_kg optional, no distance_m or level; reps without duration_s read as seconds. Cardio: duration_s required, reps 1 and weight_kg 0 or omitted. A mismatch is 400.",
                     "properties": {
                       "reps": {
                         "type": "integer",
@@ -1632,7 +1665,7 @@
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
-                    "description": "Strength: reps required, no interval fields. Cardio: duration_s required, reps 1 and weight_kg 0 or omitted. A mismatch is 400.",
+                    "description": "Strength: reps required, no interval fields. Time exercise (measure time): duration_s required, reps 1 or omitted, weight_kg optional, no distance_m or level; reps without duration_s read as seconds. Cardio: duration_s required, reps 1 and weight_kg 0 or omitted. A mismatch is 400.",
                     "properties": {
                       "reps": {
                         "type": "integer",
@@ -1675,7 +1708,7 @@
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
-                    "description": "Strength: reps required, no interval fields. Cardio: duration_s required, reps 1 and weight_kg 0 or omitted. A mismatch is 400.",
+                    "description": "Strength: reps required, no interval fields. Time exercise (measure time): duration_s required, reps 1 or omitted, weight_kg optional, no distance_m or level; reps without duration_s read as seconds. Cardio: duration_s required, reps 1 and weight_kg 0 or omitted. A mismatch is 400.",
                     "properties": {
                       "reps": {
                         "type": "integer",
@@ -2170,7 +2203,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 36000,
-            "description": "Cardio only."
+            "description": "Cardio interval or target hold of a time exercise, in seconds."
           },
           "distance_m": {
             "type": ["integer", "null"]
@@ -3604,6 +3637,11 @@
                     "type": ["string", "null"],
                     "maxLength": 500
                   },
+                  "measure": {
+                    "type": "string",
+                    "enum": ["reps", "time"],
+                    "description": "Strength only; default reps. time: sets hold duration_s. Cannot change once the exercise is used."
+                  },
                   "video_url": {
                     "type": ["string", "null"]
                   }
@@ -3753,6 +3791,11 @@
                   "notes": {
                     "type": ["string", "null"],
                     "maxLength": 500
+                  },
+                  "measure": {
+                    "type": "string",
+                    "enum": ["reps", "time"],
+                    "description": "Strength only; default reps. time: sets hold duration_s. Cannot change once the exercise is used."
                   },
                   "video_url": {
                     "type": ["string", "null"]
@@ -4190,7 +4233,7 @@
       },
       "post": {
         "summary": "Log a strength or bike session",
-        "description": "A strength session takes strength and cardio exercises. A cardio set needs duration_s and gets reps 1 and weight_kg 0 when they are omitted; a strength set needs reps and weight_kg and must not have duration_s. A mismatch is 400. A repeated client_request_id returns 200 with the existing session and header X-Idempotent-Replay: true instead of inserting a second one.",
+        "description": "A strength session takes strength and cardio exercises. A cardio set needs duration_s and gets reps 1 and weight_kg 0 when they are omitted; a strength set needs reps and weight_kg and must not have duration_s; a set of a time exercise needs duration_s (seconds held), gets reps 1 and weight_kg 0 when omitted. A mismatch is 400. A repeated client_request_id returns 200 with the existing session and header X-Idempotent-Replay: true instead of inserting a second one.",
         "security": [
           {
             "bearerAuth": []

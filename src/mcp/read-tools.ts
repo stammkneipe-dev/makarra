@@ -52,6 +52,7 @@ function catalogEntry(exercise: Readonly<Exercise>) {
     name_de: exercise.name_de,
     muscle_group: exercise.muscle_group,
     kind: exercise.kind,
+    measure: exercise.measure,
     equipment: exercise.equipment,
     custom: exercise.user_id !== null,
   };
@@ -81,7 +82,8 @@ function profileTools(registry: ToolRegistry, context: ToolContext): void {
     description:
       "Finds exercises in the global catalog and the user's own, own first, archived ones left " +
       "out. Use the returned id in other " +
-      "tools. kind strength has reps and weight_kg; cardio has duration_s; bike is its own session.",
+      "tools. kind strength has reps and weight_kg, or with measure time (plank) duration_s in " +
+      "seconds held and an optional weight_kg; cardio has duration_s; bike is its own session.",
     annotations: READ_ONLY,
     input: searchInput,
     run: async (input) => {

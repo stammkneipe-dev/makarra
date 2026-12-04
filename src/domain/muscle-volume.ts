@@ -12,11 +12,12 @@ import { isoWeekStart } from "./dates";
 import { MUSCLES, muscleWeights } from "./muscles";
 import { setTonnage } from "./one-rep-max";
 
-/** One work set of a strength exercise; warm-ups never reach the domain. */
+/** One work set of a strength exercise; warm-ups never reach the domain. A time set counts as a hard set. */
 export type VolumeSet = Readonly<{
   performed_on: DateString;
   reps: number;
   weight_kg: number;
+  duration_s: number | null;
   muscles: readonly ExerciseMuscle[];
   muscle_group: string;
 }>;

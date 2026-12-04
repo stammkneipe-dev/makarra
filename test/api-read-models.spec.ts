@@ -39,6 +39,7 @@ const PersonalBestSchema = z.strictObject({
   best_weight: SnapshotSchema,
   best_reps: SnapshotSchema,
   best_epley: z.object({ epley_1rm: z.number() }).nullable(),
+  best_duration: SnapshotSchema,
 });
 
 const ProgressionSchema = z.strictObject({

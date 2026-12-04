@@ -22,6 +22,7 @@ function row(
     set_number: setNumber,
     reps,
     weight_kg: weightKg,
+    duration_s: null,
   };
 }
 

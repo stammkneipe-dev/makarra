@@ -27,7 +27,8 @@ const createInput = z.strictObject({
     .readonly()
     .optional()
     .describe(
-      "Instead of template_id. Strength sets: reps, optional weight_kg (kg). Cardio sets: " +
+      "Instead of template_id. Strength sets: reps, optional weight_kg (kg). Time exercises " +
+        "(measure time, e.g. plank): duration_s (target seconds), optional weight_kg. Cardio sets: " +
         "duration_s (seconds), optional distance_m, level. rest_seconds defaults to 120. " +
         "warmup_sets: lighter strength sets before the work sets, same shape, rest_seconds " +
         "defaults to 60, never counted in stats; not allowed on cardio. superset: the same number " +
@@ -49,11 +50,17 @@ type PlanExerciseBody = z.input<typeof planExerciseCreateSchema>;
 
 type PlanSetBody = PlanExerciseBody["sets"][number];
 
-/** A strength set carries no interval fields; set-kind refuses them on strength exercises. */
+/**
+ * A strength set carries no interval fields; set-kind refuses them on strength exercises. A time
+ * set carries its hold only, set-kind refuses distance and level there.
+ */
 function planSetBody(set: Readonly<Routine["exercises"][number]["sets"][number]>): PlanSetBody {
   const target = { reps: set.reps, weight_kg: set.weight_kg, rest_seconds: set.rest_seconds };
 
   if (set.duration_s === null) return target;
+
+  if (set.distance_m === null && set.level === null)
+    return { ...target, duration_s: set.duration_s };
 
   return { ...target, duration_s: set.duration_s, distance_m: set.distance_m, level: set.level };
 }

@@ -12,7 +12,7 @@ function createExerciseTool(registry: ToolRegistry, context: ToolContext): void 
       "the catalog is refused with the catalog id. muscles: one primary muscle id (chest, back, " +
       "shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, abs), up to three " +
       "secondary. Cardio has no muscles. equipment: barbell, dumbbell, kettlebell, cable, machine, " +
-      "bodyweight, band, or other.",
+      "bodyweight, band, or other. measure time for a hold (plank, wall sit): sets count seconds.",
     annotations: WRITE,
     input: mcpExerciseCreateSchema,
     run: async (input) => {

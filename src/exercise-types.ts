@@ -5,7 +5,11 @@ import type { ExerciseMuscle } from "./muscle-types";
 /** strength and cardio go into strength sessions and plans; bike is a session of its own (ADR-005). */
 export type ExerciseKind = "strength" | "bike" | "cardio";
 
-export type AttachableKind = "strength" | "cardio";
+/** How a strength exercise counts a set (issue #93): reps, or the time held in duration_s. */
+export type ExerciseMeasure = "reps" | "time";
+
+/** What a set must carry: strength reps, a strength hold (time), or a cardio interval (ADR-005). */
+export type SetKind = "strength" | "time" | "cardio";
 
 /** The coarse muscle_group values of the catalog; ADR-011's finer Muscle lives in exercise.muscles. */
 export type MuscleGroup = "chest" | "back" | "shoulders" | "arms" | "core" | "legs" | "cardio";
@@ -41,4 +45,6 @@ export type Exercise = {
   notes: string | null;
   /** Set: hidden from lists, still valid by id in sessions, plans, templates, and programs. */
   archived_at: string | null;
+  /** time only on strength: a set holds duration_s with reps 1 and an optional weight. */
+  measure: ExerciseMeasure;
 };

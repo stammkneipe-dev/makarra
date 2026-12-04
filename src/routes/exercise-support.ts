@@ -6,7 +6,7 @@ import type { MuscleChoice } from "../domain/own-exercise";
 import { archivedAt, duplicateOf, nameKey, resolveMuscles } from "../domain/own-exercise";
 import type { ExerciseCreate, ExercisePatch } from "../exercise-schemas";
 import { validationError } from "../http";
-import type { ErrorBody, Exercise, ExerciseKind } from "../types";
+import type { ErrorBody, Exercise, ExerciseKind, ExerciseMeasure } from "../types";
 
 /** Shared by REST and MCP create_exercise, so both refuse the same bodies. */
 export type OwnExerciseOutcome =
@@ -67,6 +67,17 @@ function emptyAsNull(notes: string | null | undefined): string | null {
   return notes === undefined || notes === null || notes === "" ? null : notes;
 }
 
+/** time is a strength measure; cardio and bike count their own way. */
+function measureOf(
+  kind: ExerciseKind,
+  measure: ExerciseMeasure | undefined,
+): Pick<Exercise, "measure"> | Refusal {
+  if (measure === "time" && kind !== "strength")
+    return invalid("measure", "Only strength exercises are measured in time.");
+
+  return { measure: measure ?? "reps" };
+}
+
 export async function createOwnExercise(
   db: Readonly<D1Database>,
   input: Readonly<ExerciseCreate>,
@@ -76,6 +87,10 @@ export async function createOwnExercise(
   const muscles = musclesOf(input.kind, input);
 
   if ("ok" in muscles) return muscles;
+
+  const measure = measureOf(input.kind, input.measure);
+
+  if ("ok" in measure) return measure;
 
   const refusal = await nameRefusal(db, input.name, userId);
 
@@ -96,6 +111,7 @@ export async function createOwnExercise(
     equipment: input.equipment ?? null,
     notes: emptyAsNull(input.notes),
     archived_at: null,
+    ...measure,
   };
 
   const inserted = await insertExercise(db, exercise);
@@ -127,6 +143,14 @@ export async function patchOwnExercise(
 
   if ("ok" in muscles) return muscles;
 
+  const measure = measureOf(exercise.kind, patch.measure ?? exercise.measure);
+
+  if ("ok" in measure) return measure;
+
+  // Logged and planned sets were checked against the old measure; they would read wrong.
+  if (measure.measure !== exercise.measure && (await exerciseUsed(db, exercise.id)))
+    return conflict("The exercise is used; its measure cannot change.", exercise.id, "in_use");
+
   if (patch.name !== undefined) {
     const refusal = await nameRefusal(db, patch.name, userId, exercise.id);
 
@@ -141,6 +165,7 @@ export async function patchOwnExercise(
     equipment: patch.equipment === undefined ? exercise.equipment : patch.equipment,
     notes: patch.notes === undefined ? exercise.notes : emptyAsNull(patch.notes),
     archived_at: archivedAt(exercise.archived_at, patch.archived, nowIso),
+    ...measure,
   };
 
   await updateExercise(db, updated, userId);

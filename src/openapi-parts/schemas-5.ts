@@ -44,7 +44,7 @@ export const schemas5 = {
   PlanSet: {
     type: "object",
     description:
-      "On a cardio exercise a target set is one interval: duration_s is set, reps is 1 and weight_kg null.",
+      "On a cardio exercise a target set is one interval: duration_s is set, reps is 1 and weight_kg null. On a time exercise duration_s is the target hold, reps 1, weight_kg optional.",
     required: [
       "id",
       "set_number",
@@ -76,7 +76,8 @@ export const schemas5 = {
       },
       duration_s: {
         type: ["integer", "null"],
-        description: "Cardio only: length of the interval in seconds. Null on strength sets.",
+        description:
+          "Cardio: length of the interval in seconds. Time exercise: target hold in seconds. Null on rep sets.",
       },
       distance_m: {
         type: ["integer", "null"],
