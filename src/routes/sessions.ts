@@ -18,6 +18,7 @@ import {
   zodIssues,
 } from "../schemas";
 import type { BikeSession, ErrorBody, StrengthSession } from "../types";
+import { checkedOrder } from "./session-order";
 import type { TrainingEnv } from "./training-support";
 import { entryKinds, notFound } from "./training-support";
 
@@ -195,7 +196,14 @@ function sessionPatchRoutes(): Hono<TrainingEnv> {
         400,
       );
 
-    await updateSession(c.env.DB, metadataOf(session), userId, body.data, new Date().toISOString());
+    const stored = session.type === "strength" ? session.exercises : undefined;
+    const order = await checkedOrder(c.env.DB, stored, body.data.exercise_order, userId);
+
+    if (!order.ok) return c.json(order.body, 400);
+
+    const nowIso = new Date().toISOString();
+
+    await updateSession(c.env.DB, metadataOf(session), userId, body.data, nowIso, order.entries);
 
     return c.json(await findSession(c.env.DB, session.id, userId));
   });
