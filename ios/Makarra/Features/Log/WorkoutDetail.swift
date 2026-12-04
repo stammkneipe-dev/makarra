@@ -122,7 +122,7 @@ struct WorkoutDetail: View {
 
     private var editedLine: String {
         guard let edited = editor.editedAt else { return "" }
-        return "bearbeitet am \(edited.formatted(date: .numeric, time: .omitted))"
+        return String(localized: "bearbeitet am \(edited.formatted(date: .numeric, time: .omitted))")
     }
 
     private func delete() async {
@@ -172,7 +172,7 @@ private struct SwimSection: View {
             if let pace = LogFormat.pace(durationMin: swim.durationMin, distanceM: swim.distanceM) {
                 LabeledContent("Pace", value: pace + " /100 m")
             }
-            LabeledContent("Becken", value: swim.poolLengthM.map { "\($0) m" } ?? "Freiwasser")
+            LabeledContent("Becken", value: swim.poolLengthM.map { String(localized: "\($0) m") } ?? String(localized: "Freiwasser"))
             if let laps = swim.laps { LabeledContent("Bahnen", value: "\(laps)") }
             if let kcal = swim.kcal { LabeledContent("Energie", value: "\(kcal) kcal") }
             if let notes = swim.notes { Text(notes) }

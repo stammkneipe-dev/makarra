@@ -5,6 +5,10 @@ options:
     iOS: "26.0"
     watchOS: "26.0"
   createIntermediateGroups: true
+  # Issue #52: German is the source language. XcodeGen has no knownRegions key; it reads the
+  # regions from the locales inside the string catalogs, so CFBundleDisplayName in
+  # InfoPlist.xcstrings carries en and es even before any other key is translated.
+  developmentLanguage: de
 settings:
   base:
     DEVELOPMENT_TEAM: NFA76YYT27
@@ -14,6 +18,10 @@ settings:
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     TARGETED_DEVICE_FAMILY: "1"
     MARKETING_VERSION: "0.1.0"
+    # String Catalogs (issue #52): the compiler records every localizable literal in .stringsdata;
+    # scripts/strings-sync.sh merges those into the catalogs.
+    LOCALIZATION_PREFERS_STRING_CATALOGS: true
+    SWIFT_EMIT_LOC_STRINGS: true
     CURRENT_PROJECT_VERSION: "1"
     # Info.plist and entitlements read these, so each string is written once in the build config.
     # Swift code has its own single copy in Shared/AppIdentifiers.swift; MakarraTests ties the two together.
@@ -90,6 +98,7 @@ targets:
       - path: Shared/WorkoutFlow.swift
       - path: Shared/WatchProtocol.swift
       - path: Shared/WatchChannel.swift
+      - path: Shared/Localizable.xcstrings
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra.watchkitapp
@@ -119,6 +128,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra.watchkitapp.tests
+        # Test literals are no UI text; keep them out of the string catalogs.
+        SWIFT_EMIT_LOC_STRINGS: false
         TARGETED_DEVICE_FAMILY: "4"
         GENERATE_INFOPLIST_FILE: true
   MakarraTests:
@@ -131,6 +142,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra.tests
+        SWIFT_EMIT_LOC_STRINGS: false
         GENERATE_INFOPLIST_FILE: true
 schemes:
   Makarra:
@@ -140,6 +152,9 @@ schemes:
         MakarraTests: [test]
     test:
       config: Debug
+      # The tests assert the German source strings (#52); a fresh simulator would run in English.
+      language: de
+      region: DE
       targets:
         - MakarraTests
   MakarraWatch:
@@ -149,5 +164,7 @@ schemes:
         MakarraWatchTests: [test]
     test:
       config: Debug
+      language: de
+      region: DE
       targets:
         - MakarraWatchTests

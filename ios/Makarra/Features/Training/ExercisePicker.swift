@@ -136,13 +136,13 @@ private struct NewOwnName: Identifiable {
 enum MuscleGroupLabel {
     static func german(_ group: String) -> String {
         switch group {
-        case "chest": "Brust"
-        case "back": "Rücken"
-        case "shoulders": "Schultern"
-        case "arms": "Arme"
-        case "core": "Rumpf"
-        case "legs": "Beine"
-        case "cardio": "Ausdauer"
+        case "chest": String(localized: "Brust")
+        case "back": String(localized: "Rücken")
+        case "shoulders": String(localized: "Schultern")
+        case "arms": String(localized: "Arme")
+        case "core": String(localized: "Rumpf")
+        case "legs": String(localized: "Beine")
+        case "cardio": String(localized: "Ausdauer")
         default: group
         }
     }

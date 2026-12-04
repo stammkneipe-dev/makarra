@@ -12,10 +12,10 @@ enum AppTab: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .kraft: "Kraft"
-        case .tracking: "Tracking"
-        case .verlauf: "Verlauf"
-        case .einstellungen: "Einstellungen"
+        case .kraft: String(localized: "Kraft")
+        case .tracking: String(localized: "Tracking")
+        case .verlauf: String(localized: "Verlauf")
+        case .einstellungen: String(localized: "Einstellungen")
         }
     }
 

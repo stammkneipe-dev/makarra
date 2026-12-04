@@ -28,16 +28,16 @@ enum AppIconChoice: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .automatic: "Automatisch"
-        case .paper: "Papier"
-        case .graphite: "Graphit"
-        case .orange: "Orange"
+        case .automatic: String(localized: "Automatisch")
+        case .paper: String(localized: "Papier")
+        case .graphite: String(localized: "Graphit")
+        case .orange: String(localized: "Orange")
         }
     }
 
     var detail: String? {
         switch self {
-        case .automatic: "Folgt dem Stil deines Home-Bildschirms (hell, dunkel, getönt)."
+        case .automatic: String(localized: "Folgt dem Stil deines Home-Bildschirms (hell, dunkel, getönt).")
         case .paper, .graphite, .orange: nil
         }
     }

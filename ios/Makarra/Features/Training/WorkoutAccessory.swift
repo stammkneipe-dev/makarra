@@ -18,9 +18,9 @@ struct WorkoutAccessoryContent: Equatable {
 
         var label: String {
             switch self {
-            case .rest: "Pause"
-            case .cardio: "Ausdauer"
-            case .stopwatch: "Stoppuhr"
+            case .rest: String(localized: "Pause")
+            case .cardio: String(localized: "Ausdauer")
+            case .stopwatch: String(localized: "Stoppuhr")
             }
         }
 
@@ -30,7 +30,7 @@ struct WorkoutAccessoryContent: Equatable {
     }
 
     /// Shown when no exercise has an open set left, or none was added yet.
-    static let runningTitle = "Training läuft"
+    static let runningTitle = String(localized: "Training läuft")
 
     let title: String
     let countdown: Countdown?

@@ -45,8 +45,8 @@ struct HealthSettingsSection: View {
     var body: some View {
         Section {
             if health.isAvailable {
-                row("Fahrten, Schwimmen und Krafttrainings", scope: .workouts)
-                row("Körpergewicht", scope: .bodyMass)
+                row(String(localized: "Fahrten, Schwimmen und Krafttrainings"), scope: .workouts)
+                row(String(localized: "Körpergewicht"), scope: .bodyMass)
                 if let url = URL(string: "x-apple-health://") {
                     Button("Health-App öffnen") { openURL(url) }
                 }

@@ -16,7 +16,7 @@ struct GoldLines {
 
     init(stats: WorkoutShareStats, exercise chosen: String?) {
         let featured = stats.featured(chosen)
-        exercise = featured?.name ?? "Training"
+        exercise = featured?.name ?? String(localized: "Training")
         set = featured.map { ShareStats.set($0.best) }
         date = ShareStats.date(stats.date)
     }

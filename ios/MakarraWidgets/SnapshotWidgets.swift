@@ -140,7 +140,7 @@ private struct WeekDetails: View {
                     .font(.footnote)
                     .foregroundStyle(Color.ink)
             }
-            Label("\(week.rides) \(week.rides == 1 ? "Fahrt" : "Fahrten")", systemImage: "bicycle")
+            Label(String(localized: "\(week.rides) Fahrten"), systemImage: "bicycle")
                 .font(.footnote.monospacedDigit())
                 .foregroundStyle(Color.rad)
         }

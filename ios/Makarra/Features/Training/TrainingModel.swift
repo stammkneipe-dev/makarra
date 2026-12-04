@@ -187,7 +187,7 @@ final class TrainingModel {
         await notifier.cancel()
         let name = current.exercises.first { $0.id == exerciseID }?.name ?? current.title
         if let target = current.stopwatch?.targetAt, target > now(), current.recorder != .watch {
-            await notifier.schedule(at: target, title: "Zeit erreicht", body: name)
+            await notifier.schedule(at: target, title: String(localized: "Zeit erreicht"), body: name)
         }
     }
 

@@ -200,7 +200,7 @@ private struct PositionAnimation: View {
     }
 
     private func label(_ index: Int) -> String {
-        index == 0 ? "Startposition" : "Endposition"
+        index == 0 ? String(localized: "Startposition") : String(localized: "Endposition")
     }
 }
 

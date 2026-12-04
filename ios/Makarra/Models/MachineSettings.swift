@@ -26,7 +26,7 @@ enum MachineSettingsText {
 
     /// "Einstellungen: Sitz 4, Polster 2"; the middle dot would be read as a word.
     static func spoken(_ settings: [MachineSetting]) -> String {
-        "Einstellungen: " + settings.map { "\($0.label) \($0.value)" }.joined(separator: ", ")
+        String(localized: "Einstellungen: \(settings.map { "\($0.label) \($0.value)" }.joined(separator: ", "))")
     }
 }
 
@@ -47,7 +47,10 @@ struct MachineSettingsDraft: Sendable, Equatable {
 
     static let maxRows = 5
     static let maxLength = 24
-    static let suggestedLabels = ["Sitz", "Rückenlehne", "Polster", "Griff", "Fußplatte", "Gewichtsstift"]
+    static let suggestedLabels = [
+        String(localized: "Sitz"), String(localized: "Rückenlehne"), String(localized: "Polster"),
+        String(localized: "Griff"), String(localized: "Fußplatte"), String(localized: "Gewichtsstift"),
+    ]
 
     private(set) var rows: [Row]
 

@@ -25,7 +25,7 @@ struct QuickLog {
         guard app.hasToken else { return .signedOut }
         let rounded = (kg * 10).rounded() / 10
         guard (30...300).contains(rounded) else { return .outOfRange }
-        guard let day = CalendarDate.today(now: date ?? now()) else { return .failed("Kein gültiges Datum") }
+        guard let day = CalendarDate.today(now: date ?? now()) else { return .failed(String(localized: "Kein gültiges Datum")) }
         let endpoint: Endpoint<Bodyweight>
         do {
             endpoint = try .createBodyweight(NewBodyweight(measuredOn: day, weightKg: rounded, notes: nil))
@@ -56,17 +56,17 @@ struct QuickLog {
 extension QuickLog.WeighInOutcome {
     func spoken(now: Date = Date()) -> String {
         switch self {
-        case .saved(let kg, let day): "\(LogFormat.kg(kg)) für \(day.name(.spoken, now: now)) gespeichert."
-        case .dateTaken(let day): "Es gibt schon eine Wiegung für \(day.name(.spoken, now: now)). Ändere sie in der App."
-        case .outOfRange: "Das Gewicht muss zwischen 30 und 300 kg liegen."
+        case .saved(let kg, let day): String(localized: "\(LogFormat.kg(kg)) für \(day.name(.spoken, now: now)) gespeichert.")
+        case .dateTaken(let day): String(localized: "Es gibt schon eine Wiegung für \(day.name(.spoken, now: now)). Ändere sie in der App.")
+        case .outOfRange: String(localized: "Das Gewicht muss zwischen 30 und 300 kg liegen.")
         case .signedOut: SignInPrompt.spoken
-        case .failed(let message): "Nicht gespeichert: \(message)"
+        case .failed(let message): String(localized: "Nicht gespeichert: \(message)")
         }
     }
 }
 
 enum SignInPrompt {
-    static let spoken = "Bitte melde dich zuerst in Makarra mit deinem Token an."
+    static let spoken = String(localized: "Bitte melde dich zuerst in Makarra mit deinem Token an.")
 }
 
 

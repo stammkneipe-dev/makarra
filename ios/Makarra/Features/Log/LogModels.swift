@@ -10,7 +10,7 @@ enum LogFormat {
             parts.append(km.formatted(.number.precision(.fractionLength(0...1)).locale(locale)) + " km")
         }
         if let kcal = ride.kcal {
-            parts.append("\(kcal) kcal")
+            parts.append(String(localized: "\(kcal) kcal"))
         }
         return parts.joined(separator: " · ")
     }
@@ -25,7 +25,7 @@ enum LogFormat {
             parts.append(pace + " /100 m")
         }
         if let laps = swim.laps {
-            parts.append(laps == 1 ? "1 Bahn" : "\(laps) Bahnen")
+            parts.append(String(localized: "\(laps) Bahnen"))
         }
         return parts.joined(separator: " · ")
     }
@@ -48,7 +48,7 @@ enum LogFormat {
 
     /// Exercise names of a strength workout, in order.
     static func strength(_ workout: StrengthWorkout) -> String {
-        workout.exercises.isEmpty ? "Keine Übungen" : workout.exercises.map(\.displayName).joined(separator: " · ")
+        workout.exercises.isEmpty ? String(localized: "Keine Übungen") : workout.exercises.map(\.displayName).joined(separator: " · ")
     }
 
     /// Ride minutes inside the week that starts on `weekStart`.
@@ -97,10 +97,10 @@ enum WorkoutScope: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .all: "Alle"
-        case .strength: "Kraft"
-        case .bike: "Rad"
-        case .swim: "Schwimmen"
+        case .all: String(localized: "Alle")
+        case .strength: String(localized: "Kraft")
+        case .bike: String(localized: "Rad")
+        case .swim: String(localized: "Schwimmen")
         }
     }
 

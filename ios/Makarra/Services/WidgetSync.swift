@@ -104,8 +104,7 @@ struct ReminderPlan: Equatable {
     static func make(week: WidgetSnapshot.Week?, enabled: Bool) -> ReminderPlan? {
         guard enabled, let week, !week.metTarget else { return nil }
         let open = week.target - week.strengthDone
-        let sessions = open == 1 ? "ein Krafttraining" : "\(open) Krafttrainings"
-        return ReminderPlan(title: "Kraft-Ziel noch offen", body: "Diese Woche fehlt noch \(sessions).")
+        return ReminderPlan(title: String(localized: "Kraft-Ziel noch offen"), body: String(localized: "Diese Woche fehlt noch \(open) Krafttraining."))
     }
 }
 

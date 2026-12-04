@@ -90,7 +90,7 @@ extension KraftStats {
     }
 
     static func weekLabel(_ week: MuscleWeek) -> String {
-        "KW \(isoWeekNumber(week.weekStart))"
+        String(localized: "KW \(isoWeekNumber(week.weekStart))")
     }
 
     /// One bar per week of the detail chart, oldest first.

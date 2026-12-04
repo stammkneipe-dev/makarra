@@ -70,19 +70,19 @@ struct VerlaufView: View {
 private extension WorkoutScope {
     var emptyTitle: String {
         switch self {
-        case .all: "Noch keine Trainings"
-        case .strength: "Noch kein Krafttraining"
-        case .bike: "Noch keine Fahrt"
-        case .swim: "Noch kein Schwimmen"
+        case .all: String(localized: "Noch keine Trainings")
+        case .strength: String(localized: "Noch kein Krafttraining")
+        case .bike: String(localized: "Noch keine Fahrt")
+        case .swim: String(localized: "Noch kein Schwimmen")
         }
     }
 
     var emptyMessage: String {
         switch self {
-        case .all: "Beendete Krafttrainings, Fahrten und Schwimmeinheiten erscheinen hier."
-        case .strength: "Starte ein Training im Kraft-Tab."
-        case .bike: "Trag eine Fahrt im Tracking-Tab ein oder verbinde Apple Health."
-        case .swim: "Trag Schwimmen im Tracking-Tab ein oder verbinde Apple Health."
+        case .all: String(localized: "Beendete Krafttrainings, Fahrten und Schwimmeinheiten erscheinen hier.")
+        case .strength: String(localized: "Starte ein Training im Kraft-Tab.")
+        case .bike: String(localized: "Trag eine Fahrt im Tracking-Tab ein oder verbinde Apple Health.")
+        case .swim: String(localized: "Trag Schwimmen im Tracking-Tab ein oder verbinde Apple Health.")
         }
     }
 }

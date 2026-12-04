@@ -1,8 +1,8 @@
 import Foundation
 
-/// Every Trainingsplan text with a number in it, German and in one place for #52.
+/// Every Trainingsplan text with a number in it, in one place; numbers follow the device (#52).
 enum ProgramFormat {
-    static let locale = Locale(identifier: "de_DE")
+    static var locale: Locale { .current }
 
     /// "62,5 kg", "60 kg".
     static func kg(_ value: Double) -> String {
@@ -28,7 +28,7 @@ enum ProgramFormat {
             return "\(exercise.sets) × \(CardioFormat.duration(duration))"
         }
         if case .double(let repMin, let repMax, _, _, _) = exercise.progression {
-            return "\(exercise.sets) × \(repMin)–\(repMax)"
+            return String(localized: "\(exercise.sets) × \(repMin)–\(repMax)")
         }
         return "\(exercise.sets) × \(exercise.reps)"
     }

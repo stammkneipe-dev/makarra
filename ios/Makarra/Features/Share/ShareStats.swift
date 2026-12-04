@@ -52,8 +52,8 @@ struct WorkoutShareStats: Sendable, Equatable {
 
 /// Pure helpers behind `WorkoutShareStats`.
 enum ShareStats {
-    /// The image is German whatever the phone's language, like the rest of the app.
-    static let locale = Locale(identifier: "de_DE")
+    /// Numbers on the image follow the phone's language, like the rest of the app (#52).
+    static var locale: Locale { .current }
     static let topLimit = 3
 
     /// Sets of strength exercises; cardio intervals carry no load (ADR-005).
@@ -114,7 +114,7 @@ enum ShareStats {
         var inWeek = sessions.filter { $0.performedOn >= weekStart && $0.performedOn <= workout.performedOn }
         if !inWeek.contains(where: { $0.id == workout.id }) { inWeek.append(.strength(workout)) }
         let done = inWeek.filter { if case .strength = $0 { true } else { false } }.count
-        let label = weekStart == today.isoWeekStart ? "diese Woche" : "in KW \(KraftStats.isoWeekNumber(workout.performedOn))"
+        let label = weekStart == today.isoWeekStart ? String(localized: "diese Woche") : String(localized: "in KW \(KraftStats.isoWeekNumber(workout.performedOn))")
         return WorkoutShareStats.Week(
             days: KraftStats.weekDays(inWeek, today: workout.performedOn),
             done: done,
@@ -126,7 +126,7 @@ enum ShareStats {
     /// "48 min" or "1 h 05 min".
     static func duration(_ seconds: Int) -> String {
         let minutes = max(0, seconds) / 60
-        guard minutes >= 60 else { return "\(minutes) min" }
+        guard minutes >= 60 else { return String(localized: "\(minutes) min") }
         let rest = minutes % 60
         return "\(minutes / 60) h \(rest < 10 ? "0" : "")\(rest) min"
     }
@@ -139,7 +139,7 @@ enum ShareStats {
 
     /// "48 min · 2,2 t bewegt"; either part drops out when unknown or zero.
     static func details(durationSeconds: Int?, movedKg: Double) -> String {
-        [durationSeconds.map(duration), movedKg > 0 ? "\(moved(movedKg)) bewegt" : nil]
+        [durationSeconds.map(duration), movedKg > 0 ? String(localized: "\(moved(movedKg)) bewegt") : nil]
             .compactMap(\.self)
             .joined(separator: " · ")
     }

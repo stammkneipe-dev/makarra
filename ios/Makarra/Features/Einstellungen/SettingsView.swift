@@ -266,8 +266,8 @@ private struct TokenRow: View {
     }
 
     private var caption: String {
-        let created = "angelegt \(token.createdAt.formatted(date: .numeric, time: .omitted))"
-        guard let used = token.lastUsedAt else { return "\(created) · nie genutzt" }
-        return "\(created) · zuletzt genutzt \(used.formatted(date: .numeric, time: .shortened))"
+        let created = String(localized: "angelegt \(token.createdAt.formatted(date: .numeric, time: .omitted))")
+        guard let used = token.lastUsedAt else { return String(localized: "\(created) · nie genutzt") }
+        return String(localized: "\(created) · zuletzt genutzt \(used.formatted(date: .numeric, time: .shortened))")
     }
 }

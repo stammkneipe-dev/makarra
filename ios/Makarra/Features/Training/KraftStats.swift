@@ -38,16 +38,16 @@ enum KraftStats {
     static func suggestion(_ progression: Progression) -> (symbol: String, text: String) {
         switch progression {
         case .noHistory(let sets, let reps):
-            ("sparkles", "Noch keine Sätze. Start: \(sets) × \(reps), Gewicht frei")
+            ("sparkles", String(localized: "Noch keine Sätze. Start: \(sets) × \(reps), Gewicht frei"))
         case .addWeight(let weightKg, let reps, let sets):
-            ("arrow.up.right", "\(weightKg.formatted()) kg bei \(sets) × \(reps)")
+            ("arrow.up.right", String(localized: "\(weightKg.formatted()) kg bei \(sets) × \(reps)"))
         case .addReps(let weightKg, _):
-            ("arrow.up", "\(weightKg.formatted()) kg halten, +1 WH bis 12")
+            ("arrow.up", String(localized: "\(weightKg.formatted()) kg halten, +1 WH bis 12"))
         case .repeat(let sets):
             if let hold = sets.first?.durationS {
-                ("arrow.up", "\(HoldFormat.duration(hold)) halten, +\(HoldFormat.step) s je Training")
+                ("arrow.up", String(localized: "\(HoldFormat.duration(hold)) halten, +\(HoldFormat.step) s je Training"))
             } else {
-                ("arrow.uturn.backward", "Letzte Sätze wiederholen")
+                ("arrow.uturn.backward", String(localized: "Letzte Sätze wiederholen"))
             }
         }
     }

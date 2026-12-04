@@ -12,9 +12,9 @@ enum Tracker: String, CaseIterable, Identifiable, Sendable {
     /// The segment title in the picker.
     var title: String {
         switch self {
-        case .weight: "Gewicht"
-        case .bike: "Rad"
-        case .swim: "Schwimmen"
+        case .weight: String(localized: "Gewicht")
+        case .bike: String(localized: "Rad")
+        case .swim: String(localized: "Schwimmen")
         }
     }
 
@@ -47,9 +47,9 @@ enum Tracker: String, CaseIterable, Identifiable, Sendable {
     /// The name of the add action, in the toolbar menu and the empty state.
     var addLabel: String {
         switch self {
-        case .weight: "Wiegen"
-        case .bike: "Neue Fahrt"
-        case .swim: "Schwimmen eintragen"
+        case .weight: String(localized: "Wiegen")
+        case .bike: String(localized: "Neue Fahrt")
+        case .swim: String(localized: "Schwimmen eintragen")
         }
     }
 

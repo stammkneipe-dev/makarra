@@ -187,7 +187,7 @@ private struct PlanCard: View {
                     .typeRole(.subhead)
                     .foregroundStyle(Color.inkSecondary)
                     .monospacedDigit()
-            } else if let notes = plan.notes {
+            } else if let notes = plan.displayNotes {
                 Text(notes)
                     .typeRole(.subhead)
                     .foregroundStyle(Color.inkSecondary)

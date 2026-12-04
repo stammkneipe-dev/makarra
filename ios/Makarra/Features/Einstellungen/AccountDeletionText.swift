@@ -7,12 +7,16 @@ enum AccountDeletionText {
     static let supportMail = "support@stammkneipe.dev"
 
     static let confirmation =
-        "Löscht dein Makarra-Konto mit allen Sessions, Wiegungen, Übungen, Plänen, Freigaben und Tokens. "
-        + "Daten in Apple Health bleiben dort. Dein stammkneipe.dev-Login bleibt bestehen; "
-        + "auf Wunsch löschen wir ihn, schreib dazu an \(supportMail). "
-        + "Zur Bestätigung die E-Mail des Kontos eingeben."
+        String(localized: """
+        Löscht dein Makarra-Konto mit allen Sessions, Wiegungen, Übungen, Plänen, Freigaben und Tokens. \
+        Daten in Apple Health bleiben dort. Dein stammkneipe.dev-Login bleibt bestehen; \
+        auf Wunsch löschen wir ihn, schreib dazu an \(supportMail). \
+        Zur Bestätigung die E-Mail des Kontos eingeben.
+        """)
 
     static let loginAccountNote =
-        "Löscht dein Makarra-Konto sofort. Deinen stammkneipe.dev-Login verwaltest du unter "
-        + "auth.stammkneipe.dev/settings. Auf Wunsch löschen wir ihn, schreib dazu an \(supportMail)."
+        String(localized: """
+        Löscht dein Makarra-Konto sofort. Deinen stammkneipe.dev-Login verwaltest du unter \
+        auth.stammkneipe.dev/settings. Auf Wunsch löschen wir ihn, schreib dazu an \(supportMail).
+        """)
 }
