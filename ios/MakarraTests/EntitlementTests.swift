@@ -18,9 +18,14 @@ private struct TestSigner {
         iss: String = ProofVerifier.issuer,
         tier: String = "plus",
         exp: Date = now.addingTimeInterval(86_400),
-        alg: String = "ES256"
+        alg: String = "ES256",
+        kid: String?? = .none
     ) throws -> String {
-        let header = #"{"alg":"\#(alg)","kid":"\#(key.kid)"}"#
+        // `.none` is this signer's own kid, `.some(nil)` leaves the kid out.
+        let header = switch kid ?? key.kid {
+        case .some(let kid): #"{"alg":"\#(alg)","kid":"\#(kid)"}"#
+        case .none: #"{"alg":"\#(alg)"}"#
+        }
         let claims = #"{"iss":"\#(iss)","sub":"\#(sub)","aud":"\#(aud)","tier":"\#(tier)","iat":\#(Int(now.timeIntervalSince1970)),"exp":\#(Int(exp.timeIntervalSince1970))}"#
         let input = Base64URL.encode(Data(header.utf8)) + "." + Base64URL.encode(Data(claims.utf8))
         let signature = try privateKey.signature(for: Data(input.utf8))
@@ -36,7 +41,7 @@ private func response(_ proof: String?, oryID: String? = "ory-henry", tier: Stri
 
 struct ProofVerifierTests {
     private let signer = TestSigner()
-    var verifier: ProofVerifier { ProofVerifier(key: signer.key) }
+    var verifier: ProofVerifier { ProofVerifier(keys: [signer.key]) }
 
     @Test func acceptsAValidProof() throws {
         let verified = try verifier.verify(try signer.proof(tier: "premium"), oryID: "ory-henry", now: now)
@@ -63,7 +68,7 @@ struct ProofVerifierTests {
 
     @Test func rejectsAProofSignedByAnotherKey() throws {
         let forged = try TestSigner().proof()
-        #expect(throws: ProofRejection.badSignature) { try verifier.verify(forged, oryID: "ory-henry", now: now) }
+        #expect(throws: ProofRejection.unknownKey) { try verifier.verify(forged, oryID: "ory-henry", now: now) }
     }
 
     @Test func rejectsEditedClaims() throws {
@@ -83,12 +88,17 @@ struct ProofVerifierTests {
         #expect(throws: ProofRejection.malformed) { try verifier.verify("a.b", oryID: "ory-henry", now: now) }
     }
 
-    @Test func productionKeyIsBillingsPublishedKey() throws {
-        let key = EntitlementKey.production
-        #expect(key.publicKey != nil)
-        #expect(key.kid == "P7dGjtS7Gf0swmspM2NqA-FdDie8aq_zhcmy7BqXiV8")
-        #expect(throws: ProofRejection.badSignature) {
+    @Test func trustedKeysAreBillingsPublishedKeys() throws {
+        #expect(EntitlementKey.active.publicKey != nil)
+        #expect(EntitlementKey.active.kid == "P7dGjtS7Gf0swmspM2NqA-FdDie8aq_zhcmy7BqXiV8")
+        #expect(EntitlementKey.standby.publicKey != nil)
+        #expect(EntitlementKey.standby.kid == "RDxHa1D2VygK-PNXeP5dt3MGOQbN3APXW8XTlljjqzo")
+        #expect(EntitlementKey.trusted.map(\.kid) == [EntitlementKey.active.kid, EntitlementKey.standby.kid])
+        #expect(throws: ProofRejection.unknownKey) {
             try ProofVerifier().verify(try signer.proof(), oryID: "ory-henry", now: now)
+        }
+        #expect(throws: ProofRejection.badSignature) {
+            try ProofVerifier().verify(try signer.proof(kid: EntitlementKey.standby.kid), oryID: "ory-henry", now: now)
         }
     }
 
@@ -101,9 +111,39 @@ struct ProofVerifierTests {
     }
 }
 
+/// Billing signs with the active key until the operator swaps it with the standby key.
+struct ProofRotationTests {
+    private let active = TestSigner()
+    private let standby = TestSigner()
+    var verifier: ProofVerifier { ProofVerifier(keys: [active.key, standby.key]) }
+
+    @Test func acceptsTheActiveKey() throws {
+        #expect(try verifier.verify(try active.proof(), oryID: "ory-henry", now: now).tier == .plus)
+    }
+
+    @Test func acceptsTheStandbyKey() throws {
+        #expect(try verifier.verify(try standby.proof(tier: "vip"), oryID: "ory-henry", now: now).tier == .vip)
+    }
+
+    @Test func rejectsAnUnknownKid() throws {
+        let proof = try TestSigner().proof()
+        #expect(throws: ProofRejection.unknownKey) { try verifier.verify(proof, oryID: "ory-henry", now: now) }
+    }
+
+    @Test func rejectsAMissingKid() throws {
+        let proof = try active.proof(kid: .some(nil))
+        #expect(throws: ProofRejection.unknownKey) { try verifier.verify(proof, oryID: "ory-henry", now: now) }
+    }
+
+    @Test func rejectsTheActiveKidSignedByTheStandbyKey() throws {
+        let proof = try standby.proof(kid: active.key.kid)
+        #expect(throws: ProofRejection.badSignature) { try verifier.verify(proof, oryID: "ory-henry", now: now) }
+    }
+}
+
 struct GoldGateTests {
     private let signer = TestSigner()
-    var verifier: ProofVerifier { ProofVerifier(key: signer.key) }
+    var verifier: ProofVerifier { ProofVerifier(keys: [signer.key]) }
 
     @Test(arguments: ["plus", "premium", "vip"])
     func unlocksFromPlus(tier: String) throws {
