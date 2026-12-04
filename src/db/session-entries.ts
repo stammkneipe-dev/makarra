@@ -133,8 +133,8 @@ export async function loadEntries(
   const [entryResult, setResult] = await Promise.all([
     db
       .prepare(
-        "SELECT se.id, se.session_id, se.exercise_id, se.position, se.notes, se.superset, e.name AS exercise_name, e.name_de AS exercise_name_de" +
-          " FROM session_exercises se JOIN exercises e ON e.id = se.exercise_id" +
+        "SELECT se.id, se.session_id, se.exercise_id, se.position, se.notes, se.superset, e.name AS exercise_name, e.name_de AS exercise_name_de," +
+          " e.measure AS exercise_measure FROM session_exercises se JOIN exercises e ON e.id = se.exercise_id" +
           " WHERE se.session_id IN (SELECT value FROM json_each(?1)) ORDER BY se.position",
       )
       .bind(ids)
@@ -157,19 +157,11 @@ export async function loadEntries(
   const bySession = new Map<string, SessionExercise[]>();
 
   for (const raw of entryResult.results) {
-    const row = namedEntryRowSchema.parse(raw);
-    const list = bySession.get(row.session_id) ?? [];
-    list.push({
-      id: row.id,
-      exercise_id: row.exercise_id,
-      exercise_name: row.exercise_name,
-      exercise_name_de: row.exercise_name_de,
-      position: row.position,
-      notes: row.notes,
-      superset: row.superset,
-      ...splitSets(setsByEntry.get(row.id) ?? []),
-    });
-    bySession.set(row.session_id, list);
+    const { session_id: sessionId, ...entry } = namedEntryRowSchema.parse(raw);
+    const list = bySession.get(sessionId) ?? [];
+
+    list.push({ ...entry, ...splitSets(setsByEntry.get(entry.id) ?? []) });
+    bySession.set(sessionId, list);
   }
 
   return bySession;

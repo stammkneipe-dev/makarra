@@ -5,7 +5,10 @@ import type { ExerciseMuscle } from "./muscle-types";
 /** strength and cardio go into strength sessions and plans; bike is a session of its own (ADR-005). */
 export type ExerciseKind = "strength" | "bike" | "cardio";
 
-/** How a strength exercise counts a set (issue #93): reps, or the time held in duration_s. */
+/**
+ * How a strength exercise counts a set (ADR-016): reps, or the time held in duration_s. Entries of
+ * sessions, plans, and templates carry it as exercise_measure.
+ */
 export type ExerciseMeasure = "reps" | "time";
 
 /** What a set must carry: strength reps, a strength hold (time), or a cardio interval (ADR-005). */

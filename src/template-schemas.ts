@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { planExerciseCreateSchema } from "./plan-schemas";
-import { notesSchema } from "./set-schemas";
+import { measureSchema, notesSchema } from "./set-schemas";
 import type { Weekday } from "./types";
 
 const templateTitleSchema = z.string().trim().min(1).max(120);
@@ -73,6 +73,7 @@ export const templateExerciseRowSchema = z.object({
   exercise_id: z.string(),
   exercise_name: z.string(),
   exercise_name_de: z.string().nullable(),
+  exercise_measure: measureSchema,
   position: z.number(),
   notes: z.string().nullable(),
   superset: z.number().nullable(),

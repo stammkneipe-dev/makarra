@@ -30,6 +30,7 @@ export const TemplateSchema = z.strictObject({
       exercise_id: z.string(),
       exercise_name: z.string(),
       exercise_name_de: z.string().nullable(),
+      exercise_measure: z.enum(["reps", "time"]),
       position: z.number(),
       notes: z.string().nullable(),
       superset: z.number().nullable(),

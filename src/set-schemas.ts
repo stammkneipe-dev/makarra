@@ -63,6 +63,7 @@ export const entryRowSchema = z.object({
 export const namedEntryRowSchema = entryRowSchema.extend({
   exercise_name: z.string(),
   exercise_name_de: z.string().nullable(),
+  exercise_measure: measureSchema,
 });
 
 export const setRowSchema = z.object({

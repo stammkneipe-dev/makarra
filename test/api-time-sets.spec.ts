@@ -60,6 +60,8 @@ describe("time sets in a session", () => {
       { duration_s: 30, weight_kg: 10 },
     ]);
 
+    expect(session.exercises[0]?.exercise_measure).toBe("time");
+
     expect(session.exercises[0]?.sets).toMatchObject([
       { reps: 1, weight_kg: 0, duration_s: 45, distance_m: null, level: null },
       { reps: 1, weight_kg: 10, duration_s: 30 },
