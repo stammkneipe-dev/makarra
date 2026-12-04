@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { deleteUser, findUser } from "../db/account";
+import { revokeAllTalosKeys } from "../api-keys";
 import { accountExport } from "../db/account-export";
 import { validationError } from "../http";
 import { identityGate } from "../identity-gate";
@@ -43,8 +44,11 @@ export function accountRoutes(): Hono<TrainingEnv> {
       );
 
     await deleteUser(c.env.DB, userId);
-    // Best effort and after the D1 delete: an orphaned tuple grants nothing, the id never returns.
-    await forgetUserShares(identityGate(c.env), userId);
+    // Best effort and after the D1 delete: an orphaned tuple grants nothing, the id never returns,
+    // and a Talos key without its D1 user gets a 401. Tier tuples stay: billing owns them, and they
+    // belong to the stammkneipe.dev (Ory) identity, which outlives the Makarra account.
+    const gate = identityGate(c.env);
+    await Promise.all([forgetUserShares(gate, userId), revokeAllTalosKeys(gate, userId)]);
 
     return c.json({ deleted: true, id: userId });
   });

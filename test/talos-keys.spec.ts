@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { appFetch, legacyToken, loginSessionCookie, userIdOf } from "./auth-flow";
 import { gateCalls, setGateDown } from "./gate-flow";
+import { identityGate } from "../src/identity-gate";
+import { listTalosKeys } from "../src/talos";
 import { mcpPost } from "./mcp-flow";
 
 const TOOLS_LIST = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} });
@@ -95,6 +97,33 @@ describe("talos api keys", () => {
     ]);
     expect(tokens[0]?.id).toBe(key.id);
     expect(tokens[1]?.expires_at).toBeNull();
+  });
+});
+
+describe("talos keys on account delete", () => {
+  it("revokes the deleted account's keys in Talos and leaves other users' keys active", async () => {
+    const owner = await userWithKey("talos-erase");
+    const other = await userWithKey("talos-erase-other");
+    const userId = await userIdOf("talos-erase");
+    const body = JSON.stringify({ email: "talos-erase@example.com" });
+
+    const deleted = await appFetch("/api/account", {
+      method: "DELETE",
+      headers: { Authorization: "Bearer " + owner.legacy, "content-type": "application/json" },
+      body,
+    });
+
+    expect(deleted.status).toBe(200);
+
+    const gate = identityGate(env);
+    const talos = await listTalosKeys(gate, userId);
+
+    expect(talos).toMatchObject({
+      kind: "ok",
+      value: [{ keyId: owner.key.id, status: "revoked" }],
+    });
+    expect((await bearer(owner.key.token, "/api/profile")).status).toBe(401);
+    expect((await bearer(other.key.token, "/api/profile")).status).toBe(200);
   });
 });
 
