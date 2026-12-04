@@ -26,7 +26,8 @@ export function setRoutes(): Hono<TrainingEnv> {
  */
 function mergeSet(set: Readonly<SetEntry>, sent: Readonly<SetPatch>, kind: SetKind): SetInput {
   const changedReps = sent.reps !== undefined && sent.reps !== set.reps;
-  const patch = kind === "time" && changedReps ? { ...sent, ...heldInput(sent) } : sent;
+  const stale = kind === "time" && (changedReps || set.duration_s === null);
+  const patch = stale ? { ...sent, ...heldInput(sent) } : sent;
 
   return {
     reps: patch.reps ?? set.reps,

@@ -120,14 +120,20 @@ function held(input: SetInput): Interval {
   return { duration_s: input.duration_s ?? null, distance_m: null, level: null };
 }
 
+/** The hold an old app's plank of 1 rep stands for; the built-in programs planned it so (ADR-016). */
+export const DEFAULT_HOLD_S = 30;
+
 /**
  * An app from before issue #93 sends a plank as reps; the user meant seconds ("30 WH" was 30 s).
- * Without duration_s, reps on a time set are read as the seconds held.
+ * Without duration_s, reps above 1 on a time set are the seconds held; 1 rep or none is
+ * DEFAULT_HOLD_S, so an old app's starter template with "3 × 1" still saves.
  */
 export function heldInput(input: SetInput): SetInput {
-  if (present(input.duration_s) || input.reps === undefined) return input;
+  if (present(input.duration_s)) return input;
 
-  return { ...input, reps: 1, duration_s: input.reps };
+  const reps = input.reps ?? 1;
+
+  return { ...input, reps: 1, duration_s: reps > 1 ? reps : DEFAULT_HOLD_S };
 }
 
 export function loggedSet(kind: SetKind, sent: SetInput, warmup: boolean): Checked<LoggedSet> {
