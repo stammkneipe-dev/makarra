@@ -64,7 +64,10 @@ final class WorkoutEditor {
     }
 
     /// Switches a strength set between warm-up and work set (ADR-009).
-    func toggleWarmup(_ set: SetEntry) async {
+    func toggleWarmup(_ set: SetEntry, timed: Bool = false) async {
+        if timed, let seconds = set.durationS {
+            return await update(set, to: .hold(seconds: seconds, weightKg: set.weightKg), warmup: !set.warmup)
+        }
         guard set.cardio == nil else { return }
         await update(set, to: .strength(reps: set.reps, weightKg: set.weightKg), warmup: !set.warmup)
     }
@@ -72,12 +75,26 @@ final class WorkoutEditor {
     /// Copies the last warm-up, or adds the empty bar for 10.
     func appendWarmup(to entry: WorkoutExercise) async {
         let last = entry.warmupSets.last
-        let set = NewSet.strength(reps: last?.reps ?? 10, weightKg: last?.weightKg ?? WarmupRamp.barKg)
+        let half = max(HoldFormat.step, (entry.sets.first?.durationS ?? HoldFormat.starter) / 2)
+        let set: NewSet = entry.isTimed
+            ? .hold(seconds: last?.durationS ?? half, weightKg: 0)
+            : .strength(reps: last?.reps ?? 10, weightKg: last?.weightKg ?? WarmupRamp.barKg)
         do {
             await write(try .appendSet(entryID: entry.id, set, warmup: true))
         } catch {
             self.error = .invalidRequest(error.detail)
         }
+    }
+
+    /// The seconds of a time set (ADR-016); the weight stays.
+    func setHold(_ seconds: Int, of set: SetEntry) async {
+        guard seconds != set.durationS else { return }
+        await update(set, to: .hold(seconds: seconds, weightKg: set.weightKg))
+    }
+
+    func setHoldWeight(_ weight: Double, of set: SetEntry) async {
+        guard weight != set.weightKg, let seconds = set.durationS else { return }
+        await update(set, to: .hold(seconds: seconds, weightKg: weight))
     }
 
     /// Sends the duration, level, and distance of a cardio set; a strength set is left alone.
@@ -90,8 +107,11 @@ final class WorkoutEditor {
     /// the interval.
     func appendSet(to entry: WorkoutExercise) async {
         let last = entry.sets.last
-        let set: NewSet = last?.cardio.map(NewSet.cardio)
-            ?? .strength(reps: last?.reps ?? Self.defaultReps, weightKg: last?.weightKg ?? 0)
+        let set: NewSet = if entry.isTimed {
+            .hold(seconds: last?.durationS ?? HoldFormat.starter, weightKg: last?.weightKg ?? 0)
+        } else {
+            last?.cardio.map(NewSet.cardio) ?? .strength(reps: last?.reps ?? Self.defaultReps, weightKg: last?.weightKg ?? 0)
+        }
         do {
             await write(try .appendSet(entryID: entry.id, set))
         } catch {
@@ -105,7 +125,13 @@ final class WorkoutEditor {
 
     /// Adds the exercise with one set to fill in: bodyweight for strength, five minutes for cardio.
     func addExercise(_ exercise: Exercise) async {
-        let set: NewSet = exercise.kind == .cardio ? .cardio(.starter) : .strength(reps: Self.defaultReps, weightKg: 0)
+        let set: NewSet = if exercise.kind == .cardio {
+            .cardio(.starter)
+        } else if exercise.measure == .time {
+            .hold(seconds: HoldFormat.starter, weightKg: 0)
+        } else {
+            .strength(reps: Self.defaultReps, weightKg: 0)
+        }
         let entry = NewWorkoutExercise(exerciseID: exercise.id, notes: nil, sets: [set])
         do {
             await write(try .addSessionExercise(sessionID: workout.id, entry))

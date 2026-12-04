@@ -44,31 +44,31 @@ struct WorkoutFlowTests {
 
     @Test func restsOnlyWhenTheRoundIsClosedWithTheClosingSetsRest() {
         let started = [lift(1, [work(true, rest: 120)]), lift(1, [work(rest: 150)])]
-        #expect(WorkoutFlow.after(SetPath(exercise: 0, set: 0), in: started, durationS: nil) == .next)
+        #expect(WorkoutFlow.after(SetPath(exercise: 0, set: 0), in: started) == .next)
 
         let closed = [lift(1, [work(true, rest: 120)]), lift(1, [work(true, rest: 150)])]
-        #expect(WorkoutFlow.after(SetPath(exercise: 1, set: 0), in: closed, durationS: nil) == .rest(seconds: 150))
+        #expect(WorkoutFlow.after(SetPath(exercise: 1, set: 0), in: closed) == .rest(seconds: 150))
     }
 
     @Test func checkingOffInAnotherOrderRestsAfterTheLastOne() {
         let bFirst = [lift(1, [work(rest: 120)]), lift(1, [work(true, rest: 150)])]
-        #expect(WorkoutFlow.after(SetPath(exercise: 1, set: 0), in: bFirst, durationS: nil) == .next)
+        #expect(WorkoutFlow.after(SetPath(exercise: 1, set: 0), in: bFirst) == .next)
 
         let thenA = [lift(1, [work(true, rest: 120)]), lift(1, [work(true, rest: 150)])]
-        #expect(WorkoutFlow.after(SetPath(exercise: 0, set: 0), in: thenA, durationS: nil) == .rest(seconds: 120))
+        #expect(WorkoutFlow.after(SetPath(exercise: 0, set: 0), in: thenA) == .rest(seconds: 120))
     }
 
     @Test func aLongerMemberClosesItsLastRoundAlone() {
         let tail = [lift(1, [work(true), work(true)]), lift(1, [work(true)])]
-        #expect(WorkoutFlow.after(SetPath(exercise: 0, set: 1), in: tail, durationS: nil) == .rest(seconds: 90))
+        #expect(WorkoutFlow.after(SetPath(exercise: 0, set: 1), in: tail) == .rest(seconds: 90))
     }
 
     @Test func warmupsAndPlainExercisesRestAsBefore() {
         let pair = [lift(1, [warm(true), work()]), lift(1, [work()])]
-        #expect(WorkoutFlow.after(SetPath(exercise: 0, set: 0), in: pair, durationS: nil) == .rest(seconds: 60))
+        #expect(WorkoutFlow.after(SetPath(exercise: 0, set: 0), in: pair) == .rest(seconds: 60))
 
         let plain = [lift(nil, [work(true)]), lift(nil, [work()])]
-        #expect(WorkoutFlow.after(SetPath(exercise: 0, set: 0), in: plain, durationS: nil) == .rest(seconds: 90))
+        #expect(WorkoutFlow.after(SetPath(exercise: 0, set: 0), in: plain) == .rest(seconds: 90))
     }
 
     @Test func aLoneNumberAndCardioNeverGroup() {

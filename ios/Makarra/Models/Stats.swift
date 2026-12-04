@@ -67,6 +67,8 @@ struct SetSnapshot: Codable, Sendable, Equatable {
     let performedOn: CalendarDate
     let sessionID: String
     let setNumber: Int
+    /// Seconds held on a time set (ADR-016); nil on a rep set and from a Worker before it.
+    var durationS: Int? = nil
 
     enum CodingKeys: String, CodingKey {
         case weightKg = "weight_kg"
@@ -74,6 +76,7 @@ struct SetSnapshot: Codable, Sendable, Equatable {
         case performedOn = "performed_on"
         case sessionID = "session_id"
         case setNumber = "set_number"
+        case durationS = "duration_s"
     }
 }
 
@@ -108,12 +111,15 @@ struct PersonalBest: Codable, Sendable, Equatable {
     @Nullable var bestWeight: SetSnapshot?
     @Nullable var bestReps: SetSnapshot?
     @Nullable var bestEpley: EpleySnapshot?
+    /// The longest hold of a time exercise (ADR-016); missing from a Worker before it.
+    @OrAbsent var bestDuration: SetSnapshot? = nil
 
     enum CodingKeys: String, CodingKey {
         case exerciseID = "exercise_id"
         case bestWeight = "best_weight"
         case bestReps = "best_reps"
         case bestEpley = "best_epley"
+        case bestDuration = "best_duration"
     }
 }
 
@@ -133,11 +139,14 @@ enum Progression: Codable, Sendable, Equatable {
         let setNumber: Int
         let reps: Int
         let weightKg: Double
+        /// The next hold of a time exercise, 5 s above the last (ADR-016).
+        var durationS: Int? = nil
 
         enum CodingKeys: String, CodingKey {
             case setNumber = "set_number"
             case reps
             case weightKg = "weight_kg"
+            case durationS = "duration_s"
         }
     }
 
@@ -147,7 +156,7 @@ enum Progression: Codable, Sendable, Equatable {
     case addWeight(weightKg: Double, reps: Int, sets: Int)
     /// Same weight, at least one set below 12 reps.
     case addReps(weightKg: Double, targets: [RepTarget])
-    /// Mixed weights: copy the latest sets.
+    /// Mixed weights: copy the latest sets. On a time exercise each set holds 5 s longer.
     case `repeat`(sets: [PlannedSet])
 
     enum Kind: String, Codable, Sendable, CaseIterable {

@@ -9,7 +9,7 @@ extension WorkoutEditor {
 
     private var numbers: [Int?] { entries.map(\.superset) }
 
-    private var strength: [Bool] { entries.map { $0.allSets.allSatisfy { $0.cardio == nil } } }
+    private var strength: [Bool] { entries.map { $0.isTimed || $0.allSets.allSatisfy { $0.cardio == nil } } }
 
     /// "A", "B" for a superset member, nil for a plain entry.
     func letter(of entry: WorkoutExercise) -> String? {

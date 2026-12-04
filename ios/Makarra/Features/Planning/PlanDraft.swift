@@ -15,8 +15,16 @@ struct PlanItem: Equatable, Identifiable, Sendable {
         var restSeconds: Int
     }
 
+    /// A target hold of a time exercise (ADR-016): seconds and an optional plate.
+    struct Hold: Equatable, Sendable {
+        var seconds: Int
+        var weightKg: Double?
+        var restSeconds: Int
+    }
+
     enum Targets: Equatable, Sendable {
         case strength([Lift])
+        case hold([Hold])
         case cardio([Interval])
     }
 
@@ -52,21 +60,30 @@ struct PlanItem: Equatable, Identifiable, Sendable {
             self.targets = .strength([Lift(reps: Self.defaultReps, weightKg: nil, restSeconds: Self.defaultRest)])
         case .cardio(let intervals) where intervals.isEmpty:
             self.targets = .cardio([Interval(interval: .starter, restSeconds: 0)])
+        case .hold(let holds) where holds.isEmpty:
+            self.targets = .hold([Hold(seconds: HoldFormat.starter, weightKg: nil, restSeconds: Self.defaultRest)])
         default:
             self.targets = targets
         }
     }
 
-    /// A new exercise from the picker: three sets of eight, or one five-minute warm-up.
+    /// A new exercise from the picker: three sets of eight, three 30 s holds, or one five-minute warm-up.
     init(exercise: Exercise) {
-        let targets: Targets = exercise.kind == .cardio
-            ? .cardio([Interval(interval: .starter, restSeconds: 0)])
-            : .strength(Array(repeating: Lift(reps: Self.defaultReps, weightKg: nil, restSeconds: Self.defaultRest), count: Self.defaultSets))
+        let targets: Targets = if exercise.kind == .cardio {
+            .cardio([Interval(interval: .starter, restSeconds: 0)])
+        } else if exercise.measure == .time {
+            .hold(Array(repeating: Hold(seconds: HoldFormat.starter, weightKg: nil, restSeconds: Self.defaultRest), count: Self.defaultSets))
+        } else {
+            .strength(Array(repeating: Lift(reps: Self.defaultReps, weightKg: nil, restSeconds: Self.defaultRest), count: Self.defaultSets))
+        }
         self.init(exerciseID: exercise.id, name: exercise.displayName, targets: targets)
     }
 
-    /// Sets with an interval make a cardio item; the others are lifts.
-    static func targets(_ sets: [SourceSet]) -> Targets {
+    /// A time exercise's sets are holds; else sets with an interval make a cardio item, the others lifts.
+    static func targets(_ sets: [SourceSet], timed: Bool = false) -> Targets {
+        if timed {
+            return .hold(sets.map { Hold(seconds: $0.cardio?.durationS ?? HoldFormat.starter, weightKg: $0.weightKg, restSeconds: $0.restSeconds) })
+        }
         let intervals = sets.compactMap { set in set.cardio.map { Interval(interval: $0, restSeconds: set.restSeconds) } }
         if !intervals.isEmpty { return .cardio(intervals) }
         return .strength(sets.map { Lift(reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds) })
@@ -80,11 +97,17 @@ struct PlanItem: Equatable, Identifiable, Sendable {
         return false
     }
 
+    var isTimed: Bool {
+        if case .hold = targets { return true }
+        return false
+    }
+
     /// Adding sets copies the last one; removing drops them from the end.
     var setCount: Int {
         get {
             switch targets {
             case .strength(let lifts): lifts.count
+            case .hold(let holds): holds.count
             case .cardio(let intervals): intervals.count
             }
         }
@@ -92,6 +115,7 @@ struct PlanItem: Equatable, Identifiable, Sendable {
             let count = min(max(newValue, Self.setRange.lowerBound), Self.setRange.upperBound)
             switch targets {
             case .strength(let lifts): targets = .strength(Self.resized(lifts, to: count))
+            case .hold(let holds): targets = .hold(Self.resized(holds, to: count))
             case .cardio(let intervals): targets = .cardio(Self.resized(intervals, to: count))
             }
         }
@@ -109,11 +133,34 @@ struct PlanItem: Equatable, Identifiable, Sendable {
     }
 
     var weightKg: Double? {
-        get { if case .strength(let lifts) = targets { lifts.first?.weightKg } else { nil } }
+        get {
+            switch targets {
+            case .strength(let lifts): lifts.first?.weightKg
+            case .hold(let holds): holds.first?.weightKg
+            case .cardio: nil
+            }
+        }
         set {
-            guard case .strength(var lifts) = targets else { return }
-            for index in lifts.indices { lifts[index].weightKg = newValue }
-            targets = .strength(lifts)
+            switch targets {
+            case .strength(var lifts):
+                for index in lifts.indices { lifts[index].weightKg = newValue }
+                targets = .strength(lifts)
+            case .hold(var holds):
+                for index in holds.indices { holds[index].weightKg = newValue }
+                targets = .hold(holds)
+            case .cardio: return
+            }
+        }
+    }
+
+    /// The target seconds of a time item; setting it changes every hold. Other items ignore it.
+    var holdSeconds: Int {
+        get { if case .hold(let holds) = targets { holds.first?.seconds ?? HoldFormat.starter } else { HoldFormat.starter } }
+        set {
+            guard case .hold(var holds) = targets else { return }
+            let clamped = min(max(newValue, HoldFormat.range.lowerBound), HoldFormat.range.upperBound)
+            for index in holds.indices { holds[index].seconds = clamped }
+            targets = .hold(holds)
         }
     }
 
@@ -142,6 +189,9 @@ struct PlanItem: Equatable, Identifiable, Sendable {
             var text = sameReps ? "\(lifts.count) × \(reps)" : "\(lifts.count) Sätze"
             if sameWeight, let weightKg { text += " · \(weightKg.formatted()) kg" }
             return text
+        case .hold(let holds):
+            guard holds.allSatisfy({ $0.seconds == holdSeconds && $0.weightKg == weightKg }) else { return "\(holds.count) Sätze" }
+            return "\(holds.count) × " + HoldFormat.hold(seconds: holdSeconds, weightKg: weightKg)
         case .cardio(let intervals):
             guard intervals.allSatisfy({ $0.interval == interval }) else { return "\(intervals.count) Intervalle" }
             let text = CardioFormat.interval(interval)
@@ -152,9 +202,11 @@ struct PlanItem: Equatable, Identifiable, Sendable {
     var body: NewTargetExercise {
         let sets: [NewTargetSet] = switch targets {
         case .strength(let lifts): lifts.map { .strength(reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds) }
+        case .hold(let holds): holds.map { .hold(seconds: $0.seconds, weightKg: $0.weightKg, restSeconds: $0.restSeconds) }
         case .cardio(let intervals): intervals.map { .cardio($0.interval, restSeconds: $0.restSeconds) }
         }
-        let warmupSets: [NewTargetSet] = warmups.map { .strength(reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds) }
+        // A time item's warm-up has no hold of its own in the sheet; the live workout adds one.
+        let warmupSets: [NewTargetSet] = isTimed ? [] : warmups.map { .strength(reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds) }
         return NewTargetExercise(exerciseID: exerciseID, superset: superset, warmupSets: warmupSets, sets: sets)
     }
 
@@ -236,8 +288,8 @@ struct PlanDraft: Equatable, Sendable {
     static func repeating(_ workout: StrengthWorkout, requestID: String = newRequestID()) -> PlanDraft {
         let items = workout.exercises.filter { !$0.sets.isEmpty }.map { exercise in
             PlanItem(exerciseID: exercise.exerciseID, name: exercise.displayName, targets: PlanItem.targets(exercise.sets.map {
-                ($0.reps, $0.cardio == nil ? $0.weightKg : nil, PlanItem.defaultRest, $0.cardio)
-            }), warmups: exercise.warmupSets.map { .init(reps: $0.reps, weightKg: $0.weightKg, restSeconds: WarmupRamp.restSeconds) })
+                ($0.reps, $0.cardio == nil || exercise.isTimed ? $0.weightKg : nil, PlanItem.defaultRest, $0.cardio)
+            }, timed: exercise.isTimed), warmups: exercise.warmupSets.map { .init(reps: $0.reps, weightKg: $0.weightKg, restSeconds: WarmupRamp.restSeconds) })
                 .grouped(exercise.superset)
         }
         return PlanDraft(origin: .fresh, title: workout.notes ?? "Letztes Training", items: items, requestID: requestID)
@@ -248,7 +300,7 @@ struct PlanDraft: Equatable, Sendable {
         let items = template.exercises.map { exercise in
             PlanItem(exerciseID: exercise.exerciseID, name: exercise.displayName, targets: PlanItem.targets(exercise.sets.map {
                 ($0.reps, $0.weightKg, $0.restSeconds, $0.cardio)
-            }), warmups: exercise.warmupSets.map { .init(reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds) })
+            }, timed: exercise.isTimed), warmups: exercise.warmupSets.map { .init(reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds) })
                 .grouped(exercise.superset)
         }
         var draft = PlanDraft(origin: .template(id: template.id), title: template.title, items: items, requestID: requestID)

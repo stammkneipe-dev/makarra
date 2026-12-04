@@ -31,7 +31,7 @@ struct RestLiveActivity: Widget {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                         Spacer()
-                        if isRunning(context.state, stale: context.isStale) {
+                        if isRunning(context.state, stale: context.isStale), context.state.stopwatchStartedAt == nil {
                             Button(intent: SkipRestIntent()) {
                                 Text("Überspringen")
                             }
@@ -56,9 +56,9 @@ struct RestLiveActivity: Widget {
                     .foregroundStyle(Color.kraft)
                     .dynamicTypeSize(...DynamicTypeSize.large)
             } minimal: {
-                Image(systemName: "timer")
+                Image(systemName: context.state.stopwatchStartedAt == nil ? "timer" : "stopwatch")
                     .foregroundStyle(Color.kraft)
-                    .accessibilityLabel("Pause")
+                    .accessibilityLabel(context.state.stopwatchStartedAt == nil ? "Pause" : "Stoppuhr")
             }
             .keylineTint(Color.kraft)
         }
@@ -93,7 +93,7 @@ private struct SmallRest: View {
             HStack(spacing: 4) {
                 Image(systemName: "dumbbell.fill")
                     .accessibilityHidden(true)
-                Text(isRunning(state, stale: stale) ? (state.interval ? "Ausdauer" : "Pause") : "Weiter")
+                Text(phase(state, stale: stale))
             }
             .font(.caption2.weight(.semibold))
             .foregroundStyle(Color.kraft)
@@ -118,6 +118,7 @@ private struct SmallRest: View {
 }
 
 private func isRunning(_ state: RestActivityAttributes.ContentState, stale: Bool) -> Bool {
+    if state.stopwatchStartedAt != nil { return true }
     guard let end = state.restEndsAt else { return false }
     return !stale && end > Date()
 }
@@ -132,9 +133,18 @@ private func progress(_ state: RestActivityAttributes.ContentState) -> String {
     "\(state.setsDone) von \(state.setsTotal) Sätzen"
 }
 
-/// The widest text the compact slot shows: the countdown at its start, or "Los" once it ends.
+/// The widest text the compact slot shows: the countdown at its start, or "Los" once it ends. A
+/// stopwatch reserves the width of its target, at least ten minutes.
 private func compactPlaceholder(_ state: RestActivityAttributes.ContentState) -> String {
-    state.restSeconds >= 600 ? "00:00" : "0:00"
+    if state.stopwatchStartedAt != nil { return (state.stopwatchTargetS ?? 0) >= 3600 ? "0:00:00" : "00:00" }
+    return state.restSeconds >= 600 ? "00:00" : "0:00"
+}
+
+/// "Pause", "Ausdauer", or "Stoppuhr" while something runs, else "Weiter".
+private func phase(_ state: RestActivityAttributes.ContentState, stale: Bool) -> String {
+    guard isRunning(state, stale: stale) else { return "Weiter" }
+    if state.stopwatchStartedAt != nil { return "Stoppuhr" }
+    return state.interval ? "Ausdauer" : "Pause"
 }
 
 private struct RestCountdown: View {
@@ -143,7 +153,11 @@ private struct RestCountdown: View {
     let short: Bool
 
     var body: some View {
-        if isRunning(state, stale: stale), let start = state.restStartsAt, let end = state.restEndsAt, start <= end {
+        if let range = state.stopwatchRange {
+            // Counts up; the system ticks it, so a running stopwatch needs no updates (issue #93).
+            Text(timerInterval: range, countsDown: false)
+                .multilineTextAlignment(.trailing)
+        } else if isRunning(state, stale: stale), let start = state.restStartsAt, let end = state.restEndsAt, start <= end {
             Text(timerInterval: start...end, countsDown: true)
                 .multilineTextAlignment(.trailing)
         } else {
@@ -159,7 +173,7 @@ private struct LockScreenRest: View {
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(isRunning(state, stale: stale) ? (state.interval ? "Ausdauer" : "Pause") : "Weiter")
+                Text(phase(state, stale: stale))
                     .font(.caption)
                     .foregroundStyle(Color.inkSecondary)
                 Text(nextLine(state))
@@ -175,7 +189,7 @@ private struct LockScreenRest: View {
                 RestCountdown(state: state, stale: stale, short: false)
                     .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(Color.kraft)
-                if isRunning(state, stale: stale) {
+                if isRunning(state, stale: stale), state.stopwatchStartedAt == nil {
                     Button(intent: SkipRestIntent()) {
                         Text("Überspringen")
                     }

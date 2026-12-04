@@ -72,6 +72,8 @@ struct TemplateExercise: Codable, Sendable, Equatable, Identifiable {
     @OrAbsent var warmupSets: [TemplateSet] = []
     /// Work sets only.
     let sets: [TemplateSet]
+    /// A plain optional: a Worker before ADR-016 does not send it.
+    let exerciseMeasureRaw: String?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -83,9 +85,13 @@ struct TemplateExercise: Codable, Sendable, Equatable, Identifiable {
         case superset
         case warmupSets = "warmup_sets"
         case sets
+        case exerciseMeasureRaw = "exercise_measure"
     }
 
     var displayName: String { exerciseNameDE ?? exerciseName }
+
+    /// A time exercise: `durationS` of each set is the target hold (ADR-016).
+    var isTimed: Bool { ExerciseMeasure(raw: exerciseMeasureRaw) == .time }
 }
 
 struct Template: Codable, Sendable, Equatable, Identifiable {
@@ -141,10 +147,11 @@ struct TemplateList: Codable, Sendable, Equatable {
     }
 }
 
-/// One target set of `POST /api/plans` and `POST /api/templates`: reps and an optional weight, or
-/// a cardio interval. A nil weight, level, or distance is left out.
+/// One target set of `POST /api/plans` and `POST /api/templates`: reps and an optional weight, a
+/// hold in seconds (ADR-016), or a cardio interval. A nil weight, level, or distance is left out.
 enum NewTargetSet: Encodable, Sendable, Equatable {
     case strength(reps: Int, weightKg: Double?, restSeconds: Int)
+    case hold(seconds: Int, weightKg: Double?, restSeconds: Int)
     case cardio(CardioInterval, restSeconds: Int)
 
     private enum CodingKeys: String, CodingKey {
@@ -161,6 +168,10 @@ enum NewTargetSet: Encodable, Sendable, Equatable {
         switch self {
         case .strength(let reps, let weightKg, let restSeconds):
             try container.encode(reps, forKey: .reps)
+            try container.encodeIfPresent(weightKg, forKey: .weightKg)
+            try container.encode(restSeconds, forKey: .restSeconds)
+        case .hold(let seconds, let weightKg, let restSeconds):
+            try container.encode(seconds, forKey: .durationS)
             try container.encodeIfPresent(weightKg, forKey: .weightKg)
             try container.encode(restSeconds, forKey: .restSeconds)
         case .cardio(let interval, let restSeconds):

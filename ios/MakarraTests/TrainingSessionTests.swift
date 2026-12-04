@@ -330,18 +330,28 @@ struct CardioCountdownTests {
         #expect(exercise.sets[0].cardio == CardioInterval(durationS: 300, level: nil, distanceM: nil))
     }
 
-    @Test func checkingOffStartsACountdownOverTheDurationAndRingsAtItsEnd() async throws {
-        let rig = try await rig(suite: "cardio-countdown")
+    /// Issue #93: Start counts up, the planned duration gongs once, Stopp writes the real time.
+    @Test func startCountsUpGongsAtThePlannedDurationAndStoppWritesTheRealTime() async throws {
+        let clock = Clock()
+        let rig = try await rig(suite: "cardio-stopwatch", clock: clock)
         let exercise = try cardioStarter(rig.model)
-        rig.model.setInterval(CardioInterval(durationS: 330, level: 3, distanceM: nil), exerciseID: exercise.id, setID: exercise.sets[0].id)
-        await rig.model.toggleSet(exerciseID: exercise.id, setID: exercise.sets[0].id)
-        let rest = try #require(rig.model.draft?.rest)
-        #expect(rest.isInterval)
-        #expect(rest.endsAt == start.addingTimeInterval(330))
-        #expect(rig.model.draft?.activityState.interval == true)
-        await rig.model.settleRest()
-        #expect(rig.feedback.played == [RestCues(gong: true, haptic: true)])
+        let setID = exercise.sets[0].id
+        rig.model.setInterval(CardioInterval(durationS: 330, level: 3, distanceM: nil), exerciseID: exercise.id, setID: setID)
+        await rig.model.startStopwatch(exerciseID: exercise.id, setID: setID)
+        let running = try #require(rig.model.draft?.stopwatch)
+        #expect(running.startedAt == start && running.targetS == 330)
         #expect(rig.model.draft?.rest.endsAt == nil)
+        #expect(rig.model.draft?.activityState.stopwatchStartedAt == start)
+        await rig.model.settleStopwatch()
+        #expect(rig.feedback.played == [RestCues(gong: true, haptic: true)])
+        #expect(rig.model.draft?.stopwatch?.cued == true)
+
+        clock.now = start.addingTimeInterval(372)
+        await rig.model.stopStopwatch()
+        let set = try #require(rig.model.draft?.exercises.first?.sets.first)
+        #expect(set.done && set.cardio?.durationS == 372 && set.cardio?.level == 3)
+        #expect(rig.model.draft?.stopwatch == nil)
+        #expect(rig.feedback.played.count == 1)
     }
 
     @Test func theExportCoversTheCardioTime() async throws {
@@ -492,5 +502,91 @@ struct HealthRecorderTests {
         store.stored = try MakarraJSON.decode(WorkoutDraft.self, from: json)
         let relaunched = try await rig(suite: "recorder-old-b", store: store)
         #expect(relaunched.model.draft?.watchSnapshot.recorder == .phone)
+    }
+}
+
+private let plankJSON = #"{"id":"plank","user_id":null,"name":"Plank","muscle_group":"core","kind":"strength","video_url":null,"name_de":"Unterarmstütz","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-12-01T00:00:00.000Z","measure":"time"}"#
+
+/// ADR-016 and issue #93: a time set runs on the stopwatch and Stopp writes the seconds held.
+@MainActor
+struct TimeSetStopwatchTests {
+    private func plank(_ model: TrainingModel) throws -> WorkoutDraft.DraftExercise {
+        model.startFree()
+        model.addExercise(try MakarraJSON.decode(Exercise.self, from: Data(plankJSON.utf8)))
+        return try #require(model.draft?.exercises.first)
+    }
+
+    @Test func aTimeExerciseStartsWithThreeThirtySecondHolds() async throws {
+        let rig = try await rig(suite: "time-new")
+        let exercise = try plank(rig.model)
+        #expect(exercise.sets.map(\.hold) == [30, 30, 30])
+        #expect(exercise.isTimed && !exercise.isCardio)
+        rig.model.setHold(45, exerciseID: exercise.id, setID: exercise.sets[0].id)
+        #expect(rig.model.draft?.exercises.first?.sets.first?.hold == 45)
+    }
+
+    @Test func stoppWritesTheSecondsChecksTheSetOffAndStartsTheRest() async throws {
+        let clock = Clock()
+        let rig = try await rig(suite: "time-stop", clock: clock)
+        let exercise = try plank(rig.model)
+        let setID = exercise.sets[0].id
+        rig.model.setWeight(10, exerciseID: exercise.id, setID: setID)
+        await rig.model.startStopwatch(exerciseID: exercise.id, setID: setID)
+        #expect(rig.model.draft?.stopwatch?.targetS == 30)
+        clock.now = start.addingTimeInterval(52)
+        await rig.model.toggleSet(exerciseID: exercise.id, setID: setID)
+        let set = try #require(rig.model.draft?.exercises.first?.sets.first)
+        #expect(set.done && set.hold == 52 && set.reps == 1 && set.weightKg == 10)
+        #expect(rig.model.draft?.rest.endsAt == clock.now.addingTimeInterval(90))
+        let body = try #require(rig.model.draft?.newWorkout())
+        guard case .strength(_, _, _, let exercises) = body else { Issue.record("expected strength"); return }
+        #expect(exercises.first?.sets == [.hold(seconds: 52, weightKg: 10)])
+    }
+
+    @Test func theTargetGongsOnceAndTheStopwatchKeepsCounting() async throws {
+        let rig = try await rig(suite: "time-gong")
+        let exercise = try plank(rig.model)
+        await rig.model.startStopwatch(exerciseID: exercise.id, setID: exercise.sets[0].id)
+        await rig.model.settleStopwatch()
+        #expect(rig.feedback.played == [RestCues(gong: true, haptic: true)])
+        #expect(rig.model.draft?.stopwatch?.cued == true)
+        await rig.model.stopwatchReached(startedAt: start)
+        #expect(rig.feedback.played.count == 1)
+    }
+
+    @Test func onlyOneStopwatchRunsAndARepSetHasNone() async throws {
+        let rig = try await rig(suite: "time-one")
+        let exercise = try plank(rig.model)
+        await rig.model.startStopwatch(exerciseID: exercise.id, setID: exercise.sets[0].id)
+        await rig.model.startStopwatch(exerciseID: exercise.id, setID: exercise.sets[1].id)
+        #expect(rig.model.draft?.stopwatch?.setID == exercise.sets[0].id)
+        var draft = try #require(rig.model.draft)
+        draft.stopwatch = nil
+        let rows = WorkoutDraft.DraftSet(id: UUID(), reps: 8, weightKg: 60, restSeconds: 90, done: false)
+        draft.exercises[0].sets.append(rows)
+        let started = draft.startStopwatch(exerciseID: exercise.id, setID: rows.id, now: start)
+        #expect(!started)
+    }
+
+    @Test func theLiveActivityCountsTheStopwatchUp() async throws {
+        let rig = try await rig(suite: "time-activity")
+        let exercise = try plank(rig.model)
+        await rig.model.startStopwatch(exerciseID: exercise.id, setID: exercise.sets[0].id)
+        let state = try #require(rig.model.draft?.activityState)
+        #expect(state.stopwatchStartedAt == start)
+        #expect(state.stopwatchTargetS == 30)
+        #expect(state.stopwatchRange == start...start.addingTimeInterval(36_000))
+        #expect(state.exerciseName == "Unterarmstütz")
+    }
+
+    @Test func noWarmupRampForAHoldButAHalfHoldByHand() async throws {
+        let rig = try await rig(suite: "time-warmup")
+        let exercise = try plank(rig.model)
+        var draft = try #require(rig.model.draft)
+        let suggested = draft.suggestWarmups(exerciseID: exercise.id)
+        #expect(!suggested)
+        draft.addWarmupSet(exerciseID: exercise.id)
+        #expect(draft.exercises[0].sets.first?.isWarmup == true)
+        #expect(draft.exercises[0].sets.first?.hold == 15)
     }
 }

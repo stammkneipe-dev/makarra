@@ -43,6 +43,7 @@ final class TrainingModel {
     @ObservationIgnored private var choosing: Task<Void, Never>?
     @ObservationIgnored private var activitySync: Task<Void, Never>?
     @ObservationIgnored private var restWatch: (end: Date, task: Task<Void, Never>)?
+    @ObservationIgnored private var stopwatchCue: (at: Date, task: Task<Void, Never>)?
 
     /// A rest end noticed later than this was missed while the app was suspended; the
     /// notification rang then, so the cues stay quiet.
@@ -84,6 +85,7 @@ final class TrainingModel {
         LiveTraining.model = self
         self.session.recover(hasDraft: draft != nil)
         watchRest(draft?.rest.endsAt)
+        watchStopwatch(draft?.stopwatch)
         self.watch.sync(draft)
     }
 
@@ -97,6 +99,12 @@ final class TrainingModel {
     func settleRest() async {
         let watch = restWatch?.task
         await watch?.value
+    }
+
+    /// Waits until the stopwatch's target cue has played or was cancelled.
+    func settleStopwatch() async {
+        let cue = stopwatchCue?.task
+        await cue?.value
     }
 
     /// Waits until the Live Activity reflects the latest draft.
@@ -133,8 +141,9 @@ final class TrainingModel {
     func addExercise(_ exercise: Exercise) {
         guard var current = draft else { return }
         let rest = defaultRest()
+        let timed = exercise.kind == .strength && exercise.measure == .time
         let sets = exercise.kind == .cardio ? [.cardioStarter()] : (0..<3).map { _ in
-            WorkoutDraft.DraftSet(id: UUID(), reps: 8, weightKg: nil, restSeconds: rest, done: false)
+            timed ? .holdStarter(restSeconds: rest) : WorkoutDraft.DraftSet(id: UUID(), reps: 8, weightKg: nil, restSeconds: rest, done: false)
         }
         current.exercises.append(.init(id: UUID(), exerciseID: exercise.id, name: exercise.displayName, notes: nil, sets: sets))
         update(current)
@@ -147,11 +156,12 @@ final class TrainingModel {
         update(current)
     }
 
-    /// Checking a set off starts what `WorkoutFlow.after` says: its rest, a cardio countdown, or,
-    /// inside a superset round, nothing but the next member (ADR-012). Unchecking leaves a running
-    /// countdown alone.
+    /// Checking a set off starts what `WorkoutFlow.after` says: its rest or, inside a superset
+    /// round, nothing but the next member (ADR-012). Unchecking leaves a running rest alone. The
+    /// set under a running stopwatch is checked off by stopping it.
     /// `date` is when the set was checked off, now unless a watch tap arrives late.
     func toggleSet(exerciseID: UUID, setID: UUID, at date: Date? = nil) async {
+        if draft?.stopwatch?.setID == setID { return await stopStopwatch(at: date) }
         guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
         current.exercises[path.exercise].sets[path.set].done.toggle()
         guard current.exercises[path.exercise].sets[path.set].done else { return update(current) }
@@ -166,6 +176,53 @@ final class TrainingModel {
             // A recording watch buzzes at the wrist; a notification would buzz it twice.
             await notifier.schedule(at: end, title: current.rest.notificationTitle, body: next)
         }
+    }
+
+    /// "Start" on a time or cardio set: the stopwatch counts up from `date`, now unless a watch
+    /// tap arrives late (issue #93). A running rest ends; the notification rings at the target
+    /// while the app is suspended.
+    func startStopwatch(exerciseID: UUID, setID: UUID, at date: Date? = nil) async {
+        guard var current = draft, current.startStopwatch(exerciseID: exerciseID, setID: setID, now: date ?? now()) else { return }
+        update(current)
+        await notifier.cancel()
+        let name = current.exercises.first { $0.id == exerciseID }?.name ?? current.title
+        if let target = current.stopwatch?.targetAt, target > now(), current.recorder != .watch {
+            await notifier.schedule(at: target, title: "Zeit erreicht", body: name)
+        }
+    }
+
+    /// "Stopp" at `date`: the seconds counted up to then go into the set, which is checked off and
+    /// starts its rest from then. A replayed watch tap so keeps the time measured on the watch.
+    func stopStopwatch(at date: Date? = nil) async {
+        let stoppedAt = date ?? now()
+        guard var current = draft, let stopped = current.stopStopwatch(now: stoppedAt) else { return }
+        update(current)
+        await notifier.cancel()
+        await toggleSet(exerciseID: stopped.exerciseID, setID: stopped.setID, at: stoppedAt)
+    }
+
+    /// The gong and haptic at the stopwatch's target, once; the stopwatch keeps counting. A
+    /// target noticed too late, after the app was suspended, stays quiet like a late rest end.
+    func stopwatchReached(startedAt: Date) async {
+        guard var current = draft, var running = current.stopwatch, running.startedAt == startedAt, !running.cued,
+              let target = running.targetAt
+        else { return }
+        running.cued = true
+        current.stopwatch = running
+        update(current)
+        var chosen = cues()
+        if current.recorder == .watch { chosen.haptic = false }
+        guard !chosen.isEmpty, now().timeIntervalSince(target) <= Self.lateCueLimit else { return }
+        await feedback.play(chosen)
+    }
+
+    /// The seconds of a time set before its stopwatch runs; a cardio set uses `setInterval`.
+    func setHold(_ seconds: Int, exerciseID: UUID, setID: UUID) {
+        guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID),
+              current.exercises[path.exercise].sets[path.set].hold != nil
+        else { return }
+        current.exercises[path.exercise].sets[path.set].hold = min(max(seconds, 1), WorkoutDraft.Stopwatch.maxSeconds)
+        update(current)
     }
 
     func setReps(_ reps: Int, exerciseID: UUID, setID: UUID) {
@@ -368,10 +425,29 @@ final class TrainingModel {
         restWatch = (end, task)
     }
 
+    /// One task per stopwatch target, like `watchRest`; a cued or stopped stopwatch has none.
+    private func watchStopwatch(_ running: WorkoutDraft.Stopwatch?) {
+        let target = running.flatMap { $0.cued ? nil : $0.targetAt }
+        guard stopwatchCue?.at != target else { return }
+        stopwatchCue?.task.cancel()
+        stopwatchCue = nil
+        guard let target, let startedAt = running?.startedAt else { return }
+        let delay = target.timeIntervalSince(now())
+        let sleep = sleep
+        let task = Task { [weak self] in
+            try? await sleep(.seconds(max(0, delay)))
+            guard !Task.isCancelled, let self else { return }
+            stopwatchCue = nil
+            await stopwatchReached(startedAt: startedAt)
+        }
+        stopwatchCue = (target, task)
+    }
+
     private func update(_ next: WorkoutDraft?) {
         draft = next
         store.save(next)
         watchRest(next?.rest.endsAt)
+        watchStopwatch(next?.stopwatch)
         watch.sync(next)
         // Chained so the activity sees the drafts in order even when updates come fast.
         let previous = activitySync

@@ -1,8 +1,8 @@
 import Foundation
 
-/// The countdown of the workout: the pause after a completed set, or a cardio interval that runs
-/// once it is checked off. It stores only its end date, so it stays right while the app is in the
-/// background or the phone is locked. Both end with the same cues, notification, and Live Activity.
+/// The countdown of the workout: the pause after a completed set. It stores only its end date, so
+/// it stays right while the app is in the background or the phone is locked. Cardio runs on the
+/// stopwatch now (issue #93); `.interval` only still decodes from a draft saved before.
 struct RestTimer: Codable, Sendable, Equatable {
     enum State: Codable, Sendable, Equatable {
         case idle
@@ -30,16 +30,6 @@ struct RestTimer: Codable, Sendable, Equatable {
 
     var isInterval: Bool {
         if case .interval = state { true } else { false }
-    }
-
-    /// Starts a cardio interval; it replaces a running rest. A zero length means no countdown.
-    mutating func startInterval(seconds: Int, now: Date) {
-        guard seconds > 0 else {
-            state = .idle
-            return
-        }
-        let total = TimeInterval(seconds)
-        state = .interval(endsAt: now.addingTimeInterval(total), total: total)
     }
 
     /// A zero rest means no pause. A new start replaces a running one.

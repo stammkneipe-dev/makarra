@@ -1,13 +1,16 @@
 import Foundation
 
-/// The heaviest set of one session: weight and reps only.
+/// The heaviest set of one session: weight and reps, or the longest hold of a time exercise.
 struct LiftSummary: Codable, Sendable, Equatable {
     let weightKg: Double
     let reps: Int
+    /// Seconds held on a time exercise (ADR-016); nil otherwise and from a Worker before it.
+    var durationS: Int? = nil
 
     enum CodingKeys: String, CodingKey {
         case weightKg = "weight_kg"
         case reps
+        case durationS = "duration_s"
     }
 }
 

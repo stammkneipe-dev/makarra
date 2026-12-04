@@ -7,10 +7,12 @@ struct WorkoutAccessoryContent: Equatable {
     enum Countdown: Equatable {
         case rest(ClosedRange<Date>)
         case cardio(ClosedRange<Date>)
+        /// A time or cardio set on the stopwatch, counting up from the range's start (issue #93).
+        case stopwatch(ClosedRange<Date>)
 
         var range: ClosedRange<Date> {
             switch self {
-            case .rest(let range), .cardio(let range): range
+            case .rest(let range), .cardio(let range), .stopwatch(let range): range
             }
         }
 
@@ -18,7 +20,12 @@ struct WorkoutAccessoryContent: Equatable {
             switch self {
             case .rest: "Pause"
             case .cardio: "Ausdauer"
+            case .stopwatch: "Stoppuhr"
             }
+        }
+
+        var countsDown: Bool {
+            if case .stopwatch = self { false } else { true }
         }
     }
 
@@ -30,7 +37,9 @@ struct WorkoutAccessoryContent: Equatable {
 
     init(draft: WorkoutDraft, now: Date) {
         title = draft.nextSetName ?? Self.runningTitle
-        if let end = draft.rest.endsAt, end > now {
+        if let running = draft.stopwatch {
+            countdown = .stopwatch(running.startedAt...running.startedAt.addingTimeInterval(RestActivityAttributes.ContentState.stopwatchLimit))
+        } else if let end = draft.rest.endsAt, end > now {
             let range = end.addingTimeInterval(-draft.rest.total)...end
             countdown = draft.rest.isInterval ? .cardio(range) : .rest(range)
         } else {
@@ -98,7 +107,7 @@ struct WorkoutAccessory: View {
     }
 
     private func timer(_ countdown: WorkoutAccessoryContent.Countdown) -> some View {
-        Text(timerInterval: countdown.range, countsDown: true)
+        Text(timerInterval: countdown.range, countsDown: countdown.countsDown)
             .font(.system(.body, design: .rounded, weight: .semibold).monospacedDigit())
             .foregroundStyle(tint)
             .fixedSize()

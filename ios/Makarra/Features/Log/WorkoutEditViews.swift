@@ -51,7 +51,10 @@ struct EditableExerciseSection: View {
         Section {
             ForEach(exercise.allSets) { set in
                 Group {
-                    if let interval = set.cardio {
+                    if exercise.isTimed, let seconds = set.durationS {
+                        EditableHoldRow(editor: editor, set: set, seconds: seconds, label: exercise.label(of: set))
+                            .swipeActions(edge: .leading) { roleButton(set) }
+                    } else if let interval = set.cardio {
                         EditableCardioRow(editor: editor, set: set, interval: interval, label: exercise.label(of: set))
                     } else {
                         EditableSetRow(editor: editor, set: set, label: exercise.label(of: set))
@@ -69,7 +72,7 @@ struct EditableExerciseSection: View {
                 Label("Satz hinzufügen", systemImage: "plus")
             }
             .disabled(editor.saving)
-            if exercise.sets.allSatisfy({ $0.cardio == nil }) {
+            if exercise.isTimed || exercise.sets.allSatisfy({ $0.cardio == nil }) {
                 Button { Task { await editor.appendWarmup(to: exercise) } } label: {
                     Label("Aufwärmsatz hinzufügen", systemImage: "flame")
                 }
@@ -120,7 +123,7 @@ private struct SupersetMenu: View {
 extension EditableExerciseSection {
     private func roleButton(_ set: SetEntry) -> some View {
         Button(set.warmup ? "Als Arbeitssatz" : "Als Aufwärmsatz", systemImage: set.warmup ? "dumbbell" : "flame") {
-            Task { await editor.toggleWarmup(set) }
+            Task { await editor.toggleWarmup(set, timed: exercise.isTimed) }
         }
         .tint(Color.inkSecondary)
     }
@@ -228,5 +231,63 @@ private struct EditableCardioRow: View {
             changed.level = next
             Task { await editor.setInterval(changed, of: set) }
         })
+    }
+}
+
+/// A time set in edit mode (ADR-016): seconds in 5 s steps, saved on every tap, and the weight,
+/// saved when the field loses focus.
+private struct EditableHoldRow: View {
+    let editor: WorkoutEditor
+    let set: SetEntry
+    let seconds: Int
+    let label: String
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: Theme.Space.cardGap) {
+            Text(label)
+                .typeRole(.footnote)
+                .foregroundStyle(Color.inkSecondary)
+            Stepper(value: hold, in: HoldFormat.range, step: HoldFormat.step) {
+                Text(HoldFormat.duration(seconds))
+                    .typeRole(.body)
+                    .monospacedDigit()
+            }
+            .accessibilityLabel("Zeit \(label)")
+            .accessibilityValue(HoldFormat.duration(seconds))
+            HStack(spacing: Theme.Space.unit) {
+                TextField("0", text: $text)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+                    .focused($focused)
+                    .frame(minWidth: 40)
+                    .accessibilityLabel("Gewicht \(label) in Kilogramm")
+                    .onSubmit { commit() }
+                Text("kg")
+                    .typeRole(.footnote)
+                    .foregroundStyle(Color.inkSecondary)
+                    .accessibilityHidden(true)
+            }
+            .frame(width: 76)
+        }
+        .disabled(editor.saving)
+        .onAppear { text = WeightInput.text(for: set.weightKg) }
+        .onChange(of: focused) { _, isFocused in
+            if !isFocused { commit() }
+        }
+    }
+
+    private var hold: Binding<Int> {
+        Binding(get: { seconds }, set: { next in Task { await editor.setHold(next, of: set) } })
+    }
+
+    private func commit() {
+        switch WeightInput.parse(text) {
+        case .empty: Task { await editor.setHoldWeight(0, of: set) }
+        case .value(let weight): Task { await editor.setHoldWeight(weight, of: set) }
+        case .invalid: text = WeightInput.text(for: set.weightKg)
+        }
     }
 }
