@@ -73,7 +73,7 @@ export function templateFromSessionRoutes(): Hono<TrainingEnv> {
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.post("/api/sessions/:id/template", async (c) => {
     const userId = c.get("userId");
-    const session = await findSession(c.env.DB, c.req.param("id"), userId);
+    const session = await findSession(c.env.DB, c.req.param("id"), userId, c.get("locale"));
 
     if (session === undefined) return c.json(notFound("session"), 404);
 
@@ -111,7 +111,7 @@ export function templateFromSessionRoutes(): Hono<TrainingEnv> {
       nowIso: new Date().toISOString(),
     });
 
-    return c.json(await findTemplate(c.env.DB, id, userId), 201);
+    return c.json(await findTemplate(c.env.DB, id, userId, c.get("locale")), 201);
   });
 
   return app;

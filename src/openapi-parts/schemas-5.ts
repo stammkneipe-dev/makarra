@@ -1,3 +1,5 @@
+import { exerciseDisplayNameProperty } from "./exercise-locale";
+
 export const schemas5 = {
   WeekStat: {
     type: "object",
@@ -112,6 +114,7 @@ export const schemas5 = {
       "exercise_id",
       "exercise_name",
       "exercise_name_de",
+      "exercise_display_name",
       "exercise_measure",
       "position",
       "notes",
@@ -132,6 +135,7 @@ export const schemas5 = {
       exercise_name_de: {
         type: ["string", "null"],
       },
+      ...exerciseDisplayNameProperty,
       exercise_measure: {
         type: "string",
         enum: ["reps", "time"],

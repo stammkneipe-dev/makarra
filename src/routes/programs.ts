@@ -15,7 +15,7 @@ import { zodIssues } from "../schemas";
 import type { ErrorBody } from "../types";
 import type { Refusal } from "./program-support";
 import { prepareProgram } from "./program-support";
-import type { TrainingEnv } from "./training-support";
+import type { Locale, TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
 
 type ProgramCreate = z.infer<typeof programCreateSchema>;
@@ -37,11 +37,12 @@ export async function createProgram(
   db: Readonly<D1Database>,
   body: Readonly<ProgramCreate>,
   userId: string,
+  locale: Locale = "de",
 ): Promise<CreatedProgram> {
   const requestId = body.client_request_id;
 
   const replay =
-    requestId === undefined ? undefined : await findProgramByRequest(db, requestId, userId);
+    requestId === undefined ? undefined : await findProgramByRequest(db, requestId, userId, locale);
 
   if (replay !== undefined) return { ok: true, replay: true, program: replay };
 
@@ -67,7 +68,7 @@ export async function createProgram(
     nowIso: new Date().toISOString(),
   });
 
-  return { ok: true, replay: false, program: await findProgram(db, id, userId) };
+  return { ok: true, replay: false, program: await findProgram(db, id, userId, locale) };
 }
 
 export function programRoutes(): Hono<TrainingEnv> {
@@ -80,7 +81,7 @@ export function programRoutes(): Hono<TrainingEnv> {
     if (!body.success)
       return c.json(validationError("Invalid program.", zodIssues(body.error.issues)), 400);
 
-    const created = await createProgram(c.env.DB, body.data, c.get("userId"));
+    const created = await createProgram(c.env.DB, body.data, c.get("userId"), c.get("locale"));
 
     if (!created.ok) return c.json(created.body, created.status);
 
@@ -92,7 +93,7 @@ export function programRoutes(): Hono<TrainingEnv> {
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.delete("/api/programs/:id", async (c) => {
     const userId = c.get("userId");
-    const program = await findProgram(c.env.DB, c.req.param("id"), userId);
+    const program = await findProgram(c.env.DB, c.req.param("id"), userId, c.get("locale"));
 
     if (program === undefined) return c.json(notFound("program"), 404);
 
@@ -130,7 +131,7 @@ function programPatchRoutes(): Hono<TrainingEnv> {
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.patch("/api/programs/:id", async (c) => {
     const userId = c.get("userId");
-    const program = await findProgram(c.env.DB, c.req.param("id"), userId);
+    const program = await findProgram(c.env.DB, c.req.param("id"), userId, c.get("locale"));
 
     if (program === undefined) return c.json(notFound("program"), 404);
 
@@ -155,7 +156,7 @@ function programPatchRoutes(): Hono<TrainingEnv> {
 
     await updateProgram(c.env.DB, program.id, fields, prepared?.workouts, new Date().toISOString());
 
-    return c.json(await findProgram(c.env.DB, program.id, userId));
+    return c.json(await findProgram(c.env.DB, program.id, userId, c.get("locale")));
   });
 
   return app;

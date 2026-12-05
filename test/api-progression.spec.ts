@@ -16,6 +16,7 @@ const OverviewSchema = z.strictObject({
       exercise_id: z.string(),
       exercise_name: z.string(),
       exercise_name_de: z.string().nullable(),
+      exercise_display_name: z.string(),
       muscle_group: z.string(),
       last_performed_on: z.string(),
       last_best: LiftSchema,

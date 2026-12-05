@@ -25,6 +25,8 @@ export type ProgramExercise = {
   exercise_id: string;
   exercise_name: string;
   exercise_name_de: string | null;
+  /** The name in the request's language (Accept-Language, ADR-019); falls back like display_name. */
+  exercise_display_name: string;
   position: number;
   sets: number;
   reps: number;
@@ -77,6 +79,8 @@ export type ProgramRunExercise = {
   exercise_id: string;
   exercise_name: string;
   exercise_name_de: string | null;
+  /** The name in the request's language (Accept-Language, ADR-019); falls back like display_name. */
+  exercise_display_name: string;
   sets: number;
   reps: number;
   rest_seconds: number;
@@ -106,6 +110,8 @@ export type ProgramLiftResult = {
   exercise_id: string;
   exercise_name: string;
   exercise_name_de: string | null;
+  /** The name in the request's language (Accept-Language, ADR-019); falls back like display_name. */
+  exercise_display_name: string;
   start_weight_kg: number | null;
   last_lifted_kg: number | null;
   gained_kg: number | null;

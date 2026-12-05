@@ -1,4 +1,7 @@
 // Programs (ADR Trainingspläne). Weights are kg; a dumbbell weight is per dumbbell.
+
+import { exerciseDisplayNameProperty } from "./exercise-locale";
+
 const nullableInt = { type: ["integer", "null"] };
 const nullableString = { type: ["string", "null"] };
 const ref = (name: string) => ({ $ref: "#/components/schemas/" + name });
@@ -75,6 +78,7 @@ export const targetFields = {
   exercise_id: { type: "string" },
   exercise_name: { type: "string" },
   exercise_name_de: nullableString,
+  ...exerciseDisplayNameProperty,
   sets: { type: "integer" },
   reps: { type: "integer" },
   rest_seconds: { type: "integer" },

@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { Locale } from "../domain/locale";
 import { trainingSessionRowSchema } from "../schemas";
 import type { BikeSession, Session, SessionExercise, SwimSession } from "../types";
 import type { NewEntry } from "./session-entries";
@@ -70,13 +71,14 @@ type TrainingSessionRow = z.infer<typeof trainingSessionRowSchema>;
 async function toSessions(
   db: Readonly<D1Database>,
   parsed: readonly Readonly<TrainingSessionRow>[],
+  locale: Locale,
 ): Promise<Session[]> {
   const strengthIds = parsed.flatMap((row) => (row.type === "strength" ? [row.id] : []));
 
   const entries =
     strengthIds.length === 0
       ? new Map<string, SessionExercise[]>()
-      : await loadEntries(db, strengthIds);
+      : await loadEntries(db, strengthIds, locale);
 
   return parsed.map((row) => {
     const base = {
@@ -121,6 +123,7 @@ export async function listSessions(
   db: Readonly<D1Database>,
   userId: string,
   filter: SessionFilter,
+  locale: Locale = "en",
 ): Promise<Session[]> {
   const result = await db
     .prepare(
@@ -136,11 +139,15 @@ export async function listSessions(
 
   for (const raw of result.results) rows.push(trainingSessionRowSchema.parse(raw));
 
-  return toSessions(db, rows);
+  return toSessions(db, rows, locale);
 }
 
 /** Every session of the user, oldest performed_on first. */
-export async function allSessions(db: Readonly<D1Database>, userId: string): Promise<Session[]> {
+export async function allSessions(
+  db: Readonly<D1Database>,
+  userId: string,
+  locale: Locale = "en",
+): Promise<Session[]> {
   const result = await db
     .prepare(SESSION_SELECT + " WHERE user_id = ?1 ORDER BY performed_on, created_at, id")
     .bind(userId)
@@ -150,13 +157,14 @@ export async function allSessions(db: Readonly<D1Database>, userId: string): Pro
 
   for (const raw of result.results) rows.push(trainingSessionRowSchema.parse(raw));
 
-  return toSessions(db, rows);
+  return toSessions(db, rows, locale);
 }
 
 export async function findSession(
   db: Readonly<D1Database>,
   id: string,
   userId: string,
+  locale: Locale = "en",
 ): Promise<Session | undefined> {
   const raw = await db
     .prepare(SESSION_SELECT + " WHERE id = ?1 AND user_id = ?2")
@@ -165,7 +173,7 @@ export async function findSession(
 
   if (raw === null) return undefined;
 
-  const [session] = await toSessions(db, [trainingSessionRowSchema.parse(raw)]);
+  const [session] = await toSessions(db, [trainingSessionRowSchema.parse(raw)], locale);
 
   return session;
 }
@@ -174,6 +182,7 @@ export async function findSessionByRequest(
   db: Readonly<D1Database>,
   clientRequestId: string,
   userId: string,
+  locale: Locale = "en",
 ): Promise<Session | undefined> {
   const raw = await db
     .prepare(SESSION_SELECT + " WHERE client_request_id = ?1 AND user_id = ?2")
@@ -182,7 +191,7 @@ export async function findSessionByRequest(
 
   if (raw === null) return undefined;
 
-  const [session] = await toSessions(db, [trainingSessionRowSchema.parse(raw)]);
+  const [session] = await toSessions(db, [trainingSessionRowSchema.parse(raw)], locale);
 
   return session;
 }

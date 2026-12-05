@@ -167,7 +167,9 @@ function sessionCollectionRoutes(): Hono<TrainingEnv> {
     if (!query.success)
       return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
 
-    return c.json({ sessions: await listSessions(c.env.DB, c.get("userId"), query.data) });
+    return c.json({
+      sessions: await listSessions(c.env.DB, c.get("userId"), query.data, c.get("locale")),
+    });
   });
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
@@ -181,7 +183,9 @@ function sessionCollectionRoutes(): Hono<TrainingEnv> {
     const requestId = body.data.client_request_id;
 
     const replay =
-      requestId === undefined ? undefined : await findSessionByRequest(c.env.DB, requestId, userId);
+      requestId === undefined
+        ? undefined
+        : await findSessionByRequest(c.env.DB, requestId, userId, c.get("locale"));
 
     if (replay !== undefined) {
       c.header("X-Idempotent-Replay", "true");
@@ -195,7 +199,7 @@ function sessionCollectionRoutes(): Hono<TrainingEnv> {
 
     await insertSession(c.env.DB, prepared.session);
 
-    return c.json(await findSession(c.env.DB, prepared.session.id, userId), 201);
+    return c.json(await findSession(c.env.DB, prepared.session.id, userId, c.get("locale")), 201);
   });
 
   return app;
@@ -206,7 +210,12 @@ function sessionItemRoutes(): Hono<TrainingEnv> {
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/api/sessions/:id", async (c) => {
-    const session = await findSession(c.env.DB, c.req.param("id"), c.get("userId"));
+    const session = await findSession(
+      c.env.DB,
+      c.req.param("id"),
+      c.get("userId"),
+      c.get("locale"),
+    );
 
     return session === undefined ? c.json(notFound("session"), 404) : c.json(session);
   });
@@ -216,7 +225,7 @@ function sessionItemRoutes(): Hono<TrainingEnv> {
     const userId = c.get("userId");
     const id = c.req.param("id");
 
-    if ((await findSession(c.env.DB, id, userId)) === undefined)
+    if ((await findSession(c.env.DB, id, userId, c.get("locale"))) === undefined)
       return c.json(notFound("session"), 404);
 
     await deleteSession(c.env.DB, id, userId);
@@ -233,7 +242,7 @@ function sessionPatchRoutes(): Hono<TrainingEnv> {
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.patch("/api/sessions/:id", async (c) => {
     const userId = c.get("userId");
-    const session = await findSession(c.env.DB, c.req.param("id"), userId);
+    const session = await findSession(c.env.DB, c.req.param("id"), userId, c.get("locale"));
 
     if (session === undefined) return c.json(notFound("session"), 404);
 
@@ -261,7 +270,7 @@ function sessionPatchRoutes(): Hono<TrainingEnv> {
 
     await updateSession(c.env.DB, metadataOf(session), userId, body.data, nowIso, order.entries);
 
-    return c.json(await findSession(c.env.DB, session.id, userId));
+    return c.json(await findSession(c.env.DB, session.id, userId, c.get("locale")));
   });
 
   return app;

@@ -1,5 +1,6 @@
 import { createMiddleware } from "hono/factory";
 import { unavailableBody } from "../http";
+import type { Locale } from "../domain/locale";
 import { identityGate } from "../identity-gate";
 import { userIdParamSchema } from "../share-schemas";
 import type { ShareResource } from "../share-types";
@@ -7,7 +8,10 @@ import { ownerAccess } from "../shares";
 import { notFound } from "./training-support";
 
 /** A route under /api/users/:ownerId: the bearer's user and the owner whose data it reads. */
-export type SharedEnv = { Bindings: Env; Variables: { userId: string; ownerId: string } };
+export type SharedEnv = {
+  Bindings: Env;
+  Variables: { userId: string; ownerId: string; locale: Locale };
+};
 
 /**
  * Lets the request through when the bearer's user may read the owner's area: their own, or shared

@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { Locale } from "../domain/locale";
 import {
   templateExerciseRowSchema,
   templateRowSchema,
@@ -8,6 +9,7 @@ import type { Template, TemplateExercise, TemplateSet, TemplateWeights, Weekday 
 import { splitSets } from "../domain/warmups";
 import type { NewPlanExercise } from "./plans";
 import { targetSetStatements } from "./target-sets";
+import { displayNameColumn, displayNameJoin } from "./exercise-display";
 
 type TemplateRow = z.infer<typeof templateRowSchema>;
 
@@ -60,6 +62,7 @@ function groupTemplateSets(rows: readonly unknown[]): Map<string, TemplateSet[]>
 async function loadTemplateExercises(
   db: Readonly<D1Database>,
   templateIds: readonly string[],
+  locale: Locale,
 ): Promise<Map<string, TemplateExercise[]>> {
   const ids = JSON.stringify(templateIds);
 
@@ -67,10 +70,13 @@ async function loadTemplateExercises(
     db
       .prepare(
         "SELECT te.id, te.template_id, te.exercise_id, te.position, te.notes, te.superset, e.name AS exercise_name," +
-          " e.name_de AS exercise_name_de, e.measure AS exercise_measure FROM template_exercises te JOIN exercises e ON e.id = te.exercise_id" +
+          " e.name_de AS exercise_name_de," +
+          displayNameColumn(2) +
+          ", e.measure AS exercise_measure FROM template_exercises te JOIN exercises e ON e.id = te.exercise_id" +
+          displayNameJoin(2) +
           " WHERE te.template_id IN (SELECT value FROM json_each(?1)) ORDER BY te.position",
       )
-      .bind(ids)
+      .bind(ids, locale)
       .all(),
     db
       .prepare(
@@ -101,6 +107,7 @@ export async function templatesWhere(
   db: Readonly<D1Database>,
   where: string,
   values: readonly string[],
+  locale: Locale = "en",
 ): Promise<Template[]> {
   const result = await db
     .prepare(TEMPLATE_SELECT + " WHERE " + where + " ORDER BY created_at, id")
@@ -116,7 +123,9 @@ export async function templatesWhere(
   for (const row of rows) ids.push(row.id);
 
   const exercises =
-    ids.length === 0 ? new Map<string, TemplateExercise[]>() : await loadTemplateExercises(db, ids);
+    ids.length === 0
+      ? new Map<string, TemplateExercise[]>()
+      : await loadTemplateExercises(db, ids, locale);
 
   const templates: Template[] = [];
 
@@ -126,16 +135,21 @@ export async function templatesWhere(
   return templates;
 }
 
-export function listTemplates(db: Readonly<D1Database>, userId: string): Promise<Template[]> {
-  return templatesWhere(db, "user_id = ?1", [userId]);
+export function listTemplates(
+  db: Readonly<D1Database>,
+  userId: string,
+  locale: Locale = "en",
+): Promise<Template[]> {
+  return templatesWhere(db, "user_id = ?1", [userId], locale);
 }
 
 export async function findTemplate(
   db: Readonly<D1Database>,
   id: string,
   userId: string,
+  locale: Locale = "en",
 ): Promise<Template | undefined> {
-  const [template] = await templatesWhere(db, "user_id = ?1 AND id = ?2", [userId, id]);
+  const [template] = await templatesWhere(db, "user_id = ?1 AND id = ?2", [userId, id], locale);
 
   return template;
 }
@@ -144,11 +158,14 @@ export async function findTemplateByRequest(
   db: Readonly<D1Database>,
   clientRequestId: string,
   userId: string,
+  locale: Locale = "en",
 ): Promise<Template | undefined> {
-  const [template] = await templatesWhere(db, "user_id = ?1 AND client_request_id = ?2", [
-    userId,
-    clientRequestId,
-  ]);
+  const [template] = await templatesWhere(
+    db,
+    "user_id = ?1 AND client_request_id = ?2",
+    [userId, clientRequestId],
+    locale,
+  );
 
   return template;
 }

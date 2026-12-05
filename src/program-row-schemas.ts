@@ -102,6 +102,7 @@ const targetColumns = {
   exercise_id: z.string(),
   exercise_name: z.string(),
   exercise_name_de: z.string().nullable(),
+  exercise_display_name: z.string(),
   sets: z.number(),
   reps: z.number(),
   rest_seconds: z.number(),

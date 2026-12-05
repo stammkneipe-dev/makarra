@@ -16,20 +16,37 @@ export function programRunRoutes(clock: Clock): Hono<TrainingEnv> {
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/api/program-runs", async (c) =>
-    c.json({ runs: await listRuns(c.env.DB, c.get("userId"), berlinToday(clock())) }),
+    c.json({
+      runs: await listRuns(c.env.DB, c.get("userId"), berlinToday(clock()), c.get("locale")),
+    }),
   );
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/api/program-runs/current", async (c) =>
-    c.json({ run: (await currentRun(c.env.DB, c.get("userId"), berlinToday(clock()))) ?? null }),
+    c.json({
+      run:
+        (await currentRun(c.env.DB, c.get("userId"), berlinToday(clock()), c.get("locale"))) ??
+        null,
+    }),
   );
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/api/program-runs/:id", async (c) => {
-    const run = await findRun(c.env.DB, c.req.param("id"), c.get("userId"), berlinToday(clock()));
+    const today = berlinToday(clock());
+    const run = await findRun(c.env.DB, c.req.param("id"), c.get("userId"), today, c.get("locale"));
 
     return run === undefined ? c.json(notFound("run"), 404) : c.json(run);
   });
+
+  app.route("/", runStartRoutes(clock));
+  app.route("/", runPatchRoutes(clock));
+  app.route("/", nextPlanRoutes(clock));
+
+  return app;
+}
+
+function runStartRoutes(clock: Clock): Hono<TrainingEnv> {
+  const app = new Hono<TrainingEnv>();
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.post("/api/program-runs", async (c) => {
@@ -38,7 +55,13 @@ export function programRunRoutes(clock: Clock): Hono<TrainingEnv> {
     if (!body.success)
       return c.json(validationError("Invalid program run.", zodIssues(body.error.issues)), 400);
 
-    const started = await startProgramRun(c.env.DB, body.data, c.get("userId"), clock);
+    const started = await startProgramRun(
+      c.env.DB,
+      body.data,
+      c.get("userId"),
+      clock,
+      c.get("locale"),
+    );
 
     if (!started.ok) return c.json(started.body, started.status);
 
@@ -46,9 +69,6 @@ export function programRunRoutes(clock: Clock): Hono<TrainingEnv> {
 
     return c.json(started.run, started.replay ? 200 : 201);
   });
-
-  app.route("/", runPatchRoutes(clock));
-  app.route("/", nextPlanRoutes(clock));
 
   return app;
 }
@@ -61,7 +81,7 @@ function runPatchRoutes(clock: Clock): Hono<TrainingEnv> {
     const userId = c.get("userId");
     const now = clock();
     const today = berlinToday(now);
-    const run = await findRun(c.env.DB, c.req.param("id"), userId, today);
+    const run = await findRun(c.env.DB, c.req.param("id"), userId, today, c.get("locale"));
 
     if (run === undefined) return c.json(notFound("run"), 404);
 
@@ -86,7 +106,7 @@ function runPatchRoutes(clock: Clock): Hono<TrainingEnv> {
       nowIso: new Date(now).toISOString(),
     });
 
-    return c.json(await findRun(c.env.DB, run.id, userId, today));
+    return c.json(await findRun(c.env.DB, run.id, userId, today, c.get("locale")));
   });
 
   return app;
@@ -112,7 +132,7 @@ function nextPlanRoutes(clock: Clock): Hono<TrainingEnv> {
     });
 
     if (result.kind === "inactive") {
-      const run = await findRun(c.env.DB, c.req.param("id"), userId, today);
+      const run = await findRun(c.env.DB, c.req.param("id"), userId, today, c.get("locale"));
 
       return run === undefined
         ? c.json(notFound("run"), 404)
@@ -120,7 +140,7 @@ function nextPlanRoutes(clock: Clock): Hono<TrainingEnv> {
     }
 
     return c.json(
-      await findPlan(c.env.DB, result.planId, userId),
+      await findPlan(c.env.DB, result.planId, userId, c.get("locale")),
       result.kind === "created" ? 201 : 200,
     );
   });

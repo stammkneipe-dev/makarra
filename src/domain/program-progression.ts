@@ -26,6 +26,7 @@ export type RunExerciseState = NormalizedExercise & {
 export type NamedState = RunExerciseState & {
   readonly exercise_name: string;
   readonly exercise_name_de: string | null;
+  readonly exercise_display_name: string;
 };
 
 export type Outcome = "met" | "missed" | "absent";
@@ -238,6 +239,7 @@ export function programSummary(
         exercise_id: exercise.exercise_id,
         exercise_name: exercise.exercise_name,
         exercise_name_de: exercise.exercise_name_de,
+        exercise_display_name: exercise.exercise_display_name,
         start_weight_kg: start,
         last_lifted_kg: last,
         gained_kg: gained,

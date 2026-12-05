@@ -16,6 +16,7 @@ export const windowSetRowSchema = z.object({
   exercise_id: z.string(),
   exercise_name: z.string(),
   exercise_name_de: z.string().nullable(),
+  exercise_display_name: z.string(),
   muscle_group: z.string(),
 });
 

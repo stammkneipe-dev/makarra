@@ -1,9 +1,11 @@
 import type { z } from "zod";
+import type { Locale } from "../domain/locale";
 import { planExerciseRowSchema, planRowSchema, planSetRowSchema } from "../plan-schemas";
 import { splitSets } from "../domain/warmups";
 import type { Plan, PlanExercise, PlanSet, PlanStatus } from "../types";
 import type { NewTargetSet, TargetSets } from "./target-sets";
 import { targetSetStatements } from "./target-sets";
+import { displayNameColumn, displayNameJoin } from "./exercise-display";
 
 type PlanRow = z.infer<typeof planRowSchema>;
 
@@ -66,6 +68,7 @@ function groupPlanSets(rows: readonly unknown[]): Map<string, PlanSet[]> {
 async function loadPlanExercises(
   db: Readonly<D1Database>,
   planIds: readonly string[],
+  locale: Locale,
 ): Promise<Map<string, PlanExercise[]>> {
   const ids = JSON.stringify(planIds);
 
@@ -73,10 +76,12 @@ async function loadPlanExercises(
     db
       .prepare(
         "SELECT pe.id, pe.plan_id, pe.exercise_id, pe.position, pe.notes, pe.superset, e.name AS exercise_name, e.name_de AS exercise_name_de," +
-          " e.measure AS exercise_measure FROM plan_exercises pe JOIN exercises e ON e.id = pe.exercise_id" +
+          displayNameColumn(2) +
+          ", e.measure AS exercise_measure FROM plan_exercises pe JOIN exercises e ON e.id = pe.exercise_id" +
+          displayNameJoin(2) +
           " WHERE pe.plan_id IN (SELECT value FROM json_each(?1)) ORDER BY pe.position",
       )
-      .bind(ids)
+      .bind(ids, locale)
       .all(),
     db
       .prepare(
@@ -93,20 +98,11 @@ async function loadPlanExercises(
   const byPlan = new Map<string, PlanExercise[]>();
 
   for (const raw of exerciseResult.results) {
-    const row = planExerciseRowSchema.parse(raw);
-    const list = byPlan.get(row.plan_id) ?? [];
-    list.push({
-      id: row.id,
-      exercise_id: row.exercise_id,
-      exercise_name: row.exercise_name,
-      exercise_name_de: row.exercise_name_de,
-      exercise_measure: row.exercise_measure,
-      position: row.position,
-      notes: row.notes,
-      superset: row.superset,
-      ...splitSets(setsByExercise.get(row.id) ?? []),
-    });
-    byPlan.set(row.plan_id, list);
+    const { plan_id: planId, ...row } = planExerciseRowSchema.parse(raw);
+    const list = byPlan.get(planId) ?? [];
+
+    list.push({ ...row, ...splitSets(setsByExercise.get(row.id) ?? []) });
+    byPlan.set(planId, list);
   }
 
   return byPlan;
@@ -115,6 +111,7 @@ async function loadPlanExercises(
 async function toPlans(
   db: Readonly<D1Database>,
   rows: readonly Readonly<PlanRow>[],
+  locale: Locale,
 ): Promise<Plan[]> {
   const exercises =
     rows.length === 0
@@ -122,6 +119,7 @@ async function toPlans(
       : await loadPlanExercises(
           db,
           rows.map((row) => row.id),
+          locale,
         );
 
   return rows.map((row) => ({ ...row, exercises: exercises.get(row.id) ?? [] }));
@@ -131,6 +129,7 @@ async function plansWhere(
   db: Readonly<D1Database>,
   where: string,
   values: readonly (string | null)[],
+  locale: Locale,
 ): Promise<Plan[]> {
   const result = await db
     .prepare(PLAN_SELECT + " WHERE " + where + " ORDER BY planned_on, created_at, id")
@@ -141,7 +140,7 @@ async function plansWhere(
 
   for (const raw of result.results) rows.push(planRowSchema.parse(raw));
 
-  return toPlans(db, rows);
+  return toPlans(db, rows, locale);
 }
 
 /** Oldest planned_on first; both bounds are inclusive. */
@@ -150,24 +149,27 @@ export function listPlans(
   userId: string,
   from: string | null,
   to: string | null,
+  locale: Locale = "en",
 ): Promise<Plan[]> {
   return plansWhere(
     db,
     "user_id = ?1 AND (?2 IS NULL OR planned_on >= ?2) AND (?3 IS NULL OR planned_on <= ?3)",
     [userId, from, to],
+    locale,
   );
 }
 
 export function allPlans(db: Readonly<D1Database>, userId: string): Promise<Plan[]> {
-  return plansWhere(db, "user_id = ?1", [userId]);
+  return plansWhere(db, "user_id = ?1", [userId], "en");
 }
 
 export async function findPlan(
   db: Readonly<D1Database>,
   id: string,
   userId: string,
+  locale: Locale = "en",
 ): Promise<Plan | undefined> {
-  const [plan] = await plansWhere(db, "id = ?2 AND user_id = ?1", [userId, id]);
+  const [plan] = await plansWhere(db, "id = ?2 AND user_id = ?1", [userId, id], locale);
 
   return plan;
 }
@@ -176,11 +178,14 @@ export async function findPlanByRequest(
   db: Readonly<D1Database>,
   clientRequestId: string,
   userId: string,
+  locale: Locale = "en",
 ): Promise<Plan | undefined> {
-  const [plan] = await plansWhere(db, "client_request_id = ?2 AND user_id = ?1", [
-    userId,
-    clientRequestId,
-  ]);
+  const [plan] = await plansWhere(
+    db,
+    "client_request_id = ?2 AND user_id = ?1",
+    [userId, clientRequestId],
+    locale,
+  );
 
   return plan;
 }

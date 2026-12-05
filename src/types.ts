@@ -37,6 +37,8 @@ export type SessionExercise = {
   exercise_id: string;
   exercise_name: string;
   exercise_name_de: string | null;
+  /** The name in the request's language (Accept-Language, ADR-019); falls back like display_name. */
+  exercise_display_name: string;
   exercise_measure: ExerciseMeasure;
   position: number;
   notes: string | null;
@@ -154,6 +156,8 @@ export type ExerciseProgress = {
   exercise_id: string;
   exercise_name: string;
   exercise_name_de: string | null;
+  /** The name in the request's language (Accept-Language, ADR-019); falls back like display_name. */
+  exercise_display_name: string;
   muscle_group: string;
   last_performed_on: DateString;
   /** Heaviest set of the latest session, more reps on a tie; on a time exercise the longest hold. */
@@ -199,6 +203,8 @@ export type PlanExercise = {
   exercise_id: string;
   exercise_name: string;
   exercise_name_de: string | null;
+  /** The name in the request's language (Accept-Language, ADR-019); falls back like display_name. */
+  exercise_display_name: string;
   exercise_measure: ExerciseMeasure;
   position: number;
   notes: string | null;
@@ -262,6 +268,8 @@ export type TemplateExercise = {
   exercise_id: string;
   exercise_name: string;
   exercise_name_de: string | null;
+  /** The name in the request's language (Accept-Language, ADR-019); falls back like display_name. */
+  exercise_display_name: string;
   exercise_measure: ExerciseMeasure;
   position: number;
   notes: string | null;
