@@ -47,6 +47,8 @@ export const ProgramSchema = z.strictObject({
   client_request_id: z.string().nullable(),
   title: z.string(),
   description: z.string().nullable(),
+  display_title: z.string(),
+  display_description: z.string().nullable(),
   experience: z.enum(["beginner", "intermediate"]),
   equipment: z.enum(["gym", "dumbbells"]),
   sessions_per_week: z.number(),
@@ -59,6 +61,7 @@ export const ProgramSchema = z.strictObject({
       id: z.string(),
       position: z.number(),
       title: z.string(),
+      display_title: z.string(),
       exercises: z.array(
         z.strictObject({
           id: z.string(),

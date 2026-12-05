@@ -29,6 +29,13 @@ const BUILTIN_IDS = [
   "oberkoerper-unterkoerper-4",
   "push-pull-beine-3",
   "push-pull-beine-6",
+  "push-pull-curated-by-friends-5",
+  "iron-basics-5x5-3",
+  "barbell-foundations-3",
+  "three-tiers-4",
+  "power-and-pump-4",
+  "golden-era-split-6",
+  "baddie-split-3",
 ];
 
 describe("program list", () => {

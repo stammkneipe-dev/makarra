@@ -8,12 +8,19 @@ const BUILTIN_IDS = [
   "oberkoerper-unterkoerper-4",
   "push-pull-beine-3",
   "push-pull-beine-6",
+  "push-pull-curated-by-friends-5",
+  "iron-basics-5x5-3",
+  "barbell-foundations-3",
+  "three-tiers-4",
+  "power-and-pump-4",
+  "golden-era-split-6",
+  "baddie-split-3",
 ];
 
 const IdRows = z.array(z.object({ id: z.string(), next_program_id: z.string().nullable() }));
 
 describe("built-in programs migration", () => {
-  it("seeds the five programs in order, each pointing at an existing next program", async () => {
+  it("seeds the twelve programs in order, each pointing at an existing next program", async () => {
     const result = await env.DB.prepare(
       "SELECT id, next_program_id FROM programs WHERE user_id IS NULL ORDER BY position",
     ).all();
@@ -25,7 +32,7 @@ describe("built-in programs migration", () => {
     for (const row of rows) expect(BUILTIN_IDS).toContain(row.next_program_id);
   });
 
-  it("uses only strength catalog exercises with a German name", async () => {
+  it("uses only catalog exercises with a German name, cardio only on the bike", async () => {
     const result = await env.DB.prepare(
       "SELECT pe.exercise_id, e.kind, e.user_id, e.name_de FROM program_exercises pe" +
         " JOIN exercises e ON e.id = pe.exercise_id",
@@ -42,9 +49,13 @@ describe("built-in programs migration", () => {
       )
       .parse(result.results);
 
-    expect(rows).toHaveLength(72);
+    expect(rows).toHaveLength(189);
 
-    for (const row of rows) expect(row).toMatchObject({ kind: "strength", user_id: null });
+    const cardio = rows.filter((row) => row.kind !== "strength").map((row) => row.exercise_id);
+
+    expect(cardio).toEqual(["stationary-bike"]);
+
+    for (const row of rows) expect(row.user_id).toBeNull();
 
     for (const row of rows) expect(row.name_de).not.toBeNull();
   });

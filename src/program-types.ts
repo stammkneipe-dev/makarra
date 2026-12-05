@@ -40,10 +40,12 @@ export type ProgramExercise = {
   superset: number | null;
 };
 
+/** title is German for built-in programs; display_title is in the request's language (ADR-019). */
 export type ProgramWorkout = {
   id: string;
   position: number;
   title: string;
+  display_title: string;
   exercises: ProgramExercise[];
 };
 
@@ -59,6 +61,9 @@ export type Program = {
   weeks: number;
   deload_week: number | null;
   deload_load_percent: number;
+  /** title and description in the request's language; German and own texts are stored as is. */
+  display_title: string;
+  display_description: string | null;
   next_program_id: string | null;
   workouts: ProgramWorkout[];
   created_at: string;
