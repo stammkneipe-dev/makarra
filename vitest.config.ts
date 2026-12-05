@@ -179,11 +179,8 @@ export default defineConfig(async () => {
             TEST_MIGRATIONS: migrations,
             TEST_OPENAPI_JSON: readFileSync("openapi.json", "utf8"),
             TEST_ROUTE_SOURCES: routeSources(),
-<<<<<<< HEAD
-=======
             TEST_COACH_DOC: readFileSync("docs/coach-agent.md", "utf8"),
             TEST_IOS_SWIFT_SOURCES: swiftSources("ios/Makarra", "ios/Makarra"),
->>>>>>> 34e0a38 (fix(ios): route Exercise.displayName and detail subtitle through ExerciseName)
             ...OIDC_BINDINGS,
             IDENTITY_GATE_SECRET,
           },
