@@ -135,6 +135,26 @@ function routeSources(): readonly RouteSource[] {
   return sources;
 }
 
+interface SwiftSource {
+  readonly path: string;
+  readonly source: string;
+}
+
+function swiftSources(dir: string, prefix: string): readonly SwiftSource[] {
+  const out: SwiftSource[] = [];
+
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = resolve(dir, entry.name);
+    const rel = prefix + "/" + entry.name;
+
+    if (entry.isDirectory()) out.push(...swiftSources(full, rel));
+    else if (entry.name.endsWith(".swift"))
+      out.push({ path: rel, source: readFileSync(full, "utf8") });
+  }
+
+  return out;
+}
+
 export default defineConfig(async () => {
   // Read the D1 migrations on the Node side and hand them to the Workers pool
   // as a test-only binding; test code cannot import the Node-side plugin entry.
@@ -159,6 +179,11 @@ export default defineConfig(async () => {
             TEST_MIGRATIONS: migrations,
             TEST_OPENAPI_JSON: readFileSync("openapi.json", "utf8"),
             TEST_ROUTE_SOURCES: routeSources(),
+<<<<<<< HEAD
+=======
+            TEST_COACH_DOC: readFileSync("docs/coach-agent.md", "utf8"),
+            TEST_IOS_SWIFT_SOURCES: swiftSources("ios/Makarra", "ios/Makarra"),
+>>>>>>> 34e0a38 (fix(ios): route Exercise.displayName and detail subtitle through ExerciseName)
             ...OIDC_BINDINGS,
             IDENTITY_GATE_SECRET,
           },

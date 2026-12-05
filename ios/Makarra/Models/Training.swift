@@ -92,8 +92,11 @@ struct Exercise: Codable, Sendable, Equatable, Identifiable {
         case localizedInstructions = "display_instructions"
     }
 
-    /// The name to show: the Worker's choice for the app language, else German when the catalog has one.
-    var displayName: String { localizedName ?? nameDE ?? name }
+    var displayName: String { displayName(in: ExerciseName.appLanguage) }
+
+    func displayName(in language: String) -> String {
+        ExerciseName.shown(display: localizedName, german: nameDE, english: name, language: language)
+    }
 
     var isOwn: Bool { userID != nil }
     var isArchived: Bool { archivedAt != nil }
