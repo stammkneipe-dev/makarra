@@ -43,12 +43,19 @@ function sharedTrainingRoutes(clock: Clock): Hono<SharedEnv> {
     if (!query.success)
       return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
 
-    return c.json({ sessions: await listSessions(c.env.DB, c.get("ownerId"), query.data) });
+    return c.json({
+      sessions: await listSessions(c.env.DB, c.get("ownerId"), query.data, c.get("locale")),
+    });
   });
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/api/users/:ownerId/sessions/:id", async (c) => {
-    const session = await findSession(c.env.DB, c.req.param("id"), c.get("ownerId"));
+    const session = await findSession(
+      c.env.DB,
+      c.req.param("id"),
+      c.get("ownerId"),
+      c.get("locale"),
+    );
 
     return session === undefined ? c.json(notFound("session"), 404) : c.json(session);
   });

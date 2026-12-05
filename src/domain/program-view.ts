@@ -44,6 +44,7 @@ function runExercise(state: Readonly<NamedState>): ProgramRunExercise {
     exercise_id: state.exercise_id,
     exercise_name: state.exercise_name,
     exercise_name_de: state.exercise_name_de,
+    exercise_display_name: state.exercise_display_name,
     sets: state.sets,
     reps: state.reps,
     rest_seconds: state.rest_seconds,

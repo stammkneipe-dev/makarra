@@ -34,7 +34,7 @@ function entryCreateRoutes(): Hono<TrainingEnv> {
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.post("/api/sessions/:id/exercises", async (c) => {
     const userId = c.get("userId");
-    const session = await findSession(c.env.DB, c.req.param("id"), userId);
+    const session = await findSession(c.env.DB, c.req.param("id"), userId, c.get("locale"));
 
     if (session === undefined) return c.json(notFound("session"), 404);
 
@@ -64,7 +64,7 @@ function entryCreateRoutes(): Hono<TrainingEnv> {
 
     const entry = await insertEntry(c.env.DB, session.id, checked.value, new Date().toISOString());
 
-    return c.json(await readEntry(c.env.DB, entry), 201);
+    return c.json(await readEntry(c.env.DB, entry, c.get("locale")), 201);
   });
 
   return app;
@@ -112,7 +112,7 @@ function entryItemRoutes(): Hono<TrainingEnv> {
 
     await updateEntry(c.env.DB, updated, userId, new Date().toISOString());
 
-    return c.json(await readEntry(c.env.DB, updated));
+    return c.json(await readEntry(c.env.DB, updated, c.get("locale")));
   });
 
   return app;

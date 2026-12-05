@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { Locale } from "../domain/locale";
 import type { NewProgramWorkout } from "../domain/programs";
+import { displayNameColumn, displayNameJoin } from "./exercise-display";
 import { PROGRAM_SELECT, WORKOUT_SELECT } from "./program-select";
 import {
   programExerciseRowSchema,
@@ -50,11 +51,14 @@ async function loadWorkouts(
       .prepare(
         "SELECT pe.id, pe.workout_id, pe.exercise_id, pe.position, pe.sets, pe.reps, pe.rest_seconds," +
           " pe.duration_s, pe.distance_m, pe.level, pe.main, pe.progression, pe.warmup_sets, pe.notes, pe.superset," +
-          " e.name AS exercise_name, e.name_de AS exercise_name_de FROM program_exercises pe" +
+          " e.name AS exercise_name, e.name_de AS exercise_name_de," +
+          displayNameColumn(2) +
+          " FROM program_exercises pe" +
           " JOIN exercises e ON e.id = pe.exercise_id JOIN program_workouts pw ON pw.id = pe.workout_id" +
+          displayNameJoin(2) +
           " WHERE pw.program_id IN (SELECT value FROM json_each(?1)) ORDER BY pe.position",
       )
-      .bind(ids)
+      .bind(ids, locale)
       .all(),
   ]);
 
@@ -150,9 +154,10 @@ export async function findProgramByRequest(
   db: Readonly<D1Database>,
   clientRequestId: string,
   userId: string,
+  locale: Locale = "de",
 ): Promise<Program | undefined> {
   const where = "p.user_id = ?2 AND p.client_request_id = ?3";
-  const [program] = await programsWhere(db, where, [userId, clientRequestId], "de");
+  const [program] = await programsWhere(db, where, [userId, clientRequestId], locale);
 
   return program;
 }

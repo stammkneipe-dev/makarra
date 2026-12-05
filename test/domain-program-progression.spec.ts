@@ -27,7 +27,12 @@ function sets(...pairs: readonly (readonly [number, number])[]): LoggedSet[] {
 }
 
 function named(state: Readonly<RunExerciseState>): NamedState {
-  return { ...state, exercise_name: state.exercise_id, exercise_name_de: null };
+  return {
+    ...state,
+    exercise_name: state.exercise_id,
+    exercise_name_de: null,
+    exercise_display_name: state.exercise_id,
+  };
 }
 
 const LINEAR: RunExerciseState = {

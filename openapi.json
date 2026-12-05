@@ -280,6 +280,7 @@
           "exercise_id",
           "exercise_name",
           "exercise_name_de",
+          "exercise_display_name",
           "exercise_measure",
           "position",
           "notes",
@@ -299,6 +300,10 @@
           },
           "exercise_name_de": {
             "type": ["string", "null"]
+          },
+          "exercise_display_name": {
+            "type": "string",
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "exercise_measure": {
             "type": "string",
@@ -1072,6 +1077,7 @@
           "exercise_id",
           "exercise_name",
           "exercise_name_de",
+          "exercise_display_name",
           "exercise_measure",
           "position",
           "notes",
@@ -1091,6 +1097,10 @@
           },
           "exercise_name_de": {
             "type": ["string", "null"]
+          },
+          "exercise_display_name": {
+            "type": "string",
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "exercise_measure": {
             "type": "string",
@@ -1320,6 +1330,7 @@
           "exercise_id",
           "exercise_name",
           "exercise_name_de",
+          "exercise_display_name",
           "muscle_group",
           "last_performed_on",
           "last_best",
@@ -1337,6 +1348,10 @@
           },
           "exercise_name_de": {
             "type": ["string", "null"]
+          },
+          "exercise_display_name": {
+            "type": "string",
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "muscle_group": {
             "type": "string"
@@ -1451,6 +1466,7 @@
           "exercise_id",
           "exercise_name",
           "exercise_name_de",
+          "exercise_display_name",
           "exercise_measure",
           "position",
           "notes",
@@ -1470,6 +1486,10 @@
           },
           "exercise_name_de": {
             "type": ["string", "null"]
+          },
+          "exercise_display_name": {
+            "type": "string",
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "exercise_measure": {
             "type": "string",
@@ -2097,6 +2117,7 @@
           "exercise_id",
           "exercise_name",
           "exercise_name_de",
+          "exercise_display_name",
           "sets",
           "reps",
           "rest_seconds",
@@ -2126,6 +2147,10 @@
           },
           "exercise_name_de": {
             "type": ["string", "null"]
+          },
+          "exercise_display_name": {
+            "type": "string",
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "sets": {
             "type": "integer"
@@ -2536,6 +2561,7 @@
           "exercise_id",
           "exercise_name",
           "exercise_name_de",
+          "exercise_display_name",
           "sets",
           "reps",
           "rest_seconds",
@@ -2559,6 +2585,10 @@
           },
           "exercise_name_de": {
             "type": ["string", "null"]
+          },
+          "exercise_display_name": {
+            "type": "string",
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "sets": {
             "type": "integer"
@@ -2666,6 +2696,7 @@
                 "exercise_id",
                 "exercise_name",
                 "exercise_name_de",
+                "exercise_display_name",
                 "start_weight_kg",
                 "last_lifted_kg",
                 "gained_kg"
@@ -2679,6 +2710,10 @@
                 },
                 "exercise_name_de": {
                   "type": ["string", "null"]
+                },
+                "exercise_display_name": {
+                  "type": "string",
+                  "description": "The exercise's name in the language of the request (Accept-Language: en, de, es; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
                 },
                 "start_weight_kg": {
                   "type": ["number", "null"]

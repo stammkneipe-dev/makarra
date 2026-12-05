@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { Locale } from "../domain/locale";
 import type { NamedState, RunExerciseState } from "../domain/program-progression";
 import type { LoadedRun } from "../domain/program-view";
 import { runView } from "../domain/program-view";
@@ -10,6 +11,7 @@ import {
   runSessionRowSchema,
 } from "../program-row-schemas";
 import type { ProgramRun } from "../program-types";
+import { displayNameColumn, displayNameJoin } from "./exercise-display";
 
 type RunRow = z.infer<typeof runRowSchema>;
 
@@ -23,16 +25,20 @@ export const PLAN_NOTES = "Trainingsplan";
 async function runExercises(
   db: Readonly<D1Database>,
   runIds: readonly string[],
+  locale: Locale,
 ): Promise<Map<string, NamedState[]>> {
   const result = await db
     .prepare(
       "SELECT re.run_id, re.exercise_id, e.name AS exercise_name, e.name_de AS exercise_name_de," +
+        displayNameColumn(2) +
+        "," +
         " re.sets, re.reps, re.rest_seconds, re.duration_s, re.distance_m, re.level, re.main," +
         " re.progression, re.warmup_sets, re.start_weight_kg, re.weight_kg, re.last_lifted_kg, re.fail_streak" +
         " FROM program_run_exercises re JOIN exercises e ON e.id = re.exercise_id" +
+        displayNameJoin(2) +
         " WHERE re.run_id IN (SELECT value FROM json_each(?1)) ORDER BY re.rowid",
     )
-    .bind(JSON.stringify(runIds))
+    .bind(JSON.stringify(runIds), locale)
     .all();
 
   const byRun = new Map<string, NamedState[]>();
@@ -78,6 +84,7 @@ export async function loadRuns(
   db: Readonly<D1Database>,
   where: string,
   values: readonly string[],
+  locale: Locale = "en",
 ): Promise<LoadedRun[]> {
   const result = await db
     .prepare(RUN_SELECT + " WHERE " + where + " ORDER BY created_at DESC, id DESC")
@@ -94,7 +101,11 @@ export async function loadRuns(
 
   for (const row of rows) ids.push(row.id);
 
-  const [exercises, volumes] = await Promise.all([runExercises(db, ids), runVolumes(db, ids)]);
+  const [exercises, volumes] = await Promise.all([
+    runExercises(db, ids, locale),
+    runVolumes(db, ids),
+  ]);
+
   const loaded: LoadedRun[] = [];
 
   for (const run of rows)
@@ -162,10 +173,11 @@ export async function findRun(
   id: string,
   userId: string,
   today: string,
+  locale: Locale = "en",
 ): Promise<ProgramRun | undefined> {
   const [run] = await views(
     db,
-    await loadRuns(db, "user_id = ?1 AND id = ?2", [userId, id]),
+    await loadRuns(db, "user_id = ?1 AND id = ?2", [userId, id], locale),
     today,
   );
 
@@ -177,11 +189,14 @@ export async function findRunByRequest(
   clientRequestId: string,
   userId: string,
   today: string,
+  locale: Locale = "en",
 ): Promise<ProgramRun | undefined> {
-  const loaded = await loadRuns(db, "user_id = ?1 AND client_request_id = ?2", [
-    userId,
-    clientRequestId,
-  ]);
+  const loaded = await loadRuns(
+    db,
+    "user_id = ?1 AND client_request_id = ?2",
+    [userId, clientRequestId],
+    locale,
+  );
 
   const [run] = await views(db, loaded, today);
 
@@ -192,8 +207,9 @@ export async function listRuns(
   db: Readonly<D1Database>,
   userId: string,
   today: string,
+  locale: Locale = "en",
 ): Promise<ProgramRun[]> {
-  return views(db, await loadRuns(db, "user_id = ?1", [userId]), today);
+  return views(db, await loadRuns(db, "user_id = ?1", [userId], locale), today);
 }
 
 /** The active run, else a completed one the user has not closed yet. */
@@ -201,11 +217,13 @@ export async function currentRun(
   db: Readonly<D1Database>,
   userId: string,
   today: string,
+  locale: Locale = "en",
 ): Promise<ProgramRun | undefined> {
   const loaded = await loadRuns(
     db,
     "user_id = ?1 AND (status = 'active' OR (status = 'completed' AND dismissed_at IS NULL))",
     [userId],
+    locale,
   );
 
   const active = loaded.find((entry) => isActive(entry)) ?? loaded[0];

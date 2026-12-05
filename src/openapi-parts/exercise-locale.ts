@@ -16,6 +16,15 @@ export const exerciseDisplayProperties = {
   },
 };
 
+/** exercise_display_name of entries in sessions, plans, templates, programs, runs and stats. */
+export const exerciseDisplayNameProperty = {
+  exercise_display_name: {
+    type: "string",
+    description:
+      "The exercise's name in the language of the request (Accept-Language: en, de, es; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de.",
+  },
+};
+
 export const localeParameter = {
   name: "locale",
   in: "query",

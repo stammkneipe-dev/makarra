@@ -1,4 +1,8 @@
-import { exerciseDisplayProperties, exerciseDisplayRequired } from "./exercise-locale";
+import {
+  exerciseDisplayNameProperty,
+  exerciseDisplayProperties,
+  exerciseDisplayRequired,
+} from "./exercise-locale";
 
 export const schemas1 = {
   Error: {
@@ -241,6 +245,7 @@ export const schemas1 = {
       "exercise_id",
       "exercise_name",
       "exercise_name_de",
+      "exercise_display_name",
       "exercise_measure",
       "position",
       "notes",
@@ -249,18 +254,11 @@ export const schemas1 = {
       "sets",
     ],
     properties: {
-      id: {
-        type: "string",
-      },
-      exercise_id: {
-        type: "string",
-      },
-      exercise_name: {
-        type: "string",
-      },
-      exercise_name_de: {
-        type: ["string", "null"],
-      },
+      id: { type: "string" },
+      exercise_id: { type: "string" },
+      exercise_name: { type: "string" },
+      exercise_name_de: { type: ["string", "null"] },
+      ...exerciseDisplayNameProperty,
       exercise_measure: {
         type: "string",
         enum: ["reps", "time"],

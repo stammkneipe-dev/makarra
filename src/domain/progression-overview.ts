@@ -7,6 +7,7 @@ export type WindowSet = Readonly<SetSnapshot> & {
   readonly exercise_id: string;
   readonly exercise_name: string;
   readonly exercise_name_de: string | null;
+  readonly exercise_display_name: string;
   readonly muscle_group: string;
   readonly created_at: string;
 };
@@ -92,6 +93,7 @@ function summarize(rows: readonly WindowSet[]): ExerciseProgress | undefined {
     exercise_id: exercise.exercise_id,
     exercise_name: exercise.exercise_name,
     exercise_name_de: exercise.exercise_name_de,
+    exercise_display_name: exercise.exercise_display_name,
     muscle_group: exercise.muscle_group,
     last_performed_on: latest.performed_on,
     last_best: heaviest(latest.sets),

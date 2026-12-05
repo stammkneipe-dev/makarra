@@ -1,8 +1,10 @@
 import type { z } from "zod";
+import type { Locale } from "../domain/locale";
 import { entryRowSchema, namedEntryRowSchema, setRowSchema } from "../set-schemas";
 import type { LoggedSet } from "../domain/set-kind";
 import { splitSets } from "../domain/warmups";
 import type { SessionExercise, SetEntry } from "../types";
+import { displayNameColumn, displayNameJoin } from "./exercise-display";
 
 export type NewSet = LoggedSet;
 
@@ -127,6 +129,7 @@ function groupSets(
 export async function loadEntries(
   db: Readonly<D1Database>,
   sessionIds: readonly string[],
+  locale: Locale = "en",
 ): Promise<Map<string, SessionExercise[]>> {
   const ids = JSON.stringify(sessionIds);
 
@@ -134,10 +137,12 @@ export async function loadEntries(
     db
       .prepare(
         "SELECT se.id, se.session_id, se.exercise_id, se.position, se.notes, se.superset, e.name AS exercise_name, e.name_de AS exercise_name_de," +
-          " e.measure AS exercise_measure FROM session_exercises se JOIN exercises e ON e.id = se.exercise_id" +
+          displayNameColumn(2) +
+          ", e.measure AS exercise_measure FROM session_exercises se JOIN exercises e ON e.id = se.exercise_id" +
+          displayNameJoin(2) +
           " WHERE se.session_id IN (SELECT value FROM json_each(?1)) ORDER BY se.position",
       )
-      .bind(ids)
+      .bind(ids, locale)
       .all(),
     db
       .prepare(
@@ -199,8 +204,9 @@ export async function findOwnedEntry(
 export async function readEntry(
   db: Readonly<D1Database>,
   entry: Readonly<OwnedEntry>,
+  locale: Locale = "en",
 ): Promise<SessionExercise | undefined> {
-  const entries = await loadEntries(db, [entry.sessionId]);
+  const entries = await loadEntries(db, [entry.sessionId], locale);
 
   for (const candidate of entries.get(entry.sessionId) ?? []) {
     if (candidate.id === entry.id) return candidate;

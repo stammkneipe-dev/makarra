@@ -1,5 +1,6 @@
 // Program runs (ADR Trainingspläne). Weights are kg; a dumbbell weight is per dumbbell.
 import { targetFields } from "./schemas-programs";
+import { exerciseDisplayNameProperty } from "./exercise-locale";
 
 const nullableNumber = { type: ["number", "null"] };
 const nullableString = { type: ["string", "null"] };
@@ -66,6 +67,7 @@ const lift = {
     "exercise_id",
     "exercise_name",
     "exercise_name_de",
+    "exercise_display_name",
     "start_weight_kg",
     "last_lifted_kg",
     "gained_kg",
@@ -74,6 +76,7 @@ const lift = {
     exercise_id: { type: "string" },
     exercise_name: { type: "string" },
     exercise_name_de: nullableString,
+    ...exerciseDisplayNameProperty,
     start_weight_kg: nullableNumber,
     last_lifted_kg: nullableNumber,
     gained_kg: nullableNumber,

@@ -75,7 +75,7 @@ function templateListRoutes(): Hono<TrainingEnv> {
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/api/templates", async (c) =>
-    c.json({ templates: await listTemplates(c.env.DB, c.get("userId")) }),
+    c.json({ templates: await listTemplates(c.env.DB, c.get("userId"), c.get("locale")) }),
   );
 
   return app;
@@ -97,7 +97,7 @@ function templateCreateRoutes(clock: Clock): Hono<TrainingEnv> {
     const replay =
       requestId === undefined
         ? undefined
-        : await findTemplateByRequest(c.env.DB, requestId, userId);
+        : await findTemplateByRequest(c.env.DB, requestId, userId, c.get("locale"));
 
     if (replay !== undefined) {
       c.header("X-Idempotent-Replay", "true");
@@ -112,7 +112,7 @@ function templateCreateRoutes(clock: Clock): Hono<TrainingEnv> {
     const draft = newTemplate(body.data, prepared.exercises, userId);
     await insertTemplate(c.env.DB, draft);
 
-    const template = await findTemplate(c.env.DB, draft.id, userId);
+    const template = await findTemplate(c.env.DB, draft.id, userId, c.get("locale"));
 
     await planRoutine(c.env.DB, isActiveRoutine(template), userId, clock);
 
@@ -127,7 +127,12 @@ function templateItemRoutes(): Hono<TrainingEnv> {
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/api/templates/:id", async (c) => {
-    const template = await findTemplate(c.env.DB, c.req.param("id"), c.get("userId"));
+    const template = await findTemplate(
+      c.env.DB,
+      c.req.param("id"),
+      c.get("userId"),
+      c.get("locale"),
+    );
 
     return template === undefined ? c.json(notFound("template"), 404) : c.json(template);
   });
@@ -137,7 +142,7 @@ function templateItemRoutes(): Hono<TrainingEnv> {
     const userId = c.get("userId");
     const id = c.req.param("id");
 
-    if ((await findTemplate(c.env.DB, id, userId)) === undefined)
+    if ((await findTemplate(c.env.DB, id, userId, c.get("locale"))) === undefined)
       return c.json(notFound("template"), 404);
 
     await deleteTemplate(c.env.DB, id, userId);
@@ -154,7 +159,7 @@ function templatePatchRoutes(clock: Clock): Hono<TrainingEnv> {
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.patch("/api/templates/:id", async (c) => {
     const userId = c.get("userId");
-    const template = await findTemplate(c.env.DB, c.req.param("id"), userId);
+    const template = await findTemplate(c.env.DB, c.req.param("id"), userId, c.get("locale"));
 
     if (template === undefined) return c.json(notFound("template"), 404);
 
@@ -188,7 +193,7 @@ function templatePatchRoutes(clock: Clock): Hono<TrainingEnv> {
 
     await updateTemplate(c.env.DB, template.id, fields, exercises, new Date().toISOString());
 
-    const updated = await findTemplate(c.env.DB, template.id, userId);
+    const updated = await findTemplate(c.env.DB, template.id, userId, c.get("locale"));
 
     await planRoutine(c.env.DB, isActiveRoutine(updated), userId, clock);
 

@@ -1,3 +1,5 @@
+import { exerciseDisplayNameProperty } from "./exercise-locale";
+
 const weekdays = {
   type: "array",
   maxItems: 7,
@@ -104,6 +106,7 @@ export const schemas8 = {
       "exercise_id",
       "exercise_name",
       "exercise_name_de",
+      "exercise_display_name",
       "exercise_measure",
       "position",
       "notes",
@@ -116,6 +119,7 @@ export const schemas8 = {
       exercise_id: { type: "string" },
       exercise_name: { type: "string" },
       exercise_name_de: { type: ["string", "null"] },
+      ...exerciseDisplayNameProperty,
       exercise_measure: {
         type: "string",
         enum: ["reps", "time"],
