@@ -1,3 +1,5 @@
+import { localeParameter } from "./exercise-locale";
+
 const bearer = [{ bearerAuth: [] }];
 
 function json(description: string, ref: string) {
@@ -29,6 +31,7 @@ export const pathsPrograms = {
     get: {
       summary: "Built-in programs first, then the user's own, oldest first",
       security: bearer,
+      parameters: [localeParameter],
       responses: { "200": json("Programs", "ProgramList"), "401": errors["401"] },
     },
     post: {
@@ -50,6 +53,7 @@ export const pathsPrograms = {
     get: {
       summary: "Read a built-in or own program",
       security: bearer,
+      parameters: [localeParameter],
       responses: { "200": json("Program", "Program"), "401": errors["401"], "404": errors["404"] },
     },
     patch: {

@@ -104,11 +104,16 @@ const ProgramExercise = {
 
 const ProgramWorkout = {
   type: "object",
-  required: ["id", "position", "title", "exercises"],
+  required: ["id", "position", "title", "display_title", "exercises"],
   properties: {
     id: { type: "string" },
     position: { type: "integer" },
     title: { type: "string" },
+    display_title: {
+      type: "string",
+      description:
+        "The title in the language of the request (locale query, else Accept-Language). Falls back to title; own programs always show their own.",
+    },
     exercises: { type: "array", items: ref("ProgramExercise") },
   },
 };
@@ -133,6 +138,8 @@ const Program = {
     "builtin",
     "client_request_id",
     ...Object.keys(programFields),
+    "display_title",
+    "display_description",
     "next_program_id",
     "workouts",
     "created_at",
@@ -143,6 +150,15 @@ const Program = {
     builtin: { type: "boolean" },
     client_request_id: nullableString,
     ...programFields,
+    display_title: {
+      type: "string",
+      description:
+        "The title in the language of the request (locale query, else Accept-Language: en, de, es). Falls back to title, which is German for built-in programs.",
+    },
+    display_description: {
+      type: ["string", "null"],
+      description: "The description in the language of the request; falls back to description.",
+    },
     next_program_id: nullableString,
     workouts: { type: "array", items: ref("ProgramWorkout") },
     created_at: { type: "string", format: "date-time" },

@@ -77,6 +77,8 @@ export const programRowSchema = z.object({
   client_request_id: z.string().nullable(),
   title: z.string(),
   description: z.string().nullable(),
+  display_title: z.string(),
+  display_description: z.string().nullable(),
   experience: experienceSchema,
   equipment: equipmentSchema,
   sessions_per_week: z.number(),
@@ -93,6 +95,7 @@ export const programWorkoutRowSchema = z.object({
   program_id: z.string(),
   position: z.number(),
   title: z.string(),
+  display_title: z.string(),
 });
 
 const targetColumns = {

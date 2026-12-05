@@ -158,3 +158,6 @@ export const programRunPatchSchema = z
   .readonly();
 
 export const nextPlanSchema = z.strictObject({ planned_on: z.iso.date().optional() }).readonly();
+
+/** ?locale= of the program reads; requestLocale picks the language (ADR-019). */
+export const programReadQuerySchema = z.object({ locale: z.string().max(35).optional() });
