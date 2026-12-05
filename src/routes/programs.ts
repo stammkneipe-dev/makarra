@@ -6,7 +6,6 @@ import {
   findProgram,
   findProgramByRequest,
   insertProgram,
-  listPrograms,
   updateProgram,
 } from "../db/programs";
 import { errorBody, validationError } from "../http";
@@ -75,11 +74,6 @@ export function programRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
-  app.get("/api/programs", async (c) =>
-    c.json({ programs: await listPrograms(c.env.DB, c.get("userId")) }),
-  );
-
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.post("/api/programs", async (c) => {
     const body = programCreateSchema.safeParse(await c.req.json().catch(() => {}));
 
@@ -93,13 +87,6 @@ export function programRoutes(): Hono<TrainingEnv> {
     if (created.replay) c.header("X-Idempotent-Replay", "true");
 
     return c.json(created.program, created.replay ? 200 : 201);
-  });
-
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
-  app.get("/api/programs/:id", async (c) => {
-    const program = await findProgram(c.env.DB, c.req.param("id"), c.get("userId"));
-
-    return program === undefined ? c.json(notFound("program"), 404) : c.json(program);
   });
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.

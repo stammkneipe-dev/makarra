@@ -1,5 +1,7 @@
 import type { z } from "zod";
+import type { Locale } from "../domain/locale";
 import type { NewProgramWorkout } from "../domain/programs";
+import { PROGRAM_SELECT, WORKOUT_SELECT } from "./program-select";
 import {
   programExerciseRowSchema,
   programRowSchema,
@@ -32,28 +34,18 @@ export interface NewProgram extends ProgramFields {
   readonly nowIso: string;
 }
 
-const PROGRAM_SELECT =
-  "SELECT id, user_id, client_request_id, title, description, experience, equipment," +
-  " sessions_per_week, weeks, deload_week, deload_load_percent, next_program_id, created_at," +
-  " updated_at FROM programs";
-
 /** Built-in first by position, then the user's own, oldest first. */
-const PROGRAM_ORDER = " ORDER BY user_id IS NOT NULL, position, created_at, id";
+const PROGRAM_ORDER = " ORDER BY p.user_id IS NOT NULL, p.position, p.created_at, p.id";
 
 async function loadWorkouts(
   db: Readonly<D1Database>,
   programIds: readonly string[],
+  locale: Locale,
 ): Promise<Map<string, ProgramWorkout[]>> {
   const ids = JSON.stringify(programIds);
 
   const [workoutResult, exerciseResult] = await Promise.all([
-    db
-      .prepare(
-        "SELECT id, program_id, position, title FROM program_workouts" +
-          " WHERE program_id IN (SELECT value FROM json_each(?1)) ORDER BY position",
-      )
-      .bind(ids)
-      .all(),
+    db.prepare(WORKOUT_SELECT).bind(ids, locale).all(),
     db
       .prepare(
         "SELECT pe.id, pe.workout_id, pe.exercise_id, pe.position, pe.sets, pe.reps, pe.rest_seconds," +
@@ -93,10 +85,11 @@ async function programsWhere(
   db: Readonly<D1Database>,
   where: string,
   values: readonly string[],
+  locale: Locale,
 ): Promise<Program[]> {
   const result = await db
     .prepare(PROGRAM_SELECT + " WHERE " + where + PROGRAM_ORDER)
-    .bind(...values)
+    .bind(locale, ...values)
     .all();
 
   const rows: z.infer<typeof programRowSchema>[] = [];
@@ -109,6 +102,7 @@ async function programsWhere(
       : await loadWorkouts(
           db,
           rows.map((row) => row.id),
+          locale,
         );
 
   const programs: Program[] = [];
@@ -119,12 +113,17 @@ async function programsWhere(
   return programs;
 }
 
-export function listPrograms(db: Readonly<D1Database>, userId: string): Promise<Program[]> {
-  return programsWhere(db, "user_id IS NULL OR user_id = ?1", [userId]);
+/** locale picks display_title and display_description; German shows the stored texts. */
+export function listPrograms(
+  db: Readonly<D1Database>,
+  userId: string,
+  locale: Locale = "de",
+): Promise<Program[]> {
+  return programsWhere(db, "p.user_id IS NULL OR p.user_id = ?2", [userId], locale);
 }
 
 export function ownPrograms(db: Readonly<D1Database>, userId: string): Promise<Program[]> {
-  return programsWhere(db, "user_id = ?1", [userId]);
+  return programsWhere(db, "p.user_id = ?2", [userId], "de");
 }
 
 /** A built-in program or one of the user's own. */
@@ -132,11 +131,10 @@ export async function findProgram(
   db: Readonly<D1Database>,
   id: string,
   userId: string,
+  locale: Locale = "de",
 ): Promise<Program | undefined> {
-  const [program] = await programsWhere(db, "(user_id IS NULL OR user_id = ?1) AND id = ?2", [
-    userId,
-    id,
-  ]);
+  const where = "(p.user_id IS NULL OR p.user_id = ?2) AND p.id = ?3";
+  const [program] = await programsWhere(db, where, [userId, id], locale);
 
   return program;
 }
@@ -146,10 +144,8 @@ export async function findProgramByRequest(
   clientRequestId: string,
   userId: string,
 ): Promise<Program | undefined> {
-  const [program] = await programsWhere(db, "user_id = ?1 AND client_request_id = ?2", [
-    userId,
-    clientRequestId,
-  ]);
+  const where = "p.user_id = ?2 AND p.client_request_id = ?3";
+  const [program] = await programsWhere(db, where, [userId, clientRequestId], "de");
 
   return program;
 }

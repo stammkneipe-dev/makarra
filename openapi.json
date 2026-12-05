@@ -2184,7 +2184,7 @@
       },
       "ProgramWorkout": {
         "type": "object",
-        "required": ["id", "position", "title", "exercises"],
+        "required": ["id", "position", "title", "display_title", "exercises"],
         "properties": {
           "id": {
             "type": "string"
@@ -2194,6 +2194,10 @@
           },
           "title": {
             "type": "string"
+          },
+          "display_title": {
+            "type": "string",
+            "description": "The title in the language of the request (locale query, else Accept-Language). Falls back to title; own programs always show their own."
           },
           "exercises": {
             "type": "array",
@@ -2218,6 +2222,8 @@
           "weeks",
           "deload_week",
           "deload_load_percent",
+          "display_title",
+          "display_description",
           "next_program_id",
           "workouts",
           "created_at",
@@ -2269,6 +2275,14 @@
             "type": "integer",
             "minimum": 30,
             "maximum": 100
+          },
+          "display_title": {
+            "type": "string",
+            "description": "The title in the language of the request (locale query, else Accept-Language: en, de, es). Falls back to title, which is German for built-in programs."
+          },
+          "display_description": {
+            "type": ["string", "null"],
+            "description": "The description in the language of the request; falls back to description."
           },
           "next_program_id": {
             "type": ["string", "null"]
@@ -6322,6 +6336,18 @@
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "examples": ["en", "de", "es"]
+            },
+            "description": "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Programs",
@@ -6443,6 +6469,18 @@
         "security": [
           {
             "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "examples": ["en", "de", "es"]
+            },
+            "description": "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English."
           }
         ],
         "responses": {
