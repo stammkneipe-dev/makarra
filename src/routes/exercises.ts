@@ -1,12 +1,10 @@
 import { Hono } from "hono";
 import { localizedExercise, localizedExercises } from "../db/exercise-translations";
 import { deleteExercise, findExercise, listExercises } from "../db/exercises";
-import { requestLocale } from "../domain/locale";
 import {
   exerciseCreateSchema,
   exerciseListQuerySchema,
   exercisePatchSchema,
-  exerciseReadQuerySchema,
 } from "../exercise-schemas";
 import { errorBody, validationError } from "../http";
 import { zodIssues } from "../schemas";
@@ -39,12 +37,9 @@ function exerciseCollectionRoutes(): Hono<TrainingEnv> {
       return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
 
     const scope = query.data.include_archived === "true" ? "all" : "active";
-    const locale = requestLocale(query.data.locale, c.req.header("Accept-Language"));
     const exercises = await listExercises(c.env.DB, c.get("userId"), scope);
 
-    c.header("Vary", "Accept-Language");
-
-    return c.json({ exercises: await localizedExercises(c.env.DB, exercises, locale) });
+    return c.json({ exercises: await localizedExercises(c.env.DB, exercises, c.get("locale")) });
   });
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
@@ -74,20 +69,11 @@ function exerciseItemRoutes(): Hono<TrainingEnv> {
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/api/exercises/:id", async (c) => {
-    const query = exerciseReadQuerySchema.safeParse(c.req.query());
-
-    if (!query.success)
-      return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
-
     const exercise = await findExercise(c.env.DB, c.req.param("id"), c.get("userId"));
 
     if (exercise === undefined) return c.json(notFound("exercise"), 404);
 
-    const locale = requestLocale(query.data.locale, c.req.header("Accept-Language"));
-
-    c.header("Vary", "Accept-Language");
-
-    return c.json(await localizedExercise(c.env.DB, exercise, locale));
+    return c.json(await localizedExercise(c.env.DB, exercise, c.get("locale")));
   });
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.

@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { ORY_ONLY, sessionOf, stageLogin } from "./ory-flow";
-import { createBrowserToken } from "./auth-flow";
+import { appFetch, createBrowserToken } from "./auth-flow";
 import { send, userToken } from "./training-flow";
 
 // The billing double (test/billing-double.ts) answers redeem by the code.
@@ -44,14 +44,18 @@ async function refusalOf(token: string, code: string): Promise<[number, string]>
 }
 
 beforeAll(async () => {
-  await env.DB.prepare(
-    "INSERT INTO programs (id, user_id, client_request_id, title, description, experience," +
-      " equipment, sessions_per_week, weeks, deload_week, deload_load_percent, next_program_id," +
-      " position, created_at, updated_at, listed) VALUES (?1, NULL, NULL, 'Nur mit Code', ''," +
-      " 'beginner', 'gym', 3, 8, NULL, 70, NULL, 99, ?2, ?2, 0)",
-  )
-    .bind(HIDDEN, "2026-12-05T00:00:00.000Z")
-    .run();
+  await env.DB.batch([
+    env.DB.prepare(
+      "INSERT INTO programs (id, user_id, client_request_id, title, description, experience," +
+        " equipment, sessions_per_week, weeks, deload_week, deload_load_percent, next_program_id," +
+        " position, created_at, updated_at, listed) VALUES (?1, NULL, NULL, 'Nur mit Code', ''," +
+        " 'beginner', 'gym', 3, 8, NULL, 70, NULL, 99, ?2, ?2, 0)",
+    ).bind(HIDDEN, "2026-12-05T00:00:00.000Z"),
+    env.DB.prepare(
+      "INSERT INTO program_translations (program_id, locale, title, description)" +
+        " VALUES (?1, 'es', 'Solo con código', '')",
+    ).bind(HIDDEN),
+  ]);
 });
 
 describe("POST /api/codes/redeem", () => {
@@ -95,6 +99,31 @@ describe("POST /api/codes/redeem", () => {
     const detail = await send(token, "GET", "/api/programs/" + HIDDEN);
 
     expect(detail.status).toBe(200);
+  });
+});
+
+describe("POST /api/codes/redeem localization", () => {
+  it("lets ?locale= win over Accept-Language on the granted program title", async () => {
+    const token = await userToken("code-program-locale");
+
+    const response = await appFetch("/api/codes/redeem?locale=es", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Accept-Language": "de-DE,de",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ code: "program-" + HIDDEN }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Vary")).toContain("Accept-Language");
+    expect(ProgramSchema.parse(await response.json())).toEqual({
+      kind: "program",
+      program_id: HIDDEN,
+      title: "Solo con código",
+      label: "Gift",
+    });
   });
 });
 
