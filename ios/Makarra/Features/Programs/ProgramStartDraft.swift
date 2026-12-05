@@ -29,7 +29,7 @@ struct ProgramStartDraft: Equatable {
 
     init(program: Program, weeklyTarget: Int?, requestID: String = ProgramStartDraft.newRequestID()) {
         source = .program(id: program.id)
-        title = program.title
+        title = program.shownTitle
         sessionsPerWeek = program.sessionsPerWeek
         perDumbbell = program.equipment == .dumbbells
         weights = program.mainExercises.filter { $0.durationS == nil }.map {

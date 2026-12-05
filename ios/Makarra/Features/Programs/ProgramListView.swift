@@ -19,7 +19,7 @@ struct ProgramListView: View {
             .confirmationDialog("Plan löschen?", item: $doomed, titleVisibility: .visible) { program in
                 Button("Löschen", role: .destructive) { Task { await programs.delete(program) } }
             } message: { program in
-                Text("„\(program.title)“ wird gelöscht. Ein laufender Plan behält seine Kopie.")
+                Text("„\(program.shownTitle)“ wird gelöscht. Ein laufender Plan behält seine Kopie.")
             }
             .logErrorAlert(programs.error) { programs.clearError() }
             .refreshable { await programs.load() }
@@ -88,7 +88,7 @@ struct ProgramRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.unit) {
-            Text(program.title)
+            Text(program.shownTitle)
                 .typeRole(.body)
                 .foregroundStyle(Color.ink)
             Text(ProgramFormat.frequency(sessionsPerWeek: program.sessionsPerWeek, weeks: program.weeks))
