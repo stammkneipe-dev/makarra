@@ -13,7 +13,7 @@ Einen fertigen Prompt für einen Agenten, der planen, eintragen und lesen kann, 
 
 ```sh
 export BASE=https://makarra.stammkneipe.dev
-export TOKEN=ft_…   # von Henry
+export TOKEN=stk_v1_…   # von Henry
 ```
 
 ## 1. Übungen finden
@@ -113,8 +113,7 @@ curl -s -X POST "$BASE/api/plans" \
       { "exercise_id": "triceps-pushdown",
         "sets": [ { "reps": 12, "weight_kg": 25, "rest_seconds": 90 }, { "reps": 12, "weight_kg": 25, "rest_seconds": 90 } ] },
       { "exercise_id": "plank",
-        "sets": [ { "reps": 1, "rest_seconds": 60 }, { "reps": 1, "rest_seconds": 60 } ],
-        "notes": "45 Sekunden halten." }
+        "sets": [ { "duration_s": 45, "rest_seconds": 60 }, { "duration_s": 45, "rest_seconds": 60 } ] }
     ]
   }'
 ```
@@ -127,7 +126,7 @@ Eine Ausdauerübung misst Dauer statt Wiederholungen. Ein Satz ist ein Intervall
 { "exercise_id": "rowing-machine", "sets": [{ "duration_s": 300, "level": 3 }] }
 ```
 
-Das Aufwärmen steht als erste Übung im Plan, statt in `notes`. Eine Ausdauerübung ohne `duration_s` ergibt `400`, ebenso eine Kraftübung mit `duration_s`. Ausdauerübungen haben keinen Verlauf, keine Bestleistung und keinen Progressionsvorschlag (`400`).
+Das Aufwärmen steht als erste Übung im Plan, statt in `notes`. Eine Ausdauerübung ohne `duration_s` ergibt `400`. Halteübungen (`kind: strength`, `measure: "time"`, z. B. `plank`) nehmen ebenfalls `duration_s` (1 bis 3600 Sekunden, optional `weight_kg`); eine Wiederholungs-Kraftübung (`measure: "reps"`) mit `duration_s` ergibt `400`. Ausdauerübungen haben keinen Verlauf, keine Bestleistung und keinen Progressionsvorschlag (`400`).
 
 Antwort: `201` mit dem Plan, Status `planned`. Grenzen: höchstens 30 Übungen pro Plan, 1 bis 20 Sätze pro Übung, `reps` 1 bis 100, `weight_kg` 0 bis 500, `rest_seconds` 0 bis 900. Ein Verstoß gibt `400` mit `error.details.issues`.
 

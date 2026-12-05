@@ -19,9 +19,9 @@ Lies zuerst diese Datei, dann [PLAN.md](PLAN.md) und [docs/09-tooling.md](docs/0
 | Tooling und Modulgrenzen                | `docs/09-tooling.md`                        |
 | Warum die Leitplanken so aussehen       | `docs/decisions/ADR-001-leitplanken.md`     |
 | Abhängigkeiten                          | `docs/dependencies.md`                      |
-| OpenAPI-Entwurf                         | `openapi.json`                              |
+| OpenAPI-Vertrag (generiert)             | `openapi.json`                              |
 | JSON-Formen ohne Verhalten              | `src/types.ts`                              |
-| D1-Entwurf                              | `migrations/0001_init.sql`                  |
+| D1-Migrationen                          | `migrations/`                               |
 
 ## Layout
 
@@ -44,7 +44,7 @@ dependency-cruiser erzwingt die Grenzen. Namen der Regeln: `domain-pure`, `db-no
 
 1. Ein Besitzer pro Fakt. Sätze liegen in D1. Wochen, Bestleistungen, Progression und der Gewichtstrend sind reine Funktionen in `src/domain`.
 2. JSON, Formulare und D1-Zeilen werden an der Grenze mit Zod gelesen. Danach nur die Typen aus `src/types.ts`. Kein `unknown` als Parameter, kein `typeof` zum Sortieren von Rohdaten, kein `as` ohne `// SAFETY:`.
-3. Auth nach ADR-002: OIDC-Login mit openid-client und PKCE. Sessions und API-Tokens sind opake Zufallswerte, in D1 liegt nur der SHA-256-Hash. Geheim ist nur das OIDC-Client-Secret. Vergleiche laufen über SHA-256 und `crypto.subtle.timingSafeEqual`. Nicht mit `===`.
+3. Auth nach ADR-002 und ADR-015: OIDC-Login mit openid-client und PKCE (Ory auf `auth.stammkneipe.dev`). Sessions und ältere `ft_`-Tokens sind opake Zufallswerte, in D1 liegt nur der SHA-256-Hash; neue API-Tokens (`stk_v1_`) laufen über das Identity-Gate (Talos). Vergleiche laufen über SHA-256 und `crypto.subtle.timingSafeEqual`. Nicht mit `===`.
 4. Der Worker-Einstieg darf als einziger Modul-Default-Export bleiben, weil die Runtime das verlangt.
 5. Kein `vi.mock`. Tests laufen im Workers-Vitest-Pool gegen D1.
 6. Installierte App-Versionen laufen weiter gegen den neuen Worker. Neue Enum-Werte (Übungsart, Trainingstyp) darf eine alte App nicht kennen müssen: Listen in iOS dekodieren über `KnownElements` und überspringen Unbekanntes. Felder nur hinzufügen, nie umbenennen oder Pflicht machen.
