@@ -7,6 +7,8 @@ export type * from "./week-types";
 
 export type * from "./entitlement-types";
 
+export type * from "./code-types";
+
 export type * from "./error-types";
 
 export type DateString = string;
