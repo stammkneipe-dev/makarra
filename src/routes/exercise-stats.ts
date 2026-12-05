@@ -2,7 +2,6 @@ import { Hono } from "hono";
 import { localizedExercise } from "../db/exercise-translations";
 import { findExercise } from "../db/exercises";
 import { exerciseHistory, exerciseSets, latestExerciseSets } from "../db/stats";
-import { requestLocale } from "../domain/locale";
 import { personalBest } from "../domain/personal-best";
 import { suggestProgression } from "../domain/progression";
 import { validationError } from "../http";
@@ -59,10 +58,7 @@ function exerciseHistoryRoutes(): Hono<TrainingEnv> {
       return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
 
     const entries = await exerciseHistory(c.env.DB, id, userId, query.data.limit);
-    const locale = requestLocale(c.req.query("locale"), c.req.header("Accept-Language"));
-    const exercise = await localizedExercise(c.env.DB, lookup.exercise, locale);
-
-    c.header("Vary", "Accept-Language");
+    const exercise = await localizedExercise(c.env.DB, lookup.exercise, c.get("locale"));
 
     return c.json({ exercise, entries });
   });
