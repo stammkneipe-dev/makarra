@@ -43,9 +43,9 @@ Done means all of the following are true:
 - [x] Phase 1. Hono skeleton, public `GET /api/health`, test infra on D1
 - [x] Phase 2. Domain functions and their tests
 - [x] Phase 3. OIDC login, sessions, API tokens
-- [ ] Phase 4. User-scoped API, aggregates, seed import, generated OpenAPI
-- [ ] Phase 5. German dashboard
-- [ ] Phase 6. README, local smoke test
+- [x] Phase 4. User-scoped API, aggregates, seed import, generated OpenAPI
+- [x] Phase 5. German dashboard
+- [x] Phase 6. README, local smoke test
 
 ## Rigor
 
@@ -332,8 +332,8 @@ Checklist:
 - [x] Provider `ory`, legacy takeover, `access` alias, login texts, outbound test router with a second test issuer
 - [x] Identity gate client, Talos keys with D1 cache, `/mcp` branch, dashboard list, migration `0017`
 - [x] Sharing via Keto: API, `/share/accept`, OpenAPI, MCP `owner`
-- [ ] Hydra live, deploy with `OIDC_PROVIDERS="ory,access"`, three users migrated
-- [ ] Access removed
+- [x] Hydra live, deploy with `OIDC_PROVIDERS="ory,access"`, three users migrated
+- [x] Access removed
 
 ## Training plans
 
