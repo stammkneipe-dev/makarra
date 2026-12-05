@@ -11,9 +11,16 @@ const AUDIENCE = "makarra";
 /** The billing Worker's `Billing` entrypoint as the contract describes it. */
 interface BillingRpc extends Rpc.WorkerEntrypointBranded {
   entitlement(oryId: string, audience: string): Promise<BillingAnswer>;
+  redeem(subject: string, audience: string, code: string): Promise<RedeemAnswer>;
 }
 
 type BillingAnswer = Readonly<{ tier: Tier; proof: string; expiresAt: string | number | Date }>;
+
+type RedeemAnswer = Readonly<
+  | { ok: true; kind: "link"; url: string; label: string }
+  | { ok: true; kind: "program"; programId: string; label: string }
+  | { ok: false; reason: "unknown" | "expired" | "used_up" | "rate_limited" }
+>;
 
 // wrangler types cannot read stammkneipe-billing's sources and types BILLING as a bare Service.
 // Env extends the generated base, so it may narrow the binding to the Billing entrypoint's RPC.
@@ -77,6 +84,62 @@ export async function billingEntitlement(
     console.warn("billing entitlement", "unexpected answer");
   } catch {
     console.warn("billing entitlement", "unreachable");
+  }
+
+  return { kind: "unavailable" };
+}
+
+const redeemSchema = z.union([
+  z.object({
+    ok: z.literal(true),
+    kind: z.literal("link"),
+    url: z.url({ protocol: /^https$/u }),
+    label: z.string().min(1),
+  }),
+  z.object({
+    ok: z.literal(true),
+    kind: z.literal("program"),
+    programId: z.string().min(1),
+    label: z.string().min(1),
+  }),
+  z.object({
+    ok: z.literal(false),
+    reason: z.enum(["unknown", "expired", "used_up", "rate_limited"]),
+  }),
+]);
+
+export type Redemption =
+  | { readonly kind: "link"; readonly url: string; readonly label: string }
+  | { readonly kind: "program"; readonly programId: string; readonly label: string }
+  | {
+      readonly kind: "refused";
+      readonly reason: "unknown" | "expired" | "used_up" | "rate_limited";
+    }
+  | { readonly kind: "unavailable" };
+
+/** A code redeemed for one subject; a throw (bad subject, Worker down) or contract break is "unavailable". */
+export async function billingRedeem(
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Fetcher is the runtime's binding type; no readonly mapping of it is a Fetcher again.
+  env: BillingBinding,
+  subject: string,
+  code: string,
+): Promise<Redemption> {
+  try {
+    const parsed = redeemSchema.safeParse(await env.BILLING.redeem(subject, AUDIENCE, code));
+
+    if (parsed.success) {
+      const answer = parsed.data;
+
+      if (!answer.ok) return { kind: "refused", reason: answer.reason };
+
+      return answer.kind === "link"
+        ? { kind: "link", url: answer.url, label: answer.label }
+        : { kind: "program", programId: answer.programId, label: answer.label };
+    }
+
+    console.warn("billing redeem", "unexpected answer");
+  } catch {
+    console.warn("billing redeem", "unreachable");
   }
 
   return { kind: "unavailable" };
