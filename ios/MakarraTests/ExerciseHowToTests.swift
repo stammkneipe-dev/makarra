@@ -14,6 +14,14 @@ private let customJSON = #"""
  "name_de":null,"instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-12-01T00:00:00.000Z"}
 """#
 
+private let squatSpanishJSON = #"""
+{"id":"barbell-squat","user_id":null,"name":"Barbell Squat","muscle_group":"legs","kind":"strength",
+ "video_url":null,"name_de":"Kniebeuge mit Langhantel",
+ "instructions":["Stand under the bar.","Squat down."],"instructions_de":["Stell dich unter die Stange.","Geh in die Hocke."],
+ "image_count":2,"created_at":"2026-12-01T00:00:00.000Z",
+ "display_name":"Sentadilla con barra","display_instructions":["Ponte bajo la barra.","Baja en sentadilla."]}
+"""#
+
 private func exercise(_ json: String) throws -> Exercise {
     try MakarraJSON.decode(Exercise.self, from: Data(json.utf8))
 }
@@ -22,6 +30,16 @@ struct ExerciseHowToTests {
     @Test func showsTheGermanNameAndFallsBackToTheEnglishOne() throws {
         #expect(try exercise(squatJSON).displayName == "Kniebeuge mit Langhantel")
         #expect(try exercise(customJSON).displayName == "Landmine Press")
+    }
+
+    /// ADR-019: the Worker's display_name wins; a Worker without it keeps the German name.
+    @Test func prefersTheWorkersNameForTheAppLanguage() throws {
+        let spanish = try exercise(squatSpanishJSON)
+        #expect(spanish.displayName == "Sentadilla con barra")
+        let howTo = ExerciseHowTo(exercise: spanish)
+        #expect(howTo.languages == [.local, .german, .english])
+        #expect(howTo.preferredSteps(in: .local)?.steps.first == "Ponte bajo la barra.")
+        #expect(ExerciseHowTo(exercise: try exercise(squatJSON)).languages == [.german, .english])
     }
 
     @Test func buildsOneCdnUrlPerImage() throws {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { findExercise } from "../db/exercises";
+import { localizeExercise } from "../domain/exercise-locale";
 import { findExerciseSettings } from "../db/exercise-settings";
 import { mcpExerciseCreateSchema } from "../exercise-schemas";
 import { createOwnExercise } from "../routes/exercise-support";
@@ -35,7 +36,7 @@ function createExerciseTool(registry: ToolRegistry, context: ToolContext): void 
         return toolError(code, message + id + issues);
       }
 
-      const { exercise } = outcome;
+      const exercise = localizeExercise(outcome.exercise, "en");
 
       return toolResult("Created " + exercise.name + ", id " + exercise.id + ".", { ...exercise });
     },

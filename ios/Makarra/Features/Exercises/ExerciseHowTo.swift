@@ -4,15 +4,32 @@ import Foundation
 /// of the start/end animation shows at a given moment. Pure, so tests cover it without views.
 struct ExerciseHowTo: Equatable, Sendable {
     enum Language: String, CaseIterable, Identifiable, Sendable {
+        /// The app's language when it is neither German nor English, from `display_instructions` (ADR-019).
+        case local
         case german
         case english
 
         var id: Self { self }
 
+        /// Each language under its own name, like the system language picker.
         var title: String {
             switch self {
-            case .german: "Deutsch"
-            case .english: "English"
+            case .local:
+                let code = Self.appLanguage
+                return Locale(identifier: code).localizedString(forLanguageCode: code)?.localizedCapitalized ?? code
+            case .german: return "Deutsch"
+            case .english: return "English"
+            }
+        }
+
+        static var appLanguage: String { Bundle.main.preferredLocalizations.first ?? "de" }
+
+        /// The first choice on a new install: the app's language.
+        static var preferred: Language {
+            switch appLanguage {
+            case "de": .german
+            case "en": .english
+            default: .local
             }
         }
     }
@@ -37,6 +54,11 @@ struct ExerciseHowTo: Equatable, Sendable {
 
     func steps(in language: Language) -> [String] {
         switch language {
+        case .local:
+            // A Worker before ADR-019, or no translation: the Worker sends the English steps, already listed.
+            exercise.localizedInstructions.flatMap { steps in
+                steps == exercise.instructions || steps == exercise.instructionsDE ? nil : steps
+            } ?? []
         case .german: exercise.instructionsDE
         case .english: exercise.instructions
         }

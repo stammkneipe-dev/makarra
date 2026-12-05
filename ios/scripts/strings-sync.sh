@@ -16,7 +16,10 @@ CATALOGS=(Shared/Localizable.xcstrings Makarra/Resources/AppShortcuts.xcstrings)
 
 STRINGSDATA=()
 while IFS= read -r file; do STRINGSDATA+=(--stringsdata "$file"); done < <(
-  find "$DERIVED_DATA/Build/Intermediates.noindex" -path '*Tests.build' -prune -o -name '*.stringsdata' -print | sort
+  # arm64 only: check.sh builds for the arm64 simulators, and an x86_64 leftover from another
+  # build would bring back keys the code no longer has.
+  find "$DERIVED_DATA/Build/Intermediates.noindex" -path '*Tests.build' -prune -o \
+    -path '*/Objects-normal/arm64/*.stringsdata' -print | sort
 )
 [ ${#STRINGSDATA[@]} -gt 0 ] || { echo "strings-sync.sh: no .stringsdata in $DERIVED_DATA, build first" >&2; exit 1; }
 

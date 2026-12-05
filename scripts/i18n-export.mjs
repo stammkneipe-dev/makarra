@@ -26,7 +26,8 @@ function stringsdataFiles(dir) {
   if (!existsSync(dir)) return [];
 
   return readdirSync(dir, { recursive: true, encoding: "utf8" })
-    .filter((path) => path.endsWith(".stringsdata") && !path.includes("Tests.build"))
+    .filter((path) => path.endsWith(".stringsdata") && path.includes("/arm64/"))
+    .filter((path) => !path.includes("Tests.build"))
     .map((path) => join(dir, path));
 }
 

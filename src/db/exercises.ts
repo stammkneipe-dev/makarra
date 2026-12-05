@@ -1,6 +1,7 @@
+import { localizeExercise } from "../domain/exercise-locale";
 import type { ExerciseName } from "../domain/own-exercise";
 import { exerciseNameRowSchema, exerciseRowSchema } from "../exercise-schemas";
-import type { Exercise } from "../types";
+import type { Exercise, LocalizedExercise } from "../types";
 
 const EXERCISE_SELECT =
   "SELECT id, user_id, name, muscle_group, kind, video_url, name_de, instructions," +
@@ -35,8 +36,14 @@ export async function listExercises(
   return exercises;
 }
 
-/** Only the user's custom exercises, archived included, ordered by name. */
-export async function ownExercises(db: Readonly<D1Database>, userId: string): Promise<Exercise[]> {
+/**
+ * Only the user's custom exercises, archived included, ordered by name. Own exercises have no
+ * translations, so display_name is their own name (ADR-019).
+ */
+export async function ownExercises(
+  db: Readonly<D1Database>,
+  userId: string,
+): Promise<LocalizedExercise[]> {
   const result = await db
     .prepare(EXERCISE_SELECT + " WHERE user_id = ?1 ORDER BY name, id")
     .bind(userId)
@@ -46,7 +53,7 @@ export async function ownExercises(db: Readonly<D1Database>, userId: string): Pr
 
   for (const raw of result.results) exercises.push(exerciseRowSchema.parse(raw));
 
-  return exercises;
+  return exercises.map((exercise: Readonly<Exercise>) => localizeExercise(exercise, "en"));
 }
 
 /** Names of the catalog and the user's own exercises, archived included, for the duplicate check. */

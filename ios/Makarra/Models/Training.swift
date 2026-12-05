@@ -66,6 +66,10 @@ struct Exercise: Codable, Sendable, Equatable, Identifiable {
     let archivedAt: Date?
     /// A plain optional: a Worker before ADR-016 does not send it; read it through `measure`.
     let measureRaw: String?
+    /// Name and steps in the language the app asked for (ADR-019). Plain optionals: a Worker
+    /// before ADR-019 does not send them.
+    let localizedName: String?
+    let localizedInstructions: [String]?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -84,10 +88,12 @@ struct Exercise: Codable, Sendable, Equatable, Identifiable {
         case notes
         case archivedAt = "archived_at"
         case measureRaw = "measure"
+        case localizedName = "display_name"
+        case localizedInstructions = "display_instructions"
     }
 
-    /// The name to show: German when the catalog has one.
-    var displayName: String { nameDE ?? name }
+    /// The name to show: the Worker's choice for the app language, else German when the catalog has one.
+    var displayName: String { localizedName ?? nameDE ?? name }
 
     var isOwn: Bool { userID != nil }
     var isArchived: Bool { archivedAt != nil }

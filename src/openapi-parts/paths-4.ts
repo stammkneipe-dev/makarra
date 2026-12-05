@@ -1,3 +1,5 @@
+import { localeParameter } from "./exercise-locale";
+
 export const paths4 = {
   "/api/exercises": {
     get: {
@@ -15,6 +17,7 @@ export const paths4 = {
           schema: { type: "string", enum: ["true", "false"], default: "false" },
           description: "true also lists the user's archived own exercises.",
         },
+        localeParameter,
       ],
       responses: {
         "200": {
