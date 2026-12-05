@@ -7,7 +7,7 @@ import { validationError } from "../http";
 import { zodIssues } from "../schemas";
 import { progressionQuerySchema } from "../stats-schemas";
 import type { ProgressionOverview } from "../types";
-import type { Clock, TrainingEnv } from "./training-support";
+import type { Clock, Locale, TrainingEnv } from "./training-support";
 
 /** The same ISO-week window as /api/stats/weeks: the current Berlin week and weeks - 1 before. */
 export async function progressionFor(
@@ -15,11 +15,12 @@ export async function progressionFor(
   userId: string,
   now: number,
   weeks: number,
+  locale: Locale = "en",
 ): Promise<ProgressionOverview> {
   const spans = weekWindow(berlinToday(now), weeks);
   const from = spans.at(0)?.week_start ?? "";
   const to = spans.at(-1)?.week_end ?? "";
-  const sets = await strengthSetsInWindow(db, userId, from, to);
+  const sets = await strengthSetsInWindow(db, userId, from, to, locale);
 
   return { exercises: progressionOverview(sets) };
 }
@@ -34,7 +35,9 @@ export function progressionStatsRoutes(clock: Clock): Hono<TrainingEnv> {
     if (!query.success)
       return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
 
-    return c.json(await progressionFor(c.env.DB, c.get("userId"), clock(), query.data.weeks));
+    return c.json(
+      await progressionFor(c.env.DB, c.get("userId"), clock(), query.data.weeks, c.get("locale")),
+    );
   });
 
   app.route("/", muscleStatsRoutes(clock));

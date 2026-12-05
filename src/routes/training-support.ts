@@ -2,12 +2,17 @@ import { createMiddleware } from "hono/factory";
 import { bearerAuth, RETRY_AFTER_SECONDS } from "../bearer";
 import { findExercise } from "../db/exercises";
 import { findSession } from "../db/sessions";
+import type { Locale } from "../domain/locale";
+import { requestLocale } from "../domain/locale";
 import { setKindOf } from "../domain/set-kind";
 import { errorBody, unauthorizedBody, unavailableBody } from "../http";
 import { identityGate } from "../identity-gate";
 import type { SetKind, ErrorBody, Exercise } from "../types";
 
-export type TrainingEnv = { Bindings: Env; Variables: { userId: string } };
+export type { Locale } from "../domain/locale";
+
+/** locale is the request's language for exercise_display_name (ADR-019), read once by requireUser. */
+export type TrainingEnv = { Bindings: Env; Variables: { userId: string; locale: Locale } };
 
 /** Milliseconds since the epoch; injected so "today" in Berlin is fixed under test. */
 export type Clock = () => number;
@@ -30,6 +35,8 @@ export const requireUser = createMiddleware<TrainingEnv>(
     }
 
     c.set("userId", auth.userId);
+    c.set("locale", requestLocale(c.req.query("locale"), c.req.header("Accept-Language")));
+    c.header("Vary", "Accept-Language");
 
     return next();
   },

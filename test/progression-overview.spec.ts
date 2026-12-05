@@ -15,6 +15,7 @@ function row(
     exercise_id: exerciseId,
     exercise_name: exerciseId,
     exercise_name_de: null,
+    exercise_display_name: exerciseId,
     muscle_group: "legs",
     session_id: sessionId,
     performed_on: performedOn,

@@ -9,7 +9,7 @@ import { berlinToday } from "../domain/dates";
 import type { programRunCreateSchema } from "../program-schemas";
 import type { ProgramRun } from "../program-types";
 import type { ErrorBody } from "../types";
-import type { Clock } from "./training-support";
+import type { Clock, Locale } from "./training-support";
 import { notFound } from "./training-support";
 
 type RunCreate = z.infer<typeof programRunCreateSchema>;
@@ -50,13 +50,16 @@ export async function startProgramRun(
   body: Readonly<RunCreate>,
   userId: string,
   clock: Clock,
+  locale: Locale = "en",
 ): Promise<StartedRun> {
   const now = clock();
   const today = berlinToday(now);
   const requestId = body.client_request_id;
 
   const replay =
-    requestId === undefined ? undefined : await findRunByRequest(db, requestId, userId, today);
+    requestId === undefined
+      ? undefined
+      : await findRunByRequest(db, requestId, userId, today, locale);
 
   if (replay !== undefined) return { ok: true, replay: true, run: replay };
 
@@ -86,7 +89,7 @@ export async function startProgramRun(
     return { ok: false, status: 409, body: activeConflict(winner) };
   }
 
-  return { ok: true, replay: false, run: await findRun(db, start.id, userId, today) };
+  return { ok: true, replay: false, run: await findRun(db, start.id, userId, today, locale) };
 }
 
 function runStart(

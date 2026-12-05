@@ -73,6 +73,7 @@ export const templateExerciseRowSchema = z.object({
   exercise_id: z.string(),
   exercise_name: z.string(),
   exercise_name_de: z.string().nullable(),
+  exercise_display_name: z.string(),
   exercise_measure: measureSchema,
   position: z.number(),
   notes: z.string().nullable(),

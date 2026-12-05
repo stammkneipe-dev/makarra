@@ -93,6 +93,7 @@ function planListRoutes(): Hono<TrainingEnv> {
       c.get("userId"),
       query.data.from ?? null,
       query.data.to ?? null,
+      c.get("locale"),
     );
 
     return c.json({ plans });
@@ -115,7 +116,9 @@ function planCreateRoutes(): Hono<TrainingEnv> {
     const requestId = body.data.client_request_id;
 
     const replay =
-      requestId === undefined ? undefined : await findPlanByRequest(c.env.DB, requestId, userId);
+      requestId === undefined
+        ? undefined
+        : await findPlanByRequest(c.env.DB, requestId, userId, c.get("locale"));
 
     if (replay !== undefined) {
       c.header("X-Idempotent-Replay", "true");
@@ -129,7 +132,7 @@ function planCreateRoutes(): Hono<TrainingEnv> {
 
     await insertPlan(c.env.DB, prepared.plan);
 
-    return c.json(await findPlan(c.env.DB, prepared.plan.id, userId), 201);
+    return c.json(await findPlan(c.env.DB, prepared.plan.id, userId, c.get("locale")), 201);
   });
 
   return app;
@@ -140,7 +143,7 @@ function planItemRoutes(clock: Clock): Hono<TrainingEnv> {
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/api/plans/:id", async (c) => {
-    const plan = await findPlan(c.env.DB, c.req.param("id"), c.get("userId"));
+    const plan = await findPlan(c.env.DB, c.req.param("id"), c.get("userId"), c.get("locale"));
 
     return plan === undefined ? c.json(notFound("plan"), 404) : c.json(plan);
   });
@@ -149,7 +152,7 @@ function planItemRoutes(clock: Clock): Hono<TrainingEnv> {
   app.delete("/api/plans/:id", async (c) => {
     const userId = c.get("userId");
     const id = c.req.param("id");
-    const plan = await findPlan(c.env.DB, id, userId);
+    const plan = await findPlan(c.env.DB, id, userId, c.get("locale"));
 
     if (plan === undefined) return c.json(notFound("plan"), 404);
 
@@ -168,7 +171,7 @@ function planPatchRoutes(clock: Clock): Hono<TrainingEnv> {
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.patch("/api/plans/:id", async (c) => {
     const userId = c.get("userId");
-    const plan = await findPlan(c.env.DB, c.req.param("id"), userId);
+    const plan = await findPlan(c.env.DB, c.req.param("id"), userId, c.get("locale"));
 
     if (plan === undefined) return c.json(notFound("plan"), 404);
 
@@ -205,7 +208,7 @@ function planPatchRoutes(clock: Clock): Hono<TrainingEnv> {
     );
     await afterProgramPlan(c.env.DB, plan, { status, sessionId }, userId, clock);
 
-    return c.json(await findPlan(c.env.DB, plan.id, userId));
+    return c.json(await findPlan(c.env.DB, plan.id, userId, c.get("locale")));
   });
 
   return app;

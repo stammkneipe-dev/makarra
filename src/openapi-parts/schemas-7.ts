@@ -1,3 +1,5 @@
+import { exerciseDisplayNameProperty } from "./exercise-locale";
+
 const liftSummary = {
   type: "object",
   required: ["weight_kg", "reps", "duration_s"],
@@ -23,6 +25,7 @@ export const schemas7 = {
       "exercise_id",
       "exercise_name",
       "exercise_name_de",
+      "exercise_display_name",
       "muscle_group",
       "last_performed_on",
       "last_best",
@@ -41,6 +44,7 @@ export const schemas7 = {
       exercise_name_de: {
         type: ["string", "null"],
       },
+      ...exerciseDisplayNameProperty,
       muscle_group: {
         type: "string",
       },
