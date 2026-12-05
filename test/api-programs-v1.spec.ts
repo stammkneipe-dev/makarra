@@ -68,6 +68,13 @@ describe("release 1 program contents", () => {
   );
 });
 
+const BRAND_NAMES = [
+  ["power-and-pump-4", "Power & Pump"],
+  ["barbell-foundations-3", "Barbell Foundations"],
+  ["three-tiers-4", "Three Tiers"],
+  ["golden-era-split-6", "Golden Era Split"],
+] as const;
+
 describe("release 1 program languages", () => {
   it("keeps German in title and adds display texts in en and es", async () => {
     const token = await userToken("pg-v1-locale");
@@ -98,7 +105,9 @@ describe("release 1 program languages", () => {
         "Lower Body Volume",
       ],
     });
-    expect(spanish.get("power-and-pump-4")?.display_title).toBe("Fuerza y volumen");
+
+    // The new programs keep their English brand name in every language (migration 0025).
+    for (const [id, title] of BRAND_NAMES) expect(spanish.get(id)?.display_title).toBe(title);
   });
 
   it("translates the older programs and keeps the friends' name", async () => {
