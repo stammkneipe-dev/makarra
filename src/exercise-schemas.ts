@@ -108,9 +108,15 @@ export const exerciseSettingRowSchema = z.object({
 
 export type ExerciseSettingRow = z.infer<typeof exerciseSettingRowSchema>;
 
+/** ?locale= is read by requestLocale; an unknown value falls back like a missing one (ADR-019). */
+const localeQuery = { locale: z.string().max(35).optional() };
+
 export const exerciseListQuerySchema = z.object({
   include_archived: z.enum(["true", "false"]).default("false"),
+  ...localeQuery,
 });
+
+export const exerciseReadQuerySchema = z.object(localeQuery);
 
 const stepsSchema = z.array(z.string());
 
@@ -149,4 +155,10 @@ export const exerciseNameRowSchema = z.object({
   user_id: z.string().nullable(),
   name: z.string(),
   name_de: z.string().nullable(),
+});
+
+export const exerciseTranslationRowSchema = z.object({
+  exercise_id: z.string(),
+  name: z.string(),
+  instructions: z.string().transform(stepsFromColumn),
 });

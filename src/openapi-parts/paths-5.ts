@@ -1,3 +1,5 @@
+import { localeParameter } from "./exercise-locale";
+
 export const paths5 = {
   "/api/exercises/{id}": {
     parameters: [
@@ -12,6 +14,7 @@ export const paths5 = {
     ],
     get: {
       summary: "Read a global or own exercise",
+      parameters: [localeParameter],
       security: [
         {
           bearerAuth: [],
