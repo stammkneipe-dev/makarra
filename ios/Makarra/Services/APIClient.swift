@@ -117,6 +117,12 @@ struct APIClient: Sendable {
         }
     }
 
+    /// The languages the app shows, best first: "es", then the source language German.
+    static var acceptLanguage: String {
+        let shown = Bundle.main.preferredLocalizations.first ?? "de"
+        return shown == "de" ? "de" : "\(shown), de;q=0.5"
+    }
+
     func makeRequest<Response>(_ endpoint: Endpoint<Response>) throws(APIError) -> URLRequest {
         let components = server.originComponents
         guard var url = components.url else {
@@ -132,6 +138,8 @@ struct APIClient: Sendable {
         var request = URLRequest(url: url)
         request.httpMethod = endpoint.method.rawValue
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        // Exercise names come back in the app's language (ADR-019); other routes ignore it.
+        request.setValue(Self.acceptLanguage, forHTTPHeaderField: "Accept-Language")
         if let body = endpoint.body {
             request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")

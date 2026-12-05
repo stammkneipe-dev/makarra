@@ -30,3 +30,12 @@ Die App spricht Deutsch (Quellsprache), Englisch und Spanisch. Sie folgt der Ger
 `LocalizationTests` in `MakarraTests` scheitert, sobald ein Schlüssel ohne `en` oder `es` nicht in `ios/i18n-pending.json` steht, und auch, wenn dort ein schon übersetzter Schlüssel steht. Die Liste wird also nur kürzer. Ist sie leer, muss jeder neue Text übersetzt sein, bevor der Check grün ist.
 
 Die Tests laufen auf Deutsch (`language: de` im Schema), weil sie die deutschen Quelltexte prüfen.
+
+## Übungskatalog
+
+Namen und Schritte in weiteren Sprachen liegen in `exercise_translations` (ADR-019). Der Worker liefert `display_name` und `display_instructions` nach `?locale=` oder `Accept-Language`; die App schickt `Accept-Language` und zeigt `displayName`.
+
+1. `node scripts/i18n-export-exercises.mjs <dir>` schreibt Übungen ohne spanischen Namen in `ex-<n>.json` (höchstens 100 Einträge).
+2. Übersetzer füllen `es_name` und jeden Schritt in `es_instructions`.
+3. `node scripts/i18n-import-exercises.mjs <dir>` schreibt sie in `data/exercises.es.json`.
+4. `node scripts/seed-exercise-translations.mjs migrations/NNNN_catalog_es.sql` erzeugt die Seed-Migration. Das Skript spielt vorher alle Migrationen in einer SQLite im Speicher ab und prüft die Fremdschlüssel.

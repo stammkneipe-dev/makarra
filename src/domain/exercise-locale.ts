@@ -1,0 +1,37 @@
+import type { Exercise, ExerciseTranslation, LocalizedExercise } from "../types";
+import type { Locale } from "./locale";
+
+/**
+ * The exercise in the request's language (ADR-019). Own exercises keep their own name. A catalog
+ * row shows German from name_de, other languages from its translation, and English otherwise;
+ * steps fall back to English when the language has none for this exercise.
+ */
+export function localizeExercise(
+  exercise: Readonly<Exercise>,
+  locale: Locale,
+  translation?: Readonly<ExerciseTranslation>,
+): LocalizedExercise {
+  if (exercise.user_id !== null || locale === "en")
+    return {
+      ...exercise,
+      display_name: exercise.name,
+      display_instructions: exercise.instructions,
+    };
+
+  if (locale === "de")
+    return {
+      ...exercise,
+      display_name: exercise.name_de ?? exercise.name,
+      display_instructions:
+        exercise.instructions_de.length > 0 ? exercise.instructions_de : exercise.instructions,
+    };
+
+  return {
+    ...exercise,
+    display_name: translation?.name ?? exercise.name,
+    display_instructions:
+      translation !== undefined && translation.instructions.length > 0
+        ? translation.instructions
+        : exercise.instructions,
+  };
+}

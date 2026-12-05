@@ -1,3 +1,5 @@
+import { exerciseDisplayProperties, exerciseDisplayRequired } from "./exercise-locale";
+
 export const schemas1 = {
   Error: {
     type: "object",
@@ -95,6 +97,7 @@ export const schemas1 = {
       "notes",
       "archived_at",
       "measure",
+      ...exerciseDisplayRequired,
     ],
     properties: {
       id: {
@@ -133,6 +136,7 @@ export const schemas1 = {
         items: { type: "string" },
         description: "The same steps in German, one per English step.",
       },
+      ...exerciseDisplayProperties,
       image_count: {
         type: "integer",
         minimum: 0,

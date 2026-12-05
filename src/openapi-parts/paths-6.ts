@@ -1,3 +1,5 @@
+import { localeParameter } from "./exercise-locale";
+
 export const paths6 = {
   "/api/exercises/{id}/history": {
     parameters: [
@@ -19,6 +21,7 @@ export const paths6 = {
           default: 20,
         },
       },
+      localeParameter,
     ],
     get: {
       summary: "Per-exercise set history, newest first",

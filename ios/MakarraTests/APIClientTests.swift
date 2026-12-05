@@ -76,6 +76,8 @@ struct APIClientTests {
         #expect(request.url?.absoluteString == "https://makarra.stammkneipe.dev/api/sessions?limit=20&type=bike&before=2026-11-30")
         #expect(request.httpMethod == "GET")
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer \(token)")
+        // The test scheme runs in German (#52); exercise names come back in that language.
+        #expect(request.value(forHTTPHeaderField: "Accept-Language") == "de")
     }
 
     @Test func loopbackServerInDebug() throws {

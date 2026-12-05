@@ -58,7 +58,7 @@ struct ExerciseDetailSheet: View {
 struct ExerciseDetailView: View {
     let app: LoginState
     let exercise: Exercise
-    @AppStorage(HowToPreference.languageKey) private var language: ExerciseHowTo.Language = .german
+    @AppStorage(HowToPreference.languageKey) private var language: ExerciseHowTo.Language = .preferred
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -145,7 +145,7 @@ private struct StepsSection: View {
                 .accessibilityLabel("Schritt \(index + 1): \(step)")
             }
         } header: {
-            Text(language == .english && howTo.languages.contains(.english) ? "How to" : "Ausführung")
+            Text("Ausführung")
         }
         .listRowBackground(Color.surface)
     }

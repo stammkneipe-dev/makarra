@@ -52,6 +52,22 @@ export type Exercise = {
   measure: ExerciseMeasure;
 };
 
+/**
+ * An exercise as the API returns it (ADR-019): the stored row plus its name and steps in the
+ * language of the request. A missing translation falls back to English.
+ */
+export type LocalizedExercise = Exercise & {
+  display_name: string;
+  display_instructions: readonly string[];
+};
+
+/** A row of exercise_translations; instructions has one step per English step, or none. */
+export type ExerciseTranslation = {
+  exercise_id: string;
+  name: string;
+  instructions: readonly string[];
+};
+
 /** One machine setting the user remembers for an exercise, e.g. label "Sitz", value "4" (#94). */
 export type ExerciseSetting = {
   label: string;

@@ -1,4 +1,4 @@
-import type { Exercise, ExerciseMeasure, ExerciseSettings } from "./exercise-types";
+import type { ExerciseMeasure, ExerciseSettings, LocalizedExercise } from "./exercise-types";
 import type { E1rmEstimate } from "./muscle-types";
 
 export type * from "./exercise-types";
@@ -174,7 +174,7 @@ export type HistoryEntry = {
   e1rm: E1rmEstimate | null;
 };
 
-export type ExerciseHistory = { exercise: Exercise; entries: HistoryEntry[] };
+export type ExerciseHistory = { exercise: LocalizedExercise; entries: HistoryEntry[] };
 
 export type Identity = { issuer: string; subject: string; email: string | null };
 
@@ -227,7 +227,7 @@ export type AccountExport = {
   user: User;
   profile: Profile;
   identities: Identity[];
-  exercises: Exercise[];
+  exercises: LocalizedExercise[];
   sessions: Session[];
   bodyweight: Bodyweight[];
   plans: Plan[];
