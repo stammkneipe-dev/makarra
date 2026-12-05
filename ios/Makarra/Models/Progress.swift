@@ -19,6 +19,8 @@ struct ExerciseProgress: Codable, Sendable, Equatable, Identifiable {
     let exerciseID: String
     let exerciseName: String
     @Nullable var exerciseNameDE: String?
+    /// The name in the app language (ADR-019); nil from a Worker that predates it.
+    var exerciseDisplayName: String? = nil
     let muscleGroup: String
     let lastPerformedOn: CalendarDate
     /// Heaviest set of the latest session; on equal weight the one with more reps.
@@ -34,6 +36,7 @@ struct ExerciseProgress: Codable, Sendable, Equatable, Identifiable {
         case exerciseID = "exercise_id"
         case exerciseName = "exercise_name"
         case exerciseNameDE = "exercise_name_de"
+        case exerciseDisplayName = "exercise_display_name"
         case muscleGroup = "muscle_group"
         case lastPerformedOn = "last_performed_on"
         case lastBest = "last_best"
@@ -45,7 +48,7 @@ struct ExerciseProgress: Codable, Sendable, Equatable, Identifiable {
 
     var id: String { exerciseID }
 
-    var displayName: String { exerciseNameDE ?? exerciseName }
+    var displayName: String { ExerciseName.shown(display: exerciseDisplayName, german: exerciseNameDE, english: exerciseName) }
 }
 
 /// Navigation value for the single-exercise detail; equal values share an id, so hashing it suffices.

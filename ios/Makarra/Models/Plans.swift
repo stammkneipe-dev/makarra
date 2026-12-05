@@ -43,6 +43,8 @@ struct PlanExercise: Codable, Sendable, Equatable, Identifiable {
     let exerciseID: String
     let exerciseName: String
     @Nullable var exerciseNameDE: String?
+    /// The name in the app language (ADR-019); nil from a Worker that predates it.
+    var exerciseDisplayName: String? = nil
     let position: Int
     @Nullable var notes: String?
     /// Same number as adjacent entries: one superset (ADR-012); nil from a Worker that predates it.
@@ -58,6 +60,7 @@ struct PlanExercise: Codable, Sendable, Equatable, Identifiable {
         case exerciseID = "exercise_id"
         case exerciseName = "exercise_name"
         case exerciseNameDE = "exercise_name_de"
+        case exerciseDisplayName = "exercise_display_name"
         case position
         case notes
         case superset
@@ -66,7 +69,7 @@ struct PlanExercise: Codable, Sendable, Equatable, Identifiable {
         case exerciseMeasureRaw = "exercise_measure"
     }
 
-    var displayName: String { exerciseNameDE ?? exerciseName }
+    var displayName: String { ExerciseName.shown(display: exerciseDisplayName, german: exerciseNameDE, english: exerciseName) }
 
     /// A time exercise: `durationS` of each set is the target hold (ADR-016).
     var isTimed: Bool { ExerciseMeasure(raw: exerciseMeasureRaw) == .time }
