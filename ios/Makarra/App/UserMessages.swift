@@ -12,6 +12,7 @@ extension APIError {
         case .notFound: String(localized: "Nicht gefunden.")
         case .conflict(let message, _): message
         case .server: String(localized: "Fehler auf dem Server. Bitte erneut versuchen.")
+        case .rateLimited: String(localized: "Zu viele Versuche. Bitte später erneut versuchen.")
         case .unexpectedStatus(let status, _): String(localized: "Unerwartete Antwort vom Server (HTTP \(status)).")
         case .malformedResponse: String(localized: "Die Antwort des Servers passt nicht zur App.")
         case .transport: String(localized: "Keine Verbindung zum Server.")

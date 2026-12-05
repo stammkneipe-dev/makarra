@@ -81,6 +81,12 @@ private struct PlanOverview: View {
             .onChange(of: training.finished) { _, finished in
                 if finished != nil { Task { await programs.reloadRun() } }
             }
+            .onChange(of: IntentRouter.shared.programsChanged) { Task { await programs.load() } }
+            .onChange(of: IntentRouter.shared.pending, initial: true) { _, request in
+                guard case .showProgram(let id) = request else { return }
+                IntentRouter.shared.pending = nil
+                programRoute = ProgramRoute(id: id)
+            }
     }
 
     private func card(_ plan: Plan, showsDate: Bool, start: (() -> Void)?) -> some View {

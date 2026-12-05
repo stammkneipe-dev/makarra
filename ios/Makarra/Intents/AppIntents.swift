@@ -13,11 +13,14 @@ final class IntentRouter {
         case startWorkout
         /// Opens the add sheet of one tracker.
         case addEntry(Tracker)
+        /// Opens a program's detail in the Kraft tab, for example after a redeemed code.
+        case showProgram(id: String)
 
         var tab: AppTab {
             switch self {
             case .startWorkout: AppTab.training
             case .addEntry: .tracking
+            case .showProgram: .kraft
             }
         }
     }
@@ -25,6 +28,8 @@ final class IntentRouter {
     static let shared = IntentRouter()
 
     var pending: Request?
+    /// Bumped when the program list changed outside the Kraft tab (a redeemed code); it reloads.
+    var programsChanged = 0
 
     /// The app side of `StartWorkoutIntent`: queues the request for the Kraft tab.
     func startWorkout(signedIn: Bool) -> Bool {

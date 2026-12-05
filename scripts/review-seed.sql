@@ -3,6 +3,10 @@
 -- Idempotent: the user row and its api_tokens stay, everything else of the user is replaced, and
 -- dates are relative to today, so a rerun before each submission keeps the data fresh. The ft_
 -- token is minted separately (see the review checklist); no secret is in this file.
+--
+-- Review note (App Store Connect): "Settings > Konto > Code einlösen redeems promo codes that open
+-- a link or add a training program. Test code: MAKARRA-REVIEW (opens makarra.stammkneipe.dev)."
+-- The code lives in stammkneipe-billing (/admin, Codes), not in this database.
 
 PRAGMA foreign_keys = ON;
 

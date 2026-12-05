@@ -2439,6 +2439,70 @@
         }
       }
     },
+    "Code" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código"
+          }
+        }
+      }
+    },
+    "Code einlösen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redeem code"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canjear código"
+          }
+        }
+      }
+    },
+    "Codes lassen sich gerade nicht prüfen. Bitte später erneut versuchen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codes can't be checked right now. Please try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora no se pueden verificar los códigos. Vuelve a intentarlo más tarde."
+          }
+        }
+      }
+    },
+    "Codes öffnen einen Link oder fügen ein Trainingsprogramm hinzu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codes open a link or add a training program."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los códigos abren un enlace o agregan un programa de entrenamiento."
+          }
+        }
+      }
+    },
     "Danach: %@" : {
       "localizations" : {
         "en" : {
@@ -3047,6 +3111,54 @@
         }
       }
     },
+    "Diesen Code gibt es nicht, oder er ist abgelaufen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This code doesn't exist or has expired."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este código no existe o ya venció."
+          }
+        }
+      }
+    },
+    "Diesen Code kann diese Version der App nicht einlösen. Bitte aktualisiere Makarra." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version of the app can't redeem this code. Please update Makarra."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión de la app no puede canjear este código. Actualiza Makarra."
+          }
+        }
+      }
+    },
+    "Dieser Code wurde bereits zu oft eingelöst." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This code has already been redeemed too many times."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este código ya se canjeó demasiadas veces."
+          }
+        }
+      }
+    },
     "Do" : {
       "localizations" : {
         "en" : {
@@ -3353,6 +3465,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unidades por semana"
+          }
+        }
+      }
+    },
+    "Einlösen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redeem"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canjear"
           }
         }
       }
@@ -6901,6 +7029,22 @@
         }
       }
     },
+    "Programm hinzugefügt: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Program added: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programa agregado: %@"
+          }
+        }
+      }
+    },
     "Progression" : {
       "localizations" : {
         "en" : {
@@ -9595,6 +9739,22 @@
         }
       }
     },
+    "Zu viele Versuche. Bitte später erneut versuchen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many attempts. Please try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiados intentos. Vuelve a intentarlo más tarde."
+          }
+        }
+      }
+    },
     "Zuletzt %@" : {
       "localizations" : {
         "en" : {
@@ -10586,6 +10746,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abre Makarra"
+          }
+        }
+      }
+    },
+    "Öffnen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir"
           }
         }
       }
