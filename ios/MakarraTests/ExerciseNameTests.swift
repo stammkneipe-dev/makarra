@@ -55,4 +55,14 @@ struct ExerciseNameTests {
         #expect(ExerciseSearch.matches(squat, query: "barbell squat"))
         #expect(!ExerciseSearch.matches(squat, query: "press de banca"))
     }
+
+    @Test func catalogExerciseUsesExerciseNameFallbackAndSubtitle() throws {
+        let json = #"{"id":"barbell-squat","user_id":null,"name":"Barbell Squat","muscle_group":"legs","kind":"strength","video_url":null,"name_de":"Kniebeuge mit Langhantel","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-12-01T00:00:00.000Z"}"#
+        let legacy = try decode(Exercise.self, json)
+        #expect(legacy.displayName(in: "de") == "Kniebeuge mit Langhantel")
+        #expect(legacy.displayName(in: "en") == "Barbell Squat")
+        #expect(legacy.displayName(in: "es") == "Barbell Squat")
+        #expect(ExerciseName.englishSubtitle(for: "Barbell Squat", english: "Barbell Squat") == nil)
+        #expect(ExerciseName.englishSubtitle(for: "Sentadilla con barra", english: "Barbell Squat") == "Barbell Squat")
+    }
 }
