@@ -1,5 +1,5 @@
-// The OpenAPI 3.1 contract, split into parts under 300 lines each. `pnpm openapi` writes openapi.json
-// from it, and a test fails when the committed file drifts. Change routes and these parts together.
+// The OpenAPI 3.1 contract, split into parts under 300 lines each. `pnpm openapi` writes openapi.json;
+// test/openapi.spec.ts checks both the committed file and parity with every Hono route.
 import { codePaths, codeSchemas } from "./openapi-parts/codes";
 import { entitlementPaths, entitlementSchemas } from "./openapi-parts/entitlement";
 import { exerciseSettingsPaths, exerciseSettingsSchemas } from "./openapi-parts/exercise-settings";
