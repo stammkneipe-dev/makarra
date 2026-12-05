@@ -113,13 +113,20 @@ async function programsWhere(
   return programs;
 }
 
-/** locale picks display_title and display_description; German shows the stored texts. */
+/**
+ * Listed built-in programs, unlisted ones the user holds a code grant for, and the user's own.
+ * locale picks display_title and display_description; German shows the stored texts.
+ */
 export function listPrograms(
   db: Readonly<D1Database>,
   userId: string,
   locale: Locale = "de",
 ): Promise<Program[]> {
-  return programsWhere(db, "p.user_id IS NULL OR p.user_id = ?2", [userId], locale);
+  const where =
+    "(p.user_id IS NULL AND (p.listed = 1 OR EXISTS (SELECT 1 FROM program_grants g" +
+    " WHERE g.program_id = p.id AND g.user_id = ?2))) OR p.user_id = ?2";
+
+  return programsWhere(db, where, [userId], locale);
 }
 
 export function ownPrograms(db: Readonly<D1Database>, userId: string): Promise<Program[]> {

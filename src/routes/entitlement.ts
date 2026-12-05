@@ -4,6 +4,7 @@ import { billingEntitlement } from "../billing";
 import { findOryIdentityId } from "../db/ory-identity";
 import { tierCovers } from "../domain/tiers";
 import { errorBody } from "../http";
+import { codeRoutes } from "./codes";
 import type { Entitlement } from "../types";
 import type { TrainingEnv } from "./training-support";
 import { notFound, requireUser } from "./training-support";
@@ -43,11 +44,14 @@ function entitlementBody(found: Exclude<Lookup, { kind: "unavailable" }>): Entit
   return { tier, proof, expires_at: expiresAt, ory_id: found.oryId };
 }
 
-/** `GET /api/entitlement` and the Gold pack. Billing is asked on every request, never cached. */
+/** `GET /api/entitlement`, the Gold pack, and `POST /api/codes/redeem`. Billing is asked on every request, never cached. */
 export function entitlementRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
 
   app.use("/api/entitlement/*", requireUser);
+
+  // Codes ask the same billing Worker; mounted here so the app's entry stays small.
+  app.route("/", codeRoutes());
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/api/entitlement", async (c) => {
