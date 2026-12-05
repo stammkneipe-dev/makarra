@@ -14,7 +14,7 @@ Trainingslog fürs Studio: eine iPhone-App und ein Cloudflare Worker als Backend
 | `/impressum`                  | Impressum                                                                                  |
 | `/datenschutz`, `/support`    | 301 auf <https://privacy.stammkneipe.dev/makarra/> und `…/makarra/support/`                |
 | `/robots.txt`, `/sitemap.xml` | Crawler-Regeln und Sitemap                                                                 |
-| `/login`                      | Anmeldung per OIDC (Cloudflare Access, danach stammkneipe-Konto, ADR-015), `noindex`       |
+| `/login`                      | Anmeldung per OIDC über das stammkneipe-Konto (Ory, ADR-015), `noindex`                    |
 | `/dashboard`                  | API-Tokens für Coach oder KI-Agent anlegen. Session nötig, `noindex`, `no-store`           |
 | `/api/health`                 | Einziger öffentlicher API-Endpunkt. Alles andere unter `/api/` braucht einen Bearer-Token. |
 | `/mcp`                        | MCP-Server für KI-Agenten, siehe unten                                                     |
@@ -27,7 +27,7 @@ Favicon, OG-Bild und Screenshots liegen in `public/` und laufen über Workers St
 Agenten wie Claude, ChatGPT oder Grok Bot binden Makarra als Remote-MCP-Server an: `https://makarra.stammkneipe.dev/mcp` (Streamable HTTP). Zwei Wege zur Anmeldung:
 
 - **OAuth:** Der Client registriert sich selbst, der Nutzer meldet sich an und bestätigt die Freigabe. Freigaben stehen im Dashboard und lassen sich dort widerrufen.
-- **API-Token:** Header `Authorization: Bearer ft_…` mit einem Token aus dem Dashboard.
+- **API-Token:** Header `Authorization: Bearer stk_v1_…` mit einem Token aus dem Dashboard (ältere `ft_…`-Tokens gelten weiter).
 
 Die Tools lesen Trainings, Statistiken, Pläne, Vorlagen und Trainingspläne und legen Pläne, Vorlagen, Trainingspläne und Gewichtseinträge an; sie starten auch einen Trainingsplan. Löschen dürfen sie nur Pläne. Die Liste steht in [ADR-008](docs/decisions/ADR-008-mcp-server.md).
 

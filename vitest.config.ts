@@ -159,6 +159,7 @@ export default defineConfig(async () => {
             TEST_MIGRATIONS: migrations,
             TEST_OPENAPI_JSON: readFileSync("openapi.json", "utf8"),
             TEST_ROUTE_SOURCES: routeSources(),
+            TEST_COACH_DOC: readFileSync("docs/coach-agent.md", "utf8"),
             ...OIDC_BINDINGS,
             IDENTITY_GATE_SECRET,
           },
