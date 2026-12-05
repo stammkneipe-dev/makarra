@@ -33,6 +33,18 @@
             "state" : "translated",
             "value" : "Liest deinen Puls während des Krafttrainings."
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reads your heart rate during strength training."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lee tu pulso durante el entrenamiento de fuerza."
+          }
         }
       }
     },
@@ -43,6 +55,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trägt dein Krafttraining mit Puls in Apple Health ein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writes your strength workout with heart rate to Apple Health."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe tu entrenamiento de fuerza con pulso en Apple Health."
           }
         }
       }

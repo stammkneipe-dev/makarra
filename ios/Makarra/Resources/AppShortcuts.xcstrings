@@ -12,6 +12,24 @@
               "Neue Fahrt in ${applicationName}"
             ]
           }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Log ride in ${applicationName}",
+              "New ride in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Registrar salida en bici en ${applicationName}",
+              "Nueva salida en bici en ${applicationName}"
+            ]
+          }
         }
       }
     },
@@ -23,6 +41,22 @@
             "state" : "new",
             "values" : [
               "Pause überspringen in ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Skip rest in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Omitir descanso en ${applicationName}"
             ]
           }
         }
@@ -39,6 +73,24 @@
               "Schwimmen eintragen in ${applicationName}"
             ]
           }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Log swimming in ${applicationName}",
+              "Add swimming to ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Registrar natación en ${applicationName}",
+              "Añadir natación a ${applicationName}"
+            ]
+          }
         }
       }
     },
@@ -53,6 +105,24 @@
               "${applicationName} Training starten"
             ]
           }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Start workout in ${applicationName}",
+              "${applicationName} start workout"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Iniciar entrenamiento en ${applicationName}",
+              "${applicationName} iniciar entrenamiento"
+            ]
+          }
         }
       }
     },
@@ -65,6 +135,24 @@
             "values" : [
               "Wiegen in ${applicationName}",
               "Gewicht in ${applicationName} eintragen"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Weigh in with ${applicationName}",
+              "Log weight in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pesarme en ${applicationName}",
+              "Registrar peso en ${applicationName}"
             ]
           }
         }
