@@ -7,6 +7,7 @@ struct SettingsView: View {
     @State private var draft: ProfileDraft?
     @State private var confirmingDelete = false
     @State private var deleteEmail = ""
+    @State private var redeemingCode = false
     @Environment(\.openURL) private var openURL
     @AppStorage(RestPreference.key) private var restSeconds = RestPreference.defaultSeconds
     @AppStorage(RestCuePreference.gongKey) private var restGong = RestCuePreference.defaultOn
@@ -40,6 +41,7 @@ struct SettingsView: View {
                 } message: { error in
                     Text(error.userMessage)
                 }
+                .sheet(isPresented: $redeemingCode) { CodeRedeemSheet(app: app) }
                 .alert("Konto löschen", isPresented: $confirmingDelete) {
                     TextField("E-Mail", text: $deleteEmail)
                         .textContentType(.emailAddress)
@@ -202,6 +204,11 @@ struct SettingsView: View {
                 if let url = URL(string: "https://auth.stammkneipe.dev/settings") { openURL(url) }
             } label: {
                 Label("Konto verwalten", systemImage: "person.crop.circle")
+            }
+            Button {
+                redeemingCode = true
+            } label: {
+                Label("Code einlösen", systemImage: "ticket")
             }
             Button {
                 if let url = server.pageURL(.export) { openURL(url) }

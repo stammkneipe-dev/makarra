@@ -47,6 +47,8 @@ enum APIError: Error, Sendable, Equatable {
     case conflict(message: String, id: String?)
     /// 500.
     case server(message: String)
+    /// 429: too many attempts, for example failed codes. Retry later.
+    case rateLimited
     /// A non-2xx response whose body is not an `ErrorBody`, for example a proxy's HTML page.
     case unexpectedStatus(Int, MalformedPayload)
     /// A 2xx response whose body does not match the expected schema.

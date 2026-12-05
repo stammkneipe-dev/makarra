@@ -101,6 +101,7 @@ struct APIClient: Sendable {
         }
 
         guard (200..<300).contains(http.statusCode) else {
+            if http.statusCode == 429 { throw .rateLimited }
             let body: ErrorBody
             do {
                 body = try MakarraJSON.decode(ErrorBody.self, from: data)
