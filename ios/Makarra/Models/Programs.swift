@@ -97,6 +97,8 @@ struct ProgramExercise: Codable, Sendable, Equatable, Identifiable {
     let exerciseID: String
     let exerciseName: String
     @Nullable var exerciseNameDE: String?
+    /// The name in the app language (ADR-019); nil from a Worker that predates it.
+    var exerciseDisplayName: String? = nil
     let position: Int
     let sets: Int
     let reps: Int
@@ -113,6 +115,7 @@ struct ProgramExercise: Codable, Sendable, Equatable, Identifiable {
         case exerciseID = "exercise_id"
         case exerciseName = "exercise_name"
         case exerciseNameDE = "exercise_name_de"
+        case exerciseDisplayName = "exercise_display_name"
         case position
         case sets
         case reps
@@ -125,14 +128,26 @@ struct ProgramExercise: Codable, Sendable, Equatable, Identifiable {
         case notes
     }
 
-    var displayName: String { exerciseNameDE ?? exerciseName }
+    var displayName: String { ExerciseName.shown(display: exerciseDisplayName, german: exerciseNameDE, english: exerciseName) }
 }
 
 struct ProgramWorkout: Codable, Sendable, Equatable, Identifiable {
     let id: String
     let position: Int
     let title: String
+    /// The title in the app language (ADR-019); nil from a Worker that predates it.
+    var displayTitle: String? = nil
     let exercises: [ProgramExercise]
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case position
+        case title
+        case displayTitle = "display_title"
+        case exercises
+    }
+
+    var shownTitle: String { displayTitle ?? title }
 }
 
 struct Program: Codable, Sendable, Equatable, Identifiable {
@@ -141,6 +156,9 @@ struct Program: Codable, Sendable, Equatable, Identifiable {
     @Nullable var clientRequestID: String?
     let title: String
     @Nullable var description: String?
+    /// Title and description in the app language (ADR-019); nil from a Worker that predates them.
+    var displayTitle: String? = nil
+    var displayDescription: String? = nil
     let experience: ProgramExperience
     let equipment: ProgramEquipment
     let sessionsPerWeek: Int
@@ -158,6 +176,8 @@ struct Program: Codable, Sendable, Equatable, Identifiable {
         case clientRequestID = "client_request_id"
         case title
         case description
+        case displayTitle = "display_title"
+        case displayDescription = "display_description"
         case experience
         case equipment
         case sessionsPerWeek = "sessions_per_week"
@@ -171,6 +191,9 @@ struct Program: Codable, Sendable, Equatable, Identifiable {
     }
 
     var sessionsTotal: Int { sessionsPerWeek * weeks }
+
+    var shownTitle: String { displayTitle ?? title }
+    var shownDescription: String? { displayDescription ?? description }
 
     /// Each exercise once, main lifts first, in the order the workouts use them.
     var mainExercises: [ProgramExercise] {
@@ -236,6 +259,8 @@ struct ProgramRunExercise: Codable, Sendable, Equatable, Identifiable {
     let exerciseID: String
     let exerciseName: String
     @Nullable var exerciseNameDE: String?
+    /// The name in the app language (ADR-019); nil from a Worker that predates it.
+    var exerciseDisplayName: String? = nil
     let sets: Int
     let reps: Int
     let restSeconds: Int
@@ -251,6 +276,7 @@ struct ProgramRunExercise: Codable, Sendable, Equatable, Identifiable {
         case exerciseID = "exercise_id"
         case exerciseName = "exercise_name"
         case exerciseNameDE = "exercise_name_de"
+        case exerciseDisplayName = "exercise_display_name"
         case sets
         case reps
         case restSeconds = "rest_seconds"
@@ -264,7 +290,7 @@ struct ProgramRunExercise: Codable, Sendable, Equatable, Identifiable {
     }
 
     var id: String { exerciseID }
-    var displayName: String { exerciseNameDE ?? exerciseName }
+    var displayName: String { ExerciseName.shown(display: exerciseDisplayName, german: exerciseNameDE, english: exerciseName) }
 }
 
 /// The session the run counts next, and its open plan if one is already planned.
@@ -290,6 +316,8 @@ struct ProgramLiftResult: Codable, Sendable, Equatable, Identifiable {
     let exerciseID: String
     let exerciseName: String
     @Nullable var exerciseNameDE: String?
+    /// The name in the app language (ADR-019); nil from a Worker that predates it.
+    var exerciseDisplayName: String? = nil
     @Nullable var startWeightKg: Double?
     @Nullable var lastLiftedKg: Double?
     @Nullable var gainedKg: Double?
@@ -298,13 +326,14 @@ struct ProgramLiftResult: Codable, Sendable, Equatable, Identifiable {
         case exerciseID = "exercise_id"
         case exerciseName = "exercise_name"
         case exerciseNameDE = "exercise_name_de"
+        case exerciseDisplayName = "exercise_display_name"
         case startWeightKg = "start_weight_kg"
         case lastLiftedKg = "last_lifted_kg"
         case gainedKg = "gained_kg"
     }
 
     var id: String { exerciseID }
-    var displayName: String { exerciseNameDE ?? exerciseName }
+    var displayName: String { ExerciseName.shown(display: exerciseDisplayName, german: exerciseNameDE, english: exerciseName) }
 }
 
 struct ProgramSummary: Codable, Sendable, Equatable {

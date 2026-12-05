@@ -1,7 +1,7 @@
 import Foundation
 
-/// Forgiving search over the catalog. Every word of the query must appear in the German or the
-/// English name, in any order, and spelling variants people type in the gym still match:
+/// Forgiving search over the catalog. Every word of the query must appear in the name the app
+/// shows (Spanish "Sentadilla"), the German, or the English name, in any order, and spelling variants people type in the gym still match:
 /// "seitenheben" finds "Seitheben", "bank drücken" finds "Bankdrücken", "kurzhantel seitheben"
 /// finds "Seitheben mit Kurzhanteln".
 enum ExerciseSearch {
@@ -17,7 +17,7 @@ enum ExerciseSearch {
     }
 
     private static func matches(_ exercise: Exercise, words: [String]) -> Bool {
-        let haystack = [exercise.nameDE, exercise.name].compactMap { $0 }.map(key).joined(separator: " ")
+        let haystack = [exercise.localizedName, exercise.nameDE, exercise.name].compactMap { $0 }.map(key).joined(separator: " ")
         let joined = haystack.replacingOccurrences(of: " ", with: "")
         // Each word may sit inside a compound ("drücken" in "bankdrücken"), and the whole query
         // without spaces may match a compound ("bank drücken").

@@ -12,7 +12,7 @@ struct ProgramDetailView: View {
     var body: some View {
         List {
             Section {
-                if let description = program.description {
+                if let description = program.shownDescription {
                     Text(description)
                         .typeRole(.body)
                 }
@@ -32,7 +32,7 @@ struct ProgramDetailView: View {
             }
             .listRowBackground(Color.surface)
             ForEach(program.workouts) { workout in
-                Section(workout.title) {
+                Section(workout.shownTitle) {
                     ForEach(workout.exercises) { exercise in
                         ProgramExerciseRow(exercise: exercise) { howTo = $0 }
                     }
@@ -54,7 +54,7 @@ struct ProgramDetailView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Color.paper)
-        .navigationTitle(program.title)
+        .navigationTitle(program.shownTitle)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $starting) {
             ProgramStartSheet(programs: programs, planning: planning, draft: ProgramStartDraft(program: program, weeklyTarget: programs.weeklyTarget))
