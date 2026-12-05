@@ -76,8 +76,8 @@ struct ExerciseDetailView: View {
                     Text(exercise.displayName)
                         .typeRole(.sectionHead)
                         .foregroundStyle(Color.ink)
-                    if exercise.nameDE != nil, exercise.nameDE != exercise.name {
-                        Text(exercise.name)
+                    if let subtitle = ExerciseName.englishSubtitle(for: exercise.displayName, english: exercise.name) {
+                        Text(subtitle)
                             .typeRole(.subhead)
                             .foregroundStyle(Color.inkSecondary)
                     }

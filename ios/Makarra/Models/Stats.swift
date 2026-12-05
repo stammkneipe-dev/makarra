@@ -1,9 +1,5 @@
 import Foundation
 
-// Aggregate shapes. openapi.json still lists PersonalBest, Progression, WeeksResponse, and
-// TrendResponse as bare objects; these follow PLAN.md "Domain rules" and src/types.ts, and get
-// pinned against the generated openapi.json when phase 4 lands.
-
 struct WeekStat: Codable, Sendable, Equatable {
     let weekStart: CalendarDate
     let weekEnd: CalendarDate
