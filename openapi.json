@@ -3346,9 +3346,10 @@
         }
       }
     },
-    "/export": {
+    "/oauth/authorize": {
       "get": {
-        "summary": "The JSON export as a download",
+        "summary": "OAuth 2.1 authorization consent page for connected MCP apps",
+        "description": "Validates the OAuth authorization request; redirects to OIDC login when no browser session is active, otherwise renders the German consent page.",
         "security": [
           {
             "cookieAuth": []
@@ -3356,25 +3357,19 @@
         ],
         "responses": {
           "200": {
-            "description": "JSON export document",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Export"
-                }
-              }
-            }
+            "description": "HTML consent page"
           },
           "302": {
-            "description": "Redirect to /login without a valid session"
+            "description": "Redirect to OIDC login or back to the client with an error"
+          },
+          "400": {
+            "description": "Invalid OAuth authorization request or client metadata"
           }
         }
-      }
-    },
-    "/account/delete": {
+      },
       "post": {
-        "summary": "Delete the account from a browser form",
-        "description": "Form field email must match the account email. On a match the users row is deleted and every foreign key cascades.",
+        "summary": "Submit the OAuth 2.1 consent decision",
+        "description": "Form fields handle, csrf, and decision (allow or deny). Redirects back to the OAuth client with an authorization code or access_denied.",
         "security": [
           {
             "cookieAuth": []
@@ -3382,10 +3377,48 @@
         ],
         "responses": {
           "302": {
-            "description": "Redirect to /login after full erasure"
+            "description": "Redirect to the client callback"
           },
           "400": {
-            "description": "Email does not match the account"
+            "description": "Invalid form or CSRF mismatch"
+          },
+          "401": {
+            "description": "No active browser session"
+          }
+        }
+      }
+    },
+    "/oauth/grants/{id}/revoke": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Revoke a connected OAuth app grant from the dashboard",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect back to /dashboard"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
