@@ -41,6 +41,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra
+        # XcodeGen's iOS application preset sets "1,2"; Makarra ships for iPhone only (no iPad layout).
+        TARGETED_DEVICE_FAMILY: "1"
         # The only place the visible app name is written. Code reads it from the bundle.
         INFOPLIST_KEY_CFBundleDisplayName: Makarra
         INFOPLIST_KEY_NSHealthShareUsageDescription: "Übernimmt Radtrainings aus Apps wie Zwift, Schwimmen von der Apple Watch und das Gewicht deiner Waage ins Trainingslog."
@@ -80,6 +82,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra.widgets
+        TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_KEY_CFBundleDisplayName: Makarra
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_FILE: MakarraWidgets/Support/Info.plist
@@ -142,6 +145,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra.tests
+        TARGETED_DEVICE_FAMILY: "1"
         SWIFT_EMIT_LOC_STRINGS: false
         GENERATE_INFOPLIST_FILE: true
 schemes:
