@@ -1,11 +1,20 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import type { z } from "zod";
+import { z } from "zod";
 
 import { appFetch } from "./auth-flow";
 import { createPlan, PlanSchema } from "./plan-flow";
-import { ProgramSchema } from "./program-flow";
-import { createStrength, GLOBAL_EXERCISE_ID, StrengthSchema, userToken } from "./training-flow";
+import { ProgramSchema, RunSchema } from "./program-flow";
+import { startRun } from "./program-run-flow";
+import { sharedPair } from "./share-flow";
+import { createTemplate, TemplateSchema } from "./template-flow";
+import {
+  createStrength,
+  ExerciseSchema,
+  GLOBAL_EXERCISE_ID,
+  StrengthSchema,
+  userToken,
+} from "./training-flow";
 
 const NAMES = {
   en: "Barbell Squat",
@@ -129,5 +138,105 @@ describe("exercise_display_name on plans and programs", () => {
     for (const read of reads) entries.push(read.workouts[0]?.exercises[0]);
 
     expect(labels(entries)).toEqual(expected());
+  });
+});
+
+const CurrentRunSchema = z.object({ run: RunSchema.nullable() });
+
+const ProgressionSchema = z.object({
+  exercises: z.array(z.object({ exercise_id: z.string(), exercise_display_name: z.string() })),
+});
+
+const HistorySchema = z.object({ exercise: ExerciseSchema });
+
+const LOCALE_OWNER = "training-support.ts";
+
+function routeMatches(pattern: Readonly<RegExp>): string[] {
+  const hits: string[] = [];
+
+  for (const { file, source } of env.TEST_ROUTE_SOURCES) if (pattern.test(source)) hits.push(file);
+
+  return hits.toSorted();
+}
+
+function readAll<T extends z.ZodType>(
+  schema: T,
+  auth: string,
+  path: string,
+): Promise<z.infer<T>[]> {
+  return Promise.all(LANGUAGES.map((language) => readAs(schema, auth, path, language)));
+}
+
+function squatEntry(entries: readonly Named[] | undefined): Named | undefined {
+  if (entries === undefined) return undefined;
+
+  for (const entry of entries) if (entry.exercise_id === GLOBAL_EXERCISE_ID) return entry;
+
+  return undefined;
+}
+
+describe("single owner of request locale in routes", () => {
+  it("resolves locale and Vary: Accept-Language only in requireUser", () => {
+    expect(
+      routeMatches(/\brequestLocale\s*\(/u),
+      "Only src/routes/training-support.ts (requireUser) may call requestLocale(); read c.get('locale') instead.",
+    ).toEqual([LOCALE_OWNER]);
+
+    expect(
+      routeMatches(/header\(\s*["']Vary["']\s*,\s*["']Accept-Language["']\s*\)/u),
+      "Only src/routes/training-support.ts (requireUser) may set Vary: Accept-Language; requireUser already sets it.",
+    ).toEqual([LOCALE_OWNER]);
+  });
+});
+
+describe("exercise_display_name on templates and program runs", () => {
+  it("names entries on templates and current program runs", async () => {
+    await seedNames();
+
+    const token = await userToken("entry-display-plans-runs");
+    const template = await createTemplate(token, { title: "Beine" });
+
+    await startRun(token, {});
+
+    const templateEntries: (Named | undefined)[] = [];
+    const runEntries: (Named | undefined)[] = [];
+
+    for (const read of await readAll(TemplateSchema, token, "/api/templates/" + template.id))
+      templateEntries.push(read.exercises[0]);
+
+    for (const read of await readAll(CurrentRunSchema, token, "/api/program-runs/current"))
+      runEntries.push(squatEntry(read.run?.exercises));
+
+    expect(labels(templateEntries)).toEqual(expected());
+    expect(labels(runEntries)).toEqual(expected());
+  });
+});
+
+describe("exercise_display_name on progression, history, and shares", () => {
+  it("names entries on progression, history, and shared sessions", async () => {
+    await seedNames();
+
+    const pair = await sharedPair("entry-display-more", ["training"]);
+    const token = pair.owner.token;
+    const session = await createStrength(token, new Date().toISOString().slice(0, 10));
+    const progressEntries: (Named | undefined)[] = [];
+    const historyEntries: Named[] = [];
+
+    for (const read of await readAll(ProgressionSchema, token, "/api/stats/progression?weeks=4"))
+      progressEntries.push(squatEntry(read.exercises));
+
+    const historyPath = "/api/exercises/" + GLOBAL_EXERCISE_ID + "/history";
+
+    for (const read of await readAll(HistorySchema, token, historyPath))
+      historyEntries.push({
+        exercise_id: read.exercise.id,
+        exercise_display_name: read.exercise.display_name,
+      });
+
+    const sharedPath = "/api/users/" + pair.owner.userId + "/sessions/" + session.id;
+
+    expect(labels(progressEntries)).toEqual(expected());
+    expect(labels(historyEntries)).toEqual(expected());
+    expect(labels(await sessionEntries(pair.viewer.token, sharedPath))).toEqual(expected());
   });
 });

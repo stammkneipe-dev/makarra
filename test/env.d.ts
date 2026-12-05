@@ -5,6 +5,7 @@ declare global {
     interface Env {
       TEST_MIGRATIONS: D1Migration[];
       TEST_OPENAPI_JSON: string;
+      TEST_ROUTE_SOURCES: readonly { readonly file: string; readonly source: string }[];
     }
   }
 }

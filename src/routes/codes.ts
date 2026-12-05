@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { billingRedeem } from "../billing";
-import { requestLocale } from "../domain/locale";
 import { validationError } from "../http";
 import { zodIssues } from "../schemas";
 import type { CodeRedemption } from "../types";
@@ -44,8 +43,7 @@ export function codeRoutes(): Hono<TrainingEnv> {
       return c.json(link);
     }
 
-    const locale = requestLocale(undefined, c.req.header("Accept-Language"));
-    const applied = await applyProgram(c.env.DB, userId, answer, locale);
+    const applied = await applyProgram(c.env.DB, userId, answer, c.get("locale"));
 
     if (applied.kind === "refused") return c.json(applied.refusal.body, applied.refusal.status);
 

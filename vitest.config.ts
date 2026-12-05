@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
@@ -120,6 +120,21 @@ function auxiliaryWorkers(scripts: AuxiliaryScripts) {
   ];
 }
 
+interface RouteSource {
+  readonly file: string;
+  readonly source: string;
+}
+
+function routeSources(): readonly RouteSource[] {
+  const sources: RouteSource[] = [];
+
+  for (const file of readdirSync("src/routes"))
+    if (file.endsWith(".ts"))
+      sources.push({ file, source: readFileSync(resolve("src/routes", file), "utf8") });
+
+  return sources;
+}
+
 export default defineConfig(async () => {
   // Read the D1 migrations on the Node side and hand them to the Workers pool
   // as a test-only binding; test code cannot import the Node-side plugin entry.
@@ -143,6 +158,7 @@ export default defineConfig(async () => {
           bindings: {
             TEST_MIGRATIONS: migrations,
             TEST_OPENAPI_JSON: readFileSync("openapi.json", "utf8"),
+            TEST_ROUTE_SOURCES: routeSources(),
             ...OIDC_BINDINGS,
             IDENTITY_GATE_SECRET,
           },
