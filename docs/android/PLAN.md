@@ -340,70 +340,70 @@ Exit: the week widget reads a snapshot file and has no token API. The share card
 
 ## 18. Checklist
 
-Tick in the pull request that finishes the item. The plan agent could not create the GitHub issues: its token is `metadata=read` and `POST /repos/henrysachs/makarra/issues` returns 403. The bodies are in `docs/android/issues/`, in implementation order. From a token with `issues:write`, run `docs/android/file-issues.sh`, then replace each HTML comment below with the issue URL.
+Tick the box in the pull request that finishes the item. Order and dependencies are on the tracking issue [#175](https://github.com/henrysachs/makarra/issues/175).
 
 ### Phase 1
 
-- [ ] Static analysis and the pure-model check. <!-- issue:static-analysis -->
-- [ ] Calendar, set-kind, supersets, warm-ups, tiers, swim pace. <!-- issue:domain-rules -->
-- [ ] Workout flow, rest timer, draft reducer. <!-- issue:reducer -->
+- [ ] Static analysis and the pure-model check. [#145](https://github.com/henrysachs/makarra/issues/145)
+- [ ] Calendar, set-kind, supersets, warm-ups, tiers, swim pace. [#146](https://github.com/henrysachs/makarra/issues/146)
+- [ ] Workout flow, rest timer, draft reducer. [#147](https://github.com/henrysachs/makarra/issues/147)
 
 ### Phase 2
 
-- [ ] Serialization and the OpenAPI lock. <!-- issue:serialization -->
-- [ ] HTTP client. <!-- issue:http -->
+- [ ] Serialization and the OpenAPI lock. [#148](https://github.com/henrysachs/makarra/issues/148)
+- [ ] HTTP client. [#149](https://github.com/henrysachs/makarra/issues/149)
 
 ### Phase 3
 
-- [ ] Room draft and outbox. <!-- issue:room -->
-- [ ] Sync repositories. <!-- issue:sync -->
+- [ ] Room draft and outbox. [#150](https://github.com/henrysachs/makarra/issues/150)
+- [ ] Sync repositories. [#151](https://github.com/henrysachs/makarra/issues/151)
 
 ### Phase 4
 
-- [ ] App shell, theme, navigation, strings. <!-- issue:shell -->
-- [ ] Login, token store, 401. <!-- issue:auth -->
+- [ ] App shell, theme, navigation, strings. [#152](https://github.com/henrysachs/makarra/issues/152)
+- [ ] Login, token store, 401. [#153](https://github.com/henrysachs/makarra/issues/153)
 
 ### Phase 5
 
-- [ ] Exercise catalog. <!-- issue:catalog -->
-- [ ] Live strength workout. <!-- issue:live -->
-- [ ] Rest notification and foreground service. <!-- issue:rest -->
-- [ ] Stopwatch for holds and cardio sets. <!-- issue:stopwatch -->
-- [ ] Supersets and warm-ups in the live workout. <!-- issue:supersets-ui -->
-- [ ] Finish and discard. <!-- issue:finish -->
+- [ ] Exercise catalog. [#154](https://github.com/henrysachs/makarra/issues/154)
+- [ ] Live strength workout. [#155](https://github.com/henrysachs/makarra/issues/155)
+- [ ] Rest notification and foreground service. [#156](https://github.com/henrysachs/makarra/issues/156)
+- [ ] Stopwatch for holds and cardio sets. [#157](https://github.com/henrysachs/makarra/issues/157)
+- [ ] Supersets and warm-ups in the live workout. [#158](https://github.com/henrysachs/makarra/issues/158)
+- [ ] Finish and discard. [#159](https://github.com/henrysachs/makarra/issues/159)
 
 ### Phase 6
 
-- [ ] Plans, templates, routines. <!-- issue:plans -->
-- [ ] Programs and runs. <!-- issue:programs -->
+- [ ] Plans, templates, routines. [#160](https://github.com/henrysachs/makarra/issues/160)
+- [ ] Programs and runs. [#161](https://github.com/henrysachs/makarra/issues/161)
 
 ### Phase 7
 
-- [ ] History, bike, swim. <!-- issue:tracking -->
-- [ ] Bodyweight. <!-- issue:weight -->
-- [ ] Strength stats. <!-- issue:stats -->
-- [ ] Settings, export, account deletion, codes. <!-- issue:settings -->
+- [ ] History, bike, swim. [#162](https://github.com/henrysachs/makarra/issues/162)
+- [ ] Bodyweight. [#163](https://github.com/henrysachs/makarra/issues/163)
+- [ ] Strength stats. [#164](https://github.com/henrysachs/makarra/issues/164)
+- [ ] Settings, export, account deletion, codes. [#165](https://github.com/henrysachs/makarra/issues/165)
 
 ### Phase 8
 
-- [ ] Health Connect write. <!-- issue:health-write -->
-- [ ] Health Connect import. <!-- issue:health-read -->
+- [ ] Health Connect write. [#166](https://github.com/henrysachs/makarra/issues/166)
+- [ ] Health Connect import. [#167](https://github.com/henrysachs/makarra/issues/167)
 
 ### Phase 9
 
-- [ ] Phone and watch data layer. <!-- issue:datalayer -->
-- [ ] Wear workout, heart rate, ongoing activity. <!-- issue:wear-ui -->
-- [ ] Wear tile. <!-- issue:tile -->
+- [ ] Phone and watch data layer. [#168](https://github.com/henrysachs/makarra/issues/168)
+- [ ] Wear workout, heart rate, ongoing activity. [#169](https://github.com/henrysachs/makarra/issues/169)
+- [ ] Wear tile. [#170](https://github.com/henrysachs/makarra/issues/170)
 
 ### Phase 10
 
-- [ ] Home screen widgets. <!-- issue:widgets -->
-- [ ] Static share card. <!-- issue:share -->
+- [ ] Home screen widgets. [#171](https://github.com/henrysachs/makarra/issues/171)
+- [ ] Static share card. [#172](https://github.com/henrysachs/makarra/issues/172)
 
 ### Blocked on Henry
 
-- [ ] `client=android` on the worker. <!-- issue:client-android -->
-- [ ] GitHub Actions workflow. <!-- issue:ci -->
+- [ ] `client=android` on the worker. [#173](https://github.com/henrysachs/makarra/issues/173)
+- [ ] GitHub Actions workflow. [#174](https://github.com/henrysachs/makarra/issues/174)
 
 ## 19. Backend, not in this plan
 
