@@ -3779,6 +3779,31 @@
         }
       }
     },
+    "/export": {
+      "get": {
+        "summary": "Account export as a JSON download (browser session); the app opens it in Safari",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON export document as an attachment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Export"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect to /login without a valid session; the login returns to /export"
+          }
+        }
+      }
+    },
     "/api/export": {
       "get": {
         "summary": "One JSON document with everything the user owns",
