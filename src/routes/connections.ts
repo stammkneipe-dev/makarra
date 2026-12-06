@@ -6,6 +6,7 @@ import { dashboardPage } from "../dashboard/dashboard";
 import { errorBody } from "../http";
 import { identityGate } from "../identity-gate";
 import { oauthHelpers } from "../oauth";
+import { exportPageRoutes } from "./export-page";
 import { DASHBOARD_PATH } from "./login-finish";
 
 /** The user's OAuth grants with the client name each was registered under. */
@@ -32,6 +33,9 @@ async function grantViews(env: Env, userId: string): Promise<GrantView[]> {
 /** The dashboard with API tokens and connected MCP apps, and revoking an app. */
 export function connectionRoutes(): Hono<{ Bindings: Env }> {
   const app = new Hono<{ Bindings: Env }>();
+
+  // The other browser page the app opens (Settings, "Daten exportieren").
+  app.route("/", exportPageRoutes());
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get(DASHBOARD_PATH, async (c) => {

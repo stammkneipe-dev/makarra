@@ -7,6 +7,7 @@ import {
   oauthReturnPath,
   sessionCookie,
 } from "../auth";
+import { clearedExportReturnCookie, exportReturnPath } from "../export-cookie";
 import { clearedShareReturnCookie, shareReturnPath } from "../share-cookie";
 import type { LoginClient } from "../db/users";
 import { appHandoffRedirect } from "./app-login";
@@ -37,6 +38,7 @@ export async function finishLogin(
   } else {
     const resume = oauthReturnPath(request.cookie);
     const share = shareReturnPath(request.cookie);
+    const exportPage = exportReturnPath(request.cookie);
 
     headers.append("Set-Cookie", sessionCookie(await issueSession(db, userId, nowIso), secure));
 
@@ -44,7 +46,9 @@ export async function finishLogin(
 
     if (share !== undefined) headers.append("Set-Cookie", clearedShareReturnCookie(secure));
 
-    headers.set("location", resume ?? share ?? DASHBOARD_PATH);
+    if (exportPage !== undefined) headers.append("Set-Cookie", clearedExportReturnCookie(secure));
+
+    headers.set("location", resume ?? share ?? exportPage ?? DASHBOARD_PATH);
   }
 
   return new Response(null, { status: 302, headers });
