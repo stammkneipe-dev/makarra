@@ -340,7 +340,7 @@ Exit: the week widget reads a snapshot file and has no token API. The share card
 
 ## 18. Checklist
 
-Tick in the pull request that finishes the item. Issue links are filled when the issues exist.
+Tick in the pull request that finishes the item. The plan agent could not create the GitHub issues: its token is `metadata=read` and `POST /repos/henrysachs/makarra/issues` returns 403. The bodies are in `docs/android/issues/`, in implementation order. From a token with `issues:write`, run `docs/android/file-issues.sh`, then replace each HTML comment below with the issue URL.
 
 ### Phase 1
 
