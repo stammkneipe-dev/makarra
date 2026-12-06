@@ -17,16 +17,17 @@ Non-goals:
 - Background or historical Health Connect reads.
 - Share invitations (`/api/shares`). The iOS app does not implement them.
 - Coach OAuth grants and the MCP consent screen. Tokens are created in the dashboard, opened in a Custom Tab.
-- The Gold share font and video (ADR-018). A static share card is in phase 10. Gold waits until Henry asks.
+- The Gold share font and video (ADR-018). Henry decided on 2026-12-06 that Android does not ship them. Phase 10 is the static stats card.
 - Play Billing. Tiers still come from `GET /api/entitlement`.
 - In-app language picker, alternate app icons, Siri-style shortcuts, and a Control Center tile. The system language selects `de`, `en`, or `es`.
-- Editing `mise.toml` or `.github/**` inside a feature change. Those files need Henry's approval.
+- Replacing app sessions with short-lived Hydra JWT access tokens and refresh. That may happen later for iOS and Android together. `stk_` stays the long-lived key for agents and MCP. No work in this plan.
+- Editing `mise.toml`. Editing `.github/**` except the one workflow Henry approved on 2026-12-06: a job that only runs `./gradlew check` ([#174](https://github.com/henrysachs/makarra/issues/174)). This pull request does not add that file.
 
 ## 2. Feature parity
 
 | iOS                                                      | Where it lives today                                 | Android                                                                       | Phase |
 | -------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------- | ----- |
-| Browser login, handoff, token paste, 401 signs out       | `ios/Makarra/App/AppLogin.swift`, `LoginState.swift` | Custom Tab, same handoff, paste fallback                                      | 4     |
+| Browser login, handoff, token paste, 401 signs out       | `ios/Makarra/App/AppLogin.swift`, `LoginState.swift` | Custom Tab, same handoff, `stk_v1_` from the exchange, paste fallback         | 4     |
 | Live strength workout, draft file, one POST at the end   | `WorkoutDraft.swift`, `TrainingModel.swift`          | Room draft, `WorkoutReducer`, one POST                                        | 5     |
 | Reps and weight, bodyweight as 0 kg                      | `DraftSet`                                           | Same fields on `DraftSet`                                                     | 5     |
 | Timed holds                                              | `hold`, stopwatch                                    | `holdSeconds`, `CompleteStopwatch`                                            | 5     |
@@ -43,7 +44,7 @@ Non-goals:
 | HealthKit import and export                              | `HealthSync.swift`                                   | Health Connect, phase 8                                                       | 8     |
 | Watch sets, rest, heart rate                             | `ios/MakarraWatch`                                   | Data Layer and Health Services                                                | 9     |
 | Widgets, week and weight                                 | `ios/MakarraWidgets`                                 | Glance widgets, snapshot only, no token                                       | 10    |
-| Share card                                               | `ios/Makarra/Features/Share`                         | Static image, no Gold                                                         | 10    |
+| Share card                                               | `ios/Makarra/Features/Share`                         | Static image. No Gold font or video                                           | 10    |
 | Settings, export, delete account, reminder Sunday 18:00  | `SettingsView.swift`                                 | Same                                                                          | 7     |
 | Codes and tier                                           | `CodeRedeemModel`, `EntitlementStore`                | Redeem and show the tier. Do not download the Gold pack                       | 7     |
 | Live Activity                                            | `RestActivityController.swift`                       | Ongoing notification with a countdown chronometer                             | 5     |
@@ -215,9 +216,11 @@ Write strength from `startedAt` to the finish instant. Without `startedAt`, do n
 
 ## 10. Auth
 
-ADR-023. Custom Tab, scheme `makarra`, host `auth`, path `/finish`. Token shapes match `ios/Makarra/Models/APIToken.swift`: `ft_` plus 43 base64url characters, or `stk_v1_` of length 16 to 256. Anything else is rejected before `save`.
+ADR-023, as Henry decided on 2026-12-06. The worker runs OIDC and PKCE. The app opens a Custom Tab on `/auth/oidc/ory/start?client=android`, catches `makarra://auth/finish?code=…`, and exchanges the code. The exchange returns an `stk_v1_` Talos key (`talosKeySchema` in `src/talos.ts`). The app sends that key as `Authorization: Bearer`. It does not send a Hydra access token. `src/bearer.ts` resolves `stk_v1_` through Talos.
 
-Debug against production needs no backend change when the user pastes a token. The handoff against production needs `client=android` on the worker. Until that ships, `exchangeHandoff` is tested with MockWebServer only.
+`POST /auth/app/exchange` today always calls `mintApiToken()` and returns `ft_` (`src/routes/app-login.ts`). iOS keeps that. The Android exchange, in [#173](https://github.com/henrysachs/makarra/issues/173), issues the key with `issueTalosKey` (`src/talos.ts`) and returns that secret once. The app saves the handoff result only when it matches `talosKeySchema`. Paste still accepts a bearer `src/bearer.ts` accepts, `ft_` or `stk_v1_`, and rejects anything else before `save`.
+
+Until #173 is deployed, production handoff does not exist for Android. Paste works. `exchangeHandoff` is tested with MockWebServer.
 
 Sign-out clears the token, the draft, the mirror, and the outbox, then returns to the login screen. It does not revoke the token unless the user taps revoke on that row.
 
@@ -248,7 +251,9 @@ A suppression (`@Suppress`, detekt, ktlint, Android lint) is allowed only with a
 
 ## 13. CI
 
-Not in this repository until Henry approves a change under `.github/**`. The job, when approved, is a second workflow on `ubuntu-latest`:
+Henry approved this on 2026-12-06 for one workflow only. It is [#174](https://github.com/henrysachs/makarra/issues/174). This pull request does not change `.github/**`.
+
+The workflow runs on `ubuntu-latest`:
 
 - `actions/setup-java` Temurin 21
 - `cd android && ./gradlew check --stacktrace`
@@ -258,9 +263,9 @@ Managed devices stay out of that job until a runner with KVM is confirmed. Local
 
 ## 14. Release
 
-Henry creates the Play listing. Agents do not open Play Console or Google Cloud.
+Henry confirmed this on 2026-12-06. He creates the Play listing and the upload key. Agents do not open Play Console or Google Cloud.
 
-- One listing, package `dev.stammkneipe.makarra`, Play App Signing. The wear module is embedded with `wearApp`. Upload key stays off the CI machine until Henry wants uploads.
+- One listing, package `dev.stammkneipe.makarra` for phone and watch, Play App Signing. The wear module is embedded with `wearApp`. The upload key stays off CI and off agent machines.
 - Tracks: internal, then closed, then production. No production upload is part of this plan.
 - Data safety: fitness and health data, account email, not sold, not used for ads. The answers must match Health Connect and the account delete call.
 - Health apps declaration: activity and fitness, plus nutrition and weight management for bodyweight. Explain each declared type. The privacy policy URL is `https://privacy.stammkneipe.dev/makarra/`, the same URL the rationale screen opens.
@@ -275,16 +280,16 @@ Henry creates the Play listing. Agents do not open Play Console or Google Cloud.
 - `SCHEDULE_EXACT_ALARM` can be revoked. The chronometer still counts. The sound may be late. The workout does not block on that permission.
 - `detekt` 1.23.8 may not parse Kotlin 2.5. The static-analysis change replaces the version using the rule in `docs/android/dependencies.md`.
 
-## 16. Open questions for Henry
+## 16. Decisions (2026-12-06)
 
-These are the only decisions this plan does not treat as settled. The implementation follows the recommendation until you say otherwise. Overriding 1, 2, or 5 means editing the ADR before the phase that consumes it.
+Henry decided these. They are not open.
 
-1. **API credential.** Recommendation: the iOS handoff and an `ft_` token (ADR-023), not a Hydra access token. Issue #81's public client is the worker, which already does PKCE. The Android issues implement the handoff.
-2. **`minSdk` 34.** Recommendation: 34 (ADR-020). Android 13 and older are out. Health Connect is part of the OS, so there is no separate Health Connect app.
-3. **Backend `client=android`.** Recommendation: yes, a separate change. Same redirect `makarra://auth/finish`. New migration for the CHECK on `login_transactions.client`. Do not edit `migrations/0006_app_login.sql`. The Android client is testable without it. Production handoff is not.
-4. **GitHub Actions.** Recommendation: yes, a workflow that only runs `./gradlew check`. It touches `.github/**` and waits for your approval.
-5. **One Play listing and the shared package name.** Recommendation: `dev.stammkneipe.makarra` for phone and watch. You create the listing and the upload key. Agents do not.
-6. **Gold share.** Recommendation: not in this plan. Phase 10 is a static stats card. The Gold font and video stay on iOS until you ask for them.
+1. **API credential.** The worker performs OIDC and PKCE. The app receives an `stk_v1_` Talos key through the handoff and sends it as Bearer. Hydra JWTs are not sent to `/api`, because `src/bearer.ts` does not accept them. A later move of iOS and Android app sessions to short-lived Hydra access tokens with refresh is not part of this plan. `stk_` would remain the long-lived agent and MCP key.
+2. **`minSdk` 34.** Confirmed. Health Connect is part of the OS from Android 14, so the app does not ship the separate Health Connect package.
+3. **`client=android`.** Confirmed as its own backend pull request, [#173](https://github.com/henrysachs/makarra/issues/173). New migration, do not edit `migrations/0006_app_login.sql`, extend `loginClientSchema` and OpenAPI, and treat `android` like `ios` in `login-finish.ts`. The Android exchange returns the `stk_` key from decision 1. The iOS exchange keeps `mintApiToken()`.
+4. **GitHub Actions.** Confirmed for one workflow that only runs `./gradlew check`, [#174](https://github.com/henrysachs/makarra/issues/174). That is the only approved edit under `.github/**`. It is not in this pull request.
+5. **Play listing.** One listing, `applicationId` `dev.stammkneipe.makarra` for phone and watch, wear app embedded with `wearApp`, Play App Signing. The Data Layer requires the shared id and the same signing key. Henry creates the listing and the upload key.
+6. **Gold share.** Out of Android for now. Phase 10 is the static stats card. The Gold font and video stay on iOS.
 
 ## 17. Phases
 
@@ -347,6 +352,7 @@ Tick the box in the pull request that finishes the item. Order and dependencies 
 - [ ] Static analysis and the pure-model check. [#145](https://github.com/henrysachs/makarra/issues/145)
 - [ ] Calendar, set-kind, supersets, warm-ups, tiers, swim pace. [#146](https://github.com/henrysachs/makarra/issues/146)
 - [ ] Workout flow, rest timer, draft reducer. [#147](https://github.com/henrysachs/makarra/issues/147)
+- [ ] GitHub Actions workflow, `./gradlew check` only. [#174](https://github.com/henrysachs/makarra/issues/174)
 
 ### Phase 2
 
@@ -362,6 +368,7 @@ Tick the box in the pull request that finishes the item. Order and dependencies 
 
 - [ ] App shell, theme, navigation, strings. [#152](https://github.com/henrysachs/makarra/issues/152)
 - [ ] Login, token store, 401. [#153](https://github.com/henrysachs/makarra/issues/153)
+- [ ] `client=android` on the worker, separate pull request. [#173](https://github.com/henrysachs/makarra/issues/173)
 
 ### Phase 5
 
@@ -400,19 +407,16 @@ Tick the box in the pull request that finishes the item. Order and dependencies 
 - [ ] Home screen widgets. [#171](https://github.com/henrysachs/makarra/issues/171)
 - [ ] Static share card. [#172](https://github.com/henrysachs/makarra/issues/172)
 
-### Blocked on Henry
+## 19. Backend, separate pull request
 
-- [ ] `client=android` on the worker. [#173](https://github.com/henrysachs/makarra/issues/173)
-- [ ] GitHub Actions workflow. [#174](https://github.com/henrysachs/makarra/issues/174)
+Do not implement this in the Android app pull requests or in the plan pull request. Henry approved it on 2026-12-06 as [#173](https://github.com/henrysachs/makarra/issues/173).
 
-## 19. Backend, not in this plan
+| Change                                                                                                                                                                                                                                                                 | Why                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `android` in `loginClientSchema`, the OpenAPI enum, and a new migration for the CHECK on `login_transactions.client`. Do not edit `migrations/0006_app_login.sql`. `src/routes/login-finish.ts` redirects `android` the same way as `ios`, to `makarra://auth/finish`. | Production handoff                                            |
+| For `client=android` only, `POST /auth/app/exchange` returns an `stk_v1_` key from `issueTalosKey` (`src/talos.ts`). The `ios` branch keeps `mintApiToken()` (`src/routes/app-login.ts`).                                                                              | Decision 1. The exchange today returns `ft_` for every client |
 
-Do not implement these here.
-
-| Change                                                                                                                                                                        | Why                                                                     | Until it exists                            |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------ |
-| `client=android` in `loginClientSchema`, OpenAPI, and a new migration for the CHECK on `login_transactions.client`. `src/routes/login-finish.ts` treats `android` like `ios`. | Production handoff                                                      | Token paste works. Tests use MockWebServer |
-| Nothing else                                                                                                                                                                  | Health Connect ids fit in `client_request_id`. Stats stay on the server | —                                          |
+Paste against production works before #173. The handoff does not. Health Connect ids fit in `client_request_id`. Stats stay on the server. No other backend change.
 
 ## 20. Platform sources
 

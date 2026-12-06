@@ -29,3 +29,4 @@ Auf der Apple Watch zeichnet Makarra das Krafttraining auf und schickt Sätze an
 - Ohne Uhr verhält sich die App wie ein reines Phone: Entwurf, Pause, `POST`, Health Connect ohne Puls.
 - Die Typen `WatchSnapshot`, `WatchCommand` und `WatchContext` liegen in `:core:model`, damit Phone und Uhr nicht zwei Protokolle erfinden.
 - `targetSdk` 36 erfüllt die Play-Pflicht für Wear (API 35 oder höher ab dem 31. August 2026).
+- Henry hat am 2026-12-06 den einen Play-Eintrag bestätigt: `applicationId` `dev.stammkneipe.makarra` für Phone und Uhr, Uhr über `wearApp`, Play App Signing. Er legt Eintrag und Upload-Key an. Agenten öffnen weder Play Console noch Google Cloud.
