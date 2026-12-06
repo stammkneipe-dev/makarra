@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Du arbeitest an Makarra. Ein Cloudflare Worker mit D1 speichert Nutzer, Training und Körpergewicht und läuft auf `makarra.stammkneipe.dev`. Nutzer melden sich per OIDC an (ADR-002), jeder legt API-Tokens für seinen Coach-Bot an, und das Dashboard ist deutsch. Die iOS-App liegt in `ios/`. Übungsbilder liegen im öffentlichen R2-Bucket `makarra-images` hinter `images.makarra.stammkneipe.dev`, ohne Worker.
+Du arbeitest an Makarra. Ein Cloudflare Worker mit D1 speichert Nutzer, Training und Körpergewicht und läuft auf `makarra.stammkneipe.dev`. Nutzer melden sich per OIDC an (ADR-002), jeder legt API-Tokens für seinen Coach-Bot an, und das Dashboard ist deutsch. Die iOS-App liegt in `ios/`. Die Android-App ist geplant in `android/`, Vertrag `docs/android/PLAN.md` (ADR-020 bis ADR-023). Übungsbilder liegen im öffentlichen R2-Bucket `makarra-images` hinter `images.makarra.stammkneipe.dev`, ohne Worker.
 
 Lies zuerst diese Datei, dann [PLAN.md](PLAN.md) und [docs/09-tooling.md](docs/09-tooling.md).
 
@@ -22,6 +22,7 @@ Lies zuerst diese Datei, dann [PLAN.md](PLAN.md) und [docs/09-tooling.md](docs/0
 | OpenAPI-Vertrag (generiert)             | `openapi.json`                              |
 | JSON-Formen ohne Verhalten              | `src/types.ts`                              |
 | D1-Migrationen                          | `migrations/`                               |
+| Android-App, Wear, Health Connect       | `docs/android/PLAN.md`                      |
 
 ## Layout
 
@@ -36,7 +37,13 @@ src/routes/        HTTP
 src/dashboard/     HTML. Kein D1-Modul, kein Hono
 migrations/        D1
 tools/oxlint/anti-slop/   vendored, nicht anfassen
+android/           Phone und Wear OS. Eigenes Gradle-Gate, nicht Teil von `mise run check`.
+docs/android/      Android-Plan und Abhängigkeiten
 ```
+
+## Android
+
+Der Vertrag steht in `docs/android/PLAN.md`. `cd android && ./gradlew check` ist das Gate der App, sobald die Module existieren. Heute reicht `./gradlew :core:model:check`. `mise.toml` und `.github/**` bleiben unangetastet, bis Henry das freigibt. Eine neue Android-Bibliothek braucht eine Zeile in `docs/android/dependencies.md` und im Version-Catalog. Sie gehört nicht in `docs/dependencies.md`. Signaturen in `android/core/model` nicht umbenennen.
 
 dependency-cruiser erzwingt die Grenzen. Namen der Regeln: `domain-pure`, `db-not-http`, `dashboard-not-storage`, `no-circular`, `no-orphans`, `not-to-dev-dep`, `not-to-unresolvable`.
 
