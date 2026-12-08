@@ -1,0 +1,138 @@
+package dev.stammkneipe.makarra.ui.training
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.LocalId
+import dev.stammkneipe.makarra.model.WorkoutDraft
+
+/** The Kraft tab: "Training starten" without a draft, the live workout with one (issue #155 step 1). */
+@Composable
+fun KraftScreen(
+    model: LiveWorkoutViewModel,
+    today: () -> CalendarDate,
+    loadExercises: suspend () -> List<Exercise>,
+    modifier: Modifier = Modifier,
+) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val freeTitle = stringResource(R.string.training_free_title)
+    when (val current = state) {
+        LiveState.Loading -> Box(modifier.fillMaxSize())
+        LiveState.Idle -> StartScreen(onStart = { model.startFree(freeTitle, today()) }, modifier)
+        is LiveState.Active ->
+            LiveWorkoutScreen(
+                draft = current.draft,
+                actions = LiveActions(model),
+                loadExercises = loadExercises,
+                modifier = modifier,
+            )
+    }
+}
+
+/** What the rows can do, so the rows take no ViewModel. */
+class LiveActions(
+    private val model: LiveWorkoutViewModel,
+) {
+    fun toggle(
+        exercise: LocalId,
+        set: LocalId,
+    ) = model.toggle(exercise, set)
+
+    fun edit(
+        exercise: LocalId,
+        set: LocalId,
+        reps: Int,
+        weightKg: Double?,
+    ) = model.edit(exercise, set, reps, weightKg)
+
+    fun add(exercise: Exercise) = model.addExercise(exercise)
+}
+
+@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
+@Composable
+private fun StartScreen(
+    onStart: () -> Unit,
+    modifier: Modifier,
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.destination_kraft)) }) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
+        Column(
+            Modifier.padding(padding).fillMaxSize().padding(EDGE),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Button(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET)) {
+                Text(stringResource(R.string.training_start))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
+@Composable
+fun LiveWorkoutScreen(
+    draft: WorkoutDraft,
+    actions: LiveActions,
+    loadExercises: suspend () -> List<Exercise>,
+    modifier: Modifier = Modifier,
+) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    Scaffold(
+        modifier = modifier,
+        topBar = { TopAppBar(title = { Text(draft.title) }) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
+        LazyColumn(
+            Modifier.padding(padding).fillMaxSize(),
+            contentPadding = PaddingValues(EDGE),
+            verticalArrangement = Arrangement.spacedBy(GAP),
+        ) {
+            items(draft.exercises, key = { it.id.value }) { exercise -> ExerciseCard(exercise, actions) }
+            item {
+                OutlinedButton(
+                    onClick = { picking = true },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
+                ) { Text(stringResource(R.string.training_add_exercise)) }
+            }
+        }
+    }
+    if (picking) {
+        TemporaryExercisePicker(
+            load = loadExercises,
+            onPick = { exercise ->
+                picking = false
+                actions.add(exercise)
+            },
+            onDismiss = { picking = false },
+        )
+    }
+}

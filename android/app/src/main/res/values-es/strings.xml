@@ -70,4 +70,22 @@
     <string name="catalog_notes">Nota</string>
     <string name="catalog_error_offline">No se puede conectar con el servidor. Comprueba la conexión.</string>
     <string name="catalog_error_unknown">No ha funcionado. Inténtalo de nuevo.</string>
+    <string name="training_start">Empezar entrenamiento</string>
+    <string name="training_free_title">Entrenamiento libre</string>
+    <string name="training_add_exercise">Añadir ejercicio</string>
+    <string name="training_picker_loading">Cargando ejercicios</string>
+    <string name="training_picker_empty">No hay ejercicios en el dispositivo</string>
+    <string name="training_cancel">Cancelar</string>
+    <string name="training_set_label">Serie %1$d</string>
+    <string name="training_warmup_label">Calentamiento %1$d</string>
+    <string name="training_reps_value">%1$d×</string>
+    <string name="training_reps_minus">Una repetición menos</string>
+    <string name="training_reps_plus">Una repetición más</string>
+    <string name="training_weight_minus">2,5 kg menos</string>
+    <string name="training_weight_plus">2,5 kg más</string>
+    <string name="training_bodyweight">Cuerpo</string>
+    <string name="training_kg">%1$s kg</string>
+    <string name="training_set_toggle">%1$s hecha</string>
+    <string name="training_set_done">Hecha</string>
+    <string name="training_set_open">Pendiente</string>
 </resources>

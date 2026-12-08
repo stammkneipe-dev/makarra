@@ -65,13 +65,15 @@ enum class NavLayout {
 }
 
 /**
- * The signed-in shell: four destinations, each an empty screen with its title for now. The labels are text,
- * so TalkBack reads them; the dot stands in for an icon until the screens get their own.
+ * The signed-in shell: four destinations; one without a screen yet is empty with its title. The labels are
+ * text, so TalkBack reads them; the dot stands in for an icon until the screens get their own.
+ * [screens] supplies the destinations that have content, so tests can show the shell alone.
  */
 @Composable
 fun MakarraNav(
     navController: NavHostController = rememberNavController(),
     catalog: CatalogDeps? = null,
+    screens: Map<AppDestination, @Composable () -> Unit> = emptyMap(),
 ) {
     val entry by navController.currentBackStackEntryAsState()
     // A route below a destination (the catalog under Einstellungen) keeps the last destination selected.
@@ -85,7 +87,7 @@ fun MakarraNav(
             restoreState = true
         }
     }
-    val host = @Composable { modifier: Modifier -> ShellHost(navController, catalog, modifier) }
+    val host = @Composable { modifier: Modifier -> ShellHost(navController, catalog, screens, modifier) }
 
     val widthDp =
         with(LocalDensity.current) {
@@ -133,6 +135,7 @@ fun MakarraNav(
 private fun ShellHost(
     navController: NavHostController,
     catalog: CatalogDeps?,
+    screens: Map<AppDestination, @Composable () -> Unit>,
     modifier: Modifier,
 ) {
     NavHost(navController, startDestination = AppDestination.Kraft.name, modifier = modifier) {
@@ -140,7 +143,7 @@ private fun ShellHost(
             composable(destination.name) {
                 // #154: the catalog opens from Einstellungen; the bar keeps four destinations.
                 val entry = catalog?.let { @Composable { CatalogEntry { navController.navigate(CatalogRoute.LIST) } } }
-                EmptyScreen(destination, entry.takeIf { destination == AppDestination.Settings })
+                screens[destination]?.invoke() ?: EmptyScreen(destination, entry.takeIf { destination == AppDestination.Settings })
             }
         }
         catalog?.let { catalogRoutes(navController, it) }

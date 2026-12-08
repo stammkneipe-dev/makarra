@@ -172,4 +172,14 @@ interface WorkoutReducer {
         title: String,
         at: Instant,
     ): WorkoutDraft
+
+    /**
+     * Appends [exercise] with one open set and new ids: 8 reps without weight, a 30 s hold for a time
+     * exercise, a 300 s interval for a cardio exercise, each with 120 s rest. A bike exercise is a session
+     * of its own, not a set: the draft comes back unchanged.
+     */
+    fun addExercise(
+        draft: WorkoutDraft,
+        exercise: Exercise,
+    ): WorkoutDraft
 }

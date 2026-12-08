@@ -72,4 +72,22 @@
     <string name="catalog_notes">Notiz</string>
     <string name="catalog_error_offline">Der Server ist nicht erreichbar. Prüfe die Verbindung.</string>
     <string name="catalog_error_unknown">Das hat nicht geklappt. Versuch es noch einmal.</string>
+    <string name="training_start">Training starten</string>
+    <string name="training_free_title">Freies Training</string>
+    <string name="training_add_exercise">Übung hinzufügen</string>
+    <string name="training_picker_loading">Übungen werden geladen</string>
+    <string name="training_picker_empty">Keine Übungen auf dem Gerät</string>
+    <string name="training_cancel">Abbrechen</string>
+    <string name="training_set_label">Satz %1$d</string>
+    <string name="training_warmup_label">Aufwärmen %1$d</string>
+    <string name="training_reps_value">%1$d×</string>
+    <string name="training_reps_minus">Eine Wiederholung weniger</string>
+    <string name="training_reps_plus">Eine Wiederholung mehr</string>
+    <string name="training_weight_minus">2,5 kg weniger</string>
+    <string name="training_weight_plus">2,5 kg mehr</string>
+    <string name="training_bodyweight">Körper</string>
+    <string name="training_kg">%1$s kg</string>
+    <string name="training_set_toggle">%1$s erledigt</string>
+    <string name="training_set_done">Erledigt</string>
+    <string name="training_set_open">Offen</string>
 </resources>
