@@ -11,15 +11,31 @@ import dev.stammkneipe.makarra.data.OutboxFlusher
 import dev.stammkneipe.makarra.data.RoomDraftStore
 import dev.stammkneipe.makarra.data.RoomOutbox
 import dev.stammkneipe.makarra.data.wipe
+import dev.stammkneipe.makarra.model.ApiFailure
+import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.DefaultCalendarRules
 import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
 import dev.stammkneipe.makarra.model.DraftStore
+import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.TokenStore
 import dev.stammkneipe.makarra.model.WorkoutReducer
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
+import dev.stammkneipe.makarra.training.EffectHandler
+import dev.stammkneipe.makarra.training.FinishWorkout
+import dev.stammkneipe.makarra.training.Finisher
+import dev.stammkneipe.makarra.training.RestAlarm
+import dev.stammkneipe.makarra.training.SharedTrainingPrefs
+import dev.stammkneipe.makarra.training.SignedInFinisher
+import dev.stammkneipe.makarra.training.TrainingPrefs
+import dev.stammkneipe.makarra.training.WorkoutEffects
+import dev.stammkneipe.makarra.training.WorkoutService
+import dev.stammkneipe.makarra.training.WorkoutStore
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
+import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import okhttp3.OkHttpClient
+import java.time.Instant
 import java.util.Locale
 
 /** The languages the app ships strings for. `values/` is German, the fallback. */
@@ -76,5 +92,44 @@ class AppGraph(
     /** A 401 while flushing signs out through [session], like any other signed-in call. */
     val flusher = OutboxFlusher(outbox, api) { session.signOut() }
 
-    fun close() = database.close()
+    /** The wall clock of the live workout; tests build the ViewModel with their own. */
+    val clock: () -> Instant = Instant::now
+
+    private val appContext = context.applicationContext
+
+    /** Rest alarm and foreground service, the side effects of the live workout (PLAN.md section 7). */
+    val workoutEffects: EffectHandler =
+        WorkoutEffects(RestAlarm(appContext), WorkoutService.Control(appContext), clock)
+
+    val trainingPrefs: TrainingPrefs = SharedTrainingPrefs(appContext)
+
+    /** Finish posts, then flushes the outbox (PLAN.md section 7). A 401 signs out like any signed-in call. */
+    val finisher: Finisher = SignedInFinisher(FinishWorkout(drafts, reducer, api, outbox, clock), session, flusher)
+
+    fun liveWorkout(): LiveWorkoutViewModel {
+        val effects = workoutEffects
+        return LiveWorkoutViewModel(drafts, reducer, clock, effects, trainingPrefs, finisher)
+    }
+
+    /** The performed day of a workout started now (PLAN.md section 5). */
+    fun today(): CalendarDate = DefaultCalendarRules.berlinToday(clock())
+
+    /** The mirrored exercises, refreshed first when the server answers; offline the last mirror. 401 signs out. */
+    suspend fun pickableExercises(): List<Exercise> {
+        try {
+            session.authorized { mirror.refreshExercises() }
+        } catch (ignored: ApiFailure) {
+            // Offline, or signed out by `authorized`: the previous mirror is what the picker shows.
+        }
+        return mirror.exercises()
+    }
+
+    init {
+        WorkoutStore.current = drafts
+    }
+
+    fun close() {
+        if (WorkoutStore.current === drafts) WorkoutStore.current = null
+        database.close()
+    }
 }
