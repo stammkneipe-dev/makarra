@@ -10,7 +10,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 
 sealed interface FlushResult {
-    /** Every row this build can send was sent or dropped as invalid. Unsendable rows may remain queued. */
+    /** Every row this build can send was sent, dropped or parked. Unsendable rows may remain queued. */
     data object Done : FlushResult
 
     /** The flush stopped at a row. That row and every later row stay queued. */
@@ -22,10 +22,9 @@ sealed interface FlushResult {
 /**
  * Sends queued finished work in [Outbox.pending] order (PLAN.md section 7). It never touches the draft.
  *
- * Per row: success, including a replayed create, removes it. `Network` and `Unavailable` count an attempt
- * and stop. `Unauthorized` calls [onUnauthorized] and stops without counting. `Validation` drops the row,
- * since the same payload cannot succeed, and goes on. Any other server failure counts an attempt and stops,
- * so no data is dropped without a rule for it.
+ * Per row: success, including a replayed create, removes it. A failure is settled by [outcomeOf]; only a
+ * [RowOutcome.Retry] or [RowOutcome.SignOut] stops the flush, so a row the server refuses for good never
+ * blocks later rows (#210).
  *
  * A row this build cannot send stays queued and is passed over: a payload that does not decode, or
  * [OutboxKind.CreatePlan], which has no [MakarraApi] call yet.
@@ -36,11 +35,14 @@ class OutboxFlusher(
     private val onUnauthorized: suspend () -> Unit,
 ) {
     suspend fun flush(): FlushResult {
-        val stopped =
-            outbox.pending().firstNotNullOfOrNull { entry ->
-                attempt(entry)?.let { failure -> settle(entry, failure) }
-            }
+        val stopped = outbox.pending().firstNotNullOfOrNull { entry -> deliver(entry) }
         return stopped ?: FlushResult.Done
+    }
+
+    /** Sends [entry] and settles a failure. Null goes on to the next row. */
+    private suspend fun deliver(entry: OutboxEntry): FlushResult.Stopped? {
+        val failure = attempt(entry) ?: return null
+        return settle(entry, failure)
     }
 
     /**
@@ -57,31 +59,50 @@ class OutboxFlusher(
             null
         }
 
-    /** The one decision per failure. Null goes on to the next row. */
+    /** Carries out [outcomeOf] for [failure]. Null goes on to the next row. */
     private suspend fun settle(
         entry: OutboxEntry,
         failure: ApiFailure,
     ): FlushResult.Stopped? =
-        when (failure) {
-            is ApiFailure.Validation -> {
-                outbox.remove(entry.id)
-                null
-            }
-            is ApiFailure.Unauthorized -> {
-                onUnauthorized()
-                FlushResult.Stopped(failure)
-            }
-            is ApiFailure.Network,
-            is ApiFailure.Unavailable,
-            is ApiFailure.Conflict,
-            is ApiFailure.NotFound,
-            is ApiFailure.Forbidden,
-            is ApiFailure.Http,
-            -> {
+        when (val outcome = outcomeOf(entry.kind, failure)) {
+            RowOutcome.Retry -> {
                 outbox.markAttempt(entry.id, entry.attempts + 1)
                 FlushResult.Stopped(failure)
             }
+            RowOutcome.SignOut -> {
+                onUnauthorized()
+                FlushResult.Stopped(failure)
+            }
+            RowOutcome.Drop -> {
+                outbox.remove(entry.id)
+                null
+            }
+            is RowOutcome.Park -> {
+                outbox.park(entry.id, outcome.reason)
+                null
+            }
+            // A PatchBodyweight row never maps to Rewrite, so this recurses at most once.
+            is RowOutcome.Rewrite -> deliver(patchOf(entry, outcome.holderId))
         }
+
+    /**
+     * Turns a queued bodyweight create into a PATCH of the row that holds the day: same id, same place in
+     * the queue, same attempts. The create already decoded, so its payload is readable.
+     */
+    private suspend fun patchOf(
+        entry: OutboxEntry,
+        holderId: String,
+    ): OutboxEntry {
+        val body = decode(CreateBodyweightPayload.serializer(), entry.payloadJson).body
+        val payload = PatchBodyweightPayload(holderId, body)
+        val patch =
+            entry.copy(
+                kind = OutboxKind.PatchBodyweight,
+                payloadJson = encodeOutboxPayload(PatchBodyweightPayload.serializer(), payload),
+            )
+        outbox.enqueue(patch)
+        return patch
+    }
 
     /**
      * Decodes [entry] by kind and calls the API. `false` when this build has no call for the kind.

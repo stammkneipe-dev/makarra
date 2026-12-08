@@ -3,6 +3,7 @@ package dev.stammkneipe.makarra.data
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.OutboxEntry
 import dev.stammkneipe.makarra.model.OutboxKind
+import dev.stammkneipe.makarra.model.ParkedEntry
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
@@ -73,6 +74,30 @@ class OutboxTest {
             outbox.enqueue(early.copy(payloadJson = """{"v":2}""", createdAt = Instant.parse("2026-12-09T00:00:00Z")))
 
             assertEquals(listOf(early.copy(payloadJson = """{"v":2}""", attempts = 2)), outbox.pending())
+        }
+
+    @Test
+    fun parkTakesTheRowOutOfPendingAndKeepsItWithItsReason() =
+        runTest {
+            outbox.enqueue(early)
+            outbox.enqueue(late)
+
+            outbox.park(early.id, "409 active_run")
+
+            assertEquals(listOf(late), outbox.pending())
+            assertEquals(listOf(ParkedEntry(early, "409 active_run")), outbox.parked())
+        }
+
+    @Test
+    fun enqueueOfAParkedIdKeepsItParked() =
+        runTest {
+            outbox.enqueue(early)
+            outbox.park(early.id, "403 Forbidden")
+
+            outbox.enqueue(early.copy(payloadJson = """{"v":2}"""))
+
+            assertEquals(emptyList(), outbox.pending())
+            assertEquals(listOf(ParkedEntry(early.copy(payloadJson = """{"v":2}"""), "403 Forbidden")), outbox.parked())
         }
 
     private fun entry(
