@@ -10,7 +10,59 @@ struct SetRow: View {
     let label: String
     let focused: FocusState<UUID?>.Binding
 
+    /// The work set before this one, when "Wie Satz davor" would change something.
+    private var previous: WorkoutDraft.DraftSet? {
+        guard !set.done, let previous = training.draft?.previousWorkSet(exerciseID: exerciseID, setID: set.id),
+              previous.reps != set.reps || previous.weightKg != set.weightKg
+        else { return nil }
+        return previous
+    }
+
     var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.row) {
+            mainLine
+            // Second line: the plate steps around the field, so a known weight needs no keyboard (#125).
+            HStack(spacing: Theme.Space.row) {
+                if previous != nil {
+                    Button("Wie Satz davor", systemImage: "arrow.turn.down.right") {
+                        training.copyPrevious(exerciseID: exerciseID, setID: set.id)
+                    }
+                    .labelStyle(.titleAndIcon)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .tint(Color.inkSecondary)
+                    .accessibilityHint("Wiederholungen und Gewicht vom Satz davor")
+                }
+                Spacer(minLength: 0)
+                StepButton(delta: -WeightInput.step) { step($0) }
+                WeightField(training: training, exerciseID: exerciseID, set: set, focused: focused)
+                StepButton(delta: WeightInput.step) { step($0) }
+            }
+        }
+        .swipeActions(edge: .leading) { roleButton }
+        .contextMenu {
+            roleButton
+            // Numbers and the unit read the same in every language.
+            Button { step(WeightInput.smallStep) } label: {
+                Label { Text(verbatim: "+\(WeightInput.text(for: WeightInput.smallStep)) kg") } icon: { Image(systemName: "plus") }
+            }
+            Button { step(-WeightInput.smallStep) } label: {
+                Label { Text(verbatim: "−\(WeightInput.text(for: WeightInput.smallStep)) kg") } icon: { Image(systemName: "minus") }
+            }
+        }
+        .accessibilityAction(named: set.isWarmup ? "Als Arbeitssatz" : "Als Aufwärmsatz") {
+            training.toggleWarmup(exerciseID: exerciseID, setID: set.id)
+        }
+        .listRowBackground(set.done ? Color.kraftSoft : Color.surface)
+        .sensoryFeedback(.success, trigger: set.done) { _, done in done }
+    }
+
+    private func step(_ delta: Double) {
+        focused.wrappedValue = nil
+        training.stepWeight(by: delta, exerciseID: exerciseID, setID: set.id)
+    }
+
+    private var mainLine: some View {
         HStack(spacing: Theme.Space.cardGap) {
             // A warm-up shows the flame and its number, so the reps keep their room; VoiceOver reads the full label.
             Group {
@@ -34,7 +86,6 @@ struct SetRow: View {
                     .typeRole(.body)
                     .monospacedDigit()
             }
-            WeightField(training: training, exerciseID: exerciseID, set: set, focused: focused)
             Button {
                 focused.wrappedValue = nil
                 Task { await training.toggleSet(exerciseID: exerciseID, setID: set.id) }
@@ -47,13 +98,6 @@ struct SetRow: View {
             .buttonStyle(.borderless)
             .accessibilityLabel(set.done ? "\(label) erledigt" : "\(label) erledigen")
         }
-        .swipeActions(edge: .leading) { roleButton }
-        .contextMenu { roleButton }
-        .accessibilityAction(named: set.isWarmup ? "Als Arbeitssatz" : "Als Aufwärmsatz") {
-            training.toggleWarmup(exerciseID: exerciseID, setID: set.id)
-        }
-        .listRowBackground(set.done ? Color.kraftSoft : Color.surface)
-        .sensoryFeedback(.success, trigger: set.done) { _, done in done }
     }
 
     private var roleButton: some View {
@@ -65,6 +109,26 @@ struct SetRow: View {
 
     private var reps: Binding<Int> {
         Binding(get: { set.reps }, set: { training.setReps($0, exerciseID: exerciseID, setID: set.id) })
+    }
+}
+
+/// "−2,5" or "+2,5": one plate step on the weight, 44 pt tall for a sweaty thumb.
+private struct StepButton: View {
+    let delta: Double
+    let step: (Double) -> Void
+
+    var body: some View {
+        let amount = WeightInput.text(for: abs(delta))
+        Button { step(delta) } label: {
+            Text(verbatim: delta < 0 ? "−\(amount)" : "+\(amount)")
+                .monospacedDigit()
+                .lineLimit(1)
+                .frame(minHeight: 32)
+        }
+        .buttonStyle(.bordered)
+        .tint(Color.kraft)
+        .frame(minHeight: 44)
+        .accessibilityLabel(delta < 0 ? "\(amount) Kilogramm weniger" : "\(amount) Kilogramm mehr")
     }
 }
 
@@ -105,6 +169,10 @@ struct WeightField: View {
         }
         .onChange(of: focused.wrappedValue == set.id) { _, isFocused in
             if !isFocused { text = WeightInput.text(for: set.weightKg) }
+        }
+        // A step, "Wie Satz davor", or a prefill changes the weight from outside the field.
+        .onChange(of: set.weightKg) { _, weight in
+            if focused.wrappedValue != set.id { text = WeightInput.text(for: weight) }
         }
     }
 }
