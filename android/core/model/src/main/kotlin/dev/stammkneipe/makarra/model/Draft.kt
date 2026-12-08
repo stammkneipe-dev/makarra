@@ -1,13 +1,17 @@
 package dev.stammkneipe.makarra.model
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import java.time.Instant
 
+@Serializable
 data class CardioInterval(
     val durationS: Int,
     val level: Int?,
     val distanceM: Int?,
 )
 
+@Serializable
 data class DraftSet(
     val id: LocalId,
     val reps: Int,
@@ -25,6 +29,7 @@ data class DraftSet(
         get() = holdSeconds ?: cardio?.durationS
 }
 
+@Serializable
 data class DraftExercise(
     val id: LocalId,
     val exerciseId: String,
@@ -36,19 +41,25 @@ data class DraftExercise(
     val superset: Int?,
 )
 
+@Serializable
 data class Stopwatch(
     val exerciseId: LocalId,
     val setId: LocalId,
-    val startedAt: Instant,
+    @Serializable(with = InstantSerializer::class) val startedAt: Instant,
     val targetSeconds: Int?,
     val cued: Boolean,
 )
 
+@Serializable
 sealed interface RestState {
+    @Serializable
+    @SerialName("idle")
     data object Idle : RestState
 
+    @Serializable
+    @SerialName("running")
     data class Running(
-        val endsAt: Instant,
+        @Serializable(with = InstantSerializer::class) val endsAt: Instant,
         val totalSeconds: Int,
     ) : RestState
 }
@@ -57,6 +68,7 @@ sealed interface RestState {
  * The workout in progress. Saved after every change. Posted once, on finish, with the
  * [clientRequestId] created at start.
  */
+@Serializable
 data class WorkoutDraft(
     val clientRequestId: String,
     val planId: String?,
@@ -64,7 +76,7 @@ data class WorkoutDraft(
     val performedOn: CalendarDate,
     val exercises: List<DraftExercise>,
     val rest: RestState,
-    val startedAt: Instant?,
+    @Serializable(with = InstantSerializer::class) val startedAt: Instant?,
     val recorder: HealthRecorder,
     val stopwatch: Stopwatch?,
 )
