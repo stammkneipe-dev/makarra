@@ -84,8 +84,13 @@ private struct PlanOverview: View {
             .navigationDestination(for: MuscleDetailRoute.self) { MuscleVolumeDetail(model: stats.muscles, muscle: $0.muscle) }
             .navigationDestination(item: $programRoute) { ProgramDetailLoader(programs: programs, planning: planning, id: $0.id) }
             .logErrorAlert(programs.error) { programs.clearError() }
+            // The ring and progression include the new session at once, without pull-to-refresh (#143).
             .onChange(of: training.finished) { _, finished in
-                if finished != nil { Task { await programs.reloadRun() } }
+                guard finished != nil else { return }
+                Task {
+                    await programs.reloadRun()
+                    await stats.load()
+                }
             }
             .onChange(of: IntentRouter.shared.programsChanged) { Task { await programs.load() } }
             .onChange(of: IntentRouter.shared.pending, initial: true) { _, request in
