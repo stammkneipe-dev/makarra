@@ -107,6 +107,18 @@ struct WarmupAppTests {
         #expect(logged.first?.warmupSets.count == 1)
     }
 
+    @Test func warmupsAloneCannotFinishTheWorkout() throws {
+        var current = try draft()
+        #expect(!current.canFinish)
+        current.exercises[0].sets[0].done = true
+        current.exercises[0].sets[1].done = true
+        #expect(current.doneWorkSetCount == 0)
+        #expect(!current.canFinish)
+        current.exercises[0].sets[2].done = true
+        #expect(current.doneWorkSetCount == 1)
+        #expect(current.canFinish)
+    }
+
     @Test func aDraftSavedBeforeWarmupsStillLoads() throws {
         var old = try draft()
         old.exercises[0].sets = old.exercises[0].sets.filter { !$0.isWarmup }

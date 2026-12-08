@@ -270,7 +270,7 @@ final class TrainingModel {
     /// the session post replays through `client_request_id`, the plan update is idempotent.
     func finish() async {
         await choosing?.value
-        guard let current = draft, !finishing, let body = current.newWorkout() else { return }
+        guard let current = draft, current.canFinish, !finishing, let body = current.newWorkout() else { return }
         finishing = true
         defer { finishing = false }
 
