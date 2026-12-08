@@ -1,14 +1,26 @@
+import { STALE_MS } from "./bearer";
+import { sweepExpiredAuthRows } from "./db/auth-hygiene";
 import { activeRuns, scheduleRun } from "./db/program-schedule";
 import { generateRoutinePlans, routineUserIds } from "./db/routines";
 import { berlinToday } from "./domain/dates";
 
 /**
- * The daily cron: plans the next 7 days of every active routine, then of every active program run. Users run one after another, and
- * a failure for one user is logged without stopping the rest.
+ * The daily cron: sweeps expired auth rows, then plans the next 7 days of every active routine,
+ * then of every active program run. Users run one after another, and a failure for one user is
+ * logged without stopping the rest.
  */
 export async function runRoutines(db: Readonly<D1Database>, now: number): Promise<void> {
   const today = berlinToday(now);
   const nowIso = new Date(now).toISOString();
+
+  try {
+    await sweepExpiredAuthRows(db, {
+      nowIso,
+      keyStaleBeforeIso: new Date(now - STALE_MS).toISOString(),
+    });
+  } catch (error) {
+    console.error("auth hygiene sweep failed", error);
+  }
 
   for (const userId of await routineUserIds(db)) {
     try {

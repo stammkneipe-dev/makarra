@@ -309,6 +309,7 @@ A strength session body must not include `duration_min`, `distance_km`, or `kcal
 - On success the callback creates a session (opaque token, 30-day expiry), sets `ft_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=2592000`, `Secure` only when the request URL is `https:`), clears `ft_oidc`, and redirects to `/`. Failures redirect to `/login?error=<reason>`.
 - `POST /logout` deletes the session row, clears the cookie, redirects to `/login`.
 - Login start deletes expired transactions (bounded, ≤100) before creating a new one. Transactions are one-time: a replayed `state` is rejected.
+- The daily cron (`0 3 * * *`) first deletes expired `sessions` and `share_invitations`, plus `talos_key_cache` rows that are expired or unrevoked and verified more than 24 hours ago (bounded, ≤1000 per table). Revoked, unexpired key rows stay.
 - API token create mints a token (`ft_` + base64url of 32 random bytes), stores its SHA-256 hash with the user-supplied name, and shows the value exactly once. Listing shows names and dates, never values. Deleting a token sets `revoked_at`.
 - Bearer auth hashes the presented token, looks up `api_tokens`, rejects revoked rows with the same `401` body as unknown tokens, resolves `user_id`, and updates `last_used_at` at most once per minute per token.
 - Timing: token and session lookups compare SHA-256 digests. No secret or token value is ever stored in plaintext, logged, or returned twice.
