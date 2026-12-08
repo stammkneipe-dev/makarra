@@ -78,6 +78,8 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.navigation.compose)
+    implementation(libs.browser)
+    implementation(libs.okhttp)
     implementation(libs.coroutines.core)
 
     // Hosts the empty activity that createComposeRule starts; debug only.
@@ -90,6 +92,7 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.okhttp.mockwebserver)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(kotlin("test"))

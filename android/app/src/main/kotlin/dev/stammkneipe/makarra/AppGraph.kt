@@ -1,10 +1,16 @@
 package dev.stammkneipe.makarra
 
 import android.content.Context
+import android.os.Build
+import dev.stammkneipe.makarra.auth.Session
+import dev.stammkneipe.makarra.auth.SignOut
+import dev.stammkneipe.makarra.auth.deviceName
 import dev.stammkneipe.makarra.data.MakarraDatabase
 import dev.stammkneipe.makarra.data.MirrorRepository
+import dev.stammkneipe.makarra.data.OutboxFlusher
 import dev.stammkneipe.makarra.data.RoomDraftStore
 import dev.stammkneipe.makarra.data.RoomOutbox
+import dev.stammkneipe.makarra.data.wipe
 import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
 import dev.stammkneipe.makarra.model.DraftStore
 import dev.stammkneipe.makarra.model.MakarraApi
@@ -12,6 +18,7 @@ import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.TokenStore
 import dev.stammkneipe.makarra.model.WorkoutReducer
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
+import okhttp3.OkHttpClient
 import java.util.Locale
 
 /** The languages the app ships strings for. `values/` is German, the fallback. */
@@ -26,24 +33,44 @@ fun appLocale(system: Locale): String = system.language.takeIf { it in SHIPPED_L
 
 /**
  * The whole object graph of the phone app, by hand (PLAN.md section 4, no Hilt). The activity builds it
- * once and passes [tokenStore], so tests can hand in a memory store. Only this file sees OkHttp and Room;
+ * once and passes [tokenStore], so tests can hand in a memory store; tests also pass [db] in memory and an
+ * [http] client. Only this file sees OkHttp and Room;
  * everything it hands out is an interface from `:core:model` or a `:core:data` repository.
  */
 class AppGraph(
     context: Context,
     val tokenStore: TokenStore,
-    baseUrl: String = BuildConfig.MAKARRA_BASE_URL,
+    val baseUrl: String = BuildConfig.MAKARRA_BASE_URL,
+    db: MakarraDatabase = MakarraDatabase.open(context.applicationContext),
+    private val http: OkHttpClient = OkHttpClient(),
 ) {
     val locale: String
         get() = appLocale(Locale.getDefault())
 
-    private val db = MakarraDatabase.open(context.applicationContext)
+    private val database = db
+    private val language: suspend () -> String = { locale }
 
-    val api: MakarraApi = OkHttpMakarraApi(baseUrl, tokenStore::load, { locale })
-    val drafts: DraftStore = RoomDraftStore(db)
-    val outbox: Outbox = RoomOutbox(db)
-    val mirror = MirrorRepository(db, api) { locale }
+    /** The API with the stored token, read before every call. */
+    val api: MakarraApi = OkHttpMakarraApi(baseUrl, tokenStore::load, language, http)
+    val drafts: DraftStore = RoomDraftStore(database)
+    val outbox: Outbox = RoomOutbox(database)
+    val mirror = MirrorRepository(database, api, language)
     val reducer: WorkoutReducer = DefaultWorkoutReducer()
 
-    fun close() = db.close()
+    /** The one sign-out: token, draft, mirror, outbox (PLAN.md section 10). */
+    val signOut = SignOut(tokenStore) { database.wipe() }
+
+    val session =
+        Session(
+            tokens = tokenStore,
+            api = api,
+            apiWith = { token -> OkHttpMakarraApi(baseUrl, { token }, language, http) },
+            signOutAll = signOut,
+            deviceName = deviceName(Build.MODEL),
+        )
+
+    /** A 401 while flushing signs out through [session], like any other signed-in call. */
+    val flusher = OutboxFlusher(outbox, api) { session.signOut() }
+
+    fun close() = database.close()
 }

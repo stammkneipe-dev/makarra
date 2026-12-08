@@ -4,4 +4,17 @@
     <string name="destination_tracking">Tracking</string>
     <string name="destination_history">History</string>
     <string name="destination_settings">Settings</string>
+    <string name="login_title">Sign in</string>
+    <string name="login_intro">Sign in once with your stammkneipe account. After that the app stays signed in.</string>
+    <string name="login_browser">Sign in with stammkneipe account</string>
+    <string name="login_token_section">Sign in with API token</string>
+    <string name="login_token_label">API token</string>
+    <string name="login_token_submit">Check token</string>
+    <string name="login_checking">Checking sign-in</string>
+    <string name="login_error_token">Invalid token</string>
+    <string name="login_error_code">Code invalid or expired</string>
+    <string name="login_error_network">The server is unreachable. Check the connection.</string>
+    <string name="login_error_browser">No browser found</string>
+    <string name="login_error_storage">The sign-in could not be saved on this device.</string>
+    <string name="offline_banner">Offline. The app shows the last state.</string>
 </resources>

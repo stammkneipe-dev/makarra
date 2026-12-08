@@ -1,17 +1,39 @@
 package dev.stammkneipe.makarra
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.stammkneipe.makarra.auth.Handoff
+import dev.stammkneipe.makarra.auth.SessionState
+import dev.stammkneipe.makarra.auth.SessionViewModel
 import dev.stammkneipe.makarra.data.KeystoreTokenStore
 import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
+import dev.stammkneipe.makarra.ui.login.LoginScreen
 
 /** Keeps one [AppGraph] across configuration changes and closes it when the activity finishes for good. */
 class GraphHolder(
@@ -20,7 +42,10 @@ class GraphHolder(
     override fun onCleared() = graph.close()
 }
 
-/** The one activity. It builds the [AppGraph] by hand (PLAN.md section 4, no Hilt). */
+/**
+ * The one activity. It builds the [AppGraph] by hand (PLAN.md section 4, no Hilt) and receives
+ * `makarra://auth/finish` (`singleTask`, so the Custom Tab returns here).
+ */
 class MakarraActivity : ComponentActivity() {
     private val holder: GraphHolder by viewModels {
         viewModelFactory {
@@ -28,18 +53,75 @@ class MakarraActivity : ComponentActivity() {
         }
     }
 
-    /** The graph of this app run; the login gate reads it (#153). */
-    val graph: AppGraph
-        get() = holder.graph
+    private val session: SessionViewModel by viewModels {
+        viewModelFactory { initializer { SessionViewModel(holder.graph.session) } }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { MakarraApp() }
+        // A recreated activity gets the same intent again; Session ignores a code it already handled.
+        handle(intent)
+        setContent {
+            MakarraTheme {
+                val state by session.state.collectAsStateWithLifecycle()
+                MakarraRoot(state, onBrowser = ::openLogin, onPaste = session::pasted)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handle(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        session.reconnect()
+    }
+
+    private fun handle(intent: Intent?) {
+        intent?.data?.let(Handoff::codeFrom)?.let(session::handoff)
+    }
+
+    private fun openLogin() {
+        try {
+            CustomTabsIntent.Builder().build().launchUrl(this, Handoff.startUrl(holder.graph.baseUrl).toUri())
+        } catch (ignored: ActivityNotFoundException) {
+            // No browser can show the login; the paste fallback stays available.
+            session.browserMissing()
+        }
+    }
+}
+
+/** Login or the shell, from the one [SessionState]. */
+@Composable
+fun MakarraRoot(
+    state: SessionState,
+    onBrowser: () -> Unit,
+    onPaste: (String) -> Unit,
+) {
+    when (state) {
+        SessionState.Restoring -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
+        is SessionState.SignedOut -> LoginScreen(state.error, busy = false, onBrowser, onPaste)
+        SessionState.SigningIn -> LoginScreen(null, busy = true, onBrowser, onPaste)
+        is SessionState.SignedIn -> MakarraNav()
+        SessionState.Offline ->
+            Column(Modifier.fillMaxSize()) {
+                OfflineBanner()
+                Box(Modifier.weight(1f)) { MakarraNav() }
+            }
     }
 }
 
 @Composable
-fun MakarraApp() {
-    MakarraTheme { MakarraNav() }
+private fun OfflineBanner() {
+    Surface(color = MaterialTheme.colorScheme.tertiaryContainer, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            stringResource(R.string.offline_banner),
+            Modifier.statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
 }
