@@ -90,11 +90,11 @@ struct PlanExercise: Codable, Sendable, Equatable, Identifiable {
         }
         let sameReps = sets.allSatisfy { $0.reps == first.reps }
         let sameWeight = sets.allSatisfy { $0.weightKg == first.weightKg }
-        var text = sameReps ? "\(sets.count) × \(first.reps)" : String(localized: "\(sets.count) Sätze")
+        var parts = [sameReps ? "\(sets.count) × \(first.reps)" : String(localized: "\(sets.count) Sätze")]
         if sameWeight, let weight = first.weightKg {
-            text += String(localized: " · \(weight.formatted()) kg")
+            parts.append(String(localized: "\(weight.formatted()) kg"))
         }
-        return text
+        return parts.joined(separator: " · ")
     }
 }
 
