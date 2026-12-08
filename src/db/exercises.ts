@@ -153,10 +153,33 @@ export async function exerciseInUse(db: Readonly<D1Database>, id: string): Promi
   return raw !== null;
 }
 
+/** Every table whose exercise_id references exercises(id) without ON DELETE CASCADE. */
+const EXERCISE_REFERENCES = [
+  "session_exercises",
+  "plan_exercises",
+  "template_exercises",
+  "program_exercises",
+  "program_run_exercises",
+] as const;
+
+const UNREFERENCED = EXERCISE_REFERENCES.map(
+  (table) => " AND NOT EXISTS (SELECT 1 FROM " + table + " WHERE exercise_id = ?1)",
+).join("");
+
+/**
+ * Deletes in one statement only while nothing references the row, so an entry attached after a
+ * caller's in-use check keeps the exercise instead of failing the foreign key. kept also covers a
+ * row that is gone or not the user's.
+ */
 export async function deleteExercise(
   db: Readonly<D1Database>,
   id: string,
   userId: string,
-): Promise<void> {
-  await db.prepare("DELETE FROM exercises WHERE id = ?1 AND user_id = ?2").bind(id, userId).run();
+): Promise<"deleted" | "kept"> {
+  const result = await db
+    .prepare("DELETE FROM exercises WHERE id = ?1 AND user_id = ?2" + UNREFERENCED)
+    .bind(id, userId)
+    .run();
+
+  return result.meta.changes > 0 ? "deleted" : "kept";
 }
