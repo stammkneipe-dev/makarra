@@ -7,7 +7,7 @@ import { entitlementRoutes } from "./routes/entitlement";
 import { oauthAuthorizeRoutes } from "./routes/oauth-authorize";
 import { pageRoutes } from "./routes/pages";
 import { siteRoutes } from "./routes/site";
-import type { Clock } from "./routes/training-support";
+import type { Clock } from "./services/training";
 
 export function createApp(clock: Clock = Date.now): Hono<{ Bindings: Env }> {
   const app = new Hono<{ Bindings: Env }>();

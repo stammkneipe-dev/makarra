@@ -3,7 +3,7 @@ import { findExercise } from "../db/exercises";
 import { localizeExercise } from "../domain/exercise-locale";
 import { findExerciseSettings } from "../db/exercise-settings";
 import { mcpExerciseCreateSchema } from "../exercise-schemas";
-import { createOwnExercise } from "../routes/exercise-support";
+import { createOwnExercise } from "../services/own-exercises";
 import { exerciseIdSchema } from "../set-schemas";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
 import { issueText, plural, READ_ONLY, toolError, toolResult, WRITE } from "./tool-kit";

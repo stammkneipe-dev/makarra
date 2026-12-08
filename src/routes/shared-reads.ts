@@ -9,12 +9,12 @@ import {
   weeksQuerySchema,
   zodIssues,
 } from "../schemas";
-import { bodyweightTrendFor } from "./bodyweight";
+import { bodyweightTrendFor } from "../services/bodyweight";
 import type { SharedEnv } from "./share-guard";
 import { requireShare } from "./share-guard";
-import { weekStatsFor } from "./stats";
+import { weekStatsFor } from "../services/stats";
 import type { Clock } from "./training-support";
-import { notFound, requireUser } from "./training-support";
+import { requireUser, notFound } from "./training-support";
 
 /** Read-only views of another user's training log and bodyweight, behind a Keto share (#81). */
 export function sharedReadRoutes(clock: Clock): Hono<SharedEnv> {

@@ -32,7 +32,9 @@ src/auth.ts        Sessions, API-Tokens, Cookie-Handling
 src/oidc.ts        Provider-Konfiguration, Login-Flow
 src/domain/        reine Funktionen. Kein Hono, kein D1
 src/db/            SQL. Kein Hono, keine Routen
+src/services/      von REST und MCP geteilte Abläufe. Kein Hono, keine Routen
 src/routes/        HTTP
+src/mcp/           MCP-Tools. Keine Routen (ADR-008)
 src/dashboard/     HTML. Kein D1-Modul, kein Hono
 migrations/        D1
 tools/oxlint/anti-slop/   vendored, nicht anfassen

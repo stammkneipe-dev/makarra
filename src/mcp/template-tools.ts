@@ -8,9 +8,8 @@ import {
   listTemplates,
 } from "../db/templates";
 import { templateCreateSchema } from "../template-schemas";
-import { sessionExercises } from "../routes/template-from-session";
-import { prepareTemplateExercises } from "../routes/template-support";
-import { isActiveRoutine, newTemplate, planRoutine } from "../routes/templates";
+import { prepareTemplateExercises } from "../services/template-support";
+import { isActiveRoutine, newTemplate, planRoutine, sessionExercises } from "../services/templates";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
 import { plural, READ_ONLY, toolError, toolResult, WRITE } from "./tool-kit";
 

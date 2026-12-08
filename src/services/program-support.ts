@@ -8,7 +8,7 @@ import { supersetIssue, targetSet } from "../domain/set-kind";
 import { validationError } from "../http";
 import type { programExerciseCreateSchema, programWorkoutCreateSchema } from "../program-schemas";
 import type { SetKind, ErrorBody, Exercise } from "../types";
-import { attachable, notFound } from "./training-support";
+import { attachable, notFound } from "./training";
 
 type ExerciseBody = z.infer<typeof programExerciseCreateSchema>;
 
