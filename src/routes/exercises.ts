@@ -119,21 +119,24 @@ function exerciseDeleteRoutes(): Hono<TrainingEnv> {
 
     if (exercise.user_id === null) return c.json(GLOBAL_CONFLICT, 409);
 
-    if (await exerciseUsed(c.env.DB, id))
-      return c.json(
-        {
-          error: {
-            code: "conflict",
-            message: "Exercise is still used.",
-            details: { id, reason: "in_use" },
-          },
-        },
-        409,
-      );
+    const inUse = {
+      error: {
+        code: "conflict",
+        message: "Exercise is still used.",
+        details: { id, reason: "in_use" },
+      },
+    } as const;
 
-    await deleteExercise(c.env.DB, id, userId);
+    if (await exerciseUsed(c.env.DB, id)) return c.json(inUse, 409);
 
-    return c.json({ deleted: true, id });
+    if ((await deleteExercise(c.env.DB, id, userId)) === "deleted")
+      return c.json({ deleted: true, id });
+
+    // Kept: an entry got attached after the check, or a parallel delete won.
+    if ((await findExercise(c.env.DB, id, userId)) === undefined)
+      return c.json(notFound("exercise"), 404);
+
+    return c.json(inUse, 409);
   });
 
   return app;
