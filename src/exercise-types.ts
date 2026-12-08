@@ -61,6 +61,15 @@ export type LocalizedExercise = Exercise & {
   display_instructions: readonly string[];
 };
 
+/**
+ * A list row without how-to steps (#127): GET /api/exercises?fields=summary and search_exercises.
+ * The steps stay on GET /api/exercises/:id.
+ */
+export type ExerciseSummary = ExerciseListRow & { display_name: string };
+
+/** An exercises row read without instructions and instructions_de. */
+export type ExerciseListRow = Omit<Exercise, "instructions" | "instructions_de">;
+
 /** A row of exercise_translations; instructions has one step per English step, or none. */
 export type ExerciseTranslation = {
   exercise_id: string;

@@ -1896,6 +1896,103 @@
           }
         }
       },
+      "ExerciseSummary": {
+        "type": "object",
+        "description": "An Exercise without instructions, instructions_de and display_instructions (#127), from GET /api/exercises?fields=summary. GET /api/exercises/{id} has the steps.",
+        "required": [
+          "id",
+          "user_id",
+          "name",
+          "muscle_group",
+          "kind",
+          "video_url",
+          "name_de",
+          "image_count",
+          "created_at",
+          "muscles",
+          "equipment",
+          "notes",
+          "archived_at",
+          "measure",
+          "display_name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": ["string", "null"],
+            "description": "Null for global catalog rows, the owning user's id for custom ones."
+          },
+          "name": {
+            "type": "string"
+          },
+          "muscle_group": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["strength", "bike", "cardio"],
+            "description": "strength and cardio exercises go into strength sessions and plans; bike is a session of its own."
+          },
+          "video_url": {
+            "type": ["string", "null"]
+          },
+          "name_de": {
+            "type": ["string", "null"],
+            "description": "German catalog name. Null for custom exercises; show name then."
+          },
+          "display_name": {
+            "type": "string",
+            "description": "The name in the language of the request (locale query, else Accept-Language: en, de, es). Falls back to name. Own exercises always show their own name."
+          },
+          "image_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How-to images at https://images.makarra.stammkneipe.dev/{id}/{n}.jpg for n from 0 to image_count - 1. Start and end position."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "muscles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExerciseMuscle"
+            },
+            "description": "Worked muscle groups of strength exercises. Empty for cardio and bike exercises and for old own exercises without a muscle. New muscle ids may appear; skip unknown ones."
+          },
+          "equipment": {
+            "type": ["string", "null"],
+            "enum": [
+              "barbell",
+              "dumbbell",
+              "kettlebell",
+              "cable",
+              "machine",
+              "bodyweight",
+              "band",
+              "other",
+              null
+            ],
+            "description": "Own exercises only; null on catalog rows. New values may appear."
+          },
+          "notes": {
+            "type": ["string", "null"],
+            "description": "The user's note on an own exercise; null on catalog rows."
+          },
+          "archived_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "Set on an archived own exercise: left out of GET /api/exercises by default, still valid by id."
+          },
+          "measure": {
+            "type": "string",
+            "enum": ["reps", "time"],
+            "description": "How a strength exercise counts a set. time (plank, side bridge): a set holds duration_s in seconds with reps 1 and an optional weight_kg. Cardio and bike are reps. Missing in old responses means reps."
+          }
+        }
+      },
       "Muscle": {
         "type": "string",
         "enum": [
@@ -3916,6 +4013,17 @@
             "description": "true also lists the user's archived own exercises."
           },
           {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["full", "summary"],
+              "default": "full"
+            },
+            "description": "summary leaves the steps out (ExerciseSummary), a fraction of the bytes; GET /api/exercises/{id} has them. Unknown values are 400."
+          },
+          {
             "name": "locale",
             "in": "query",
             "required": false,
@@ -3938,7 +4046,15 @@
                     "exercises": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/Exercise"
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/Exercise"
+                          },
+                          {
+                            "$ref": "#/components/schemas/ExerciseSummary"
+                          }
+                        ],
+                        "description": "Exercise by default, ExerciseSummary with fields=summary."
                       }
                     }
                   }

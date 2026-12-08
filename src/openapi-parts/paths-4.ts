@@ -17,6 +17,14 @@ export const paths4 = {
           schema: { type: "string", enum: ["true", "false"], default: "false" },
           description: "true also lists the user's archived own exercises.",
         },
+        {
+          name: "fields",
+          in: "query",
+          required: false,
+          schema: { type: "string", enum: ["full", "summary"], default: "full" },
+          description:
+            "summary leaves the steps out (ExerciseSummary), a fraction of the bytes; GET /api/exercises/{id} has them. Unknown values are 400.",
+        },
         localeParameter,
       ],
       responses: {
@@ -31,7 +39,11 @@ export const paths4 = {
                   exercises: {
                     type: "array",
                     items: {
-                      $ref: "#/components/schemas/Exercise",
+                      anyOf: [
+                        { $ref: "#/components/schemas/Exercise" },
+                        { $ref: "#/components/schemas/ExerciseSummary" },
+                      ],
+                      description: "Exercise by default, ExerciseSummary with fields=summary.",
                     },
                   },
                 },
