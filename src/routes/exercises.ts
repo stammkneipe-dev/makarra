@@ -1,6 +1,10 @@
 import { Hono } from "hono";
-import { localizedExercise, localizedExercises } from "../db/exercise-translations";
-import { deleteExercise, findExercise, listExercises } from "../db/exercises";
+import {
+  localizedExercise,
+  localizedExercises,
+  summarizedExercises,
+} from "../db/exercise-translations";
+import { deleteExercise, findExercise, listExerciseRows, listExercises } from "../db/exercises";
 import {
   exerciseCreateSchema,
   exerciseListQuerySchema,
@@ -37,6 +41,13 @@ function exerciseCollectionRoutes(): Hono<TrainingEnv> {
       return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
 
     const scope = query.data.include_archived === "true" ? "all" : "active";
+
+    if (query.data.fields === "summary") {
+      const rows = await listExerciseRows(c.env.DB, c.get("userId"), scope);
+
+      return c.json({ exercises: await summarizedExercises(c.env.DB, rows, c.get("locale")) });
+    }
+
     const exercises = await listExercises(c.env.DB, c.get("userId"), scope);
 
     return c.json({ exercises: await localizedExercises(c.env.DB, exercises, c.get("locale")) });

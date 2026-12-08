@@ -54,23 +54,24 @@ describe("GET /api/exercises?fields=summary", () => {
     const token = await userToken("summary-locale");
     const slim = await listBody(token, "?fields=summary&locale=de");
     const { exercises } = SummaryListSchema.parse(JSON.parse(slim));
-    const squat = exercises.find((exercise) => exercise.id === GLOBAL_EXERCISE_ID);
+    const names = new Map<string, string>();
 
-    expect(squat?.display_name).toBe(squat?.name_de ?? squat?.name);
+    for (const exercise of exercises) names.set(exercise.id, exercise.display_name);
+
+    expect(names.get(GLOBAL_EXERCISE_ID)).toBe("Kniebeuge mit Langhantel");
   });
 
   it("keeps the full rows by default and on the detail endpoint", async () => {
     const token = await userToken("summary-default");
     const { exercises } = FullListSchema.parse(JSON.parse(await listBody(token, "")));
-    const withSteps = exercises.find((exercise) => exercise.instructions.length > 0);
+    const steps = new Map<string, string[]>();
 
-    expect(withSteps).toBeDefined();
+    for (const exercise of exercises) steps.set(exercise.id, exercise.instructions);
+    const detail = await send(token, "GET", "/api/exercises/" + GLOBAL_EXERCISE_ID);
+    const { instructions } = ExerciseSchema.parse(await detail.json());
 
-    const detail = await send(token, "GET", "/api/exercises/" + (withSteps?.id ?? ""));
-
-    expect(ExerciseSchema.parse(await detail.json()).instructions).toEqual(
-      withSteps?.instructions,
-    );
+    expect(instructions.length).toBeGreaterThan(0);
+    expect(steps.get(GLOBAL_EXERCISE_ID)).toEqual(instructions);
   });
 
   it("rejects an unknown fields value", async () => {
