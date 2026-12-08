@@ -349,10 +349,10 @@ Tick the box in the pull request that finishes the item. Order and dependencies 
 
 ### Phase 1
 
-- [ ] Static analysis and the pure-model check. [#145](https://github.com/henrysachs/makarra/issues/145)
-- [ ] Calendar, set-kind, supersets, warm-ups, tiers, swim pace. [#146](https://github.com/henrysachs/makarra/issues/146)
-- [ ] Workout flow, rest timer, draft reducer. [#147](https://github.com/henrysachs/makarra/issues/147)
-- [ ] GitHub Actions workflow, `./gradlew check` only. [#174](https://github.com/henrysachs/makarra/issues/174)
+- [x] Static analysis and the pure-model check. [#145](https://github.com/henrysachs/makarra/issues/145)
+- [x] Calendar, set-kind, supersets, warm-ups, tiers, swim pace. [#146](https://github.com/henrysachs/makarra/issues/146)
+- [x] Workout flow, rest timer, draft reducer. [#147](https://github.com/henrysachs/makarra/issues/147)
+- [x] GitHub Actions workflow, `./gradlew check` only. [#174](https://github.com/henrysachs/makarra/issues/174)
 
 ### Phase 2
 
