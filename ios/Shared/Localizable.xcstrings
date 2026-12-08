@@ -8453,6 +8453,22 @@
         }
       }
     },
+    "Training nicht auf dem Gerät gesichert. Bei einem Absturz gehen Änderungen verloren." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workout not backed up on this device. Changes are lost if the app crashes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento no guardado en el dispositivo. Si la app se cierra, se pierden los cambios."
+          }
+        }
+      }
+    },
     "Training planen" : {
       "localizations" : {
         "en" : {
