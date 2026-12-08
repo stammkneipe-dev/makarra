@@ -9,7 +9,7 @@ import {
 import { errorBody, validationError } from "../http";
 import { zodIssues } from "../schemas";
 import { exerciseSettingsRoutes } from "./exercise-settings";
-import { createOwnExercise, exerciseUsed, patchOwnExercise } from "./exercise-support";
+import { createOwnExercise, exerciseUsed, patchOwnExercise } from "../services/own-exercises";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
 

@@ -5,7 +5,7 @@ import type {
   ToolCallback,
 } from "@modelcontextprotocol/server";
 import type { IdentityGate } from "../identity-gate";
-import type { Clock } from "../routes/training-support";
+import type { Clock } from "../services/training";
 
 /**
  * What every tool runs against: D1, the one user the bearer token resolved to, and the identity

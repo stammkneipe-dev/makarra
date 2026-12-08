@@ -7,7 +7,7 @@ import { errorBody } from "../http";
 import { codeRoutes } from "./codes";
 import type { Entitlement } from "../types";
 import type { TrainingEnv } from "./training-support";
-import { notFound, requireUser } from "./training-support";
+import { requireUser, notFound } from "./training-support";
 
 /** The Gold pack in PREMIUM_ASSETS: one JSON document with the manifest and the font (ADR-018). */
 export const GOLD_PACK_KEY = "makarra/gold/pack.json";

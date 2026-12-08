@@ -6,8 +6,8 @@ import { berlinToday } from "../domain/dates";
 import { errorBody, validationError } from "../http";
 import { nextPlanSchema, programRunCreateSchema, programRunPatchSchema } from "../program-schemas";
 import { zodIssues } from "../schemas";
-import { startProgramRun } from "./program-run-support";
-import type { Clock, TrainingEnv } from "./training-support";
+import { startProgramRun } from "../services/program-runs";
+import type { TrainingEnv, Clock } from "./training-support";
 import { notFound } from "./training-support";
 
 /** Program runs. /current is registered before /:id so it is not read as an id. */

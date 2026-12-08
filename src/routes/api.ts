@@ -3,7 +3,7 @@ import { createApiToken, revokeUserApiToken, userApiTokens } from "../api-keys";
 import { errorBody, unavailableBody, validationError } from "../http";
 import { identityGate } from "../identity-gate";
 import { tokenCreateSchema, zodIssues } from "../schemas";
-import type { Clock, TrainingEnv } from "./training-support";
+import type { TrainingEnv, Clock } from "./training-support";
 import { userApiRoutes } from "./user-api";
 import { openApiDocument } from "../openapi";
 import { planningRoutes } from "./planning";

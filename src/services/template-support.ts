@@ -6,7 +6,7 @@ import { checkEntries, targetSet } from "../domain/set-kind";
 import { validationError } from "../http";
 import type { planExerciseCreateSchema } from "../plan-schemas";
 import type { SetKind, ErrorBody } from "../types";
-import { entryKinds } from "./training-support";
+import { entryKinds } from "./training";
 
 export { carryOver } from "../domain/template-carry";
 

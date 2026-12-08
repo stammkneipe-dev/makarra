@@ -1,7 +1,4 @@
 import { Hono } from "hono";
-import type { z } from "zod";
-import { generateRoutinePlans } from "../db/routines";
-import type { NewTemplate, NewTemplateExercise } from "../db/templates";
 import {
   deleteTemplate,
   findTemplate,
@@ -10,15 +7,13 @@ import {
   listTemplates,
   updateTemplate,
 } from "../db/templates";
-import { berlinToday } from "../domain/dates";
 import { validationError } from "../http";
 import { zodIssues } from "../schemas";
 import { templateCreateSchema, templatePatchSchema } from "../template-schemas";
-import type { Clock, TrainingEnv } from "./training-support";
-import { carryOver, prepareTemplateExercises } from "./template-support";
+import type { TrainingEnv, Clock } from "./training-support";
+import { carryOver, prepareTemplateExercises } from "../services/template-support";
+import { isActiveRoutine, newTemplate, planRoutine } from "../services/templates";
 import { notFound } from "./training-support";
-
-type TemplateCreate = z.infer<typeof templateCreateSchema>;
 
 export function templateRoutes(clock: Clock): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
@@ -29,45 +24,6 @@ export function templateRoutes(clock: Clock): Hono<TrainingEnv> {
   app.route("/", templatePatchRoutes(clock));
 
   return app;
-}
-
-/** A routine plans itself right away, so the next days show up without waiting for the cron. */
-export async function planRoutine(
-  db: Readonly<D1Database>,
-  isRoutine: boolean,
-  userId: string,
-  clock: Clock,
-): Promise<void> {
-  if (!isRoutine) return;
-
-  const now = clock();
-
-  await generateRoutinePlans(db, userId, berlinToday(now), new Date(now).toISOString());
-}
-
-export function isActiveRoutine(
-  template: { readonly paused: boolean; readonly weekdays: readonly number[] } | undefined,
-): boolean {
-  return template !== undefined && !template.paused && template.weekdays.length > 0;
-}
-
-export function newTemplate(
-  body: Readonly<TemplateCreate>,
-  exercises: readonly NewTemplateExercise[],
-  userId: string,
-): NewTemplate {
-  return {
-    id: crypto.randomUUID(),
-    userId,
-    clientRequestId: body.client_request_id ?? null,
-    title: body.title,
-    notes: body.notes ?? null,
-    weekdays: body.weekdays ?? [],
-    weights: body.weights ?? "progressive",
-    paused: body.paused ?? false,
-    exercises,
-    nowIso: new Date().toISOString(),
-  };
 }
 
 function templateListRoutes(): Hono<TrainingEnv> {
