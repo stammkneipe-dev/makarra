@@ -10,18 +10,25 @@ import dev.stammkneipe.makarra.model.Entitlement
 import dev.stammkneipe.makarra.model.ErrorBody
 import dev.stammkneipe.makarra.model.ErrorCode
 import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.ExerciseHistory
+import dev.stammkneipe.makarra.model.ExerciseMeasure
+import dev.stammkneipe.makarra.model.ExercisePatch
 import dev.stammkneipe.makarra.model.ExerciseSetting
 import dev.stammkneipe.makarra.model.ExerciseSettings
 import dev.stammkneipe.makarra.model.Idempotent
 import dev.stammkneipe.makarra.model.IssuedToken
 import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.Muscle
+import dev.stammkneipe.makarra.model.MuscleRole
 import dev.stammkneipe.makarra.model.MuscleVolume
 import dev.stammkneipe.makarra.model.NewBikeSession
 import dev.stammkneipe.makarra.model.NewBodyweight
 import dev.stammkneipe.makarra.model.NewProgramRun
 import dev.stammkneipe.makarra.model.NewStrengthSession
 import dev.stammkneipe.makarra.model.NewSwimSession
+import dev.stammkneipe.makarra.model.OwnExerciseKind
+import dev.stammkneipe.makarra.model.OwnExerciseWrite
 import dev.stammkneipe.makarra.model.PersonalBest
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanStatus
@@ -46,6 +53,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -84,10 +92,15 @@ class OkHttpMakarraApi(
             decode(Profile.serializer(), it)
         }
 
-    override suspend fun exercises(locale: String): List<Exercise> =
-        call(Route("GET", path("api", "exercises"), localeQuery(locale))) {
+    override suspend fun exercises(
+        locale: String,
+        includeArchived: Boolean,
+    ): List<Exercise> {
+        val query = localeQuery(locale) + listOfNotNull(("include_archived" to "true").takeIf { includeArchived })
+        return call(Route("GET", path("api", "exercises"), query)) {
             decode(ExerciseList.serializer(), it).exercises
         }
+    }
 
     override suspend fun exercise(
         id: String,
@@ -96,6 +109,23 @@ class OkHttpMakarraApi(
         call(Route("GET", path("api", "exercises", id), localeQuery(locale))) {
             decode(Exercise.serializer(), it)
         }
+
+    override suspend fun createExercise(body: OwnExerciseWrite): Exercise =
+        call(Route("POST", path("api", "exercises"), body = body.toJson(withKind = true))) {
+            decode(Exercise.serializer(), it)
+        }
+
+    override suspend fun updateExercise(
+        id: String,
+        patch: ExercisePatch,
+    ): Exercise {
+        val body =
+            when (patch) {
+                is ExercisePatch.Details -> patch.write.toJson(withKind = false)
+                is ExercisePatch.Archived -> buildJsonObject { put("archived", patch.archived) }
+            }
+        return call(Route("PATCH", path("api", "exercises", id), body = body)) { decode(Exercise.serializer(), it) }
+    }
 
     override suspend fun sessions(
         type: WorkoutType?,
@@ -396,6 +426,35 @@ class OkHttpMakarraApi(
     ): String = encode(serializer, value).jsonPrimitive.content
 
     private fun path(vararg segments: String): List<String> = segments.toList()
+
+    /**
+     * The strict create and patch schemas (src/exercise-schemas.ts): `kind` only on create, `muscles` and
+     * `measure` only for strength, a blank note as null.
+     */
+    private fun OwnExerciseWrite.toJson(withKind: Boolean): JsonObject =
+        buildJsonObject {
+            put("name", name.trim())
+            when (val chosen = kind) {
+                is OwnExerciseKind.Strength -> {
+                    if (withKind) put("kind", "strength")
+                    put(
+                        "muscles",
+                        buildJsonArray {
+                            add(
+                                buildJsonObject {
+                                    put("muscle", wireName(Muscle.serializer(), chosen.primary))
+                                    put("role", wireName(MuscleRole.serializer(), MuscleRole.Primary))
+                                },
+                            )
+                        },
+                    )
+                    put("measure", wireName(ExerciseMeasure.serializer(), chosen.measure))
+                }
+                OwnExerciseKind.Cardio -> if (withKind) put("kind", "cardio")
+            }
+            put("equipment", equipment?.let { wireName(ExerciseEquipment.serializer(), it) })
+            put("notes", notes?.trim()?.takeIf(String::isNotEmpty))
+        }
 
     /** Exercise and program reads send the language as `locale` too (PLAN.md section 6). */
     private fun localeQuery(locale: String): List<Pair<String, String>> = listOf("locale" to locale)

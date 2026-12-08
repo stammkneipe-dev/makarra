@@ -112,8 +112,8 @@ class OpenApiLockTest {
         val ROUTES: Map<String, List<String>> =
             mapOf(
                 "/api/profile" to listOf("get", "patch"),
-                "/api/exercises" to listOf("get"),
-                "/api/exercises/{id}" to listOf("get"),
+                "/api/exercises" to listOf("get", "post"),
+                "/api/exercises/{id}" to listOf("get", "patch"),
                 "/api/exercises/{id}/history" to listOf("get"),
                 "/api/exercises/{id}/personal-best" to listOf("get"),
                 "/api/exercises/{id}/settings" to listOf("get", "put"),
