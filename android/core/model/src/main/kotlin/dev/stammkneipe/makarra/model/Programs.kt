@@ -1,147 +1,199 @@
 package dev.stammkneipe.makarra.model
 
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildClassSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+
+/**
+ * Tagged by `kind`. OpenAPI says unknown kinds may appear: [ProgressionRuleSerializer] reads them as
+ * [None] so the program stays readable, like iOS, and never sends a rule it cannot read.
+ * Fields are `kotlin.Double`: the nested [Double] would otherwise shadow it.
+ */
+@Serializable(with = ProgressionRuleSerializer::class)
 sealed interface ProgressionRule {
     data object None : ProgressionRule
 
+    @Serializable
     data class Linear(
-        val incrementKg: Double,
-        val deloadAfter: Int,
-        val deloadPercent: Double,
+        @SerialName("increment_kg") val incrementKg: kotlin.Double,
+        @SerialName("deload_after") val deloadAfter: Int,
+        @SerialName("deload_percent") val deloadPercent: kotlin.Double,
     ) : ProgressionRule
 
+    @Serializable
     data class Double(
-        val repMin: Int,
-        val repMax: Int,
-        val incrementKg: Double,
-        val deloadAfter: Int,
-        val deloadPercent: Double,
+        @SerialName("rep_min") val repMin: Int,
+        @SerialName("rep_max") val repMax: Int,
+        @SerialName("increment_kg") val incrementKg: kotlin.Double,
+        @SerialName("deload_after") val deloadAfter: Int,
+        @SerialName("deload_percent") val deloadPercent: kotlin.Double,
     ) : ProgressionRule
 }
 
+object ProgressionRuleSerializer : KSerializer<ProgressionRule> {
+    override val descriptor: SerialDescriptor =
+        buildClassSerialDescriptor("dev.stammkneipe.makarra.model.ProgressionRule")
+
+    override fun deserialize(decoder: Decoder): ProgressionRule {
+        val tagged = decodeTagged(decoder, "kind")
+        return when (tagged.tag) {
+            "linear" -> tagged.decode(ProgressionRule.Linear.serializer())
+            "double" -> tagged.decode(ProgressionRule.Double.serializer())
+            else -> ProgressionRule.None
+        }
+    }
+
+    override fun serialize(
+        encoder: Encoder,
+        value: ProgressionRule,
+    ) = when (value) {
+        ProgressionRule.None -> encodeTagged(encoder, "kind", "none", NoFields.serializer(), NoFields)
+        is ProgressionRule.Linear -> encodeTagged(encoder, "kind", "linear", ProgressionRule.Linear.serializer(), value)
+        is ProgressionRule.Double -> encodeTagged(encoder, "kind", "double", ProgressionRule.Double.serializer(), value)
+    }
+
+    @Serializable
+    private data object NoFields
+}
+
+@Serializable
 data class ProgramWarmupSet(
     val reps: Int,
-    val weightKg: Double?,
-    val restSeconds: Int,
+    @SerialName("weight_kg") val weightKg: Double?,
+    @SerialName("rest_seconds") val restSeconds: Int,
 )
 
+@Serializable
 data class ProgramExercise(
     val id: String,
-    val exerciseId: String,
-    val exerciseName: String,
-    val exerciseNameDe: String?,
-    val exerciseDisplayName: String,
+    @SerialName("exercise_id") val exerciseId: String,
+    @SerialName("exercise_name") val exerciseName: String,
+    @SerialName("exercise_name_de") val exerciseNameDe: String?,
+    @SerialName("exercise_display_name") val exerciseDisplayName: String,
     val position: Int,
     val sets: Int,
     val reps: Int,
-    val restSeconds: Int,
-    val durationS: Int?,
-    val distanceM: Int?,
+    @SerialName("rest_seconds") val restSeconds: Int,
+    @SerialName("duration_s") val durationS: Int?,
+    @SerialName("distance_m") val distanceM: Int?,
     val level: Int?,
     val main: Boolean,
     val progression: ProgressionRule,
-    val warmupSets: List<ProgramWarmupSet>,
+    @SerialName("warmup_sets") val warmupSets: List<ProgramWarmupSet>,
     val notes: String?,
     val superset: Int?,
 )
 
+@Serializable
 data class ProgramWorkout(
     val id: String,
     val position: Int,
     val title: String,
-    val displayTitle: String,
-    val exercises: List<ProgramExercise>,
+    @SerialName("display_title") val displayTitle: String,
+    @Serializable(with = KnownElementsSerializer::class) val exercises: List<ProgramExercise>,
 )
 
+@Serializable
 data class Program(
     val id: String,
     val builtin: Boolean,
-    val clientRequestId: String?,
+    @SerialName("client_request_id") val clientRequestId: String?,
     val title: String,
     val description: String?,
     val experience: ProgramExperience,
     val equipment: ProgramEquipment,
-    val sessionsPerWeek: Int,
+    @SerialName("sessions_per_week") val sessionsPerWeek: Int,
     val weeks: Int,
-    val deloadWeek: Int?,
-    val deloadLoadPercent: Double,
-    val displayTitle: String,
-    val displayDescription: String?,
-    val nextProgramId: String?,
+    @SerialName("deload_week") val deloadWeek: Int?,
+    @SerialName("deload_load_percent") val deloadLoadPercent: Double,
+    @SerialName("display_title") val displayTitle: String,
+    @SerialName("display_description") val displayDescription: String?,
+    @SerialName("next_program_id") val nextProgramId: String?,
     val workouts: List<ProgramWorkout>,
-    val createdAt: String,
-    val updatedAt: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("updated_at") val updatedAt: String,
 )
 
+@Serializable
 data class ProgramRunExercise(
-    val exerciseId: String,
-    val exerciseName: String,
-    val exerciseNameDe: String?,
-    val exerciseDisplayName: String,
+    @SerialName("exercise_id") val exerciseId: String,
+    @SerialName("exercise_name") val exerciseName: String,
+    @SerialName("exercise_name_de") val exerciseNameDe: String?,
+    @SerialName("exercise_display_name") val exerciseDisplayName: String,
     val sets: Int,
     val reps: Int,
-    val restSeconds: Int,
-    val durationS: Int?,
-    val distanceM: Int?,
+    @SerialName("rest_seconds") val restSeconds: Int,
+    @SerialName("duration_s") val durationS: Int?,
+    @SerialName("distance_m") val distanceM: Int?,
     val level: Int?,
     val main: Boolean,
     val progression: ProgressionRule,
-    val warmupSets: List<ProgramWarmupSet>,
-    val startWeightKg: Double?,
-    val weightKg: Double?,
-    val lastLiftedKg: Double?,
-    val failStreak: Int,
+    @SerialName("warmup_sets") val warmupSets: List<ProgramWarmupSet>,
+    @SerialName("start_weight_kg") val startWeightKg: Double?,
+    @SerialName("weight_kg") val weightKg: Double?,
+    @SerialName("last_lifted_kg") val lastLiftedKg: Double?,
+    @SerialName("fail_streak") val failStreak: Int,
 )
 
+@Serializable
 data class NextProgramWorkout(
     val number: Int,
     val week: Int,
-    val workoutTitle: String,
+    @SerialName("workout_title") val workoutTitle: String,
     val deload: Boolean,
-    val planId: String?,
-    val plannedOn: CalendarDate?,
+    @SerialName("plan_id") val planId: String?,
+    @SerialName("planned_on") val plannedOn: CalendarDate?,
 )
 
+@Serializable
 data class ProgramLiftResult(
-    val exerciseId: String,
-    val exerciseName: String,
-    val exerciseNameDe: String?,
-    val exerciseDisplayName: String,
-    val startWeightKg: Double?,
-    val lastLiftedKg: Double?,
-    val gainedKg: Double?,
+    @SerialName("exercise_id") val exerciseId: String,
+    @SerialName("exercise_name") val exerciseName: String,
+    @SerialName("exercise_name_de") val exerciseNameDe: String?,
+    @SerialName("exercise_display_name") val exerciseDisplayName: String,
+    @SerialName("start_weight_kg") val startWeightKg: Double?,
+    @SerialName("last_lifted_kg") val lastLiftedKg: Double?,
+    @SerialName("gained_kg") val gainedKg: Double?,
 )
 
+@Serializable
 data class ProgramSummary(
-    val sessionsDone: Int,
-    val volumeKg: Double,
+    @SerialName("sessions_done") val sessionsDone: Int,
+    @SerialName("volume_kg") val volumeKg: Double,
     val lifts: List<ProgramLiftResult>,
 )
 
+@Serializable
 data class RunWorkout(
     val title: String,
-    val exerciseIds: List<String>,
+    @SerialName("exercise_ids") val exerciseIds: List<String>,
     val supersets: List<Int?>,
 )
 
+@Serializable
 data class ProgramRun(
     val id: String,
-    val clientRequestId: String?,
-    val programId: String?,
+    @SerialName("client_request_id") val clientRequestId: String?,
+    @SerialName("program_id") val programId: String?,
     val title: String,
     val status: ProgramRunStatus,
     val weekdays: List<Weekday>,
     val progressive: Boolean,
-    val sessionsPerWeek: Int,
+    @SerialName("sessions_per_week") val sessionsPerWeek: Int,
     val weeks: Int,
-    val deloadWeek: Int?,
-    val sessionsDone: Int,
-    val sessionsTotal: Int,
-    val startedOn: CalendarDate,
-    val finishedOn: CalendarDate?,
+    @SerialName("deload_week") val deloadWeek: Int?,
+    @SerialName("sessions_done") val sessionsDone: Int,
+    @SerialName("sessions_total") val sessionsTotal: Int,
+    @SerialName("started_on") val startedOn: CalendarDate,
+    @SerialName("finished_on") val finishedOn: CalendarDate?,
     val next: NextProgramWorkout?,
     val workouts: List<RunWorkout>,
-    val exercises: List<ProgramRunExercise>,
+    @Serializable(with = KnownElementsSerializer::class) val exercises: List<ProgramRunExercise>,
     val summary: ProgramSummary?,
-    val createdAt: String,
-    val updatedAt: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("updated_at") val updatedAt: String,
 )

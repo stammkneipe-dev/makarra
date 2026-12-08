@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "makarra-android"
 
 include(":core:model")
+include(":core:network")

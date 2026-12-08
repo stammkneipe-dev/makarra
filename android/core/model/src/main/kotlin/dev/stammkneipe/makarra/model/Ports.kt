@@ -1,5 +1,7 @@
 package dev.stammkneipe.makarra.model
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import java.time.Instant
 
 interface TokenStore {
@@ -179,9 +181,10 @@ data class TemplateWrite(
     val exercises: List<TemplateExercise>,
 )
 
+@Serializable
 data class NewProgramRun(
-    val clientRequestId: String,
-    val programId: String,
+    @SerialName("client_request_id") val clientRequestId: String,
+    @SerialName("program_id") val programId: String,
     val weekdays: List<Weekday>,
     val progressive: Boolean,
     val replace: Boolean,
