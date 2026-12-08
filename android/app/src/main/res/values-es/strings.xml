@@ -102,4 +102,9 @@
     <string name="training_hold_target">Objetivo %1$s</string>
     <string name="training_cardio_level">Nivel %1$d</string>
     <string name="training_cardio_distance">%1$d m</string>
+    <string name="training_menu_label">Acciones para %1$s</string>
+    <string name="training_menu_link_next">Unir con el siguiente ejercicio</string>
+    <string name="training_menu_unlink">Deshacer superserie</string>
+    <string name="training_menu_suggest_warmups">Sugerir calentamiento</string>
+    <string name="training_notice_ok">OK</string>
 </resources>

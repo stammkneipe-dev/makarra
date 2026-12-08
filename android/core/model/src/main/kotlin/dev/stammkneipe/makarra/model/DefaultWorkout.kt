@@ -290,6 +290,28 @@ class DefaultWorkoutReducer(
         return draft.copy(exercises = draft.exercises + added)
     }
 
+    override fun linkWithNext(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+    ): WorkoutDraft = LiveEdits.linkWithNext(draft, exerciseId)
+
+    override fun unlink(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+    ): WorkoutDraft = LiveEdits.unlink(draft, exerciseId)
+
+    override fun suggestWarmups(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        ramp: WarmupRules,
+    ): WorkoutDraft = LiveEdits.suggestWarmups(draft, exerciseId, ramp, newId)
+
+    override fun toggleWarmup(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        setId: LocalId,
+    ): WorkoutDraft = LiveEdits.toggleWarmup(draft, exerciseId, setId)
+
     /** Unchecking leaves rest and stopwatch alone, like iOS. An open stopwatch set is checked off by stopping it. */
     private fun toggle(
         draft: WorkoutDraft,

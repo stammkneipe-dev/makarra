@@ -3,18 +3,22 @@ package dev.stammkneipe.makarra.ui.training
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.DefaultWarmupRules
 import dev.stammkneipe.makarra.model.DraftStore
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.ReduceResult
+import dev.stammkneipe.makarra.model.WarmupRules
 import dev.stammkneipe.makarra.model.WorkoutCommand
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.model.WorkoutEffect
 import dev.stammkneipe.makarra.model.WorkoutReducer
 import dev.stammkneipe.makarra.model.appRequestId
+import dev.stammkneipe.makarra.model.linkIssue
 import dev.stammkneipe.makarra.training.EffectHandler
+import dev.stammkneipe.makarra.training.TrainingPrefs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -22,15 +26,29 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 
-/** The Kraft tab's one screen state: no draft yet read, no workout, or the workout in progress. */
+/**
+ * The Kraft tab's one screen state: no draft yet read, no workout, or the workout in progress. [notice] is
+ * shown once, until [LiveWorkoutViewModel.dismissNotice].
+ */
 sealed interface LiveState {
     data object Loading : LiveState
 
-    data object Idle : LiveState
+    data class Idle(
+        val notice: LiveNotice? = null,
+    ) : LiveState
 
     data class Active(
         val draft: WorkoutDraft,
+        val notice: LiveNotice? = null,
     ) : LiveState
+}
+
+/** A message for the user that is not part of the draft. */
+sealed interface LiveNotice {
+    /** "Mit nächster Übung verbinden" was refused; [message] is the domain's English text (issue #158). */
+    data class LinkRefused(
+        val message: String,
+    ) : LiveNotice
 }
 
 /**
@@ -43,17 +61,19 @@ class LiveWorkoutViewModel(
     private val reducer: WorkoutReducer,
     private val clock: () -> Instant,
     private val effects: EffectHandler = EffectHandler.None,
+    private val prefs: TrainingPrefs = TrainingPrefs.Defaults,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<LiveState>(LiveState.Loading)
     val state: StateFlow<LiveState> = mutableState
 
     private val lock = Mutex()
+    private val warmups: WarmupRules = DefaultWarmupRules
 
     init {
         viewModelScope.launch {
             lock.withLock {
                 val draft = stored()
-                mutableState.value = if (draft == null) LiveState.Idle else LiveState.Active(draft)
+                mutableState.value = if (draft == null) LiveState.Idle() else LiveState.Active(draft)
                 // A draft from before process death gets its service and alarm back.
                 if (draft != null) effects.handle(WorkoutEffect.None, draft)
             }
@@ -98,10 +118,55 @@ class LiveWorkoutViewModel(
     /** Writes the elapsed seconds and completes the set; no running stopwatch is a no-op. */
     fun completeStopwatch() = command(WorkoutCommand.CompleteStopwatch)
 
-    /** A bike exercise is a session of its own and is not added. */
+    /** A bike exercise is a session of its own and is not added. With the warm-up setting on, the ramp follows. */
     fun addExercise(exercise: Exercise) {
         if (exercise.kind == ExerciseKind.Bike) return
-        change { draft -> ReduceResult(reducer.addExercise(draft, exercise), WorkoutEffect.None) }
+        change { draft ->
+            val added = reducer.addExercise(draft, exercise)
+            val last = added.exercises.lastOrNull()
+            val ramp = last != null && added !== draft && prefs.suggestWarmups()
+            val next = if (ramp && last != null) reducer.suggestWarmups(added, last.id, warmups) else added
+            ReduceResult(next, WorkoutEffect.None)
+        }
+    }
+
+    /** Refused groups (cardio, more than four) leave the draft and show the domain's message once. */
+    fun linkWithNext(exerciseId: LocalId) {
+        viewModelScope.launch {
+            lock.withLock {
+                val current = mutableState.value
+                if (current !is LiveState.Active) return@withLock
+                val issue = linkIssue(current.draft, exerciseId)
+                if (issue != null) {
+                    mutableState.value = current.copy(notice = LiveNotice.LinkRefused(issue.message))
+                    return@withLock
+                }
+                apply(current, ReduceResult(reducer.linkWithNext(current.draft, exerciseId), WorkoutEffect.None))
+            }
+        }
+    }
+
+    fun unlink(exerciseId: LocalId) = edit { draft -> reducer.unlink(draft, exerciseId) }
+
+    fun suggestWarmups(exerciseId: LocalId) = edit { draft -> reducer.suggestWarmups(draft, exerciseId, warmups) }
+
+    fun toggleWarmup(
+        exerciseId: LocalId,
+        setId: LocalId,
+    ) = edit { draft -> reducer.toggleWarmup(draft, exerciseId, setId) }
+
+    fun dismissNotice() {
+        mutableState.value =
+            when (val current = mutableState.value) {
+                LiveState.Loading -> current
+                is LiveState.Idle -> current.copy(notice = null)
+                is LiveState.Active -> current.copy(notice = null)
+            }
+    }
+
+    /** A draft edit that is not a [WorkoutCommand]; it has no effect. */
+    private fun edit(step: (WorkoutDraft) -> WorkoutDraft) {
+        change { draft -> ReduceResult(step(draft), WorkoutEffect.None) }
     }
 
     private fun command(command: WorkoutCommand) = change { draft -> reducer.reduce(draft, command, clock()) }
@@ -109,7 +174,7 @@ class LiveWorkoutViewModel(
     private fun begin(make: () -> WorkoutDraft) {
         viewModelScope.launch {
             lock.withLock {
-                if (mutableState.value != LiveState.Idle) return@withLock
+                if (mutableState.value !is LiveState.Idle) return@withLock
                 val draft = make()
                 drafts.save(draft)
                 mutableState.value = LiveState.Active(draft)
@@ -119,17 +184,22 @@ class LiveWorkoutViewModel(
     }
 
     /** Runs [step] on the open draft, saves, publishes, then hands the effect on. No draft: no-op. */
-    private fun change(step: (WorkoutDraft) -> ReduceResult) {
+    private fun change(step: suspend (WorkoutDraft) -> ReduceResult) {
         viewModelScope.launch {
             lock.withLock {
                 val current = mutableState.value
-                if (current !is LiveState.Active) return@withLock
-                val result = step(current.draft)
-                drafts.save(result.draft)
-                mutableState.value = current.copy(draft = result.draft)
-                effects.handle(result.effect, result.draft)
+                if (current is LiveState.Active) apply(current, step(current.draft))
             }
         }
+    }
+
+    private suspend fun apply(
+        current: LiveState.Active,
+        result: ReduceResult,
+    ) {
+        if (result.draft != current.draft) drafts.save(result.draft)
+        mutableState.value = current.copy(draft = result.draft)
+        effects.handle(result.effect, result.draft)
     }
 
     /** A stored draft this version cannot read counts as none; starting a new workout replaces the row. */

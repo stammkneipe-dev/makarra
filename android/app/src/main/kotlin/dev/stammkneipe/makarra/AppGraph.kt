@@ -25,6 +25,8 @@ import dev.stammkneipe.makarra.network.OkHttpMakarraApi
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.training.EffectHandler
 import dev.stammkneipe.makarra.training.RestAlarm
+import dev.stammkneipe.makarra.training.SharedTrainingPrefs
+import dev.stammkneipe.makarra.training.TrainingPrefs
 import dev.stammkneipe.makarra.training.WorkoutEffects
 import dev.stammkneipe.makarra.training.WorkoutService
 import dev.stammkneipe.makarra.training.WorkoutStore
@@ -96,12 +98,17 @@ class AppGraph(
     val workoutEffects: EffectHandler =
         WorkoutEffects(RestAlarm(appContext), WorkoutService.Control(appContext), clock)
 
-    fun liveWorkout(): LiveWorkoutViewModel = LiveWorkoutViewModel(drafts, reducer, clock, workoutEffects)
+    val trainingPrefs: TrainingPrefs = SharedTrainingPrefs(appContext)
+
+    fun liveWorkout(): LiveWorkoutViewModel {
+        val effects = workoutEffects
+        return LiveWorkoutViewModel(drafts, reducer, clock, effects, trainingPrefs)
+    }
 
     /** The performed day of a workout started now (PLAN.md section 5). */
     fun today(): CalendarDate = DefaultCalendarRules.berlinToday(clock())
 
-    /** The mirrored exercises, refreshed first when the server answers; offline the last mirror. A 401 signs out. */
+    /** The mirrored exercises, refreshed first when the server answers; offline the last mirror. 401 signs out. */
     suspend fun pickableExercises(): List<Exercise> {
         try {
             session.authorized { mirror.refreshExercises() }

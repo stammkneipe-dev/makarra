@@ -42,7 +42,7 @@ class LiveWorkoutViewModelTest {
 
     @Test
     fun withoutADraftTheScreenIsIdle() {
-        assertEquals(LiveState.Idle, model().state.value)
+        assertEquals(LiveState.Idle(), model().state.value)
     }
 
     @Test

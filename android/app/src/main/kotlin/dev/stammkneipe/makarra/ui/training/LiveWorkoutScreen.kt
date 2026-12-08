@@ -8,18 +8,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
@@ -50,10 +56,11 @@ fun KraftScreen(
     val freeTitle = stringResource(R.string.training_free_title)
     when (val current = state) {
         LiveState.Loading -> Box(modifier.fillMaxSize())
-        LiveState.Idle -> StartScreen(onStart = { model.startFree(freeTitle, today()) }, modifier)
+        is LiveState.Idle -> StartScreen(onStart = { model.startFree(freeTitle, today()) }, modifier)
         is LiveState.Active ->
             LiveWorkoutScreen(
                 draft = current.draft,
+                notice = current.notice,
                 actions = LiveActions(model),
                 loadExercises = loadExercises,
                 modifier = modifier,
@@ -87,6 +94,14 @@ class LiveActions(
     ) = model.startStopwatch(exercise, set)
 
     fun completeStopwatch() = model.completeStopwatch()
+
+    fun linkWithNext(exercise: LocalId) = model.linkWithNext(exercise)
+
+    fun unlink(exercise: LocalId) = model.unlink(exercise)
+
+    fun suggestWarmups(exercise: LocalId) = model.suggestWarmups(exercise)
+
+    fun dismissNotice() = model.dismissNotice()
 }
 
 /**
@@ -127,6 +142,7 @@ private fun StartScreen(
 @Composable
 fun LiveWorkoutScreen(
     draft: WorkoutDraft,
+    notice: LiveNotice?,
     actions: LiveActions,
     loadExercises: suspend () -> List<Exercise>,
     modifier: Modifier = Modifier,
@@ -140,6 +156,7 @@ fun LiveWorkoutScreen(
         Column(Modifier.padding(padding).fillMaxSize()) {
             val rest = draft.rest
             if (rest is RestState.Running) RestBanner(rest, onSkip = actions::skipRest)
+            if (notice != null) NoticeBanner(notice, onDismiss = actions::dismissNotice)
             ExerciseList(draft, actions, onAdd = { picking = true })
         }
     }
@@ -166,12 +183,38 @@ private fun ExerciseList(
         contentPadding = PaddingValues(EDGE),
         verticalArrangement = Arrangement.spacedBy(GAP),
     ) {
-        items(draft.exercises, key = { it.id.value }) { exercise -> ExerciseCard(exercise, draft.stopwatch, actions) }
+        itemsIndexed(draft.exercises, key = { _, exercise -> exercise.id.value }) { index, _ ->
+            ExerciseCard(index, draft, actions)
+        }
         item {
             OutlinedButton(
                 onClick = onAdd,
                 modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
             ) { Text(stringResource(R.string.training_add_exercise)) }
+        }
+    }
+}
+
+/** A refused superset link, as the domain words it (English, issue #158 edge case). Read by TalkBack once. */
+@Composable
+private fun NoticeBanner(
+    notice: LiveNotice,
+    onDismiss: () -> Unit,
+) {
+    val text =
+        when (notice) {
+            is LiveNotice.LinkRefused -> notice.message
+        }
+    Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(horizontal = EDGE, vertical = GAP), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text,
+                Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = TOUCH_TARGET)) {
+                Text(stringResource(R.string.training_notice_ok))
+            }
         }
     }
 }

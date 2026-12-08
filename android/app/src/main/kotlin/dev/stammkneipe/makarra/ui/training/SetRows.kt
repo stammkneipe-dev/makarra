@@ -22,32 +22,49 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.DefaultWatchFlow
 import dev.stammkneipe.makarra.model.DraftExercise
 import dev.stammkneipe.makarra.model.DraftSet
+import dev.stammkneipe.makarra.model.ExerciseKind
+import dev.stammkneipe.makarra.model.ExerciseMeasure
 import dev.stammkneipe.makarra.model.LocalId
-import dev.stammkneipe.makarra.model.Stopwatch
+import dev.stammkneipe.makarra.model.SetPath
+import dev.stammkneipe.makarra.model.WorkoutDraft
 
-/** One exercise of the live workout: its name and one row per set, warm-ups first as the draft orders them. */
+/**
+ * One exercise of the live workout: its name with the ⋮ menu, and one row per set, warm-ups first as the
+ * draft orders them. Superset work sets are labelled `A1`, `B1` by [DefaultWatchFlow.label].
+ */
 @Composable
 internal fun ExerciseCard(
-    exercise: DraftExercise,
-    running: Stopwatch?,
+    index: Int,
+    draft: WorkoutDraft,
     actions: LiveActions,
 ) {
+    val exercise = draft.exercises[index]
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(HAIRLINE, MaterialTheme.colorScheme.outlineVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(Modifier.padding(EDGE), verticalArrangement = Arrangement.spacedBy(GAP)) {
-            Text(exercise.name, style = MaterialTheme.typography.titleMedium)
-            exercise.sets.forEach { set ->
-                val label = setLabel(exercise, set)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(exercise.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                ExerciseMenu(
+                    exercise.name,
+                    menuChoices(draft, index),
+                    onLinkNext = { actions.linkWithNext(exercise.id) },
+                    onUnlink = { actions.unlink(exercise.id) },
+                    onSuggestWarmups = { actions.suggestWarmups(exercise.id) },
+                )
+            }
+            exercise.sets.forEachIndexed { setIndex, set ->
+                val label = DefaultWatchFlow.label(SetPath(index, setIndex), draft.exercises) ?: setLabel(exercise, set)
                 if (set.usesStopwatch) {
                     StopwatchRow(
                         label,
                         set,
-                        stopwatchPhase(set, running),
+                        stopwatchPhase(set, draft.stopwatch),
                         onStart = { actions.startStopwatch(exercise.id, set.id) },
                         onStop = actions::completeStopwatch,
                     )
@@ -57,6 +74,29 @@ internal fun ExerciseCard(
             }
         }
     }
+}
+
+/** What the menu of one exercise offers; the screen decides from the draft (issue #158). */
+internal data class MenuChoices(
+    val canLinkNext: Boolean,
+    val inSuperset: Boolean,
+    val canSuggestWarmups: Boolean,
+)
+
+/** Link is offered when a next exercise exists and is not already in the same superset; warm-ups for reps. */
+internal fun menuChoices(
+    draft: WorkoutDraft,
+    index: Int,
+): MenuChoices {
+    val exercise = draft.exercises[index]
+    val next = draft.exercises.getOrNull(index + 1)
+    val joined = exercise.superset != null && next?.superset == exercise.superset
+    val inSuperset = DefaultWatchFlow.blocks(draft.exercises).any { it.size > 1 && index in it }
+    return MenuChoices(
+        canLinkNext = next != null && !joined,
+        inSuperset = inSuperset,
+        canSuggestWarmups = exercise.kind == ExerciseKind.Strength && exercise.measure == ExerciseMeasure.Reps,
+    )
 }
 
 /** "Satz 2" or "Aufwärmen 1", counted by position inside the warm-ups or the work sets. */

@@ -182,4 +182,37 @@ interface WorkoutReducer {
         draft: WorkoutDraft,
         exercise: Exercise,
     ): WorkoutDraft
+
+    /**
+     * Gives this exercise and the next one the same superset number (ADR-012). When [SupersetRules.issue]
+     * refuses the group (a cardio member, more than four), the draft comes back unchanged; [linkIssue] says why.
+     */
+    fun linkWithNext(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+    ): WorkoutDraft
+
+    /** Clears the number on the whole adjacent run of the exercise's superset. */
+    fun unlink(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+    ): WorkoutDraft
+
+    /**
+     * Puts the [WarmupRules.ramp] to the first open work weight in front of the work sets, `warmup = true`,
+     * rest [WarmupRules.restSeconds] (ADR-009). Open warm-ups are replaced, done ones stay. Holds, cardio,
+     * and an empty ramp change nothing.
+     */
+    fun suggestWarmups(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        ramp: WarmupRules,
+    ): WorkoutDraft
+
+    /** Turns a set into a warm-up or back, moved to the end of the warm-ups. A cardio set is a no-op. */
+    fun toggleWarmup(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        setId: LocalId,
+    ): WorkoutDraft
 }
