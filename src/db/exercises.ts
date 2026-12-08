@@ -1,15 +1,78 @@
 import { localizeExercise } from "../domain/exercise-locale";
 import type { ExerciseName } from "../domain/own-exercise";
-import { exerciseNameRowSchema, exerciseRowSchema } from "../exercise-schemas";
-import type { Exercise, LocalizedExercise } from "../types";
+import {
+  exerciseNameRowSchema,
+  exerciseRowSchema,
+  exerciseSummaryRowSchema,
+} from "../exercise-schemas";
+import type { Exercise, ExerciseKind, ExerciseListRow, LocalizedExercise } from "../types";
 
 const EXERCISE_SELECT =
   "SELECT id, user_id, name, muscle_group, kind, video_url, name_de, instructions," +
   " instructions_de, image_count, created_at, muscles, equipment, notes, archived_at, measure" +
   " FROM exercises";
 
+/** EXERCISE_SELECT without the steps, which are most of a catalog row's bytes (#127). */
+const SUMMARY_SELECT =
+  "SELECT id, user_id, name, muscle_group, kind, video_url, name_de, image_count, created_at," +
+  " muscles, equipment, notes, archived_at, measure FROM exercises";
+
 /** active leaves out the user's archived exercises; all keeps them. */
 export type ExerciseScope = "active" | "all";
+
+/** listExercises without instructions and instructions_de. */
+export async function listExerciseRows(
+  db: Readonly<D1Database>,
+  userId: string,
+  scope: ExerciseScope,
+): Promise<ExerciseListRow[]> {
+  const archived = scope === "active" ? " AND archived_at IS NULL" : "";
+
+  const result = await db
+    .prepare(
+      SUMMARY_SELECT + " WHERE (user_id IS NULL OR user_id = ?1)" + archived + " ORDER BY name, id",
+    )
+    .bind(userId)
+    .all();
+
+  const rows: ExerciseListRow[] = [];
+
+  for (const raw of result.results) rows.push(exerciseSummaryRowSchema.parse(raw));
+
+  return rows;
+}
+
+export type ExerciseFilter = {
+  readonly muscleGroup: string | undefined;
+  readonly kind: ExerciseKind | undefined;
+};
+
+/**
+ * Active catalog and own rows without steps, own first, then by name. muscle_group and kind
+ * filter in SQL; a name needle is matched by the caller, because SQLite's LIKE folds only ASCII
+ * case and the German names have umlauts.
+ */
+export async function filteredExerciseRows(
+  db: Readonly<D1Database>,
+  userId: string,
+  filter: Readonly<ExerciseFilter>,
+): Promise<ExerciseListRow[]> {
+  const result = await db
+    .prepare(
+      SUMMARY_SELECT +
+        " WHERE (user_id IS NULL OR user_id = ?1) AND archived_at IS NULL" +
+        " AND (?2 IS NULL OR muscle_group = ?2) AND (?3 IS NULL OR kind = ?3)" +
+        " ORDER BY user_id IS NULL, name, id",
+    )
+    .bind(userId, filter.muscleGroup ?? null, filter.kind ?? null)
+    .all();
+
+  const rows: ExerciseListRow[] = [];
+
+  for (const raw of result.results) rows.push(exerciseSummaryRowSchema.parse(raw));
+
+  return rows;
+}
 
 /** Global catalog rows (user_id IS NULL) plus the user's own, ordered by name. */
 export async function listExercises(

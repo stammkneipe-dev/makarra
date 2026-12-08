@@ -110,6 +110,7 @@ export type ExerciseSettingRow = z.infer<typeof exerciseSettingRowSchema>;
 
 export const exerciseListQuerySchema = z.object({
   include_archived: z.enum(["true", "false"]).default("false"),
+  fields: z.enum(["full", "summary"]).default("full"),
 });
 
 const stepsSchema = z.array(z.string());
@@ -144,11 +145,21 @@ export const exerciseRowSchema = z.object({
   measure: measureSchema,
 });
 
+export const exerciseSummaryRowSchema = exerciseRowSchema.omit({
+  instructions: true,
+  instructions_de: true,
+});
+
 export const exerciseNameRowSchema = z.object({
   id: z.string(),
   user_id: z.string().nullable(),
   name: z.string(),
   name_de: z.string().nullable(),
+});
+
+export const exerciseTranslatedNameRowSchema = z.object({
+  exercise_id: z.string(),
+  name: z.string(),
 });
 
 export const exerciseTranslationRowSchema = z.object({

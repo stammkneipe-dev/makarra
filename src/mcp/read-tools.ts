@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { findProfile } from "../db/account";
 import { allExerciseSettings } from "../db/exercise-settings";
-import { listExercises } from "../db/exercises";
+import { filteredExerciseRows } from "../db/exercises";
 import { findSession, listSessions } from "../db/sessions";
 import { sessionListQuerySchema } from "../schemas";
-import type { Exercise, ExerciseSetting } from "../types";
+import type { ExerciseListRow, ExerciseSetting } from "../types";
 import { dataOwner, ownerInput } from "./owner";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
 import { plural, READ_ONLY, toolError, toolResult } from "./tool-kit";
@@ -28,25 +28,16 @@ const searchInput = z.strictObject({
   limit: z.number().int().min(1).max(100).default(20),
 });
 
-type SearchInput = z.infer<typeof searchInput>;
-
-function matches(exercise: Readonly<Exercise>, input: Readonly<SearchInput>): boolean {
-  const needle = input.query?.toLowerCase();
-
-  const named =
+function named(exercise: Readonly<ExerciseListRow>, needle: string | undefined): boolean {
+  return (
     needle === undefined ||
     exercise.name.toLowerCase().includes(needle) ||
-    (exercise.name_de?.toLowerCase().includes(needle) ?? false);
-
-  return (
-    named &&
-    (input.muscle_group === undefined || exercise.muscle_group === input.muscle_group) &&
-    (input.kind === undefined || exercise.kind === input.kind)
+    (exercise.name_de?.toLowerCase().includes(needle) ?? false)
   );
 }
 
 /** The catalog row without instructions, which would flood the agent's context. */
-function catalogEntry(exercise: Readonly<Exercise>) {
+function catalogEntry(exercise: Readonly<ExerciseListRow>) {
   return {
     id: exercise.id,
     name: exercise.name,
@@ -98,17 +89,20 @@ function profileTools(registry: ToolRegistry, context: ToolContext): void {
     annotations: READ_ONLY,
     input: searchInput,
     run: async (input) => {
-      const all = await listExercises(context.db, context.userId, "active");
-
       // Own exercises first: a user who created one usually means it.
-      const exercises = all
-        .toSorted(
-          (a: Readonly<Exercise>, b: Readonly<Exercise>) =>
-            Number(b.user_id !== null) - Number(a.user_id !== null),
-        )
-        .filter((exercise: Readonly<Exercise>) => matches(exercise, input))
-        .slice(0, input.limit)
-        .map((exercise: Readonly<Exercise>) => catalogEntry(exercise));
+      const rows = await filteredExerciseRows(context.db, context.userId, {
+        muscleGroup: input.muscle_group,
+        kind: input.kind,
+      });
+
+      const needle = input.query?.toLowerCase();
+      const exercises = [];
+
+      for (const row of rows) {
+        if (exercises.length === input.limit) break;
+
+        if (named(row, needle)) exercises.push(catalogEntry(row));
+      }
 
       return toolResult(plural(exercises.length, "exercise", "exercises") + " found.", {
         exercises,
