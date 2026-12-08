@@ -356,8 +356,8 @@ Tick the box in the pull request that finishes the item. Order and dependencies 
 
 ### Phase 2
 
-- [ ] Serialization and the OpenAPI lock. [#148](https://github.com/henrysachs/makarra/issues/148)
-- [ ] HTTP client. [#149](https://github.com/henrysachs/makarra/issues/149)
+- [x] Serialization and the OpenAPI lock. [#148](https://github.com/henrysachs/makarra/issues/148)
+- [x] HTTP client. [#149](https://github.com/henrysachs/makarra/issues/149)
 
 ### Phase 3
 
