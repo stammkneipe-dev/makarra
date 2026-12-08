@@ -33,8 +33,8 @@ export async function finishLogin(
   headers.append("Set-Cookie", clearedOidcStateCookie(secure));
   headers.append("Set-Cookie", clearedSignupCookie(secure));
 
-  if (client === "ios") {
-    headers.set("location", await appHandoffRedirect(db, userId, nowIso));
+  if (client === "ios" || client === "android") {
+    headers.set("location", await appHandoffRedirect(db, userId, client, nowIso));
   } else {
     const resume = oauthReturnPath(request.cookie);
     const share = shareReturnPath(request.cookie);

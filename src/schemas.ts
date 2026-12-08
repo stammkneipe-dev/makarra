@@ -7,7 +7,10 @@ export const tokenNameSchema = z.string().trim().min(1).max(80);
 
 export const tokenCreateSchema = z.object({ name: tokenNameSchema });
 
-export const loginClientSchema = z.enum(["web", "ios"]);
+export const loginClientSchema = z.enum(["web", "ios", "android"]);
+
+/** The clients that finish a login with a handoff code instead of a session cookie. */
+export const appClientSchema = z.enum(["ios", "android"]);
 
 export const loginTransactionRowSchema = z.object({
   provider_id: z.string(),
