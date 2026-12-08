@@ -126,6 +126,38 @@
         }
       }
     },
+    "%@ Kilogramm mehr" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kilograms more"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kilogramos más"
+          }
+        }
+      }
+    },
+    "%@ Kilogramm weniger" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kilograms less"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kilogramos menos"
+          }
+        }
+      }
+    },
     "%@ Kraft" : {
       "localizations" : {
         "en" : {
@@ -9301,6 +9333,22 @@
         }
       }
     },
+    "Wie Satz davor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same as last set"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igual que la serie anterior"
+          }
+        }
+      }
+    },
     "Wie oft pro Woche?" : {
       "localizations" : {
         "en" : {
@@ -9393,6 +9441,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repeticiones"
+          }
+        }
+      }
+    },
+    "Wiederholungen und Gewicht vom Satz davor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reps and weight from the previous set"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeticiones y peso de la serie anterior"
           }
         }
       }

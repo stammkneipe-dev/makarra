@@ -20,6 +20,17 @@ enum WeightInput {
         return .value(value)
     }
 
+    /// The plate step of the weight chips, and the small one in the set's menu (#125).
+    static let step = 2.5
+    static let smallStep = 1.25
+
+    /// `weight` moved by `delta`, an empty field counting as 0, kept inside `range`. Rounded to
+    /// hundredths, so repeated taps never show float noise like 62.499999.
+    static func stepped(_ weight: Double?, by delta: Double) -> Double {
+        let raw = ((weight ?? 0) + delta) * 100
+        return min(max(raw.rounded() / 100, range.lowerBound), range.upperBound)
+    }
+
     static func text(for weight: Double?, locale: Locale = .current) -> String {
         guard let weight else { return "" }
         return weight.formatted(.number.grouping(.never).locale(locale))

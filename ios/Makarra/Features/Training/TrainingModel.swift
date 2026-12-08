@@ -56,6 +56,7 @@ final class TrainingModel {
     /// The recorder choice of the last start: waits for the watch, falls back to the phone.
     @ObservationIgnored private var choosing: Task<Void, Never>?
     @ObservationIgnored private var activitySync: Task<Void, Never>?
+    @ObservationIgnored private var prefilling: Task<Void, Never>?
     @ObservationIgnored private var restWatch: (end: Date, task: Task<Void, Never>)?
     @ObservationIgnored private var stopwatchCue: (at: Date, task: Task<Void, Never>)?
 
@@ -145,6 +146,7 @@ final class TrainingModel {
         var next = WorkoutDraft.from(plan: plan, performedOn: today, clientRequestID: Self.newRequestID())
         if warmups() { next.suggestMissingWarmups() }
         begin(next)
+        prefillWeights()
     }
 
     func startFree() {
@@ -160,6 +162,49 @@ final class TrainingModel {
             timed ? .holdStarter(restSeconds: rest) : WorkoutDraft.DraftSet(id: UUID(), reps: 8, weightKg: nil, restSeconds: rest, done: false)
         }
         current.exercises.append(.init(id: UUID(), exerciseID: exercise.id, name: exercise.displayName, notes: nil, sets: sets))
+        update(current)
+        prefillWeights()
+    }
+
+    /// Fills empty work weights from each exercise's progression hint (#125), the load the
+    /// Kraft tab suggests. Offline or without history the sets stay empty, as before.
+    private func prefillWeights() {
+        guard let current = draft else { return }
+        let targets = current.exercisesNeedingWeight.map { (id: $0.id, exerciseID: $0.exerciseID) }
+        guard !targets.isEmpty else { return }
+        let previous = prefilling
+        let requestID = current.clientRequestID
+        prefilling = Task { [weak self] in
+            await previous?.value
+            for target in targets {
+                guard let self else { return }
+                guard let kg = try? await app.send(.progression(exerciseID: target.exerciseID)).suggestion.suggestedWeightKg,
+                      var latest = draft, latest.clientRequestID == requestID
+                else { continue }
+                latest.prefill(exerciseID: target.id, weightKg: kg)
+                if latest != draft { update(latest) }
+            }
+        }
+    }
+
+    /// Waits until the running weight prefill has finished.
+    func settlePrefill() async {
+        await prefilling?.value
+    }
+
+    func addWorkSet(exerciseID: UUID) {
+        edit { $0.addWorkSet(exerciseID: exerciseID) }
+    }
+
+    func copyPrevious(exerciseID: UUID, setID: UUID) {
+        edit { $0.copyPrevious(exerciseID: exerciseID, setID: setID) }
+    }
+
+    /// ± a plate step on a set's weight; an empty weight counts from 0.
+    func stepWeight(by delta: Double, exerciseID: UUID, setID: UUID) {
+        guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
+        let set = current.exercises[path.exercise].sets[path.set]
+        current.exercises[path.exercise].sets[path.set].weightKg = WeightInput.stepped(set.weightKg, by: delta)
         update(current)
     }
 
@@ -179,6 +224,7 @@ final class TrainingModel {
         guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
         current.exercises[path.exercise].sets[path.set].done.toggle()
         guard current.exercises[path.exercise].sets[path.set].done else { return update(current) }
+        current.seedNextWeight(after: SetPath(exercise: path.exercise, set: path.set))
         let after = current.after(SetPath(exercise: path.exercise, set: path.set))
         current.startCountdown(after, now: date ?? now())
         update(current)
