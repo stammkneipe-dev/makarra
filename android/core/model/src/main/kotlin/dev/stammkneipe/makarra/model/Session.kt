@@ -1,65 +1,86 @@
 package dev.stammkneipe.makarra.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.Transient
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildClassSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+
+@Serializable
 data class SetEntry(
     val id: String,
-    val setNumber: Int,
+    @SerialName("set_number") val setNumber: Int,
     val reps: Int,
-    val weightKg: Double,
-    val durationS: Int?,
-    val distanceM: Int?,
+    @SerialName("weight_kg") val weightKg: Double,
+    @SerialName("duration_s") val durationS: Int?,
+    @SerialName("distance_m") val distanceM: Int?,
     val level: Int?,
     val warmup: Boolean,
 )
 
+@Serializable
 data class SessionExercise(
     val id: String,
-    val exerciseId: String,
-    val exerciseName: String,
-    val exerciseNameDe: String?,
-    val exerciseDisplayName: String,
-    val exerciseMeasure: ExerciseMeasure,
+    @SerialName("exercise_id") val exerciseId: String,
+    @SerialName("exercise_name") val exerciseName: String,
+    @SerialName("exercise_name_de") val exerciseNameDe: String?,
+    @SerialName("exercise_display_name") val exerciseDisplayName: String,
+    @SerialName("exercise_measure") val exerciseMeasure: ExerciseMeasure = ExerciseMeasure.Reps,
     val position: Int,
     val notes: String?,
     val superset: Int?,
-    val warmupSets: List<SetEntry>,
+    @SerialName("warmup_sets") val warmupSets: List<SetEntry>,
     val sets: List<SetEntry>,
 )
 
+/** `client_request_id` is not required in OpenAPI: absent decodes as null. */
+@Serializable
 data class StrengthSession(
     val id: String,
-    val clientRequestId: String?,
-    val performedOn: CalendarDate,
+    @SerialName("client_request_id") val clientRequestId: String? = null,
+    @SerialName("performed_on") val performedOn: CalendarDate,
     val notes: String?,
-    val exercises: List<SessionExercise>,
-    val createdAt: String,
-    val updatedAt: String,
+    @Serializable(with = KnownElementsSerializer::class) val exercises: List<SessionExercise>,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("updated_at") val updatedAt: String,
 )
 
+@Serializable
 data class BikeSession(
     val id: String,
-    val clientRequestId: String?,
-    val performedOn: CalendarDate,
+    @SerialName("client_request_id") val clientRequestId: String? = null,
+    @SerialName("performed_on") val performedOn: CalendarDate,
     val notes: String?,
-    val durationMin: Int,
-    val distanceKm: Double?,
-    val kcal: Int?,
-    val createdAt: String,
-    val updatedAt: String,
+    @SerialName("duration_min") val durationMin: Int,
+    @SerialName("distance_km") val distanceKm: Double? = null,
+    val kcal: Int? = null,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("updated_at") val updatedAt: String,
 )
 
+@Serializable
 data class SwimSession(
     val id: String,
-    val clientRequestId: String?,
-    val performedOn: CalendarDate,
+    @SerialName("client_request_id") val clientRequestId: String? = null,
+    @SerialName("performed_on") val performedOn: CalendarDate,
     val notes: String?,
-    val durationMin: Int,
-    val distanceM: Int?,
-    val poolLengthM: Int?,
+    @SerialName("duration_min") val durationMin: Int,
+    @SerialName("distance_m") val distanceM: Int?,
+    @SerialName("pool_length_m") val poolLengthM: Int?,
     val kcal: Int?,
-    val createdAt: String,
-    val updatedAt: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("updated_at") val updatedAt: String,
 )
 
+/** JSON is one flat object tagged by `type` (`strength`, `bike`, `swim`); see [SessionSerializer]. */
+@Serializable(with = SessionSerializer::class)
 sealed interface Session {
     val id: String
     val clientRequestId: String?
@@ -106,46 +127,108 @@ sealed interface Session {
     }
 }
 
+/**
+ * The Kotlin variants wrap the per-type class, the JSON does not: the `type` tag sits beside the
+ * session fields. An unknown `type` throws, so [KnownElementsSerializer] drops that list element.
+ */
+object SessionSerializer : KSerializer<Session> {
+    override val descriptor: SerialDescriptor =
+        buildClassSerialDescriptor("dev.stammkneipe.makarra.model.Session")
+
+    override fun deserialize(decoder: Decoder): Session {
+        val tagged = decodeTagged(decoder, "type")
+        return when (tagged.tag) {
+            "strength" -> Session.Strength(tagged.decode(StrengthSession.serializer()))
+            "bike" -> Session.Bike(tagged.decode(BikeSession.serializer()))
+            "swim" -> Session.Swim(tagged.decode(SwimSession.serializer()))
+            else -> throw SerializationException("unknown session type ${tagged.tag}")
+        }
+    }
+
+    override fun serialize(
+        encoder: Encoder,
+        value: Session,
+    ) = when (value) {
+        is Session.Strength -> encodeTagged(encoder, "type", "strength", StrengthSession.serializer(), value.session)
+        is Session.Bike -> encodeTagged(encoder, "type", "bike", BikeSession.serializer(), value.session)
+        is Session.Swim -> encodeTagged(encoder, "type", "swim", SwimSession.serializer(), value.session)
+    }
+}
+
+/**
+ * No `warmup` on the wire: the server's set body is a strict object and the array (`sets` or
+ * `warmup_sets`) decides the role. [NewSessionExercise] restores [warmup] from the array on decode.
+ * `duration_s` is not nullable on the server, so a rep set leaves the key out.
+ */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
 data class NewSet(
     val reps: Int,
-    val weightKg: Double,
-    val durationS: Int?,
-    val distanceM: Int?,
+    @SerialName("weight_kg") val weightKg: Double,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("duration_s") val durationS: Int? = null,
+    @SerialName("distance_m") val distanceM: Int?,
     val level: Int?,
-    val warmup: Boolean,
+    @Transient val warmup: Boolean = false,
 )
 
+@Serializable
 data class NewSessionExercise(
-    val exerciseId: String,
+    @SerialName("exercise_id") val exerciseId: String,
     val notes: String?,
     val superset: Int?,
-    val warmupSets: List<NewSet>,
-    val sets: List<NewSet>,
+    @Serializable(with = WarmupSetsSerializer::class) @SerialName("warmup_sets") val warmupSets: List<NewSet>,
+    @Serializable(with = WorkSetsSerializer::class) val sets: List<NewSet>,
 )
 
+/** `warmup_sets` of a new entry: every set in it is a warm-up. */
+object WarmupSetsSerializer : KSerializer<List<NewSet>> by roleSets(warmup = true)
+
+/** `sets` of a new entry: work sets only. */
+object WorkSetsSerializer : KSerializer<List<NewSet>> by roleSets(warmup = false)
+
+private fun roleSets(warmup: Boolean): KSerializer<List<NewSet>> {
+    val list = ListSerializer(NewSet.serializer())
+    return object : KSerializer<List<NewSet>> {
+        override val descriptor: SerialDescriptor = list.descriptor
+
+        override fun deserialize(decoder: Decoder): List<NewSet> {
+            val sets = list.deserialize(decoder)
+            return sets.map { it.copy(warmup = warmup) }
+        }
+
+        override fun serialize(
+            encoder: Encoder,
+            value: List<NewSet>,
+        ) = list.serialize(encoder, value)
+    }
+}
+
 /** Body of `POST /api/sessions` for a strength workout. Bike and swim use [NewBikeSession] and [NewSwimSession]. */
+@Serializable
 data class NewStrengthSession(
-    val clientRequestId: String,
-    val performedOn: CalendarDate,
+    @SerialName("client_request_id") val clientRequestId: String,
+    @SerialName("performed_on") val performedOn: CalendarDate,
     val notes: String?,
     val exercises: List<NewSessionExercise>,
 )
 
+@Serializable
 data class NewBikeSession(
-    val clientRequestId: String,
-    val performedOn: CalendarDate,
+    @SerialName("client_request_id") val clientRequestId: String,
+    @SerialName("performed_on") val performedOn: CalendarDate,
     val notes: String?,
-    val durationMin: Int,
-    val distanceKm: Double?,
+    @SerialName("duration_min") val durationMin: Int,
+    @SerialName("distance_km") val distanceKm: Double?,
     val kcal: Int?,
 )
 
+@Serializable
 data class NewSwimSession(
-    val clientRequestId: String,
-    val performedOn: CalendarDate,
+    @SerialName("client_request_id") val clientRequestId: String,
+    @SerialName("performed_on") val performedOn: CalendarDate,
     val notes: String?,
-    val durationMin: Int,
-    val distanceM: Int?,
-    val poolLengthM: Int?,
+    @SerialName("duration_min") val durationMin: Int,
+    @SerialName("distance_m") val distanceM: Int?,
+    @SerialName("pool_length_m") val poolLengthM: Int?,
     val kcal: Int?,
 )

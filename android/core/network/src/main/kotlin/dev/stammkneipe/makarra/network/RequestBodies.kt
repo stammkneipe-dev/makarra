@@ -1,0 +1,82 @@
+package dev.stammkneipe.makarra.network
+
+import dev.stammkneipe.makarra.model.TemplateExercise
+import dev.stammkneipe.makarra.model.TemplateSet
+import dev.stammkneipe.makarra.model.TemplateWeights
+import dev.stammkneipe.makarra.model.TemplateWrite
+import dev.stammkneipe.makarra.model.Weekday
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+// The server reads request bodies with strict Zod objects (src/*-schemas.ts): an unknown key or a null
+// where the schema says optional is a 400. These shapes carry only the keys the server accepts.
+
+/** One set of `TemplateCreate.exercises[].sets` / `warmup_sets`: no id, number, or role on the wire. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+internal data class TemplateSetBody(
+    val reps: Int,
+    @SerialName("weight_kg") val weightKg: Double?,
+    @SerialName("rest_seconds") val restSeconds: Int,
+    // Not nullable on the server: a rep set leaves the key out.
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("duration_s") val durationS: Int? = null,
+    @SerialName("distance_m") val distanceM: Int?,
+    val level: Int?,
+)
+
+@Serializable
+internal data class TemplateExerciseBody(
+    @SerialName("exercise_id") val exerciseId: String,
+    val notes: String?,
+    val superset: Int?,
+    @SerialName("warmup_sets") val warmupSets: List<TemplateSetBody>,
+    val sets: List<TemplateSetBody>,
+)
+
+/**
+ * `POST /api/templates` with [clientRequestId], `PATCH /api/templates/{id}` without it:
+ * the patch schema has no such key.
+ */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+internal data class TemplateBody(
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("client_request_id") val clientRequestId: String? = null,
+    val title: String,
+    val notes: String?,
+    val weekdays: List<Weekday>,
+    val weights: TemplateWeights,
+    val paused: Boolean,
+    val exercises: List<TemplateExerciseBody>,
+)
+
+internal fun TemplateWrite.toBody(withRequestId: Boolean): TemplateBody =
+    TemplateBody(
+        clientRequestId = clientRequestId.takeIf { withRequestId },
+        title = title,
+        notes = notes,
+        weekdays = weekdays,
+        weights = weights,
+        paused = paused,
+        exercises = exercises.map(TemplateExercise::toBody),
+    )
+
+private fun TemplateExercise.toBody(): TemplateExerciseBody =
+    TemplateExerciseBody(
+        exerciseId = exerciseId,
+        notes = notes,
+        superset = superset,
+        warmupSets = warmupSets.map(TemplateSet::toBody),
+        sets = sets.map(TemplateSet::toBody),
+    )
+
+private fun TemplateSet.toBody(): TemplateSetBody =
+    TemplateSetBody(
+        reps = reps,
+        weightKg = weightKg,
+        restSeconds = restSeconds,
+        durationS = durationS,
+        distanceM = distanceM,
+        level = level,
+    )

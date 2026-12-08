@@ -1,8 +1,10 @@
 package dev.stammkneipe.makarra.model
 
+import kotlinx.serialization.Serializable
 import java.util.UUID
 
-/** A `YYYY-MM-DD` date. Validity is [parseCalendarDate], not this constructor. */
+/** A `YYYY-MM-DD` date. Validity is [parseCalendarDate], not this constructor. JSON is the ISO string. */
+@Serializable(with = CalendarDateSerializer::class)
 @JvmInline
 value class CalendarDate(
     val iso: String,
