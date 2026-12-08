@@ -5,6 +5,7 @@ import { accountExport } from "../db/account-export";
 import { validationError } from "../http";
 import { identityGate } from "../identity-gate";
 import { forgetUserShares } from "../keto";
+import { EXPORT_RETRY_AFTER_SECONDS, exportRefusal } from "./export-limit";
 import { accountDeleteSchema, zodIssues } from "../schemas";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
@@ -12,8 +13,25 @@ import { notFound } from "./training-support";
 export function accountRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
 
+  app.route("/", exportRoutes());
+  app.route("/", accountDeleteRoutes());
+
+  return app;
+}
+
+function exportRoutes(): Hono<TrainingEnv> {
+  const app = new Hono<TrainingEnv>();
+
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/api/export", async (c) => {
+    const refusal = await exportRefusal(c.env.EXPORT_LIMIT, c.get("userId"));
+
+    if (refusal !== undefined) {
+      c.header("Retry-After", EXPORT_RETRY_AFTER_SECONDS);
+
+      return c.json(refusal, 429);
+    }
+
     const document = await accountExport(c.env.DB, c.get("userId"));
 
     if (document === undefined) return c.json(notFound("account"), 404);
@@ -22,6 +40,12 @@ export function accountRoutes(): Hono<TrainingEnv> {
 
     return c.json(document);
   });
+
+  return app;
+}
+
+function accountDeleteRoutes(): Hono<TrainingEnv> {
+  const app = new Hono<TrainingEnv>();
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.delete("/api/account", async (c) => {

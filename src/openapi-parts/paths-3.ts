@@ -79,6 +79,8 @@ export const paths3 = {
   "/api/export": {
     get: {
       summary: "One JSON document with everything the user owns",
+      description:
+        "5 exports a minute per user, counted together with the /export download; then 429 rate_limited with Retry-After.",
       security: [
         {
           bearerAuth: [],
@@ -97,6 +99,16 @@ export const paths3 = {
         },
         "401": {
           description: "Unauthorized",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+        "429": {
+          description: "Too many exports (`rate_limited`); retry after Retry-After seconds",
           content: {
             "application/json": {
               schema: {
