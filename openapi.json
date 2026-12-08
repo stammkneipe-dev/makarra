@@ -3365,7 +3365,7 @@
       ],
       "get": {
         "summary": "Begin the OIDC authorization code flow with PKCE",
-        "description": "Creates a one-time login transaction and redirects to the provider. Sets an HttpOnly ft_oidc cookie holding the state. client=ios makes the callback hand the app a code instead of a session cookie. A removed provider listed in OIDC_PROVIDER_ALIASES (access=ory) redirects to its target's start path with the same query.",
+        "description": "Creates a one-time login transaction and redirects to the provider. Sets an HttpOnly ft_oidc cookie holding the state. client=ios and client=android make the callback hand the app a code instead of a session cookie. A removed provider listed in OIDC_PROVIDER_ALIASES (access=ory) redirects to its target's start path with the same query.",
         "security": [],
         "parameters": [
           {
@@ -3374,7 +3374,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": ["web", "ios"],
+              "enum": ["web", "ios", "android"],
               "default": "web"
             }
           }
@@ -6024,7 +6024,7 @@
         "security": [],
         "responses": {
           "302": {
-            "description": "Redirect to /dashboard with ft_session (web), to makarra://auth/finish?code=… (ios), or to /login?error=expired"
+            "description": "Redirect to /dashboard with ft_session (web), to makarra://auth/finish?code=… (ios, android), or to /login?error=expired"
           }
         }
       }
@@ -6032,7 +6032,7 @@
     "/auth/app/exchange": {
       "post": {
         "summary": "Trade an app login code for an API token",
-        "description": "The iOS app starts the login with /auth/oidc/{provider}/start?client=ios. After the provider, the callback redirects to makarra://auth/finish?code=… instead of setting a session cookie. The code is single-use and expires after 60 seconds. The token is an ordinary API token with source app; revoke it like any other.",
+        "description": "The app starts the login with /auth/oidc/{provider}/start?client=ios or client=android. After the provider, the callback redirects to makarra://auth/finish?code=… instead of setting a session cookie. The code is single-use and expires after 60 seconds, also when the exchange answers 503. For client=ios the token is an ft_ API token with source app; for client=android it is an stk_v1_ key from the identity gate (ADR-023). Revoke either like any other API token.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -6052,7 +6052,7 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 80,
-                    "description": "Shown in the token list. Default iPhone."
+                    "description": "Shown in the token list. Default iPhone (ios) or Android (android)."
                   }
                 }
               }
@@ -6070,7 +6070,15 @@
                   "properties": {
                     "token": {
                       "type": "string",
-                      "pattern": "^ft_[A-Za-z0-9_-]{43}$"
+                      "description": "ft_ for a client=ios login, stk_v1_ for a client=android login.",
+                      "anyOf": [
+                        {
+                          "pattern": "^ft_[A-Za-z0-9_-]{43}$"
+                        },
+                        {
+                          "pattern": "^stk_v1_[1-9A-HJ-NP-Za-km-z]{40,80}_[1-9A-HJ-NP-Za-km-z]{40,50}$"
+                        }
+                      ]
                     }
                   }
                 }
@@ -6089,6 +6097,16 @@
           },
           "401": {
             "description": "Unknown, used, or expired code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "client=android only: the identity gate could not issue the key",
             "content": {
               "application/json": {
                 "schema": {

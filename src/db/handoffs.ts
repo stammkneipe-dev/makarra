@@ -1,17 +1,32 @@
 import { z } from "zod";
+import { appClientSchema } from "../schemas";
+import type { AppClient } from "./users";
 
-const handoffRowSchema = z.object({ user_id: z.string() });
+const handoffRowSchema = z.object({ user_id: z.string(), client: appClientSchema });
+
+/** A claimed handoff code: whose it is and which app started the login. */
+export interface Handoff {
+  readonly userId: string;
+  readonly client: AppClient;
+}
 
 /** One-time code from an app login callback; only its SHA-256 hash is stored. */
 export async function insertHandoff(
   db: Readonly<D1Database>,
-  handoff: Readonly<{ codeHash: string; userId: string; createdAt: string; expiresAt: string }>,
+  handoff: Readonly<{
+    codeHash: string;
+    userId: string;
+    client: AppClient;
+    createdAt: string;
+    expiresAt: string;
+  }>,
 ): Promise<void> {
   await db
     .prepare(
-      "INSERT INTO login_handoffs (code_hash, user_id, created_at, expires_at) VALUES (?1, ?2, ?3, ?4)",
+      "INSERT INTO login_handoffs (code_hash, user_id, client, created_at, expires_at)" +
+        " VALUES (?1, ?2, ?3, ?4, ?5)",
     )
-    .bind(handoff.codeHash, handoff.userId, handoff.createdAt, handoff.expiresAt)
+    .bind(handoff.codeHash, handoff.userId, handoff.client, handoff.createdAt, handoff.expiresAt)
     .run();
 }
 
@@ -23,7 +38,7 @@ export async function takeHandoff(
   db: Readonly<D1Database>,
   codeHash: string,
   nowIso: string,
-): Promise<string | undefined> {
+): Promise<Handoff | undefined> {
   const claimed = await db
     .prepare(
       "UPDATE login_handoffs SET consumed_at = ?2" +
@@ -35,11 +50,15 @@ export async function takeHandoff(
   if (claimed.meta.changes !== 1) return undefined;
 
   const raw = await db
-    .prepare("SELECT user_id FROM login_handoffs WHERE code_hash = ?1")
+    .prepare("SELECT user_id, client FROM login_handoffs WHERE code_hash = ?1")
     .bind(codeHash)
     .first();
 
-  return raw === null ? undefined : handoffRowSchema.parse(raw).user_id;
+  if (raw === null) return undefined;
+
+  const row = handoffRowSchema.parse(raw);
+
+  return { userId: row.user_id, client: row.client };
 }
 
 /** Deletes at most 100 expired codes; the bounded sweep keeps the callback cheap. */

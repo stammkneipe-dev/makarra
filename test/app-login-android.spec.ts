@@ -36,25 +36,30 @@ describe("android app login", () => {
     expect(first.headers.get("cache-control")).toBe("no-store");
 
     const { token } = KeyExchangeSchema.parse(await first.json());
+
     const profile = await appFetch("/api/profile", {
       headers: { Authorization: "Bearer " + token },
     });
 
     expect(profile.status).toBe(200);
     expect(await keyNames("android-exchange")).toEqual(["Pixel 9"]);
-    expect(
-      await rowCount("SELECT count(*) AS n FROM api_tokens WHERE name = ?1", "Pixel 9"),
-    ).toBe(0);
+    expect(await rowCount("SELECT count(*) AS n FROM api_tokens WHERE name = ?1", "Pixel 9")).toBe(
+      0,
+    );
     expect((await exchange(code, "Pixel 9")).status).toBe(401);
   });
+});
 
+describe("android app login exchange", () => {
   it("names the key Android without a device name", async () => {
     const code = handoffCode(await driveAppLogin("android-default-name", "android"));
 
     expect((await exchange(code)).status).toBe(200);
     expect(await keyNames("android-default-name")).toEqual(["Android"]);
   });
+});
 
+describe("android app login rejection", () => {
   it("answers 503 while the gate is down and spends the code", async () => {
     const code = handoffCode(await driveAppLogin("android-gate-down", "android"));
     const userId = await userIdOf("android-gate-down");
