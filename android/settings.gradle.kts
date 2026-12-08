@@ -19,3 +19,4 @@ rootProject.name = "makarra-android"
 include(":core:model")
 include(":core:network")
 include(":core:data")
+include(":app")

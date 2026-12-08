@@ -37,7 +37,8 @@ detekt {
 dependencies {
     api(project(":core:model"))
     implementation(project(":core:network"))
-    implementation(libs.room.runtime)
+    // MakarraDatabase is public and extends RoomDatabase, so callers that open it need the type.
+    api(libs.room.runtime)
     implementation(libs.room.ktx)
     implementation(libs.coroutines.core)
     implementation(libs.serialization.json)

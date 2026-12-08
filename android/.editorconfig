@@ -1,0 +1,4 @@
+# ktlint reads this. Only the Compose naming exception; every other rule keeps the ktlint_official default.
+[*.{kt,kts}]
+# @Composable functions are named like types (MakarraTheme, MakarraNav), per the androidx.compose API guidelines.
+ktlint_function_naming_ignore_when_annotated_with = Composable

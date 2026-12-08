@@ -9,4 +9,4 @@ cd android
 
 `mise run check` prüft den Worker und kennt dieses Verzeichnis nicht. Neue Bibliotheken stehen in [docs/android/dependencies.md](../docs/android/dependencies.md) und in `gradle/libs.versions.toml`.
 
-Heute hängt Gradle `:core:model`, `:core:network` und `:core:data` ein. Die übrigen Module sind README-Stubs, bis die passende Phase sie anlegt.
+Heute hängt Gradle `:core:model`, `:core:network`, `:core:data` und `:app` ein. Die übrigen Module sind README-Stubs, bis die passende Phase sie anlegt.

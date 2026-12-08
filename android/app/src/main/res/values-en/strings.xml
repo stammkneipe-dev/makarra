@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="destination_kraft">Strength</string>
+    <string name="destination_tracking">Tracking</string>
+    <string name="destination_history">History</string>
+    <string name="destination_settings">Settings</string>
+</resources>
