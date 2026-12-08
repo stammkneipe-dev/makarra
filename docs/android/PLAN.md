@@ -366,8 +366,8 @@ Tick the box in the pull request that finishes the item. Order and dependencies 
 
 ### Phase 4
 
-- [ ] App shell, theme, navigation, strings. [#152](https://github.com/henrysachs/makarra/issues/152)
-- [ ] Login, token store, 401. [#153](https://github.com/henrysachs/makarra/issues/153)
+- [x] App shell, theme, navigation, strings. [#152](https://github.com/henrysachs/makarra/issues/152)
+- [x] Login, token store, 401. [#153](https://github.com/henrysachs/makarra/issues/153)
 - [x] `client=android` on the worker, separate pull request. [#173](https://github.com/henrysachs/makarra/issues/173)
 
 ### Phase 5
