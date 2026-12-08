@@ -98,7 +98,7 @@ export const schemas9 = {
             average_sets: {
               type: ["number", "null"],
               description:
-                "Mean of the earlier weeks from the first week with strength sets, 1 decimal. Null without such weeks.",
+                "Mean of the earlier weeks from the first week with strength sets, 1 decimal. Null without such weeks or when the mean rounds to 0.",
             },
             weeks_averaged: { type: "integer", minimum: 0 },
           },
