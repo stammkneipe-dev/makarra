@@ -448,7 +448,7 @@ MCP and OAuth (ADR-008), served by `@cloudflare/workers-oauth-provider` in front
 | `POST /mcp`                                     | MCP Streamable HTTP. Bearer `ft_` API token or OAuth access token, else 401 |
 | `GET /.well-known/oauth-protected-resource/mcp` | RFC 9728 metadata for `/mcp`                                                |
 | `GET /.well-known/oauth-authorization-server`   | RFC 8414 metadata                                                           |
-| `POST /oauth/register`                          | Dynamic client registration, `201`                                          |
+| `POST /oauth/register`                          | Dynamic client registration, `201`; >10/min per IP `429` (`Retry-After`)    |
 | `POST /oauth/token`                             | Code exchange, refresh, revocation                                          |
 
 Bearer API token required (`Authorization: Bearer <token>`):

@@ -33,6 +33,37 @@ export function authorizationServer(issuer: string): OAuthAuthorizationServer<En
   });
 }
 
+/** Seconds a refused registration waits; the limiter's window is one minute. */
+const REGISTER_RETRY_AFTER_SECONDS = "60";
+
+/**
+ * Registration is public (RFC 7591) so MCP connect cards work without setup. Each client IP gets a
+ * few registrations a minute; a burst beyond that is answered here, before a client reaches KV.
+ * Requests without CF-Connecting-IP (local dev) share one bucket. Unused clients still expire
+ * after the library's 90-day registration TTL.
+ */
+export async function registrationRefusal(
+  attempt: Readonly<{ method: string; clientIp: string | null }>,
+  limiter: Readonly<RateLimit>,
+): Promise<Response | undefined> {
+  if (attempt.method !== "POST") return undefined;
+
+  const { success } = await limiter.limit({ key: attempt.clientIp ?? "unknown" });
+
+  if (success) return undefined;
+
+  return Response.json(
+    {
+      error: "temporarily_unavailable",
+      error_description: "Too many client registrations. Try again later.",
+    },
+    {
+      status: 429,
+      headers: { "Cache-Control": "no-store", "Retry-After": REGISTER_RETRY_AFTER_SECONDS },
+    },
+  );
+}
+
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the library reads OAUTH_KV from the runtime's mutable Env type.
 export function oauthHelpers(env: Env): OAuthHelpers {
   return authorizationServer(env.OAUTH_ISSUER).getOAuthApi(env);
