@@ -12,6 +12,9 @@ final class LoginState {
         case restoring
         case signedOut
         case signedIn(Profile)
+        /// A token is stored but the launch check could not reach the server. The app opens as
+        /// signed in, so a draft stays reachable in a gym without signal; no profile is known yet.
+        case offline
     }
 
     enum PasteFailure: Error, Equatable {
@@ -61,7 +64,9 @@ final class LoginState {
     /// Every signed-in request goes through here, so any `401` ends the session in one place.
     func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Response {
         do {
-            return try await client.send(endpoint)
+            let response = try await client.send(endpoint)
+            if state == .offline { Task { await reconnect() } }
+            return response
         } catch {
             handle(error)
             throw error
@@ -81,7 +86,7 @@ final class LoginState {
     }
 
     /// Restores a stored token on launch. A token the server no longer accepts is removed. An
-    /// unreachable server keeps the token but ends `restoring` as before, so the login shows.
+    /// unreachable server keeps the token and opens the app `offline` instead of the login.
     func restore() async {
         guard let stored = try? vault.token(), APIToken(stored) != nil else {
             state = .signedOut
@@ -90,8 +95,14 @@ final class LoginState {
         switch await fetchProfile(using: vault) {
         case .success(let profile): state = .signedIn(profile)
         case .failure(.rejected): signOut()
-        case .failure: state = .signedOut
+        case .failure: state = .offline
         }
+    }
+
+    /// Retries the profile check while `offline`, for example when the app becomes active again.
+    func reconnect() async {
+        guard state == .offline else { return }
+        await restore()
     }
 
     /// Verifies a pasted token before storing it, so a typo never lands in the keychain.
