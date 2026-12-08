@@ -4189,22 +4189,6 @@
         }
       }
     },
-    "Füge oben rechts eine Übung hinzu." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add an exercise at the top right."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade un ejercicio arriba a la derecha."
-          }
-        }
-      }
-    },
     "Für %@, bis zu %lld Einstellungen." : {
       "localizations" : {
         "de" : {
@@ -6481,6 +6465,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Todavía no tienes ejercicios propios"
+          }
+        }
+      }
+    },
+    "Noch keine Übung" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No exercises yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay ejercicios"
           }
         }
       }
@@ -9575,6 +9575,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Wähle die erste Übung, dann trägst du hier deine Sätze ein." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick your first exercise, then log your sets here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige tu primer ejercicio y luego registra aquí tus series."
           }
         }
       }
