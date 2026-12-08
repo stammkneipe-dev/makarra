@@ -123,6 +123,9 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
         exercises.reduce(0) { count, exercise in count + exercise.sets.filter { $0.done && !$0.isWarmup }.count }
     }
 
+    /// "Training beenden" needs a completed work set: warm-ups alone are no workout volume (#137).
+    var canFinish: Bool { doneWorkSetCount > 0 }
+
     /// Seconds of the completed cardio sets.
     var cardioSeconds: Int {
         exercises.reduce(0) { total, exercise in
