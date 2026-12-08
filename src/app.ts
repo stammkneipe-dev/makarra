@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { errorBody } from "./http";
+import { bodyLimited, unexpectedFailure } from "./app-boundary";
 import { apiRoutes } from "./routes/api";
 import { appLoginRoutes } from "./routes/app-login";
 import { connectionRoutes } from "./routes/connections";
@@ -12,8 +12,8 @@ import type { Clock } from "./routes/training-support";
 export function createApp(clock: Clock = Date.now): Hono<{ Bindings: Env }> {
   const app = new Hono<{ Bindings: Env }>();
 
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the onError contract; its Context is a mutable router type that no readonly mapping can express.
-  app.onError((_error, c) => c.json(errorBody("internal", "Unexpected failure."), 500));
+  app.onError(unexpectedFailure);
+  app.use(bodyLimited);
 
   app.route("/", siteRoutes());
   app.route("/", pageRoutes());
