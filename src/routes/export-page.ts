@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { isSecure, sessionUser } from "../auth";
 import { accountExport } from "../db/account-export";
 import { EXPORT_PATH, exportReturnCookie } from "../export-cookie";
+import { EXPORT_RETRY_AFTER_SECONDS, exportRefusal } from "./export-limit";
 
 /**
  * The browser download of the account export. The app opens this page in Safari, which has no
@@ -18,6 +19,14 @@ export function exportPageRoutes(): Hono<{ Bindings: Env }> {
       c.header("Set-Cookie", exportReturnCookie(isSecure(c.req.url)));
 
       return c.redirect("/login");
+    }
+
+    const refusal = await exportRefusal(c.env.EXPORT_LIMIT, session.userId);
+
+    if (refusal !== undefined) {
+      c.header("Retry-After", EXPORT_RETRY_AFTER_SECONDS);
+
+      return c.json(refusal, 429);
     }
 
     const document = await accountExport(c.env.DB, session.userId);
