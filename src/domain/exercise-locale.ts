@@ -1,5 +1,25 @@
-import type { Exercise, ExerciseTranslation, LocalizedExercise } from "../types";
+import type {
+  Exercise,
+  ExerciseListRow,
+  ExerciseSummary,
+  ExerciseTranslation,
+  LocalizedExercise,
+} from "../types";
 import type { Locale } from "./locale";
+
+/** The name half of localizeExercise, for list rows read without steps (#127). */
+export function summarizeExercise(
+  exercise: Readonly<ExerciseListRow>,
+  locale: Locale,
+  translatedName?: string,
+): ExerciseSummary {
+  if (exercise.user_id !== null || locale === "en")
+    return { ...exercise, display_name: exercise.name };
+
+  if (locale === "de") return { ...exercise, display_name: exercise.name_de ?? exercise.name };
+
+  return { ...exercise, display_name: translatedName ?? exercise.name };
+}
 
 /**
  * The exercise in the request's language (ADR-019). Own exercises keep their own name. A catalog

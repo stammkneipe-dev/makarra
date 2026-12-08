@@ -80,6 +80,20 @@
       "bucket_name": "stammkneipe-premium-assets",
     },
   ],
+  // Dynamic client registration (POST /oauth/register) per client IP: 10 a minute (ADR-008, #132).
+  "ratelimits": [
+    {
+      "name": "OAUTH_REGISTER_LIMIT",
+      "namespace_id": "1132",
+      "simple": { "limit": 10, "period": 60 },
+    },
+    // Account export (GET /api/export and /export) per user: 5 a minute (#130).
+    {
+      "name": "EXPORT_LIMIT",
+      "namespace_id": "1133",
+      "simple": { "limit": 5, "period": 60 },
+    },
+  ],
   // OAuth grants, clients, and tokens for MCP connect cards (ADR-008). Tokens are stored hashed.
   "kv_namespaces": [
     {

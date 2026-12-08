@@ -28,7 +28,7 @@ struct RootView: View {
             switch session.state {
             case .restoring: LaunchView()
             case .signedOut: TokenEntryView(session: session)
-            case .signedIn: MainTabs(session: session)
+            case .signedIn, .offline: MainTabs(session: session)
             }
         }
         .task { await session.restore() }
@@ -39,13 +39,17 @@ struct RootView: View {
                 await WidgetSync(app: session).refresh()
             case .signedOut:
                 await WidgetSync(app: session).clear()
-            case .restoring:
+            case .restoring, .offline:
                 break
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active, case .signedIn = session.state else { return }
-            Task { await WidgetSync(app: session).refresh() }
+            guard phase == .active else { return }
+            switch session.state {
+            case .signedIn: Task { await WidgetSync(app: session).refresh() }
+            case .offline: Task { await session.reconnect() }
+            case .restoring, .signedOut: break
+            }
         }
     }
 }

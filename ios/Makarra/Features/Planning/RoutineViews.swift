@@ -12,13 +12,16 @@ struct PlanningSections: View {
     let planning: PlanningModel
     let startFree: () -> Void
     @Binding var sheet: PlanSheetRequest?
+    /// False while the empty Heute section shows the same two buttons.
+    var showsActions = true
     @State private var doomed: Template?
 
     var body: some View {
         Section {
-            // Stacked, full width: side by side they wrap mid-word at large text sizes.
-            VStack(spacing: Theme.Space.row) { actions }
-                .padding(.vertical, Theme.Space.unit)
+            if showsActions {
+                PlanningActions(plan: { sheet = PlanSheetRequest(prefill: nil) }, startFree: startFree)
+                    .padding(.vertical, Theme.Space.unit)
+            }
         }
         .listRowBackground(Color.surface)
         // On the section that always exists, so a delete from Routinen can confirm.
@@ -48,11 +51,22 @@ struct PlanningSections: View {
             .listRowBackground(Color.surface)
         }
     }
+}
 
-    /// Own button styles, so the list row does not merge both into one tap target.
+/// "Training planen" above "Ohne Plan starten". Stacked, full width: side by side they wrap
+/// mid-word at large text sizes. Own button styles, so the list row does not merge both into one
+/// tap target.
+struct PlanningActions: View {
+    let plan: () -> Void
+    let startFree: () -> Void
+
+    var body: some View {
+        VStack(spacing: Theme.Space.row) { actions }
+    }
+
     @ViewBuilder
     private var actions: some View {
-        Button { sheet = PlanSheetRequest(prefill: nil) } label: {
+        Button(action: plan) {
             Label("Training planen", systemImage: "calendar.badge.plus")
                 // The list row tints icons with the accent, which vanishes on the kraft fill.
                 .foregroundStyle(.white)

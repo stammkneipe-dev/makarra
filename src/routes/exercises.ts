@@ -1,6 +1,10 @@
 import { Hono } from "hono";
-import { localizedExercise, localizedExercises } from "../db/exercise-translations";
-import { deleteExercise, findExercise, listExercises } from "../db/exercises";
+import {
+  localizedExercise,
+  localizedExercises,
+  summarizedExercises,
+} from "../db/exercise-translations";
+import { deleteExercise, findExercise, listExerciseRows, listExercises } from "../db/exercises";
 import {
   exerciseCreateSchema,
   exerciseListQuerySchema,
@@ -9,7 +13,7 @@ import {
 import { errorBody, validationError } from "../http";
 import { zodIssues } from "../schemas";
 import { exerciseSettingsRoutes } from "./exercise-settings";
-import { createOwnExercise, exerciseUsed, patchOwnExercise } from "./exercise-support";
+import { createOwnExercise, exerciseUsed, patchOwnExercise } from "../services/own-exercises";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
 
@@ -37,6 +41,13 @@ function exerciseCollectionRoutes(): Hono<TrainingEnv> {
       return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
 
     const scope = query.data.include_archived === "true" ? "all" : "active";
+
+    if (query.data.fields === "summary") {
+      const rows = await listExerciseRows(c.env.DB, c.get("userId"), scope);
+
+      return c.json({ exercises: await summarizedExercises(c.env.DB, rows, c.get("locale")) });
+    }
+
     const exercises = await listExercises(c.env.DB, c.get("userId"), scope);
 
     return c.json({ exercises: await localizedExercises(c.env.DB, exercises, c.get("locale")) });
@@ -119,21 +130,24 @@ function exerciseDeleteRoutes(): Hono<TrainingEnv> {
 
     if (exercise.user_id === null) return c.json(GLOBAL_CONFLICT, 409);
 
-    if (await exerciseUsed(c.env.DB, id))
-      return c.json(
-        {
-          error: {
-            code: "conflict",
-            message: "Exercise is still used.",
-            details: { id, reason: "in_use" },
-          },
-        },
-        409,
-      );
+    const inUse = {
+      error: {
+        code: "conflict",
+        message: "Exercise is still used.",
+        details: { id, reason: "in_use" },
+      },
+    } as const;
 
-    await deleteExercise(c.env.DB, id, userId);
+    if (await exerciseUsed(c.env.DB, id)) return c.json(inUse, 409);
 
-    return c.json({ deleted: true, id });
+    if ((await deleteExercise(c.env.DB, id, userId)) === "deleted")
+      return c.json({ deleted: true, id });
+
+    // Kept: an entry got attached after the check, or a parallel delete won.
+    if ((await findExercise(c.env.DB, id, userId)) === undefined)
+      return c.json(notFound("exercise"), 404);
+
+    return c.json(inUse, 409);
   });
 
   return app;

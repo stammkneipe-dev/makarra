@@ -7,7 +7,7 @@ enum LogFormat {
     static func ride(_ ride: BikeWorkout, locale: Locale = .current) -> String {
         var parts = ["\(ride.durationMin) min"]
         if let km = ride.distanceKm {
-            parts.append(km.formatted(.number.precision(.fractionLength(0...1)).locale(locale)) + " km")
+            parts.append(String(localized: "\(km.formatted(.number.precision(.fractionLength(0...1)).locale(locale))) km"))
         }
         if let kcal = ride.kcal {
             parts.append(String(localized: "\(kcal) kcal"))
@@ -19,10 +19,10 @@ enum LogFormat {
     static func swim(_ swim: SwimWorkout, locale: Locale = .current) -> String {
         var parts = ["\(swim.durationMin) min"]
         if let meters = swim.distanceM {
-            parts.append(meters.formatted(.number.locale(locale)) + " m")
+            parts.append(String(localized: "\(meters.formatted(.number.locale(locale))) m"))
         }
         if let pace = pace(durationMin: swim.durationMin, distanceM: swim.distanceM) {
-            parts.append(pace + " /100 m")
+            parts.append(String(localized: "\(pace) /100 m"))
         }
         if let laps = swim.laps {
             parts.append(String(localized: "\(laps) Bahnen"))
@@ -61,7 +61,7 @@ enum LogFormat {
     static func signedKg(_ value: Double?, locale: Locale = .current) -> String? {
         guard let value else { return nil }
         let text = value.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always()).locale(locale))
-        return text + " kg"
+        return String(localized: "\(text) kg")
     }
 
     /// "8 × 60 kg" for strength, "45 s" for a hold (ADR-016), "5:00 · Stufe 3" for cardio.
@@ -72,7 +72,7 @@ enum LogFormat {
     }
 
     static func kg(_ value: Double, locale: Locale = .current) -> String {
-        value.formatted(.number.precision(.fractionLength(0...1)).locale(locale)) + " kg"
+        String(localized: "\(value.formatted(.number.precision(.fractionLength(0...1)).locale(locale))) kg")
     }
 }
 

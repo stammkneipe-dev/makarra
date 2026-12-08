@@ -17,7 +17,7 @@ import {
   listShares,
 } from "../shares";
 import { sharedReadRoutes } from "./shared-reads";
-import type { Clock, TrainingEnv } from "./training-support";
+import type { TrainingEnv, Clock } from "./training-support";
 import { requireUser } from "./training-support";
 
 const INVITATION_GONE = errorBody("not_found", "No such invitation, or it was used or expired.");

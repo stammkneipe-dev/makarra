@@ -309,6 +309,7 @@ A strength session body must not include `duration_min`, `distance_km`, or `kcal
 - On success the callback creates a session (opaque token, 30-day expiry), sets `ft_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=2592000`, `Secure` only when the request URL is `https:`), clears `ft_oidc`, and redirects to `/`. Failures redirect to `/login?error=<reason>`.
 - `POST /logout` deletes the session row, clears the cookie, redirects to `/login`.
 - Login start deletes expired transactions (bounded, ≤100) before creating a new one. Transactions are one-time: a replayed `state` is rejected.
+- The daily cron (`0 3 * * *`) first deletes expired `sessions` and `share_invitations`, plus `talos_key_cache` rows that are expired or unrevoked and verified more than 24 hours ago (bounded, ≤1000 per table). Revoked, unexpired key rows stay.
 - API token create mints a token (`ft_` + base64url of 32 random bytes), stores its SHA-256 hash with the user-supplied name, and shows the value exactly once. Listing shows names and dates, never values. Deleting a token sets `revoked_at`.
 - Bearer auth hashes the presented token, looks up `api_tokens`, rejects revoked rows with the same `401` body as unknown tokens, resolves `user_id`, and updates `last_used_at` at most once per minute per token.
 - Timing: token and session lookups compare SHA-256 digests. No secret or token value is ever stored in plaintext, logged, or returned twice.
@@ -355,7 +356,7 @@ ADR Trainingspläne (`docs/decisions/ADR-010-programs.md`, number assigned at me
 
 ## Account lifecycle
 
-`GET /api/export` (bearer) and `GET /export` (session) return one JSON document with everything the user owns: user, profile, identities (issuer, subject, email), custom exercises (archived included), all training sessions with entries and sets, and all bodyweight rows. Not paginated, not rate limited in the first build.
+`GET /api/export` (bearer) and `GET /export` (session) return one JSON document with everything the user owns: user, profile, identities (issuer, subject, email), custom exercises (archived included), all training sessions with entries and sets, and all bodyweight rows. Not paginated. Both paths share the rate-limit binding `EXPORT_LIMIT`: 5 exports a minute per user, then `429` with `error.code = "conflict"`, `details.reason = "rate_limited"` and `Retry-After: 60` (#130). The limit is per Cloudflare location, not exact. Size: the document grows linearly with logged sessions; a heavy user (1,000 strength sessions of 6 exercises x 4 sets) is about 5 MB of JSON (measured locally: ~0.8 KB per session with one exercise and two sets), which a Worker assembles within its 128 MB. Beyond that the next step is a streamed or async export, not a bigger single document.
 
 `DELETE /api/account` (bearer) and `POST /account/delete` (session form) delete the account. Both require the account email as confirmation: the bearer body is `{ "email": string }`, the form field is `email`. A mismatch is `400` with `error.code = "validation"`. On a match, the `users` row is deleted and every foreign key cascades: profile, identities, training sessions with entries and sets, bodyweight, API tokens, and login sessions — including the session that made the request. No tombstones: this is full erasure. Re-registering with the same identity creates a fresh account.
 
@@ -448,7 +449,7 @@ MCP and OAuth (ADR-008), served by `@cloudflare/workers-oauth-provider` in front
 | `POST /mcp`                                     | MCP Streamable HTTP. Bearer `ft_` API token or OAuth access token, else 401 |
 | `GET /.well-known/oauth-protected-resource/mcp` | RFC 9728 metadata for `/mcp`                                                |
 | `GET /.well-known/oauth-authorization-server`   | RFC 8414 metadata                                                           |
-| `POST /oauth/register`                          | Dynamic client registration, `201`                                          |
+| `POST /oauth/register`                          | Dynamic client registration, `201`; >10/min per IP `429` (`Retry-After`)    |
 | `POST /oauth/token`                             | Code exchange, refresh, revocation                                          |
 
 Bearer API token required (`Authorization: Bearer <token>`):

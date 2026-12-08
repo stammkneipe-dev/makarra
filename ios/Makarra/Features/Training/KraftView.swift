@@ -67,6 +67,12 @@ private struct PlanOverview: View {
                 Text("„\(plan.title)“ wird gelöscht.")
             }
             .logErrorAlert(training.planError) { training.clearPlanError() }
+            .alert("Training gespeichert", item: unmarkedPlan) { pending in
+                Button("Erneut versuchen") { Task { await training.retryPlanCompletion(pending) } }
+                Button("Später", role: .cancel) {}
+            } message: { _ in
+                Text("Der Plan konnte nicht als erledigt markiert werden. Das Training ist im Verlauf.")
+            }
             .saveAsTemplatePrompt(app: training.app, request: $savingTemplate) { await planning.load() }
             // Outside the list: see FinishedWorkoutSection.
             .fullScreenCover(item: $sharing) { workout in
@@ -78,8 +84,13 @@ private struct PlanOverview: View {
             .navigationDestination(for: MuscleDetailRoute.self) { MuscleVolumeDetail(model: stats.muscles, muscle: $0.muscle) }
             .navigationDestination(item: $programRoute) { ProgramDetailLoader(programs: programs, planning: planning, id: $0.id) }
             .logErrorAlert(programs.error) { programs.clearError() }
+            // The ring and progression include the new session at once, without pull-to-refresh (#143).
             .onChange(of: training.finished) { _, finished in
-                if finished != nil { Task { await programs.reloadRun() } }
+                guard finished != nil else { return }
+                Task {
+                    await programs.reloadRun()
+                    await stats.load()
+                }
             }
             .onChange(of: IntentRouter.shared.programsChanged) { Task { await programs.load() } }
             .onChange(of: IntentRouter.shared.pending, initial: true) { _, request in
@@ -87,6 +98,10 @@ private struct PlanOverview: View {
                 IntentRouter.shared.pending = nil
                 programRoute = ProgramRoute(id: id)
             }
+    }
+
+    private var unmarkedPlan: Binding<TrainingModel.UnmarkedPlan?> {
+        Binding { training.unmarkedPlan } set: { if $0 == nil { training.dismissUnmarkedPlan() } }
     }
 
     private func card(_ plan: Plan, showsDate: Bool, start: (() -> Void)?) -> some View {
@@ -123,25 +138,17 @@ private struct PlanOverview: View {
                     .buttonStyle(.glass)
             }
         case .loaded(let today, let upcoming):
+            let todayFirst = KraftLayout.todayFirst(today: today, run: programs.run)
             List {
                 if let finished = training.finished {
                     FinishedWorkoutSection(workout: finished, saveAsTemplate: { savingTemplate = $0 }, share: { sharing = finished }) {
                         training.finished = nil
                     }
                 }
+                if todayFirst { todaySection(today) }
                 KraftStatsSections(stats: stats)
                 ProgramSection(programs: programs, planning: planning, start: { training.start(plan: $0) }, route: $programRoute)
-                Section("Heute") {
-                    if today.isEmpty {
-                        Text("Kein Plan für heute.")
-                            .typeRole(.subhead)
-                            .foregroundStyle(Color.inkSecondary)
-                    }
-                    ForEach(today) { plan in
-                        card(plan, showsDate: false) { training.start(plan: plan) }
-                    }
-                }
-                .listRowBackground(Color.surface)
+                if !todayFirst { todaySection(today) }
                 if !upcoming.isEmpty {
                     Section("Demnächst") {
                         ForEach(upcoming) { plan in
@@ -150,10 +157,38 @@ private struct PlanOverview: View {
                     }
                     .listRowBackground(Color.surface)
                 }
-                PlanningSections(planning: planning, startFree: { training.startFree() }, sheet: $planSheet)
+                PlanningSections(planning: planning, startFree: { training.startFree() }, sheet: $planSheet, showsActions: !today.isEmpty)
             }
             .scrollContentBackground(.hidden)
         }
+    }
+
+    /// Today's plans, or without one the empty state with "Training planen" and "Ohne Plan starten".
+    private func todaySection(_ today: [Plan]) -> some View {
+        Section("Heute") {
+            if today.isEmpty {
+                ContentUnavailableView {
+                    Label("Heute ist nichts geplant", systemImage: "calendar")
+                } description: {
+                    Text("Plane ein Training oder leg direkt los und wähle die Übungen unterwegs.")
+                } actions: {
+                    PlanningActions(plan: { planSheet = PlanSheetRequest(prefill: nil) }, startFree: { training.startFree() })
+                }
+            }
+            ForEach(today) { plan in
+                card(plan, showsDate: false) { training.start(plan: plan) }
+            }
+        }
+        .listRowBackground(Color.surface)
+    }
+}
+
+/// Where the Kraft tab puts what.
+enum KraftLayout {
+    /// Heute goes above the stats when it is empty and no program run brings its own start
+    /// button, so "I just want to train" needs no scrolling past the charts (#123).
+    static func todayFirst(today: [Plan], run: ProgramRun?) -> Bool {
+        today.isEmpty && run?.status != .active
     }
 }
 

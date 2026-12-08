@@ -9,51 +9,130 @@ struct SetRow: View {
     /// "Aufwärmen 1" or "Satz 1", from `DraftExercise.label(of:)`.
     let label: String
     let focused: FocusState<UUID?>.Binding
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The work set before this one, when "Wie Satz davor" would change something.
+    private var previous: WorkoutDraft.DraftSet? {
+        guard !set.done, let previous = training.draft?.previousWorkSet(exerciseID: exerciseID, setID: set.id),
+              previous.reps != set.reps || previous.weightKg != set.weightKg
+        else { return nil }
+        return previous
+    }
 
     var body: some View {
-        HStack(spacing: Theme.Space.cardGap) {
-            // A warm-up shows the flame and its number, so the reps keep their room; VoiceOver reads the full label.
-            Group {
-                if set.isWarmup {
-                    HStack(spacing: Theme.Space.unit) {
-                        Image(systemName: "flame")
-                        Text(label.split(separator: " ").last.map(String.init) ?? "")
+        Group {
+            // At accessibility sizes each control gets its own line (#141); side by side the reps
+            // break per letter and the weight field clips to its unit.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Theme.Space.row) {
+                    HStack {
+                        setLabel
+                        Spacer(minLength: Theme.Space.row)
+                        checkButton
                     }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(label)
-                } else {
-                    Text(label)
+                    repsStepper
+                    WeightField(training: training, exerciseID: exerciseID, set: set, focused: focused)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    HStack {
+                        StepButton(delta: -WeightInput.step) { step($0) }
+                        Spacer(minLength: Theme.Space.row)
+                        StepButton(delta: WeightInput.step) { step($0) }
+                    }
+                    if previous != nil { copyPreviousButton }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: Theme.Space.row) {
+                    HStack(spacing: Theme.Space.cardGap) {
+                        setLabel
+                        repsStepper
+                        checkButton
+                    }
+                    // Second line: the plate steps around the field, so a known weight needs no keyboard (#125).
+                    HStack(spacing: Theme.Space.row) {
+                        if previous != nil { copyPreviousButton }
+                        Spacer(minLength: 0)
+                        StepButton(delta: -WeightInput.step) { step($0) }
+                        WeightField(training: training, exerciseID: exerciseID, set: set, focused: focused)
+                        StepButton(delta: WeightInput.step) { step($0) }
+                    }
                 }
             }
-            .typeRole(.footnote)
-            .foregroundStyle(Color.inkSecondary)
-            .lineLimit(1)
-            .fixedSize()
-            Stepper(value: reps, in: 1...100) {
-                Text("\(set.reps) WH")
-                    .typeRole(.body)
-                    .monospacedDigit()
-            }
-            WeightField(training: training, exerciseID: exerciseID, set: set, focused: focused)
-            Button {
-                focused.wrappedValue = nil
-                Task { await training.toggleSet(exerciseID: exerciseID, setID: set.id) }
-            } label: {
-                Image(systemName: set.done ? "checkmark.circle.fill" : "checkmark.circle")
-                    .font(.title2)
-                    .foregroundStyle(set.done ? Color.kraft : Color.inkTertiary)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(set.done ? "\(label) erledigt" : "\(label) erledigen")
         }
         .swipeActions(edge: .leading) { roleButton }
-        .contextMenu { roleButton }
+        .contextMenu {
+            roleButton
+            // Numbers and the unit read the same in every language.
+            Button { step(WeightInput.smallStep) } label: {
+                Label { Text(verbatim: "+\(WeightInput.text(for: WeightInput.smallStep)) kg") } icon: { Image(systemName: "plus") }
+            }
+            Button { step(-WeightInput.smallStep) } label: {
+                Label { Text(verbatim: "−\(WeightInput.text(for: WeightInput.smallStep)) kg") } icon: { Image(systemName: "minus") }
+            }
+        }
         .accessibilityAction(named: set.isWarmup ? "Als Arbeitssatz" : "Als Aufwärmsatz") {
             training.toggleWarmup(exerciseID: exerciseID, setID: set.id)
         }
         .listRowBackground(set.done ? Color.kraftSoft : Color.surface)
         .sensoryFeedback(.success, trigger: set.done) { _, done in done }
+    }
+
+    private func step(_ delta: Double) {
+        focused.wrappedValue = nil
+        training.stepWeight(by: delta, exerciseID: exerciseID, setID: set.id)
+    }
+
+    private var copyPreviousButton: some View {
+        Button("Wie Satz davor", systemImage: "arrow.turn.down.right") {
+            training.copyPrevious(exerciseID: exerciseID, setID: set.id)
+        }
+        .labelStyle(.titleAndIcon)
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .tint(Color.inkSecondary)
+        .accessibilityHint("Wiederholungen und Gewicht vom Satz davor")
+    }
+
+    /// A warm-up shows the flame and its number, so the reps keep their room; VoiceOver reads the full label.
+    private var setLabel: some View {
+        Group {
+            if set.isWarmup {
+                HStack(spacing: Theme.Space.unit) {
+                    Image(systemName: "flame")
+                    Text(label.split(separator: " ").last.map(String.init) ?? "")
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(label)
+            } else {
+                Text(label)
+            }
+        }
+        .typeRole(.footnote)
+        .foregroundStyle(Color.inkSecondary)
+        .lineLimit(1)
+        .fixedSize()
+    }
+
+    private var repsStepper: some View {
+        Stepper(value: reps, in: 1...100) {
+            Text("\(set.reps) WH")
+                .typeRole(.body)
+                .monospacedDigit()
+                .lineLimit(1)
+        }
+    }
+
+    private var checkButton: some View {
+        Button {
+            focused.wrappedValue = nil
+            Task { await training.toggleSet(exerciseID: exerciseID, setID: set.id) }
+        } label: {
+            Image(systemName: set.done ? "checkmark.circle.fill" : "checkmark.circle")
+                .font(.title2)
+                .foregroundStyle(set.done ? Color.kraft : Color.inkTertiary)
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(set.done ? "\(label) erledigt" : "\(label) erledigen")
     }
 
     private var roleButton: some View {
@@ -68,6 +147,26 @@ struct SetRow: View {
     }
 }
 
+/// "−2,5" or "+2,5": one plate step on the weight, 44 pt tall for a sweaty thumb.
+private struct StepButton: View {
+    let delta: Double
+    let step: (Double) -> Void
+
+    var body: some View {
+        let amount = WeightInput.text(for: abs(delta))
+        Button { step(delta) } label: {
+            Text(verbatim: delta < 0 ? "−\(amount)" : "+\(amount)")
+                .monospacedDigit()
+                .lineLimit(1)
+                .frame(minHeight: 32)
+        }
+        .buttonStyle(.bordered)
+        .tint(Color.kraft)
+        .frame(minHeight: 44)
+        .accessibilityLabel(delta < 0 ? "\(amount) Kilogramm weniger" : "\(amount) Kilogramm mehr")
+    }
+}
+
 /// The weight with its unit always visible. The text is the field's own state, so typing "62,"
 /// is never rewritten mid-entry; every valid keystroke reaches the draft at once.
 struct WeightField: View {
@@ -76,6 +175,9 @@ struct WeightField: View {
     let set: WorkoutDraft.DraftSet
     let focused: FocusState<UUID?>.Binding
     @State private var text = ""
+    /// 76 pt at the default size; at accessibility sizes the field grows with its digits.
+    @ScaledMetric(relativeTo: .body) private var scaledWidth: CGFloat = 76
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         HStack(spacing: Theme.Space.unit) {
@@ -92,7 +194,8 @@ struct WeightField: View {
                 .foregroundStyle(Color.inkSecondary)
                 .accessibilityHidden(true)
         }
-        .frame(width: 76)
+        .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 76)
+        .frame(minWidth: dynamicTypeSize.isAccessibilitySize ? scaledWidth : nil)
         .contentShape(Rectangle())
         .onTapGesture { focused.wrappedValue = set.id }
         .onAppear { text = WeightInput.text(for: set.weightKg) }
@@ -105,6 +208,10 @@ struct WeightField: View {
         }
         .onChange(of: focused.wrappedValue == set.id) { _, isFocused in
             if !isFocused { text = WeightInput.text(for: set.weightKg) }
+        }
+        // A step, "Wie Satz davor", or a prefill changes the weight from outside the field.
+        .onChange(of: set.weightKg) { _, weight in
+            if focused.wrappedValue != set.id { text = WeightInput.text(for: weight) }
         }
     }
 }

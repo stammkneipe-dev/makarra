@@ -23,6 +23,20 @@ final class TrainingModel {
     private(set) var finishedDurationSeconds: Int?
     /// A failed skip or delete on a plan card.
     private(set) var planError: APIError?
+    /// A finish whose session was saved but whose plan could not be marked done. The draft is gone,
+    /// so the Kraft tab offers a retry instead of the "Nicht gespeichert" alert (#128).
+    private(set) var unmarkedPlan: UnmarkedPlan?
+
+    struct UnmarkedPlan: Equatable, Identifiable {
+        let planID: String
+        let sessionID: String
+
+        var id: String { planID }
+    }
+
+    /// The last draft write did not reach the disk, so a crash would lose the workout (#134). The
+    /// draft on screen is intact; the next edit or `retryDraftSave()` writes it again.
+    private(set) var draftSaveFailed = false
 
     @ObservationIgnored let app: LoginState
     @ObservationIgnored private let store: any DraftStore
@@ -42,6 +56,7 @@ final class TrainingModel {
     /// The recorder choice of the last start: waits for the watch, falls back to the phone.
     @ObservationIgnored private var choosing: Task<Void, Never>?
     @ObservationIgnored private var activitySync: Task<Void, Never>?
+    @ObservationIgnored private var prefilling: Task<Void, Never>?
     @ObservationIgnored private var restWatch: (end: Date, task: Task<Void, Never>)?
     @ObservationIgnored private var stopwatchCue: (at: Date, task: Task<Void, Never>)?
 
@@ -131,6 +146,7 @@ final class TrainingModel {
         var next = WorkoutDraft.from(plan: plan, performedOn: today, clientRequestID: Self.newRequestID())
         if warmups() { next.suggestMissingWarmups() }
         begin(next)
+        prefillWeights()
     }
 
     func startFree() {
@@ -146,6 +162,49 @@ final class TrainingModel {
             timed ? .holdStarter(restSeconds: rest) : WorkoutDraft.DraftSet(id: UUID(), reps: 8, weightKg: nil, restSeconds: rest, done: false)
         }
         current.exercises.append(.init(id: UUID(), exerciseID: exercise.id, name: exercise.displayName, notes: nil, sets: sets))
+        update(current)
+        prefillWeights()
+    }
+
+    /// Fills empty work weights from each exercise's progression hint (#125), the load the
+    /// Kraft tab suggests. Offline or without history the sets stay empty, as before.
+    private func prefillWeights() {
+        guard let current = draft else { return }
+        let targets = current.exercisesNeedingWeight.map { (id: $0.id, exerciseID: $0.exerciseID) }
+        guard !targets.isEmpty else { return }
+        let previous = prefilling
+        let requestID = current.clientRequestID
+        prefilling = Task { [weak self] in
+            await previous?.value
+            for target in targets {
+                guard let self else { return }
+                guard let kg = try? await app.send(.progression(exerciseID: target.exerciseID)).suggestion.suggestedWeightKg,
+                      var latest = draft, latest.clientRequestID == requestID
+                else { continue }
+                latest.prefill(exerciseID: target.id, weightKg: kg)
+                if latest != draft { update(latest) }
+            }
+        }
+    }
+
+    /// Waits until the running weight prefill has finished.
+    func settlePrefill() async {
+        await prefilling?.value
+    }
+
+    func addWorkSet(exerciseID: UUID) {
+        edit { $0.addWorkSet(exerciseID: exerciseID) }
+    }
+
+    func copyPrevious(exerciseID: UUID, setID: UUID) {
+        edit { $0.copyPrevious(exerciseID: exerciseID, setID: setID) }
+    }
+
+    /// ± a plate step on a set's weight; an empty weight counts from 0.
+    func stepWeight(by delta: Double, exerciseID: UUID, setID: UUID) {
+        guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
+        let set = current.exercises[path.exercise].sets[path.set]
+        current.exercises[path.exercise].sets[path.set].weightKg = WeightInput.stepped(set.weightKg, by: delta)
         update(current)
     }
 
@@ -165,6 +224,7 @@ final class TrainingModel {
         guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
         current.exercises[path.exercise].sets[path.set].done.toggle()
         guard current.exercises[path.exercise].sets[path.set].done else { return update(current) }
+        current.seedNextWeight(after: SetPath(exercise: path.exercise, set: path.set))
         let after = current.after(SetPath(exercise: path.exercise, set: path.set))
         current.startCountdown(after, now: date ?? now())
         update(current)
@@ -266,11 +326,12 @@ final class TrainingModel {
         await feedback.play(chosen)
     }
 
-    /// Posts the completed sets once, then marks the plan done. Either step can fail and be retried:
-    /// the session post replays through `client_request_id`, the plan update is idempotent.
+    /// Posts the completed sets once, then marks the plan done. A failed post keeps the draft for a
+    /// retry through `client_request_id`. Once the post succeeded the draft is cleared either way; a
+    /// failed plan update is kept in `unmarkedPlan` for `retryPlanCompletion()`, which is idempotent.
     func finish() async {
         await choosing?.value
-        guard let current = draft, !finishing, let body = current.newWorkout() else { return }
+        guard let current = draft, current.canFinish, !finishing, let body = current.newWorkout() else { return }
         finishing = true
         defer { finishing = false }
 
@@ -289,19 +350,8 @@ final class TrainingModel {
             return
         }
         if let planID = current.planID {
-            let complete: Endpoint<Plan>
-            do {
-                complete = try .completePlan(id: planID, sessionID: workout.id)
-            } catch {
-                finishError = .invalidRequest(error.detail)
-                return
-            }
-            do {
-                _ = try await app.send(complete)
-            } catch {
-                finishError = error
-                return
-            }
+            let pending = UnmarkedPlan(planID: planID, sessionID: workout.id)
+            if await !markDone(pending) { unmarkedPlan = pending }
         }
         if current.recorder == .watch {
             watch.end(WatchEnding(clientRequestID: current.clientRequestID, outcome: .saved, at: now()))
@@ -314,6 +364,29 @@ final class TrainingModel {
         await notifier.cancel()
         await saveToHealth(current)
         await load()
+    }
+
+    /// Marks the plan of a saved workout done again after `finish()` could not. Takes the pending
+    /// plan, because the alert clears `unmarkedPlan` before its button runs.
+    func retryPlanCompletion(_ pending: UnmarkedPlan) async {
+        unmarkedPlan = nil
+        if await !markDone(pending) { unmarkedPlan = pending }
+        await load()
+    }
+
+    func dismissUnmarkedPlan() {
+        unmarkedPlan = nil
+    }
+
+    private func markDone(_ pending: UnmarkedPlan) async -> Bool {
+        do {
+            _ = try await app.send(try encoded { () throws(UnencodableBody) in
+                try .completePlan(id: pending.planID, sessionID: pending.sessionID)
+            })
+            return true
+        } catch {
+            return false
+        }
     }
 
     /// Marks the plan skipped, then reloads the week so the card shows the server's status.
@@ -443,9 +516,24 @@ final class TrainingModel {
         stopwatchCue = (target, task)
     }
 
+    /// Writes the draft on screen again, for example when the app becomes active.
+    func retryDraftSave() {
+        guard draftSaveFailed else { return }
+        persist(draft)
+    }
+
+    private func persist(_ next: WorkoutDraft?) {
+        do {
+            try store.save(next)
+            draftSaveFailed = false
+        } catch {
+            draftSaveFailed = true
+        }
+    }
+
     private func update(_ next: WorkoutDraft?) {
         draft = next
-        store.save(next)
+        persist(next)
         watchRest(next?.rest.endsAt)
         watchStopwatch(next?.stopwatch)
         watch.sync(next)

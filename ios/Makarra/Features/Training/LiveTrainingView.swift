@@ -11,10 +11,11 @@ struct LiveTrainingView: View {
     var body: some View {
         if let draft = training.draft {
             List {
+                if training.draftSaveFailed {
+                    DraftSaveWarning { training.retryDraftSave() }
+                }
                 if draft.exercises.isEmpty {
-                    Text("Füge oben rechts eine Übung hinzu.")
-                        .typeRole(.subhead)
-                        .foregroundStyle(Color.inkSecondary)
+                    EmptyWorkout { picking = true }
                         .listRowBackground(Color.surface)
                 }
                 ForEach(draft.exercises) { exercise in
@@ -102,6 +103,23 @@ struct LiveTrainingView: View {
     }
 }
 
+/// Non-blocking: the workout on screen is fine, only the crash copy on disk is stale (#134).
+private struct DraftSaveWarning: View {
+    let retry: () -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.cardGap) {
+            Label("Training nicht auf dem Gerät gesichert. Bei einem Absturz gehen Änderungen verloren.", systemImage: "exclamationmark.triangle.fill")
+                .typeRole(.footnote)
+                .foregroundStyle(Color.danger)
+            Spacer(minLength: 0)
+            Button("Erneut versuchen", action: retry)
+                .typeRole(.footnote)
+        }
+        .listRowBackground(Color.surface)
+    }
+}
+
 extension LiveTrainingView {
     /// The rows of "Reihenfolge", read from the current draft on every change.
     private func orderRows(_ draft: WorkoutDraft) -> [ExerciseOrderList.Row] {
@@ -110,6 +128,27 @@ extension LiveTrainingView {
                 id: exercise.id.uuidString, name: exercise.name, letter: draft.letter(of: exercise),
                 moves: ExerciseOrder.Move.allCases.filter { draft.canMove(exercise, $0) }
             )
+        }
+    }
+}
+
+/// A workout without exercises, as after "Ohne Plan starten": the add action in the list itself,
+/// so the first exercise does not depend on finding the toolbar's plus.
+private struct EmptyWorkout: View {
+    let add: () -> Void
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Noch keine Übung", systemImage: AppTab.kraft.symbol)
+        } description: {
+            Text("Wähle die erste Übung, dann trägst du hier deine Sätze ein.")
+        } actions: {
+            Button("Übung hinzufügen", systemImage: "plus", action: add)
+                // Same as TrackerEmptyState: a list row would give the Label an icon column.
+                .labelStyle(.titleAndIcon)
+                .buttonSizing(.fitted)
+                .buttonStyle(.glassProminent)
+                .tint(Color.kraftFill)
         }
     }
 }
@@ -147,7 +186,7 @@ private struct BottomBar: View {
                 .buttonStyle(.glassProminent)
                 .controlSize(.large)
                 .tint(Color.kraftFill)
-                .disabled(draft.doneSetCount == 0 || training.finishing)
+                .disabled(!draft.canFinish || training.finishing)
             }
             .padding(.horizontal, Theme.Space.edge)
             .padding(.bottom, Theme.Space.row)

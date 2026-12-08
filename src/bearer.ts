@@ -19,7 +19,7 @@ const UNAVAILABLE: BearerAuth = { kind: "unavailable" };
 const FRESH_MS = 10 * 60_000;
 
 /** While the gate is unreachable, a verification this recent still admits the key. */
-const STALE_MS = 24 * 3_600_000;
+export const STALE_MS = 24 * 3_600_000;
 
 function user(userId: string): BearerAuth {
   return { kind: "user", userId };

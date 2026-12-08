@@ -1,3 +1,15 @@
+import { schemas1 } from "./schemas-1";
+
+const exercise = schemas1.Exercise;
+
+// The steps are most of a catalog row's bytes; the rest is the Exercise contract as is.
+const {
+  instructions: _instructions,
+  instructions_de: _instructionsDe,
+  display_instructions: _displayInstructions,
+  ...summaryProperties
+} = exercise.properties;
+
 const MUSCLE_IDS = [
   "chest",
   "back",
@@ -13,6 +25,13 @@ const MUSCLE_IDS = [
 ];
 
 export const schemas9 = {
+  ExerciseSummary: {
+    type: "object",
+    description:
+      "An Exercise without instructions, instructions_de and display_instructions (#127), from GET /api/exercises?fields=summary. GET /api/exercises/{id} has the steps.",
+    required: exercise.required.filter((field) => field in summaryProperties),
+    properties: summaryProperties,
+  },
   Muscle: {
     type: "string",
     enum: MUSCLE_IDS,
@@ -79,7 +98,7 @@ export const schemas9 = {
             average_sets: {
               type: ["number", "null"],
               description:
-                "Mean of the earlier weeks from the first week with strength sets, 1 decimal. Null without such weeks.",
+                "Mean of the earlier weeks from the first week with strength sets, 1 decimal. Null without such weeks or when the mean rounds to 0.",
             },
             weeks_averaged: { type: "integer", minimum: 0 },
           },

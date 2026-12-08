@@ -11,13 +11,13 @@ import {
   MCP_PATH,
   mcpResource,
   REGISTER_PATH,
+  registrationRefusal,
   TOKEN_PATH,
 } from "./oauth";
 
 const AUTHORIZATION_SERVER_PATHS: ReadonlySet<string> = new Set([
   "/.well-known/oauth-authorization-server",
   TOKEN_PATH,
-  REGISTER_PATH,
 ]);
 
 const RESOURCE_METADATA_PREFIX = "/.well-known/oauth-protected-resource";
@@ -88,8 +88,20 @@ export function serve(request: Request, env: Env, context: ExecutionContext): Pr
   if (pathname === MCP_PATH || pathname.startsWith(RESOURCE_METADATA_PREFIX))
     return mcpResourceServer(env.OAUTH_ISSUER).fetch(request, env, context);
 
+  if (pathname === REGISTER_PATH) return register(request, env, context);
+
   if (AUTHORIZATION_SERVER_PATHS.has(pathname))
     return authorizationServer(env.OAUTH_ISSUER).fetch(request, env, context);
 
   return Promise.resolve(createApp().fetch(request, env, context));
+}
+
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the library's fetch takes the runtime's mutable Request, Env, and ExecutionContext types.
+async function register(request: Request, env: Env, context: ExecutionContext): Promise<Response> {
+  const refusal = await registrationRefusal(
+    { method: request.method, clientIp: request.headers.get("CF-Connecting-IP") },
+    env.OAUTH_REGISTER_LIMIT,
+  );
+
+  return refusal ?? authorizationServer(env.OAUTH_ISSUER).fetch(request, env, context);
 }

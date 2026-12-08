@@ -4,38 +4,6 @@
     "" : {
       "shouldTranslate" : false
     },
-    " und " : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " and "
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " y "
-          }
-        }
-      }
-    },
-    " · %@ kg" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " · %@ kg"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " · %@ kg"
-          }
-        }
-      }
-    },
     "${kg} kg eintragen" : {
       "localizations" : {
         "en" : {
@@ -126,6 +94,22 @@
         }
       }
     },
+    "%@ /100 m" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ /100 m"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ /100 m"
+          }
+        }
+      }
+    },
     "%@ Das Training bleibt erhalten, versuch es gleich noch einmal." : {
       "localizations" : {
         "en" : {
@@ -138,6 +122,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ El entrenamiento se conserva. Vuelve a intentarlo en un momento."
+          }
+        }
+      }
+    },
+    "%@ Kilogramm mehr" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kilograms more"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kilogramos más"
+          }
+        }
+      }
+    },
+    "%@ Kilogramm weniger" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kilograms less"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kilogramos menos"
           }
         }
       }
@@ -434,6 +450,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ kg × %2$lld"
+          }
+        }
+      }
+    },
+    "%@ km" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ km"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ km"
+          }
+        }
+      }
+    },
+    "%@ m" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ m"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ m"
           }
         }
       }
@@ -2733,6 +2781,22 @@
         }
       }
     },
+    "Der Plan konnte nicht als erledigt markiert werden. Das Training ist im Verlauf." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The plan could not be marked as done. The workout is in your history."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo marcar el plan como hecho. El entrenamiento está en el historial."
+          }
+        }
+      }
+    },
     "Der Schlüsselbund ist nicht lesbar." : {
       "localizations" : {
         "en" : {
@@ -4189,22 +4253,6 @@
         }
       }
     },
-    "Füge oben rechts eine Übung hinzu." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add an exercise at the top right."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade un ejercicio arriba a la derecha."
-          }
-        }
-      }
-    },
     "Für %@, bis zu %lld Einstellungen." : {
       "localizations" : {
         "de" : {
@@ -4223,6 +4271,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Para %1$@, hasta %2$lld ajustes."
+          }
+        }
+      }
+    },
+    "Für Entwickler und Coach-Bot" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For developers and coach bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para desarrolladores y bot de entrenador"
           }
         }
       }
@@ -4691,6 +4755,22 @@
         }
       }
     },
+    "Heute ist nichts geplant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing planned for today"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada planificado para hoy"
+          }
+        }
+      }
+    },
     "Hintergrund" : {
       "localizations" : {
         "en" : {
@@ -4981,22 +5061,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usar ejercicio del catálogo"
-          }
-        }
-      }
-    },
-    "Kein Plan für heute." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No plan for today."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No hay plan para hoy."
           }
         }
       }
@@ -6485,6 +6549,22 @@
         }
       }
     },
+    "Noch keine Übung" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No exercises yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay ejercicios"
+          }
+        }
+      }
+    },
     "Notiz" : {
       "localizations" : {
         "en" : {
@@ -6529,6 +6609,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo mancuernas"
+          }
+        }
+      }
+    },
+    "Nur dieses Gerät meldet sich ab. Der Coach-Bot bleibt verbunden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only this device signs out. The coach bot stays connected."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo este dispositivo cierra sesión. El bot de entrenador sigue conectado."
           }
         }
       }
@@ -6977,6 +7073,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Iniciar plan"
+          }
+        }
+      }
+    },
+    "Plane ein Training oder leg direkt los und wähle die Übungen unterwegs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan a workout, or start right away and pick exercises as you go."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planifica un entrenamiento o empieza ya y elige los ejercicios sobre la marcha."
           }
         }
       }
@@ -8171,6 +8283,22 @@
         }
       }
     },
+    "Token widerrufen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoke token"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revocar token"
+          }
+        }
+      }
+    },
     "Tracker" : {
       "localizations" : {
         "en" : {
@@ -8433,6 +8561,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "¿Eliminar entrenamiento?"
+          }
+        }
+      }
+    },
+    "Training nicht auf dem Gerät gesichert. Bei einem Absturz gehen Änderungen verloren." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workout not backed up on this device. Changes are lost if the app crashes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamiento no guardado en el dispositivo. Si la app se cierra, se pierden los cambios."
           }
         }
       }
@@ -9189,18 +9333,18 @@
         }
       }
     },
-    "Widerrufen" : {
+    "Wie Satz davor" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revoke"
+            "value" : "Same as last set"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revocar"
+            "value" : "Igual que la serie anterior"
           }
         }
       }
@@ -9297,6 +9441,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Repeticiones"
+          }
+        }
+      }
+    },
+    "Wiederholungen und Gewicht vom Satz davor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reps and weight from the previous set"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeticiones y peso de la serie anterior"
           }
         }
       }
@@ -9575,6 +9735,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Wähle die erste Übung, dann trägst du hier deine Sätze ein." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick your first exercise, then log your sets here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige tu primer ejercicio y luego registra aquí tus series."
           }
         }
       }

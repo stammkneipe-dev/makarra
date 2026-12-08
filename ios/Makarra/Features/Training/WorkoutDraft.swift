@@ -123,6 +123,9 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
         exercises.reduce(0) { count, exercise in count + exercise.sets.filter { $0.done && !$0.isWarmup }.count }
     }
 
+    /// "Training beenden" needs a completed work set: warm-ups alone are no workout volume (#137).
+    var canFinish: Bool { doneWorkSetCount > 0 }
+
     /// Seconds of the completed cardio sets.
     var cardioSeconds: Int {
         exercises.reduce(0) { total, exercise in
@@ -180,18 +183,27 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
 
 protocol DraftStore: Sendable {
     func load() -> WorkoutDraft?
-    func save(_ draft: WorkoutDraft?)
+    /// Throws when the draft did not reach the disk; the caller keeps it in memory and retries.
+    func save(_ draft: WorkoutDraft?) throws(DraftSaveError)
 }
 
-/// The draft as one JSON file in Application Support. A disk error only costs the crash safety,
-/// never the workout on screen, so failures are not surfaced.
+/// The draft could not be written or removed, for example on a full disk (#134).
+struct DraftSaveError: Error, Equatable {
+    let detail: String
+}
+
+/// The draft as one JSON file in Application Support.
 struct FileDraftStore: DraftStore {
     private let url: URL
 
     init(fileName: String = "workout-draft.json") {
         let base = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
             ?? FileManager.default.temporaryDirectory
-        url = base.appending(path: fileName)
+        self.init(url: base.appending(path: fileName))
+    }
+
+    init(url: URL) {
+        self.url = url
     }
 
     func load() -> WorkoutDraft? {
@@ -199,12 +211,16 @@ struct FileDraftStore: DraftStore {
         return try? MakarraJSON.decode(WorkoutDraft.self, from: data)
     }
 
-    func save(_ draft: WorkoutDraft?) {
-        guard let draft else {
-            try? FileManager.default.removeItem(at: url)
-            return
+    func save(_ draft: WorkoutDraft?) throws(DraftSaveError) {
+        do {
+            guard let draft else {
+                guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return }
+                try FileManager.default.removeItem(at: url)
+                return
+            }
+            try MakarraJSON.encode(draft).write(to: url, options: .atomic)
+        } catch {
+            throw DraftSaveError(detail: error.localizedDescription)
         }
-        guard let data = try? MakarraJSON.encode(draft) else { return }
-        try? data.write(to: url, options: .atomic)
     }
 }

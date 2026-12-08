@@ -108,6 +108,20 @@ describe("muscleVolume edges", () => {
     });
   });
 
+  it("has no average for a muscle without sets in the earlier weeks", () => {
+    const result = muscleVolume(weekWindow("2026-12-02", 2), [
+      { ...BENCH, performed_on: "2026-11-24", muscles: [], muscle_group: "legs" },
+      { ...BENCH, performed_on: "2026-12-01" },
+    ]);
+
+    expect(result.summary[0]).toEqual({
+      muscle: "chest",
+      current_sets: 1,
+      average_sets: null,
+      weeks_averaged: 1,
+    });
+  });
+
   it("counts unassigned sets without starting the average", () => {
     const result = muscleVolume(weekWindow("2026-12-02", 2), [
       { ...BENCH, performed_on: "2026-12-01", muscles: [], muscle_group: "legs" },

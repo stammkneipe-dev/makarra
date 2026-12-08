@@ -82,7 +82,10 @@ function setsOf(week: WeekSets, muscle: Muscle): number {
   return week.muscles.find((entry) => entry.muscle === muscle)?.sets ?? 0;
 }
 
-/** The last week against the mean of the earlier ones, counted from the first trained week. */
+/**
+ * The last week against the mean of the earlier ones, counted from the first trained week.
+ * A mean that rounds to 0 is null: "Ø 0" would read as a habit of zero sets.
+ */
 function summarize(weeks: readonly WeekSets[], trained: readonly boolean[]): MuscleSummary[] {
   const firstTrained = trained.indexOf(true);
   const earlier = firstTrained === -1 ? [] : weeks.slice(firstTrained, -1);
@@ -93,10 +96,12 @@ function summarize(weeks: readonly WeekSets[], trained: readonly boolean[]): Mus
 
     for (const week of earlier) total += setsOf(week, muscle);
 
+    const average = earlier.length === 0 ? 0 : round1(total / earlier.length);
+
     return {
       muscle,
       current_sets: current === undefined ? 0 : round1(setsOf(current, muscle)),
-      average_sets: earlier.length === 0 ? null : round1(total / earlier.length),
+      average_sets: average === 0 ? null : average,
       weeks_averaged: earlier.length,
     };
   });

@@ -96,11 +96,8 @@ enum ProgramFormat {
     }
 
     /// "montags", "montags und donnerstags": when a routine plans too.
-    static func adverbial(_ days: [Weekday]) -> String {
-        let names = days.sorted().map(adverb)
-        guard let last = names.last else { return "" }
-        if names.count == 1 { return last }
-        return names.dropLast().joined(separator: ", ") + String(localized: " und ") + last
+    static func adverbial(_ days: [Weekday], locale: Locale = ProgramFormat.locale) -> String {
+        days.sorted().map(adverb).formatted(.list(type: .and).locale(locale))
     }
 
     private static func adverb(_ day: Weekday) -> String {
