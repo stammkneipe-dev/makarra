@@ -37,9 +37,16 @@ data class OutboxEntry(
     val attempts: Int,
 )
 
+/** A queued row the server refused for good. It stays stored, is not sent again, and says why. */
+data class ParkedEntry(
+    val entry: OutboxEntry,
+    val reason: String,
+)
+
 interface Outbox {
     suspend fun enqueue(entry: OutboxEntry)
 
+    /** Rows still to send, oldest first. Parked rows are not part of it. */
     suspend fun pending(): List<OutboxEntry>
 
     suspend fun markAttempt(
@@ -48,6 +55,15 @@ interface Outbox {
     )
 
     suspend fun remove(id: LocalId)
+
+    /** Keeps [id] stored but takes it out of [pending], with a [reason] a screen can show. */
+    suspend fun park(
+        id: LocalId,
+        reason: String,
+    )
+
+    /** Parked rows, oldest first. */
+    suspend fun parked(): List<ParkedEntry>
 }
 
 data class Idempotent<T>(

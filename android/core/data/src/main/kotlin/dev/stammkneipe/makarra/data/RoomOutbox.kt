@@ -10,6 +10,7 @@ import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.OutboxEntry
 import dev.stammkneipe.makarra.model.OutboxKind
+import dev.stammkneipe.makarra.model.ParkedEntry
 import java.time.Instant
 
 @Entity(tableName = "outbox")
@@ -20,12 +21,17 @@ internal data class OutboxRow(
     /** Epoch millis. */
     val createdAt: Long,
     val attempts: Int,
+    /** Null while the row is pending. Set when the server refused it for good; see [Outbox.park]. */
+    val parkedReason: String? = null,
 )
 
 @Dao
 internal abstract class OutboxDao {
-    @Query("SELECT * FROM outbox ORDER BY createdAt, id")
+    @Query("SELECT * FROM outbox WHERE parkedReason IS NULL ORDER BY createdAt, id")
     abstract suspend fun pending(): List<OutboxRow>
+
+    @Query("SELECT * FROM outbox WHERE parkedReason IS NOT NULL ORDER BY createdAt, id")
+    abstract suspend fun parked(): List<OutboxRow>
 
     @Insert
     abstract suspend fun insert(row: OutboxRow)
@@ -44,6 +50,12 @@ internal abstract class OutboxDao {
         attempts: Int,
     )
 
+    @Query("UPDATE outbox SET parkedReason = :reason WHERE id = :id")
+    abstract suspend fun park(
+        id: String,
+        reason: String,
+    )
+
     @Query("DELETE FROM outbox WHERE id = :id")
     abstract suspend fun remove(id: String)
 
@@ -55,10 +67,10 @@ internal abstract class OutboxDao {
 }
 
 /**
- * [Outbox] in Room. [pending] is oldest first, by [OutboxEntry.createdAt] and then id.
+ * [Outbox] in Room. [pending] and [parked] are oldest first, by [OutboxEntry.createdAt] and then id.
  *
  * Callers create each entry with [LocalId.random], so an id is queued once. If an id is queued again,
- * its kind and payload are replaced; its `createdAt` and `attempts` stay.
+ * its kind and payload are replaced; its `createdAt`, `attempts` and parked state stay.
  */
 class RoomOutbox(
     db: MakarraDatabase,
@@ -76,16 +88,7 @@ class RoomOutbox(
             ),
         )
 
-    override suspend fun pending(): List<OutboxEntry> =
-        dao.pending().map { row ->
-            OutboxEntry(
-                id = LocalId(row.id),
-                kind = OutboxKind.valueOf(row.kind),
-                payloadJson = row.payloadJson,
-                createdAt = Instant.ofEpochMilli(row.createdAt),
-                attempts = row.attempts,
-            )
-        }
+    override suspend fun pending(): List<OutboxEntry> = dao.pending().map(::entryOf)
 
     override suspend fun markAttempt(
         id: LocalId,
@@ -93,4 +96,21 @@ class RoomOutbox(
     ) = dao.markAttempt(id.value, attempts)
 
     override suspend fun remove(id: LocalId) = dao.remove(id.value)
+
+    override suspend fun park(
+        id: LocalId,
+        reason: String,
+    ) = dao.park(id.value, reason)
+
+    override suspend fun parked(): List<ParkedEntry> =
+        dao.parked().mapNotNull { row -> row.parkedReason?.let { ParkedEntry(entryOf(row), it) } }
+
+    private fun entryOf(row: OutboxRow) =
+        OutboxEntry(
+            id = LocalId(row.id),
+            kind = OutboxKind.valueOf(row.kind),
+            payloadJson = row.payloadJson,
+            createdAt = Instant.ofEpochMilli(row.createdAt),
+            attempts = row.attempts,
+        )
 }

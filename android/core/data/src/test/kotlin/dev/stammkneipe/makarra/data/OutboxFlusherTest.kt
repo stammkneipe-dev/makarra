@@ -10,6 +10,7 @@ import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.NewBodyweight
 import dev.stammkneipe.makarra.model.OutboxEntry
 import dev.stammkneipe.makarra.model.OutboxKind
+import dev.stammkneipe.makarra.model.ParkedEntry
 import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.TemplateWeights
 import dev.stammkneipe.makarra.model.TemplateWrite
@@ -155,10 +156,8 @@ class OutboxFlusherTest {
 
             assertEquals(FlushResult.Done, flusher.flush())
 
-            assertEquals(
-                listOf("createBodyweight 2026-12-08", "createBodyweight 2026-12-08", "updateBodyweight w1", "createStrength app-1"),
-                api.calls,
-            )
+            val day = "createBodyweight 2026-12-08"
+            assertEquals(listOf(day, day, "updateBodyweight w1", "createStrength app-1"), api.calls)
             assertEquals(listOf("w1"), patched)
             assertEquals(emptyList(), outbox.pending())
         }
@@ -167,7 +166,8 @@ class OutboxFlusherTest {
     fun rewrittenBodyweightThatStillFailsKeepsItsIdAttemptsAndPatchPayload() =
         runTest {
             val body = NewBodyweight(CalendarDate("2026-12-08"), 81.5, notes = null)
-            val row = enqueue("1", OutboxKind.CreateBodyweight, CreateBodyweightPayload.serializer(), CreateBodyweightPayload(body), 2)
+            val create = CreateBodyweightPayload(body)
+            val row = enqueue("1", OutboxKind.CreateBodyweight, CreateBodyweightPayload.serializer(), create, 2)
             val offline = ApiFailure.Network(IOException("offline"))
             api.createBodyweightReply = { throw ApiFailure.Conflict(taken("w1")) }
             api.updateBodyweightReply = { throw offline }
@@ -175,13 +175,14 @@ class OutboxFlusherTest {
             assertSame(offline, assertIs<FlushResult.Stopped>(flusher.flush()).failure)
 
             val patch = encodeOutboxPayload(PatchBodyweightPayload.serializer(), PatchBodyweightPayload("w1", body))
-            assertEquals(listOf(row.copy(kind = OutboxKind.PatchBodyweight, payloadJson = patch, attempts = 3)), outbox.pending())
+            val rewritten = row.copy(kind = OutboxKind.PatchBodyweight, payloadJson = patch, attempts = 3)
+            assertEquals(listOf(rewritten), outbox.pending())
         }
 
     @Test
-    fun permanentConflictDoesNotBlockLaterRows() =
+    fun permanentConflictIsParkedAndDoesNotBlockLaterRows() =
         runTest {
-            enqueue("1", OutboxKind.PatchPlan, PatchPlanPayload.serializer(), planDone)
+            val plan = enqueue("1", OutboxKind.PatchPlan, PatchPlanPayload.serializer(), planDone)
             deleteSession("2", "s1")
             api.beforeWrite = { route ->
                 if (route.startsWith("updatePlanStatus")) throw ApiFailure.Conflict(error(ErrorCode.Conflict))
@@ -191,6 +192,20 @@ class OutboxFlusherTest {
 
             assertEquals(listOf("updatePlanStatus p1 Done s1", "deleteSession s1"), api.calls)
             assertEquals(emptyList(), outbox.pending())
+            assertEquals(listOf(ParkedEntry(plan, "409 Conflict: rejected")), outbox.parked())
+        }
+
+    @Test
+    fun parkedRowIsNotSentAgain() =
+        runTest {
+            enqueue("1", OutboxKind.PatchPlan, PatchPlanPayload.serializer(), planDone)
+            api.beforeWrite = { throw ApiFailure.Forbidden(error(ErrorCode.Forbidden)) }
+            assertEquals(FlushResult.Done, flusher.flush())
+
+            assertEquals(FlushResult.Done, flusher.flush())
+
+            assertEquals(listOf("updatePlanStatus p1 Done s1"), api.calls)
+            assertEquals(1, outbox.parked().size)
         }
 
     @Test
@@ -274,6 +289,8 @@ class OutboxFlusherTest {
 
     private fun error(code: ErrorCode) = ErrorBody(code, "rejected", details = null)
 
-    private fun taken(holder: String) =
-        ErrorBody(ErrorCode.Conflict, "taken", ErrorDetails(id = holder, reason = "measured_on_taken"))
+    private fun taken(holder: String): ErrorBody {
+        val details = ErrorDetails(id = holder, reason = "measured_on_taken")
+        return ErrorBody(ErrorCode.Conflict, "taken", details)
+    }
 }
