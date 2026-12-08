@@ -4,38 +4,6 @@
     "" : {
       "shouldTranslate" : false
     },
-    " und " : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " and "
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " y "
-          }
-        }
-      }
-    },
-    " · %@ kg" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " · %@ kg"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " · %@ kg"
-          }
-        }
-      }
-    },
     "${kg} kg eintragen" : {
       "localizations" : {
         "en" : {
@@ -122,6 +90,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Marcar %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ /100 m" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ /100 m"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ /100 m"
           }
         }
       }
@@ -434,6 +418,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ kg × %2$lld"
+          }
+        }
+      }
+    },
+    "%@ km" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ km"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ km"
+          }
+        }
+      }
+    },
+    "%@ m" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ m"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ m"
           }
         }
       }
