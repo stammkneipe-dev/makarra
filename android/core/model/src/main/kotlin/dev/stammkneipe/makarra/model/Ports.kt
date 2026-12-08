@@ -1,0 +1,295 @@
+package dev.stammkneipe.makarra.model
+
+import java.time.Instant
+
+interface TokenStore {
+    suspend fun load(): String?
+
+    suspend fun save(token: String)
+
+    suspend fun clear()
+}
+
+interface DraftStore {
+    suspend fun load(): WorkoutDraft?
+
+    suspend fun save(draft: WorkoutDraft?)
+}
+
+enum class OutboxKind {
+    CreateSession,
+    PatchPlan,
+    CreateBodyweight,
+    PatchBodyweight,
+    DeleteBodyweight,
+    CreatePlan,
+    PatchTemplate,
+    DeleteSession,
+}
+
+data class OutboxEntry(
+    val id: LocalId,
+    val kind: OutboxKind,
+    val payloadJson: String,
+    val createdAt: Instant,
+    val attempts: Int,
+)
+
+interface Outbox {
+    suspend fun enqueue(entry: OutboxEntry)
+
+    suspend fun pending(): List<OutboxEntry>
+
+    suspend fun markAttempt(
+        id: LocalId,
+        attempts: Int,
+    )
+
+    suspend fun remove(id: LocalId)
+}
+
+data class Idempotent<T>(
+    val value: T,
+    val replayed: Boolean,
+)
+
+/**
+ * The JSON API. Implementations send `Authorization: Bearer` and `Accept-Language`.
+ * A 401 is [ApiFailure.Unauthorized] and does not retry.
+ */
+interface MakarraApi {
+    suspend fun profile(): Profile
+
+    suspend fun updateProfile(patch: ProfilePatch): Profile
+
+    suspend fun exercises(locale: String): List<Exercise>
+
+    suspend fun exercise(
+        id: String,
+        locale: String,
+    ): Exercise
+
+    suspend fun sessions(
+        type: WorkoutType?,
+        includeSwim: Boolean,
+        limit: Int,
+        before: String?,
+    ): List<Session>
+
+    suspend fun createStrength(body: NewStrengthSession): Idempotent<StrengthSession>
+
+    suspend fun createBike(body: NewBikeSession): Idempotent<BikeSession>
+
+    suspend fun createSwim(body: NewSwimSession): Idempotent<SwimSession>
+
+    suspend fun deleteSession(id: String)
+
+    suspend fun plans(
+        from: CalendarDate,
+        to: CalendarDate,
+    ): List<Plan>
+
+    suspend fun updatePlanStatus(
+        id: String,
+        status: PlanStatus,
+        sessionId: String?,
+    ): Plan
+
+    suspend fun deletePlan(id: String)
+
+    suspend fun templates(): List<Template>
+
+    suspend fun createTemplate(body: TemplateWrite): Idempotent<Template>
+
+    suspend fun updateTemplate(
+        id: String,
+        body: TemplateWrite,
+    ): Template
+
+    suspend fun deleteTemplate(id: String)
+
+    suspend fun programs(locale: String): List<Program>
+
+    suspend fun program(
+        id: String,
+        locale: String,
+    ): Program
+
+    suspend fun currentProgramRun(): ProgramRun?
+
+    suspend fun startProgramRun(body: NewProgramRun): Idempotent<ProgramRun>
+
+    suspend fun nextProgramPlan(runId: String): Plan
+
+    suspend fun bodyweight(): List<Bodyweight>
+
+    suspend fun createBodyweight(body: NewBodyweight): Bodyweight
+
+    suspend fun updateBodyweight(
+        id: String,
+        body: NewBodyweight,
+    ): Bodyweight
+
+    suspend fun deleteBodyweight(id: String)
+
+    suspend fun trend(weeks: Int): TrendResponse
+
+    suspend fun weeks(): WeeksResponse
+
+    suspend fun progression(): ProgressionOverview
+
+    suspend fun history(exerciseId: String): ExerciseHistory
+
+    suspend fun personalBest(exerciseId: String): PersonalBest
+
+    suspend fun muscleVolume(weeks: Int): MuscleVolume
+
+    suspend fun exerciseSettings(exerciseId: String): ExerciseSettings
+
+    suspend fun putExerciseSettings(
+        exerciseId: String,
+        settings: List<ExerciseSetting>,
+    ): ExerciseSettings
+
+    suspend fun tokens(): List<ApiTokenInfo>
+
+    suspend fun revokeToken(id: String)
+
+    suspend fun exportJson(): String
+
+    suspend fun deleteAccount(email: String)
+
+    suspend fun entitlement(): Entitlement
+
+    suspend fun redeemCode(code: String): CodeRedemption
+
+    suspend fun exchangeHandoff(
+        code: String,
+        deviceName: String,
+    ): IssuedToken
+}
+
+data class TemplateWrite(
+    val clientRequestId: String,
+    val title: String,
+    val notes: String?,
+    val weekdays: List<Weekday>,
+    val weights: TemplateWeights,
+    val paused: Boolean,
+    val exercises: List<TemplateExercise>,
+)
+
+data class NewProgramRun(
+    val clientRequestId: String,
+    val programId: String,
+    val weekdays: List<Weekday>,
+    val progressive: Boolean,
+    val replace: Boolean,
+)
+
+sealed class ApiFailure(
+    message: String,
+    failure: Throwable? = null,
+) : Exception(message, failure) {
+    class Unauthorized(
+        val body: ErrorBody?,
+    ) : ApiFailure("unauthorized")
+
+    class Validation(
+        val body: ErrorBody,
+    ) : ApiFailure(body.message)
+
+    class NotFound(
+        val body: ErrorBody,
+    ) : ApiFailure(body.message)
+
+    class Conflict(
+        val body: ErrorBody,
+    ) : ApiFailure(body.message)
+
+    class Forbidden(
+        val body: ErrorBody,
+    ) : ApiFailure(body.message)
+
+    class Unavailable(
+        val retryAfterSeconds: Int?,
+    ) : ApiFailure("unavailable")
+
+    class Http(
+        val status: Int,
+        val body: ErrorBody?,
+    ) : ApiFailure("http $status")
+
+    class Network(
+        failure: Throwable,
+    ) : ApiFailure(failure.message ?: "network", failure)
+}
+
+interface HealthSink {
+    suspend fun writeStrength(
+        clientRequestId: String,
+        start: Instant,
+        end: Instant,
+        title: String,
+        heartRate: List<HeartSample>,
+    )
+
+    suspend fun writeBike(
+        clientRequestId: String,
+        start: Instant,
+        end: Instant,
+        distanceKm: Double?,
+        kcal: Int?,
+    )
+
+    suspend fun writeSwim(
+        clientRequestId: String,
+        start: Instant,
+        end: Instant,
+        distanceM: Int?,
+        poolLengthM: Int?,
+        kcal: Int?,
+    )
+
+    suspend fun writeWeight(
+        clientRequestId: String,
+        measuredOn: CalendarDate,
+        weightKg: Double,
+    )
+}
+
+data class ImportedRide(
+    val recordId: String,
+    val performedOn: CalendarDate,
+    val durationMin: Int,
+    val distanceKm: Double?,
+    val kcal: Int?,
+)
+
+data class ImportedSwim(
+    val recordId: String,
+    val performedOn: CalendarDate,
+    val durationMin: Int,
+    val distanceM: Int?,
+    val poolLengthM: Int?,
+    val kcal: Int?,
+)
+
+data class ImportedWeight(
+    val recordId: String,
+    val measuredOn: CalendarDate,
+    val weightKg: Double,
+)
+
+interface HealthSource {
+    suspend fun ridesSince(changesToken: String?): HealthBatch<ImportedRide>
+
+    suspend fun swimsSince(changesToken: String?): HealthBatch<ImportedSwim>
+
+    suspend fun weightsSince(changesToken: String?): HealthBatch<ImportedWeight>
+}
+
+data class HealthBatch<T>(
+    val records: List<T>,
+    val nextChangesToken: String,
+)
