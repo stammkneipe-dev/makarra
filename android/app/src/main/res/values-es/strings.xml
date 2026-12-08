@@ -88,4 +88,12 @@
     <string name="training_set_toggle">%1$s hecha</string>
     <string name="training_set_done">Hecha</string>
     <string name="training_set_open">Pendiente</string>
+    <string name="training_channel_workout">Entrenamiento en curso</string>
+    <string name="training_channel_rest_end">Fin del descanso</string>
+    <string name="training_notification_title">Entrenamiento</string>
+    <string name="training_notification_running">Entrenamiento en marcha</string>
+    <string name="training_notification_rest">Descanso</string>
+    <string name="training_notification_rest_end">Se acabó el descanso</string>
+    <string name="training_rest_left">Descanso %1$s</string>
+    <string name="training_rest_skip">Saltar descanso</string>
 </resources>

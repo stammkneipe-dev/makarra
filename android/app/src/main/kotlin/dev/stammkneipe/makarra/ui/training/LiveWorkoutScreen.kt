@@ -1,5 +1,9 @@
 package dev.stammkneipe.makarra.ui.training
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,12 +28,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.LocalId
+import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.WorkoutDraft
 
 /** The Kraft tab: "Training starten" without a draft, the live workout with one (issue #155 step 1). */
@@ -72,14 +78,27 @@ class LiveActions(
     ) = model.edit(exercise, set, reps, weightKg)
 
     fun add(exercise: Exercise) = model.addExercise(exercise)
+
+    fun skipRest() = model.skipRest()
 }
 
+/**
+ * "Training starten". The first start asks for the notification permission the workout notification needs;
+ * the workout starts whatever the answer, a refusal only hides the notification.
+ */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 private fun StartScreen(
     onStart: () -> Unit,
     modifier: Modifier,
 ) {
+    val context = LocalContext.current
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onStart() }
+    val start = {
+        val granted =
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (granted) onStart() else ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
     Scaffold(
         modifier = modifier,
         topBar = { TopAppBar(title = { Text(stringResource(R.string.destination_kraft)) }) },
@@ -90,7 +109,7 @@ private fun StartScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Button(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET)) {
+            Button(onClick = start, modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET)) {
                 Text(stringResource(R.string.training_start))
             }
         }
@@ -111,18 +130,10 @@ fun LiveWorkoutScreen(
         topBar = { TopAppBar(title = { Text(draft.title) }) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
-        LazyColumn(
-            Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(EDGE),
-            verticalArrangement = Arrangement.spacedBy(GAP),
-        ) {
-            items(draft.exercises, key = { it.id.value }) { exercise -> ExerciseCard(exercise, actions) }
-            item {
-                OutlinedButton(
-                    onClick = { picking = true },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
-                ) { Text(stringResource(R.string.training_add_exercise)) }
-            }
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            val rest = draft.rest
+            if (rest is RestState.Running) RestBanner(rest, onSkip = actions::skipRest)
+            ExerciseList(draft, actions, onAdd = { picking = true })
         }
     }
     if (picking) {
@@ -134,5 +145,26 @@ fun LiveWorkoutScreen(
             },
             onDismiss = { picking = false },
         )
+    }
+}
+
+@Composable
+private fun ExerciseList(
+    draft: WorkoutDraft,
+    actions: LiveActions,
+    onAdd: () -> Unit,
+) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(EDGE),
+        verticalArrangement = Arrangement.spacedBy(GAP),
+    ) {
+        items(draft.exercises, key = { it.id.value }) { exercise -> ExerciseCard(exercise, actions) }
+        item {
+            OutlinedButton(
+                onClick = onAdd,
+                modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
+            ) { Text(stringResource(R.string.training_add_exercise)) }
+        }
     }
 }

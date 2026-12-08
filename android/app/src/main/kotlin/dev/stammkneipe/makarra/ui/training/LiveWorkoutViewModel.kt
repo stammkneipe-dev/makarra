@@ -86,6 +86,8 @@ class LiveWorkoutViewModel(
         command(WorkoutCommand.EditSet(exerciseId, setId, reps, weightKg))
     }
 
+    fun skipRest() = command(WorkoutCommand.SkipRest)
+
     /** A bike exercise is a session of its own and is not added. */
     fun addExercise(exercise: Exercise) {
         if (exercise.kind == ExerciseKind.Bike) return

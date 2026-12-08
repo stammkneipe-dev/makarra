@@ -2,6 +2,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The workout notification and the rest-end cue (PLAN.md section 7). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+    <!-- Required by the health type on API 34+; Makarra reads no sensor on the phone. -->
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
+    <!-- The rest-end sound. Not USE_EXACT_ALARM: the user may revoke this and the sound may be late. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application
         android:allowBackup="false"
@@ -29,5 +37,12 @@
                     android:scheme="makarra" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".training.WorkoutService"
+            android:exported="false"
+            android:foregroundServiceType="health" />
+        <receiver
+            android:name=".training.RestAlarmReceiver"
+            android:exported="false" />
     </application>
 </manifest>

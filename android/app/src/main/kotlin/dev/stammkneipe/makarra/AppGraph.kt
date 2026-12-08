@@ -23,6 +23,11 @@ import dev.stammkneipe.makarra.model.TokenStore
 import dev.stammkneipe.makarra.model.WorkoutReducer
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
+import dev.stammkneipe.makarra.training.EffectHandler
+import dev.stammkneipe.makarra.training.RestAlarm
+import dev.stammkneipe.makarra.training.WorkoutEffects
+import dev.stammkneipe.makarra.training.WorkoutService
+import dev.stammkneipe.makarra.training.WorkoutStore
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import okhttp3.OkHttpClient
 import java.time.Instant
@@ -85,7 +90,13 @@ class AppGraph(
     /** The wall clock of the live workout; tests build the ViewModel with their own. */
     val clock: () -> Instant = Instant::now
 
-    fun liveWorkout(): LiveWorkoutViewModel = LiveWorkoutViewModel(drafts, reducer, clock)
+    private val appContext = context.applicationContext
+
+    /** Rest alarm and foreground service, the side effects of the live workout (PLAN.md section 7). */
+    val workoutEffects: EffectHandler =
+        WorkoutEffects(RestAlarm(appContext), WorkoutService.Control(appContext), clock)
+
+    fun liveWorkout(): LiveWorkoutViewModel = LiveWorkoutViewModel(drafts, reducer, clock, workoutEffects)
 
     /** The performed day of a workout started now (PLAN.md section 5). */
     fun today(): CalendarDate = DefaultCalendarRules.berlinToday(clock())
@@ -100,5 +111,12 @@ class AppGraph(
         return mirror.exercises()
     }
 
-    fun close() = database.close()
+    init {
+        WorkoutStore.current = drafts
+    }
+
+    fun close() {
+        if (WorkoutStore.current === drafts) WorkoutStore.current = null
+        database.close()
+    }
 }
