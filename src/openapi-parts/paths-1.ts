@@ -24,14 +24,14 @@ export const paths1 = {
     get: {
       summary: "Begin the OIDC authorization code flow with PKCE",
       description:
-        "Creates a one-time login transaction and redirects to the provider. Sets an HttpOnly ft_oidc cookie holding the state. client=ios makes the callback hand the app a code instead of a session cookie. A removed provider listed in OIDC_PROVIDER_ALIASES (access=ory) redirects to its target's start path with the same query.",
+        "Creates a one-time login transaction and redirects to the provider. Sets an HttpOnly ft_oidc cookie holding the state. client=ios and client=android make the callback hand the app a code instead of a session cookie. A removed provider listed in OIDC_PROVIDER_ALIASES (access=ory) redirects to its target's start path with the same query.",
       security: [],
       parameters: [
         {
           name: "client",
           in: "query",
           required: false,
-          schema: { type: "string", enum: ["web", "ios"], default: "web" },
+          schema: { type: "string", enum: ["web", "ios", "android"], default: "web" },
         },
       ],
       responses: {

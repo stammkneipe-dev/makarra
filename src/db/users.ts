@@ -13,8 +13,11 @@ export interface LoginTransaction {
   readonly client: LoginClient;
 }
 
-/** Who started the login: the browser gets a session cookie, the iOS app a handoff code. */
-export type LoginClient = "web" | "ios";
+/** Who started the login: the browser gets a session cookie, the iOS and Android apps a handoff code. */
+export type LoginClient = "web" | AppClient;
+
+/** The app behind a handoff code: iOS exchanges it for an `ft_` token, Android for an `stk_v1_` key. */
+export type AppClient = "ios" | "android";
 
 export interface IdentityRow {
   readonly userId: string;
