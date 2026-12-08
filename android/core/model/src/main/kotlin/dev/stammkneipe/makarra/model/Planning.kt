@@ -1,84 +1,93 @@
 package dev.stammkneipe.makarra.model
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class PlanSet(
     val id: String,
-    val setNumber: Int,
+    @SerialName("set_number") val setNumber: Int,
     val reps: Int,
-    val weightKg: Double?,
-    val restSeconds: Int,
-    val durationS: Int?,
-    val distanceM: Int?,
+    @SerialName("weight_kg") val weightKg: Double?,
+    @SerialName("rest_seconds") val restSeconds: Int,
+    @SerialName("duration_s") val durationS: Int?,
+    @SerialName("distance_m") val distanceM: Int?,
     val level: Int?,
     val warmup: Boolean,
 )
 
+@Serializable
 data class PlanExercise(
     val id: String,
-    val exerciseId: String,
-    val exerciseName: String,
-    val exerciseNameDe: String?,
-    val exerciseDisplayName: String,
-    val exerciseMeasure: ExerciseMeasure,
+    @SerialName("exercise_id") val exerciseId: String,
+    @SerialName("exercise_name") val exerciseName: String,
+    @SerialName("exercise_name_de") val exerciseNameDe: String?,
+    @SerialName("exercise_display_name") val exerciseDisplayName: String,
+    @SerialName("exercise_measure") val exerciseMeasure: ExerciseMeasure = ExerciseMeasure.Reps,
     val position: Int,
     val notes: String?,
     val superset: Int?,
-    val warmupSets: List<PlanSet>,
+    @SerialName("warmup_sets") val warmupSets: List<PlanSet>,
     val sets: List<PlanSet>,
 )
 
+@Serializable
 data class Plan(
     val id: String,
-    val clientRequestId: String?,
-    val plannedOn: CalendarDate,
+    @SerialName("client_request_id") val clientRequestId: String?,
+    @SerialName("planned_on") val plannedOn: CalendarDate,
     val title: String,
     val notes: String?,
     val status: PlanStatus,
-    val sessionId: String?,
-    val exercises: List<PlanExercise>,
-    val createdAt: String,
-    val updatedAt: String,
-    val programRunId: String?,
-    val programSession: Int?,
+    @SerialName("session_id") val sessionId: String?,
+    @Serializable(with = KnownElementsSerializer::class) val exercises: List<PlanExercise>,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("updated_at") val updatedAt: String,
+    @SerialName("program_run_id") val programRunId: String? = null,
+    @SerialName("program_session") val programSession: Int? = null,
 )
 
+@Serializable
 data class TemplateSet(
     val id: String,
-    val setNumber: Int,
+    @SerialName("set_number") val setNumber: Int,
     val reps: Int,
-    val weightKg: Double?,
-    val restSeconds: Int,
-    val durationS: Int?,
-    val distanceM: Int?,
+    @SerialName("weight_kg") val weightKg: Double?,
+    @SerialName("rest_seconds") val restSeconds: Int,
+    @SerialName("duration_s") val durationS: Int?,
+    @SerialName("distance_m") val distanceM: Int?,
     val level: Int?,
     val warmup: Boolean,
 )
 
+@Serializable
 data class TemplateExercise(
     val id: String,
-    val exerciseId: String,
-    val exerciseName: String,
-    val exerciseNameDe: String?,
-    val exerciseDisplayName: String,
-    val exerciseMeasure: ExerciseMeasure,
+    @SerialName("exercise_id") val exerciseId: String,
+    @SerialName("exercise_name") val exerciseName: String,
+    @SerialName("exercise_name_de") val exerciseNameDe: String?,
+    @SerialName("exercise_display_name") val exerciseDisplayName: String,
+    @SerialName("exercise_measure") val exerciseMeasure: ExerciseMeasure = ExerciseMeasure.Reps,
     val position: Int,
     val notes: String?,
     val superset: Int?,
-    val warmupSets: List<TemplateSet>,
+    @SerialName("warmup_sets") val warmupSets: List<TemplateSet>,
     val sets: List<TemplateSet>,
 )
 
 /** ISO weekday: 1 is Monday, 7 is Sunday. */
 typealias Weekday = Int
 
+@Serializable
 data class Template(
     val id: String,
-    val clientRequestId: String?,
+    @SerialName("client_request_id") val clientRequestId: String?,
     val title: String,
     val notes: String?,
     val weekdays: List<Weekday>,
     val weights: TemplateWeights,
     val paused: Boolean,
-    val exercises: List<TemplateExercise>,
-    val createdAt: String,
-    val updatedAt: String,
+    @Serializable(with = KnownElementsSerializer::class) val exercises: List<TemplateExercise>,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("updated_at") val updatedAt: String,
 )

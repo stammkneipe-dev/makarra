@@ -1,0 +1,187 @@
+package dev.stammkneipe.makarra.network
+
+import dev.stammkneipe.makarra.model.BikeSession
+import dev.stammkneipe.makarra.model.Bodyweight
+import dev.stammkneipe.makarra.model.ErrorBody
+import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.Plan
+import dev.stammkneipe.makarra.model.Profile
+import dev.stammkneipe.makarra.model.Program
+import dev.stammkneipe.makarra.model.ProgramRun
+import dev.stammkneipe.makarra.model.StrengthSession
+import dev.stammkneipe.makarra.model.SwimSession
+import dev.stammkneipe.makarra.model.Template
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/**
+ * PLAN.md section 6: the app's view of `openapi.json` at the repo root. Fails when the contract drops a
+ * route the client calls or a required property of a type the app decodes. It does not start a server.
+ */
+class OpenApiLockTest {
+    @Test
+    fun everyRouteTheClientCallsExists() {
+        val missing =
+            ROUTES.flatMap { (path, methods) ->
+                val operations = paths[path]?.jsonObject
+                methods.filter { operations?.containsKey(it) != true }.map { "${it.uppercase()} $path" }
+            }
+        assertTrue(missing.isEmpty(), "openapi.json lost routes MakarraApi calls: $missing")
+    }
+
+    @Test
+    fun requiredPropertiesTheAppDecodesStayRequired() {
+        val lost =
+            REQUIRED.flatMap { (schema, names) ->
+                val required = requiredOf(schema)
+                (names - required).map { "$schema.$it" }
+            }
+        assertTrue(lost.isEmpty(), "openapi.json no longer requires: $lost")
+    }
+
+    /** Ties the fixture above to the decoders: a field the app cannot do without must be in it. */
+    @Test
+    fun theFixtureCoversEveryFieldTheModelsRequire() {
+        val decoders =
+            mapOf(
+                "StrengthSession" to StrengthSession.serializer().descriptor,
+                "BikeSession" to BikeSession.serializer().descriptor,
+                "SwimSession" to SwimSession.serializer().descriptor,
+                "Exercise" to Exercise.serializer().descriptor,
+                "Plan" to Plan.serializer().descriptor,
+                "Template" to Template.serializer().descriptor,
+                "Program" to Program.serializer().descriptor,
+                "ProgramRun" to ProgramRun.serializer().descriptor,
+                "Profile" to Profile.serializer().descriptor,
+                "Bodyweight" to Bodyweight.serializer().descriptor,
+                "Error" to ErrorBody.serializer().descriptor,
+                "Error.error" to ErrorBody.serializer().descriptor.getElementDescriptor(0),
+            )
+        val uncovered =
+            decoders.flatMap { (schema, descriptor) ->
+                (requiredElements(descriptor) - REQUIRED.getValue(schema)).map { "$schema.$it" }
+            }
+        assertTrue(uncovered.isEmpty(), "models require fields the lock does not check: $uncovered")
+    }
+
+    private fun requiredOf(schema: String): Set<String> {
+        val name = schema.substringBefore('.')
+        var node = schemas.getValue(name).jsonObject
+        if (schema.contains('.')) {
+            node =
+                node
+                    .getValue("properties")
+                    .jsonObject
+                    .getValue(schema.substringAfter('.'))
+                    .jsonObject
+        }
+        return node["required"]
+            ?.jsonArray
+            ?.map { it.jsonPrimitive.content }
+            .orEmpty()
+            .toSet()
+    }
+
+    private fun requiredElements(descriptor: SerialDescriptor): Set<String> =
+        (0 until descriptor.elementsCount)
+            .filterNot { descriptor.isElementOptional(it) }
+            .map { descriptor.getElementName(it) }
+            .toSet()
+
+    private companion object {
+        // Gradle runs unit tests in the module directory, android/core/network.
+        val spec: JsonObject =
+            Json
+                .parseToJsonElement(File("../../../openapi.json").readText())
+                .jsonObject
+        val paths: JsonObject = spec.getValue("paths").jsonObject
+        val schemas: JsonObject =
+            spec
+                .getValue("components")
+                .jsonObject
+                .getValue("schemas")
+                .jsonObject
+
+        val ROUTES: Map<String, List<String>> =
+            mapOf(
+                "/api/profile" to listOf("get", "patch"),
+                "/api/exercises" to listOf("get"),
+                "/api/exercises/{id}" to listOf("get"),
+                "/api/exercises/{id}/history" to listOf("get"),
+                "/api/exercises/{id}/personal-best" to listOf("get"),
+                "/api/exercises/{id}/settings" to listOf("get", "put"),
+                "/api/sessions" to listOf("get", "post"),
+                "/api/sessions/{id}" to listOf("delete"),
+                "/api/plans" to listOf("get"),
+                "/api/plans/{id}" to listOf("patch", "delete"),
+                "/api/templates" to listOf("get", "post"),
+                "/api/templates/{id}" to listOf("patch", "delete"),
+                "/api/programs" to listOf("get"),
+                "/api/programs/{id}" to listOf("get"),
+                "/api/program-runs" to listOf("post"),
+                "/api/program-runs/current" to listOf("get"),
+                "/api/program-runs/{id}/next-plan" to listOf("post"),
+                "/api/bodyweight" to listOf("get", "post"),
+                "/api/bodyweight/{id}" to listOf("patch", "delete"),
+                "/api/bodyweight/trend" to listOf("get"),
+                "/api/stats/weeks" to listOf("get"),
+                "/api/stats/progression" to listOf("get"),
+                "/api/stats/muscles" to listOf("get"),
+                "/api/tokens" to listOf("get"),
+                "/api/tokens/{id}" to listOf("delete"),
+                "/api/export" to listOf("get"),
+                "/api/account" to listOf("delete"),
+                "/api/entitlement" to listOf("get"),
+                "/api/codes/redeem" to listOf("post"),
+                "/auth/app/exchange" to listOf("post"),
+            )
+
+        private val SESSION_BASE = names("id type performed_on notes created_at updated_at")
+
+        /** Copied from openapi.json `components.schemas.*.required`. */
+        val REQUIRED: Map<String, Set<String>> =
+            mapOf(
+                "StrengthSession" to SESSION_BASE + "exercises",
+                "BikeSession" to SESSION_BASE + "duration_min",
+                "SwimSession" to SESSION_BASE + names("duration_min distance_m pool_length_m kcal"),
+                "Exercise" to
+                    names(
+                        "id user_id name muscle_group kind video_url name_de instructions instructions_de " +
+                            "image_count created_at muscles equipment notes archived_at measure display_name " +
+                            "display_instructions",
+                    ),
+                "Plan" to
+                    names(
+                        "id client_request_id planned_on title notes status session_id exercises " +
+                            "created_at updated_at",
+                    ),
+                "Template" to
+                    names("id client_request_id title notes weekdays weights paused exercises created_at updated_at"),
+                "Program" to
+                    names(
+                        "id builtin client_request_id title description experience equipment sessions_per_week " +
+                            "weeks deload_week deload_load_percent display_title display_description " +
+                            "next_program_id workouts created_at updated_at",
+                    ),
+                "ProgramRun" to
+                    names(
+                        "id client_request_id program_id title status weekdays progressive sessions_per_week " +
+                            "weeks deload_week sessions_done sessions_total started_on finished_on next workouts " +
+                            "exercises summary created_at updated_at",
+                    ),
+                "Profile" to names("display_name height_cm weekly_strength_target latest_bodyweight"),
+                "Bodyweight" to names("id measured_on weight_kg notes created_at"),
+                "Error" to names("error"),
+                "Error.error" to names("code message"),
+            )
+
+        private fun names(spaced: String): Set<String> = spaced.split(' ').toSet()
+    }
+}
