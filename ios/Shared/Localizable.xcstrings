@@ -2733,6 +2733,22 @@
         }
       }
     },
+    "Der Plan konnte nicht als erledigt markiert werden. Das Training ist im Verlauf." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The plan could not be marked as done. The workout is in your history."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo marcar el plan como hecho. El entrenamiento está en el historial."
+          }
+        }
+      }
+    },
     "Der Schlüsselbund ist nicht lesbar." : {
       "localizations" : {
         "en" : {
