@@ -1,11 +1,13 @@
 package dev.stammkneipe.makarra.training
 
+import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.model.WorkoutEffect
+import dev.stammkneipe.makarra.ui.training.LiveNotice
 import dev.stammkneipe.makarra.ui.training.LiveState
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import kotlinx.coroutines.Dispatchers
@@ -159,5 +161,71 @@ class LiveWorkoutViewModelTest {
         model.addExercise(exercise())
         assertNull(store.draft)
         assertEquals(0, store.saves)
+    }
+}
+
+/** Issue #159 through the ViewModel: the effect handler sees the end, the screen goes idle or says why. */
+@OptIn(ExperimentalCoroutinesApi::class) // setMain / UnconfinedTestDispatcher are still marked experimental.
+class FinishFromScreenTest {
+    private val store = MemoryDraftStore()
+    private val effects = RecordingEffects()
+
+    private class ScriptedFinisher(
+        private val store: MemoryDraftStore,
+        var next: FinishOutcome,
+        var notice: String? = null,
+    ) : Finisher {
+        override suspend fun finish(): FinishOutcome = next.also { if (it == FinishOutcome.Posted) store.save(null) }
+
+        override suspend fun discard() = store.save(null)
+
+        override fun takePlanNotice(): String? = notice.also { notice = null }
+    }
+
+    @Before
+    fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun reset() = Dispatchers.resetMain()
+
+    private fun started(finisher: Finisher): LiveWorkoutViewModel =
+        LiveWorkoutViewModel(store, DefaultWorkoutReducer(), TestClock(), effects, finisher = finisher)
+            .also { it.startFree("Frei", CalendarDate("2026-12-08")) }
+
+    @Test
+    fun postedGoesIdleAndStopsTheService() {
+        val model = started(ScriptedFinisher(store, FinishOutcome.Posted))
+        model.finish()
+        assertEquals(LiveState.Idle(), model.state.value)
+        assertEquals(WorkoutEffect.DraftCleared to null, effects.seen.last())
+    }
+
+    @Test
+    fun aPlanConflictIsShownOnceAfterPosting() {
+        val model = started(ScriptedFinisher(store, FinishOutcome.Posted, notice = "Plan is already done."))
+        model.finish()
+        assertEquals(LiveState.Idle(LiveNotice.PlanNotUpdated("Plan is already done.")), model.state.value)
+        model.dismissNotice()
+        assertEquals(LiveState.Idle(), model.state.value)
+    }
+
+    @Test
+    fun aFailureKeepsTheWorkoutAndSaysSo() {
+        val failure = ApiFailure.Unavailable(null)
+        val model = started(ScriptedFinisher(store, FinishOutcome.Failed(failure)))
+        model.finish()
+        val active = assertIs<LiveState.Active>(model.state.value)
+        assertEquals(LiveNotice.FinishFailed(failure), active.notice)
+        assertEquals(false, active.finishing)
+        assertNotNull(store.draft)
+    }
+
+    @Test
+    fun discardGoesIdleAndStopsTheService() {
+        val model = started(ScriptedFinisher(store, FinishOutcome.Posted))
+        model.discard()
+        assertNull(store.draft)
+        assertEquals(LiveState.Idle(), model.state.value)
+        assertEquals(WorkoutEffect.Discarded to null, effects.seen.last())
     }
 }

@@ -107,4 +107,12 @@
     <string name="training_menu_unlink">Deshacer superserie</string>
     <string name="training_menu_suggest_warmups">Sugerir calentamiento</string>
     <string name="training_notice_ok">OK</string>
+    <string name="training_finish">Terminar</string>
+    <string name="training_discard">Descartar</string>
+    <string name="training_discard_title">¿Descartar entrenamiento?</string>
+    <string name="training_discard_text">Las series de este entrenamiento se borran y no se guardan.</string>
+    <string name="training_nothing_to_post">Aún no hay ninguna serie hecha. El entrenamiento sigue abierto.</string>
+    <string name="training_finish_offline">No se puede conectar con el servidor. El entrenamiento sigue guardado; inténtalo de nuevo en un momento.</string>
+    <string name="training_finish_failed">No se pudo guardar el entrenamiento. Sigue en el dispositivo.</string>
+    <string name="training_plan_not_updated">Entrenamiento guardado. El plan no cambió: %1$s</string>
 </resources>

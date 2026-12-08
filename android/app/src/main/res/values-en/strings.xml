@@ -107,4 +107,12 @@
     <string name="training_menu_unlink">Break up superset</string>
     <string name="training_menu_suggest_warmups">Suggest warm-ups</string>
     <string name="training_notice_ok">OK</string>
+    <string name="training_finish">Finish</string>
+    <string name="training_discard">Discard</string>
+    <string name="training_discard_title">Discard workout?</string>
+    <string name="training_discard_text">The sets of this workout are deleted and not saved.</string>
+    <string name="training_nothing_to_post">No set done yet. The workout stays open.</string>
+    <string name="training_finish_offline">The server is unreachable. The workout stays saved; try again shortly.</string>
+    <string name="training_finish_failed">The workout could not be saved. It stays on this device.</string>
+    <string name="training_plan_not_updated">Workout saved. The plan was not changed: %1$s</string>
 </resources>

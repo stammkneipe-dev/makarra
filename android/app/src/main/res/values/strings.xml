@@ -109,4 +109,12 @@
     <string name="training_menu_unlink">Supersatz auflösen</string>
     <string name="training_menu_suggest_warmups">Aufwärmen vorschlagen</string>
     <string name="training_notice_ok">OK</string>
+    <string name="training_finish">Beenden</string>
+    <string name="training_discard">Verwerfen</string>
+    <string name="training_discard_title">Training verwerfen?</string>
+    <string name="training_discard_text">Die Sätze dieses Trainings werden gelöscht und nicht gespeichert.</string>
+    <string name="training_nothing_to_post">Noch kein Satz erledigt. Das Training bleibt offen.</string>
+    <string name="training_finish_offline">Der Server ist nicht erreichbar. Das Training bleibt gespeichert, versuche es gleich noch einmal.</string>
+    <string name="training_finish_failed">Das Training ließ sich nicht speichern. Es bleibt auf dem Gerät.</string>
+    <string name="training_plan_not_updated">Training gespeichert. Der Plan blieb unverändert: %1$s</string>
 </resources>

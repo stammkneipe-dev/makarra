@@ -24,8 +24,11 @@ import dev.stammkneipe.makarra.model.WorkoutReducer
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.training.EffectHandler
+import dev.stammkneipe.makarra.training.FinishWorkout
+import dev.stammkneipe.makarra.training.Finisher
 import dev.stammkneipe.makarra.training.RestAlarm
 import dev.stammkneipe.makarra.training.SharedTrainingPrefs
+import dev.stammkneipe.makarra.training.SignedInFinisher
 import dev.stammkneipe.makarra.training.TrainingPrefs
 import dev.stammkneipe.makarra.training.WorkoutEffects
 import dev.stammkneipe.makarra.training.WorkoutService
@@ -100,9 +103,12 @@ class AppGraph(
 
     val trainingPrefs: TrainingPrefs = SharedTrainingPrefs(appContext)
 
+    /** Finish posts, then flushes the outbox (PLAN.md section 7). A 401 signs out like any signed-in call. */
+    val finisher: Finisher = SignedInFinisher(FinishWorkout(drafts, reducer, api, outbox, clock), session, flusher)
+
     fun liveWorkout(): LiveWorkoutViewModel {
         val effects = workoutEffects
-        return LiveWorkoutViewModel(drafts, reducer, clock, effects, trainingPrefs)
+        return LiveWorkoutViewModel(drafts, reducer, clock, effects, trainingPrefs, finisher)
     }
 
     /** The performed day of a workout started now (PLAN.md section 5). */

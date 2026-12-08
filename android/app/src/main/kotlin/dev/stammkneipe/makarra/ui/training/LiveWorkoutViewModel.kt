@@ -2,6 +2,7 @@ package dev.stammkneipe.makarra.ui.training
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultWarmupRules
 import dev.stammkneipe.makarra.model.DraftStore
@@ -18,6 +19,8 @@ import dev.stammkneipe.makarra.model.WorkoutReducer
 import dev.stammkneipe.makarra.model.appRequestId
 import dev.stammkneipe.makarra.model.linkIssue
 import dev.stammkneipe.makarra.training.EffectHandler
+import dev.stammkneipe.makarra.training.FinishOutcome
+import dev.stammkneipe.makarra.training.Finisher
 import dev.stammkneipe.makarra.training.TrainingPrefs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,9 +40,11 @@ sealed interface LiveState {
         val notice: LiveNotice? = null,
     ) : LiveState
 
+    /** [finishing] while the POST runs; the buttons are disabled then. */
     data class Active(
         val draft: WorkoutDraft,
         val notice: LiveNotice? = null,
+        val finishing: Boolean = false,
     ) : LiveState
 }
 
@@ -47,6 +52,19 @@ sealed interface LiveState {
 sealed interface LiveNotice {
     /** "Mit nächster Übung verbinden" was refused; [message] is the domain's English text (issue #158). */
     data class LinkRefused(
+        val message: String,
+    ) : LiveNotice
+
+    /** Finish with nothing done: the draft stays. */
+    data object NothingToPost : LiveNotice
+
+    /** The POST failed; the draft and its request id stay for the next try. */
+    data class FinishFailed(
+        val failure: ApiFailure,
+    ) : LiveNotice
+
+    /** The session is stored, but the server refused to mark the plan done (e.g. 409). Shown once. */
+    data class PlanNotUpdated(
         val message: String,
     ) : LiveNotice
 }
@@ -62,6 +80,7 @@ class LiveWorkoutViewModel(
     private val clock: () -> Instant,
     private val effects: EffectHandler = EffectHandler.None,
     private val prefs: TrainingPrefs = TrainingPrefs.Defaults,
+    private val finisher: Finisher? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<LiveState>(LiveState.Loading)
     val state: StateFlow<LiveState> = mutableState
@@ -154,6 +173,45 @@ class LiveWorkoutViewModel(
         exerciseId: LocalId,
         setId: LocalId,
     ) = edit { draft -> reducer.toggleWarmup(draft, exerciseId, setId) }
+
+    /**
+     * Posts the workout (issue #159). Posted: the draft is gone, the service stops, the screen is idle.
+     * Otherwise the draft stays and the screen says why.
+     */
+    fun finish() {
+        val end = finisher ?: return
+        viewModelScope.launch {
+            lock.withLock {
+                val current = mutableState.value
+                if (current !is LiveState.Active) return@withLock
+                mutableState.value = current.copy(finishing = true, notice = null)
+                when (val outcome = end.finish()) {
+                    FinishOutcome.Posted -> {
+                        val notice = end.takePlanNotice()?.let(LiveNotice::PlanNotUpdated)
+                        mutableState.value = LiveState.Idle(notice)
+                        effects.handle(WorkoutEffect.DraftCleared, null)
+                    }
+                    FinishOutcome.NothingToPost ->
+                        mutableState.value = current.copy(notice = LiveNotice.NothingToPost)
+                    is FinishOutcome.Failed ->
+                        mutableState.value = current.copy(notice = LiveNotice.FinishFailed(outcome.failure))
+                }
+            }
+        }
+    }
+
+    /** Deletes the draft without posting anything. */
+    fun discard() {
+        val end = finisher ?: return
+        viewModelScope.launch {
+            lock.withLock {
+                if (mutableState.value !is LiveState.Active) return@withLock
+                end.discard()
+                mutableState.value = LiveState.Idle()
+                effects.handle(WorkoutEffect.Discarded, null)
+            }
+        }
+    }
 
     fun dismissNotice() {
         mutableState.value =

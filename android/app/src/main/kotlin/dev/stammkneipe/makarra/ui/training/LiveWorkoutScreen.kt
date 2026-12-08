@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +39,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.LocalId
@@ -56,11 +58,16 @@ fun KraftScreen(
     val freeTitle = stringResource(R.string.training_free_title)
     when (val current = state) {
         LiveState.Loading -> Box(modifier.fillMaxSize())
-        is LiveState.Idle -> StartScreen(onStart = { model.startFree(freeTitle, today()) }, modifier)
+        is LiveState.Idle ->
+            StartScreen(
+                notice = current.notice,
+                onStart = { model.startFree(freeTitle, today()) },
+                onDismiss = model::dismissNotice,
+                modifier = modifier,
+            )
         is LiveState.Active ->
             LiveWorkoutScreen(
-                draft = current.draft,
-                notice = current.notice,
+                state = current,
                 actions = LiveActions(model),
                 loadExercises = loadExercises,
                 modifier = modifier,
@@ -69,6 +76,7 @@ fun KraftScreen(
 }
 
 /** What the rows can do, so the rows take no ViewModel. */
+@Suppress("TooManyFunctions") // One forwarder per user action of LiveWorkoutViewModel.
 class LiveActions(
     private val model: LiveWorkoutViewModel,
 ) {
@@ -102,6 +110,10 @@ class LiveActions(
     fun suggestWarmups(exercise: LocalId) = model.suggestWarmups(exercise)
 
     fun dismissNotice() = model.dismissNotice()
+
+    fun finish() = model.finish()
+
+    fun discard() = model.discard()
 }
 
 /**
@@ -111,7 +123,9 @@ class LiveActions(
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 private fun StartScreen(
+    notice: LiveNotice?,
     onStart: () -> Unit,
+    onDismiss: () -> Unit,
     modifier: Modifier,
 ) {
     val context = LocalContext.current
@@ -126,13 +140,16 @@ private fun StartScreen(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.destination_kraft)) }) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
-        Column(
-            Modifier.padding(padding).fillMaxSize().padding(EDGE),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Button(onClick = start, modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET)) {
-                Text(stringResource(R.string.training_start))
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            if (notice != null) NoticeBanner(notice, onDismiss)
+            Column(
+                Modifier.weight(1f).fillMaxWidth().padding(EDGE),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Button(onClick = start, modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET)) {
+                    Text(stringResource(R.string.training_start))
+                }
             }
         }
     }
@@ -141,16 +158,35 @@ private fun StartScreen(
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun LiveWorkoutScreen(
-    draft: WorkoutDraft,
-    notice: LiveNotice?,
+    state: LiveState.Active,
     actions: LiveActions,
     loadExercises: suspend () -> List<Exercise>,
     modifier: Modifier = Modifier,
 ) {
+    val draft = state.draft
+    val finishing = state.finishing
+    val notice = state.notice
     var picking by rememberSaveable { mutableStateOf(false) }
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text(draft.title) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(draft.title) },
+                actions = {
+                    TextButton(
+                        onClick = { confirmDiscard = true },
+                        enabled = !finishing,
+                        modifier = Modifier.heightIn(min = TOUCH_TARGET),
+                    ) { Text(stringResource(R.string.training_discard)) }
+                    Button(
+                        onClick = actions::finish,
+                        enabled = !finishing,
+                        modifier = Modifier.heightIn(min = TOUCH_TARGET),
+                    ) { Text(stringResource(R.string.training_finish)) }
+                },
+            )
+        },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
@@ -159,6 +195,15 @@ fun LiveWorkoutScreen(
             if (notice != null) NoticeBanner(notice, onDismiss = actions::dismissNotice)
             ExerciseList(draft, actions, onAdd = { picking = true })
         }
+    }
+    if (confirmDiscard) {
+        DiscardDialog(
+            onDiscard = {
+                confirmDiscard = false
+                actions.discard()
+            },
+            onCancel = { confirmDiscard = false },
+        )
     }
     if (picking) {
         TemporaryExercisePicker(
@@ -195,7 +240,7 @@ private fun ExerciseList(
     }
 }
 
-/** A refused superset link, as the domain words it (English, issue #158 edge case). Read by TalkBack once. */
+/** A message shown once: a refused superset link in the domain's English (issue #158), or why finish stopped. */
 @Composable
 private fun NoticeBanner(
     notice: LiveNotice,
@@ -204,6 +249,15 @@ private fun NoticeBanner(
     val text =
         when (notice) {
             is LiveNotice.LinkRefused -> notice.message
+            is LiveNotice.PlanNotUpdated -> stringResource(R.string.training_plan_not_updated, notice.message)
+            LiveNotice.NothingToPost -> stringResource(R.string.training_nothing_to_post)
+            is LiveNotice.FinishFailed ->
+                stringResource(
+                    when (notice.failure) {
+                        is ApiFailure.Network, is ApiFailure.Unavailable -> R.string.training_finish_offline
+                        else -> R.string.training_finish_failed
+                    },
+                )
         }
     Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = EDGE, vertical = GAP), verticalAlignment = Alignment.CenterVertically) {
@@ -217,4 +271,18 @@ private fun NoticeBanner(
             }
         }
     }
+}
+
+@Composable
+private fun DiscardDialog(
+    onDiscard: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.training_discard_title)) },
+        text = { Text(stringResource(R.string.training_discard_text)) },
+        confirmButton = { TextButton(onClick = onDiscard) { Text(stringResource(R.string.training_discard)) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.training_cancel)) } },
+    )
 }
