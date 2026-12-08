@@ -23,6 +23,16 @@ final class TrainingModel {
     private(set) var finishedDurationSeconds: Int?
     /// A failed skip or delete on a plan card.
     private(set) var planError: APIError?
+    /// A finish whose session was saved but whose plan could not be marked done. The draft is gone,
+    /// so the Kraft tab offers a retry instead of the "Nicht gespeichert" alert (#128).
+    private(set) var unmarkedPlan: UnmarkedPlan?
+
+    struct UnmarkedPlan: Equatable, Identifiable {
+        let planID: String
+        let sessionID: String
+
+        var id: String { planID }
+    }
 
     @ObservationIgnored let app: LoginState
     @ObservationIgnored private let store: any DraftStore
@@ -266,8 +276,9 @@ final class TrainingModel {
         await feedback.play(chosen)
     }
 
-    /// Posts the completed sets once, then marks the plan done. Either step can fail and be retried:
-    /// the session post replays through `client_request_id`, the plan update is idempotent.
+    /// Posts the completed sets once, then marks the plan done. A failed post keeps the draft for a
+    /// retry through `client_request_id`. Once the post succeeded the draft is cleared either way; a
+    /// failed plan update is kept in `unmarkedPlan` for `retryPlanCompletion()`, which is idempotent.
     func finish() async {
         await choosing?.value
         guard let current = draft, !finishing, let body = current.newWorkout() else { return }
@@ -289,19 +300,8 @@ final class TrainingModel {
             return
         }
         if let planID = current.planID {
-            let complete: Endpoint<Plan>
-            do {
-                complete = try .completePlan(id: planID, sessionID: workout.id)
-            } catch {
-                finishError = .invalidRequest(error.detail)
-                return
-            }
-            do {
-                _ = try await app.send(complete)
-            } catch {
-                finishError = error
-                return
-            }
+            let pending = UnmarkedPlan(planID: planID, sessionID: workout.id)
+            if await !markDone(pending) { unmarkedPlan = pending }
         }
         if current.recorder == .watch {
             watch.end(WatchEnding(clientRequestID: current.clientRequestID, outcome: .saved, at: now()))
@@ -314,6 +314,29 @@ final class TrainingModel {
         await notifier.cancel()
         await saveToHealth(current)
         await load()
+    }
+
+    /// Marks the plan of a saved workout done again after `finish()` could not. Takes the pending
+    /// plan, because the alert clears `unmarkedPlan` before its button runs.
+    func retryPlanCompletion(_ pending: UnmarkedPlan) async {
+        unmarkedPlan = nil
+        if await !markDone(pending) { unmarkedPlan = pending }
+        await load()
+    }
+
+    func dismissUnmarkedPlan() {
+        unmarkedPlan = nil
+    }
+
+    private func markDone(_ pending: UnmarkedPlan) async -> Bool {
+        do {
+            _ = try await app.send(try encoded { () throws(UnencodableBody) in
+                try .completePlan(id: pending.planID, sessionID: pending.sessionID)
+            })
+            return true
+        } catch {
+            return false
+        }
     }
 
     /// Marks the plan skipped, then reloads the week so the card shows the server's status.

@@ -67,6 +67,12 @@ private struct PlanOverview: View {
                 Text("„\(plan.title)“ wird gelöscht.")
             }
             .logErrorAlert(training.planError) { training.clearPlanError() }
+            .alert("Training gespeichert", item: unmarkedPlan) { pending in
+                Button("Erneut versuchen") { Task { await training.retryPlanCompletion(pending) } }
+                Button("Später", role: .cancel) {}
+            } message: { _ in
+                Text("Der Plan konnte nicht als erledigt markiert werden. Das Training ist im Verlauf.")
+            }
             .saveAsTemplatePrompt(app: training.app, request: $savingTemplate) { await planning.load() }
             // Outside the list: see FinishedWorkoutSection.
             .fullScreenCover(item: $sharing) { workout in
@@ -87,6 +93,10 @@ private struct PlanOverview: View {
                 IntentRouter.shared.pending = nil
                 programRoute = ProgramRoute(id: id)
             }
+    }
+
+    private var unmarkedPlan: Binding<TrainingModel.UnmarkedPlan?> {
+        Binding { training.unmarkedPlan } set: { if $0 == nil { training.dismissUnmarkedPlan() } }
     }
 
     private func card(_ plan: Plan, showsDate: Bool, start: (() -> Void)?) -> some View {
