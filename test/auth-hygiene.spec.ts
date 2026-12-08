@@ -81,7 +81,9 @@ describe("daily auth hygiene sweep", () => {
     expect(await exists("sessions", "token_hash", "hygiene-session-expired")).toBe(0);
     expect(await exists("sessions", "token_hash", "hygiene-session-valid")).toBe(1);
   });
+});
 
+describe("daily share and key cache sweep", () => {
   it("deletes expired share invitations and keeps open ones", async () => {
     const userId = await plantedUser("hygiene-shares");
     await plantInvitation(userId, "hygiene-invite-expired", PAST);
