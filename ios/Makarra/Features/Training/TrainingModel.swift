@@ -34,6 +34,10 @@ final class TrainingModel {
         var id: String { planID }
     }
 
+    /// The last draft write did not reach the disk, so a crash would lose the workout (#134). The
+    /// draft on screen is intact; the next edit or `retryDraftSave()` writes it again.
+    private(set) var draftSaveFailed = false
+
     @ObservationIgnored let app: LoginState
     @ObservationIgnored private let store: any DraftStore
     @ObservationIgnored private let notifier: any RestNotifier
@@ -466,9 +470,24 @@ final class TrainingModel {
         stopwatchCue = (target, task)
     }
 
+    /// Writes the draft on screen again, for example when the app becomes active.
+    func retryDraftSave() {
+        guard draftSaveFailed else { return }
+        persist(draft)
+    }
+
+    private func persist(_ next: WorkoutDraft?) {
+        do {
+            try store.save(next)
+            draftSaveFailed = false
+        } catch {
+            draftSaveFailed = true
+        }
+    }
+
     private func update(_ next: WorkoutDraft?) {
         draft = next
-        store.save(next)
+        persist(next)
         watchRest(next?.rest.endsAt)
         watchStopwatch(next?.stopwatch)
         watch.sync(next)

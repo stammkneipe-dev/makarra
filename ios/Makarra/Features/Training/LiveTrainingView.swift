@@ -11,6 +11,9 @@ struct LiveTrainingView: View {
     var body: some View {
         if let draft = training.draft {
             List {
+                if training.draftSaveFailed {
+                    DraftSaveWarning { training.retryDraftSave() }
+                }
                 if draft.exercises.isEmpty {
                     Text("Füge oben rechts eine Übung hinzu.")
                         .typeRole(.subhead)
@@ -99,6 +102,23 @@ struct LiveTrainingView: View {
                 Text("\(error.userMessage) Das Training bleibt erhalten, versuch es gleich noch einmal.")
             }
         }
+    }
+}
+
+/// Non-blocking: the workout on screen is fine, only the crash copy on disk is stale (#134).
+private struct DraftSaveWarning: View {
+    let retry: () -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.cardGap) {
+            Label("Training nicht auf dem Gerät gesichert. Bei einem Absturz gehen Änderungen verloren.", systemImage: "exclamationmark.triangle.fill")
+                .typeRole(.footnote)
+                .foregroundStyle(Color.danger)
+            Spacer(minLength: 0)
+            Button("Erneut versuchen", action: retry)
+                .typeRole(.footnote)
+        }
+        .listRowBackground(Color.surface)
     }
 }
 

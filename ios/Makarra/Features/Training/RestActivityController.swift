@@ -64,7 +64,8 @@ enum LiveTraining {
         let store = FileDraftStore()
         guard var draft = store.load() else { return }
         draft.rest.skip()
-        store.save(draft)
+        // No model to show a warning; the next edit in the app writes the draft again.
+        try? store.save(draft)
         await SystemRestActivity().sync(draft)
         await SystemRestNotifier().cancel()
     }

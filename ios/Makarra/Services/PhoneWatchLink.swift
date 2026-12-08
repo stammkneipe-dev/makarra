@@ -89,7 +89,8 @@ final class PhoneWatchLink: WatchMirror {
         guard var draft = store.load() else { return sync(nil) }
         let rest = draft.rest
         guard draft.apply(command.action, at: tapped ?? now()) else { return }
-        store.save(draft)
+        // No model to show a warning; the next edit in the app writes the draft again.
+        try? store.save(draft)
         sync(draft)
         await activity.sync(draft)
         guard draft.rest != rest else { return }
