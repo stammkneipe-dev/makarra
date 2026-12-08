@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Einstellungen from docs/ios/plan.md: access status, Profil, API-Token, Konto.
+/// Einstellungen from docs/ios/plan.md: athlete settings first; Konto, Coach-Bot tokens and Abmelden
+/// at the end, each in its own section (#136).
 struct SettingsView: View {
     @State private var settings: SettingsModel
     @State private var appIcon = AppIconModel(switcher: UIApplication.shared)
@@ -84,10 +85,18 @@ struct SettingsView: View {
                 profileSection
                 trainingSection
                 ReminderSection(app: app)
-                AppIconSection(model: appIcon)
                 HealthSettingsSection(health: health)
-                tokenSection(account.tokens)
+                AppIconSection(model: appIcon)
                 accountSection
+                coachBotSection(account.tokens)
+                Section {
+                    Button("Abmelden") { settings.signOut() }
+                } footer: {
+                    Text("Nur dieses Gerät meldet sich ab. Der Coach-Bot bleibt verbunden.")
+                        .typeRole(.caption)
+                        .foregroundStyle(Color.inkTertiary)
+                }
+                .listRowBackground(Color.surface)
                 Section {
                     Text(AppName.current)
                         .typeRole(.caption)
@@ -140,31 +149,16 @@ struct SettingsView: View {
         }
     }
 
-    private func tokenSection(_ tokens: [ApiTokenInfo]) -> some View {
+    private func coachBotSection(_ tokens: [ApiTokenInfo]) -> some View {
         Section {
-            ForEach(tokens) { token in
-                TokenRow(token: token)
-                    .swipeActions(edge: .trailing) {
-                        if !token.isRevoked {
-                            Button(role: .destructive) {
-                                Task { await settings.revoke(token) }
-                            } label: {
-                                Label("Widerrufen", systemImage: "xmark.circle")
-                            }
-                        }
-                    }
-            }
-            Button {
-                if let url = server.pageURL(.dashboard) { openURL(url) }
+            NavigationLink {
+                ApiTokensView(settings: settings, server: server)
             } label: {
-                Label("Neuen Token im Browser anlegen", systemImage: "safari")
+                LabeledContent("API-Token", value: tokens.filter { !$0.isRevoked }.count, format: .number)
             }
+            .typeRole(.body)
         } header: {
-            Text("API-Token")
-        } footer: {
-            Text("App und Coach-Bot bekommen getrennte Tokens. Abmelden in der App betrifft den Bot nie.")
-                .typeRole(.caption)
-                .foregroundStyle(Color.inkTertiary)
+            Text("Für Entwickler und Coach-Bot")
         }
         .listRowBackground(Color.surface)
     }
@@ -233,7 +227,6 @@ struct SettingsView: View {
                     .typeRole(.footnote)
                     .foregroundStyle(Color.inkSecondary)
             }
-            Button("Abmelden") { settings.signOut() }
         }
         .listRowBackground(Color.surface)
     }
@@ -245,36 +238,5 @@ struct SettingsView: View {
                 .typeRole(.footnote)
                 .foregroundStyle(Color.danger)
         }
-    }
-}
-
-private struct TokenRow: View {
-    let token: ApiTokenInfo
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.unit) {
-            HStack {
-                Text(token.name)
-                    .typeRole(.body)
-                    .strikethrough(token.isRevoked)
-                    .foregroundStyle(token.isRevoked ? Color.inkTertiary : Color.ink)
-                if token.isRevoked {
-                    Spacer()
-                    Text("widerrufen")
-                        .typeRole(.footnote)
-                        .foregroundStyle(Color.inkSecondary)
-                }
-            }
-            Text(caption)
-                .typeRole(.caption)
-                .foregroundStyle(Color.inkTertiary)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var caption: String {
-        let created = String(localized: "angelegt \(token.createdAt.formatted(date: .numeric, time: .omitted))")
-        guard let used = token.lastUsedAt else { return String(localized: "\(created) · nie genutzt") }
-        return String(localized: "\(created) · zuletzt genutzt \(used.formatted(date: .numeric, time: .shortened))")
     }
 }

@@ -4243,6 +4243,22 @@
         }
       }
     },
+    "Für Entwickler und Coach-Bot" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For developers and coach bot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para desarrolladores y bot de entrenador"
+          }
+        }
+      }
+    },
     "Für dein Konto nicht freigeschaltet." : {
       "localizations" : {
         "en" : {
@@ -6549,6 +6565,22 @@
         }
       }
     },
+    "Nur dieses Gerät meldet sich ab. Der Coach-Bot bleibt verbunden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only this device signs out. The coach bot stays connected."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo este dispositivo cierra sesión. El bot de entrenador sigue conectado."
+          }
+        }
+      }
+    },
     "Nur wenn das Kraft-Ziel der Woche noch offen ist." : {
       "localizations" : {
         "en" : {
@@ -8187,6 +8219,22 @@
         }
       }
     },
+    "Token widerrufen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoke token"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revocar token"
+          }
+        }
+      }
+    },
     "Tracker" : {
       "localizations" : {
         "en" : {
@@ -9201,22 +9249,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Valores"
-          }
-        }
-      }
-    },
-    "Widerrufen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revoke"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revocar"
           }
         }
       }
