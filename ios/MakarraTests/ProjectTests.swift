@@ -68,9 +68,9 @@ struct ProjectTests {
         #expect(Bundle.main.object(forInfoDictionaryKey: "NSSupportsLiveActivities") as? Bool == true)
     }
 
-    /// Audio only for the rest gong in the background. No other mode, so App Review sees one reason.
-    @Test func backgroundModesAreOnlyAudio() {
-        #expect(Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String] == ["audio"])
+    /// No background modes: App Review rejected "audio" for the rest gong (guideline 2.5.4).
+    @Test func declaresNoBackgroundModes() {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") == nil)
     }
 
     @Test func entitlementsAllowHealthOnlyBeyondTheAppGroup() throws {
