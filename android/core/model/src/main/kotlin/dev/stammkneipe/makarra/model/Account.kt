@@ -26,11 +26,14 @@ data class Profile(
 )
 
 /** `PATCH /api/profile`. A null field is left out of the body, so it stays on the server. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class ProfilePatch(
-    @SerialName("display_name") val displayName: String?,
-    @SerialName("height_cm") val heightCm: Int?,
-    @SerialName("weekly_strength_target") val weeklyStrengthTarget: Int?,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("display_name") val displayName: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("height_cm") val heightCm: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("weekly_strength_target")
+    val weeklyStrengthTarget: Int? = null,
 )
 
 @Serializable

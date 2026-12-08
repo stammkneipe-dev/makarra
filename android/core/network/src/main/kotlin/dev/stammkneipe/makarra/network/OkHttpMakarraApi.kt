@@ -1,0 +1,433 @@
+package dev.stammkneipe.makarra.network
+
+import dev.stammkneipe.makarra.model.ApiFailure
+import dev.stammkneipe.makarra.model.ApiTokenInfo
+import dev.stammkneipe.makarra.model.BikeSession
+import dev.stammkneipe.makarra.model.Bodyweight
+import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.CodeRedemption
+import dev.stammkneipe.makarra.model.Entitlement
+import dev.stammkneipe.makarra.model.ErrorBody
+import dev.stammkneipe.makarra.model.ErrorCode
+import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.ExerciseHistory
+import dev.stammkneipe.makarra.model.ExerciseSetting
+import dev.stammkneipe.makarra.model.ExerciseSettings
+import dev.stammkneipe.makarra.model.Idempotent
+import dev.stammkneipe.makarra.model.IssuedToken
+import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.MuscleVolume
+import dev.stammkneipe.makarra.model.NewBikeSession
+import dev.stammkneipe.makarra.model.NewBodyweight
+import dev.stammkneipe.makarra.model.NewProgramRun
+import dev.stammkneipe.makarra.model.NewStrengthSession
+import dev.stammkneipe.makarra.model.NewSwimSession
+import dev.stammkneipe.makarra.model.PersonalBest
+import dev.stammkneipe.makarra.model.Plan
+import dev.stammkneipe.makarra.model.PlanStatus
+import dev.stammkneipe.makarra.model.Profile
+import dev.stammkneipe.makarra.model.ProfilePatch
+import dev.stammkneipe.makarra.model.Program
+import dev.stammkneipe.makarra.model.ProgramRun
+import dev.stammkneipe.makarra.model.ProgressionOverview
+import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.StrengthSession
+import dev.stammkneipe.makarra.model.SwimSession
+import dev.stammkneipe.makarra.model.Template
+import dev.stammkneipe.makarra.model.TemplateWrite
+import dev.stammkneipe.makarra.model.TrendResponse
+import dev.stammkneipe.makarra.model.WeeksResponse
+import dev.stammkneipe.makarra.model.WorkoutType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
+
+// One override per MakarraApi route (PLAN.md section 6); the port fixes the count, like Ports.kt.
+
+/**
+ * [MakarraApi] over OkHttp (PLAN.md section 6, ADR-020, ADR-023). Every method is one [call].
+ * No retries: the outbox retries. Nothing here logs the bearer or the handoff code.
+ *
+ * [baseUrl] has no trailing slash, e.g. `https://makarra.stammkneipe.dev`. [token] is read before every
+ * `/api` call; null fails with [ApiFailure.Unauthorized] without a request. [locale] (`de`, `en`, `es`)
+ * is the `Accept-Language` of every call.
+ */
+@Suppress("TooManyFunctions") // One override per MakarraApi route; the port fixes the count, like Ports.kt.
+class OkHttpMakarraApi(
+    private val baseUrl: String,
+    private val token: suspend () -> String?,
+    private val locale: suspend () -> String,
+    private val client: OkHttpClient = OkHttpClient(),
+) : MakarraApi {
+    private val base: HttpUrl = baseUrl.toHttpUrl()
+
+    override suspend fun profile(): Profile = get(Profile.serializer(), "api", "profile")
+
+    override suspend fun updateProfile(patch: ProfilePatch): Profile =
+        call(Route("PATCH", path("api", "profile"), body = encode(ProfilePatch.serializer(), patch))) {
+            decode(Profile.serializer(), it)
+        }
+
+    override suspend fun exercises(locale: String): List<Exercise> =
+        call(Route("GET", path("api", "exercises"), localeQuery(locale))) {
+            decode(ExerciseList.serializer(), it).exercises
+        }
+
+    override suspend fun exercise(
+        id: String,
+        locale: String,
+    ): Exercise =
+        call(Route("GET", path("api", "exercises", id), localeQuery(locale))) {
+            decode(Exercise.serializer(), it)
+        }
+
+    override suspend fun sessions(
+        type: WorkoutType?,
+        includeSwim: Boolean,
+        limit: Int,
+        before: String?,
+    ): List<Session> {
+        val query =
+            listOfNotNull(
+                "limit" to limit.toString(),
+                type?.let { "type" to wireName(WorkoutType.serializer(), it) },
+                ("include" to "swim").takeIf { includeSwim },
+                before?.let { "before" to it },
+            )
+        return call(Route("GET", path("api", "sessions"), query)) {
+            decode(SessionList.serializer(), it).sessions
+        }
+    }
+
+    override suspend fun createStrength(body: NewStrengthSession): Idempotent<StrengthSession> =
+        create(StrengthSession.serializer(), SESSIONS, tagged("strength", NewStrengthSession.serializer(), body))
+
+    /** No `exercises` key: the server's bike body is a strict object. */
+    override suspend fun createBike(body: NewBikeSession): Idempotent<BikeSession> =
+        create(BikeSession.serializer(), SESSIONS, tagged("bike", NewBikeSession.serializer(), body))
+
+    override suspend fun createSwim(body: NewSwimSession): Idempotent<SwimSession> =
+        create(SwimSession.serializer(), SESSIONS, tagged("swim", NewSwimSession.serializer(), body))
+
+    override suspend fun deleteSession(id: String) = delete("api", "sessions", id)
+
+    override suspend fun plans(
+        from: CalendarDate,
+        to: CalendarDate,
+    ): List<Plan> =
+        call(Route("GET", path("api", "plans"), listOf("from" to from.iso, "to" to to.iso))) {
+            decode(PlanList.serializer(), it).plans
+        }
+
+    override suspend fun updatePlanStatus(
+        id: String,
+        status: PlanStatus,
+        sessionId: String?,
+    ): Plan {
+        val patch =
+            buildJsonObject {
+                put("status", wireName(PlanStatus.serializer(), status))
+                if (sessionId != null) put("session_id", sessionId)
+            }
+        return call(Route("PATCH", path("api", "plans", id), body = patch)) { decode(Plan.serializer(), it) }
+    }
+
+    override suspend fun deletePlan(id: String) = delete("api", "plans", id)
+
+    override suspend fun templates(): List<Template> =
+        call(Route("GET", path("api", "templates"))) { decode(TemplateList.serializer(), it).templates }
+
+    override suspend fun createTemplate(body: TemplateWrite): Idempotent<Template> =
+        create(Template.serializer(), path("api", "templates"), encode(TemplateBody.serializer(), body.toBody(true)))
+
+    override suspend fun updateTemplate(
+        id: String,
+        body: TemplateWrite,
+    ): Template {
+        val patch = encode(TemplateBody.serializer(), body.toBody(withRequestId = false))
+        return call(Route("PATCH", path("api", "templates", id), body = patch)) { decode(Template.serializer(), it) }
+    }
+
+    override suspend fun deleteTemplate(id: String) = delete("api", "templates", id)
+
+    override suspend fun programs(locale: String): List<Program> =
+        call(Route("GET", path("api", "programs"), localeQuery(locale))) {
+            decode(ProgramList.serializer(), it).programs
+        }
+
+    override suspend fun program(
+        id: String,
+        locale: String,
+    ): Program =
+        call(Route("GET", path("api", "programs", id), localeQuery(locale))) {
+            decode(Program.serializer(), it)
+        }
+
+    /** No active run is null: 204, a JSON `null`, `{"run": null}`, or 404. */
+    override suspend fun currentProgramRun(): ProgramRun? =
+        call(Route("GET", path("api", "program-runs", "current"), notFoundIsEmpty = true)) { reply ->
+            val text = reply.body.trim()
+            val empty = reply.status == HTTP_NO_CONTENT || reply.status == HTTP_NOT_FOUND
+            if (empty || text.isEmpty() || text == "null") null else decode(CurrentRun.serializer(), reply).run
+        }
+
+    override suspend fun startProgramRun(body: NewProgramRun): Idempotent<ProgramRun> =
+        create(ProgramRun.serializer(), path("api", "program-runs"), encode(NewProgramRun.serializer(), body))
+
+    override suspend fun nextProgramPlan(runId: String): Plan =
+        call(Route("POST", path("api", "program-runs", runId, "next-plan"), body = JsonObject(emptyMap()))) {
+            decode(Plan.serializer(), it)
+        }
+
+    override suspend fun bodyweight(): List<Bodyweight> =
+        call(Route("GET", path("api", "bodyweight"))) { decode(BodyweightList.serializer(), it).entries }
+
+    override suspend fun createBodyweight(body: NewBodyweight): Bodyweight =
+        call(Route("POST", path("api", "bodyweight"), body = encode(NewBodyweight.serializer(), body))) {
+            decode(Bodyweight.serializer(), it)
+        }
+
+    override suspend fun updateBodyweight(
+        id: String,
+        body: NewBodyweight,
+    ): Bodyweight =
+        call(Route("PATCH", path("api", "bodyweight", id), body = encode(NewBodyweight.serializer(), body))) {
+            decode(Bodyweight.serializer(), it)
+        }
+
+    override suspend fun deleteBodyweight(id: String) = delete("api", "bodyweight", id)
+
+    override suspend fun trend(weeks: Int): TrendResponse =
+        call(Route("GET", path("api", "bodyweight", "trend"), listOf("weeks" to weeks.toString()))) {
+            decode(TrendResponse.serializer(), it)
+        }
+
+    override suspend fun weeks(): WeeksResponse = get(WeeksResponse.serializer(), "api", "stats", "weeks")
+
+    override suspend fun progression(): ProgressionOverview =
+        call(Route("GET", path("api", "stats", "progression"))) {
+            decode(ProgressionOverview.serializer(), it)
+        }
+
+    override suspend fun history(exerciseId: String): ExerciseHistory =
+        get(ExerciseHistory.serializer(), "api", "exercises", exerciseId, "history")
+
+    override suspend fun personalBest(exerciseId: String): PersonalBest =
+        get(PersonalBest.serializer(), "api", "exercises", exerciseId, "personal-best")
+
+    override suspend fun muscleVolume(weeks: Int): MuscleVolume =
+        call(Route("GET", path("api", "stats", "muscles"), listOf("weeks" to weeks.toString()))) {
+            decode(MuscleVolume.serializer(), it)
+        }
+
+    override suspend fun exerciseSettings(exerciseId: String): ExerciseSettings =
+        get(ExerciseSettings.serializer(), "api", "exercises", exerciseId, "settings")
+
+    override suspend fun putExerciseSettings(
+        exerciseId: String,
+        settings: List<ExerciseSetting>,
+    ): ExerciseSettings {
+        val body = JsonObject(mapOf("settings" to encode(ListSerializer(ExerciseSetting.serializer()), settings)))
+        return call(Route("PUT", path("api", "exercises", exerciseId, "settings"), body = body)) {
+            decode(ExerciseSettings.serializer(), it)
+        }
+    }
+
+    override suspend fun tokens(): List<ApiTokenInfo> =
+        call(Route("GET", path("api", "tokens"))) { decode(TokenList.serializer(), it).tokens }
+
+    override suspend fun revokeToken(id: String) = delete("api", "tokens", id)
+
+    /** The export document as the server sent it, for the share sheet. */
+    override suspend fun exportJson(): String = call(Route("GET", path("api", "export"))) { it.body }
+
+    override suspend fun deleteAccount(email: String) =
+        call(Route("DELETE", path("api", "account"), body = buildJsonObject { put("email", email) })) { }
+
+    override suspend fun entitlement(): Entitlement = get(Entitlement.serializer(), "api", "entitlement")
+
+    override suspend fun redeemCode(code: String): CodeRedemption =
+        call(Route("POST", path("api", "codes", "redeem"), body = buildJsonObject { put("code", code) })) {
+            decode(CodeRedemption.serializer(), it)
+        }
+
+    /** ADR-023: the handoff code is the credential, so this call sends no bearer. */
+    override suspend fun exchangeHandoff(
+        code: String,
+        deviceName: String,
+    ): IssuedToken {
+        val body =
+            buildJsonObject {
+                put("code", code)
+                put("device_name", deviceName)
+            }
+        return call(Route("POST", path("auth", "app", "exchange"), body = body, bearer = false)) {
+            decode(IssuedToken.serializer(), it)
+        }
+    }
+
+    private suspend fun <T> get(
+        serializer: KSerializer<T>,
+        vararg segments: String,
+    ): T = call(Route("GET", segments.toList())) { decode(serializer, it) }
+
+    private suspend fun delete(vararg segments: String) = call(Route("DELETE", segments.toList())) { }
+
+    /** A create route: `200` with `X-Idempotent-Replay: true` is the existing row, not a new one. */
+    private suspend fun <T> create(
+        serializer: KSerializer<T>,
+        segments: List<String>,
+        body: JsonElement,
+    ): Idempotent<T> = call(Route("POST", segments, body = body)) { Idempotent(decode(serializer, it), it.replayed) }
+
+    /**
+     * The one place a request is built, sent, and mapped. Non-2xx is an [ApiFailure] from [failure];
+     * a transport failure is [ApiFailure.Network]. [read] sees only 2xx, or a 404 when [Route.notFoundIsEmpty].
+     */
+    private suspend fun <T> call(
+        route: Route,
+        read: (Reply) -> T,
+    ): T {
+        val language = locale()
+        val bearer = if (route.bearer) token() ?: throw ApiFailure.Unauthorized(null) else null
+        val url =
+            base
+                .newBuilder()
+                .apply {
+                    route.path.forEach(::addPathSegment)
+                    route.query.forEach { (name, value) -> addQueryParameter(name, value) }
+                }.build()
+        val body = route.body?.let { MakarraJson.encodeToString(JsonElement.serializer(), it) }
+        val request =
+            Request
+                .Builder()
+                .url(url)
+                .header("Accept", JSON)
+                .header("Accept-Language", language)
+                .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
+                .method(route.method, body?.toRequestBody(JSON_TYPE))
+                .build()
+        val reply = send(request)
+        val empty = route.notFoundIsEmpty && reply.status == HTTP_NOT_FOUND
+        if (reply.status in HTTP_OK_RANGE || empty) return read(reply)
+        throw failure(reply.status, errorBody(reply.body), reply.retryAfter)
+    }
+
+    /** Runs the blocking OkHttp call on [Dispatchers.IO]. A transport failure is [ApiFailure.Network]. */
+    private suspend fun send(request: Request): Reply =
+        try {
+            withContext(Dispatchers.IO) {
+                client.newCall(request).execute().use { response ->
+                    Reply(
+                        status = response.code,
+                        body = response.body.string(),
+                        replayed = response.header(REPLAY_HEADER) == "true",
+                        retryAfter = response.header("Retry-After"),
+                    )
+                }
+            }
+        } catch (transport: IOException) {
+            throw ApiFailure.Network(transport)
+        }
+
+    /**
+     * #149 step 4. The typed failures need an [ErrorBody]; without a JSON one (a proxy page) the
+     * status stays [ApiFailure.Http]. `Retry-After` counts only as whole seconds.
+     */
+    private fun failure(
+        status: Int,
+        error: ErrorBody?,
+        retryAfter: String?,
+    ): ApiFailure =
+        when (status) {
+            HTTP_UNAUTHORIZED -> ApiFailure.Unauthorized(error)
+            HTTP_UNAVAILABLE -> ApiFailure.Unavailable(retryAfter?.trim()?.toIntOrNull())
+            HTTP_BAD_REQUEST -> error?.let(ApiFailure::Validation)
+            HTTP_FORBIDDEN -> error?.takeIf { it.code == ErrorCode.Forbidden }?.let(ApiFailure::Forbidden)
+            HTTP_NOT_FOUND -> error?.let(ApiFailure::NotFound)
+            HTTP_CONFLICT -> error?.let(ApiFailure::Conflict)
+            else -> null
+        } ?: ApiFailure.Http(status, error)
+
+    private fun errorBody(body: String): ErrorBody? =
+        try {
+            MakarraJson.decodeFromString(ErrorBody.serializer(), body)
+        } catch (ignored: SerializationException) {
+            // Not an ErrorBody (an empty body, a proxy page): the status alone decides.
+            null
+        }
+
+    private fun <T> decode(
+        serializer: KSerializer<T>,
+        reply: Reply,
+    ): T = MakarraJson.decodeFromString(serializer, reply.body)
+
+    private fun <T> encode(
+        serializer: KSerializer<T>,
+        value: T,
+    ): JsonElement = MakarraJson.encodeToJsonElement(serializer, value)
+
+    /** `POST /api/sessions` takes one object with `type` beside the fields. */
+    private fun <T> tagged(
+        type: String,
+        serializer: KSerializer<T>,
+        value: T,
+    ): JsonElement = JsonObject(mapOf("type" to JsonPrimitive(type)) + encode(serializer, value).jsonObject)
+
+    private fun <T> wireName(
+        serializer: KSerializer<T>,
+        value: T,
+    ): String = encode(serializer, value).jsonPrimitive.content
+
+    private fun path(vararg segments: String): List<String> = segments.toList()
+
+    /** Exercise and program reads send the language as `locale` too (PLAN.md section 6). */
+    private fun localeQuery(locale: String): List<Pair<String, String>> = listOf("locale" to locale)
+
+    private class Route(
+        val method: String,
+        val path: List<String>,
+        val query: List<Pair<String, String>> = emptyList(),
+        val body: JsonElement? = null,
+        val bearer: Boolean = true,
+        val notFoundIsEmpty: Boolean = false,
+    )
+
+    private class Reply(
+        val status: Int,
+        val body: String,
+        val replayed: Boolean,
+        val retryAfter: String?,
+    )
+
+    private companion object {
+        const val JSON = "application/json"
+        val JSON_TYPE = "$JSON; charset=utf-8".toMediaType()
+        const val REPLAY_HEADER = "X-Idempotent-Replay"
+        val SESSIONS = listOf("api", "sessions")
+        val HTTP_OK_RANGE = 200..299
+        const val HTTP_NO_CONTENT = 204
+        const val HTTP_BAD_REQUEST = 400
+        const val HTTP_UNAUTHORIZED = 401
+        const val HTTP_FORBIDDEN = 403
+        const val HTTP_NOT_FOUND = 404
+        const val HTTP_CONFLICT = 409
+        const val HTTP_UNAVAILABLE = 503
+    }
+}

@@ -1,5 +1,7 @@
 package dev.stammkneipe.makarra.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -156,12 +158,14 @@ object SessionSerializer : KSerializer<Session> {
 /**
  * No `warmup` on the wire: the server's set body is a strict object and the array (`sets` or
  * `warmup_sets`) decides the role. [NewSessionExercise] restores [warmup] from the array on decode.
+ * `duration_s` is not nullable on the server, so a rep set leaves the key out.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class NewSet(
     val reps: Int,
     @SerialName("weight_kg") val weightKg: Double,
-    @SerialName("duration_s") val durationS: Int?,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("duration_s") val durationS: Int? = null,
     @SerialName("distance_m") val distanceM: Int?,
     val level: Int?,
     @Transient val warmup: Boolean = false,

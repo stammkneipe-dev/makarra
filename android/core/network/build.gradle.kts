@@ -25,5 +25,8 @@ tasks.test {
 dependencies {
     api(project(":core:model"))
     implementation(libs.serialization.json)
+    implementation(libs.coroutines.core)
+    implementation(libs.okhttp)
     testImplementation(kotlin("test"))
+    testImplementation(libs.okhttp.mockwebserver)
 }

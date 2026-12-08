@@ -1,0 +1,273 @@
+package dev.stammkneipe.makarra.network
+
+import dev.stammkneipe.makarra.model.ApiFailure
+import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.ErrorCode
+import dev.stammkneipe.makarra.model.NewBikeSession
+import dev.stammkneipe.makarra.model.NewSessionExercise
+import dev.stammkneipe.makarra.model.NewSet
+import dev.stammkneipe.makarra.model.NewStrengthSession
+import dev.stammkneipe.makarra.model.PlanStatus
+import dev.stammkneipe.makarra.model.ProfilePatch
+import dev.stammkneipe.makarra.model.WorkoutType
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import okhttp3.Headers.Companion.headersOf
+import java.net.ServerSocket
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** #149 acceptance on MockWebServer. Expected values come from the issue, PLAN.md section 6, and openapi.json. */
+class OkHttpMakarraApiTest {
+    private val server = MockWebServer()
+    private var token: String? = "stk_v1_secret"
+    private lateinit var api: OkHttpMakarraApi
+
+    @BeforeTest
+    fun start() {
+        server.start()
+        api = OkHttpMakarraApi(server.url("/").toString().trimEnd('/'), { token }, { "es" })
+    }
+
+    @AfterTest
+    fun stop() = server.close()
+
+    @Test
+    fun aReadSendsBearerAndLanguage() {
+        server.enqueue(json(200, profile("Henry", 3)))
+        val profile = runBlocking { api.profile() }
+        assertEquals("Henry", profile.displayName)
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/api/profile", request.url.encodedPath)
+        assertEquals("Bearer stk_v1_secret", request.headers["Authorization"])
+        assertEquals("es", request.headers["Accept-Language"])
+    }
+
+    @Test
+    fun exerciseReadsAlsoSendLocale() {
+        server.enqueue(json(200, """{"exercises":[${Fixtures.exercise("bench")}]}"""))
+        server.enqueue(json(200, """{"programs":[]}"""))
+        runBlocking {
+            api.exercises("es")
+            api.programs("es")
+        }
+        assertEquals("es", server.takeRequest().url.queryParameter("locale"))
+        assertEquals("es", server.takeRequest().url.queryParameter("locale"))
+    }
+
+    @Test
+    fun sessionListQuery() {
+        server.enqueue(json(200, """{"sessions":[${Fixtures.bikeSession}]}"""))
+        val sessions =
+            runBlocking { api.sessions(WorkoutType.Bike, includeSwim = true, limit = 50, before = "2026-12-01") }
+        assertEquals(listOf("b1"), sessions.map { it.id })
+        val url = server.takeRequest().url
+        assertEquals("bike", url.queryParameter("type"))
+        assertEquals("swim", url.queryParameter("include"))
+        assertEquals("50", url.queryParameter("limit"))
+        assertEquals("2026-12-01", url.queryParameter("before"))
+    }
+
+    @Test
+    fun aCreatedSessionIsNotAReplay() {
+        server.enqueue(json(201, Fixtures.strengthSession))
+        val created = runBlocking { api.createStrength(strength) }
+        assertEquals("s1", created.value.id)
+        assertFalse(created.replayed)
+        val body = body(server.takeRequest())
+        assertEquals(Json.parseToJsonElement(STRENGTH_BODY), body)
+    }
+
+    @Test
+    fun aReplayReturnsTheExistingSession() {
+        server.enqueue(json(200, Fixtures.strengthSession, "X-Idempotent-Replay" to "true"))
+        val replay = runBlocking { api.createStrength(strength) }
+        assertTrue(replay.replayed)
+        assertEquals("s1", replay.value.id)
+    }
+
+    @Test
+    fun aBikeSessionHasItsTypeAndNoExercises() {
+        server.enqueue(json(201, Fixtures.bikeSession))
+        runBlocking { api.createBike(NewBikeSession("app-b", CalendarDate("2026-12-06"), null, 45, 18.2, null)) }
+        val body = body(server.takeRequest()).toString()
+        assertTrue(body.contains(""""type":"bike""""), body)
+        assertFalse(body.contains("exercises"), body)
+    }
+
+    @Test
+    fun unauthorized() {
+        server.enqueue(json(401, Fixtures.error("unauthorized", "Sign in.")))
+        val failure = assertFailsWith<ApiFailure.Unauthorized> { runBlocking { api.profile() } }
+        assertEquals(ErrorCode.Unauthorized, failure.body?.code)
+    }
+
+    @Test
+    fun noTokenFailsWithoutARequest() {
+        token = null
+        assertFailsWith<ApiFailure.Unauthorized> { runBlocking { api.profile() } }
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun conflictCarriesDetailsId() {
+        val details = """{"id":"bw1","reason":"measured_on_taken"}"""
+        server.enqueue(json(409, Fixtures.error("conflict", "Day taken.", details)))
+        val failure = assertFailsWith<ApiFailure.Conflict> { runBlocking { api.deletePlan("p1") } }
+        assertEquals("bw1", failure.body.details?.id)
+        assertEquals("measured_on_taken", failure.body.details?.reason)
+    }
+
+    @Test
+    fun unavailableParsesRetryAfterSeconds() {
+        server.enqueue(json(503, Fixtures.error("internal", "Busy."), "Retry-After" to "30"))
+        val failure = assertFailsWith<ApiFailure.Unavailable> { runBlocking { api.entitlement() } }
+        assertEquals(30, failure.retryAfterSeconds)
+    }
+
+    @Test
+    fun retryAfterAsADateIsNoSeconds() {
+        server.enqueue(json(503, "", "Retry-After" to "Wed, 21 Oct 2026 07:28:00 GMT"))
+        assertNull(assertFailsWith<ApiFailure.Unavailable> { runBlocking { api.entitlement() } }.retryAfterSeconds)
+    }
+
+    @Test
+    fun otherStatusesMapByStatusAndCode() {
+        val issues = """{"issues":[{"path":"title","message":"Required"}]}"""
+        server.enqueue(json(400, Fixtures.error("validation", "Bad.", issues)))
+        server.enqueue(json(403, Fixtures.error("forbidden", "Not yours.")))
+        server.enqueue(json(404, Fixtures.error("not_found", "Gone.")))
+        server.enqueue(json(500, Fixtures.error("internal", "Oops.")))
+        server.enqueue(MockResponse(502, headersOf(), "<html>bad gateway</html>"))
+        val validation = assertFailsWith<ApiFailure.Validation> { runBlocking { api.templates() } }
+        assertEquals(
+            "title",
+            validation.body.details
+                ?.issues
+                ?.single()
+                ?.path,
+        )
+        assertFailsWith<ApiFailure.Forbidden> { runBlocking { api.templates() } }
+        assertFailsWith<ApiFailure.NotFound> { runBlocking { api.templates() } }
+        assertEquals(500, assertFailsWith<ApiFailure.Http> { runBlocking { api.templates() } }.status)
+        val proxy = assertFailsWith<ApiFailure.Http> { runBlocking { api.templates() } }
+        assertEquals(502, proxy.status)
+        assertNull(proxy.body)
+    }
+
+    @Test
+    fun aConnectionFailureIsNetwork() {
+        val closed = ServerSocket(0).use { it.localPort }
+        val offline = OkHttpMakarraApi("http://127.0.0.1:$closed", { "stk_v1_secret" }, { "de" })
+        assertFailsWith<ApiFailure.Network> { runBlocking { offline.profile() } }
+    }
+
+    @Test
+    fun exchangeHandoffSendsNoBearer() {
+        server.enqueue(json(200, """{"token":"stk_v1_new"}"""))
+        val issued = runBlocking { api.exchangeHandoff("handoff-code", "Pixel 9") }
+        assertEquals("stk_v1_new", issued.token)
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/auth/app/exchange", request.url.encodedPath)
+        assertNull(request.headers["Authorization"])
+        assertEquals(Json.parseToJsonElement("""{"code":"handoff-code","device_name":"Pixel 9"}"""), body(request))
+    }
+
+    @Test
+    fun noActiveRunIsNull() {
+        server.enqueue(MockResponse(204, headersOf(), ""))
+        server.enqueue(json(200, "null"))
+        server.enqueue(json(200, """{"run":null}"""))
+        server.enqueue(json(404, Fixtures.error("not_found", "No run.")))
+        server.enqueue(json(200, """{"run":${Fixtures.programRun("r9")}}"""))
+        runBlocking {
+            repeat(4) { assertNull(api.currentProgramRun()) }
+            assertEquals("r9", api.currentProgramRun()?.id)
+        }
+    }
+
+    @Test
+    fun deleteAccountSendsTheEmail() {
+        server.enqueue(json(200, """{"deleted":true,"id":"u1"}"""))
+        runBlocking { api.deleteAccount("henry@example.com") }
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals(Json.parseToJsonElement("""{"email":"henry@example.com"}"""), body(request))
+    }
+
+    @Test
+    fun updatePlanStatusSendsSessionIdOnlyWhenSet() {
+        server.enqueue(json(200, Fixtures.plan))
+        server.enqueue(json(200, Fixtures.plan))
+        runBlocking {
+            api.updatePlanStatus("p1", PlanStatus.Done, "s1")
+            api.updatePlanStatus("p1", PlanStatus.Skipped, null)
+        }
+        val done = server.takeRequest()
+        assertEquals("PATCH", done.method)
+        assertEquals("/api/plans/p1", done.url.encodedPath)
+        assertEquals(Json.parseToJsonElement("""{"status":"done","session_id":"s1"}"""), body(done))
+        assertEquals(Json.parseToJsonElement("""{"status":"skipped"}"""), body(server.takeRequest()))
+    }
+
+    @Test
+    fun aProfilePatchLeavesUnsetFieldsOut() {
+        server.enqueue(json(200, profile("H", 4)))
+        runBlocking { api.updateProfile(ProfilePatch(displayName = null, heightCm = null, weeklyStrengthTarget = 4)) }
+        assertEquals(Json.parseToJsonElement("""{"weekly_strength_target":4}"""), body(server.takeRequest()))
+    }
+
+    private fun json(
+        code: Int,
+        body: String,
+        vararg headers: Pair<String, String>,
+    ): MockResponse {
+        val all = listOf("Content-Type" to "application/json") + headers
+        return MockResponse(code, headersOf(*all.flatMap { listOf(it.first, it.second) }.toTypedArray()), body)
+    }
+
+    private fun profile(
+        name: String,
+        target: Int,
+    ) = """{"display_name":"$name","height_cm":null,"weekly_strength_target":$target,"latest_bodyweight":null}"""
+
+    private fun body(request: RecordedRequest): JsonElement = Json.parseToJsonElement(request.body?.utf8().orEmpty())
+
+    private companion object {
+        val strength =
+            NewStrengthSession(
+                clientRequestId = "app-1",
+                performedOn = CalendarDate("2026-12-07"),
+                notes = null,
+                exercises =
+                    listOf(
+                        NewSessionExercise(
+                            exerciseId = "bench",
+                            notes = null,
+                            superset = null,
+                            warmupSets = listOf(NewSet(5, 40.0, null, null, null, warmup = true)),
+                            sets = listOf(NewSet(8, 80.0, null, null, null, warmup = false)),
+                        ),
+                    ),
+            )
+
+        /** `type` first, no `warmup` and no null `duration_s` on a set (the server's strict set body). */
+        const val STRENGTH_BODY =
+            """{"type":"strength","client_request_id":"app-1","performed_on":"2026-12-07","notes":null,""" +
+                """"exercises":[{"exercise_id":"bench","notes":null,"superset":null,""" +
+                """"warmup_sets":[{"reps":5,"weight_kg":40.0,"distance_m":null,"level":null}],""" +
+                """"sets":[{"reps":8,"weight_kg":80.0,"distance_m":null,"level":null}]}]}"""
+    }
+}

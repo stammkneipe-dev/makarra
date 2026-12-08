@@ -152,16 +152,16 @@ class SerializationRoundTripTest {
         assertEquals(100.0, best.bestEpley?.weightKg)
     }
 
-    /** The server's set body is strict: `warmup` is not on the wire, the array carries the role. */
+    /** The server's set body is strict: no `warmup`, no null `duration_s`; the array carries the role. */
     @Test
     fun newSetsCarryTheirRoleInTheArray() {
         val json =
             """{"exercise_id":"bench","notes":null,"superset":null,""" +
-                """"warmup_sets":[{"reps":5,"weight_kg":40.0,"duration_s":null,"distance_m":null,"level":null}],""" +
-                """"sets":[{"reps":8,"weight_kg":80.0,"duration_s":null,"distance_m":null,"level":null}]}"""
+                """"warmup_sets":[{"reps":5,"weight_kg":40.0,"distance_m":null,"level":null}],""" +
+                """"sets":[{"reps":1,"weight_kg":0.0,"duration_s":45,"distance_m":null,"level":null}]}"""
         val entry = roundTrip(NewSessionExercise.serializer(), json)
         assertEquals(listOf(NewSet(5, 40.0, null, null, null, warmup = true)), entry.warmupSets)
-        assertEquals(listOf(NewSet(8, 80.0, null, null, null, warmup = false)), entry.sets)
+        assertEquals(listOf(NewSet(1, 0.0, 45, null, null, warmup = false)), entry.sets)
     }
 
     private fun <T> roundTrip(
