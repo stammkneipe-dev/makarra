@@ -10,8 +10,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -97,6 +99,7 @@ fun MakarraNav(navController: NavHostController = rememberNavController()) {
                                 onClick = { select(destination) },
                                 icon = { Marker() },
                                 label = { Label(destination) },
+                                colors = barColors(),
                             )
                         }
                     }
@@ -111,6 +114,7 @@ fun MakarraNav(navController: NavHostController = rememberNavController()) {
                             onClick = { select(destination) },
                             icon = { Marker() },
                             label = { Label(destination) },
+                            colors = railColors(),
                         )
                     }
                 }
@@ -118,6 +122,23 @@ fun MakarraNav(navController: NavHostController = rememberNavController()) {
             }
     }
 }
+
+// `kraft` is the tab tint (docs/ios/design-tokens.md), not Material's default secondary.
+@Composable
+private fun barColors() =
+    NavigationBarItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        selectedTextColor = MaterialTheme.colorScheme.primary,
+        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+    )
+
+@Composable
+private fun railColors() =
+    NavigationRailItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        selectedTextColor = MaterialTheme.colorScheme.primary,
+        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+    )
 
 @Composable
 private fun Label(destination: AppDestination) {
