@@ -8,6 +8,7 @@ import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.OutboxEntry
 import dev.stammkneipe.makarra.model.OutboxKind
+import dev.stammkneipe.makarra.model.ParkedEntry
 import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.WorkoutCommand
 import dev.stammkneipe.makarra.model.WorkoutDraft
@@ -46,6 +47,13 @@ class MemoryOutbox : Outbox {
     override suspend fun remove(id: LocalId) {
         entries.removeAll { it.id == id }
     }
+
+    override suspend fun park(
+        id: LocalId,
+        reason: String,
+    ) = Unit
+
+    override suspend fun parked(): List<ParkedEntry> = emptyList()
 }
 
 /**

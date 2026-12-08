@@ -4,11 +4,13 @@ import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.ErrorBody
 import dev.stammkneipe.makarra.model.ErrorCode
+import dev.stammkneipe.makarra.model.ErrorDetails
 import dev.stammkneipe.makarra.model.Idempotent
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.NewBodyweight
 import dev.stammkneipe.makarra.model.OutboxEntry
 import dev.stammkneipe.makarra.model.OutboxKind
+import dev.stammkneipe.makarra.model.ParkedEntry
 import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.TemplateWeights
 import dev.stammkneipe.makarra.model.TemplateWrite
@@ -132,14 +134,93 @@ class OutboxFlusherTest {
         }
 
     @Test
-    fun conflictStopsWithoutDroppingTheRow() =
+    fun takenBodyweightDayBecomesAPatchOfTheHolderAndLaterRowsAreSent() =
         runTest {
-            val row = enqueue("1", OutboxKind.PatchPlan, PatchPlanPayload.serializer(), planDone)
-            api.beforeWrite = { throw ApiFailure.Conflict(error(ErrorCode.Conflict)) }
+            val first = CreateBodyweightPayload(NewBodyweight(CalendarDate("2026-12-08"), 82.0, notes = null))
+            val second = CreateBodyweightPayload(NewBodyweight(CalendarDate("2026-12-08"), 81.5, notes = "evening"))
+            enqueue("1", OutboxKind.CreateBodyweight, CreateBodyweightPayload.serializer(), first)
+            enqueue("2", OutboxKind.CreateBodyweight, CreateBodyweightPayload.serializer(), second, attempts = 1)
+            enqueue("3", OutboxKind.CreateSession, CreateSessionPayload.serializer(), strength("app-1"))
+            var created = 0
+            val patched = mutableListOf<String>()
+            api.createBodyweightReply = { body ->
+                created += 1
+                if (created == 2) throw ApiFailure.Conflict(taken("w1"))
+                Rows.bodyweight("w1").copy(measuredOn = body.measuredOn, weightKg = body.weightKg)
+            }
+            api.updateBodyweightReply = { id ->
+                patched += id
+                Rows.bodyweight(id)
+            }
+            api.strengthReply = { Idempotent(Rows.strength("s1", it.clientRequestId), replayed = false) }
 
-            assertIs<ApiFailure.Conflict>(assertIs<FlushResult.Stopped>(flusher.flush()).failure)
+            assertEquals(FlushResult.Done, flusher.flush())
 
-            assertEquals(listOf(row.copy(attempts = 1)), outbox.pending())
+            val day = "createBodyweight 2026-12-08"
+            assertEquals(listOf(day, day, "updateBodyweight w1", "createStrength app-1"), api.calls)
+            assertEquals(listOf("w1"), patched)
+            assertEquals(emptyList(), outbox.pending())
+        }
+
+    @Test
+    fun rewrittenBodyweightThatStillFailsKeepsItsIdAttemptsAndPatchPayload() =
+        runTest {
+            val body = NewBodyweight(CalendarDate("2026-12-08"), 81.5, notes = null)
+            val create = CreateBodyweightPayload(body)
+            val row = enqueue("1", OutboxKind.CreateBodyweight, CreateBodyweightPayload.serializer(), create, 2)
+            val offline = ApiFailure.Network(IOException("offline"))
+            api.createBodyweightReply = { throw ApiFailure.Conflict(taken("w1")) }
+            api.updateBodyweightReply = { throw offline }
+
+            assertSame(offline, assertIs<FlushResult.Stopped>(flusher.flush()).failure)
+
+            val patch = encodeOutboxPayload(PatchBodyweightPayload.serializer(), PatchBodyweightPayload("w1", body))
+            val rewritten = row.copy(kind = OutboxKind.PatchBodyweight, payloadJson = patch, attempts = 3)
+            assertEquals(listOf(rewritten), outbox.pending())
+        }
+
+    @Test
+    fun permanentConflictIsParkedAndDoesNotBlockLaterRows() =
+        runTest {
+            val plan = enqueue("1", OutboxKind.PatchPlan, PatchPlanPayload.serializer(), planDone)
+            deleteSession("2", "s1")
+            api.beforeWrite = { route ->
+                if (route.startsWith("updatePlanStatus")) throw ApiFailure.Conflict(error(ErrorCode.Conflict))
+            }
+
+            assertEquals(FlushResult.Done, flusher.flush())
+
+            assertEquals(listOf("updatePlanStatus p1 Done s1", "deleteSession s1"), api.calls)
+            assertEquals(emptyList(), outbox.pending())
+            assertEquals(listOf(ParkedEntry(plan, "409 Conflict: rejected")), outbox.parked())
+        }
+
+    @Test
+    fun parkedRowIsNotSentAgain() =
+        runTest {
+            enqueue("1", OutboxKind.PatchPlan, PatchPlanPayload.serializer(), planDone)
+            api.beforeWrite = { throw ApiFailure.Forbidden(error(ErrorCode.Forbidden)) }
+            assertEquals(FlushResult.Done, flusher.flush())
+
+            assertEquals(FlushResult.Done, flusher.flush())
+
+            assertEquals(listOf("updatePlanStatus p1 Done s1"), api.calls)
+            assertEquals(1, outbox.parked().size)
+        }
+
+    @Test
+    fun deleteOfAGoneTargetIsDroppedAndTheFlushContinues() =
+        runTest {
+            deleteSession("1", "s-gone")
+            deleteSession("2", "s1")
+            api.beforeWrite = { route ->
+                if (route == "deleteSession s-gone") throw ApiFailure.NotFound(error(ErrorCode.NotFound))
+            }
+
+            assertEquals(FlushResult.Done, flusher.flush())
+
+            assertEquals(listOf("deleteSession s-gone", "deleteSession s1"), api.calls)
+            assertEquals(emptyList(), outbox.pending())
         }
 
     @Test
@@ -207,4 +288,9 @@ class OutboxFlusherTest {
     private fun bike(id: String): CreateSessionPayload = CreateSessionPayload.Bike(Rows.newBike(id))
 
     private fun error(code: ErrorCode) = ErrorBody(code, "rejected", details = null)
+
+    private fun taken(holder: String): ErrorBody {
+        val details = ErrorDetails(id = holder, reason = "measured_on_taken")
+        return ErrorBody(ErrorCode.Conflict, "taken", details)
+    }
 }
