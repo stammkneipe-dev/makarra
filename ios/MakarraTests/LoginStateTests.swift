@@ -27,6 +27,21 @@ private struct StubTransport: HTTPTransport {
     }
 }
 
+private final class SwitchableServer: HTTPTransport, @unchecked Sendable {
+    var status: Int
+    var body: String
+    init(status: Int, body: String) {
+        self.status = status
+        self.body = body
+    }
+
+    func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        let url = request.url ?? URL(fileURLWithPath: "/")
+        let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)
+        return (Data(body.utf8), response ?? URLResponse())
+    }
+}
+
 private final class Recorder: @unchecked Sendable {
     var authorization: String?
 }
@@ -98,12 +113,39 @@ struct SessionTests {
         #expect(session.state == .signedOut)
     }
 
-    @Test func endsRestoringButKeepsTheTokenWhenTheServerIsUnreachable() async {
+    @Test func opensOfflineAndKeepsTheTokenWhenTheServerIsUnreachable() async {
         let vault = MemoryVault(validToken)
         let session = makeSession(vault: vault, status: 503, body: #"{"error":{"code":"internal","message":"down"}}"#)
         await session.restore()
-        #expect(session.state == .signedOut)
+        #expect(session.state == .offline)
         #expect(vault.stored == validToken)
+    }
+
+    @Test func signsInOnceTheServerIsReachableAgain() async {
+        let vault = MemoryVault(validToken)
+        let server = SwitchableServer(status: 503, body: #"{"error":{"code":"internal","message":"down"}}"#)
+        let session = LoginState(vault: vault) { tokens in APIClient(transport: server, tokens: tokens) }
+        await session.restore()
+        #expect(session.state == .offline)
+        server.status = 200
+        server.body = profileJSON
+        await session.reconnect()
+        guard case .signedIn = session.state else {
+            Issue.record("not signed in after reconnect")
+            return
+        }
+    }
+
+    @Test func reconnectWithARevokedTokenSignsOut() async {
+        let vault = MemoryVault(validToken)
+        let server = SwitchableServer(status: 503, body: #"{"error":{"code":"internal","message":"down"}}"#)
+        let session = LoginState(vault: vault) { tokens in APIClient(transport: server, tokens: tokens) }
+        await session.restore()
+        server.status = 401
+        server.body = unauthorizedJSON
+        await session.reconnect()
+        #expect(session.state == .signedOut)
+        #expect(vault.stored == nil)
     }
 
     @Test func dropsAStoredTokenThatTheServerRevoked() async {
