@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Source language German (PLAN.md section 11). values-en and values-es ship every key. -->
+<resources>
+    <string name="app_name" translatable="false">Makarra</string>
+    <string name="destination_kraft">Kraft</string>
+    <string name="destination_tracking">Tracking</string>
+    <string name="destination_history">Verlauf</string>
+    <string name="destination_settings">Einstellungen</string>
+    <string name="login_title">Anmelden</string>
+    <string name="login_intro">Du meldest dich einmal mit deinem stammkneipe-Konto an. Danach bleibt die App angemeldet.</string>
+    <string name="login_browser">Mit stammkneipe-Konto anmelden</string>
+    <string name="login_token_section">Mit API-Token anmelden</string>
+    <string name="login_token_label">API-Token</string>
+    <string name="login_token_submit">Token prüfen</string>
+    <string name="login_checking">Anmeldung wird geprüft</string>
+    <string name="login_error_token">Token ungültig</string>
+    <string name="login_error_code">Code ungültig oder abgelaufen</string>
+    <string name="login_error_network">Der Server ist nicht erreichbar. Prüfe die Verbindung.</string>
+    <string name="login_error_browser">Kein Browser gefunden</string>
+    <string name="login_error_storage">Die Anmeldung ließ sich nicht auf dem Gerät speichern.</string>
+    <string name="offline_banner">Offline. Die App zeigt den letzten Stand.</string>
+</resources>

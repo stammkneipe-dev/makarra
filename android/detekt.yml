@@ -18,3 +18,9 @@ complexity:
     # HealthSink.write* in Ports.kt take one argument per Health Connect record field (PLAN.md section 9).
     # Other files keep the default.
     excludes: ["**/Ports.kt"]
+
+naming:
+  FunctionNaming:
+    # Jetpack Compose names @Composable functions like types (MakarraTheme, MakarraNav); that is the API
+    # guideline of androidx.compose. Every other function keeps the default pattern.
+    ignoreAnnotated: ["Composable"]
