@@ -208,21 +208,41 @@ private struct Frame: View {
     let url: URL
     let label: String
 
+    @Environment(\.displayScale) private var displayScale
+    @State private var width: CGFloat = 0
+    @State private var phase = Phase.loading
+
+    private enum Phase {
+        case loading
+        case loaded(UIImage)
+        case failed
+    }
+
+    /// The decoded size: the frame's width in pixels, so a 1500 px JPEG on a 390 pt screen stays small.
+    private var maxPixels: Int { Int((width * displayScale).rounded(.up)) }
+
     var body: some View {
-        AsyncImage(url: url) { phase in
+        Group {
             switch phase {
-            case .success(let image):
-                image.resizable().scaledToFit()
-            case .failure:
+            case .loaded(let image):
+                Image(uiImage: image).resizable().scaledToFit()
+            case .failed:
                 Image(systemName: "photo")
                     .foregroundStyle(Color.inkTertiary)
                     .frame(maxWidth: .infinity, minHeight: 160)
-            default:
+            case .loading:
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: 160)
             }
         }
         .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .task(id: "\(maxPixels)|\(url.absoluteString)") {
+            guard maxPixels > 0 else { return }
+            let image = await HowToImageLoader.shared.image(at: url, maxPixels: maxPixels)
+            guard !Task.isCancelled else { return }
+            phase = image.map(Phase.loaded) ?? .failed
+        }
         .accessibilityLabel(label)
     }
 }
