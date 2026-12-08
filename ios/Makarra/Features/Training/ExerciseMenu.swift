@@ -68,6 +68,9 @@ struct ExerciseMenu: View {
             } footer: {
                 if !canSuggest { Text("Erst Arbeitsgewicht über 20 kg eintragen") }
             }
+            Button("Satz hinzufügen", systemImage: "plus.square") {
+                training.addWorkSet(exerciseID: exercise.id)
+            }
             Button("Aufwärmsatz hinzufügen", systemImage: "plus") {
                 training.addWarmupSet(exerciseID: exercise.id)
             }
@@ -86,6 +89,7 @@ struct ExerciseMenu: View {
             if canSuggest {
                 Button("Aufwärmen vorschlagen") { training.suggestWarmups(exerciseID: exercise.id) }
             }
+            Button("Satz hinzufügen") { training.addWorkSet(exerciseID: exercise.id) }
             Button("Aufwärmsatz hinzufügen") { training.addWarmupSet(exerciseID: exercise.id) }
             Button("Pause ändern") { editingRest = true }
             if offersSettings {

@@ -1,0 +1,161 @@
+import Foundation
+import Testing
+@testable import Makarra
+
+// Issue #125: prefilled weights, plate steps, "Wie Satz davor", and a work set added mid-session.
+
+private let start = Date(timeIntervalSince1970: 1_796_000_000)
+
+private let rowJSON = #"{"id":"row","user_id":null,"name":"Row","muscle_group":"back","kind":"strength","video_url":null,"name_de": null, "instructions": [], "instructions_de": [], "image_count": 0,"created_at":"2026-12-01T00:00:00.000Z"}"#
+
+private func work(_ reps: Int = 8, _ kg: Double? = nil, done: Bool = false) -> WorkoutDraft.DraftSet {
+    WorkoutDraft.DraftSet(id: UUID(), reps: reps, weightKg: kg, restSeconds: 90, done: done)
+}
+
+private func draft(_ sets: [WorkoutDraft.DraftSet]) throws -> WorkoutDraft {
+    var free = WorkoutDraft.free(performedOn: try #require(CalendarDate("2026-12-08")), clientRequestID: "app-1")
+    free.exercises = [.init(id: UUID(), exerciseID: "row", name: "Row", notes: nil, sets: sets)]
+    return free
+}
+
+struct WeightStepTests {
+    @Test(arguments: [
+        (nil, 2.5, 2.5), (60.0, 2.5, 62.5), (60.0, -2.5, 57.5), (1.0, -2.5, 0.0),
+        (499.0, 2.5, 500.0), (61.25, 1.25, 62.5), (0.1, 0.2, 0.3),
+    ] as [(Double?, Double, Double)])
+    func stepsWithinTheAPIRange(weight: Double?, delta: Double, expected: Double) {
+        #expect(WeightInput.stepped(weight, by: delta) == expected)
+    }
+}
+
+struct DraftSetSpeedTests {
+    @Test func prefillFillsOnlyOpenEmptyWorkSets() throws {
+        var warmup = work(10, nil)
+        warmup.warmup = true
+        var subject = try draft([warmup, work(8, nil), work(8, 70), work(8, nil, done: true)])
+        let id = subject.exercises[0].id
+        subject.prefill(exerciseID: id, weightKg: 62.5)
+        #expect(subject.exercises[0].sets.map(\.weightKg) == [nil, 62.5, 70, nil])
+    }
+
+    @Test func bodyweightHistoryPrefillsNothing() throws {
+        var subject = try draft([work(), work()])
+        subject.prefill(exerciseID: subject.exercises[0].id, weightKg: 0)
+        #expect(subject.exercises[0].sets.allSatisfy { $0.weightKg == nil })
+    }
+
+    @Test func onlyExercisesWithoutAnyWorkWeightAskForAHint() throws {
+        var subject = try draft([work(), work()])
+        #expect(subject.exercisesNeedingWeight.count == 1)
+        subject.exercises[0].sets[1].weightKg = 50
+        #expect(subject.exercisesNeedingWeight.isEmpty)
+    }
+
+    @Test func addWorkSetCopiesTheLastWorkSet() throws {
+        var subject = try draft([work(8, 60, done: true), work(6, 62.5)])
+        subject.addWorkSet(exerciseID: subject.exercises[0].id)
+        let added = subject.exercises[0].sets.last
+        #expect(subject.exercises[0].sets.count == 3)
+        #expect(added?.reps == 6)
+        #expect(added?.weightKg == 62.5)
+        #expect(added?.done == false)
+        #expect(added?.isWarmup == false)
+    }
+
+    @Test func copyPreviousTakesRepsAndWeight() throws {
+        var subject = try draft([work(5, 80, done: true), work(8, nil)])
+        let exercise = subject.exercises[0]
+        #expect(subject.previousWorkSet(exerciseID: exercise.id, setID: exercise.sets[0].id) == nil)
+        subject.copyPrevious(exerciseID: exercise.id, setID: exercise.sets[1].id)
+        #expect(subject.exercises[0].sets[1].reps == 5)
+        #expect(subject.exercises[0].sets[1].weightKg == 80)
+    }
+
+    @Test func checkingASetSeedsTheNextEmptyOne() throws {
+        var subject = try draft([work(8, 60, done: true), work(8, nil), work(8, nil)])
+        subject.seedNextWeight(after: SetPath(exercise: 0, set: 0))
+        #expect(subject.exercises[0].sets.map(\.weightKg) == [60, 60, nil])
+    }
+
+    @Test func aTypedNextWeightIsKept() throws {
+        var subject = try draft([work(8, 60, done: true), work(8, 55)])
+        subject.seedNextWeight(after: SetPath(exercise: 0, set: 0))
+        #expect(subject.exercises[0].sets[1].weightKg == 55)
+    }
+}
+
+private final class MemoryStore: DraftStore, @unchecked Sendable {
+    var stored: WorkoutDraft?
+    func load() -> WorkoutDraft? { stored }
+    func save(_ draft: WorkoutDraft?) { stored = draft }
+}
+
+private struct Quiet: RestNotifier {
+    func schedule(at date: Date, title: String, body: String) async {}
+    func cancel() async {}
+}
+
+private struct NoLiveActivity: RestActivityController {
+    func sync(_ draft: WorkoutDraft?) async {}
+}
+
+private final class Vault: TokenVault, @unchecked Sendable {
+    func token() throws(TokenStoreError) -> String? { "ft_" + String(repeating: "p", count: 43) }
+    func save(_ token: String) throws(TokenStoreError) {}
+    func delete() throws(TokenStoreError) {}
+}
+
+/// Answers the progression of `row` and fails everything else, like a gym without signal.
+private struct ProgressionTransport: HTTPTransport {
+    let body: String?
+
+    func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        guard let body, let url = request.url, url.path == "/api/exercises/row/progression",
+              let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)
+        else { throw URLError(.notConnectedToInternet) }
+        return (Data(body.utf8), response)
+    }
+}
+
+@MainActor
+private func model(_ progression: String?) -> TrainingModel {
+    let transport = ProgressionTransport(body: progression)
+    let login = LoginState(vault: Vault()) { tokens in APIClient(transport: transport, tokens: tokens) }
+    return TrainingModel(
+        app: login, store: MemoryStore(), notifier: Quiet(), activity: NoLiveActivity(), now: { start }, defaultRest: { 90 },
+        session: FakeWorkoutSession(), feedback: RecordingRestFeedback(), sleep: { try await Task.sleep(for: $0) }
+    )
+}
+
+@MainActor
+struct PrefillModelTests {
+    @Test func addedExerciseTakesTheSuggestedWeight() async throws {
+        let subject = model(#"{"exercise_id":"row","suggestion":{"kind":"add_weight","weight_kg":62.5,"reps":8,"sets":3}}"#)
+        subject.startFree()
+        subject.addExercise(try MakarraJSON.decode(Exercise.self, from: Data(rowJSON.utf8)))
+        await subject.settlePrefill()
+        #expect(subject.draft?.exercises.first?.sets.map(\.weightKg) == [62.5, 62.5, 62.5])
+    }
+
+    @Test func offlineLeavesTheWeightsEmpty() async throws {
+        let subject = model(nil)
+        subject.startFree()
+        subject.addExercise(try MakarraJSON.decode(Exercise.self, from: Data(rowJSON.utf8)))
+        await subject.settlePrefill()
+        #expect(subject.draft?.exercises.first?.sets.allSatisfy { $0.weightKg == nil } == true)
+    }
+
+    @Test func checkingOffSeedsTheNextSetAndStepsMoveByAPlate() async throws {
+        let subject = model(nil)
+        subject.startFree()
+        subject.addExercise(try MakarraJSON.decode(Exercise.self, from: Data(rowJSON.utf8)))
+        await subject.settlePrefill()
+        let exercise = try #require(subject.draft?.exercises.first)
+        subject.stepWeight(by: WeightInput.step, exerciseID: exercise.id, setID: exercise.sets[0].id)
+        subject.stepWeight(by: WeightInput.step, exerciseID: exercise.id, setID: exercise.sets[0].id)
+        await subject.toggleSet(exerciseID: exercise.id, setID: exercise.sets[0].id)
+        #expect(subject.draft?.exercises.first?.sets.map(\.weightKg) == [5, 5, nil])
+        subject.addWorkSet(exerciseID: exercise.id)
+        #expect(subject.draft?.exercises.first?.sets.count == 4)
+    }
+}
