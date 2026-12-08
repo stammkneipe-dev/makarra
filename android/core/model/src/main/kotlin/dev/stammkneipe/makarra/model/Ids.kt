@@ -10,7 +10,8 @@ value class CalendarDate(
     val iso: String,
 )
 
-/** An id that exists only on this device, such as a draft set id. */
+/** An id that exists only on this device, such as a draft set id. JSON is the string. */
+@Serializable
 @JvmInline
 value class LocalId(
     val value: String,

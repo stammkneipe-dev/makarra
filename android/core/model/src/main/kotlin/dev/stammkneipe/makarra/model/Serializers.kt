@@ -18,6 +18,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.time.Instant
+import java.time.format.DateTimeParseException
 
 /**
  * A JSON list whose elements the server may extend: each element decodes on its own, and one that fails
@@ -104,6 +106,29 @@ object CalendarDateSerializer : KSerializer<CalendarDate> {
         encoder: Encoder,
         value: CalendarDate,
     ) = encoder.encodeString(value.iso)
+}
+
+/**
+ * An [Instant] as an ISO-8601 UTC string (`2026-12-08T18:00:00Z`). The draft stores these on the device;
+ * the API sends its timestamps as plain strings and does not use this.
+ */
+object InstantSerializer : KSerializer<Instant> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("dev.stammkneipe.makarra.model.Instant", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): Instant {
+        val text = decoder.decodeString()
+        return try {
+            Instant.parse(text)
+        } catch (failure: DateTimeParseException) {
+            throw SerializationException("not an ISO-8601 instant: $text", failure)
+        }
+    }
+
+    override fun serialize(
+        encoder: Encoder,
+        value: Instant,
+    ) = encoder.encodeString(value.toString())
 }
 
 /** One JSON object of a union tagged by [key], read once so each variant can decode the same fields. */

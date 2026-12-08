@@ -1,0 +1,33 @@
+package dev.stammkneipe.makarra.data
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+
+/**
+ * The one Room database of the phone app: the open draft, the outbox, and the mirror of server lists
+ * (PLAN.md section 7). The API token is not stored here.
+ *
+ * The schema JSON of every version is committed under `android/core/data/schemas`. A change to an
+ * entity after a version has shipped needs a new version and a migration.
+ */
+@Database(
+    entities = [DraftRow::class, OutboxRow::class],
+    version = 1,
+    exportSchema = true,
+)
+abstract class MakarraDatabase : RoomDatabase() {
+    internal abstract fun drafts(): DraftDao
+
+    internal abstract fun outbox(): OutboxDao
+
+    companion object {
+        private const val FILE_NAME = "makarra.db"
+
+        fun open(context: Context): MakarraDatabase {
+            val builder = Room.databaseBuilder(context, MakarraDatabase::class.java, FILE_NAME)
+            return builder.build()
+        }
+    }
+}

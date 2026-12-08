@@ -216,8 +216,14 @@ enum class ExerciseEquipment {
 }
 
 /** Who runs the live sensor session. The phone still writes Health Connect after a successful POST. */
+@Serializable
 enum class HealthRecorder {
+    @SerialName("off")
     Off,
+
+    @SerialName("phone")
     Phone,
+
+    @SerialName("watch")
     Watch,
 }
