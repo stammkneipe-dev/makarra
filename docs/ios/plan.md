@@ -1,14 +1,18 @@
-# iOS-App — Plan & Design (zur Freigabe)
+# iOS-App — Plan & Design
 
-Status: Entwurf, nur Planung. Kein Xcode-Projekt, kein Code. Vertrag für diesen Plan sind `PLAN.md`, `docs/decisions/ADR-002-oidc-multi-user.md` und `openapi.json`. Die App spricht ausschließlich `/api/*` mit einem per-user Bearer-Token; alles andere (OIDC, Dashboard-HTML, Cookies) bleibt Sache des Browsers.
+Status: Ursprünglicher Plan vom 30.11.2026, seitdem an die ausgelieferte App angeglichen (#135). Bei Widerspruch gelten die ADRs und der Code in `ios/`: Login nach [ADR-004](../decisions/ADR-004-app-login.md) und [ADR-015](../decisions/ADR-015-ory-identity.md), Gate und Projekt nach [ADR-003](../decisions/ADR-003-ios-client.md), Teilen nach [ADR-007](../decisions/ADR-007-workout-photo-share.md), Watch nach [ADR-014](../decisions/ADR-014-watch-workouts.md). Targets stehen in `ios/project.yml`: App `Makarra`, Extension `MakarraWidgets`, Watch-App `MakarraWatch`, dazu die Testbundles. Die Login-Varianten in Abschnitt 2 sind Geschichte; Keychain, `401`-Verhalten und Abmelden gelten weiter, das Einfügen eines Tokens nur noch als Rückfall „Mit API-Token anmelden".
+
+Vertrag für diesen Plan sind `PLAN.md`, `docs/decisions/ADR-002-oidc-multi-user.md` und `openapi.json`. Die App spricht ausschließlich `/api/*` mit einem per-user Bearer-Token; alles andere (OIDC, Dashboard-HTML, Cookies) bleibt Sache des Browsers.
 
 Design-Tabellen (Farben, Typo, Spacing, Symbole, Motion) stehen kompakt in [design-tokens.md](design-tokens.md). Dieser Text hier ist die narrative Quelle; bei Widerspruch gilt dieser.
 
 ## 1. Produktbild
 
-Die App ist Henrys Trainingslogbuch am iPhone: ein Blick zeigt, ob das Kraft-Ziel der Woche erreicht ist, wie die letzten acht Wochen liefen, wohin das Körpergewicht driftet und was zuletzt geleistet wurde. Sie liest dieselben `/api/*`-Daten, die auch der Coach-Bot sieht — ein Cloudflare-Worker auf `makarra.stammkneipe.dev`, D1 dahinter — und meldet sich mit einem persönlichen API-Token aus dem Schlüsselbund an. Neue Sessions und Wiegungen erfasst Henry unterwegs selbst oder lässt sie den Bot schreiben; die App zeigt beides sofort und gespiegelt auch offline.
+Die App ist Henrys Trainingslogbuch am iPhone: ein Blick zeigt, ob das Kraft-Ziel der Woche erreicht ist, wie die letzten acht Wochen liefen, wohin das Körpergewicht driftet und was zuletzt geleistet wurde. Sie liest dieselben `/api/*`-Daten, die auch der Coach-Bot sieht — ein Cloudflare-Worker auf `makarra.stammkneipe.dev`, D1 dahinter — und meldet sich mit einem persönlichen API-Token aus dem Schlüsselbund an. Neue Sessions und Wiegungen erfasst Henry unterwegs selbst oder lässt sie den Bot schreiben; die App zeigt beides nach dem nächsten Laden. Ohne Netz funktioniert nur das laufende Training (Abschnitt 4, „Offline").
 
 ## 2. Auth-Strategie für native
+
+Abgelöst durch ADR-004: Die App meldet sich über `ASWebAuthenticationSession` an und tauscht einen einmaligen Code gegen einen Token mit `source = app`. Die Varianten unten sind die Abwägung vom 30.11.2026. Keychain, `401`-Verhalten und Abmelden gelten weiter.
 
 Fest steht aus ADR-002: OIDC-Login ist ein Browser-Flow (HttpOnly `ft_session`-Cookie, Cloudflare Access davor), API-Tokens sind opake per-user Bearer-Werte (`ft_…`, einmalig angezeigt, serverseitig nur SHA-256). Die App bekommt das Cookie nie zu sehen. Drei Optionen:
 
@@ -34,22 +38,22 @@ Die App zeigt nur ein Eingabefeld, wie man an einen Token kommt, ist Henrys Prob
 4. Die App prüft den Token mit `GET /api/profile`: `200` → speichern, `401` → Fehlermeldung „Token ungültig oder widerrufen" und erneut.
 5. Ab hier trägt jeder Request `Authorization: Bearer <token>`.
 
-**Keychain-Speicherung:** `kSecClassGenericPassword`, service `dev.stammkneipe.makarra.token`, account `default`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, `kSecAttrSynchronizable = false`. Der Token liegt nie in `UserDefaults`, nie in SwiftData, nie in Logs. Jeder `401` aus `/api/*` löscht den Token aus der Keychain und stellt die App auf die Willkommensansicht zurück (Nachricht: „Token ungültig oder widerrufen — neu anmelden").
+**Keychain-Speicherung:** `kSecClassGenericPassword`, service `dev.stammkneipe.makarra.token`, account `default`, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, `kSecAttrSynchronizable = false`. Der Token liegt nie in `UserDefaults`, nie in Dateien der App, nie in Logs. Jeder `401` aus `/api/*` löscht den Token aus der Keychain und stellt die App auf die Willkommensansicht zurück (Nachricht: „Token ungültig oder widerrufen — neu anmelden").
 
 **Abmelden/Widerruf, auf das Backend gemappt:**
 
-| Backend-Aktion                                                                 | App-Verhalten                                                                                                                                                                                    |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `POST /logout` (Cookie-Session)                                                | Irrelevant für die App — sie hat nie ein Cookie.                                                                                                                                                 |
-| Token anlegen (`POST /api/tokens`, einmalige Anzeige)                          | Schritt 2 des Erst-Logins.                                                                                                                                                                       |
-| Token widerrufen (`DELETE /api/tokens/:id`, `POST /tokens/:id/revoke`)         | Einstellungen → API-Token → „widerrufen". Die App ruft `DELETE /api/tokens/:id` auf, sobald sie die eigene Token-Id kennt (siehe offene Frage 1); bis dahin verlinkt der Button ins Dashboard.   |
-| `DELETE /api/account` (E-Mail-Bestätigung, Kaskade inkl. des benutzten Tokens) | Einstellungen → Konto → „Konto löschen": ConfirmationDialog mit E-Mail-Eingabe, dann `DELETE /api/account` mit `{"email": …}`; danach Keychain und Mirror leeren, zurück zur Willkommensansicht. |
+| Backend-Aktion                                                                 | App-Verhalten                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /logout` (Cookie-Session)                                                | Irrelevant für die App — sie hat nie ein Cookie.                                                                                                                                               |
+| Token anlegen (`POST /api/tokens`, einmalige Anzeige)                          | Schritt 2 des Erst-Logins.                                                                                                                                                                     |
+| Token widerrufen (`DELETE /api/tokens/:id`, `POST /tokens/:id/revoke`)         | Einstellungen → API-Token → „widerrufen". Die App ruft `DELETE /api/tokens/:id` auf, sobald sie die eigene Token-Id kennt (siehe offene Frage 1); bis dahin verlinkt der Button ins Dashboard. |
+| `DELETE /api/account` (E-Mail-Bestätigung, Kaskade inkl. des benutzten Tokens) | Einstellungen → Konto → „Konto löschen": ConfirmationDialog mit E-Mail-Eingabe, dann `DELETE /api/account` mit `{"email": …}`; danach Keychain leeren, zurück zur Willkommensansicht.          |
 
 „Abmelden" in der App heißt also: Token aus der Keychain löschen (dieses Gerät vergisst), optional sofort widerrufen (Token stirbt serverseitig). App und Bot bekommen getrennte Tokens, damit „Abmelden nur lokal" nie versehentlich den Bot mit rauswirft.
 
 ## 3. Optik
 
-Eigene Handschrift statt „clean & modern": **„Makarra"** — ein Analog-Logbuch im Kraftraum. Hellmodus ist warmes Papier (Logbuchseite), Dunkelmodus ist Kreide auf schwarzem Eisen (Kraftstationstafel). Kein Glas, keine Schatten, keine Verläufe: Karten sind flache Flächen mit Haarlinie, Kontrast kommt aus Typo und drei Signal-Farben, eine pro Datenwelt — Signalorange für **Kraft**, Voltgrün für **Rad**, Stahlblau für **Gewicht**. Kennzahlen stehen in SF Pro **Rounded**, Text in SF Pro Text — die gerundeten Ziffern sind das typografische Markenzeichen der App.
+Eigene Handschrift statt „clean & modern": **„Makarra"** — ein Analog-Logbuch im Kraftraum. Hellmodus ist warmes Papier (Logbuchseite), Dunkelmodus ist Kreide auf schwarzem Eisen (Kraftstationstafel). Keine Schatten, keine Verläufe: Karten sind flache Flächen mit Haarlinie. Liquid Glass (iOS 26) gibt es nur für Bedienelemente, nie für Karten oder Listen: Buttons mit `.glass` und `.glassProminent`, die schwebenden Leisten im Live-Training (`GlassEffectContainer`, `.glassEffect`) und die Steuerung im Teilen-Editor. Inhalte bleiben Papier, Kontrast kommt aus Typo und drei Signal-Farben, eine pro Datenwelt — Signalorange für **Kraft**, Voltgrün für **Rad**, Stahlblau für **Gewicht**. Kennzahlen stehen in SF Pro **Rounded**, Text in SF Pro Text — die gerundeten Ziffern sind das typografische Markenzeichen der App.
 
 ### Farbpalette (semantisch, Hell/Dunkel)
 
@@ -61,7 +65,7 @@ Vollständige Tabelle mit Verwendung in [design-tokens.md](design-tokens.md). Ku
 - **Spacing:** 4-pt-Raster. Screen-Rand 20, Karten-Innenpolster 16, Karten-Abstand 12, Abschnitts-Abstand 24, Zeilen-Innenabstand 8.
 - **Radien:** Karte 16, Control 12, Badge/Chip 8, Chart-Balken 3.
 - **Karten:** `surface`-Fläche, 1-pt-`hairline`-Stroke, kein Schatten.
-- **Motion:** Standard-Spring (`response 0.35, dampingFraction 0.85`); Ring füllt sich beim Erscheinen (0,6 s easeOut), Balken wachsen gestaffelt auf (0,4 s, 0,03 s Stagger), Zahlenwechsel mit `.numericText()`. Haptik: `.success` nach gespeicherter Session/Wiegung, `.warning` bei 401. Keine Parallax, kein Blur.
+- **Motion:** Standard-Spring (`response 0.35, dampingFraction 0.85`); Ring füllt sich beim Erscheinen (0,6 s easeOut), Balken wachsen gestaffelt auf (0,4 s, 0,03 s Stagger), Zahlenwechsel mit `.numericText()`. Haptik: `.success` nach gespeicherter Session/Wiegung, `.warning` bei 401. Keine Parallax, kein Blur außer dem Systemglas der Bedienelemente.
 
 ### Struktur: vier Tabs
 
@@ -91,7 +95,7 @@ Tab-Symbole: `dumbbell`, `chart.line.uptrend.xyaxis`, `list.bullet.rectangle`, `
 
 **Session-Editor (Kraft)**, als Sheet von Kraft/Verlauf: `title` „Neue Session", Datum (`DatePicker` compact, Default heute). Pro Übung eine `Section`: Übungswahl als `Menu` mit Suchfeld (Katalog, nach Muskelgruppe), darunter Satz-Zeilen (`footnote` „Satz 1", `reps`-Stepper 1-100, `weight_kg`-Feld Decimal-Pad mit ±2,5-Quick-Buttons), „+ Satz" und „+ Übung". Absenden → `POST /api/sessions` mit `exercises: [{exercise_id, sets: [{reps, weight_kg}]}]` und frischem `client_request_id`; `200` mit `X-Idempotent-Replay` wird still akzeptiert. Erfolg: `.success`-Haptik, Sheet zu, Refresh. Validierungs-`issues` landen als rote Feldhinweise (`danger`).
 
-**Live-Training mit Pausentimer.** Der Session-Editor ist zugleich der Trainingsmodus im Studio. Jede Satzzeile hat rechts einen runden Button „Satz erledigt" (`checkmark.circle`, 44 pt Trefferfläche). Ein Tipp hakt den Satz ab (Zeile in `kraftSoft`, Haken in `kraft`, `.success`-Haptik) und startet die Pause. Unten erscheint dann die Pausenleiste auf `surface` mit einer Haarlinie oben: links der Countdown „2:00" in `display` Rounded mit gleich breiten Ziffern, daneben ein dünner Fortschrittsbalken in `kraft`, rechts „Überspringen". Der Timer speichert nur seinen Endzeitpunkt. Deshalb stimmt er auch bei gesperrtem Bildschirm und im Hintergrund. Bei 0:00 kommt eine lokale Mitteilung mit Ton, im Vordergrund zusätzlich `.warning`-Haptik, und die Leiste verschwindet. Der nächste erledigte Satz startet die Pause neu. Das Training liegt als Entwurf in SwiftData und wird nach jeder Änderung gespeichert, ein Absturz verliert also nichts. Erst „Training beenden" schickt die ganze Session als ein `POST /api/sessions` mit der `client_request_id`, die beim Start entstand. Schlägt das Netz fehl, bleibt der Entwurf liegen und wird erneut gesendet. Die Idempotenz des Backends verhindert doppelte Sessions. Einzelne Sätze gehen nicht live über `POST /api/session-exercises/:id/sets`, weil dieser Endpunkt keinen Idempotenzschlüssel hat und ein Retry einen Satz doppelt eintragen würde.
+**Live-Training mit Pausentimer.** Der Session-Editor ist zugleich der Trainingsmodus im Studio. Jede Satzzeile hat rechts einen runden Button „Satz erledigt" (`checkmark.circle`, 44 pt Trefferfläche). Ein Tipp hakt den Satz ab (Zeile in `kraftSoft`, Haken in `kraft`, `.success`-Haptik) und startet die Pause. Unten erscheint dann die Pausenleiste auf `surface` mit einer Haarlinie oben: links der Countdown „2:00" in `display` Rounded mit gleich breiten Ziffern, daneben ein dünner Fortschrittsbalken in `kraft`, rechts „Überspringen". Der Timer speichert nur seinen Endzeitpunkt. Deshalb stimmt er auch bei gesperrtem Bildschirm und im Hintergrund. Bei 0:00 kommt eine lokale Mitteilung mit Ton, im Vordergrund zusätzlich `.warning`-Haptik, und die Leiste verschwindet. Der nächste erledigte Satz startet die Pause neu. Das Training liegt als Entwurf in einer JSON-Datei in Application Support (`FileDraftStore` in `WorkoutDraft.swift`) und wird nach jeder Änderung gespeichert, ein Absturz verliert also nichts. Erst „Training beenden" schickt die ganze Session als ein `POST /api/sessions` mit der `client_request_id`, die beim Start entstand. Schlägt das Netz fehl, bleibt der Entwurf liegen und wird erneut gesendet. Die Idempotenz des Backends verhindert doppelte Sessions. Einzelne Sätze gehen nicht live über `POST /api/session-exercises/:id/sets`, weil dieser Endpunkt keinen Idempotenzschlüssel hat und ein Retry einen Satz doppelt eintragen würde.
 
 **Live Activity.** Läuft eine Pause, zeigt eine Live Activity den Countdown auf dem Sperrbildschirm und in der Dynamic Island. Sie nutzt `Text(timerInterval:countsDown:)` mit dem gespeicherten Endzeitpunkt. Das System zählt selbst herunter, die App schickt keine Updates und braucht keinen Push-Dienst. Sperrbildschirm: Übungsname in `sectionHead`, darunter `subhead` „Satz 2 von 3 erledigt", rechts der Countdown in `display` Rounded mit gleich breiten Ziffern, Akzent `kraft` auf `surface`. Dynamic Island kompakt: links `dumbbell.fill` in `kraft`, rechts der Countdown. Erweitert: zusätzlich „Überspringen", das über einen `LiveActivityIntent` die Pause beendet, ohne die App zu öffnen. Pro Training gibt es genau eine Activity. Der nächste erledigte Satz aktualisiert sie, statt eine neue zu starten. Bei 0:00 wechselt sie auf „Pause vorbei" (`staleDate` ist der Endzeitpunkt), „Training beenden" beendet sie. Technik: Widget-Extension `MakarraWidgets` mit ActivityKit, `NSSupportsLiveActivities` in der Info.plist der App, und die gemeinsamen `RestActivityAttributes` in einem Ordner, den beide Targets kompilieren.
 
@@ -114,9 +118,10 @@ Die App nutzt, was iOS für ein Trainingslog mitbringt. Alles ist optional: Ohne
 
 **App Intents.** `LogWeightIntent` (kg, optional Datum) sendet denselben Body wie das Wiegen-Sheet. `StartWorkoutIntent` öffnet das Live-Training. `AddEntryIntent` (Tracker) öffnet den Tracking-Tab mit dem Formular des Trackers. `SkipRestIntent` beendet die Pause und ist derselbe Intent wie der Button in der Live Activity. Übungen sind ein `AppEntity` und in Spotlight auffindbar. Die Intents laufen im App-Prozess und lesen den Token aus dem Schlüsselbund. Ohne Token bitten sie, sich anzumelden.
 
+**Apple Watch.** Seit ADR-014 gibt es die Watch-App `MakarraWatch`: Sie zeichnet das Krafttraining mit Puls auf und schickt Sätze per WatchConnectivity ans iPhone. Weitere Watch-Arbeit läuft in #69.
+
 **Bewusst nicht in v1:**
 
-- Apple-Watch-App: Henry hat keine Watch (2026-12-01). Kommt eine dazu, zeigt der Smart Stack die Live Activity ohne weiteren Code. Ein eigenes Watch-Layout oder eine Watch-App wird erst dann geplant.
 - Push über APNs: bräuchte einen Push-Dienst im Backend und einen APNs-Schlüssel. Timer und Erinnerung laufen lokal.
 - iCloud und CloudKit: Die Daten gehören dem Backend.
 - Apple Intelligence für Freitext-Eingaben: Das kann der Coach-Bot schon über die API.
@@ -124,25 +129,22 @@ Die App nutzt, was iOS für ein Trainingslog mitbringt. Alles ist optional: Ohne
 
 ## 4. Architektur-Skizze
 
-**Ziel:** iOS 26 (nur Henrys Telefon, kein Backport), Swift 6, strict concurrency. Null Third-Party-Dependencies — URLSession, SwiftUI, SwiftData, Swift Charts reichen (analog zur Repo-Regel „keine neue Abhängigkeit ohne ADR").
+**Ziel:** iOS 26 (nur Henrys Telefon, kein Backport), Swift 6, strict concurrency. Null Third-Party-Dependencies — URLSession, SwiftUI, Swift Charts, HealthKit, WidgetKit, ActivityKit reichen (analog zur Repo-Regel „keine neue Abhängigkeit ohne ADR").
 
 ```
-Makarra/
-  App/MakarraApp.swift      @main, RootSwitch: Welcome | Main
-  App/AppModel.swift        @Observable: Auth-Zustand, Sync-Trigger
-  Models/                  Codable, 1:1 aus openapi.json
-  Services/
-    APIClient.swift         einziger HTTP-Layer gegen /api/*
-    TokenStore.swift        Keychain-Wrapper
-    SyncService.swift       Fetch → SwiftData-Mirror
-  Storage/
-    MakarraData.swift       SwiftData-Container + Entities
-  Features/
-    Kraft/ Rad/ Gewicht/ Verlauf/ Einstellungen/
-    SessionEditor/          Kraft + Rad Sheets
+ios/
+  Makarra/
+    App/          @main, LoginState (Auth-Zustand inkl. offline), MainTabs, Login
+    Models/       Codable, 1:1 aus openapi.json
+    Services/     APIClient (einziger HTTP-Layer), TokenStore, HealthSync, WidgetSync, PhoneWatchLink
+    Features/     Training/ Tracking/ Log/ Planning/ Programs/ Exercises/ Share/ Einstellungen/
+    Intents/      App Intents
+  MakarraWidgets/ Widgets, Live Activity, Kontrollzentrum
+  MakarraWatch/   Watch-App (ADR-014)
+  Shared/         von allen Targets kompiliert: Kennungen, Watch-Protokoll, String-Katalog
 ```
 
-- **SwiftUI + Observation**: `@Observable AppModel` injiziert über `Environment`; pro Tab ein `@Observable` View-Model, das aus dem Mirror liest und per `SyncService` auffrischt. Keine `ObservableObject`, keine `@Published`.
+- **SwiftUI + Observation**: `@Observable AppModel` injiziert über `Environment`; pro Tab ein `@Observable` View-Model, das über `LoginState.send` lädt und das Ergebnis im Speicher hält. Keine `ObservableObject`, keine `@Published`.
 - **APIClient**: eine Klasse, generisch: `func request<T: Decodable>(_ path: String, method:, query:, body:) async throws -> T`. Base-URL: Release `https://makarra.stammkneipe.dev`, Debug `http://127.0.0.1:8787` (ATS-Ausnahme nur im Debug-Build). Setzt den Bearer-Header aus `TokenStore`. Decodiert bei Nicht-2xx zuerst `ErrorBody` und wirft `APIError`.
 - **Typen aus openapi.json**: `Exercise`, `SetEntry`, `SessionExercise`, `Bodyweight`, `Profile`, `ApiTokenInfo`, `AuthConfig` — Feldnamen identisch, snake_case → camelCase über `.convertFromSnakeCase`. Sessions als Diskriminierte Union, damit illegale Zustände unrepräsentierbar sind:
 
@@ -166,24 +168,32 @@ Annahme: `PersonalBest`, `Progression`, `WeeksResponse`, `TrendResponse` sind im
 | `conflict`     | 409  | Alert mit `message` (Gewichtstag existiert, Replay, globale Übung)                 |
 | `internal`     | 500  | Generischer Fehler, „Erneut"-Button                                                |
 
-Netzwerkfehler (`URLError`) zeigen den Offline-Zustand an; die Mirror-Daten bleiben lesbar.
+Netzwerkfehler (`URLError`) zeigen „Nicht geladen" mit „Keine Verbindung zum Server." und einem „Erneut"-Button.
 
 - **Refresh**: v1 bei `scenePhase == .active` und per Pull-to-Refresh; `GET /api/health` als Online-Indikator für die Statuszeile. `BGAppRefreshTask` ist v2.
-- **Offline-first**: SwiftData-Mirror (`SessionEntity`, `SetEntity`, `BodyweightEntity`, `ExerciseEntity`, `ProfileEntity`) wird nach jedem erfolgreichen Fetch ersetzt; die UI liest ausschließlich aus dem Mirror. Schreiben bleibt in v1 online (keine Queue); der bestehende `client_request_id`-Mechanismus macht die spätere Offline-Queue idempotent — als v2 notiert.
-- **Nicht in v1**: Apple Watch, Widgets, Live Activities, HealthKit-Import, Push, Universal-Links-Handoff fürs Token, Offline-Schreib-Queue, Multi-Account-Wechsel im UI, iPad-Layout, deutsche Übungsnamen (Backend-Datenänderung, siehe PLAN).
+- **Offline**: Es gibt keinen Spiegel der Daten auf dem Gerät und kein SwiftData. Ohne Netz gilt:
+  - Der Start mit gespeichertem Token öffnet die App im Zustand `offline` statt der Anmeldung; jede gelungene Anfrage und jede Rückkehr in den Vordergrund prüft erneut.
+  - Kraft, Tracking, Verlauf und Einstellungen zeigen „Nicht geladen" mit „Erneut". Sie zeigen keine zuletzt geladenen Daten.
+  - Das laufende Training funktioniert: Der Entwurf liegt als Datei auf dem Gerät, „Training beenden" schlägt ohne Netz fehl und lässt den Entwurf liegen; der nächste Versuch sendet dieselbe `client_request_id`, das Backend verhindert Dubletten.
+  - Wiegen, Fahrten und alle anderen Schreibvorgänge brauchen Netz, es gibt keine Warteschlange.
+  - Widgets zeigen den letzten Schnappschuss aus der App Group.
+
+  Ein Spiegel der zuletzt geladenen Listen wäre eine eigene Entscheidung (Folgearbeit zu #135).
+
+- **Nicht in v1**: Push, Universal-Links-Handoff fürs Token, Offline-Spiegel und Offline-Schreib-Queue, Multi-Account-Wechsel im UI, iPad-Layout. Watch, Widgets, Live Activities und HealthKit-Import sind ausgeliefert (siehe Abschnitt 3).
 
 ### Kennungen
 
 Gleiches Schema wie Ember (`dev.stammkneipe.ember`): ein Präfix pro App, alles darunter. Im Team `NFA76YYT27` gibt es so keine Kollisionen.
 
-| Zweck                                                                       | Kennung                                                                                                |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| App                                                                         | `dev.stammkneipe.makarra`                                                                              |
-| Widget-Extension `MakarraWidgets` (Widgets, Live Activity, Kontrollzentrum) | `dev.stammkneipe.makarra.widgets`                                                                      |
-| App Group (Widget-Schnappschuss)                                            | `group.dev.stammkneipe.makarra`                                                                        |
-| Schlüsselbund-Service für den API-Token                                     | `dev.stammkneipe.makarra.token`                                                                        |
-| Hintergrund-Sync (`BGAppRefreshTask`)                                       | `dev.stammkneipe.makarra.refresh`                                                                      |
-| Watch-App, nur falls v2                                                     | `dev.stammkneipe.makarra.watchkitapp`, Komplikation `dev.stammkneipe.makarra.watchkitapp.complication` |
+| Zweck                                                                       | Kennung                               |
+| --------------------------------------------------------------------------- | ------------------------------------- |
+| App                                                                         | `dev.stammkneipe.makarra`             |
+| Widget-Extension `MakarraWidgets` (Widgets, Live Activity, Kontrollzentrum) | `dev.stammkneipe.makarra.widgets`     |
+| App Group (Widget-Schnappschuss)                                            | `group.dev.stammkneipe.makarra`       |
+| Schlüsselbund-Service für den API-Token                                     | `dev.stammkneipe.makarra.token`       |
+| Hintergrund-Sync (`BGAppRefreshTask`)                                       | `dev.stammkneipe.makarra.refresh`     |
+| Watch-App `MakarraWatch` (ADR-014)                                          | `dev.stammkneipe.makarra.watchkitapp` |
 
 Der Token liegt nur im Schlüsselbund der App, ohne gemeinsame Zugriffsgruppe. Widgets lesen nur den Schnappschuss in der App Group.
 
