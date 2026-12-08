@@ -4691,6 +4691,22 @@
         }
       }
     },
+    "Heute ist nichts geplant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing planned for today"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada planificado para hoy"
+          }
+        }
+      }
+    },
     "Hintergrund" : {
       "localizations" : {
         "en" : {
@@ -4981,22 +4997,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usar ejercicio del catálogo"
-          }
-        }
-      }
-    },
-    "Kein Plan für heute." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No plan for today."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No hay plan para hoy."
           }
         }
       }
@@ -6977,6 +6977,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Iniciar plan"
+          }
+        }
+      }
+    },
+    "Plane ein Training oder leg direkt los und wähle die Übungen unterwegs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan a workout, or start right away and pick exercises as you go."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planifica un entrenamiento o empieza ya y elige los ejercicios sobre la marcha."
           }
         }
       }

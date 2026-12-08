@@ -123,25 +123,17 @@ private struct PlanOverview: View {
                     .buttonStyle(.glass)
             }
         case .loaded(let today, let upcoming):
+            let todayFirst = KraftLayout.todayFirst(today: today, run: programs.run)
             List {
                 if let finished = training.finished {
                     FinishedWorkoutSection(workout: finished, saveAsTemplate: { savingTemplate = $0 }, share: { sharing = finished }) {
                         training.finished = nil
                     }
                 }
+                if todayFirst { todaySection(today) }
                 KraftStatsSections(stats: stats)
                 ProgramSection(programs: programs, planning: planning, start: { training.start(plan: $0) }, route: $programRoute)
-                Section("Heute") {
-                    if today.isEmpty {
-                        Text("Kein Plan für heute.")
-                            .typeRole(.subhead)
-                            .foregroundStyle(Color.inkSecondary)
-                    }
-                    ForEach(today) { plan in
-                        card(plan, showsDate: false) { training.start(plan: plan) }
-                    }
-                }
-                .listRowBackground(Color.surface)
+                if !todayFirst { todaySection(today) }
                 if !upcoming.isEmpty {
                     Section("Demnächst") {
                         ForEach(upcoming) { plan in
@@ -150,10 +142,38 @@ private struct PlanOverview: View {
                     }
                     .listRowBackground(Color.surface)
                 }
-                PlanningSections(planning: planning, startFree: { training.startFree() }, sheet: $planSheet)
+                PlanningSections(planning: planning, startFree: { training.startFree() }, sheet: $planSheet, showsActions: !today.isEmpty)
             }
             .scrollContentBackground(.hidden)
         }
+    }
+
+    /// Today's plans, or without one the empty state with "Training planen" and "Ohne Plan starten".
+    private func todaySection(_ today: [Plan]) -> some View {
+        Section("Heute") {
+            if today.isEmpty {
+                ContentUnavailableView {
+                    Label("Heute ist nichts geplant", systemImage: "calendar")
+                } description: {
+                    Text("Plane ein Training oder leg direkt los und wähle die Übungen unterwegs.")
+                } actions: {
+                    PlanningActions(plan: { planSheet = PlanSheetRequest(prefill: nil) }, startFree: { training.startFree() })
+                }
+            }
+            ForEach(today) { plan in
+                card(plan, showsDate: false) { training.start(plan: plan) }
+            }
+        }
+        .listRowBackground(Color.surface)
+    }
+}
+
+/// Where the Kraft tab puts what.
+enum KraftLayout {
+    /// Heute goes above the stats when it is empty and no program run brings its own start
+    /// button, so "I just want to train" needs no scrolling past the charts (#123).
+    static func todayFirst(today: [Plan], run: ProgramRun?) -> Bool {
+        today.isEmpty && run?.status != .active
     }
 }
 
