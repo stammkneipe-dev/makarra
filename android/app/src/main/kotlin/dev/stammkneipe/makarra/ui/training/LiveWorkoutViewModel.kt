@@ -37,6 +37,7 @@ sealed interface LiveState {
  * The live workout (issue #155, ADR-020). Every action runs the reducer on the current draft, saves the
  * result, publishes it, then hands the effect to [effects]. Actions run one at a time, in order.
  */
+@Suppress("TooManyFunctions") // One public method per user action of the live workout (issues #155–#159).
 class LiveWorkoutViewModel(
     private val drafts: DraftStore,
     private val reducer: WorkoutReducer,
@@ -87,6 +88,15 @@ class LiveWorkoutViewModel(
     }
 
     fun skipRest() = command(WorkoutCommand.SkipRest)
+
+    /** Ignored by the reducer while another stopwatch runs (issue #157). */
+    fun startStopwatch(
+        exerciseId: LocalId,
+        setId: LocalId,
+    ) = command(WorkoutCommand.StartStopwatch(exerciseId, setId))
+
+    /** Writes the elapsed seconds and completes the set; no running stopwatch is a no-op. */
+    fun completeStopwatch() = command(WorkoutCommand.CompleteStopwatch)
 
     /** A bike exercise is a session of its own and is not added. */
     fun addExercise(exercise: Exercise) {

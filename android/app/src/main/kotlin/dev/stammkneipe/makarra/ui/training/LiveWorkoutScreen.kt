@@ -80,6 +80,13 @@ class LiveActions(
     fun add(exercise: Exercise) = model.addExercise(exercise)
 
     fun skipRest() = model.skipRest()
+
+    fun startStopwatch(
+        exercise: LocalId,
+        set: LocalId,
+    ) = model.startStopwatch(exercise, set)
+
+    fun completeStopwatch() = model.completeStopwatch()
 }
 
 /**
@@ -159,7 +166,7 @@ private fun ExerciseList(
         contentPadding = PaddingValues(EDGE),
         verticalArrangement = Arrangement.spacedBy(GAP),
     ) {
-        items(draft.exercises, key = { it.id.value }) { exercise -> ExerciseCard(exercise, actions) }
+        items(draft.exercises, key = { it.id.value }) { exercise -> ExerciseCard(exercise, draft.stopwatch, actions) }
         item {
             OutlinedButton(
                 onClick = onAdd,

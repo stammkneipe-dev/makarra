@@ -96,4 +96,10 @@
     <string name="training_notification_rest_end">Se acabó el descanso</string>
     <string name="training_rest_left">Descanso %1$s</string>
     <string name="training_rest_skip">Saltar descanso</string>
+    <string name="training_stopwatch_start">Iniciar</string>
+    <string name="training_stopwatch_stop">Parar</string>
+    <string name="training_stopwatch_stop_label">Parar %1$s</string>
+    <string name="training_hold_target">Objetivo %1$s</string>
+    <string name="training_cardio_level">Nivel %1$d</string>
+    <string name="training_cardio_distance">%1$d m</string>
 </resources>

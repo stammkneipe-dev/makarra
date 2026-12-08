@@ -98,4 +98,10 @@
     <string name="training_notification_rest_end">Pause vorbei</string>
     <string name="training_rest_left">Pause %1$s</string>
     <string name="training_rest_skip">Pause überspringen</string>
+    <string name="training_stopwatch_start">Start</string>
+    <string name="training_stopwatch_stop">Stopp</string>
+    <string name="training_stopwatch_stop_label">%1$s stoppen</string>
+    <string name="training_hold_target">Ziel %1$s</string>
+    <string name="training_cardio_level">Stufe %1$d</string>
+    <string name="training_cardio_distance">%1$d m</string>
 </resources>

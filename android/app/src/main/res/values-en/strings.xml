@@ -96,4 +96,10 @@
     <string name="training_notification_rest_end">Rest is over</string>
     <string name="training_rest_left">Rest %1$s</string>
     <string name="training_rest_skip">Skip rest</string>
+    <string name="training_stopwatch_start">Start</string>
+    <string name="training_stopwatch_stop">Stop</string>
+    <string name="training_stopwatch_stop_label">Stop %1$s</string>
+    <string name="training_hold_target">Target %1$s</string>
+    <string name="training_cardio_level">Level %1$d</string>
+    <string name="training_cardio_distance">%1$d m</string>
 </resources>

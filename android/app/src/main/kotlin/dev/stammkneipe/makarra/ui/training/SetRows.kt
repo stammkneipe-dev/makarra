@@ -25,11 +25,13 @@ import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.DraftExercise
 import dev.stammkneipe.makarra.model.DraftSet
 import dev.stammkneipe.makarra.model.LocalId
+import dev.stammkneipe.makarra.model.Stopwatch
 
 /** One exercise of the live workout: its name and one row per set, warm-ups first as the draft orders them. */
 @Composable
 internal fun ExerciseCard(
     exercise: DraftExercise,
+    running: Stopwatch?,
     actions: LiveActions,
 ) {
     Card(
@@ -41,7 +43,17 @@ internal fun ExerciseCard(
             Text(exercise.name, style = MaterialTheme.typography.titleMedium)
             exercise.sets.forEach { set ->
                 val label = setLabel(exercise, set)
-                if (set.usesStopwatch) TimedSetRow(label, set) else RepSetRow(label, set, exercise.id, actions)
+                if (set.usesStopwatch) {
+                    StopwatchRow(
+                        label,
+                        set,
+                        stopwatchPhase(set, running),
+                        onStart = { actions.startStopwatch(exercise.id, set.id) },
+                        onStop = actions::completeStopwatch,
+                    )
+                } else {
+                    RepSetRow(label, set, exercise.id, actions)
+                }
             }
         }
     }
@@ -79,18 +91,6 @@ private fun RepSetRow(
             labels = stringResource(R.string.training_weight_minus) to stringResource(R.string.training_weight_plus),
         ) { step -> edit(set.reps, if (step > 0) heavier(set.weightKg) else lighter(set.weightKg)) }
         DoneButton(set.done, label) { actions.toggle(exerciseId, set.id) }
-    }
-}
-
-/** A hold or a cardio set: its target, no done toggle. The stopwatch drives it (issue #157). */
-@Composable
-private fun TimedSetRow(
-    label: String,
-    set: DraftSet,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(clock(set.targetSeconds ?: 0), style = MaterialTheme.typography.titleMedium)
     }
 }
 
