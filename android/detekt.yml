@@ -5,16 +5,16 @@ complexity:
     # Splitting it would invent groupings the server does not have. Other files keep the default.
     # The test globs are the detekt 1.23.8 default; an `excludes` here replaces the default list.
     excludes:
-      - '**/Ports.kt'
-      - '**/test/**'
-      - '**/androidTest/**'
-      - '**/commonTest/**'
-      - '**/jvmTest/**'
-      - '**/androidUnitTest/**'
-      - '**/androidInstrumentedTest/**'
-      - '**/jsTest/**'
-      - '**/iosTest/**'
+      - "**/Ports.kt"
+      - "**/test/**"
+      - "**/androidTest/**"
+      - "**/commonTest/**"
+      - "**/jvmTest/**"
+      - "**/androidUnitTest/**"
+      - "**/androidInstrumentedTest/**"
+      - "**/jsTest/**"
+      - "**/iosTest/**"
   LongParameterList:
     # HealthSink.write* in Ports.kt take one argument per Health Connect record field (PLAN.md section 9).
     # Other files keep the default.
-    excludes: ['**/Ports.kt']
+    excludes: ["**/Ports.kt"]
