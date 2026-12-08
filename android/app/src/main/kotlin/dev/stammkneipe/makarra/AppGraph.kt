@@ -18,6 +18,7 @@ import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.TokenStore
 import dev.stammkneipe.makarra.model.WorkoutReducer
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
+import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import okhttp3.OkHttpClient
 import java.util.Locale
 
@@ -68,6 +69,9 @@ class AppGraph(
             signOutAll = signOut,
             deviceName = deviceName(Build.MODEL),
         )
+
+    /** #154: the catalog screens; a 401 signs out through [session]. */
+    val catalog = CatalogDeps(mirror, api) { session.signOut() }
 
     /** A 401 while flushing signs out through [session], like any other signed-in call. */
     val flusher = OutboxFlusher(outbox, api) { session.signOut() }

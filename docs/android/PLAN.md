@@ -372,7 +372,7 @@ Tick the box in the pull request that finishes the item. Order and dependencies 
 
 ### Phase 5
 
-- [ ] Exercise catalog. [#154](https://github.com/henrysachs/makarra/issues/154)
+- [x] Exercise catalog. [#154](https://github.com/henrysachs/makarra/issues/154)
 - [ ] Live strength workout. [#155](https://github.com/henrysachs/makarra/issues/155)
 - [ ] Rest notification and foreground service. [#156](https://github.com/henrysachs/makarra/issues/156)
 - [ ] Stopwatch for holds and cardio sets. [#157](https://github.com/henrysachs/makarra/issues/157)

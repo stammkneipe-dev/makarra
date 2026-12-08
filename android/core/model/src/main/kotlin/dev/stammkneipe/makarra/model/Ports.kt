@@ -64,11 +64,24 @@ interface MakarraApi {
 
     suspend fun updateProfile(patch: ProfilePatch): Profile
 
-    suspend fun exercises(locale: String): List<Exercise>
+    /** [includeArchived] also lists the user's archived own exercises (`include_archived=true`). */
+    suspend fun exercises(
+        locale: String,
+        includeArchived: Boolean = false,
+    ): List<Exercise>
 
     suspend fun exercise(
         id: String,
         locale: String,
+    ): Exercise
+
+    /** A 409 with `details.reason` `catalog_name` or `own_name` is [ApiFailure.Conflict]. */
+    suspend fun createExercise(body: OwnExerciseWrite): Exercise
+
+    /** Own exercises only; a global row or a taken name is [ApiFailure.Conflict]. */
+    suspend fun updateExercise(
+        id: String,
+        patch: ExercisePatch,
     ): Exercise
 
     suspend fun sessions(
