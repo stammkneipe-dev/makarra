@@ -34,10 +34,11 @@ import dev.stammkneipe.makarra.data.KeystoreTokenStore
 import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
+import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.login.LoginScreen
-import dev.stammkneipe.makarra.ui.training.KraftScreen
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
+import dev.stammkneipe.makarra.ui.training.kraftTab
 
 /** Keeps one [AppGraph] across configuration changes and closes it when the activity finishes for good. */
 class GraphHolder(
@@ -78,11 +79,13 @@ class MakarraActivity : ComponentActivity() {
                     onBrowser = ::openLogin,
                     onPaste = session::pasted,
                     catalog = holder.graph.catalog,
-                    screens = mapOf(AppDestination.Kraft to { Kraft() }),
+                    screens = mapOf(AppDestination.Kraft to kraft),
                 )
             }
         }
     }
+
+    private val kraft by lazy { kraftTab(live, holder.graph::today, holder.graph::pickableExercises) }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -94,9 +97,6 @@ class MakarraActivity : ComponentActivity() {
         super.onResume()
         session.reconnect()
     }
-
-    @Composable
-    private fun Kraft() = KraftScreen(live, holder.graph::today, holder.graph::pickableExercises)
 
     private fun handle(intent: Intent?) {
         intent?.data?.let(Handoff::codeFrom)?.let(session::handoff)
@@ -119,7 +119,7 @@ fun MakarraRoot(
     onBrowser: () -> Unit,
     onPaste: (String) -> Unit,
     catalog: CatalogDeps? = null,
-    screens: Map<AppDestination, @Composable () -> Unit> = emptyMap(),
+    screens: Map<AppDestination, TabContent> = emptyMap(),
 ) {
     when (state) {
         SessionState.Restoring -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}

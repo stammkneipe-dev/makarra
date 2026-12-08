@@ -22,7 +22,6 @@ import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.TokenStore
 import dev.stammkneipe.makarra.model.WorkoutReducer
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
-import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.training.EffectHandler
 import dev.stammkneipe.makarra.training.FinishWorkout
 import dev.stammkneipe.makarra.training.Finisher
@@ -33,6 +32,7 @@ import dev.stammkneipe.makarra.training.TrainingPrefs
 import dev.stammkneipe.makarra.training.WorkoutEffects
 import dev.stammkneipe.makarra.training.WorkoutService
 import dev.stammkneipe.makarra.training.WorkoutStore
+import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import okhttp3.OkHttpClient
 import java.time.Instant

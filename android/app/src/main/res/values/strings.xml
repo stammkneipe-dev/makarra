@@ -75,8 +75,6 @@
     <string name="training_start">Training starten</string>
     <string name="training_free_title">Freies Training</string>
     <string name="training_add_exercise">Übung hinzufügen</string>
-    <string name="training_picker_loading">Übungen werden geladen</string>
-    <string name="training_picker_empty">Keine Übungen auf dem Gerät</string>
     <string name="training_cancel">Abbrechen</string>
     <string name="training_set_label">Satz %1$d</string>
     <string name="training_warmup_label">Aufwärmen %1$d</string>

@@ -73,8 +73,6 @@
     <string name="training_start">Start workout</string>
     <string name="training_free_title">Free workout</string>
     <string name="training_add_exercise">Add exercise</string>
-    <string name="training_picker_loading">Loading exercises</string>
-    <string name="training_picker_empty">No exercises on this device</string>
     <string name="training_cancel">Cancel</string>
     <string name="training_set_label">Set %1$d</string>
     <string name="training_warmup_label">Warm-up %1$d</string>

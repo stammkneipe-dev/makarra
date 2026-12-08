@@ -51,7 +51,7 @@ import dev.stammkneipe.makarra.model.WorkoutDraft
 fun KraftScreen(
     model: LiveWorkoutViewModel,
     today: () -> CalendarDate,
-    loadExercises: suspend () -> List<Exercise>,
+    onAddExercise: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -69,7 +69,7 @@ fun KraftScreen(
             LiveWorkoutScreen(
                 state = current,
                 actions = LiveActions(model),
-                loadExercises = loadExercises,
+                onAddExercise = onAddExercise,
                 modifier = modifier,
             )
     }
@@ -160,13 +160,12 @@ private fun StartScreen(
 fun LiveWorkoutScreen(
     state: LiveState.Active,
     actions: LiveActions,
-    loadExercises: suspend () -> List<Exercise>,
+    onAddExercise: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val draft = state.draft
     val finishing = state.finishing
     val notice = state.notice
-    var picking by rememberSaveable { mutableStateOf(false) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         modifier = modifier,
@@ -193,7 +192,7 @@ fun LiveWorkoutScreen(
             val rest = draft.rest
             if (rest is RestState.Running) RestBanner(rest, onSkip = actions::skipRest)
             if (notice != null) NoticeBanner(notice, onDismiss = actions::dismissNotice)
-            ExerciseList(draft, actions, onAdd = { picking = true })
+            ExerciseList(draft, actions, onAdd = onAddExercise)
         }
     }
     if (confirmDiscard) {
@@ -203,16 +202,6 @@ fun LiveWorkoutScreen(
                 actions.discard()
             },
             onCancel = { confirmDiscard = false },
-        )
-    }
-    if (picking) {
-        TemporaryExercisePicker(
-            load = loadExercises,
-            onPick = { exercise ->
-                picking = false
-                actions.add(exercise)
-            },
-            onDismiss = { picking = false },
         )
     }
 }
