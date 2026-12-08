@@ -8,6 +8,7 @@ import dev.stammkneipe.makarra.model.CodeRedemption
 import dev.stammkneipe.makarra.model.Entitlement
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseHistory
+import dev.stammkneipe.makarra.model.ExercisePatch
 import dev.stammkneipe.makarra.model.ExerciseSetting
 import dev.stammkneipe.makarra.model.ExerciseSettings
 import dev.stammkneipe.makarra.model.Idempotent
@@ -19,6 +20,7 @@ import dev.stammkneipe.makarra.model.NewBodyweight
 import dev.stammkneipe.makarra.model.NewProgramRun
 import dev.stammkneipe.makarra.model.NewStrengthSession
 import dev.stammkneipe.makarra.model.NewSwimSession
+import dev.stammkneipe.makarra.model.OwnExerciseWrite
 import dev.stammkneipe.makarra.model.PersonalBest
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanStatus
@@ -72,7 +74,10 @@ internal class FakeApi : MakarraApi {
         beforeWrite(route)
     }
 
-    override suspend fun exercises(locale: String): List<Exercise> {
+    override suspend fun exercises(
+        locale: String,
+        includeArchived: Boolean,
+    ): List<Exercise> {
         record("exercises")
         locales += locale
         return exercisesReply()
@@ -166,6 +171,13 @@ internal class FakeApi : MakarraApi {
         id: String,
         locale: String,
     ): Exercise = unexpected("exercise")
+
+    override suspend fun createExercise(body: OwnExerciseWrite): Exercise = unexpected("createExercise")
+
+    override suspend fun updateExercise(
+        id: String,
+        patch: ExercisePatch,
+    ): Exercise = unexpected("updateExercise")
 
     override suspend fun deletePlan(id: String) = unexpected("deletePlan")
 

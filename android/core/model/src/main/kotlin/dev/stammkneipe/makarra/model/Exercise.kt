@@ -54,3 +54,35 @@ data class Exercise(
 
     fun imageUrl(index: Int): String = "https://images.makarra.stammkneipe.dev/$id/$index.jpg"
 }
+
+/**
+ * The kind of an own exercise the app creates. Strength needs its primary muscle (ADR-011) and counts reps
+ * or time (ADR-016); cardio has neither. Bike stays out: a bike exercise is a workout of its own.
+ */
+sealed interface OwnExerciseKind {
+    data class Strength(
+        val primary: Muscle,
+        val measure: ExerciseMeasure,
+    ) : OwnExerciseKind
+
+    data object Cardio : OwnExerciseKind
+}
+
+/** The fields of `POST /api/exercises` and the details of `PATCH /api/exercises/{id}`. */
+data class OwnExerciseWrite(
+    val name: String,
+    val kind: OwnExerciseKind,
+    val equipment: ExerciseEquipment?,
+    val notes: String?,
+)
+
+/** `PATCH /api/exercises/{id}`. The kind cannot change, so [Details] sends no `kind`. */
+sealed interface ExercisePatch {
+    data class Details(
+        val write: OwnExerciseWrite,
+    ) : ExercisePatch
+
+    data class Archived(
+        val archived: Boolean,
+    ) : ExercisePatch
+}

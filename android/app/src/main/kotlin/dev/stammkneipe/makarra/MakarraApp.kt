@@ -33,6 +33,7 @@ import dev.stammkneipe.makarra.auth.SessionViewModel
 import dev.stammkneipe.makarra.data.KeystoreTokenStore
 import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
+import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.login.LoginScreen
 
 /** Keeps one [AppGraph] across configuration changes and closes it when the activity finishes for good. */
@@ -65,7 +66,7 @@ class MakarraActivity : ComponentActivity() {
         setContent {
             MakarraTheme {
                 val state by session.state.collectAsStateWithLifecycle()
-                MakarraRoot(state, onBrowser = ::openLogin, onPaste = session::pasted)
+                MakarraRoot(state, onBrowser = ::openLogin, onPaste = session::pasted, catalog = holder.graph.catalog)
             }
         }
     }
@@ -101,16 +102,17 @@ fun MakarraRoot(
     state: SessionState,
     onBrowser: () -> Unit,
     onPaste: (String) -> Unit,
+    catalog: CatalogDeps? = null,
 ) {
     when (state) {
         SessionState.Restoring -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
         is SessionState.SignedOut -> LoginScreen(state.error, busy = false, onBrowser, onPaste)
         SessionState.SigningIn -> LoginScreen(null, busy = true, onBrowser, onPaste)
-        is SessionState.SignedIn -> MakarraNav()
+        is SessionState.SignedIn -> MakarraNav(catalog = catalog)
         SessionState.Offline ->
             Column(Modifier.fillMaxSize()) {
                 OfflineBanner()
-                Box(Modifier.weight(1f)) { MakarraNav() }
+                Box(Modifier.weight(1f)) { MakarraNav(catalog = catalog) }
             }
     }
 }

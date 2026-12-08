@@ -19,6 +19,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -32,6 +35,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
+import dev.stammkneipe.makarra.ui.exercises.CatalogEntry
+import dev.stammkneipe.makarra.ui.exercises.CatalogRoute
+import dev.stammkneipe.makarra.ui.exercises.catalogRoutes
 
 /** The four top-level screens (PLAN.md section 11), in bar order. The name is the route. */
 enum class AppDestination(
@@ -62,9 +69,15 @@ enum class NavLayout {
  * so TalkBack reads them; the dot stands in for an icon until the screens get their own.
  */
 @Composable
-fun MakarraNav(navController: NavHostController = rememberNavController()) {
+fun MakarraNav(
+    navController: NavHostController = rememberNavController(),
+    catalog: CatalogDeps? = null,
+) {
     val entry by navController.currentBackStackEntryAsState()
-    val current = AppDestination.entries.firstOrNull { it.name == entry?.destination?.route } ?: AppDestination.Kraft
+    // A route below a destination (the catalog under Einstellungen) keeps the last destination selected.
+    var last by rememberSaveable { mutableStateOf(AppDestination.Kraft) }
+    val current = AppDestination.entries.firstOrNull { it.name == entry?.destination?.route } ?: last
+    last = current
     val select = { destination: AppDestination ->
         navController.navigate(destination.name) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -72,14 +85,7 @@ fun MakarraNav(navController: NavHostController = rememberNavController()) {
             restoreState = true
         }
     }
-    val host =
-        @Composable { modifier: Modifier ->
-            NavHost(navController, startDestination = AppDestination.Kraft.name, modifier = modifier) {
-                AppDestination.entries.forEach { destination ->
-                    composable(destination.name) { EmptyScreen(destination) }
-                }
-            }
-        }
+    val host = @Composable { modifier: Modifier -> ShellHost(navController, catalog, modifier) }
 
     val widthDp =
         with(LocalDensity.current) {
@@ -123,6 +129,24 @@ fun MakarraNav(navController: NavHostController = rememberNavController()) {
     }
 }
 
+@Composable
+private fun ShellHost(
+    navController: NavHostController,
+    catalog: CatalogDeps?,
+    modifier: Modifier,
+) {
+    NavHost(navController, startDestination = AppDestination.Kraft.name, modifier = modifier) {
+        AppDestination.entries.forEach { destination ->
+            composable(destination.name) {
+                // #154: the catalog opens from Einstellungen; the bar keeps four destinations.
+                val entry = catalog?.let { @Composable { CatalogEntry { navController.navigate(CatalogRoute.LIST) } } }
+                EmptyScreen(destination, entry.takeIf { destination == AppDestination.Settings })
+            }
+        }
+        catalog?.let { catalogRoutes(navController, it) }
+    }
+}
+
 // `kraft` is the tab tint (docs/ios/design-tokens.md), not Material's default secondary.
 @Composable
 private fun barColors() =
@@ -154,9 +178,12 @@ private fun Marker() {
 
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
-private fun EmptyScreen(destination: AppDestination) {
+private fun EmptyScreen(
+    destination: AppDestination,
+    content: (@Composable () -> Unit)? = null,
+) {
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(destination.title)) }) },
         containerColor = MaterialTheme.colorScheme.background,
-    ) { padding -> Box(Modifier.padding(padding).fillMaxSize()) }
+    ) { padding -> Box(Modifier.padding(padding).fillMaxSize()) { content?.invoke() } }
 }

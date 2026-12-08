@@ -80,6 +80,8 @@ dependencies {
     implementation(libs.navigation.compose)
     implementation(libs.browser)
     implementation(libs.okhttp)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
     implementation(libs.coroutines.core)
 
     // Hosts the empty activity that createComposeRule starts; debug only.
