@@ -114,6 +114,15 @@ class LiveWorkoutExitTest {
         }
     }
 
+    /** A screenshot for the PR, in the app's external files; not an assertion. `adb pull` copies it. */
+    private fun shot(name: String) {
+        compose.waitForIdle()
+        val dir = context.getExternalFilesDir(null) ?: return
+        val bitmap = instrumentation.uiAutomation.takeScreenshot() ?: return
+        val file = java.io.File(dir, "p5-$name.png")
+        file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     private fun addExercise(name: String) {
         compose.onNodeWithText(text(R.string.training_add_exercise)).performClick()
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
@@ -138,6 +147,7 @@ class LiveWorkoutExitTest {
         val set1 = context.getString(R.string.training_set_label, 1)
         compose.onNodeWithContentDescription(context.getString(R.string.training_set_toggle, set1)).performClick()
         compose.waitUntil(TIMEOUT) { ongoing()?.extras?.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) == true }
+        shot("rest")
         val rest = assertNotNull(ongoing())
         assertTrue(rest.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
         assertEquals(
@@ -155,6 +165,7 @@ class LiveWorkoutExitTest {
         compose.onNodeWithText(text(R.string.training_stopwatch_start)).performClick()
         compose.waitUntil(TIMEOUT) { draft()?.stopwatch != null }
         Thread.sleep(HOLD_MILLIS)
+        shot("stopwatch")
         val stop = context.getString(R.string.training_stopwatch_stop_label, set1)
         compose.onNodeWithContentDescription(stop).performClick()
         compose.waitUntil(TIMEOUT) {
@@ -183,6 +194,7 @@ class LiveWorkoutExitTest {
             compose.onAllNodesWithText(text(R.string.training_finish_offline)).fetchSemanticsNodes().isNotEmpty()
         }
         assertEquals(requestId, draft()?.clientRequestId)
+        shot("finish-failed")
 
         // Second finish: the same id, a replayed 200, then the draft is gone and the service stops.
         compose.onNodeWithText(text(R.string.training_finish)).performClick()

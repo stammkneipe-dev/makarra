@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.Button
@@ -118,19 +119,24 @@ private fun RepSetRow(
     actions: LiveActions,
 ) {
     val edit = { reps: Int, weight: Double? -> actions.edit(exerciseId, set.id, reps, weight) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Stepper(
-            value = stringResource(R.string.training_reps_value, set.reps),
-            enabled = !set.done,
-            labels = stringResource(R.string.training_reps_minus) to stringResource(R.string.training_reps_plus),
-        ) { step -> edit(set.reps + step, set.weightKg) }
-        Stepper(
-            value = weightText(set.weightKg),
-            enabled = !set.done,
-            labels = stringResource(R.string.training_weight_minus) to stringResource(R.string.training_weight_plus),
-        ) { step -> edit(set.reps, if (step > 0) heavier(set.weightKg) else lighter(set.weightKg)) }
-        DoneButton(set.done, label) { actions.toggle(exerciseId, set.id) }
+    // The label sits above the controls: beside them a narrow phone squeezes it to one letter per line.
+    Column {
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
+            Stepper(
+                value = stringResource(R.string.training_reps_value, set.reps),
+                enabled = !set.done,
+                labels = stringResource(R.string.training_reps_minus) to stringResource(R.string.training_reps_plus),
+            ) { step -> edit(set.reps + step, set.weightKg) }
+            Stepper(
+                value = weightText(set.weightKg),
+                enabled = !set.done,
+                labels =
+                    stringResource(R.string.training_weight_minus) to stringResource(R.string.training_weight_plus),
+            ) { step -> edit(set.reps, if (step > 0) heavier(set.weightKg) else lighter(set.weightKg)) }
+            Spacer(Modifier.weight(1f))
+            DoneButton(set.done, label) { actions.toggle(exerciseId, set.id) }
+        }
     }
 }
 

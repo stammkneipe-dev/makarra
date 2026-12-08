@@ -67,7 +67,8 @@ internal fun StopwatchRow(
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
-            Text(targetText(set), style = MaterialTheme.typography.bodyMedium)
+            // Once done, the stored seconds are the result, shown on the right, not a target.
+            if (!set.done) Text(targetText(set), style = MaterialTheme.typography.bodyMedium)
         }
         when (phase) {
             is StopwatchPhase.Ready ->
