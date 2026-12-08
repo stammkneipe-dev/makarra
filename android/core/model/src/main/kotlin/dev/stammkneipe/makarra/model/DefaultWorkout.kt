@@ -197,6 +197,7 @@ private object Rounds {
  * PLAN.md section 5. Pure: [reduce] reads no clock but `at`. [newId] makes the exercise and set ids of
  * [fromPlan]; tests pass a counter.
  */
+@Suppress("TooManyFunctions") // One override per WorkoutReducer method, one helper per command.
 class DefaultWorkoutReducer(
     private val flow: WatchFlow = DefaultWatchFlow,
     private val newId: () -> LocalId = LocalId::random,
@@ -256,6 +257,60 @@ class DefaultWorkoutReducer(
             recorder = HealthRecorder.Off,
             stopwatch = null,
         )
+
+    override fun addExercise(
+        draft: WorkoutDraft,
+        exercise: Exercise,
+    ): WorkoutDraft {
+        if (exercise.kind == ExerciseKind.Bike) return draft
+        val timed = exercise.kind == ExerciseKind.Strength && exercise.measure == ExerciseMeasure.Time
+        val cardio = exercise.kind == ExerciseKind.Cardio
+        val starter =
+            DraftSet(
+                id = newId(),
+                reps = if (timed || cardio) 1 else STARTER_REPS,
+                weightKg = null,
+                restSeconds = DEFAULT_REST_SECONDS,
+                done = false,
+                cardio = if (cardio) CardioInterval(STARTER_CARDIO_SECONDS, null, null) else null,
+                warmup = false,
+                holdSeconds = if (timed) STARTER_HOLD_SECONDS else null,
+            )
+        val added =
+            DraftExercise(
+                id = newId(),
+                exerciseId = exercise.id,
+                name = exercise.displayName,
+                kind = exercise.kind,
+                measure = exercise.measure,
+                notes = null,
+                sets = listOf(starter),
+                superset = null,
+            )
+        return draft.copy(exercises = draft.exercises + added)
+    }
+
+    override fun linkWithNext(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+    ): WorkoutDraft = LiveEdits.linkWithNext(draft, exerciseId)
+
+    override fun unlink(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+    ): WorkoutDraft = LiveEdits.unlink(draft, exerciseId)
+
+    override fun suggestWarmups(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        ramp: WarmupRules,
+    ): WorkoutDraft = LiveEdits.suggestWarmups(draft, exerciseId, ramp, newId)
+
+    override fun toggleWarmup(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        setId: LocalId,
+    ): WorkoutDraft = LiveEdits.toggleWarmup(draft, exerciseId, setId)
 
     /** Unchecking leaves rest and stopwatch alone, like iOS. An open stopwatch set is checked off by stopping it. */
     private fun toggle(
@@ -364,6 +419,11 @@ class DefaultWorkoutReducer(
 
     private companion object {
         const val DEFAULT_REST_SECONDS = 120
+
+        /** The one open set [addExercise] starts with (issue #155). */
+        const val STARTER_REPS = 8
+        const val STARTER_HOLD_SECONDS = 30
+        const val STARTER_CARDIO_SECONDS = 300
 
         /** What the API stores for one set. */
         const val MAX_STOPWATCH_SECONDS = 36_000L

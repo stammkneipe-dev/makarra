@@ -373,11 +373,11 @@ Tick the box in the pull request that finishes the item. Order and dependencies 
 ### Phase 5
 
 - [x] Exercise catalog. [#154](https://github.com/henrysachs/makarra/issues/154)
-- [ ] Live strength workout. [#155](https://github.com/henrysachs/makarra/issues/155)
-- [ ] Rest notification and foreground service. [#156](https://github.com/henrysachs/makarra/issues/156)
-- [ ] Stopwatch for holds and cardio sets. [#157](https://github.com/henrysachs/makarra/issues/157)
-- [ ] Supersets and warm-ups in the live workout. [#158](https://github.com/henrysachs/makarra/issues/158)
-- [ ] Finish and discard. [#159](https://github.com/henrysachs/makarra/issues/159)
+- [x] Live strength workout. [#155](https://github.com/henrysachs/makarra/issues/155)
+- [x] Rest notification and foreground service. [#156](https://github.com/henrysachs/makarra/issues/156)
+- [x] Stopwatch for holds and cardio sets. [#157](https://github.com/henrysachs/makarra/issues/157)
+- [x] Supersets and warm-ups in the live workout. [#158](https://github.com/henrysachs/makarra/issues/158)
+- [x] Finish and discard. [#159](https://github.com/henrysachs/makarra/issues/159)
 
 ### Phase 6
 
