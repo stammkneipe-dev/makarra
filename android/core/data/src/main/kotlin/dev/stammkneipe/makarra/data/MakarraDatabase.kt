@@ -13,7 +13,16 @@ import androidx.room.RoomDatabase
  * entity after a version has shipped needs a new version and a migration.
  */
 @Database(
-    entities = [DraftRow::class, OutboxRow::class],
+    entities = [
+        DraftRow::class,
+        OutboxRow::class,
+        ExerciseRow::class,
+        SessionRow::class,
+        PlanRow::class,
+        TemplateRow::class,
+        BodyweightRow::class,
+        ProfileRow::class,
+    ],
     version = 1,
     exportSchema = true,
 )
@@ -21,6 +30,18 @@ abstract class MakarraDatabase : RoomDatabase() {
     internal abstract fun drafts(): DraftDao
 
     internal abstract fun outbox(): OutboxDao
+
+    internal abstract fun exercises(): ExerciseMirrorDao
+
+    internal abstract fun sessions(): SessionMirrorDao
+
+    internal abstract fun plans(): PlanMirrorDao
+
+    internal abstract fun templates(): TemplateMirrorDao
+
+    internal abstract fun bodyweight(): BodyweightMirrorDao
+
+    internal abstract fun profile(): ProfileMirrorDao
 
     companion object {
         private const val FILE_NAME = "makarra.db"

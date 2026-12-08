@@ -1,0 +1,226 @@
+package dev.stammkneipe.makarra.data
+
+import dev.stammkneipe.makarra.model.ApiTokenInfo
+import dev.stammkneipe.makarra.model.BikeSession
+import dev.stammkneipe.makarra.model.Bodyweight
+import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.CodeRedemption
+import dev.stammkneipe.makarra.model.Entitlement
+import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.ExerciseHistory
+import dev.stammkneipe.makarra.model.ExerciseSetting
+import dev.stammkneipe.makarra.model.ExerciseSettings
+import dev.stammkneipe.makarra.model.Idempotent
+import dev.stammkneipe.makarra.model.IssuedToken
+import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.MuscleVolume
+import dev.stammkneipe.makarra.model.NewBikeSession
+import dev.stammkneipe.makarra.model.NewBodyweight
+import dev.stammkneipe.makarra.model.NewProgramRun
+import dev.stammkneipe.makarra.model.NewStrengthSession
+import dev.stammkneipe.makarra.model.NewSwimSession
+import dev.stammkneipe.makarra.model.PersonalBest
+import dev.stammkneipe.makarra.model.Plan
+import dev.stammkneipe.makarra.model.PlanStatus
+import dev.stammkneipe.makarra.model.Profile
+import dev.stammkneipe.makarra.model.ProfilePatch
+import dev.stammkneipe.makarra.model.Program
+import dev.stammkneipe.makarra.model.ProgramRun
+import dev.stammkneipe.makarra.model.ProgressionOverview
+import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.StrengthSession
+import dev.stammkneipe.makarra.model.SwimSession
+import dev.stammkneipe.makarra.model.Template
+import dev.stammkneipe.makarra.model.TemplateWrite
+import dev.stammkneipe.makarra.model.TrendResponse
+import dev.stammkneipe.makarra.model.WeeksResponse
+import dev.stammkneipe.makarra.model.WorkoutType
+
+/**
+ * A hand-written [MakarraApi]. Each call is recorded in [calls] by route name. A test sets the replies it
+ * needs; a write answers from [writeReply], keyed by route name, which may throw an `ApiFailure`.
+ * A route a test does not set fails the test.
+ */
+internal class FakeApi : MakarraApi {
+    val calls = mutableListOf<String>()
+    var locales = mutableListOf<String>()
+
+    var exercisesReply: () -> List<Exercise> = { unexpected("exercises") }
+    var sessionsReply: () -> List<Session> = { unexpected("sessions") }
+    var plansReply: () -> List<Plan> = { unexpected("plans") }
+    var templatesReply: () -> List<Template> = { unexpected("templates") }
+    var profileReply: () -> Profile = { unexpected("profile") }
+    var bodyweightReply: () -> List<Bodyweight> = { unexpected("bodyweight") }
+
+    var strengthReply: (NewStrengthSession) -> Idempotent<StrengthSession> = { unexpected("createStrength") }
+    var bikeReply: (NewBikeSession) -> Idempotent<BikeSession> = { unexpected("createBike") }
+    var swimReply: (NewSwimSession) -> Idempotent<SwimSession> = { unexpected("createSwim") }
+    var planStatusReply: (String) -> Plan = { unexpected("updatePlanStatus") }
+    var createBodyweightReply: (NewBodyweight) -> Bodyweight = { unexpected("createBodyweight") }
+    var updateBodyweightReply: (String) -> Bodyweight = { unexpected("updateBodyweight") }
+    var updateTemplateReply: (String) -> Template = { unexpected("updateTemplate") }
+
+    /** Runs before every write; a test throws an `ApiFailure` here to fail one route. */
+    var beforeWrite: (route: String) -> Unit = {}
+
+    private fun record(route: String) {
+        calls += route
+    }
+
+    private fun write(route: String) {
+        record(route)
+        beforeWrite(route)
+    }
+
+    override suspend fun exercises(locale: String): List<Exercise> {
+        record("exercises")
+        locales += locale
+        return exercisesReply()
+    }
+
+    override suspend fun sessions(
+        type: WorkoutType?,
+        includeSwim: Boolean,
+        limit: Int,
+        before: String?,
+    ): List<Session> {
+        record("sessions type=$type includeSwim=$includeSwim limit=$limit before=$before")
+        return sessionsReply()
+    }
+
+    override suspend fun plans(
+        from: CalendarDate,
+        to: CalendarDate,
+    ): List<Plan> {
+        record("plans ${from.iso}..${to.iso}")
+        return plansReply()
+    }
+
+    override suspend fun templates(): List<Template> {
+        record("templates")
+        return templatesReply()
+    }
+
+    override suspend fun profile(): Profile {
+        record("profile")
+        return profileReply()
+    }
+
+    override suspend fun bodyweight(): List<Bodyweight> {
+        record("bodyweight")
+        return bodyweightReply()
+    }
+
+    override suspend fun createStrength(body: NewStrengthSession): Idempotent<StrengthSession> {
+        write("createStrength ${body.clientRequestId}")
+        return strengthReply(body)
+    }
+
+    override suspend fun createBike(body: NewBikeSession): Idempotent<BikeSession> {
+        write("createBike ${body.clientRequestId}")
+        return bikeReply(body)
+    }
+
+    override suspend fun createSwim(body: NewSwimSession): Idempotent<SwimSession> {
+        write("createSwim ${body.clientRequestId}")
+        return swimReply(body)
+    }
+
+    override suspend fun deleteSession(id: String) = write("deleteSession $id")
+
+    override suspend fun updatePlanStatus(
+        id: String,
+        status: PlanStatus,
+        sessionId: String?,
+    ): Plan {
+        write("updatePlanStatus $id $status $sessionId")
+        return planStatusReply(id)
+    }
+
+    override suspend fun createBodyweight(body: NewBodyweight): Bodyweight {
+        write("createBodyweight ${body.measuredOn.iso}")
+        return createBodyweightReply(body)
+    }
+
+    override suspend fun updateBodyweight(
+        id: String,
+        body: NewBodyweight,
+    ): Bodyweight {
+        write("updateBodyweight $id")
+        return updateBodyweightReply(id)
+    }
+
+    override suspend fun deleteBodyweight(id: String) = write("deleteBodyweight $id")
+
+    override suspend fun updateTemplate(
+        id: String,
+        body: TemplateWrite,
+    ): Template {
+        write("updateTemplate $id ${body.title}")
+        return updateTemplateReply(id)
+    }
+
+    override suspend fun updateProfile(patch: ProfilePatch): Profile = unexpected("updateProfile")
+
+    override suspend fun exercise(
+        id: String,
+        locale: String,
+    ): Exercise = unexpected("exercise")
+
+    override suspend fun deletePlan(id: String) = unexpected("deletePlan")
+
+    override suspend fun createTemplate(body: TemplateWrite): Idempotent<Template> = unexpected("createTemplate")
+
+    override suspend fun deleteTemplate(id: String) = unexpected("deleteTemplate")
+
+    override suspend fun programs(locale: String): List<Program> = unexpected("programs")
+
+    override suspend fun program(
+        id: String,
+        locale: String,
+    ): Program = unexpected("program")
+
+    override suspend fun currentProgramRun(): ProgramRun? = unexpected("currentProgramRun")
+
+    override suspend fun startProgramRun(body: NewProgramRun): Idempotent<ProgramRun> = unexpected("startProgramRun")
+
+    override suspend fun nextProgramPlan(runId: String): Plan = unexpected("nextProgramPlan")
+
+    override suspend fun trend(weeks: Int): TrendResponse = unexpected("trend")
+
+    override suspend fun weeks(): WeeksResponse = unexpected("weeks")
+
+    override suspend fun progression(): ProgressionOverview = unexpected("progression")
+
+    override suspend fun history(exerciseId: String): ExerciseHistory = unexpected("history")
+
+    override suspend fun personalBest(exerciseId: String): PersonalBest = unexpected("personalBest")
+
+    override suspend fun muscleVolume(weeks: Int): MuscleVolume = unexpected("muscleVolume")
+
+    override suspend fun exerciseSettings(exerciseId: String): ExerciseSettings = unexpected("exerciseSettings")
+
+    override suspend fun putExerciseSettings(
+        exerciseId: String,
+        settings: List<ExerciseSetting>,
+    ): ExerciseSettings = unexpected("putExerciseSettings")
+
+    override suspend fun tokens(): List<ApiTokenInfo> = unexpected("tokens")
+
+    override suspend fun revokeToken(id: String) = unexpected("revokeToken")
+
+    override suspend fun exportJson(): String = unexpected("exportJson")
+
+    override suspend fun deleteAccount(email: String) = unexpected("deleteAccount")
+
+    override suspend fun entitlement(): Entitlement = unexpected("entitlement")
+
+    override suspend fun redeemCode(code: String): CodeRedemption = unexpected("redeemCode")
+
+    override suspend fun exchangeHandoff(
+        code: String,
+        deviceName: String,
+    ): IssuedToken = unexpected("exchangeHandoff")
+
+    private fun unexpected(route: String): Nothing = throw AssertionError("unexpected API call $route")
+}
