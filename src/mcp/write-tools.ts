@@ -2,7 +2,7 @@ import { findProfile, updateProfile } from "../db/account";
 import { insertBodyweight } from "../db/bodyweight";
 import { findSession, findSessionByRequest, insertSession } from "../db/sessions";
 import { swimPace } from "../domain/swim";
-import { dateTaken } from "../routes/bodyweight";
+import { dateTaken } from "../services/bodyweight";
 import { bodyweightCreateSchema, profilePatchSchema, swimCreateSchema } from "../schemas";
 import type { Bodyweight } from "../types";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";

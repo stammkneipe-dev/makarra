@@ -1,15 +1,11 @@
 import { Hono } from "hono";
 import {
-  bodyweightBetween,
   deleteBodyweight,
   findBodyweight,
-  findBodyweightOn,
   insertBodyweight,
   listBodyweight,
   updateBodyweight,
 } from "../db/bodyweight";
-import { addDays, berlinToday } from "../domain/dates";
-import { bodyweightTrend } from "../domain/trend";
 import { validationError } from "../http";
 import {
   bodyweightCreateSchema,
@@ -18,9 +14,9 @@ import {
   trendQuerySchema,
   zodIssues,
 } from "../schemas";
-import type { TrendResponse } from "../trend-types";
-import type { Bodyweight, ErrorBody } from "../types";
-import type { Clock, TrainingEnv } from "./training-support";
+import { bodyweightTrendFor, dateTaken } from "../services/bodyweight";
+import type { Bodyweight } from "../types";
+import type { TrainingEnv, Clock } from "./training-support";
 import { notFound } from "./training-support";
 
 export function bodyweightRoutes(clock: Clock): Hono<TrainingEnv> {
@@ -33,35 +29,6 @@ export function bodyweightRoutes(clock: Clock): Hono<TrainingEnv> {
   app.route("/", bodyweightDeleteRoutes());
 
   return app;
-}
-
-/** A rolling window of whole weeks that ends on Berlin today. */
-export async function bodyweightTrendFor(
-  db: Readonly<D1Database>,
-  userId: string,
-  now: number,
-  weeks: number,
-): Promise<TrendResponse> {
-  const to = berlinToday(now);
-  const from = addDays(to, 1 - 7 * weeks);
-
-  return bodyweightTrend(from, to, await bodyweightBetween(db, userId, from, to));
-}
-
-/** The taken date answer; it names the row that already holds the date. */
-export async function dateTaken(
-  db: Readonly<D1Database>,
-  measuredOn: string,
-  userId: string,
-): Promise<ErrorBody> {
-  const existing = await findBodyweightOn(db, measuredOn, userId);
-  const message = "A weigh-in already exists on that date.";
-  const reason = "measured_on_taken";
-
-  // The holder can be deleted between the refused write and this read.
-  if (existing === undefined) return { error: { code: "conflict", message, details: { reason } } };
-
-  return { error: { code: "conflict", message, details: { id: existing.id, reason } } };
 }
 
 function bodyweightTrendRoutes(clock: Clock): Hono<TrainingEnv> {

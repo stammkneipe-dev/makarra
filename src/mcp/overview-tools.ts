@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { bodyweightTrendFor } from "../routes/bodyweight";
-import { weekStatsFor } from "../routes/stats";
+import { bodyweightTrendFor } from "../services/bodyweight";
+import { weekStatsFor } from "../services/stats";
 import { dataOwner, ownerInput } from "./owner";
 import type { ToolContext, ToolRegistry } from "./tool-kit";
 import { plural, READ_ONLY, toolError, toolResult } from "./tool-kit";

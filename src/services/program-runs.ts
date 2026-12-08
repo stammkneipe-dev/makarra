@@ -9,8 +9,8 @@ import { berlinToday } from "../domain/dates";
 import type { programRunCreateSchema } from "../program-schemas";
 import type { ProgramRun } from "../program-types";
 import type { ErrorBody } from "../types";
-import type { Clock, Locale } from "./training-support";
-import { notFound } from "./training-support";
+import type { Clock, Locale } from "./training";
+import { notFound } from "./training";
 
 type RunCreate = z.infer<typeof programRunCreateSchema>;
 
