@@ -68,6 +68,15 @@ struct ProgramStartDraftTests {
         #expect(overlaps.first?.days == [.monday])
         #expect(ProgramFormat.adverbial([.thursday, .monday]) == "montags und donnerstags")
     }
+
+    @Test func adverbialListFollowsTheLocale() {
+        let german = Locale(identifier: "de_DE")
+        #expect(ProgramFormat.adverbial([.friday, .monday, .wednesday], locale: german) == "montags, mittwochs und freitags")
+        #expect(ProgramFormat.adverbial([.monday], locale: german) == "montags")
+        #expect(ProgramFormat.adverbial([], locale: german) == "")
+        #expect(ProgramFormat.adverbial([.thursday, .monday], locale: Locale(identifier: "en_US")) == "montags and donnerstags")
+        #expect(ProgramFormat.adverbial([.thursday, .monday], locale: Locale(identifier: "es_ES")) == "montags y donnerstags")
+    }
 }
 
 struct ProgramFormatTests {
