@@ -6,7 +6,7 @@ Tracking issue. One pull request per box, in this order. Do not start a box befo
 
 Plan: `docs/android/PLAN.md`. Decisions: ADR-020, ADR-021, ADR-022, ADR-023. Plan pull request: https://github.com/henrysachs/makarra/pull/120.
 
-The GitHub token on the agent that wrote the plan could not create issues (`metadata=read`, HTTP 403). The bodies are the files in this directory. File them with `docs/android/file-issues.sh` from a token that has `issues:write`, then replace the checklist comments in `docs/android/PLAN.md` with the issue URLs.
+The bodies in this directory are filed as #145 through #175. The checklist in `docs/android/PLAN.md` links them.
 
 ## Order
 

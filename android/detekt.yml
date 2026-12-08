@@ -1,0 +1,20 @@
+# Overrides of the detekt defaults. Each entry says why the default is wrong here.
+complexity:
+  TooManyFunctions:
+    # MakarraApi in Ports.kt is one port that mirrors the HTTP API one call per route (PLAN.md section 6).
+    # Splitting it would invent groupings the server does not have. Other files keep the default.
+    # The test globs are the detekt 1.23.8 default; an `excludes` here replaces the default list.
+    excludes:
+      - "**/Ports.kt"
+      - "**/test/**"
+      - "**/androidTest/**"
+      - "**/commonTest/**"
+      - "**/jvmTest/**"
+      - "**/androidUnitTest/**"
+      - "**/androidInstrumentedTest/**"
+      - "**/jsTest/**"
+      - "**/iosTest/**"
+  LongParameterList:
+    # HealthSink.write* in Ports.kt take one argument per Health Connect record field (PLAN.md section 9).
+    # Other files keep the default.
+    excludes: ["**/Ports.kt"]
