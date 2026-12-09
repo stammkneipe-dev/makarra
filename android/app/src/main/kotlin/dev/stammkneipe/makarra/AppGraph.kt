@@ -34,6 +34,8 @@ import dev.stammkneipe.makarra.training.WorkoutService
 import dev.stammkneipe.makarra.training.WorkoutStore
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
+import dev.stammkneipe.makarra.ui.tracking.MirrorTracking
+import dev.stammkneipe.makarra.ui.tracking.TrackingDeps
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import okhttp3.OkHttpClient
 import java.time.Instant
@@ -95,6 +97,10 @@ class AppGraph(
 
     /** A 401 while flushing signs out through [session], like any other signed-in call. */
     val flusher = OutboxFlusher(outbox, api) { session.signOut() }
+
+    /** #162 and #163: history, bike, swim, and weight read the mirror offline and queue writes in the outbox. */
+    val tracking =
+        TrackingDeps(api, MirrorTracking(mirror), outbox, { flusher.flush() }, { clock() }) { session.signOut() }
 
     /** The wall clock of the live workout; tests build the ViewModel with their own. */
     val clock: () -> Instant = Instant::now
