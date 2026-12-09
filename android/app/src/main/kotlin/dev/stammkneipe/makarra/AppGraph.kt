@@ -34,6 +34,12 @@ import dev.stammkneipe.makarra.training.WorkoutService
 import dev.stammkneipe.makarra.training.WorkoutStore
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
+import dev.stammkneipe.makarra.ui.settings.ProfileMirror
+import dev.stammkneipe.makarra.ui.settings.SettingsDeps
+import dev.stammkneipe.makarra.ui.settings.SettingsLocal
+import dev.stammkneipe.makarra.ui.settings.SystemWeeklyReminder
+import dev.stammkneipe.makarra.ui.settings.WeeklyReminder
+import dev.stammkneipe.makarra.ui.stats.StatsDeps
 import dev.stammkneipe.makarra.ui.tracking.MirrorTracking
 import dev.stammkneipe.makarra.ui.tracking.TrackingDeps
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
@@ -112,6 +118,22 @@ class AppGraph(
         WorkoutEffects(RestAlarm(appContext), WorkoutService.Control(appContext), clock)
 
     val trainingPrefs: TrainingPrefs = SharedTrainingPrefs(appContext)
+
+    /** #164 and #165: stats and settings; a 401 or a deleted account signs out through [session]. */
+    val reminder: WeeklyReminder = SystemWeeklyReminder(appContext)
+    val stats = StatsDeps(api, { session.signOut() }, reminder::rememberWeeks)
+    val settings =
+        SettingsDeps(
+            api = api,
+            profiles =
+                object : ProfileMirror {
+                    override suspend fun refresh() = mirror.refreshProfile()
+
+                    override suspend fun profile() = mirror.profile()
+                },
+            local = SettingsLocal(trainingPrefs, reminder),
+            onSignedOut = { session.signOut() },
+        )
 
     /** Finish posts, then flushes the outbox (PLAN.md section 7). A 401 signs out like any signed-in call. */
     val finisher: Finisher = SignedInFinisher(FinishWorkout(drafts, reducer, api, outbox, clock), session, flusher)
