@@ -1,0 +1,31 @@
+package dev.stammkneipe.makarra.ui.settings
+
+import dev.stammkneipe.makarra.model.Profile
+
+/** What the settings screen can do; the route binds it to the ViewModel and the system intents. */
+interface SettingsActions {
+    /** [original] is the profile the form started from, so only changed fields are sent. */
+    fun saveProfile(
+        original: Profile,
+        displayName: String,
+        heightText: String,
+        target: Int,
+    )
+
+    fun warmups(on: Boolean)
+
+    fun reminder(on: Boolean)
+
+    fun revoke(id: String)
+
+    /** Opens the web dashboard; tokens are never minted in the app. */
+    fun createToken()
+
+    fun export()
+
+    fun redeem(code: String)
+
+    fun delete()
+
+    fun dismiss()
+}

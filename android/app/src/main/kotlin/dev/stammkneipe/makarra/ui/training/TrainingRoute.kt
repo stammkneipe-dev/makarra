@@ -26,6 +26,9 @@ import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.planning.planningRoutes
 import dev.stammkneipe.makarra.ui.programs.ProgramEntry
 import dev.stammkneipe.makarra.ui.programs.programRoutes
+import dev.stammkneipe.makarra.ui.stats.StatsDeps
+import dev.stammkneipe.makarra.ui.stats.StatsEntry
+import dev.stammkneipe.makarra.ui.stats.statsRoutes
 
 /** Routes inside the Kraft tab's graph. */
 object TrainingRoute {
@@ -42,6 +45,7 @@ fun kraftTab(
     today: () -> CalendarDate,
     loadExercises: suspend () -> List<Exercise>,
     planning: PlanningDeps? = null,
+    stats: StatsDeps? = null,
 ): TabContent {
     val starter = PlanStarter(model, today)
     return TabContent(
@@ -52,6 +56,8 @@ fun kraftTab(
                 onAddExercise = { nav.navigate(TrainingRoute.PICK) },
                 idle = {
                     planning?.let { deps -> KraftPlanning(nav, deps, starter) { ProgramEntry(nav) } }
+                    // #164: the stats open from the Kraft start screen.
+                    stats?.let { StatsEntry(nav) }
                 },
             )
         },
@@ -70,6 +76,7 @@ fun kraftTab(
                 planningRoutes(nav, deps, starter, loadExercises)
                 programRoutes(nav, deps, starter)
             }
+            stats?.let { statsRoutes(nav, it) }
         },
     )
 }

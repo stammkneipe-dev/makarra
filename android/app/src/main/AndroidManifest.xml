@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
     <!-- The rest-end sound. Not USE_EXACT_ALARM: the user may revoke this and the sound may be late. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- #165: alarms do not survive a reboot; the Sunday reminder is scheduled again. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:allowBackup="false"
@@ -44,5 +46,16 @@
         <receiver
             android:name=".training.RestAlarmReceiver"
             android:exported="false" />
+        <!-- #165: the Sunday 18:00 reminder, an inexact alarm, scheduled again after a reboot. -->
+        <receiver
+            android:name=".ui.settings.ReminderReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".ui.settings.ReminderBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
