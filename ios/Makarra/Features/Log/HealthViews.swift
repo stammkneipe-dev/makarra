@@ -1,10 +1,19 @@
 import SwiftUI
 
-/// The in-context ask for Health access, shown above a list until the scope is connected.
+/// The in-context message before the system Health sheet, shown above a list until the scope is
+/// connected. Guideline 5.1.1(iv): the button stays neutral, and the row has no second action.
+/// Tapping it always continues into the system permission sheet.
 struct HealthConnectRow: View {
     let text: String
     let connect: () async -> Void
     @State private var asking = false
+
+    /// Separate from the Live Activity's "Weiter" ("Next"). English is Continue, Spanish Continuar.
+    static let continueButton = LocalizedStringResource(
+        "health.permission.continue",
+        defaultValue: "Weiter",
+        comment: "Button on the message before the system Health permission sheet. Neutral: Continue or Weiter. Never Allow, Connect, or Grant."
+    )
 
     var body: some View {
         Section {
@@ -17,12 +26,13 @@ struct HealthConnectRow: View {
             } label: {
                 Label {
                     VStack(alignment: .leading, spacing: Theme.Space.unit) {
-                        Text("Mit Apple Health verbinden")
+                        Text(text)
                             .typeRole(.body)
                             .foregroundStyle(Color.ink)
-                        Text(text)
-                            .typeRole(.caption)
-                            .foregroundStyle(Color.inkSecondary)
+                            .multilineTextAlignment(.leading)
+                        Text(Self.continueButton)
+                            .typeRole(.body)
+                            .foregroundStyle(Color.stahl)
                     }
                 } icon: {
                     Image(systemName: "heart.fill")
@@ -34,6 +44,14 @@ struct HealthConnectRow: View {
         }
         .listRowBackground(Color.surface)
     }
+}
+
+/// What the Health sheet will ask for, in the words of `SystemHealthStore.requestAccess`.
+enum HealthPermissionCopy {
+    /// Workouts: read workouts and swimming distance, write strength workouts.
+    static let workouts = String(localized: "Makarra liest Radfahrten und Schwimmen aus Apple Health, inklusive Schwimmdistanz, und speichert beendete Krafttrainings dort.")
+    /// Body mass: read and write body weight.
+    static let bodyMass = String(localized: "Makarra liest dein Körpergewicht aus Apple Health, zum Beispiel von der Waage, und speichert Wiegungen aus der App dort.")
 }
 
 /// Einstellungen → Apple Health: what is connected, a way to stop, and the system settings.

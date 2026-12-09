@@ -3901,22 +3901,6 @@
         }
       }
     },
-    "Fahrten aus Zwift und anderen Apps übernehmen, Krafttrainings in Health eintragen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Import rides from Zwift and other apps, log strength workouts in Health"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importar salidas de Zwift y otras apps, registrar entrenamientos de fuerza en Health"
-          }
-        }
-      }
-    },
     "Fahrten diese Woche" : {
       "localizations" : {
         "en" : {
@@ -5791,6 +5775,38 @@
         }
       }
     },
+    "Makarra liest Radfahrten und Schwimmen aus Apple Health, inklusive Schwimmdistanz, und speichert beendete Krafttrainings dort." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makarra reads cycling rides and swims from Apple Health, including swimming distance, and saves finished strength workouts there."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makarra lee salidas en bici y natación de Apple Health, incluida la distancia de natación, y guarda allí los entrenamientos de fuerza terminados."
+          }
+        }
+      }
+    },
+    "Makarra liest dein Körpergewicht aus Apple Health, zum Beispiel von der Waage, und speichert Wiegungen aus der App dort." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makarra reads your body weight from Apple Health, for example from your scale, and saves weigh-ins from the app there."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makarra lee tu peso corporal de Apple Health, por ejemplo de la báscula, y guarda allí los pesajes de la app."
+          }
+        }
+      }
+    },
     "Mehr" : {
       "localizations" : {
         "en" : {
@@ -5931,22 +5947,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inicia sesión con token de API"
-          }
-        }
-      }
-    },
-    "Mit Apple Health verbinden" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect Apple Health"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conectar Apple Health"
           }
         }
       }
@@ -7607,22 +7607,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Registrar natación"
-          }
-        }
-      }
-    },
-    "Schwimmen von der Apple Watch und anderen Apps übernehmen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Import swimming from Apple Watch and other apps"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importar natación desde Apple Watch y otras apps"
           }
         }
       }
@@ -9509,22 +9493,6 @@
         }
       }
     },
-    "Wiegungen deiner Waage aus Apple Health übernehmen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Import weigh-ins from your scale in Apple Health"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importar pesajes de tu báscula desde Apple Health"
-          }
-        }
-      }
-    },
     "Willkommen bei %@" : {
       "localizations" : {
         "en" : {
@@ -10363,6 +10331,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ft_… o stk_v1_…"
+          }
+        }
+      }
+    },
+    "health.permission.continue" : {
+      "comment" : "Button on the message before the system Health permission sheet. Neutral: Continue or Weiter. Never Allow, Connect, or Grant.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Weiter"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar"
           }
         }
       }

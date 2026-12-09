@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import Makarra
 
@@ -397,5 +398,17 @@ struct HealthSwimImportTests {
         try await sync.importSwims()
         sync.disconnect(.workouts)
         #expect(defaults.data(forKey: HealthScope.swimAnchorKey) == nil)
+    }
+}
+
+@Suite("Health permission copy")
+struct HealthPermissionCopyTests {
+    @Test func explainsTheTypesTheSheetWillAskFor() {
+        #expect(HealthPermissionCopy.workouts == "Makarra liest Radfahrten und Schwimmen aus Apple Health, inklusive Schwimmdistanz, und speichert beendete Krafttrainings dort.")
+        #expect(HealthPermissionCopy.bodyMass == "Makarra liest dein Körpergewicht aus Apple Health, zum Beispiel von der Waage, und speichert Wiegungen aus der App dort.")
+    }
+
+    @Test func continueButtonStaysNeutral() {
+        #expect(String(localized: HealthConnectRow.continueButton) == "Weiter")
     }
 }

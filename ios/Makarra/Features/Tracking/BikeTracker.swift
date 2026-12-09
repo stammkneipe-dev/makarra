@@ -19,7 +19,7 @@ struct BikeTrackerPage: View {
     var body: some View {
         List {
             if health.isAvailable, !healthConnected {
-                HealthConnectRow(text: String(localized: "Fahrten aus Zwift und anderen Apps übernehmen, Krafttrainings in Health eintragen")) {
+                HealthConnectRow(text: HealthPermissionCopy.workouts) {
                     healthConnected = await health.connect(.workouts)
                     await refresh()
                 }
