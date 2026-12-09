@@ -45,7 +45,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         # The only place the visible app name is written. Code reads it from the bundle.
         INFOPLIST_KEY_CFBundleDisplayName: Makarra
-        INFOPLIST_KEY_NSHealthShareUsageDescription: "Übernimmt Radtrainings aus Apps wie Zwift, Schwimmen von der Apple Watch und das Gewicht deiner Waage ins Trainingslog."
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "Liest Rad- und Schwimmtrainings, die Schwimmdistanz und dein Körpergewicht aus Apple Health fürs Trainingslog."
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Trägt beendete Krafttrainings und Wiegungen aus der App in Apple Health ein."
         # ADR-007: the share photo stays on the phone; saving only adds, it never reads the library.
         INFOPLIST_KEY_NSCameraUsageDescription: "Makarra nutzt die Kamera für ein Foto nach dem Training. Das Foto bleibt auf deinem iPhone."
@@ -111,9 +111,10 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Makarra
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: dev.stammkneipe.makarra
         INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: false
-        # ADR-014: the watch records the strength workout with heart rate while it is the recorder.
-        INFOPLIST_KEY_NSHealthShareUsageDescription: "Liest deinen Puls während des Krafttrainings."
-        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Trägt dein Krafttraining mit Puls in Apple Health ein."
+        # ADR-014: the watch records the strength workout. It shares workouts and reads heart rate
+        # and active energy (SystemWatchRecorder.requestAccess).
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "Liest Puls und aktive Energie während des Krafttrainings."
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Speichert dein Krafttraining mit Puls und aktiver Energie in Apple Health."
         GENERATE_INFOPLIST_FILE: true
         # WKBackgroundModes: workout-processing keeps the app running during the session.
         INFOPLIST_FILE: MakarraWatch/Support/Info.plist

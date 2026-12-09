@@ -54,19 +54,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Übernimmt Radtrainings aus Apps wie Zwift, Schwimmen von der Apple Watch und das Gewicht deiner Waage ins Trainingslog."
+            "value" : "Liest Rad- und Schwimmtrainings, die Schwimmdistanz und dein Körpergewicht aus Apple Health fürs Trainingslog."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Imports bike rides from apps like Zwift, swimming from Apple Watch and your weight from your scale into your training log."
+            "value" : "Reads cycling and swimming workouts, swimming distance, and your body weight from Apple Health for your training log."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importa salidas en bici de apps como Zwift, natación desde Apple Watch y tu peso de la báscula al registro de entrenamientos."
+            "value" : "Lee entrenamientos de ciclismo y natación, la distancia de natación y tu peso corporal de Apple Health para el registro de entrenamientos."
           }
         }
       }

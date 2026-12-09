@@ -20,7 +20,7 @@ struct SwimTrackerPage: View {
     var body: some View {
         List {
             if health.isAvailable, !healthConnected {
-                HealthConnectRow(text: String(localized: "Schwimmen von der Apple Watch und anderen Apps übernehmen")) {
+                HealthConnectRow(text: HealthPermissionCopy.workouts) {
                     healthConnected = await health.connect(.workouts)
                     await refresh()
                 }

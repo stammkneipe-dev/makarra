@@ -12,7 +12,7 @@ struct WeightTrackerPage: View {
     var body: some View {
         List {
             if weight.health.isAvailable, !weight.healthConnected {
-                HealthConnectRow(text: String(localized: "Wiegungen deiner Waage aus Apple Health übernehmen")) {
+                HealthConnectRow(text: HealthPermissionCopy.bodyMass) {
                     await weight.connectHealth()
                 }
             } else if weight.healthConnected, weight.healthQuiet {
