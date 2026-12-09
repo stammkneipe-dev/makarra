@@ -289,4 +289,16 @@
     <string name="settings_delete_text">Elimina tu cuenta de Makarra con todas las sesiones, pesajes, ejercicios, planes y tokens. Escribe el correo de la cuenta para confirmar.</string>
     <string name="settings_delete_email">Correo</string>
     <string name="settings_delete_confirm">Eliminar definitivamente</string>
+    <string name="health_title">Health Connect</string>
+    <string name="health_unavailable">Health Connect no está disponible en este dispositivo.</string>
+    <string name="health_not_connected">Sin conectar. Los entrenamientos y pesajes se quedan en Makarra.</string>
+    <string name="health_connected">Conectado. Los nuevos entrenamientos y pesajes van a Health Connect después de guardarse.</string>
+    <string name="health_connect">Conectar</string>
+    <string name="health_manage">Permisos</string>
+    <string name="health_rationale_title">Makarra y Health Connect</string>
+    <string name="health_rationale_write">Makarra escribe en Health Connect un entrenamiento (fuerza, bici, natación) con su duración, distancia y calorías activas, la frecuencia cardiaca del reloj y tus pesajes, solo después de que el servidor los haya guardado.</string>
+    <string name="health_rationale_read">Makarra lee salidas en bici, natación con distancia y mediciones de peso de otras apps, solo con la página de peso, bici o natación abierta, y como mucho 30 días atrás. Se añaden a tu cuenta de Makarra.</string>
+    <string name="health_rationale_never">Sin pasos, sin sueño, sin ubicación, sin lectura en segundo plano. Sin anuncios, nada se vende. Puedes retirar el acceso en Health Connect cuando quieras.</string>
+    <string name="health_rationale_policy">Abrir la política de privacidad</string>
+    <string name="health_rationale_close">Cerrar</string>
 </resources>

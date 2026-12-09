@@ -29,7 +29,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
@@ -62,11 +65,17 @@ enum class TrackerPage(
     Swim(R.string.tracking_page_swim),
 }
 
-/** #162 and #163: the Tracking tab with weight, bike, and swim, and the sheets it opens. */
-fun trackingTab(deps: TrackingDeps): TabContent {
+/**
+ * #162 and #163: the Tracking tab with weight, bike, and swim, and the sheets it opens. [import] is the
+ * Health Connect import of #167, run when a page resumes.
+ */
+fun trackingTab(
+    deps: TrackingDeps,
+    import: TrackingImport = TrackingImport.None,
+): TabContent {
     val refresh: suspend () -> Unit = { deps.mirror.refreshSessions() }
     return TabContent(
-        start = { nav -> TrackingStart(nav, deps) },
+        start = { nav -> TrackingStart(nav, deps, import) },
         routes = { nav ->
             composable(TrackingRoute.BIKE_NEW) {
                 val model = viewModel { BikeViewModel(deps.api, deps.today(), refresh, deps.onUnauthorized) }
@@ -131,6 +140,7 @@ private fun sessionActions(
 private fun TrackingStart(
     nav: NavHostController,
     deps: TrackingDeps,
+    import: TrackingImport,
 ) {
     var page by rememberSaveable { mutableStateOf(TrackerPage.Weight) }
     val weight = viewModel(key = "weight") { WeightViewModel(deps) }
@@ -139,12 +149,17 @@ private fun TrackingStart(
     val swims = viewModel(key = "swims") { HistoryViewModel(deps, WorkoutType.Swim) }
     val ridesState by rides.state.collectAsStateWithLifecycle()
     val swimsState by swims.state.collectAsStateWithLifecycle()
-    // Back from a sheet: each list reads the server again, so a replayed create shows once.
-    LaunchedEffect(page) {
-        when (page) {
-            TrackerPage.Weight -> weight.load()
-            TrackerPage.Bike -> rides.load()
-            TrackerPage.Swim -> swims.load()
+    // Back from a sheet or the app: each list reads the server again, so a replayed create shows once.
+    // #167: the Health Connect import of the page runs first, foreground only (ADR-022).
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(page, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            signedIn(deps.onUnauthorized) { import.run(page) }
+            when (page) {
+                TrackerPage.Weight -> weight.load()
+                TrackerPage.Bike -> rides.load()
+                TrackerPage.Swim -> swims.load()
+            }
         }
     }
     val sheet = weightState.sheet

@@ -101,7 +101,7 @@ class MakarraActivity : ComponentActivity() {
     /** #162 and #163: weight, bike, and swim under Tracking; the history under Verlauf. */
     private val tracking by lazy {
         mapOf(
-            AppDestination.Tracking to trackingTab(holder.graph.tracking),
+            AppDestination.Tracking to trackingTab(holder.graph.tracking, holder.graph.healthImport),
             AppDestination.History to historyTab(holder.graph.tracking),
         )
     }

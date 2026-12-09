@@ -16,6 +16,9 @@ interface SettingsActions {
 
     fun reminder(on: Boolean)
 
+    /** Opens the Health Connect permission sheet for the ADR-022 types. */
+    fun connectHealth() = Unit
+
     fun revoke(id: String)
 
     /** Opens the web dashboard; tokens are never minted in the app. */

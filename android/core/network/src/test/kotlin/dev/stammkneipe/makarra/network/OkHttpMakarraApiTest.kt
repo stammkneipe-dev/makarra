@@ -55,6 +55,18 @@ class OkHttpMakarraApiTest {
     }
 
     @Test
+    fun aWeightOnlyPatchSendsOnlyWeightKg() {
+        val row = """{"id":"w1","measured_on":"2026-12-08","weight_kg":81.5,"notes":"n","created_at":"x"}"""
+        server.enqueue(json(200, row))
+        val patched = runBlocking { api.updateBodyweightWeight("w1", 81.5) }
+        assertEquals("n", patched.notes)
+        val request = server.takeRequest()
+        assertEquals("PATCH", request.method)
+        assertEquals("/api/bodyweight/w1", request.url.encodedPath)
+        assertEquals("""{"weight_kg":81.5}""", request.body?.utf8())
+    }
+
+    @Test
     fun exerciseReadsAlsoSendLocale() {
         server.enqueue(json(200, """{"exercises":[${Fixtures.exercise("bench")}]}"""))
         server.enqueue(json(200, """{"programs":[]}"""))

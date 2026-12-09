@@ -289,4 +289,16 @@
     <string name="settings_delete_text">Deletes your Makarra account with all sessions, weigh-ins, exercises, plans and tokens. Type the account email to confirm.</string>
     <string name="settings_delete_email">Email</string>
     <string name="settings_delete_confirm">Delete for good</string>
+    <string name="health_title">Health Connect</string>
+    <string name="health_unavailable">Health Connect is not available on this device.</string>
+    <string name="health_not_connected">Not connected. Workouts and weigh-ins stay in Makarra.</string>
+    <string name="health_connected">Connected. New workouts and weigh-ins go to Health Connect after they are saved.</string>
+    <string name="health_connect">Connect</string>
+    <string name="health_manage">Permissions</string>
+    <string name="health_rationale_title">Makarra and Health Connect</string>
+    <string name="health_rationale_write">Makarra writes a workout (strength, bike, swim) with its duration, distance, and active calories, the watch heart rate, and your weigh-ins to Health Connect, only after the server has saved them.</string>
+    <string name="health_rationale_read">Makarra reads rides, swims with distance, and weight readings from other apps, only while the weight, bike, or swim page is open, and at most 30 days back. They are added to your Makarra account.</string>
+    <string name="health_rationale_never">No steps, no sleep, no location, no background reading. No ads, nothing sold. You can revoke access in Health Connect at any time.</string>
+    <string name="health_rationale_policy">Open the privacy policy</string>
+    <string name="health_rationale_close">Close</string>
 </resources>

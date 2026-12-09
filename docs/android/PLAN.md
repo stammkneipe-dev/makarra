@@ -393,8 +393,8 @@ Tick the box in the pull request that finishes the item. Order and dependencies 
 
 ### Phase 8
 
-- [ ] Health Connect write. [#166](https://github.com/henrysachs/makarra/issues/166)
-- [ ] Health Connect import. [#167](https://github.com/henrysachs/makarra/issues/167)
+- [x] Health Connect write. [#166](https://github.com/henrysachs/makarra/issues/166)
+- [x] Health Connect import. [#167](https://github.com/henrysachs/makarra/issues/167)
 
 ### Phase 9
 
