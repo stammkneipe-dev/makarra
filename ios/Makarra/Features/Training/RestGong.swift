@@ -1,44 +1,77 @@
 import AVFAudio
 import Foundation
+import os
+
+/// The two calls the gong makes on the shared audio session, so tests can see their order.
+@MainActor
+protocol GongAudioSession {
+    func setCategory(_ category: AVAudioSession.Category, mode: AVAudioSession.Mode, options: AVAudioSession.CategoryOptions) throws
+    func setActive(_ active: Bool, options: AVAudioSession.SetActiveOptions) throws
+}
+
+extension AVAudioSession: GongAudioSession {}
+
+/// Plays the synthesized tone once on an already configured and active session.
+@MainActor
+protocol GongTone {
+    func play() async throws
+}
 
 /// A short bell tone, synthesized here so the app ships no audio asset.
+///
+/// Nothing here touches audio before the first `play()` (issue #225). The app builds this at
+/// launch through `SystemRestFeedback.shared`; an `AVAudioEngine` whose output node exists then
+/// sets up its I/O in the default `.soloAmbient` category, which does not mix and stops Spotify.
+/// So the category comes first, then the engine, then activation.
 @MainActor
 final class RestGong {
-    private let engine = AVAudioEngine()
-    private let player = AVAudioPlayerNode()
-    private let buffer: AVAudioPCMBuffer?
+    private let session: any GongAudioSession
+    private let makeTone: @MainActor () -> (any GongTone)?
+    private var tone: (any GongTone)?
     private var playing = false
+    private static let log = Logger(subsystem: "dev.stammkneipe.makarra", category: "gong")
 
-    init() {
-        buffer = Self.makeBuffer()
-        if let buffer {
-            engine.attach(player)
-            engine.connect(player, to: engine.mainMixerNode, format: buffer.format)
-        }
+    init(
+        session: any GongAudioSession = AVAudioSession.sharedInstance(),
+        makeTone: @escaping @MainActor () -> (any GongTone)? = { EngineGongTone() }
+    ) {
+        self.session = session
+        self.makeTone = makeTone
     }
 
     /// Plays the tone once with other audio ducked, then hands the volume back.
     func play() async {
-        guard let buffer, !playing else { return }
+        guard !playing else { return }
         playing = true
         defer { playing = false }
-        let session = AVAudioSession.sharedInstance()
         do {
             // .playback sounds with the ringer switch on silent, which is the point here.
             // .duckOthers lowers Spotify instead of pausing it; .interruptSpokenAudioAndMixWithOthers
             // would also pause podcasts, which then may not resume on their own, so it is left out.
             try session.setCategory(.playback, mode: .default, options: [.duckOthers, .mixWithOthers])
-            try session.setActive(true)
-            try engine.start()
         } catch {
-            try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            // Without the mixing category, activating would stop other audio: stay silent instead.
+            Self.log.error("gong category failed: \(error.localizedDescription, privacy: .public)")
             return
         }
-        player.play()
-        await player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack)
-        player.stop()
-        engine.stop()
-        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        guard let tone = tone ?? makeTone() else { return }
+        self.tone = tone
+        do {
+            try session.setActive(true, options: [])
+            try await tone.play()
+        } catch {
+            Self.log.error("gong failed: \(error.localizedDescription, privacy: .public)")
+        }
+        deactivate()
+    }
+
+    /// Ends the ducking; other apps hear they may resume.
+    private func deactivate() {
+        do {
+            try session.setActive(false, options: .notifyOthersOnDeactivation)
+        } catch {
+            Self.log.error("gong deactivation failed: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     static let duration: Double = 0.8
@@ -70,5 +103,28 @@ final class RestGong {
             sum + partial.gain * exp(-partial.decay * time) * sin(2 * .pi * partial.frequency * time)
         }
         return tone * attack * release
+    }
+}
+
+/// The tone through an `AVAudioEngine`, built on the first gong, after the category is set.
+@MainActor
+private final class EngineGongTone: GongTone {
+    private let engine = AVAudioEngine()
+    private let player = AVAudioPlayerNode()
+    private let buffer: AVAudioPCMBuffer
+
+    init?() {
+        guard let buffer = RestGong.makeBuffer() else { return nil }
+        self.buffer = buffer
+        engine.attach(player)
+        engine.connect(player, to: engine.mainMixerNode, format: buffer.format)
+    }
+
+    func play() async throws {
+        try engine.start()
+        player.play()
+        await player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack)
+        player.stop()
+        engine.stop()
     }
 }

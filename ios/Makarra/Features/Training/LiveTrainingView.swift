@@ -5,6 +5,7 @@ struct LiveTrainingView: View {
     @State private var picking = false
     @State private var ordering = false
     @State private var confirmingDiscard = false
+    @State private var confirmingFinish = false
     @State private var howTo: ExerciseRef?
     @FocusState private var focusedWeight: UUID?
 
@@ -46,6 +47,9 @@ struct LiveTrainingView: View {
                         }
                     }
                 }
+                if !draft.exercises.isEmpty {
+                    FinishRow(training: training, draft: draft) { confirmingFinish = true }
+                }
             }
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
@@ -72,7 +76,7 @@ struct LiveTrainingView: View {
                 }
             }
             .safeAreaBar(edge: .bottom) {
-                BottomBar(training: training, draft: draft)
+                BottomBar(training: training, draft: draft) { confirmingFinish = true }
             }
             .sheet(isPresented: $picking) {
                 ExercisePicker(app: training.app) { training.addExercise($0) }
@@ -93,6 +97,18 @@ struct LiveTrainingView: View {
                 Button("Verwerfen", role: .destructive) { Task { await training.discard() } }
             } message: {
                 Text("Die erledigten Sätze werden nicht gespeichert.")
+            }
+            // An alert, not a sheet at the bottom: "Beenden" must not land where the thumb just tapped.
+            .alert("Training beenden?", isPresented: $confirmingFinish) {
+                Button("Weiter trainieren", role: .cancel) {}
+                Button("Beenden") { Task { await training.finish() } }
+            } message: {
+                let open = draft.openSetCount
+                if open > 0 {
+                    Text("Noch \(open) Sätze offen. Offene Sätze werden nicht gespeichert.")
+                } else {
+                    Text("Alle Sätze erledigt.")
+                }
             }
             .alert("Nicht gespeichert", item: $training.finishError) { _ in
                 Button("OK", role: .cancel) {}
@@ -153,32 +169,56 @@ private struct EmptyWorkout: View {
     }
 }
 
-/// The floating controls above the sets: the countdown with its skip button, then "Training
-/// beenden". Glass, because it is the control layer; the set rows below stay paper.
+/// "Training beenden" after the last exercise, in the list rather than floating, so it is reached
+/// on purpose (issue #227). It asks first, like the floating button does.
+private struct FinishRow: View {
+    let training: TrainingModel
+    let draft: WorkoutDraft
+    let confirm: () -> Void
+
+    var body: some View {
+        Section {
+            Button(action: confirm) {
+                Text("Training beenden · \(draft.doneWorkSetCount) Sätze")
+                    .frame(maxWidth: .infinity)
+            }
+            .disabled(!draft.canFinish || training.finishing)
+            .listRowBackground(Color.surface)
+        }
+    }
+}
+
+/// The floating controls above the sets: the countdown with its skip button, then one button
+/// that does what `WorkoutDraft.floatingAction` says. Glass, because it is the control layer;
+/// the set rows below stay paper.
 private struct BottomBar: View {
     let training: TrainingModel
     let draft: WorkoutDraft
+    let confirmFinish: () -> Void
 
     var body: some View {
+        let action = draft.floatingAction
         GlassEffectContainer(spacing: Theme.Space.cardGap) {
             VStack(spacing: Theme.Space.cardGap) {
                 if let running = draft.stopwatch {
-                    StopwatchBar(running: running, name: draft.exercises.first { $0.id == running.exerciseID }?.name ?? draft.title) {
-                        Task { await training.stopStopwatch() }
-                    }
+                    StopwatchBar(running: running, name: draft.exercises.first { $0.id == running.exerciseID }?.name ?? draft.title)
                 } else if let endsAt = draft.rest.endsAt, endsAt > Date() {
                     RestBar(endsAt: endsAt, total: draft.rest.total, interval: draft.rest.isInterval) {
                         Task { await training.skipRest() }
                     }
                 }
                 Button {
-                    Task { await training.finish() }
+                    if action == .finish {
+                        confirmFinish()
+                    } else {
+                        Task { await training.perform(action) }
+                    }
                 } label: {
                     Group {
                         if training.finishing {
                             ProgressView()
                         } else {
-                            Text("Training beenden · \(draft.doneWorkSetCount) Sätze")
+                            FloatingLabel(action: action, doneWorkSets: draft.doneWorkSetCount)
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -186,7 +226,8 @@ private struct BottomBar: View {
                 .buttonStyle(.glassProminent)
                 .controlSize(.large)
                 .tint(Color.kraftFill)
-                .disabled(!draft.canFinish || training.finishing)
+                .disabled(action == .none || training.finishing)
+                .accessibilityLabel(accessibilityLabel(action))
             }
             .padding(.horizontal, Theme.Space.edge)
             .padding(.bottom, Theme.Space.row)
@@ -194,13 +235,51 @@ private struct BottomBar: View {
         // Beyond this the bar would cover most of the sets it floats over.
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
+
+    private func accessibilityLabel(_ action: FloatingAction) -> String {
+        switch action {
+        case .completeNext(_, let label): String(localized: "\(label) erledigen")
+        case .startStopwatch(_, let label): String(localized: "\(label) starten")
+        case .stopStopwatch: String(localized: "Stoppuhr stoppen")
+        case .finish, .none: String(localized: "Training beenden · \(draft.doneWorkSetCount) Sätze")
+        }
+    }
 }
 
-/// The running stopwatch above "Training beenden": the time counting up, the target, and Stopp.
+/// The button's title, with the set it acts on underneath.
+private struct FloatingLabel: View {
+    let action: FloatingAction
+    let doneWorkSets: Int
+
+    var body: some View {
+        switch action {
+        case .completeNext(_, let label):
+            titled("Satz erledigt", label)
+        case .startStopwatch(_, let label):
+            titled("Start", label)
+        case .stopStopwatch:
+            Text("Stopp").lineLimit(1)
+        case .finish, .none:
+            Text("Training beenden · \(doneWorkSets) Sätze").lineLimit(1)
+        }
+    }
+
+    private func titled(_ title: LocalizedStringKey, _ label: String) -> some View {
+        VStack(spacing: 0) {
+            Text(title).lineLimit(1)
+            Text(label)
+                .typeRole(.footnote)
+                .lineLimit(1)
+                .opacity(0.85)
+        }
+    }
+}
+
+/// The running stopwatch above the floating button, which shows "Stopp": the time counting up
+/// and the target.
 private struct StopwatchBar: View {
     let running: WorkoutDraft.Stopwatch
     let name: String
-    let stop: () -> Void
 
     var body: some View {
         HStack(spacing: Theme.Space.cardGap) {
@@ -219,12 +298,6 @@ private struct StopwatchBar: View {
             .padding(.vertical, Theme.Space.row)
             .frame(maxWidth: .infinity, alignment: .leading)
             .glassEffect(.regular, in: .capsule)
-            Button(action: stop) {
-                Text("Stopp").lineLimit(1)
-            }
-            .buttonStyle(.glassProminent)
-            .controlSize(.large)
-            .tint(Color.kraftFill)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Stoppuhr")

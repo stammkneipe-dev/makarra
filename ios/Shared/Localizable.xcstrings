@@ -1595,6 +1595,22 @@
         }
       }
     },
+    "Alle Sätze erledigt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All sets done."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas las series hechas."
+          }
+        }
+      }
+    },
     "Alle anzeigen (%lld)" : {
       "localizations" : {
         "en" : {
@@ -6383,6 +6399,64 @@
         }
       }
     },
+    "Noch %lld Sätze offen. Offene Sätze werden nicht gespeichert." : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Noch %lld Satz offen. Offene Sätze werden nicht gespeichert."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Noch %lld Sätze offen. Offene Sätze werden nicht gespeichert."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld set still open. Open sets are not saved."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sets still open. Open sets are not saved."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Queda %lld serie abierta. Las series abiertas no se guardan."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quedan %lld series abiertas. Las series abiertas no se guardan."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Noch %lld offen" : {
       "localizations" : {
         "en" : {
@@ -7461,6 +7535,22 @@
         }
       }
     },
+    "Satz erledigt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serie hecha"
+          }
+        }
+      }
+    },
     "Satz hinzufügen" : {
       "localizations" : {
         "en" : {
@@ -7979,6 +8069,22 @@
         }
       }
     },
+    "Stoppuhr stoppen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop stopwatch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detener cronómetro"
+          }
+        }
+      }
+    },
     "Story 9:16" : {
       "localizations" : {
         "en" : {
@@ -8465,6 +8571,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Training beenden?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End workout?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Terminar entrenamiento?"
           }
         }
       }
@@ -9201,6 +9323,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continuar con %@"
+          }
+        }
+      }
+    },
+    "Weiter trainieren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep training"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguir entrenando"
           }
         }
       }
