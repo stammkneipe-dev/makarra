@@ -85,7 +85,9 @@ class MakarraActivity : ComponentActivity() {
         }
     }
 
-    private val kraft by lazy { kraftTab(live, holder.graph::today, holder.graph::pickableExercises) }
+    private val kraft by lazy {
+        kraftTab(live, holder.graph::today, holder.graph::pickableExercises, holder.graph.planning)
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

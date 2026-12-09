@@ -27,6 +27,7 @@ import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.ProfilePatch
 import dev.stammkneipe.makarra.model.Program
+import dev.stammkneipe.makarra.model.ProgramPatch
 import dev.stammkneipe.makarra.model.ProgramRun
 import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.model.Session
@@ -191,6 +192,11 @@ internal class FakeApi : MakarraApi {
         id: String,
         locale: String,
     ): Program = unexpected("program")
+
+    override suspend fun updateProgram(
+        id: String,
+        patch: ProgramPatch,
+    ): Program = unexpected("updateProgram")
 
     override suspend fun currentProgramRun(): ProgramRun? = unexpected("currentProgramRun")
 
