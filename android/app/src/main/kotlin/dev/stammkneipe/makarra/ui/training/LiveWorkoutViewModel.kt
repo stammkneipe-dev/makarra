@@ -233,7 +233,7 @@ class LiveWorkoutViewModel(
         viewModelScope.launch {
             lock.withLock {
                 if (mutableState.value !is LiveState.Idle) return@withLock
-                val draft = make()
+                val draft = make().copy(recorder = prefs.recorder())
                 drafts.save(draft)
                 mutableState.value = LiveState.Active(draft)
                 effects.handle(WorkoutEffect.None, draft)

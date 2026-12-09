@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.health.HealthAccess
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.Tier
 import dev.stammkneipe.makarra.ui.planning.FailureText
@@ -48,6 +49,7 @@ fun SettingsScreen(
     state: SettingsState,
     actions: SettingsActions,
     catalog: @Composable () -> Unit = {},
+    health: HealthAccess? = null,
 ) {
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.destination_settings)) }) },
@@ -63,7 +65,7 @@ fun SettingsScreen(
                     }
                 }
             }
-            SettingsList(state, actions, catalog, Modifier.weight(1f))
+            SettingsList(state, health, actions, catalog, Modifier.weight(1f))
         }
     }
 }
@@ -71,6 +73,7 @@ fun SettingsScreen(
 @Composable
 private fun SettingsList(
     state: SettingsState,
+    health: HealthAccess?,
     actions: SettingsActions,
     catalog: @Composable () -> Unit,
     modifier: Modifier,
@@ -95,6 +98,7 @@ private fun SettingsList(
             val hint = R.string.settings_reminder_hint
             SwitchRow(R.string.settings_reminder, hint, state.reminder, actions::reminder)
         }
+        item { HealthRow(health, actions::connectHealth) }
         item { catalog() }
         item { Header(R.string.settings_membership) }
         item { TierRow(state.tier) }
@@ -196,6 +200,40 @@ private fun SwitchRow(
         headlineContent = { Text(stringResource(title)) },
         supportingContent = { Text(stringResource(hint)) },
         trailingContent = { Switch(checked = checked, onCheckedChange = onChange) },
+        modifier = Modifier.heightIn(min = 48.dp),
+    )
+}
+
+/** #166: one sentence when Health Connect is missing; otherwise the state and the permission sheet. */
+@Composable
+private fun HealthRow(
+    access: HealthAccess?,
+    onConnect: () -> Unit,
+) {
+    val hint =
+        when (access) {
+            null -> null
+            HealthAccess.Unavailable -> R.string.health_unavailable
+            HealthAccess.NotGranted -> R.string.health_not_connected
+            is HealthAccess.Granted -> R.string.health_connected
+        }
+    val button =
+        when (access) {
+            HealthAccess.NotGranted -> R.string.health_connect
+            is HealthAccess.Granted -> R.string.health_manage
+            HealthAccess.Unavailable, null -> null
+        }
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.health_title)) },
+        supportingContent = hint?.let { { Text(stringResource(it)) } },
+        trailingContent =
+            button?.let { label ->
+                {
+                    TextButton(onClick = onConnect, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(label))
+                    }
+                }
+            },
         modifier = Modifier.heightIn(min = 48.dp),
     )
 }

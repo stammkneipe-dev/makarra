@@ -11,12 +11,16 @@ import dev.stammkneipe.makarra.data.OutboxFlusher
 import dev.stammkneipe.makarra.data.RoomDraftStore
 import dev.stammkneipe.makarra.data.RoomOutbox
 import dev.stammkneipe.makarra.data.wipe
+import dev.stammkneipe.makarra.health.HealthConnect
+import dev.stammkneipe.makarra.health.HealthWritingApi
+import dev.stammkneipe.makarra.health.recorder
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultCalendarRules
 import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
 import dev.stammkneipe.makarra.model.DraftStore
 import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.HealthSink
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.TokenStore
@@ -104,20 +108,30 @@ class AppGraph(
     /** A 401 while flushing signs out through [session], like any other signed-in call. */
     val flusher = OutboxFlusher(outbox, api) { session.signOut() }
 
-    /** #162 and #163: history, bike, swim, and weight read the mirror offline and queue writes in the outbox. */
-    val tracking =
-        TrackingDeps(api, MirrorTracking(mirror), outbox, { flusher.flush() }, { clock() }) { session.signOut() }
-
     /** The wall clock of the live workout; tests build the ViewModel with their own. */
     val clock: () -> Instant = Instant::now
 
     private val appContext = context.applicationContext
 
+    /** #166 and #167: Health Connect; on a device without it every call is a no-op. */
+    val healthConnect = HealthConnect(appContext)
+    val health: HealthSink = healthConnect.sink { clock() }
+
+    /** #162 and #163: history, bike, swim, and weight read the mirror offline and queue writes in the outbox. */
+    val tracking =
+        TrackingDeps(
+            api = HealthWritingApi(api, health) { clock() },
+            mirror = MirrorTracking(mirror),
+            outbox = outbox,
+            flush = { flusher.flush() },
+            clock = { clock() },
+        ) { session.signOut() }
+
     /** Rest alarm and foreground service, the side effects of the live workout (PLAN.md section 7). */
     val workoutEffects: EffectHandler =
         WorkoutEffects(RestAlarm(appContext), WorkoutService.Control(appContext), clock)
 
-    val trainingPrefs: TrainingPrefs = SharedTrainingPrefs(appContext)
+    val trainingPrefs: TrainingPrefs = SharedTrainingPrefs(appContext) { healthConnect.access().recorder }
 
     /** #164 and #165: stats and settings; a 401 or a deleted account signs out through [session]. */
     val reminder: WeeklyReminder = SystemWeeklyReminder(appContext)
@@ -133,10 +147,12 @@ class AppGraph(
                 },
             local = SettingsLocal(trainingPrefs, reminder),
             onSignedOut = { session.signOut() },
+            health = healthConnect::access,
         )
 
     /** Finish posts, then flushes the outbox (PLAN.md section 7). A 401 signs out like any signed-in call. */
-    val finisher: Finisher = SignedInFinisher(FinishWorkout(drafts, reducer, api, outbox, clock), session, flusher)
+    val finisher: Finisher =
+        SignedInFinisher(FinishWorkout(drafts, reducer, api, outbox, clock, health), session, flusher)
 
     fun liveWorkout(): LiveWorkoutViewModel {
         val effects = workoutEffects
