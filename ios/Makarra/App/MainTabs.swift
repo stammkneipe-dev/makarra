@@ -42,14 +42,14 @@ enum AppTab: String, CaseIterable, Identifiable, Sendable {
 struct MainTabs: View {
     let session: LoginState
     @State private var selection: AppTab = .kraft
-    /// Owned here, not by the Kraft tab, so the accessory on the other tabs sees the same workout.
-    @State private var training: TrainingModel
+    /// The app's one model (`MakarraApp`), so the accessory on the other tabs sees the same workout.
+    let training: TrainingModel
     private let router = IntentRouter.shared
     @Environment(\.scenePhase) private var scenePhase
 
-    init(session: LoginState) {
+    init(session: LoginState, training: TrainingModel) {
         self.session = session
-        _training = State(initialValue: TrainingModel(app: session))
+        self.training = training
     }
 
     var body: some View {
@@ -74,7 +74,7 @@ struct MainTabs: View {
             if let request { selection = request.tab }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { training.retryDraftSave() }
+            if phase == .active { training.becameActive() }
         }
     }
 }
