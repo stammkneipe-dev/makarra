@@ -17,4 +17,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          # Caches ~/.gradle (dependencies, wrapper, Robolectric jars) keyed on the Gradle files.
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle.kts
+            android/gradle/libs.versions.toml
+            android/gradle/wrapper/gradle-wrapper.properties
       - run: cd android && ./gradlew check --stacktrace

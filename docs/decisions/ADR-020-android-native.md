@@ -32,5 +32,5 @@ Makarra läuft auf dem iPhone (`ios/`, ADR-003) und spricht `/api/*` mit einem o
 
 - `android/` ist heute nur `:core:model` plus README-Stubs. Die Phasen in `docs/android/PLAN.md` legen die übrigen Module an.
 - `mise run check` bleibt grün, ohne dieses Verzeichnis zu bauen.
-- `.github/workflows/android.yml` ist der freigegebene Workflow aus [#174](https://github.com/henrysachs/makarra/issues/174): Temurin 21, dann `cd android && ./gradlew check --stacktrace`. Kein Emulator, kein `mise run check`. `check.yml` bleibt unverändert.
+- `.github/workflows/android.yml` ist der freigegebene Workflow aus [#174](https://github.com/henrysachs/makarra/issues/174): Temurin 21, dann `cd android && ./gradlew check --stacktrace`. Kein Emulator, kein `mise run check`. `check.yml` bleibt unverändert. Der Job cacht `~/.gradle` über `cache: gradle` des gepinnten `setup-java`, Schlüssel sind die Gradle-Dateien unter `android/` (Henry, 09.12.2026): Maven Central hatte einen Lauf mit 429 abgebrochen.
 - Wer `openapi.json` ändert, passt im selben Diff die Kotlin-Modelle an, sobald `:core:network` existiert. Bis dahin gilt der Hinweis in Phase 2 des Android-Plans.
