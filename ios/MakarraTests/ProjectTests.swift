@@ -73,6 +73,17 @@ struct ProjectTests {
         #expect(Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") == nil)
     }
 
+    /// Read types are workouts, swimming distance, and body mass. Write types are workouts and body mass.
+    @Test func healthUsageDescriptionsNameTheAuthorizedTypes() throws {
+        let share = try #require(Bundle.main.object(forInfoDictionaryKey: "NSHealthShareUsageDescription") as? String)
+        let update = try #require(Bundle.main.object(forInfoDictionaryKey: "NSHealthUpdateUsageDescription") as? String)
+        #expect(share.contains("Rad- und Schwimmtrainings"))
+        #expect(share.contains("Schwimmdistanz"))
+        #expect(share.contains("Körpergewicht"))
+        #expect(update.contains("Krafttrainings"))
+        #expect(update.contains("Wiegungen"))
+    }
+
     @Test func entitlementsAllowHealthOnlyBeyondTheAppGroup() throws {
         let file = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "Makarra/Support/Makarra.entitlements")

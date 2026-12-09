@@ -24,9 +24,14 @@ struct WatchHealthWiringTests {
         #expect(Bundle.main.object(forInfoDictionaryKey: "WKBackgroundModes") as? [String] == ["workout-processing"])
     }
 
-    @Test func healthTextsAreSet() {
-        for key in ["NSHealthShareUsageDescription", "NSHealthUpdateUsageDescription"] {
-            #expect((Bundle.main.object(forInfoDictionaryKey: key) as? String)?.isEmpty == false)
-        }
+    /// requestAccess shares workouts and reads heart rate plus active energy.
+    @Test func healthTextsNameHeartRateEnergyAndTheWorkout() throws {
+        let share = try #require(Bundle.main.object(forInfoDictionaryKey: "NSHealthShareUsageDescription") as? String)
+        let update = try #require(Bundle.main.object(forInfoDictionaryKey: "NSHealthUpdateUsageDescription") as? String)
+        #expect(share.contains("Puls"))
+        #expect(share.contains("aktive Energie"))
+        #expect(update.contains("Krafttraining"))
+        #expect(update.contains("Puls"))
+        #expect(update.contains("aktiver Energie"))
     }
 }

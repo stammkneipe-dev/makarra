@@ -77,6 +77,22 @@ struct LocalizationTests {
         #expect(Bundle.main.developmentLocalization == "de")
         #expect(Bundle.main.localizations.contains("de"))
     }
+
+    /// Guideline 5.1.1(iv): the button before the Health sheet stays Continue / Weiter / Continuar.
+    @Test func healthPermissionButtonIsNeutral() throws {
+        let strings = try Self.strings("Shared/Localizable.xcstrings")
+        #expect(strings["Mit Apple Health verbinden"] == nil)
+        let entry = try #require(strings["health.permission.continue"])
+        #expect(try Self.unitValue(entry, "de") == "Weiter")
+        #expect(try Self.unitValue(entry, "en") == "Continue")
+        #expect(try Self.unitValue(entry, "es") == "Continuar")
+    }
+
+    private static func unitValue(_ entry: [String: Any], _ language: String) throws -> String {
+        let localization = try #require((entry["localizations"] as? [String: Any])?[language] as? [String: Any])
+        let unit = try #require(localization["stringUnit"] as? [String: Any])
+        return try #require(unit["value"] as? String)
+    }
 }
 
 /// Day names follow the device language; the API format stays YYYY-MM-DD.
