@@ -39,6 +39,7 @@ import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.login.LoginScreen
 import dev.stammkneipe.makarra.ui.tracking.historyTab
 import dev.stammkneipe.makarra.ui.tracking.trackingTab
+import dev.stammkneipe.makarra.ui.settings.settingsTab
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import dev.stammkneipe.makarra.ui.training.kraftTab
 
@@ -82,6 +83,7 @@ class MakarraActivity : ComponentActivity() {
                     onPaste = session::pasted,
                     catalog = holder.graph.catalog,
                     screens = mapOf(AppDestination.Kraft to kraft) + tracking,
+                    screens = mapOf(AppDestination.Kraft to kraft, AppDestination.Settings to settings),
                 )
             }
         }
@@ -104,6 +106,7 @@ class MakarraActivity : ComponentActivity() {
             AppDestination.History to historyTab(holder.graph.tracking),
         )
     }
+    private val settings by lazy { settingsTab(holder.graph.settings) }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
