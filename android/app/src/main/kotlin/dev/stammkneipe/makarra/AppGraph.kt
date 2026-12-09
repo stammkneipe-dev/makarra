@@ -33,6 +33,7 @@ import dev.stammkneipe.makarra.training.WorkoutEffects
 import dev.stammkneipe.makarra.training.WorkoutService
 import dev.stammkneipe.makarra.training.WorkoutStore
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
+import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import okhttp3.OkHttpClient
 import java.time.Instant
@@ -88,6 +89,9 @@ class AppGraph(
 
     /** #154: the catalog screens; a 401 signs out through [session]. */
     val catalog = CatalogDeps(mirror, api) { session.signOut() }
+
+    /** #160: plans and templates read the server; a 401 signs out through [session]. */
+    val planning = PlanningDeps(api, { clock() }, { locale }) { session.signOut() }
 
     /** A 401 while flushing signs out through [session], like any other signed-in call. */
     val flusher = OutboxFlusher(outbox, api) { session.signOut() }

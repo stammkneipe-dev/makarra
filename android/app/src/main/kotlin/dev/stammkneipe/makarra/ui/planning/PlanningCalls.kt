@@ -1,0 +1,103 @@
+package dev.stammkneipe.makarra.ui.planning
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.ApiFailure
+import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.Weekday
+import java.time.Instant
+
+/** What the planning and program screens need from the app graph. [onUnauthorized] is the one sign-out. */
+class PlanningDeps(
+    val api: MakarraApi,
+    val clock: () -> Instant,
+    val locale: () -> String,
+    val onUnauthorized: suspend () -> Unit,
+)
+
+/** What a planning or program screen shows while it reads from the server. */
+sealed interface Load<out T> {
+    data object Loading : Load<Nothing>
+
+    data class Ready<T>(
+        val value: T,
+    ) : Load<T>
+
+    data class Failed(
+        val failure: ApiFailure,
+    ) : Load<Nothing>
+}
+
+/** One server call: its value, or the [ApiFailure] the screen shows. */
+sealed interface Call<out T> {
+    data class Ok<T>(
+        val value: T,
+    ) : Call<T>
+
+    data class Err(
+        val failure: ApiFailure,
+    ) : Call<Nothing>
+}
+
+/** Runs one signed-in call. A 401 also runs [onUnauthorized], the one sign-out of PLAN.md section 10. */
+suspend fun <T> signedIn(
+    onUnauthorized: suspend () -> Unit,
+    block: suspend () -> T,
+): Call<T> =
+    try {
+        Call.Ok(block())
+    } catch (unauthorized: ApiFailure.Unauthorized) {
+        onUnauthorized()
+        Call.Err(unauthorized)
+    } catch (failed: ApiFailure) {
+        Call.Err(failed)
+    }
+
+/** ISO weekdays as the API stores them: 1 is Monday, 7 is Sunday. */
+object Weekdays {
+    const val MONDAY = 1
+    const val SUNDAY = 7
+
+    val all: List<Weekday> = (MONDAY..SUNDAY).toList()
+
+    fun isValid(day: Int): Boolean = day in MONDAY..SUNDAY
+
+    /** Adds or removes [day]; a value outside 1…7 leaves [days] as they are. */
+    fun toggle(
+        days: Set<Weekday>,
+        day: Int,
+    ): Set<Weekday> =
+        when {
+            !isValid(day) -> days
+            day in days -> days - day
+            else -> days + day
+        }
+}
+
+/** A 400 or 409 carries a message meant for the user and is shown as-is; the rest map to a string resource. */
+@Composable
+fun ApiFailure.planningText(): String =
+    when (this) {
+        is ApiFailure.Conflict -> body.message
+        is ApiFailure.Validation -> body.message
+        is ApiFailure.Network, is ApiFailure.Unavailable -> stringResource(R.string.planning_error_offline)
+        else -> stringResource(R.string.planning_error_unknown)
+    }
+
+/** A failure under a form or list, read by TalkBack when it appears. */
+@Composable
+internal fun FailureText(failure: ApiFailure) {
+    Text(
+        failure.planningText(),
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}

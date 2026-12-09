@@ -1,0 +1,232 @@
+package dev.stammkneipe.makarra.ui.planning
+
+import dev.stammkneipe.makarra.model.ApiFailure
+import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.ErrorBody
+import dev.stammkneipe.makarra.model.ErrorCode
+import dev.stammkneipe.makarra.model.ErrorDetails
+import dev.stammkneipe.makarra.model.Idempotent
+import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.NewProgramRun
+import dev.stammkneipe.makarra.model.NextProgramWorkout
+import dev.stammkneipe.makarra.model.Plan
+import dev.stammkneipe.makarra.model.PlanExercise
+import dev.stammkneipe.makarra.model.PlanSet
+import dev.stammkneipe.makarra.model.PlanStatus
+import dev.stammkneipe.makarra.model.Program
+import dev.stammkneipe.makarra.model.ProgramEquipment
+import dev.stammkneipe.makarra.model.ProgramExperience
+import dev.stammkneipe.makarra.model.ProgramRun
+import dev.stammkneipe.makarra.model.ProgramRunStatus
+import dev.stammkneipe.makarra.model.Template
+import dev.stammkneipe.makarra.model.TemplateWeights
+import dev.stammkneipe.makarra.model.TemplateWrite
+import java.lang.reflect.Proxy
+
+/** Every route planning does not use fails the test. */
+private val unexpected: MakarraApi =
+    // SAFETY: the proxy is created for exactly the MakarraApi interface, so the cast cannot fail.
+    Proxy.newProxyInstance(MakarraApi::class.java.classLoader, arrayOf(MakarraApi::class.java)) { _, method, _ ->
+        throw AssertionError("unexpected API call ${method.name}")
+    } as MakarraApi
+
+/** The planning and program routes, recorded in [calls]. A reply may throw an `ApiFailure`. */
+internal class PlanningFakeApi : MakarraApi by unexpected {
+    val calls = mutableListOf<String>()
+    val createdTemplates = mutableListOf<TemplateWrite>()
+    val updatedTemplates = mutableListOf<Pair<String, TemplateWrite>>()
+    val startedRuns = mutableListOf<NewProgramRun>()
+    val statusPatches = mutableListOf<Pair<String, PlanStatus>>()
+
+    var plansReply: () -> List<Plan> = { emptyList() }
+    var templatesReply: () -> List<Template> = { emptyList() }
+    var createTemplateReply: (TemplateWrite) -> Idempotent<Template> = { Idempotent(template("t1", it.title), false) }
+    var updateTemplateReply: (String, TemplateWrite) -> Template = { id, write ->
+        template(id, write.title, paused = write.paused, weekdays = write.weekdays)
+    }
+    var programsReply: () -> List<Program> = { emptyList() }
+    var programReply: (String) -> Program = { program(it) }
+    var currentRunReply: () -> ProgramRun? = { null }
+    var startReply: (NewProgramRun) -> Idempotent<ProgramRun> = { Idempotent(run("r1"), false) }
+    var nextPlanReply: (String) -> Plan = { plan("p-next", "2026-12-09") }
+
+    override suspend fun plans(
+        from: CalendarDate,
+        to: CalendarDate,
+    ): List<Plan> {
+        calls += "plans ${from.iso} ${to.iso}"
+        return plansReply()
+    }
+
+    override suspend fun updatePlanStatus(
+        id: String,
+        status: PlanStatus,
+        sessionId: String?,
+    ): Plan {
+        calls += "updatePlanStatus $id"
+        statusPatches += id to status
+        return plan(id, "2026-12-09", status)
+    }
+
+    override suspend fun deletePlan(id: String) {
+        calls += "deletePlan $id"
+    }
+
+    override suspend fun templates(): List<Template> {
+        calls += "templates"
+        return templatesReply()
+    }
+
+    override suspend fun createTemplate(body: TemplateWrite): Idempotent<Template> {
+        calls += "createTemplate"
+        createdTemplates += body
+        return createTemplateReply(body)
+    }
+
+    override suspend fun updateTemplate(
+        id: String,
+        body: TemplateWrite,
+    ): Template {
+        calls += "updateTemplate $id"
+        updatedTemplates += id to body
+        return updateTemplateReply(id, body)
+    }
+
+    override suspend fun programs(locale: String): List<Program> {
+        calls += "programs $locale"
+        return programsReply()
+    }
+
+    override suspend fun program(
+        id: String,
+        locale: String,
+    ): Program {
+        calls += "program $id"
+        return programReply(id)
+    }
+
+    override suspend fun currentProgramRun(): ProgramRun? {
+        calls += "currentProgramRun"
+        return currentRunReply()
+    }
+
+    override suspend fun startProgramRun(body: NewProgramRun): Idempotent<ProgramRun> {
+        calls += "startProgramRun"
+        startedRuns += body
+        return startReply(body)
+    }
+
+    override suspend fun nextProgramPlan(runId: String): Plan {
+        calls += "nextProgramPlan $runId"
+        return nextPlanReply(runId)
+    }
+}
+
+internal fun conflict(
+    message: String,
+    reason: String,
+    id: String? = null,
+) = ApiFailure.Conflict(ErrorBody(ErrorCode.Conflict, message, ErrorDetails(id = id, reason = reason)))
+
+internal fun plan(
+    id: String,
+    on: String,
+    status: PlanStatus = PlanStatus.Planned,
+    title: String = "Push",
+    programRunId: String? = null,
+) = Plan(
+    id = id,
+    clientRequestId = null,
+    plannedOn = CalendarDate(on),
+    title = title,
+    notes = null,
+    status = status,
+    sessionId = null,
+    exercises =
+        listOf(
+            PlanExercise(
+                id = "pe-$id",
+                exerciseId = "bench",
+                exerciseName = "Bench press",
+                exerciseNameDe = "Bankdrücken",
+                exerciseDisplayName = "Bankdrücken",
+                position = 0,
+                notes = null,
+                superset = null,
+                warmupSets = emptyList(),
+                sets = listOf(PlanSet("ps-$id", 1, 8, 60.0, 120, null, null, null, false)),
+            ),
+        ),
+    createdAt = "2026-12-01T00:00:00Z",
+    updatedAt = "2026-12-01T00:00:00Z",
+    programRunId = programRunId,
+)
+
+internal fun template(
+    id: String,
+    title: String,
+    paused: Boolean = false,
+    weekdays: List<Int> = emptyList(),
+    clientRequestId: String? = "app-$id",
+) = Template(
+    id = id,
+    clientRequestId = clientRequestId,
+    title = title,
+    notes = null,
+    weekdays = weekdays,
+    weights = TemplateWeights.Progressive,
+    paused = paused,
+    exercises = emptyList(),
+    createdAt = "2026-12-01T00:00:00Z",
+    updatedAt = "2026-12-01T00:00:00Z",
+)
+
+internal fun program(
+    id: String,
+    builtin: Boolean = true,
+    title: String = "GZCLP",
+) = Program(
+    id = id,
+    builtin = builtin,
+    clientRequestId = null,
+    title = title,
+    description = null,
+    experience = ProgramExperience.Beginner,
+    equipment = ProgramEquipment.Gym,
+    sessionsPerWeek = 3,
+    weeks = 12,
+    deloadWeek = null,
+    deloadLoadPercent = 70.0,
+    displayTitle = title,
+    displayDescription = "Drei Einheiten pro Woche.",
+    nextProgramId = null,
+    workouts = emptyList(),
+    createdAt = "2026-12-01T00:00:00Z",
+    updatedAt = "2026-12-01T00:00:00Z",
+)
+
+internal fun run(
+    id: String,
+    next: NextProgramWorkout? = NextProgramWorkout(5, 2, "A2", false, null, null),
+) = ProgramRun(
+    id = id,
+    clientRequestId = "app-r",
+    programId = "gzclp",
+    title = "GZCLP",
+    status = ProgramRunStatus.Active,
+    weekdays = listOf(1, 3, 5),
+    progressive = true,
+    sessionsPerWeek = 3,
+    weeks = 12,
+    deloadWeek = null,
+    sessionsDone = 4,
+    sessionsTotal = 36,
+    startedOn = CalendarDate("2026-11-30"),
+    finishedOn = null,
+    next = next,
+    workouts = emptyList(),
+    exercises = emptyList(),
+    summary = null,
+    createdAt = "2026-11-30T00:00:00Z",
+    updatedAt = "2026-12-07T00:00:00Z",
+)

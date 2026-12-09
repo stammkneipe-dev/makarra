@@ -9,12 +9,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +57,7 @@ fun KraftScreen(
     today: () -> CalendarDate,
     onAddExercise: () -> Unit,
     modifier: Modifier = Modifier,
+    idle: @Composable () -> Unit = {},
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val freeTitle = stringResource(R.string.training_free_title)
@@ -64,6 +69,7 @@ fun KraftScreen(
                 onStart = { model.startFree(freeTitle, today()) },
                 onDismiss = model::dismissNotice,
                 modifier = modifier,
+                extra = idle,
             )
         is LiveState.Active ->
             LiveWorkoutScreen(
@@ -127,6 +133,7 @@ private fun StartScreen(
     onStart: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier,
+    extra: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onStart() }
@@ -143,13 +150,19 @@ private fun StartScreen(
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (notice != null) NoticeBanner(notice, onDismiss)
             Column(
-                Modifier.weight(1f).fillMaxWidth().padding(EDGE),
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(EDGE),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Button(onClick = start, modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET)) {
                     Text(stringResource(R.string.training_start))
                 }
+                Spacer(Modifier.height(GAP))
+                extra()
             }
         }
     }
