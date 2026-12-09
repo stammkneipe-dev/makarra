@@ -20,6 +20,9 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.health.HealthAccess
+import dev.stammkneipe.makarra.health.HealthConnect
+import dev.stammkneipe.makarra.health.HealthPermissions
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.ui.TabContent
@@ -36,6 +39,8 @@ class SettingsDeps(
     val profiles: ProfileMirror,
     val local: SettingsLocal,
     val onSignedOut: suspend () -> Unit,
+    /** #166: Health Connect availability and grants, read when the tab opens and after the sheet. */
+    val health: suspend () -> HealthAccess = { HealthAccess.Unavailable },
 )
 
 /**
@@ -60,6 +65,13 @@ private fun SettingsRoute(
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) scope.launch { model.setReminder(true) }
         }
+    // #166: the Health Connect sheet; whatever the user granted is read back right after.
+    var health by remember { mutableStateOf<HealthAccess?>(null) }
+    val healthSheet =
+        rememberLauncherForActivityResult(HealthConnect.permissionContract()) {
+            scope.launch { health = deps.health() }
+        }
+    LaunchedEffect(Unit) { health = deps.health() }
     LaunchedEffect(Unit) { model.load() }
     val actions =
         object : SettingsActions {
@@ -84,6 +96,8 @@ private fun SettingsRoute(
                 }
             }
 
+            override fun connectHealth() = healthSheet.launch(HealthPermissions.all)
+
             override fun revoke(id: String) {
                 scope.launch { model.revoke(id) }
             }
@@ -105,7 +119,7 @@ private fun SettingsRoute(
 
             override fun dismiss() = model.dismiss()
         }
-    SettingsScreen(state = state, actions = actions, catalog = catalog)
+    SettingsScreen(state = state, actions = actions, catalog = catalog, health = health)
     if (deleting) {
         DeleteAccountDialog(
             onConfirm = { email ->

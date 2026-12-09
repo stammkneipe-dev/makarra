@@ -167,6 +167,15 @@ interface MakarraApi {
         body: NewBodyweight,
     ): Bodyweight
 
+    /**
+     * `PATCH /api/bodyweight/{id}` with `weight_kg` only, so the row keeps its notes. The Health Connect
+     * import uses it after a 409 `measured_on_taken`, like iOS `HealthSync.save`.
+     */
+    suspend fun updateBodyweightWeight(
+        id: String,
+        weightKg: Double,
+    ): Bodyweight
+
     suspend fun deleteBodyweight(id: String)
 
     suspend fun trend(weeks: Int): TrendResponse
@@ -302,14 +311,17 @@ interface HealthSink {
     )
 }
 
+/** [fromThisApp]: Makarra wrote the record itself; the import skips it (ADR-022). */
 data class ImportedRide(
     val recordId: String,
     val performedOn: CalendarDate,
     val durationMin: Int,
     val distanceKm: Double?,
     val kcal: Int?,
+    val fromThisApp: Boolean = false,
 )
 
+/** [fromThisApp]: Makarra wrote the record itself; the import skips it (ADR-022). */
 data class ImportedSwim(
     val recordId: String,
     val performedOn: CalendarDate,
@@ -317,12 +329,19 @@ data class ImportedSwim(
     val distanceM: Int?,
     val poolLengthM: Int?,
     val kcal: Int?,
+    val fromThisApp: Boolean = false,
 )
 
+/**
+ * One weight sample. [measuredAt] picks the latest sample of a Berlin day; a day whose latest sample has
+ * [fromThisApp] is skipped, since that weigh-in is already on the server (ADR-022).
+ */
 data class ImportedWeight(
     val recordId: String,
     val measuredOn: CalendarDate,
     val weightKg: Double,
+    val measuredAt: Instant,
+    val fromThisApp: Boolean = false,
 )
 
 interface HealthSource {
@@ -337,3 +356,17 @@ data class HealthBatch<T>(
     val records: List<T>,
     val nextChangesToken: String,
 )
+
+/** Why a [HealthSource] read gave no batch. Nothing was read, so no token may move. */
+sealed class HealthReadFailure(
+    message: String,
+    failure: Throwable? = null,
+) : Exception(message, failure) {
+    /** The platform refused or expired the changes token: clear it and read the default window again. */
+    class TokenRejected : HealthReadFailure("changes token rejected")
+
+    /** Health Connect is unavailable, the read is not granted, or the service failed. */
+    class Unreadable(
+        failure: Throwable,
+    ) : HealthReadFailure(failure.message ?: "health connect", failure)
+}

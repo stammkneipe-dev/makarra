@@ -1,6 +1,7 @@
 package dev.stammkneipe.makarra.training
 
 import android.content.Context
+import dev.stammkneipe.makarra.model.HealthRecorder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -12,6 +13,12 @@ interface TrainingPrefs {
     suspend fun suggestWarmups(): Boolean
 
     suspend fun setSuggestWarmups(on: Boolean)
+
+    /**
+     * #166: who records a workout started now on this device. [HealthRecorder.Off] unless Health Connect may
+     * store exercise sessions; then the phone. The watch path is phase 9.
+     */
+    suspend fun recorder(): HealthRecorder = HealthRecorder.Off
 
     companion object {
         const val SUGGEST_WARMUPS_DEFAULT = false
@@ -32,6 +39,7 @@ interface TrainingPrefs {
  */
 class SharedTrainingPrefs(
     context: Context,
+    private val recorder: suspend () -> HealthRecorder = { HealthRecorder.Off },
 ) : TrainingPrefs {
     private val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -40,6 +48,8 @@ class SharedTrainingPrefs(
 
     override suspend fun setSuggestWarmups(on: Boolean) =
         withContext(Dispatchers.IO) { prefs.edit().putBoolean(SUGGEST_WARMUPS, on).apply() }
+
+    override suspend fun recorder(): HealthRecorder = recorder.invoke()
 
     private companion object {
         const val FILE = "training"

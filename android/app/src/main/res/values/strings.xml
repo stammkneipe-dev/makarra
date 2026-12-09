@@ -291,4 +291,16 @@
     <string name="settings_delete_text">Löscht dein Makarra-Konto mit allen Sessions, Wiegungen, Übungen, Plänen und Tokens. Zur Bestätigung die E-Mail des Kontos eingeben.</string>
     <string name="settings_delete_email">E-Mail</string>
     <string name="settings_delete_confirm">Endgültig löschen</string>
+    <string name="health_title">Health Connect</string>
+    <string name="health_unavailable">Health Connect ist auf diesem Gerät nicht verfügbar.</string>
+    <string name="health_not_connected">Nicht verbunden. Trainings und Wiegungen bleiben in Makarra.</string>
+    <string name="health_connected">Verbunden. Neue Trainings und Wiegungen gehen nach dem Speichern an Health Connect.</string>
+    <string name="health_connect">Verbinden</string>
+    <string name="health_manage">Rechte</string>
+    <string name="health_rationale_title">Makarra und Health Connect</string>
+    <string name="health_rationale_write">Makarra schreibt ein Training (Kraft, Rad, Schwimmen) mit Dauer, Strecke und aktiven Kalorien, Herzfrequenz der Uhr und deine Wiegungen in Health Connect, erst nachdem der Server sie gespeichert hat.</string>
+    <string name="health_rationale_read">Makarra liest Rad- und Schwimmtrainings mit Strecke und Gewichtsmessungen anderer Apps, nur während Gewicht, Rad oder Schwimmen offen ist, und höchstens 30 Tage zurück. Sie landen in deinem Makarra-Konto.</string>
+    <string name="health_rationale_never">Keine Schritte, kein Schlaf, kein Standort, kein Lesen im Hintergrund. Keine Werbung, kein Verkauf. Du kannst die Rechte jederzeit in Health Connect entziehen.</string>
+    <string name="health_rationale_policy">Datenschutzerklärung öffnen</string>
+    <string name="health_rationale_close">Schließen</string>
 </resources>

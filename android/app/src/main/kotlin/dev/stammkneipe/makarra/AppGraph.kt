@@ -2,6 +2,8 @@ package dev.stammkneipe.makarra
 
 import android.content.Context
 import android.os.Build
+import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.WeightRecord
 import dev.stammkneipe.makarra.auth.Session
 import dev.stammkneipe.makarra.auth.SignOut
 import dev.stammkneipe.makarra.auth.deviceName
@@ -11,12 +13,21 @@ import dev.stammkneipe.makarra.data.OutboxFlusher
 import dev.stammkneipe.makarra.data.RoomDraftStore
 import dev.stammkneipe.makarra.data.RoomOutbox
 import dev.stammkneipe.makarra.data.wipe
+import dev.stammkneipe.makarra.health.ChangesTokenStore
+import dev.stammkneipe.makarra.health.HealthConnect
+import dev.stammkneipe.makarra.health.HealthConnectSource
+import dev.stammkneipe.makarra.health.HealthImporter
+import dev.stammkneipe.makarra.health.HealthWritingApi
+import dev.stammkneipe.makarra.health.SharedChangesTokenStore
+import dev.stammkneipe.makarra.health.canRead
+import dev.stammkneipe.makarra.health.recorder
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultCalendarRules
 import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
 import dev.stammkneipe.makarra.model.DraftStore
 import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.HealthSink
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.TokenStore
@@ -41,7 +52,9 @@ import dev.stammkneipe.makarra.ui.settings.SystemWeeklyReminder
 import dev.stammkneipe.makarra.ui.settings.WeeklyReminder
 import dev.stammkneipe.makarra.ui.stats.StatsDeps
 import dev.stammkneipe.makarra.ui.tracking.MirrorTracking
+import dev.stammkneipe.makarra.ui.tracking.TrackerPage
 import dev.stammkneipe.makarra.ui.tracking.TrackingDeps
+import dev.stammkneipe.makarra.ui.tracking.TrackingImport
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import okhttp3.OkHttpClient
 import java.time.Instant
@@ -83,8 +96,14 @@ class AppGraph(
     val mirror = MirrorRepository(database, api, language)
     val reducer: WorkoutReducer = DefaultWorkoutReducer()
 
-    /** The one sign-out: token, draft, mirror, outbox (PLAN.md section 10). */
-    val signOut = SignOut(tokenStore) { database.wipe() }
+    private val changesTokens: ChangesTokenStore = SharedChangesTokenStore(context.applicationContext)
+
+    /** The one sign-out: token, draft, mirror, outbox, and the Health Connect changes tokens (PLAN.md section 10). */
+    val signOut =
+        SignOut(tokenStore) {
+            database.wipe()
+            changesTokens.clearAll()
+        }
 
     val session =
         Session(
@@ -104,20 +123,44 @@ class AppGraph(
     /** A 401 while flushing signs out through [session], like any other signed-in call. */
     val flusher = OutboxFlusher(outbox, api) { session.signOut() }
 
-    /** #162 and #163: history, bike, swim, and weight read the mirror offline and queue writes in the outbox. */
-    val tracking =
-        TrackingDeps(api, MirrorTracking(mirror), outbox, { flusher.flush() }, { clock() }) { session.signOut() }
-
     /** The wall clock of the live workout; tests build the ViewModel with their own. */
     val clock: () -> Instant = Instant::now
 
     private val appContext = context.applicationContext
 
+    /** #166 and #167: Health Connect; on a device without it every call is a no-op. */
+    val healthConnect = HealthConnect(appContext)
+    val health: HealthSink = healthConnect.sink { clock() }
+
+    /** #167: other apps' rides, swims, and weigh-ins, posted through the plain API (never written back). */
+    private val importer = HealthImporter(HealthConnectSource(healthConnect) { clock() }, api, changesTokens)
+
+    /** The import of one Tracking page, after its read permission is granted; a 401 signs out via the screen. */
+    val healthImport =
+        TrackingImport { page ->
+            val access = healthConnect.access()
+            when (page) {
+                TrackerPage.Weight -> if (access.canRead(WeightRecord::class)) importer.importWeights()
+                TrackerPage.Bike -> if (access.canRead(ExerciseSessionRecord::class)) importer.importRides()
+                TrackerPage.Swim -> if (access.canRead(ExerciseSessionRecord::class)) importer.importSwims()
+            }
+        }
+
+    /** #162 and #163: history, bike, swim, and weight read the mirror offline and queue writes in the outbox. */
+    val tracking =
+        TrackingDeps(
+            api = HealthWritingApi(api, health) { clock() },
+            mirror = MirrorTracking(mirror),
+            outbox = outbox,
+            flush = { flusher.flush() },
+            clock = { clock() },
+        ) { session.signOut() }
+
     /** Rest alarm and foreground service, the side effects of the live workout (PLAN.md section 7). */
     val workoutEffects: EffectHandler =
         WorkoutEffects(RestAlarm(appContext), WorkoutService.Control(appContext), clock)
 
-    val trainingPrefs: TrainingPrefs = SharedTrainingPrefs(appContext)
+    val trainingPrefs: TrainingPrefs = SharedTrainingPrefs(appContext) { healthConnect.access().recorder }
 
     /** #164 and #165: stats and settings; a 401 or a deleted account signs out through [session]. */
     val reminder: WeeklyReminder = SystemWeeklyReminder(appContext)
@@ -133,10 +176,12 @@ class AppGraph(
                 },
             local = SettingsLocal(trainingPrefs, reminder),
             onSignedOut = { session.signOut() },
+            health = healthConnect::access,
         )
 
     /** Finish posts, then flushes the outbox (PLAN.md section 7). A 401 signs out like any signed-in call. */
-    val finisher: Finisher = SignedInFinisher(FinishWorkout(drafts, reducer, api, outbox, clock), session, flusher)
+    val finisher: Finisher =
+        SignedInFinisher(FinishWorkout(drafts, reducer, api, outbox, clock, health), session, flusher)
 
     fun liveWorkout(): LiveWorkoutViewModel {
         val effects = workoutEffects

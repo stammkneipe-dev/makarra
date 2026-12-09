@@ -6,6 +6,8 @@ import dev.stammkneipe.makarra.data.PatchPlanPayload
 import dev.stammkneipe.makarra.data.encodeOutboxPayload
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.DraftStore
+import dev.stammkneipe.makarra.model.HealthRecorder
+import dev.stammkneipe.makarra.model.HealthSink
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Outbox
@@ -46,6 +48,10 @@ interface Finisher {
  *
  * A plan PATCH that cannot succeed by retrying (`409`, or any answer but network and 503) is not queued:
  * the session exists, so the draft is cleared anyway, and [takePlanNotice] hands its message out once.
+ *
+ * #166: after [FinishOutcome.Posted], a workout with a recorder and a start is written to [health] from
+ * `startedAt` to the finish instant, with the draft's `client_request_id` as `clientRecordId`. The sink
+ * never throws, so Health Connect cannot fail the finish. The watch's heart-rate series is phase 9.
  */
 class FinishWorkout(
     private val drafts: DraftStore,
@@ -53,6 +59,7 @@ class FinishWorkout(
     private val api: MakarraApi,
     private val outbox: Outbox,
     private val clock: () -> Instant,
+    private val health: HealthSink? = null,
 ) : Finisher {
     private var planNotice: String? = null
 
@@ -76,6 +83,7 @@ class FinishWorkout(
         draft: WorkoutDraft,
         ready: WorkoutEffect.ReadyToPost,
     ): FinishOutcome {
+        val finishedAt = clock()
         val failure =
             try {
                 val session = api.createStrength(ready.body).value
@@ -86,7 +94,17 @@ class FinishWorkout(
         if (failure != null) return FinishOutcome.Failed(failure)
         reducer.reduce(draft, WorkoutCommand.MarkPosted, clock())
         drafts.save(null)
+        writeHealth(draft, finishedAt)
         return FinishOutcome.Posted
+    }
+
+    private suspend fun writeHealth(
+        draft: WorkoutDraft,
+        end: Instant,
+    ) {
+        val start = draft.startedAt ?: return
+        if (draft.recorder == HealthRecorder.Off) return
+        health?.writeStrength(draft.clientRequestId, start, end, draft.title, emptyList())
     }
 
     override suspend fun discard() {
