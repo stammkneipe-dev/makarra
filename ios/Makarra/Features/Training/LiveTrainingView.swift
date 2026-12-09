@@ -102,7 +102,6 @@ struct LiveTrainingView: View {
             .alert("Training beenden?", isPresented: $confirmingFinish) {
                 Button("Weiter trainieren", role: .cancel) {}
                 Button("Beenden") { Task { await training.finish() } }
-                    .keyboardShortcut(.defaultAction)
             } message: {
                 let open = draft.openSetCount
                 if open > 0 {
