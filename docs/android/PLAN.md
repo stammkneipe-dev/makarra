@@ -381,8 +381,8 @@ Tick the box in the pull request that finishes the item. Order and dependencies 
 
 ### Phase 6
 
-- [ ] Plans, templates, routines. [#160](https://github.com/henrysachs/makarra/issues/160)
-- [ ] Programs and runs. [#161](https://github.com/henrysachs/makarra/issues/161)
+- [x] Plans, templates, routines. [#160](https://github.com/henrysachs/makarra/issues/160)
+- [x] Programs and runs. [#161](https://github.com/henrysachs/makarra/issues/161)
 
 ### Phase 7
 

@@ -20,20 +20,41 @@ import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.exercises.ExercisePicker
+import dev.stammkneipe.makarra.ui.planning.KraftPlanning
+import dev.stammkneipe.makarra.ui.planning.PlanStarter
+import dev.stammkneipe.makarra.ui.planning.PlanningDeps
+import dev.stammkneipe.makarra.ui.planning.planningRoutes
+import dev.stammkneipe.makarra.ui.programs.ProgramEntry
+import dev.stammkneipe.makarra.ui.programs.programRoutes
 
 /** Routes inside the Kraft tab's graph. */
 object TrainingRoute {
     const val PICK = "training/pick"
 }
 
-/** The Kraft tab: the live workout, and the exercise picker it opens as a route below it. */
+/**
+ * The Kraft tab: the live workout, and the exercise picker it opens as a route below it. With [planning] the
+ * start screen also lists today's plans and opens plans, templates, and programs (#160, #161), all inside
+ * the Kraft graph so the bar keeps Kraft selected.
+ */
 fun kraftTab(
     model: LiveWorkoutViewModel,
     today: () -> CalendarDate,
     loadExercises: suspend () -> List<Exercise>,
-): TabContent =
-    TabContent(
-        start = { nav -> KraftScreen(model, today, onAddExercise = { nav.navigate(TrainingRoute.PICK) }) },
+    planning: PlanningDeps? = null,
+): TabContent {
+    val starter = PlanStarter(model, today)
+    return TabContent(
+        start = { nav ->
+            KraftScreen(
+                model,
+                today,
+                onAddExercise = { nav.navigate(TrainingRoute.PICK) },
+                idle = {
+                    planning?.let { deps -> KraftPlanning(nav, deps, starter) { ProgramEntry(nav) } }
+                },
+            )
+        },
         routes = { nav ->
             composable(TrainingRoute.PICK) {
                 PickExerciseScreen(
@@ -45,8 +66,13 @@ fun kraftTab(
                     onBack = { nav.popBackStack() },
                 )
             }
+            planning?.let { deps ->
+                planningRoutes(nav, deps, starter, loadExercises)
+                programRoutes(nav, deps, starter)
+            }
         },
     )
+}
 
 /** #154's [ExercisePicker] without bike exercises: a bike ride is a session of its own, not a set. */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.

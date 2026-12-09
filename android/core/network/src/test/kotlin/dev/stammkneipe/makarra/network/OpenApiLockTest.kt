@@ -124,7 +124,7 @@ class OpenApiLockTest {
                 "/api/templates" to listOf("get", "post"),
                 "/api/templates/{id}" to listOf("patch", "delete"),
                 "/api/programs" to listOf("get"),
-                "/api/programs/{id}" to listOf("get"),
+                "/api/programs/{id}" to listOf("get", "patch"),
                 "/api/program-runs" to listOf("post"),
                 "/api/program-runs/current" to listOf("get"),
                 "/api/program-runs/{id}/next-plan" to listOf("post"),

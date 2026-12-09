@@ -146,6 +146,12 @@ interface MakarraApi {
         locale: String,
     ): Program
 
+    /** Own programs only; a built-in one is [ApiFailure.Conflict]. Running programs keep their copy. */
+    suspend fun updateProgram(
+        id: String,
+        patch: ProgramPatch,
+    ): Program
+
     suspend fun currentProgramRun(): ProgramRun?
 
     suspend fun startProgramRun(body: NewProgramRun): Idempotent<ProgramRun>
@@ -208,6 +214,12 @@ data class TemplateWrite(
     val weights: TemplateWeights,
     val paused: Boolean,
     val exercises: List<TemplateExercise>,
+)
+
+/** `PATCH /api/programs/{id}` with the text fields; the server keeps every other field as it is. */
+data class ProgramPatch(
+    val title: String,
+    val description: String?,
 )
 
 @Serializable
