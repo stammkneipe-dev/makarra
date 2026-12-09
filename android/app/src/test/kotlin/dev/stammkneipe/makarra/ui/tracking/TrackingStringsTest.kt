@@ -6,7 +6,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** #162: every `tracking_` key exists in de (values), en, and es, with text. */
+/** #162 and #163: every `tracking_` and `weight_` key exists in de (values), en, and es, with text. */
 class TrackingStringsTest {
     private fun keys(
         folder: String,
@@ -26,8 +26,8 @@ class TrackingStringsTest {
     }
 
     @Test
-    fun everyTrackingKeyShipsInAllThreeLanguages() {
-        listOf("tracking_").forEach { prefix ->
+    fun everyTrackingAndWeightKeyShipsInAllThreeLanguages() {
+        listOf("tracking_", "weight_").forEach { prefix ->
             val german = keys("values", prefix)
             assertTrue(german.isNotEmpty(), prefix)
             listOf("values-en", "values-es").forEach { folder ->

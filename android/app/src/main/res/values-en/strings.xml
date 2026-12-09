@@ -214,4 +214,15 @@
     <string name="tracking_cancel">Cancel</string>
     <string name="tracking_error_offline">The server is not reachable. Check the connection.</string>
     <string name="tracking_error_unknown">That did not work. Try again.</string>
+    <string name="weight_add">Weigh in</string>
+    <string name="weight_new">Weigh in</string>
+    <string name="weight_edit">Weigh-in</string>
+    <string name="weight_empty">No weigh-in yet. Log your weight and the trend shows here.</string>
+    <string name="weight_field_kg">Weight in kg</string>
+    <string name="weight_invalid">Weight from 30 to 300 kg.</string>
+    <string name="weight_kg">%1$s kg</string>
+    <string name="weight_window_delta">%1$s kg in the window</string>
+    <string name="weight_slope">about %1$s kg per week</string>
+    <string name="weight_chart">Weight trend, %1$d weigh-ins</string>
+    <string name="weight_delete">Delete weigh-in of %1$s</string>
 </resources>

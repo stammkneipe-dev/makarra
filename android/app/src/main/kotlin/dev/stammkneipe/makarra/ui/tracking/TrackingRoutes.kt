@@ -1,5 +1,6 @@
 package dev.stammkneipe.makarra.ui.tracking
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +34,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.Bodyweight
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.WorkoutType
 import dev.stammkneipe.makarra.ui.TabContent
@@ -55,11 +57,12 @@ object TrackingRoute {
 enum class TrackerPage(
     val title: Int,
 ) {
+    Weight(R.string.tracking_page_weight),
     Bike(R.string.tracking_page_bike),
     Swim(R.string.tracking_page_swim),
 }
 
-/** #162: the Tracking tab with bike and swim, and the sheets it opens. */
+/** #162 and #163: the Tracking tab with weight, bike, and swim, and the sheets it opens. */
 fun trackingTab(deps: TrackingDeps): TabContent {
     val refresh: suspend () -> Unit = { deps.mirror.refreshSessions() }
     return TabContent(
@@ -129,7 +132,9 @@ private fun TrackingStart(
     nav: NavHostController,
     deps: TrackingDeps,
 ) {
-    var page by rememberSaveable { mutableStateOf(TrackerPage.Bike) }
+    var page by rememberSaveable { mutableStateOf(TrackerPage.Weight) }
+    val weight = viewModel(key = "weight") { WeightViewModel(deps) }
+    val weightState by weight.state.collectAsStateWithLifecycle()
     val rides = viewModel(key = "rides") { HistoryViewModel(deps, WorkoutType.Bike) }
     val swims = viewModel(key = "swims") { HistoryViewModel(deps, WorkoutType.Swim) }
     val ridesState by rides.state.collectAsStateWithLifecycle()
@@ -137,9 +142,16 @@ private fun TrackingStart(
     // Back from a sheet: each list reads the server again, so a replayed create shows once.
     LaunchedEffect(page) {
         when (page) {
+            TrackerPage.Weight -> weight.load()
             TrackerPage.Bike -> rides.load()
             TrackerPage.Swim -> swims.load()
         }
+    }
+    val sheet = weightState.sheet
+    if (sheet != null) {
+        BackHandler(onBack = weight::closeSheet)
+        WeightSheet(sheet, deps.today(), weight::change, weight::submit, weight::closeSheet)
+        return
     }
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.destination_tracking)) }) },
@@ -152,6 +164,7 @@ private fun TrackingStart(
         ) {
             item { PagePicker(page) { page = it } }
             when (page) {
+                TrackerPage.Weight -> weightPage(weightState, weightActions(weight))
                 TrackerPage.Bike ->
                     sessionPage(ridesState, R.string.tracking_bike_new, sessionActions(rides) {}) {
                         nav.navigate(TrackingRoute.BIKE_NEW)
@@ -164,6 +177,17 @@ private fun TrackingStart(
         }
     }
 }
+
+private fun weightActions(model: WeightViewModel) =
+    object : WeightActions {
+        override fun add() = model.open(null)
+
+        override fun edit(entry: Bodyweight) = model.open(entry)
+
+        override fun delete(entry: Bodyweight) = model.startDelete(entry.id)
+
+        override fun dismissFailure() = model.dismissFailure()
+    }
 
 @Composable
 private fun PagePicker(

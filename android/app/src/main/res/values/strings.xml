@@ -216,4 +216,15 @@
     <string name="tracking_cancel">Abbrechen</string>
     <string name="tracking_error_offline">Der Server ist nicht erreichbar. Prüfe die Verbindung.</string>
     <string name="tracking_error_unknown">Das hat nicht geklappt. Versuch es noch einmal.</string>
+    <string name="weight_add">Wiegen</string>
+    <string name="weight_new">Wiegen</string>
+    <string name="weight_edit">Wiegung</string>
+    <string name="weight_empty">Noch keine Wiegung. Trag dein Gewicht ein, dann erscheint hier der Trend.</string>
+    <string name="weight_field_kg">Gewicht in kg</string>
+    <string name="weight_invalid">Gewicht von 30 bis 300 kg.</string>
+    <string name="weight_kg">%1$s kg</string>
+    <string name="weight_window_delta">%1$s kg im Fenster</string>
+    <string name="weight_slope">ca. %1$s kg pro Woche</string>
+    <string name="weight_chart">Gewichtsverlauf, %1$d Wiegungen</string>
+    <string name="weight_delete">Wiegung vom %1$s löschen</string>
 </resources>

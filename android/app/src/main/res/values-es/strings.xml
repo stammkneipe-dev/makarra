@@ -214,4 +214,15 @@
     <string name="tracking_cancel">Cancelar</string>
     <string name="tracking_error_offline">No se puede conectar con el servidor. Revisa la conexión.</string>
     <string name="tracking_error_unknown">No ha funcionado. Inténtalo de nuevo.</string>
+    <string name="weight_add">Pesarse</string>
+    <string name="weight_new">Pesarse</string>
+    <string name="weight_edit">Pesaje</string>
+    <string name="weight_empty">Todavía no hay pesajes. Registra tu peso y aquí aparece la tendencia.</string>
+    <string name="weight_field_kg">Peso en kg</string>
+    <string name="weight_invalid">Peso de 30 a 300 kg.</string>
+    <string name="weight_kg">%1$s kg</string>
+    <string name="weight_window_delta">%1$s kg en el periodo</string>
+    <string name="weight_slope">aprox. %1$s kg por semana</string>
+    <string name="weight_chart">Evolución del peso, %1$d pesajes</string>
+    <string name="weight_delete">Eliminar pesaje del %1$s</string>
 </resources>

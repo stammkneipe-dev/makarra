@@ -387,7 +387,7 @@ Tick the box in the pull request that finishes the item. Order and dependencies 
 ### Phase 7
 
 - [x] History, bike, swim. [#162](https://github.com/henrysachs/makarra/issues/162)
-- [ ] Bodyweight. [#163](https://github.com/henrysachs/makarra/issues/163)
+- [x] Bodyweight. [#163](https://github.com/henrysachs/makarra/issues/163)
 - [ ] Strength stats. [#164](https://github.com/henrysachs/makarra/issues/164)
 - [ ] Settings, export, account deletion, codes. [#165](https://github.com/henrysachs/makarra/issues/165)
 
