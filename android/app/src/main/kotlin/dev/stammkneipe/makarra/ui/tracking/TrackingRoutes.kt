@@ -1,0 +1,234 @@
+package dev.stammkneipe.makarra.ui.tracking
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.composable
+import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.Bodyweight
+import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.WorkoutType
+import dev.stammkneipe.makarra.ui.TabContent
+import dev.stammkneipe.makarra.ui.planning.Load
+import dev.stammkneipe.makarra.ui.planning.signedIn
+
+/** Routes inside the Tracking and Verlauf graphs, so the bar keeps the tab selected. */
+object TrackingRoute {
+    const val BIKE_NEW = "tracking/bike/new"
+    const val SWIM_NEW = "tracking/swim/new"
+    private const val SESSION = "history/session"
+    const val ID = "id"
+
+    fun session(id: String) = "$SESSION/$id"
+
+    internal const val SESSION_PATTERN = "$SESSION/{$ID}"
+}
+
+/** The pages of the Tracking tab, like iOS `Tracker`. */
+enum class TrackerPage(
+    val title: Int,
+) {
+    Weight(R.string.tracking_page_weight),
+    Bike(R.string.tracking_page_bike),
+    Swim(R.string.tracking_page_swim),
+}
+
+/** #162 and #163: the Tracking tab with weight, bike, and swim, and the sheets it opens. */
+fun trackingTab(deps: TrackingDeps): TabContent {
+    val refresh: suspend () -> Unit = { deps.mirror.refreshSessions() }
+    return TabContent(
+        start = { nav -> TrackingStart(nav, deps) },
+        routes = { nav ->
+            composable(TrackingRoute.BIKE_NEW) {
+                val model = viewModel { BikeViewModel(deps.api, deps.today(), refresh, deps.onUnauthorized) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.status) { if (state.status == FormStatus.Saved) nav.popBackStack() }
+                BikeSheet(state, deps.today(), model::edit, model::submit) { nav.popBackStack() }
+            }
+            composable(TrackingRoute.SWIM_NEW) {
+                val model = viewModel { SwimViewModel(deps.api, deps.today(), refresh, deps.onUnauthorized) }
+                val state by model.state.collectAsStateWithLifecycle()
+                LaunchedEffect(state.status) { if (state.status == FormStatus.Saved) nav.popBackStack() }
+                SwimSheet(state, deps.today(), model::edit, model::submit) { nav.popBackStack() }
+            }
+        },
+    )
+}
+
+/** #162: the Verlauf tab, and the read-only strength detail below it. */
+fun historyTab(deps: TrackingDeps): TabContent =
+    TabContent(
+        start = { nav ->
+            val model = viewModel(key = "history") { HistoryViewModel(deps) }
+            val state by model.state.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { model.load() }
+            HistoryScreen(state, sessionActions(model) { nav.navigate(TrackingRoute.session(it.id)) })
+        },
+        routes = { nav ->
+            composable(TrackingRoute.SESSION_PATTERN) { entry ->
+                val id = entry.arguments?.getString(TrackingRoute.ID).orEmpty()
+                val session by produceState<Session.Strength?>(null, id) { value = strengthOf(deps, id) }
+                StrengthDetailScreen(session) { nav.popBackStack() }
+            }
+        },
+    )
+
+/** The mirror's copy of [id]; refreshed once when the mirror does not hold it yet. */
+private suspend fun strengthOf(
+    deps: TrackingDeps,
+    id: String,
+): Session.Strength? {
+    fun find(list: List<Session>) = list.filterIsInstance<Session.Strength>().firstOrNull { it.id == id }
+    find(deps.mirror.sessions())?.let { return it }
+    signedIn(deps.onUnauthorized) { deps.mirror.refreshSessions() }
+    return find(deps.mirror.sessions())
+}
+
+private fun sessionActions(
+    model: HistoryViewModel,
+    open: (Session) -> Unit,
+) = object : HistoryActions {
+    override fun select(filter: WorkoutType?) = model.select(filter)
+
+    override fun open(session: Session) = open(session)
+
+    override fun delete(session: Session) = model.delete(session)
+
+    override fun dismissFailure() = model.dismissFailure()
+}
+
+@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
+@Composable
+private fun TrackingStart(
+    nav: NavHostController,
+    deps: TrackingDeps,
+) {
+    var page by rememberSaveable { mutableStateOf(TrackerPage.Weight) }
+    val weight = viewModel(key = "weight") { WeightViewModel(deps) }
+    val weightState by weight.state.collectAsStateWithLifecycle()
+    val rides = viewModel(key = "rides") { HistoryViewModel(deps, WorkoutType.Bike) }
+    val swims = viewModel(key = "swims") { HistoryViewModel(deps, WorkoutType.Swim) }
+    val ridesState by rides.state.collectAsStateWithLifecycle()
+    val swimsState by swims.state.collectAsStateWithLifecycle()
+    // Back from a sheet: each list reads the server again, so a replayed create shows once.
+    LaunchedEffect(page) {
+        when (page) {
+            TrackerPage.Weight -> weight.load()
+            TrackerPage.Bike -> rides.load()
+            TrackerPage.Swim -> swims.load()
+        }
+    }
+    val sheet = weightState.sheet
+    if (sheet != null) {
+        BackHandler(onBack = weight::closeSheet)
+        WeightSheet(sheet, deps.today(), weight::change, weight::submit, weight::closeSheet)
+        return
+    }
+    Scaffold(
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.destination_tracking)) }) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
+        LazyColumn(
+            Modifier.padding(padding).fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item { PagePicker(page) { page = it } }
+            when (page) {
+                TrackerPage.Weight -> weightPage(weightState, weightActions(weight))
+                TrackerPage.Bike ->
+                    sessionPage(ridesState, R.string.tracking_bike_new, sessionActions(rides) {}) {
+                        nav.navigate(TrackingRoute.BIKE_NEW)
+                    }
+                TrackerPage.Swim ->
+                    sessionPage(swimsState, R.string.tracking_swim_new, sessionActions(swims) {}) {
+                        nav.navigate(TrackingRoute.SWIM_NEW)
+                    }
+            }
+        }
+    }
+}
+
+private fun weightActions(model: WeightViewModel) =
+    object : WeightActions {
+        override fun add() = model.open(null)
+
+        override fun edit(entry: Bodyweight) = model.open(entry)
+
+        override fun delete(entry: Bodyweight) = model.startDelete(entry.id)
+
+        override fun dismissFailure() = model.dismissFailure()
+    }
+
+@Composable
+private fun PagePicker(
+    selected: TrackerPage,
+    onSelect: (TrackerPage) -> Unit,
+) {
+    val pages = TrackerPage.entries
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        pages.forEachIndexed { index, page ->
+            SegmentedButton(
+                selected = page == selected,
+                onClick = { onSelect(page) },
+                shape = SegmentedButtonDefaults.itemShape(index, pages.size),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(page.title), maxLines = 1) }
+        }
+    }
+}
+
+/** The bike or swim page: "new" first, then that type's sessions with delete. */
+private fun LazyListScope.sessionPage(
+    state: HistoryState,
+    add: Int,
+    actions: HistoryActions,
+    onAdd: () -> Unit,
+) {
+    item {
+        OutlinedButton(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(add))
+        }
+    }
+    if (state.offline) item { Muted(stringResource(R.string.tracking_offline_list)) }
+    state.failure?.let { failure -> item { StatusText(FormStatus.Failed(failure)) } }
+    when (val sessions = state.sessions) {
+        Load.Loading -> item { Spinner() }
+        is Load.Failed -> item { StatusText(FormStatus.Failed(sessions.failure)) }
+        is Load.Ready ->
+            if (sessions.value.isEmpty()) {
+                item { Muted(stringResource(R.string.tracking_history_empty)) }
+            } else {
+                items(sessions.value, key = { it.id }) { session -> SessionRow(session, actions) }
+            }
+    }
+}
