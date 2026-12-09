@@ -2,9 +2,17 @@ import SwiftUI
 
 @main
 struct MakarraApp: App {
-    @State private var session = LoginState()
+    @State private var session: LoginState
+    /// One per process (#221): built here, not in a view's init, which SwiftUI runs again on every
+    /// refresh. The watch link and the lock-screen skip reach it through `LiveTraining.model`.
+    @State private var training: TrainingModel
 
     init() {
+        let session = LoginState()
+        let training = TrainingModel(app: session)
+        _session = State(initialValue: session)
+        _training = State(initialValue: training)
+        LiveTraining.model = training
         RestSkip.handler = { await LiveTraining.skipRest() }
         // Wires the channel before activating it, so the first watch command finds a receiver.
         _ = PhoneWatchLink.shared
@@ -14,13 +22,14 @@ struct MakarraApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(session: session)
+            RootView(session: session, training: training)
         }
     }
 }
 
 struct RootView: View {
     let session: LoginState
+    let training: TrainingModel
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -28,7 +37,7 @@ struct RootView: View {
             switch session.state {
             case .restoring: LaunchView()
             case .signedOut: TokenEntryView(session: session)
-            case .signedIn, .offline: MainTabs(session: session)
+            case .signedIn, .offline: MainTabs(session: session, training: training)
             }
         }
         .task { await session.restore() }
@@ -38,6 +47,7 @@ struct RootView: View {
                 await ExerciseIndex.refresh(app: session)
                 await WidgetSync(app: session).refresh()
             case .signedOut:
+                training.signedOut()
                 await WidgetSync(app: session).clear()
             case .restoring, .offline:
                 break

@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import OSLog
 
 /// Mirrors the workout draft into the rest Live Activity. A nil draft ends it.
 @MainActor
@@ -7,9 +8,10 @@ protocol RestActivityController {
     func sync(_ draft: WorkoutDraft?) async
 }
 
-/// One activity per workout: the first rest or stopwatch starts it, later changes update it,
-/// finishing or discarding ends it. `staleDate` is the rest's end, so the widget can switch to
-/// "Pause vorbei" even while the app is suspended; a running stopwatch never goes stale.
+/// One activity per workout: the first rest or stopwatch starts it (docs/ios/plan.md: it shows
+/// while a rest runs), later changes update it, finishing or discarding ends it. `staleDate` is
+/// the rest's end, so the widget can switch to "Pause vorbei" even while the app is suspended; a
+/// running stopwatch never goes stale.
 struct SystemRestActivity: RestActivityController {
     func sync(_ draft: WorkoutDraft?) async {
         let running = Activity<RestActivityAttributes>.activities
@@ -25,10 +27,21 @@ struct SystemRestActivity: RestActivityController {
             for extra in running.dropFirst() {
                 await extra.end(nil, dismissalPolicy: .immediate)
             }
-        } else if draft.rest.endsAt != nil || draft.stopwatch != nil, ActivityAuthorizationInfo().areActivitiesEnabled {
-            _ = try? Activity.request(attributes: RestActivityAttributes(title: draft.title), content: content, pushType: nil)
+        } else if draft.rest.endsAt != nil || draft.stopwatch != nil {
+            guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+                return Self.log.info("Live Activities are off for Makarra")
+            }
+            do {
+                _ = try Activity.request(attributes: RestActivityAttributes(title: draft.title), content: content, pushType: nil)
+            } catch {
+                // In the background the request fails ("visibility"); `TrainingModel.becameActive`
+                // asks again. No alert: the in-app rest bar shows the same countdown.
+                Self.log.error("Live Activity request failed: \(String(describing: error), privacy: .public)")
+            }
         }
     }
+
+    private static let log = Logger(subsystem: AppIdentifiers.app, category: "liveactivity")
 }
 
 extension WorkoutDraft {
