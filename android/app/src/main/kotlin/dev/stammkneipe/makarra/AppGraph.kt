@@ -36,6 +36,7 @@ import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.tracking.MirrorTracking
 import dev.stammkneipe.makarra.ui.tracking.TrackingDeps
+import dev.stammkneipe.makarra.ui.stats.StatsDeps
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import okhttp3.OkHttpClient
 import java.time.Instant
@@ -94,6 +95,9 @@ class AppGraph(
 
     /** #160 and #161: plans, templates, and programs read the server; a 401 signs out through [session]. */
     val planning = PlanningDeps(api, { clock() }, { locale }) { session.signOut() }
+
+    /** #164: the strength stats read the server; a 401 signs out through [session]. */
+    val stats = StatsDeps(api, { session.signOut() })
 
     /** A 401 while flushing signs out through [session], like any other signed-in call. */
     val flusher = OutboxFlusher(outbox, api) { session.signOut() }

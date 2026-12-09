@@ -88,7 +88,13 @@ class MakarraActivity : ComponentActivity() {
     }
 
     private val kraft by lazy {
-        kraftTab(live, holder.graph::today, holder.graph::pickableExercises, holder.graph.planning)
+        kraftTab(
+            live,
+            holder.graph::today,
+            holder.graph::pickableExercises,
+            holder.graph.planning,
+            holder.graph.stats,
+        )
     }
 
     /** #162 and #163: weight, bike, and swim under Tracking; the history under Verlauf. */
