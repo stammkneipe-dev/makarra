@@ -97,7 +97,6 @@ final class TrainingModel {
         self.watch = watch ?? PhoneWatchLink.shared
         self.watchStarter = watchStarter ?? SystemWatchStarter.shared
         draft = store.load()
-        LiveTraining.model = self
         self.session.recover(hasDraft: draft != nil)
         watchRest(draft?.rest.endsAt)
         watchStopwatch(draft?.stopwatch)
@@ -537,7 +536,11 @@ final class TrainingModel {
         watchRest(next?.rest.endsAt)
         watchStopwatch(next?.stopwatch)
         watch.sync(next)
-        // Chained so the activity sees the drafts in order even when updates come fast.
+        syncActivity(next)
+    }
+
+    /// Chained so the activity sees the drafts in order even when updates come fast.
+    private func syncActivity(_ next: WorkoutDraft?) {
         let previous = activitySync
         activitySync = Task {
             await previous?.value
@@ -554,5 +557,34 @@ final class TrainingModel {
 
     private static func newRequestID() -> String {
         "app-" + UUID().uuidString.lowercased()
+    }
+}
+
+// MARK: - Lifetime (#221)
+
+extension TrainingModel {
+    /// The app became active. A draft the disk refused is written again. Otherwise the file holds
+    /// the last draft this model wrote, unless the watch link or the lock-screen skip wrote it
+    /// without a model; that newer file wins, so the next edit cannot overwrite a set from the
+    /// watch. The Live Activity is synced again either way: `Activity.request` fails while the app
+    /// is in the background, so a rest started from the watch with the phone locked gets its
+    /// activity now.
+    func becameActive() {
+        if draftSaveFailed {
+            persist(draft)
+        } else if let saved = store.load(), saved.clientRequestID == draft?.clientRequestID, saved != draft {
+            return update(saved)
+        }
+        syncActivity(draft)
+    }
+
+    /// Drops what belonged to the signed-out account. The draft stays, as its file always did.
+    func signedOut() {
+        phase = .loading
+        finished = nil
+        finishedDurationSeconds = nil
+        finishError = nil
+        planError = nil
+        unmarkedPlan = nil
     }
 }
