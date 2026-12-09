@@ -16,6 +16,7 @@ import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.model.ProgramEquipment
 import dev.stammkneipe.makarra.model.ProgramExperience
+import dev.stammkneipe.makarra.model.ProgramPatch
 import dev.stammkneipe.makarra.model.ProgramRun
 import dev.stammkneipe.makarra.model.ProgramRunStatus
 import dev.stammkneipe.makarra.model.Template
@@ -103,6 +104,14 @@ internal class PlanningFakeApi : MakarraApi by unexpected {
     ): Program {
         calls += "program $id"
         return programReply(id)
+    }
+
+    override suspend fun updateProgram(
+        id: String,
+        patch: ProgramPatch,
+    ): Program {
+        calls += "updateProgram $id"
+        return program(id, builtin = false, title = patch.title)
     }
 
     override suspend fun currentProgramRun(): ProgramRun? {

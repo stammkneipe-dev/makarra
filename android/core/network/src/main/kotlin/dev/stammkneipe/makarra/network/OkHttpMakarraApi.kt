@@ -35,6 +35,7 @@ import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.ProfilePatch
 import dev.stammkneipe.makarra.model.Program
+import dev.stammkneipe.makarra.model.ProgramPatch
 import dev.stammkneipe.makarra.model.ProgramRun
 import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.model.Session
@@ -208,6 +209,19 @@ class OkHttpMakarraApi(
         call(Route("GET", path("api", "programs", id), localeQuery(locale))) {
             decode(Program.serializer(), it)
         }
+
+    /** Only `title` and `description`: `ProgramPatch` keeps every key the body leaves out. */
+    override suspend fun updateProgram(
+        id: String,
+        patch: ProgramPatch,
+    ): Program {
+        val body =
+            buildJsonObject {
+                put("title", patch.title)
+                put("description", patch.description)
+            }
+        return call(Route("PATCH", path("api", "programs", id), body = body)) { decode(Program.serializer(), it) }
+    }
 
     /** No active run is null: 204, a JSON `null`, `{"run": null}`, or 404. */
     override suspend fun currentProgramRun(): ProgramRun? =

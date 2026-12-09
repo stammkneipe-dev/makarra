@@ -151,4 +151,24 @@
     <string name="planning_more">More: %1$s, %2$s</string>
     <string name="planning_error_offline">The server cannot be reached. Check the connection.</string>
     <string name="planning_error_unknown">That did not work. Try again.</string>
+    <string name="programs_title">Programs</string>
+    <string name="programs_running">Running</string>
+    <string name="programs_progress">%1$d of %2$d sessions</string>
+    <string name="programs_next">Next: %1$s, week %2$d</string>
+    <string name="programs_no_next">No further session.</string>
+    <string name="programs_today">Today’s workout</string>
+    <string name="programs_frequency">%1$d× a week, %2$d weeks</string>
+    <string name="programs_own">Own program</string>
+    <string name="programs_save">Save</string>
+    <string name="programs_field_title">Title</string>
+    <string name="programs_field_description">Description</string>
+    <string name="programs_exercise_line">%1$s · %2$d × %3$d</string>
+    <string name="programs_start_days">Training days</string>
+    <string name="programs_progressive">Let weights grow</string>
+    <string name="programs_start">Start program</string>
+    <string name="programs_started">%1$s is running.</string>
+    <string name="programs_replace_title">End the running program?</string>
+    <string name="programs_replace_text">Open workouts of the running program are deleted. Finished ones stay.</string>
+    <string name="programs_replace_confirm">End and start</string>
+    <string name="programs_cancel">Cancel</string>
 </resources>

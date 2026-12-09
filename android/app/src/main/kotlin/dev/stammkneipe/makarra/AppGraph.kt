@@ -90,7 +90,7 @@ class AppGraph(
     /** #154: the catalog screens; a 401 signs out through [session]. */
     val catalog = CatalogDeps(mirror, api) { session.signOut() }
 
-    /** #160: plans and templates read the server; a 401 signs out through [session]. */
+    /** #160 and #161: plans, templates, and programs read the server; a 401 signs out through [session]. */
     val planning = PlanningDeps(api, { clock() }, { locale }) { session.signOut() }
 
     /** A 401 while flushing signs out through [session], like any other signed-in call. */

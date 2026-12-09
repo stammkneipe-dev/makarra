@@ -24,6 +24,8 @@ import dev.stammkneipe.makarra.ui.planning.KraftPlanning
 import dev.stammkneipe.makarra.ui.planning.PlanStarter
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.planning.planningRoutes
+import dev.stammkneipe.makarra.ui.programs.ProgramEntry
+import dev.stammkneipe.makarra.ui.programs.programRoutes
 
 /** Routes inside the Kraft tab's graph. */
 object TrainingRoute {
@@ -32,7 +34,7 @@ object TrainingRoute {
 
 /**
  * The Kraft tab: the live workout, and the exercise picker it opens as a route below it. With [planning] the
- * start screen also lists today's plans and opens plans and templates (#160), all inside
+ * start screen also lists today's plans and opens plans, templates, and programs (#160, #161), all inside
  * the Kraft graph so the bar keeps Kraft selected.
  */
 fun kraftTab(
@@ -49,7 +51,7 @@ fun kraftTab(
                 today,
                 onAddExercise = { nav.navigate(TrainingRoute.PICK) },
                 idle = {
-                    planning?.let { deps -> KraftPlanning(nav, deps, starter) }
+                    planning?.let { deps -> KraftPlanning(nav, deps, starter) { ProgramEntry(nav) } }
                 },
             )
         },
@@ -66,6 +68,7 @@ fun kraftTab(
             }
             planning?.let { deps ->
                 planningRoutes(nav, deps, starter, loadExercises)
+                programRoutes(nav, deps, starter)
             }
         },
     )
