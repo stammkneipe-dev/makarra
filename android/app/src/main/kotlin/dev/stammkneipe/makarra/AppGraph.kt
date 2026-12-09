@@ -34,14 +34,14 @@ import dev.stammkneipe.makarra.training.WorkoutService
 import dev.stammkneipe.makarra.training.WorkoutStore
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
-import dev.stammkneipe.makarra.ui.tracking.MirrorTracking
-import dev.stammkneipe.makarra.ui.tracking.TrackingDeps
 import dev.stammkneipe.makarra.ui.settings.ProfileMirror
 import dev.stammkneipe.makarra.ui.settings.SettingsDeps
 import dev.stammkneipe.makarra.ui.settings.SettingsLocal
 import dev.stammkneipe.makarra.ui.settings.SystemWeeklyReminder
 import dev.stammkneipe.makarra.ui.settings.WeeklyReminder
 import dev.stammkneipe.makarra.ui.stats.StatsDeps
+import dev.stammkneipe.makarra.ui.tracking.MirrorTracking
+import dev.stammkneipe.makarra.ui.tracking.TrackingDeps
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import okhttp3.OkHttpClient
 import java.time.Instant

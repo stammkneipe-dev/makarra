@@ -37,9 +37,9 @@ import dev.stammkneipe.makarra.ui.MakarraTheme
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.login.LoginScreen
+import dev.stammkneipe.makarra.ui.settings.settingsTab
 import dev.stammkneipe.makarra.ui.tracking.historyTab
 import dev.stammkneipe.makarra.ui.tracking.trackingTab
-import dev.stammkneipe.makarra.ui.settings.settingsTab
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import dev.stammkneipe.makarra.ui.training.kraftTab
 
@@ -82,8 +82,7 @@ class MakarraActivity : ComponentActivity() {
                     onBrowser = ::openLogin,
                     onPaste = session::pasted,
                     catalog = holder.graph.catalog,
-                    screens = mapOf(AppDestination.Kraft to kraft) + tracking,
-                    screens = mapOf(AppDestination.Kraft to kraft, AppDestination.Settings to settings),
+                    screens = mapOf(AppDestination.Kraft to kraft, AppDestination.Settings to settings) + tracking,
                 )
             }
         }
