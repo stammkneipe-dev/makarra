@@ -15,14 +15,22 @@ WATCH_RESULT_BUNDLE="build/MakarraWatchTests.xcresult"
 
 command -v xcodegen >/dev/null || { echo "check.sh: xcodegen not found (brew install xcodegen)" >&2; exit 1; }
 
-# Newest installed runtime per platform; the apps still target iOS and watchOS 26.0.
+# Newest installed runtime per platform that can run the device type; the apps still target iOS
+# and watchOS 26.0. Xcode can ship a device-specific runtime of the same version (e.g.
+# iOS-27-2-iPhone19-4 for one model only), which would otherwise win the sort and fail to create
+# the simulator.
 newest_runtime() {
   xcrun simctl list runtimes --json | /usr/bin/python3 -c '
 import json, sys
-runtimes = [r for r in json.load(sys.stdin)["runtimes"] if r["platform"] == sys.argv[1] and r["isAvailable"]]
+platform, device_type = sys.argv[1], sys.argv[2]
+runtimes = [
+    r for r in json.load(sys.stdin)["runtimes"]
+    if r["platform"] == platform and r["isAvailable"]
+    and any(t["identifier"] == device_type for t in r.get("supportedDeviceTypes", []))
+]
 runtimes.sort(key=lambda r: [int(p) for p in r["version"].split(".")])
 print(runtimes[-1]["identifier"] if runtimes else "")
-' "$1"
+' "$1" "$2"
 }
 
 # A dedicated, named device so the gate never depends on whatever simulators happen to exist.
@@ -41,10 +49,10 @@ print(next((d["udid"] for d in devices if d["name"] == name and d["isAvailable"]
   echo "$id"
 }
 
-RUNTIME="$(newest_runtime iOS)"
-[ -n "$RUNTIME" ] || { echo "check.sh: no iOS simulator runtime installed" >&2; exit 1; }
-WATCH_RUNTIME="$(newest_runtime watchOS)"
-[ -n "$WATCH_RUNTIME" ] || { echo "check.sh: no watchOS simulator runtime installed" >&2; exit 1; }
+RUNTIME="$(newest_runtime iOS "$DEVICE_TYPE")"
+[ -n "$RUNTIME" ] || { echo "check.sh: no iOS simulator runtime for $DEVICE_TYPE installed" >&2; exit 1; }
+WATCH_RUNTIME="$(newest_runtime watchOS "$WATCH_TYPE")"
+[ -n "$WATCH_RUNTIME" ] || { echo "check.sh: no watchOS simulator runtime for $WATCH_TYPE installed" >&2; exit 1; }
 DEVICE_ID="$(named_device "$DEVICE_NAME" "$DEVICE_TYPE" "$RUNTIME")"
 WATCH_ID="$(named_device "$WATCH_NAME" "$WATCH_TYPE" "$WATCH_RUNTIME")"
 
