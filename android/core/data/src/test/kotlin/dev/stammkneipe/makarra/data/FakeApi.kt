@@ -156,6 +156,14 @@ internal class FakeApi : MakarraApi {
         return updateBodyweightReply(id)
     }
 
+    override suspend fun updateBodyweightWeight(
+        id: String,
+        weightKg: Double,
+    ): Bodyweight {
+        write("updateBodyweightWeight $id")
+        return updateBodyweightReply(id)
+    }
+
     override suspend fun deleteBodyweight(id: String) = write("deleteBodyweight $id")
 
     override suspend fun updateTemplate(

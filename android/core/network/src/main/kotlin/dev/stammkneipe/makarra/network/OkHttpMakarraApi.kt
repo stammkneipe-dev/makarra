@@ -255,6 +255,15 @@ class OkHttpMakarraApi(
             decode(Bodyweight.serializer(), it)
         }
 
+    /** Only `weight_kg`: the server keeps `measured_on` and `notes` of the row. */
+    override suspend fun updateBodyweightWeight(
+        id: String,
+        weightKg: Double,
+    ): Bodyweight {
+        val body = buildJsonObject { put("weight_kg", weightKg) }
+        return call(Route("PATCH", path("api", "bodyweight", id), body = body)) { decode(Bodyweight.serializer(), it) }
+    }
+
     override suspend fun deleteBodyweight(id: String) = delete("api", "bodyweight", id)
 
     override suspend fun trend(weeks: Int): TrendResponse =
