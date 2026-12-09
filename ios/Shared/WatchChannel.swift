@@ -7,11 +7,34 @@ protocol WatchChannel: AnyObject {
     var onReceive: (@MainActor (Data) -> Void)? { get set }
     /// The session activated or the counterpart became reachable: a good moment to resend.
     var onConnect: (@MainActor () -> Void)? { get set }
-    /// Phone: replaces the application context and also messages a reachable watch. Watch: messages
-    /// a reachable phone, else queues the payload with `transferUserInfo`, replacing the one queued
-    /// before, since every payload carries all unconfirmed commands.
+    /// Phone: replaces the application context and also messages a reachable watch. Watch: queues
+    /// the payload with `transferUserInfo`, replacing the one queued before, since every payload
+    /// carries all unconfirmed commands, and also messages a reachable phone.
     func deliver(_ data: Data)
 }
+
+#if os(watchOS)
+/// The parts of `WCSession` the watch's outbox uses, so tests can check the routing without a phone.
+protocol OutboxSession: AnyObject {
+    var isReachable: Bool { get }
+    func message(_ payload: [String: Data])
+    /// The system delivers queued transfers when the phone app runs again, also after a relaunch.
+    func replaceQueued(with payload: [String: Data])
+}
+
+extension WCSession: OutboxSession {
+    func message(_ payload: [String: Data]) {
+        sendMessage(payload, replyHandler: nil, errorHandler: nil)
+    }
+
+    func replaceQueued(with payload: [String: Data]) {
+        for transfer in outstandingUserInfoTransfers where transfer.isTransferring {
+            transfer.cancel()
+        }
+        transferUserInfo(payload)
+    }
+}
+#endif
 
 @MainActor
 final class SystemWatchChannel: NSObject, WatchChannel {
@@ -41,24 +64,19 @@ final class SystemWatchChannel: NSObject, WatchChannel {
             session.sendMessage(payload, replyHandler: nil, errorHandler: nil)
         }
         #else
-        if session.isReachable {
-            session.sendMessage(payload, replyHandler: nil) { _ in
-                Task { @MainActor in SystemWatchChannel.queue(payload) }
-            }
-        } else {
-            Self.queue(payload)
-        }
+        Self.send(payload, over: session)
         #endif
     }
 
     #if os(watchOS)
-    /// The system delivers queued transfers when the phone app runs again, also after a relaunch.
-    private static func queue(_ payload: [String: Data]) {
-        let session = WCSession.default
-        for transfer in session.outstandingUserInfoTransfers where transfer.isTransferring {
-            transfer.cancel()
+    /// Always queues the whole outbox with `transferUserInfo`: a successful `sendMessage` does not
+    /// mean a suspended phone app got it. A reachable phone also gets it as a message, sooner; the
+    /// phone's `CommandLedger` drops the duplicate (#222).
+    static func send(_ payload: [String: Data], over session: some OutboxSession) {
+        session.replaceQueued(with: payload)
+        if session.isReachable {
+            session.message(payload)
         }
-        session.transferUserInfo(payload)
     }
     #endif
 
