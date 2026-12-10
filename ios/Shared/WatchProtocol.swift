@@ -52,6 +52,15 @@ struct WatchSnapshot: Codable, Sendable, Equatable {
     /// The running stopwatch of a time or cardio set (issue #93); "Stopp" on the watch is a
     /// `.complete` of its target.
     var stopwatch: WatchStopwatch? = nil
+    /// Done sets without warm-ups, as `WorkoutDraft.canFinish` counts them; nil from a phone that
+    /// cannot finish from the watch, which then keeps "Training beenden" off (#223).
+    var workSetsDone: Int? = nil
+    /// True while the phone saves this workout, so the watch keeps showing the save even after the
+    /// phone confirmed its finish command.
+    var finishing: Bool? = nil
+
+    /// "Training beenden" on the watch: a phone that can take it, and a done work set.
+    var canFinish: Bool { clientRequestID != nil && (workSetsDone ?? 0) > 0 }
 }
 
 /// A stopwatch running on the phone, as the watch counts it up.
@@ -125,6 +134,8 @@ struct WatchCommand: Codable, Sendable, Equatable {
         case complete(SetTarget, reps: Int, weightKg: Double?)
         case edit(SetTarget, reps: Int, weightKg: Double?)
         case skipRest
+        /// "Training beenden" on the watch, for the draft with this `clientRequestID` only (#223).
+        case finish(workout: String)
 
         /// True for an edit of `target`; a later complete or edit of the same set carries newer values.
         func edits(_ target: SetTarget) -> Bool {
@@ -207,6 +218,7 @@ extension WatchSnapshot {
                 out.stopwatch = nil
                 out.restEndsAt = steps[index].after.countdownEnd(from: at)
                 out.setsDone += 1
+                if !set.warmup, let done = out.workSetsDone { out.workSetsDone = done + 1 }
                 index += 1
                 current = index < steps.count ? steps[index].set : nil
             case .edit(let target, let reps, let weightKg):
@@ -215,6 +227,9 @@ extension WatchSnapshot {
             case .skipRest:
                 guard let end = out.restEndsAt, end > at, !steps.isEmpty else { continue }
                 out.restEndsAt = nil
+            case .finish:
+                // Changes nothing to play forward; the watch shows the save instead.
+                continue
             }
         }
         out.next = current

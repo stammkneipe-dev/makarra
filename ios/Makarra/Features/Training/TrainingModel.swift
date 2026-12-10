@@ -588,3 +588,15 @@ extension TrainingModel {
         unmarkedPlan = nil
     }
 }
+
+// MARK: - Watch finish (#223)
+
+extension TrainingModel {
+    /// "Training beenden" from the watch: the phone button's finish, plan, Health and `.saved`
+    /// included, but only for the workout the watch showed. A finish for another or no draft does
+    /// nothing.
+    func finish(fromWatch workout: String) async {
+        guard draft?.clientRequestID == workout else { return }
+        await finish()
+    }
+}
