@@ -51,7 +51,10 @@ class HealthConnectSink(
         clientRequestId: String,
         measuredOn: CalendarDate,
         weightKg: Double,
-    ) = write(HealthRecords.weight(clientRequestId, measuredOn, weightKg, clock().toEpochMilli()))
+    ) {
+        val now = clock()
+        write(HealthRecords.weight(clientRequestId, measuredOn, weightKg, now.toEpochMilli(), now))
+    }
 
     private suspend fun write(records: List<Record>) {
         if (records.isEmpty()) return
