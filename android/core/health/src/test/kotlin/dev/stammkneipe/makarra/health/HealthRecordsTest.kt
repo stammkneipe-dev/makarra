@@ -80,18 +80,36 @@ class HealthRecordsTest {
         assertIs<ActiveCaloriesBurnedRecord>(open[1])
     }
 
+    private fun weighIn(
+        day: String,
+        kg: Double,
+        version: Long,
+        now: Instant,
+    ): WeightRecord = assertIs<WeightRecord>(HealthRecords.weight("w", CalendarDate(day), kg, version, now).single())
+
     @Test
     fun weightIsNoonBerlinWithTheBerlinOffset() {
-        val winter = assertIs<WeightRecord>(HealthRecords.weight("w", CalendarDate("2026-12-08"), 82.4, 7).single())
+        val later = Instant.parse("2027-01-01T00:00:00Z")
+        val winter = weighIn("2026-12-08", 82.4, 7, later)
         assertEquals(Instant.parse("2026-12-08T11:00:00Z"), winter.time)
         assertEquals(ZoneOffset.ofHours(1), winter.zoneOffset)
         assertEquals(82.4, winter.weight.inKilograms, 1e-9)
         assertEquals("w", winter.metadata.clientRecordId)
         assertEquals(7L, winter.metadata.clientRecordVersion)
 
-        val summer = assertIs<WeightRecord>(HealthRecords.weight("w", CalendarDate("2026-07-01"), 80.0, 1).single())
+        val summer = weighIn("2026-07-01", 80.0, 1, later)
         assertEquals(Instant.parse("2026-07-01T10:00:00Z"), summer.time)
         assertEquals(ZoneOffset.ofHours(2), summer.zoneOffset)
+    }
+
+    @Test
+    fun aWeighInBeforeNoonTodayIsNeverInTheFuture() {
+        // Health Connect refuses a record time after now; 09:44 UTC is 10:44 in Berlin, before noon.
+        val now = Instant.parse("2026-12-10T09:44:17Z")
+        assertEquals(now, weighIn("2026-12-10", 81.3, 1, now).time)
+
+        val afternoon = Instant.parse("2026-12-10T15:00:00Z")
+        assertEquals(Instant.parse("2026-12-10T11:00:00Z"), weighIn("2026-12-10", 81.3, 1, afternoon).time)
     }
 
     @Test
