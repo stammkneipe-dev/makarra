@@ -15,7 +15,7 @@ enum KnownAuditIssues {
         // measured against the blurred backdrop, not its own fill: white on kraftFill ("Anmelden",
         // "Training planen", the "Satz erledigt" subtitle), the toolbar item "Bearbeiten", and whatever
         // scrolled under the tab bar or the floating bar (weekday letters, "Eigene Übungen", the settings
-        // footer, "8 WH", "kg", "Wie Satz davor", "nicht gemacht", "Gestern"). Without a label: the same
+        // footer, "8 WH", "kg", "−1"/"+1", "Wie Satz davor", "nicht gemacht", "Gestern"). Without a label: the same
         // rows under the floating bar, which the audit reports with or without their label per run.
         "Einstellungen|1|Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft. Aufwärmsätze vorschlagen setzt vor jede Kraftübung mit Gewicht leere Stange, 50, 70 und 85 % des Arbeitsgewichts. Aufwärmsätze zählen nicht in Bestleistungen und Statistiken.",
         "Einstellungen|1|Eigene Übungen",
@@ -42,8 +42,10 @@ enum KnownAuditIssues {
         "Kraft live|1|Wie Satz davor",
         "Kraft live|1|kg",
         "Kraft live AX XXXL|1",
+        "Kraft live AX XXXL|1|+1",
         "Kraft live AX XXXL|1|Bankdrücken · Satz 2",
         "Kraft live AX XXXL|1|Verwerfen",
+        "Kraft live AX XXXL|1|−1",
         "Kraft live AX XXXL|1|kg",
         "Login|1|Mit stammkneipe-Konto anmelden",
         "Tracking Gewicht|1|Wiegungen",
@@ -107,10 +109,11 @@ enum KnownAuditIssues {
         // textClipped: the system's inline navigation title ("Oberkörper A") and system buttons
         // ("Anmelden", "Training planen", "Speichern", a Toggle label) that the audit predicts would
         // clip at sizes beyond the one tested; at AX XXXL they wrap. The swim summary is lineLimit(2)
-        // at default size and 4 lines at AX sizes. Without a label: rows under the floating bar at AX.
+        // at default size and 4 lines at AX sizes. Without a label: rows under the floating bar.
         "Einstellungen|131072|Speichern",
         "Einstellungen|131072|Vibration bei Pausenende",
         "Kraft leer|131072|Training planen",
+        "Kraft live|131072",
         "Kraft live|131072|Oberkörper A",
         "Kraft live AX XXXL|131072",
         "Kraft live AX XXXL|131072|Oberkörper A",
