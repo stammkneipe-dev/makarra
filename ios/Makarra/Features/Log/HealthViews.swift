@@ -7,6 +7,7 @@ struct HealthConnectRow: View {
     let text: String
     let connect: () async -> Void
     @State private var asking = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Separate from the Live Activity's "Weiter" ("Next"). English is Continue, Spanish Continuar.
     static let continueButton = LocalizedStringResource(
@@ -24,25 +25,37 @@ struct HealthConnectRow: View {
                     asking = false
                 }
             } label: {
-                Label {
-                    VStack(alignment: .leading, spacing: Theme.Space.unit) {
-                        Text(text)
-                            .typeRole(.body)
-                            .foregroundStyle(Color.ink)
-                            .multilineTextAlignment(.leading)
-                        Text(Self.continueButton)
-                            .typeRole(.body)
-                            .foregroundStyle(Color.stahl)
+                // At accessibility sizes the heart goes above the text, which gets the full width (#238).
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: Theme.Space.row) {
+                        heart
+                        texts
                     }
-                } icon: {
-                    Image(systemName: "heart.fill")
-                        .foregroundStyle(Color.danger)
-                        .accessibilityHidden(true)
+                } else {
+                    Label { texts } icon: { heart }
                 }
             }
             .disabled(asking)
         }
         .listRowBackground(Color.surface)
+    }
+
+    private var texts: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.unit) {
+            Text(text)
+                .typeRole(.body)
+                .foregroundStyle(Color.ink)
+                .multilineTextAlignment(.leading)
+            Text(Self.continueButton)
+                .typeRole(.body)
+                .foregroundStyle(Color.stahl)
+        }
+    }
+
+    private var heart: some View {
+        Image(systemName: "heart.fill")
+            .foregroundStyle(Color.danger)
+            .accessibilityHidden(true)
     }
 }
 

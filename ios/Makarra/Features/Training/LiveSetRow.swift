@@ -30,7 +30,7 @@ struct SetRow: View {
                         Spacer(minLength: Theme.Space.row)
                         checkButton
                     }
-                    repsStepper
+                    repsStepper(stacked: true)
                     WeightField(training: training, exerciseID: exerciseID, set: set, focused: focused)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                     HStack {
@@ -44,7 +44,7 @@ struct SetRow: View {
                 VStack(alignment: .leading, spacing: Theme.Space.row) {
                     HStack(spacing: Theme.Space.cardGap) {
                         setLabel
-                        repsStepper
+                        repsStepper(stacked: false)
                         checkButton
                     }
                     // Second line: the plate steps around the field, so a known weight needs no keyboard (#125).
@@ -112,13 +112,58 @@ struct SetRow: View {
         .fixedSize()
     }
 
-    private var repsStepper: some View {
-        Stepper(value: reps, in: 1...100) {
-            Text("\(set.reps) WH")
-                .typeRole(.body)
-                .monospacedDigit()
-                .lineLimit(1)
+    /// The system stepper only draws: its segments are 47 × 32 pt, and neither a frame nor
+    /// `controlSize` makes them taller, so two 44 pt tall buttons over its halves take the taps
+    /// (#238). VoiceOver gets one adjustable element instead. `stacked` at accessibility sizes puts
+    /// "8 WH" above the stepper, each full width; beside it the reps had no room.
+    private func repsStepper(stacked: Bool) -> some View {
+        let reps = Text("\(set.reps) WH")
+            .typeRole(.body)
+            .monospacedDigit()
+        return Group {
+            if stacked {
+                VStack(alignment: .leading, spacing: Theme.Space.row) {
+                    reps
+                    Stepper(value: repsBinding, in: Self.repsRange) { EmptyView() }
+                        .labelsHidden()
+                        .modifier(RepsTapArea(minus: repsTap(-1), plus: repsTap(1)))
+                }
+            } else {
+                Stepper(value: repsBinding, in: Self.repsRange) { reps.lineLimit(1) }
+                    .modifier(RepsTapArea(minus: repsTap(-1), plus: repsTap(1)))
+            }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Wiederholungen")
+        .accessibilityValue("\(set.reps) WH")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: stepReps(1)
+            case .decrement: stepReps(-1)
+            @unknown default: break
+            }
+        }
+    }
+
+    private static let repsRange = 1...100
+    /// Width of one segment of the system stepper, so each tap area sits on the half it covers.
+    private static let stepperSegment: CGFloat = 47
+
+    private func repsTap(_ delta: Int) -> some View {
+        Button { stepReps(delta) } label: {
+            Color.clear
+                .frame(width: Self.stepperSegment, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!Self.repsRange.contains(set.reps + delta))
+        .accessibilityHidden(true)
+    }
+
+    private func stepReps(_ delta: Int) {
+        let next = set.reps + delta
+        guard Self.repsRange.contains(next) else { return }
+        training.setReps(next, exerciseID: exerciseID, setID: set.id)
     }
 
     private var checkButton: some View {
@@ -142,8 +187,27 @@ struct SetRow: View {
         .tint(Color.inkSecondary)
     }
 
-    private var reps: Binding<Int> {
+    private var repsBinding: Binding<Int> {
         Binding(get: { set.reps }, set: { training.setReps($0, exerciseID: exerciseID, setID: set.id) })
+    }
+}
+
+/// Puts two 44 pt tall tap areas over the trailing halves of a system stepper, which then only draws.
+private struct RepsTapArea<Tap: View>: ViewModifier {
+    let minus: Tap
+    let plus: Tap
+
+    func body(content: Content) -> some View {
+        content
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .overlay(alignment: .trailing) {
+                HStack(spacing: 0) {
+                    minus
+                    plus
+                }
+            }
+            .frame(minHeight: 44)
     }
 }
 
@@ -151,13 +215,15 @@ struct SetRow: View {
 private struct StepButton: View {
     let delta: Double
     let step: (Double) -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         let amount = WeightInput.text(for: abs(delta))
         Button { step(delta) } label: {
             Text(verbatim: delta < 0 ? "−\(amount)" : "+\(amount)")
                 .monospacedDigit()
-                .lineLimit(1)
+                // At accessibility sizes each button has half the row; wrap rather than clip (#238).
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 .frame(minHeight: 32)
         }
         .buttonStyle(.bordered)

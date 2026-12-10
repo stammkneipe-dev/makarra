@@ -32,15 +32,7 @@ struct LiveTrainingView: View {
                             }
                         }
                     } header: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 0) {
-                                SupersetTitle(name: exercise.name, letter: letter, partners: draft.partners(of: exercise).map(\.name))
-                                MachineSettingsLine(app: training.app, exerciseID: exercise.exerciseID, name: exercise.name)
-                            }
-                            Spacer()
-                            ExerciseInfoButton(exerciseID: exercise.exerciseID, name: exercise.name) { howTo = $0 }
-                            ExerciseMenu(training: training, draft: draft, exercise: exercise)
-                        }
+                        ExerciseHeader(training: training, draft: draft, exercise: exercise, letter: letter) { howTo = $0 }
                     } footer: {
                         if let notes = exercise.notes {
                             Text(notes)
@@ -119,6 +111,47 @@ struct LiveTrainingView: View {
     }
 }
 
+/// The name of an exercise with its how-to and "…" buttons. At accessibility sizes the name gets
+/// the full width and the buttons go below it; beside them it broke per syllable (#238).
+private struct ExerciseHeader: View {
+    let training: TrainingModel
+    let draft: WorkoutDraft
+    let exercise: WorkoutDraft.DraftExercise
+    let letter: String?
+    let open: (ExerciseRef) -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 0) {
+                title
+                HStack {
+                    Spacer()
+                    buttons
+                }
+            }
+        } else {
+            HStack {
+                title
+                Spacer()
+                buttons
+            }
+        }
+    }
+
+    private var title: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SupersetTitle(name: exercise.name, letter: letter, partners: draft.partners(of: exercise).map(\.name))
+            MachineSettingsLine(app: training.app, exerciseID: exercise.exerciseID, name: exercise.name)
+        }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        ExerciseInfoButton(exerciseID: exercise.exerciseID, name: exercise.name, open: open)
+        ExerciseMenu(training: training, draft: draft, exercise: exercise)
+    }
+}
+
 /// Non-blocking: the workout on screen is fine, only the crash copy on disk is stale (#134).
 private struct DraftSaveWarning: View {
     let retry: () -> Void
@@ -190,50 +223,73 @@ private struct FinishRow: View {
 
 /// The floating controls above the sets: the countdown with its skip button, then one button
 /// that does what `WorkoutDraft.floatingAction` says. Glass, because it is the control layer;
-/// the set rows below stay paper.
+/// the set rows below stay paper. At accessibility sizes both share one row (#238): stacked they
+/// covered about half the screen.
 private struct BottomBar: View {
     let training: TrainingModel
     let draft: WorkoutDraft
     let confirmFinish: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let action = draft.floatingAction
         GlassEffectContainer(spacing: Theme.Space.cardGap) {
-            VStack(spacing: Theme.Space.cardGap) {
-                if let running = draft.stopwatch {
-                    StopwatchBar(running: running, name: draft.exercises.first { $0.id == running.exerciseID }?.name ?? draft.title)
-                } else if let endsAt = draft.rest.endsAt, endsAt > Date() {
-                    RestBar(endsAt: endsAt, total: draft.rest.total, interval: draft.rest.isInterval) {
-                        Task { await training.skipRest() }
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    HStack(spacing: Theme.Space.cardGap) {
+                        timer(compact: true)
+                        actionButton(compact: true)
+                    }
+                } else {
+                    VStack(spacing: Theme.Space.cardGap) {
+                        timer(compact: false)
+                        actionButton(compact: false)
                     }
                 }
-                Button {
-                    if action == .finish {
-                        confirmFinish()
-                    } else {
-                        Task { await training.perform(action) }
-                    }
-                } label: {
-                    Group {
-                        if training.finishing {
-                            ProgressView()
-                        } else {
-                            FloatingLabel(action: action, doneWorkSets: draft.doneWorkSetCount)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-                .tint(Color.kraftFill)
-                .disabled(action == .none || training.finishing)
-                .accessibilityLabel(accessibilityLabel(action))
             }
             .padding(.horizontal, Theme.Space.edge)
             .padding(.bottom, Theme.Space.row)
         }
         // Beyond this the bar would cover most of the sets it floats over.
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+
+    @ViewBuilder
+    private func timer(compact: Bool) -> some View {
+        if let running = draft.stopwatch {
+            StopwatchBar(running: running, name: draft.exercises.first { $0.id == running.exerciseID }?.name ?? draft.title, compact: compact)
+        } else if let endsAt = draft.rest.endsAt, endsAt > Date() {
+            RestBar(endsAt: endsAt, total: draft.rest.total, interval: draft.rest.isInterval, compact: compact) {
+                Task { await training.skipRest() }
+            }
+        }
+    }
+
+    private func actionButton(compact: Bool) -> some View {
+        let action = draft.floatingAction
+        return Button {
+            if action == .finish {
+                confirmFinish()
+            } else {
+                Task { await training.perform(action) }
+            }
+        } label: {
+            Group {
+                if training.finishing {
+                    ProgressView()
+                } else {
+                    FloatingLabel(action: action, doneWorkSets: draft.doneWorkSetCount, wraps: compact)
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glassProminent)
+        // Two lines in a capsule turn it into a circle.
+        .buttonBorderShape(compact ? .roundedRectangle(radius: Theme.Radius.control) : .capsule)
+        .controlSize(.large)
+        .tint(Color.kraftFill)
+        .disabled(action == .none || training.finishing)
+        .accessibilityLabel(accessibilityLabel(action))
     }
 
     private func accessibilityLabel(_ action: FloatingAction) -> String {
@@ -246,10 +302,12 @@ private struct BottomBar: View {
     }
 }
 
-/// The button's title, with the set it acts on underneath.
+/// The button's title, with the set it acts on underneath. `wraps` in the half-width button of
+/// the one-row bar, where one line would clip.
 private struct FloatingLabel: View {
     let action: FloatingAction
     let doneWorkSets: Int
+    let wraps: Bool
 
     var body: some View {
         switch action {
@@ -258,45 +316,51 @@ private struct FloatingLabel: View {
         case .startStopwatch(_, let label):
             titled("Start", label)
         case .stopStopwatch:
-            Text("Stopp").lineLimit(1)
+            Text("Stopp").lineLimit(lines)
         case .finish, .none:
-            Text("Training beenden · \(doneWorkSets) Sätze").lineLimit(1)
+            Text("Training beenden · \(doneWorkSets) Sätze").lineLimit(lines)
         }
     }
 
+    private var lines: Int? { wraps ? nil : 1 }
+
     private func titled(_ title: LocalizedStringKey, _ label: String) -> some View {
         VStack(spacing: 0) {
-            Text(title).lineLimit(1)
+            Text(title).lineLimit(lines)
             Text(label)
                 .typeRole(.footnote)
-                .lineLimit(1)
+                .lineLimit(lines)
                 .opacity(0.85)
         }
     }
 }
 
 /// The running stopwatch above the floating button, which shows "Stopp": the time counting up
-/// and the target.
+/// and the target. `compact` in the one-row bar: the time alone, the button names the exercise.
 private struct StopwatchBar: View {
     let running: WorkoutDraft.Stopwatch
     let name: String
+    let compact: Bool
 
     var body: some View {
         HStack(spacing: Theme.Space.cardGap) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(running.startedAt, style: .timer)
-                    .typeRole(.display)
+                    .typeRole(compact ? .metric : .display)
                     .monospacedDigit()
                     .lineLimit(1)
+                    .fixedSize()
                     .foregroundStyle(Color.ink)
-                Text(running.targetS.map { String(localized: "\(name) · Ziel \(HoldFormat.duration($0))") } ?? name)
-                    .typeRole(.footnote)
-                    .foregroundStyle(Color.inkSecondary)
-                    .lineLimit(1)
+                if !compact {
+                    Text(running.targetS.map { String(localized: "\(name) · Ziel \(HoldFormat.duration($0))") } ?? name)
+                        .typeRole(.footnote)
+                        .foregroundStyle(Color.inkSecondary)
+                        .lineLimit(1)
+                }
             }
             .padding(.horizontal, Theme.Space.cardPad)
             .padding(.vertical, Theme.Space.row)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: compact ? nil : .infinity, alignment: .leading)
             .glassEffect(.regular, in: .capsule)
         }
         .accessibilityElement(children: .contain)
@@ -304,27 +368,44 @@ private struct StopwatchBar: View {
     }
 }
 
+/// The rest or interval countdown with its skip button. `compact` in the one-row bar: the time
+/// and an icon-only skip button share one capsule, without the progress bar.
 private struct RestBar: View {
     let endsAt: Date
     let total: TimeInterval
     /// A cardio interval counts down here like a rest, in the Ausdauer color.
     let interval: Bool
+    let compact: Bool
     let skip: () -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Group {
-            // At accessibility sizes the countdown and the skip button need a row each, or the
-            // countdown breaks after its colon and the button label mid-word.
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: Theme.Space.cardGap) {
-                    countdown
-                    skipButton.frame(maxWidth: .infinity)
+            if compact {
+                HStack(spacing: Theme.Space.unit) {
+                    time(.metric)
+                    Button(action: skip) {
+                        Label(skipTitle, systemImage: "forward.end.fill")
+                            .labelStyle(.iconOnly)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .tint(Color.kraftInk)
                 }
+                .padding(.leading, Theme.Space.cardPad)
+                .padding(.trailing, Theme.Space.unit)
+                .padding(.vertical, Theme.Space.unit)
+                .glassEffect(.regular, in: .capsule)
             } else {
                 HStack(spacing: Theme.Space.cardGap) {
                     countdown
-                    skipButton
+                    Button(action: skip) {
+                        Text(skipTitle)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
                 }
             }
         }
@@ -332,35 +413,34 @@ private struct RestBar: View {
         .accessibilityLabel(interval ? "Ausdauer" : "Pause")
     }
 
+    private var skipTitle: LocalizedStringKey { interval ? "Beenden" : "Überspringen" }
+
+    private var start: Date { endsAt.addingTimeInterval(-total) }
+
+    private func time(_ role: TypeRole) -> some View {
+        Text(timerInterval: start...endsAt, countsDown: true)
+            .typeRole(role)
+            .monospacedDigit()
+            .lineLimit(1)
+            // The progress bar is greedy; without this the countdown shrinks to "1:…".
+            .fixedSize()
+            .foregroundStyle(Color.ink)
+    }
+
     private var countdown: some View {
-        let start = endsAt.addingTimeInterval(-total)
-        return HStack(spacing: Theme.Space.cardGap) {
-            Text(timerInterval: start...endsAt, countsDown: true)
-                .typeRole(.display)
-                .monospacedDigit()
-                .lineLimit(1)
-                // The progress bar is greedy; without this the countdown shrinks to "1:…".
-                .fixedSize()
-                .foregroundStyle(Color.ink)
+        HStack(spacing: Theme.Space.cardGap) {
+            time(.display)
             ProgressView(timerInterval: start...endsAt, countsDown: true) {
                 EmptyView()
             } currentValueLabel: {
                 EmptyView()
             }
             .tint(interval ? Color.rad : Color.kraft)
+            // The countdown beside it says the same; as an element the 4 pt bar failed the hit-region audit (#238).
+            .accessibilityHidden(true)
         }
         .padding(.horizontal, Theme.Space.cardPad)
         .padding(.vertical, Theme.Space.row)
         .glassEffect(.regular, in: .capsule)
-    }
-
-    private var skipButton: some View {
-        Button(action: skip) {
-            Text(interval ? "Beenden" : "Überspringen")
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .buttonStyle(.glass)
-        .controlSize(.large)
     }
 }
