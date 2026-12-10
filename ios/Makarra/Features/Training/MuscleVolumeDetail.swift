@@ -42,7 +42,7 @@ struct MuscleVolumeDetail: View {
                         }
                     }
                     .pickerStyle(.menu)
-                    .tint(Color.kraft)
+                    .tint(Color.kraftInk)
                     MuscleWeeksChart(points: KraftStats.muscleWeekPoints(response.weeks, muscle: muscle), muscle: muscle)
                 }
                 .listRowBackground(Color.surface)

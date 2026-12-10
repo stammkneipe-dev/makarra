@@ -138,7 +138,7 @@ private struct StepsSection: View {
                 } icon: {
                     Text("\(index + 1)")
                         .typeRole(.footnote)
-                        .foregroundStyle(Color.kraft)
+                        .foregroundStyle(Color.kraftInk)
                         .monospacedDigit()
                 }
                 .accessibilityElement(children: .combine)

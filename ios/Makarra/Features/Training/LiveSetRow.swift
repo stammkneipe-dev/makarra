@@ -161,7 +161,7 @@ private struct StepButton: View {
                 .frame(minHeight: 32)
         }
         .buttonStyle(.bordered)
-        .tint(Color.kraft)
+        .tint(Color.kraftInk)
         .frame(minHeight: 44)
         .accessibilityLabel(delta < 0 ? "\(amount) Kilogramm weniger" : "\(amount) Kilogramm mehr")
     }

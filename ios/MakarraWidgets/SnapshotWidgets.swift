@@ -111,7 +111,7 @@ struct WeekWidgetView: View {
                         .layoutPriority(-1)
                     Text(week.metTarget ? "Ziel erreicht" : "Kraft diese Woche")
                         .font(.footnote)
-                        .foregroundStyle(week.metTarget ? Color.kraft : Color.inkSecondary)
+                        .foregroundStyle(week.metTarget ? Color.kraftInk : Color.inkSecondary)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
                 }
@@ -134,7 +134,7 @@ private struct WeekDetails: View {
             if week.metTarget {
                 Text("Ziel erreicht")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.kraft)
+                    .foregroundStyle(Color.kraftInk)
             } else {
                 Text("Noch \(week.target - week.strengthDone) offen")
                     .font(.footnote)
@@ -142,7 +142,7 @@ private struct WeekDetails: View {
             }
             Label(String(localized: "\(week.rides) Fahrten"), systemImage: "bicycle")
                 .font(.footnote.monospacedDigit())
-                .foregroundStyle(Color.rad)
+                .foregroundStyle(Color.radInk)
         }
     }
 }
