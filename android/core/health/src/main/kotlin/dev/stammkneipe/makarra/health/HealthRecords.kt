@@ -122,16 +122,19 @@ object HealthRecords {
     }
 
     /**
-     * One weigh-in at 12:00 Europe/Berlin on [measuredOn]. [version] grows with every write, so an edited
-     * weigh-in replaces the earlier sample: Health Connect only upserts a higher `clientRecordVersion`.
+     * One weigh-in at 12:00 Europe/Berlin on [measuredOn], or at [now] when that noon is still ahead:
+     * Health Connect refuses a record time in the future, so a morning weigh-in today would be lost.
+     * [version] grows with every write, so an edited weigh-in replaces the earlier sample: Health Connect
+     * only upserts a higher `clientRecordVersion`.
      */
     fun weight(
         clientRequestId: String,
         measuredOn: CalendarDate,
         weightKg: Double,
         version: Long,
+        now: Instant,
     ): List<Record> {
-        val time = noonOn(measuredOn)
+        val time = minOf(noonOn(measuredOn), now)
         return listOf(
             WeightRecord(
                 time = time,
