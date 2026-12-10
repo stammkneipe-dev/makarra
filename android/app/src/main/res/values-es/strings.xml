@@ -171,6 +171,16 @@
     <string name="programs_replace_text">Se eliminan los entrenamientos abiertos del programa en curso. Los terminados se quedan.</string>
     <string name="programs_replace_confirm">Terminar y empezar</string>
     <string name="programs_cancel">Cancelar</string>
+    <string name="planning_offline_list">Sin conexión. La lista muestra el último estado guardado.</string>
+    <string name="programs_start_weights">Pesos iniciales</string>
+    <string name="programs_start_weights_hint">Déjalo vacío: Makarra toma la serie más pesada de tu último entrenamiento.</string>
+    <string name="programs_start_weights_dumbbell">Por mancuerna. Déjalo vacío: Makarra toma la serie más pesada de tu último entrenamiento.</string>
+    <string name="programs_weight_field">%1$s en kg</string>
+    <string name="programs_weight_invalid">Introduce un peso de 0 a 500 kg.</string>
+    <string name="programs_routine_overlap">Tu rutina «%1$s» también planifica: %2$s.</string>
+    <string name="programs_pause_routines">Pausar rutinas</string>
+    <string name="programs_pause_routines_hint">Si no, esos días tendrán dos planes.</string>
+    <string name="programs_routine_not_paused">No se pudo pausar «%1$s». Páusala en Planes y plantillas.</string>
     <string name="tracking_page_weight">Peso</string>
     <string name="tracking_page_bike">Bici</string>
     <string name="tracking_page_swim">Natación</string>

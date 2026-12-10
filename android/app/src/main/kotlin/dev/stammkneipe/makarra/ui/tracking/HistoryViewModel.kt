@@ -9,6 +9,7 @@ import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.WorkoutType
 import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.Load
+import dev.stammkneipe.makarra.ui.planning.isOffline
 import dev.stammkneipe.makarra.ui.planning.signedIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

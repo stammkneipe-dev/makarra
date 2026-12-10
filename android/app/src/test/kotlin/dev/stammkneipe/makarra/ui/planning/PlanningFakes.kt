@@ -131,6 +131,29 @@ internal class PlanningFakeApi : MakarraApi by unexpected {
     }
 }
 
+/** [PlanningMirror] in memory: a refresh reads [api] and replaces the rows; a failed read leaves them. */
+internal class PlanningFakeMirror(
+    private val api: MakarraApi,
+) : PlanningMirror {
+    var plans: List<Plan> = emptyList()
+    var templates: List<Template> = emptyList()
+
+    override suspend fun refreshPlans(
+        from: CalendarDate,
+        to: CalendarDate,
+    ) {
+        plans = api.plans(from, to)
+    }
+
+    override suspend fun plans(): List<Plan> = plans
+
+    override suspend fun refreshTemplates() {
+        templates = api.templates()
+    }
+
+    override suspend fun templates(): List<Template> = templates
+}
+
 internal fun conflict(
     message: String,
     reason: String,

@@ -9,18 +9,57 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.data.MirrorRepository
 import dev.stammkneipe.makarra.model.ApiFailure
+import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.Plan
+import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.Weekday
 import java.time.Instant
+
+/** The mirrored lists planning reads offline (PLAN.md section 7, #217). The app hands in `MirrorRepository`. */
+interface PlanningMirror {
+    suspend fun refreshPlans(
+        from: CalendarDate,
+        to: CalendarDate,
+    )
+
+    suspend fun plans(): List<Plan>
+
+    suspend fun refreshTemplates()
+
+    suspend fun templates(): List<Template>
+}
+
+/** [PlanningMirror] over the app's [MirrorRepository]. */
+class MirrorPlanning(
+    private val mirror: MirrorRepository,
+) : PlanningMirror {
+    override suspend fun refreshPlans(
+        from: CalendarDate,
+        to: CalendarDate,
+    ) = mirror.refreshPlans(from, to)
+
+    override suspend fun plans(): List<Plan> = mirror.plans()
+
+    override suspend fun refreshTemplates() = mirror.refreshTemplates()
+
+    override suspend fun templates(): List<Template> = mirror.templates()
+}
 
 /** What the planning and program screens need from the app graph. [onUnauthorized] is the one sign-out. */
 class PlanningDeps(
     val api: MakarraApi,
+    val mirror: PlanningMirror,
     val clock: () -> Instant,
     val locale: () -> String,
     val onUnauthorized: suspend () -> Unit,
 )
+
+/** A failure that means "try again later": a screen keeps the mirror, the outbox may keep the write. */
+internal val ApiFailure.isOffline: Boolean
+    get() = this is ApiFailure.Network || this is ApiFailure.Unavailable
 
 /** What a planning or program screen shows while it reads from the server. */
 sealed interface Load<out T> {

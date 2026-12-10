@@ -21,6 +21,7 @@ import org.junit.Test
 import java.io.IOException
 import java.time.Instant
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -40,14 +41,15 @@ class PlanningViewModelTest {
     fun loadAsksForBerlinTodayThroughSixDays() =
         runTest {
             // 23:30 UTC on the 8th is already the 9th in Berlin.
-            val model = PlanListViewModel(api, TestClock(Instant.parse("2026-12-08T23:30:00Z")))
+            val clock = TestClock(Instant.parse("2026-12-08T23:30:00Z"))
+            val model = PlanListViewModel(api, PlanningFakeMirror(api), clock)
             api.plansReply = { listOf(plan("b", "2026-12-11"), plan("a", "2026-12-09", programRunId = "r1")) }
 
             model.load()
 
             assertEquals("plans 2026-12-09 2026-12-15", api.calls.first())
             val plans = assertIs<Load.Ready<List<Plan>>>(model.state.value.plans)
-            assertEquals(2, plans.value.size)
+            assertEquals(listOf("a", "b"), plans.value.map { it.id })
             assertEquals(
                 "2026-12-09",
                 model.state.value.today
@@ -59,7 +61,7 @@ class PlanningViewModelTest {
     fun skipSendsSkippedAndDeleteCallsDeletePlan() =
         runTest {
             api.plansReply = { listOf(plan("p1", "2026-12-08"), plan("p2", "2026-12-09")) }
-            val model = PlanListViewModel(api, TestClock())
+            val model = PlanListViewModel(api, PlanningFakeMirror(api), TestClock())
             model.load()
 
             model.skip("p1")
@@ -76,7 +78,7 @@ class PlanningViewModelTest {
     fun pauseGoesThroughUpdateTemplate() =
         runTest {
             api.templatesReply = { listOf(template("t1", "Beine", weekdays = listOf(1, 4))) }
-            val model = PlanListViewModel(api, TestClock())
+            val model = PlanListViewModel(api, PlanningFakeMirror(api), TestClock())
             model.load()
             val routine = assertIs<Load.Ready<List<Template>>>(model.state.value.templates)
 
@@ -100,7 +102,7 @@ class PlanningViewModelTest {
                         sessionId: String?,
                     ) = throw ApiFailure.Network(IOException("offline"))
                 }
-            val offline = PlanListViewModel(failing, TestClock())
+            val offline = PlanListViewModel(failing, PlanningFakeMirror(failing), TestClock())
             offline.load()
 
             offline.skip("p1")
@@ -147,7 +149,7 @@ class PlanningViewModelTest {
             editor.save()
 
             api.templatesReply = { listOf(template("t1", "Push")) }
-            val list = PlanListViewModel(api, TestClock())
+            val list = PlanListViewModel(api, PlanningFakeMirror(api), TestClock())
             list.load()
 
             val templates = assertIs<Load.Ready<List<Template>>>(list.state.value.templates)
@@ -222,4 +224,55 @@ class PlanningViewModelTest {
         )
         assertNull(model.state.value.write)
     }
+
+    @Test
+    fun offlineShowsTheMirrorWithAHintNotAnError() =
+        runTest {
+            val mirror = PlanningFakeMirror(api)
+            mirror.plans = listOf(plan("old", "2026-12-08"), plan("p1", "2026-12-10"), plan("p0", "2026-12-09"))
+            mirror.templates = listOf(template("t1", "Beine"))
+            api.plansReply = { throw ApiFailure.Network(IOException("offline")) }
+            api.templatesReply = { throw ApiFailure.Unavailable(retryAfterSeconds = 30) }
+            val model = PlanListViewModel(api, mirror, TestClock(Instant.parse("2026-12-09T08:00:00Z")))
+
+            model.load()
+
+            val state = model.state.value
+            assertTrue(state.offline)
+            // Yesterday's mirrored plan is outside today…+6 and stays hidden; the rest is sorted.
+            assertEquals(listOf("p0", "p1"), assertIs<Load.Ready<List<Plan>>>(state.plans).value.map { it.id })
+            assertEquals(listOf("t1"), assertIs<Load.Ready<List<Template>>>(state.templates).value.map { it.id })
+        }
+
+    @Test
+    fun theMirrorShowsBeforeTheServerAnswers() =
+        runTest {
+            val mirror = PlanningFakeMirror(api)
+            mirror.plans = listOf(plan("cached", "2026-12-09"))
+            val model = PlanListViewModel(api, mirror, TestClock(Instant.parse("2026-12-09T08:00:00Z")))
+            var shownWhileLoading: Load<List<Plan>>? = null
+            api.plansReply = {
+                shownWhileLoading = model.state.value.plans
+                listOf(plan("fresh", "2026-12-09"))
+            }
+
+            model.load()
+
+            assertEquals(listOf("cached"), assertIs<Load.Ready<List<Plan>>>(shownWhileLoading).value.map { it.id })
+            assertEquals(listOf("fresh"), assertIs<Load.Ready<List<Plan>>>(model.state.value.plans).value.map { it.id })
+            assertEquals(listOf("fresh"), mirror.plans.map { it.id })
+            assertFalse(model.state.value.offline)
+        }
+
+    @Test
+    fun aServerErrorThatIsNotOfflineIsShown() =
+        runTest {
+            api.plansReply = { throw conflict("Nope.", "other") }
+            val model = PlanListViewModel(api, PlanningFakeMirror(api), TestClock())
+
+            model.load()
+
+            assertIs<Load.Failed>(model.state.value.plans)
+            assertFalse(model.state.value.offline)
+        }
 }

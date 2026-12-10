@@ -3,6 +3,7 @@ package dev.stammkneipe.makarra.network
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.NewProgramRun
 import dev.stammkneipe.makarra.model.ProgramPatch
+import dev.stammkneipe.makarra.model.StartWeight
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -65,9 +66,32 @@ class ProgramWritesTest {
         val first = body(server.takeRequest())
         val second = body(server.takeRequest())
         val expected =
-            """{"client_request_id":"app-1","program_id":"gzclp","weekdays":[1,3,5],"progressive":true,"replace":%s}"""
+            """{"client_request_id":"app-1","program_id":"gzclp","weekdays":[1,3,5],"progressive":true,""" +
+                """"replace":%s,"start_weights":[]}"""
         assertEquals(Json.parseToJsonElement(expected.format("false")), first)
         assertEquals(Json.parseToJsonElement(expected.format("true")), second)
+    }
+
+    @Test
+    fun startWeightsGoOutAsTheContractNamesThem() {
+        server.enqueue(json(201, Fixtures.programRun("r1")))
+        val body =
+            NewProgramRun(
+                "app-2",
+                "gzclp",
+                listOf(1),
+                progressive = true,
+                replace = false,
+                startWeights = listOf(StartWeight("squat", 82.5)),
+            )
+
+        runBlocking { api.startProgramRun(body) }
+
+        val sent = body(server.takeRequest())
+        val expected =
+            """{"client_request_id":"app-2","program_id":"gzclp","weekdays":[1],"progressive":true,"replace":false,""" +
+                """"start_weights":[{"exercise_id":"squat","weight_kg":82.5}]}"""
+        assertEquals(Json.parseToJsonElement(expected), sent)
     }
 
     private fun json(

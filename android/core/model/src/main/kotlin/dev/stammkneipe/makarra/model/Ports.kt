@@ -238,6 +238,15 @@ data class NewProgramRun(
     val weekdays: List<Weekday>,
     val progressive: Boolean,
     val replace: Boolean,
+    /** Empty lets the server take the heaviest set of the last session with each exercise. */
+    @SerialName("start_weights") val startWeights: List<StartWeight> = emptyList(),
+)
+
+/** One typed start weight of a program run, in kg; per dumbbell for a dumbbell program. */
+@Serializable
+data class StartWeight(
+    @SerialName("exercise_id") val exerciseId: String,
+    @SerialName("weight_kg") val weightKg: Double,
 )
 
 sealed class ApiFailure(

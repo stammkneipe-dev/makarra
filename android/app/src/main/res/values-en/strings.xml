@@ -171,6 +171,16 @@
     <string name="programs_replace_text">Open workouts of the running program are deleted. Finished ones stay.</string>
     <string name="programs_replace_confirm">End and start</string>
     <string name="programs_cancel">Cancel</string>
+    <string name="planning_offline_list">Offline. The list shows the last saved state.</string>
+    <string name="programs_start_weights">Start weights</string>
+    <string name="programs_start_weights_hint">Leave empty: Makarra takes the heaviest set of your last workout.</string>
+    <string name="programs_start_weights_dumbbell">Per dumbbell. Leave empty: Makarra takes the heaviest set of your last workout.</string>
+    <string name="programs_weight_field">%1$s in kg</string>
+    <string name="programs_weight_invalid">Enter a weight from 0 to 500 kg.</string>
+    <string name="programs_routine_overlap">Your routine “%1$s” also plans on: %2$s.</string>
+    <string name="programs_pause_routines">Pause routines</string>
+    <string name="programs_pause_routines_hint">Otherwise these days get two plans.</string>
+    <string name="programs_routine_not_paused">“%1$s” could not be paused. Pause it under Plans and templates.</string>
     <string name="tracking_page_weight">Weight</string>
     <string name="tracking_page_bike">Bike</string>
     <string name="tracking_page_swim">Swim</string>

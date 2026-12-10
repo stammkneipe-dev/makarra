@@ -173,6 +173,16 @@
     <string name="programs_replace_text">Offene Trainings des laufenden Plans werden gelöscht. Erledigte bleiben.</string>
     <string name="programs_replace_confirm">Beenden und starten</string>
     <string name="programs_cancel">Abbrechen</string>
+    <string name="planning_offline_list">Offline. Die Liste zeigt den letzten Stand.</string>
+    <string name="programs_start_weights">Startgewichte</string>
+    <string name="programs_start_weights_hint">Leer lassen: Makarra nimmt den schwersten Satz deines letzten Trainings.</string>
+    <string name="programs_start_weights_dumbbell">Pro Kurzhantel. Leer lassen: Makarra nimmt den schwersten Satz deines letzten Trainings.</string>
+    <string name="programs_weight_field">%1$s in kg</string>
+    <string name="programs_weight_invalid">Gib ein Gewicht von 0 bis 500 kg ein.</string>
+    <string name="programs_routine_overlap">Deine Routine „%1$s“ plant auch: %2$s.</string>
+    <string name="programs_pause_routines">Routinen pausieren</string>
+    <string name="programs_pause_routines_hint">Sonst stehen an diesen Tagen zwei Pläne.</string>
+    <string name="programs_routine_not_paused">„%1$s“ konnte nicht pausiert werden. Pausiere sie unter Pläne und Vorlagen.</string>
     <string name="tracking_page_weight">Gewicht</string>
     <string name="tracking_page_bike">Rad</string>
     <string name="tracking_page_swim">Schwimmen</string>

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.room.Room
@@ -26,6 +27,7 @@ import okio.Buffer
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.test.assertEquals
@@ -48,9 +50,13 @@ class PlanningExitTest {
     private val runPosts = mutableListOf<String>()
     private val today = LocalDate.now(ZoneId.of("Europe/Berlin")).toString()
 
+    /** Set to drop every call like a phone without network. */
+    @Volatile private var offline = false
+
     private val server =
         Interceptor { chain ->
             val request = chain.request()
+            if (offline) throw IOException("offline")
             val path = "${request.method} ${request.url.encodedPath}"
             val body = Buffer().also { request.body?.writeTo(it) }.readUtf8()
             val (code, reply) =
@@ -64,8 +70,9 @@ class PlanningExitTest {
                         templatePosts += body
                         201 to TEMPLATE
                     }
-                    "GET /api/programs" -> 200 to """{"programs":[$PROGRAM]}"""
+                    "GET /api/programs" -> 200 to """{"programs":[$PROGRAM,$LIFTS]}"""
                     "GET /api/programs/gzclp" -> 200 to PROGRAM
+                    "GET /api/programs/lifts" -> 200 to LIFTS
                     "GET /api/program-runs/current" -> 200 to """{"run":null}"""
                     "POST /api/program-runs" -> {
                         runPosts += body
@@ -161,6 +168,39 @@ class PlanningExitTest {
         assertEquals(id.find(runPosts[0])?.groupValues?.get(1), id.find(runPosts[1])?.groupValues?.get(1))
     }
 
+    /** #217: offline the plan list is the last mirror with a hint; the start sends typed start weights. */
+    @Test
+    fun plansOfflineFromTheMirrorAndStartWeights() {
+        show()
+        waitFor("Push A")
+        compose.onNodeWithText(text(R.string.planning_title)).performClick()
+        waitFor(text(R.string.planning_templates))
+
+        offline = true
+        compose.onNodeWithContentDescription(text(R.string.catalog_back)).performClick()
+        waitFor(text(R.string.planning_title))
+        compose.onNodeWithText(text(R.string.planning_title)).performClick()
+        waitFor(text(R.string.planning_offline_list))
+        assertTrue(shown("Push A"))
+        assertTrue(compose.onAllNodesWithText(text(R.string.planning_error_offline)).fetchSemanticsNodes().isEmpty())
+        shot("plans-offline")
+
+        offline = false
+        compose.onNodeWithContentDescription(text(R.string.catalog_back)).performClick()
+        waitFor(text(R.string.programs_title))
+        compose.onNodeWithText(text(R.string.programs_title)).performClick()
+        waitFor("Lifts")
+        compose.onNodeWithText("Lifts").performClick()
+        waitFor(text(R.string.programs_start_weights))
+        val squat = compose.onNodeWithText(context.getString(R.string.programs_weight_field, "Kniebeuge"))
+        squat.performScrollTo().performTextInput("82,5")
+        compose.onNodeWithContentDescription(weekday(2)).performClick()
+        shot("start-weights")
+        compose.onNodeWithText(text(R.string.programs_start)).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { runPosts.isNotEmpty() }
+        assertTrue(runPosts[0].contains(""""start_weights":[{"exercise_id":"squat","weight_kg":82.5}]"""), runPosts[0])
+    }
+
     private fun weekday(day: Int): String =
         java.time.DayOfWeek
             .of(day)
@@ -185,6 +225,16 @@ class PlanningExitTest {
                 """"experience":"beginner","equipment":"gym","sessions_per_week":3,"weeks":12,"deload_week":null,""" +
                 """"deload_load_percent":70,"display_title":"GZCLP","display_description":"Drei Einheiten.",""" +
                 """"next_program_id":null,"workouts":[],""" +
+                """"created_at":"2026-12-01T00:00:00Z","updated_at":"2026-12-01T00:00:00Z"}"""
+        const val LIFTS =
+            """{"id":"lifts","builtin":true,"client_request_id":null,"title":"Lifts","description":null,""" +
+                """"experience":"beginner","equipment":"gym","sessions_per_week":2,"weeks":8,"deload_week":null,""" +
+                """"deload_load_percent":70,"display_title":"Lifts","display_description":"Zwei Einheiten.",""" +
+                """"next_program_id":null,"workouts":[{"id":"w1","position":0,"title":"A","display_title":"A",""" +
+                """"exercises":[{"id":"pe1","position":0,"exercise_id":"squat","exercise_name":"Squat",""" +
+                """"exercise_name_de":"Kniebeuge","exercise_display_name":"Kniebeuge","sets":3,"reps":5,""" +
+                """"rest_seconds":180,"duration_s":null,"distance_m":null,"level":null,"main":true,""" +
+                """"progression":{"kind":"none"},"warmup_sets":[],"notes":null,"superset":null}]}],""" +
                 """"created_at":"2026-12-01T00:00:00Z","updated_at":"2026-12-01T00:00:00Z"}"""
         const val ACTIVE_RUN =
             """{"error":{"code":"conflict","message":"Another run is active.",""" +
