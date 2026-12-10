@@ -26,6 +26,9 @@ final class PhoneWatchLink: WatchMirror {
     /// Repeated in every later context: the application context keeps only the newest one, and a
     /// watch out of reach must still learn how its workout ended.
     private var ending: WatchEnding?
+    /// A finish from the watch is saving; a duplicate arriving meanwhile is confirmed, and the
+    /// watch keeps showing the save until `.saved`.
+    private var finishing = false
 
     init(
         channel: any WatchChannel,
@@ -71,7 +74,10 @@ final class PhoneWatchLink: WatchMirror {
     func receive(_ data: Data) async {
         guard let commands = WatchWire.commands(from: data) else { return }
         if state == nil, model() == nil { sync(store.load()) }
-        for command in commands where ledger.admit(command.id) {
+        for command in commands {
+            // A finish needs the model; unconfirmed, the watch sends it again once one runs.
+            if case .finish = command.action, model() == nil { continue }
+            guard ledger.admit(command.id) else { continue }
             await apply(command)
         }
         // Confirms every command, also one that changed nothing or arrived twice: the watch
@@ -84,6 +90,9 @@ final class PhoneWatchLink: WatchMirror {
         // tap time; the command then counts from its arrival.
         let tapped = command.sentAt.map { min($0, now()) }
         if let model = model() {
+            guard case .finish = command.action else { return await model.apply(command.action, at: tapped) }
+            finishing = true
+            defer { finishing = false }
             return await model.apply(command.action, at: tapped)
         }
         guard var draft = store.load() else { return sync(nil) }
@@ -111,6 +120,7 @@ final class PhoneWatchLink: WatchMirror {
         guard var context = state else { return }
         if case .workout(var snapshot) = context {
             snapshot.applied = ledger.ids
+            if finishing { snapshot.finishing = true }
             context = .workout(snapshot)
         }
         guard let data = WatchWire.encode(context) else { return }
@@ -137,7 +147,8 @@ extension WorkoutDraft {
             clientRequestID: clientRequestID,
             recorder: recorder ?? .phone,
             steps: steps,
-            stopwatch: running
+            stopwatch: running,
+            workSetsDone: doneWorkSetCount
         )
     }
 
@@ -215,6 +226,9 @@ extension WorkoutDraft {
             guard rest.skippable(by: date) else { return false }
             rest.skip()
             return true
+        case .finish:
+            // Saving needs the model's finish path (POST, plan, Health); `receive` keeps it for one.
+            return false
         }
     }
 
@@ -265,6 +279,8 @@ extension TrainingModel {
         case .skipRest:
             guard let rest = draft?.rest, date.map(rest.skippable) ?? true else { return }
             await skipRest()
+        case .finish(let workout):
+            await finish(fromWatch: workout)
         }
     }
 

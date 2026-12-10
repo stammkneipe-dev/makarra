@@ -19,6 +19,8 @@ final class WatchWorkoutModel {
         case stopwatch(WatchSnapshot, WatchStopwatch)
         case rest(WatchSnapshot, endsAt: Date)
         case done(WatchSnapshot)
+        /// "Training beenden" was sent; the phone saves the workout and answers with `.saved` (#223).
+        case saving(WatchSnapshot)
     }
 
     /// The phone's last context with the unconfirmed commands played forward.
@@ -65,6 +67,7 @@ final class WatchWorkoutModel {
     /// The rest counts as over once its end date has passed, even before the phone says so.
     func screen(at date: Date) -> Screen {
         guard case .workout(let snapshot) = context else { return .startOnPhone }
+        if saving { return .saving(snapshot) }
         if let running = snapshot.stopwatch { return .stopwatch(snapshot, running) }
         if let end = snapshot.restEndsAt, end > date { return .rest(snapshot, endsAt: end) }
         guard let next = snapshot.next else { return .done(snapshot) }
@@ -72,6 +75,19 @@ final class WatchWorkoutModel {
     }
 
     var screen: Screen { screen(at: now()) }
+
+    /// A finish is on its way to the phone, or the phone is saving: until `.saved` ends the
+    /// workout, or a confirmed finish leaves it running because the save failed on the phone.
+    var saving: Bool {
+        guard case .workout(let snapshot) = phone else { return false }
+        return snapshot.finishing == true || outbox.contains { if case .finish = $0.action { true } else { false } }
+    }
+
+    /// "Training beenden" needs a done work set, as on the phone, and a phone that can take it.
+    var canFinish: Bool {
+        guard case .workout(let snapshot) = context else { return false }
+        return snapshot.canFinish && !saving
+    }
 
     /// True once the oldest unconfirmed tap waited longer than `confirmTimeout`.
     func disconnected(at date: Date) -> Bool {
@@ -118,13 +134,22 @@ final class WatchWorkoutModel {
             send(.complete(set.target, reps: reps, weightKg: weightKg))
         case .stopwatch(_, let running):
             send(.complete(running.target, reps: 1, weightKg: weightKg))
-        case .startOnPhone, .rest, .done:
+        case .startOnPhone, .rest, .done, .saving:
             return
         }
     }
 
     func skipRest() {
         send(.skipRest)
+    }
+
+    /// "Beenden" in the confirmation: the phone finishes the workout the watch shows, through the
+    /// same path as its own button.
+    func finish() {
+        guard canFinish, case .workout(let snapshot) = context, let workout = snapshot.clientRequestID else { return }
+        pendingEdit?.cancel()
+        pendingEdit = nil
+        send(.finish(workout: workout))
     }
 
     /// Sends every unconfirmed tap again, e.g. once the phone is reachable.
@@ -198,7 +223,7 @@ final class WatchWorkoutModel {
     private func send(_ action: WatchCommand.Action) {
         let target: SetTarget? = switch action {
         case .complete(let target, _, _), .edit(let target, _, _): target
-        case .skipRest: nil
+        case .skipRest, .finish: nil
         }
         if let target { outbox.removeAll { $0.action.edits(target) } }
         outbox.append(WatchCommand(id: newID(), action: action, sentAt: now()))

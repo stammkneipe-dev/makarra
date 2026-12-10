@@ -265,6 +265,68 @@ struct WatchWorkoutModelTests {
     }
 }
 
+/// What a phone with #223 sends: like `phone(at:)`, plus the done work sets.
+private func finishable(at index: Int, workSets: Int, applied: [UUID] = [], finishing: Bool? = nil) -> WatchContext {
+    guard case .workout(var snapshot) = phone(at: index, applied: applied) else { return .idle }
+    snapshot.workSetsDone = workSets
+    snapshot.finishing = finishing
+    return .workout(snapshot)
+}
+
+@MainActor
+@Suite("Watch finish (#223)")
+struct WatchFinishTests {
+    @Test func finishIsOffWithoutADoneWorkSet() {
+        let rig = Rig()
+        rig.model.apply(finishable(at: 1, workSets: 0))
+        #expect(!rig.model.canFinish)
+        rig.model.finish()
+        #expect(rig.channel.batches.isEmpty)
+    }
+
+    @Test func finishIsOffForAPhoneWithoutWatchFinish() {
+        let rig = Rig()
+        rig.model.apply(phone(at: 2))
+        #expect(!rig.model.canFinish)
+    }
+
+    @Test func aWorkSetPlayedForwardOfflineTurnsFinishOn() {
+        let rig = Rig()
+        rig.channel.reachable = false
+        rig.model.apply(finishable(at: 0, workSets: 0))
+        #expect(!rig.model.canFinish)
+        rig.model.complete()
+        #expect(rig.model.canFinish)
+    }
+
+    @Test func finishSendsTheWorkoutAndShowsTheSaveUntilSaved() {
+        let rig = Rig()
+        rig.channel.reachable = false
+        rig.model.apply(finishable(at: 3, workSets: 3))
+        #expect(rig.model.canFinish)
+        rig.model.finish()
+        #expect(rig.channel.sent == [.finish(workout: "app-a")])
+        guard case .saving = rig.model.screen else { Issue.record("not saving"); return }
+        #expect(!rig.model.canFinish)
+        // The phone took it and is still saving.
+        guard let id = rig.model.outbox.first?.id else { Issue.record("no finish queued"); return }
+        rig.model.apply(finishable(at: 3, workSets: 3, applied: [id], finishing: true))
+        guard case .saving = rig.model.screen else { Issue.record("not saving"); return }
+        rig.model.apply(.ended(WatchEnding(clientRequestID: "app-a", outcome: .saved, at: start)))
+        #expect(rig.model.screen == .startOnPhone)
+    }
+
+    @Test func aFinishThePhoneConfirmedButDidNotSaveReturnsToTheWorkout() throws {
+        let rig = Rig()
+        rig.model.apply(finishable(at: 3, workSets: 3))
+        rig.model.finish()
+        let id = try #require(rig.model.outbox.first?.id)
+        rig.model.apply(finishable(at: 3, workSets: 3, applied: [id]))
+        #expect(rig.model.screen == .done(try #require(rig.model.context.snapshot)))
+        #expect(rig.model.canFinish)
+    }
+}
+
 private extension WatchContext {
     var snapshot: WatchSnapshot? {
         if case .workout(let snapshot) = self { snapshot } else { nil }

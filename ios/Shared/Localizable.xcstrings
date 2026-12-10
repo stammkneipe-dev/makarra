@@ -3869,6 +3869,22 @@
         }
       }
     },
+    "Erst nach einem erledigten Satz" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available after one completed set"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disponible tras completar una serie"
+          }
+        }
+      }
+    },
     "Es gibt schon eine Wiegung für %@. Ändere sie in der App." : {
       "localizations" : {
         "en" : {
@@ -4169,6 +4185,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vi"
+          }
+        }
+      }
+    },
+    "Fragt vorher nach" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asks before ending"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pregunta antes de terminar"
           }
         }
       }
@@ -8549,6 +8581,22 @@
         }
       }
     },
+    "Training beenden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End workout"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar entrenamiento"
+          }
+        }
+      }
+    },
     "Training beenden · %lld Sätze" : {
       "localizations" : {
         "de" : {
@@ -9691,6 +9739,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se guarda como plantilla cuando lo planifiques."
+          }
+        }
+      }
+    },
+    "Wird auf dem iPhone gespeichert" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving on iPhone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardando en el iPhone"
           }
         }
       }
