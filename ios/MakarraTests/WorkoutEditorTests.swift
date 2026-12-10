@@ -180,6 +180,46 @@ struct WorkoutEditorTests {
         #expect(!editor.changed)
         #expect(transport.requests.last?.httpMethod == "GET")
     }
+
+    // #228: the plan whose session_id is this workout adds its undone exercises.
+    private static let linkedPlanJSON = #"{"plans":[{"id":"p1","client_request_id":null,"planned_on":"2026-11-20","title":"Beine","notes":null,"status":"done","session_id":"w1","exercises":[{"id":"pe1","exercise_id":"barbell-squat","exercise_name":"Barbell Squat","exercise_name_de":"Kniebeuge","position":1,"notes":null,"sets":[{"id":"ps1","set_number":1,"reps":8,"weight_kg":60,"rest_seconds":120,"duration_s":null,"distance_m":null,"level":null}]},{"id":"pe2","exercise_id":"leg-press","exercise_name":"Leg Press","exercise_name_de":"Beinpresse","position":2,"notes":null,"sets":[{"id":"ps2","set_number":1,"reps":12,"weight_kg":100,"rest_seconds":90,"duration_s":null,"distance_m":null,"level":null},{"id":"ps3","set_number":2,"reps":10,"weight_kg":110,"rest_seconds":90,"duration_s":null,"distance_m":null,"level":null}]}],"created_at":"2026-11-19T20:00:00.000Z","updated_at":"2026-11-20T18:00:00.000Z"}]}"#
+
+    @Test func showsTheUndonePlanExercisesOfAPlanWorkout() async throws {
+        let (editor, transport) = try makeEditor(["GET /api/plans": (200, Self.linkedPlanJSON)])
+        await editor.loadPlan()
+        #expect(editor.detailEntries.map(\.id) == ["done:e1", "planned:pe2"])
+        let query = try #require(transport.requests.last?.url?.query)
+        #expect(query == "from=2026-11-06&to=2026-12-04")
+        #expect(editor.error == nil)
+    }
+
+    @Test func offlineShowsTheLoggedEntriesWithoutAnError() async throws {
+        let (editor, _) = try makeEditor([:])
+        await editor.loadPlan()
+        #expect(editor.detailEntries.map(\.id) == ["done:e1"])
+        #expect(editor.error == nil)
+    }
+
+    @Test func aPlanOfAnotherSessionAddsNothing() async throws {
+        let other = Self.linkedPlanJSON.replacingOccurrences(of: #""session_id":"w1""#, with: #""session_id":"w9""#)
+        let (editor, _) = try makeEditor(["GET /api/plans": (200, other)])
+        await editor.loadPlan()
+        #expect(editor.detailEntries.map(\.id) == ["done:e1"])
+    }
+
+    @Test func addsAnUndoneExerciseWithItsPlannedSets() async throws {
+        let (editor, transport) = try makeEditor([
+            "GET /api/plans": (200, Self.linkedPlanJSON), "POST /api/sessions/w1/exercises": (201, entryJSON),
+        ])
+        await editor.loadPlan()
+        guard case .notDone(let planned) = editor.detailEntries.last else {
+            Issue.record("no undone row")
+            return
+        }
+        await editor.addPlanned(planned)
+        #expect(transport.writes == [#"POST /api/sessions/w1/exercises {"exercise_id":"leg-press","sets":[{"reps":12,"weight_kg":100},{"reps":10,"weight_kg":110}],"superset":null,"warmup_sets":[]}"#])
+        #expect(editor.changed)
+    }
 }
 
 struct WorkoutEditsTests {

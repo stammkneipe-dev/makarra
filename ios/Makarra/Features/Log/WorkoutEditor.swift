@@ -32,6 +32,8 @@ final class WorkoutEditor {
     /// True once a write went through; the list behind the detail reloads then.
     private(set) var changed = false
     private(set) var error: APIError?
+    /// The plan this session finished (#228); nil until loaded, offline, or for a free workout.
+    private(set) var plan: Plan?
 
     @ObservationIgnored let app: LoginState
     @ObservationIgnored private let now: @Sendable () -> Date
@@ -182,6 +184,44 @@ final class WorkoutEditor {
 
     func clearError() {
         error = nil
+    }
+
+    /// Days around `performed_on` searched for the plan: a plan can be started before or after its
+    /// day (Heute lists the next six days), and the date can be edited afterwards.
+    static let planWindowDays = 14
+
+    /// Finds the plan whose `session_id` is this workout (#228). Offline or without a plan the
+    /// detail shows the logged entries alone, as before, so a failure is not reported.
+    func loadPlan() async {
+        guard case .strength = workout,
+              let from = workout.performedOn.adding(days: -Self.planWindowDays),
+              let to = workout.performedOn.adding(days: Self.planWindowDays)
+        else { return }
+        do {
+            plan = PlannedEntries.plan(of: workout.id, in: try await app.send(.plans(from: from, to: to)).plans)
+        } catch {
+            plan = nil
+        }
+    }
+
+    /// Logged entries merged with the plan exercises that have none.
+    var detailEntries: [DetailEntry] {
+        guard case .strength(let session) = workout else { return [] }
+        return PlannedEntries.merge(session.exercises, plan: plan)
+    }
+
+    /// "Nachtragen": adds a planned exercise with its planned sets, appended like any added exercise.
+    func addPlanned(_ planned: PlanExercise) async {
+        let entry = NewWorkoutExercise(
+            exerciseID: planned.exerciseID, notes: nil,
+            warmupSets: planned.warmupSets.map { PlannedEntries.newSet($0, timed: planned.isTimed) },
+            sets: planned.sets.map { PlannedEntries.newSet($0, timed: planned.isTimed) }
+        )
+        do {
+            await write(try .addSessionExercise(sessionID: workout.id, entry))
+        } catch {
+            self.error = .invalidRequest(error.detail)
+        }
     }
 
     private func update(_ set: SetEntry, to next: NewSet, warmup: Bool? = nil) async {
