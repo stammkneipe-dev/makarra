@@ -77,7 +77,7 @@ fun NavGraphBuilder.planningRoutes(
     loadExercises: suspend () -> List<Exercise>,
 ) {
     composable(PlanningRoute.LIST) {
-        val model = viewModel { PlanListViewModel(deps.api, deps.clock, deps.onUnauthorized) }
+        val model = viewModel { PlanListViewModel(deps.api, deps.mirror, deps.clock, deps.onUnauthorized) }
         val state by model.state.collectAsStateWithLifecycle()
         // Back from the editor: the server's rows replace the list, so a replayed create shows once.
         LaunchedEffect(Unit) { model.load() }
@@ -110,12 +110,9 @@ fun NavGraphBuilder.planningRoutes(
     }
     composable(PlanningRoute.TEMPLATE_PATTERN) { entry ->
         val id = entry.arguments?.getString(PlanningRoute.ID).orEmpty()
+        // The list just refreshed the mirror; offline it is the last known template.
         val template by produceState<Template?>(null, id) {
-            value =
-                when (val read = signedIn(deps.onUnauthorized) { deps.api.templates() }) {
-                    is Call.Ok -> read.value.firstOrNull { it.id == id }
-                    is Call.Err -> null
-                }
+            value = deps.mirror.templates().firstOrNull { it.id == id }
         }
         template?.let { TemplateEditor(nav, deps, TemplateEditorState.edit(it), loadExercises) }
     }
@@ -184,7 +181,8 @@ fun KraftPlanning(
     starter: PlanStarter,
     more: @Composable () -> Unit = {},
 ) {
-    val model = viewModel(key = "kraft-plans") { PlanListViewModel(deps.api, deps.clock, deps.onUnauthorized) }
+    val model =
+        viewModel(key = "kraft-plans") { PlanListViewModel(deps.api, deps.mirror, deps.clock, deps.onUnauthorized) }
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { model.load() }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

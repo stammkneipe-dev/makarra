@@ -77,6 +77,7 @@ fun PlanListScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             state.failure?.let { failure -> item { FailureRow(failure, actions::dismissFailure) } }
+            if (state.offline) item { Muted(R.string.planning_offline_list) }
             plans(state, actions)
             templates(state.templates, actions)
         }
@@ -131,8 +132,11 @@ private fun PlanCard(
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(dayTitle(plan.plannedOn, locale), style = MaterialTheme.typography.labelLarge)
             Text(plan.title, style = MaterialTheme.typography.titleMedium)
+            // A plan whose exercises all failed to decode shows its status only.
+            val count = plan.exercises.size
+            val status = statusText(plan.status)
             Text(
-                stringResource(R.string.planning_exercise_count, plan.exercises.size) + " · " + statusText(plan.status),
+                if (count == 0) status else stringResource(R.string.planning_exercise_count, count) + " · " + status,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
