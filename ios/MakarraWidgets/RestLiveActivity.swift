@@ -7,7 +7,7 @@ struct RestLiveActivity: Widget {
         ActivityConfiguration(for: RestActivityAttributes.self) { context in
             RestActivityContent(state: context.state, stale: context.isStale)
                 .activityBackgroundTint(Color.surface)
-                .activitySystemActionForegroundColor(Color.kraft)
+                .activitySystemActionForegroundColor(Color.kraftInk)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -96,7 +96,7 @@ private struct SmallRest: View {
                 Text(phase(state, stale: stale))
             }
             .font(.caption2.weight(.semibold))
-            .foregroundStyle(Color.kraft)
+            .foregroundStyle(Color.kraftInk)
             RestCountdown(state: state, stale: stale, short: false)
                 .multilineTextAlignment(.leading)
                 .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
@@ -194,7 +194,7 @@ private struct LockScreenRest: View {
                         Text("Überspringen")
                     }
                     .buttonStyle(.bordered)
-                    .tint(Color.kraft)
+                    .tint(Color.kraftInk)
                 }
             }
         }

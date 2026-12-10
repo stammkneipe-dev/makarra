@@ -43,8 +43,8 @@ private struct Badge: View {
 
     var body: some View {
         let (title, text, fill): (String, Color, Color) = switch workout {
-        case .strength: (String(localized: "KRAFT"), .kraft, .kraftSoft)
-        case .bike: (String(localized: "RAD"), .rad, .radSoft)
+        case .strength: (String(localized: "KRAFT"), .kraftInk, .kraftSoft)
+        case .bike: (String(localized: "RAD"), .radInk, .radSoft)
         case .swim: (String(localized: "SCHWIMMEN"), .wasser, .wasserSoft)
         }
         Text(title)

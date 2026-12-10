@@ -74,7 +74,7 @@ extension PlanEditor {
                 .tint(Color.inkSecondary)
         } else if draft.canLink(item) {
             Button("Mit nächster Übung verbinden", systemImage: "link") { draft.link(item) }
-                .tint(Color.kraft)
+                .tint(Color.kraftInk)
         }
     }
 }
@@ -123,7 +123,7 @@ private struct ItemRow: View {
             if let letter {
                 Label(letter, systemImage: "link")
                     .typeRole(.footnote)
-                    .foregroundStyle(Color.kraft)
+                    .foregroundStyle(Color.kraftInk)
                     .accessibilityLabel(Text("Supersatz \(letter)"))
             }
             Text(item.name)

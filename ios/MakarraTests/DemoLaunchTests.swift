@@ -25,7 +25,11 @@ struct DemoLaunchTests {
         let app = DemoLaunch.empty.login()
         let today = try #require(CalendarDate.today(now: Date()))
         let end = try #require(today.adding(days: 6))
-        #expect(try await app.send(.plans(from: today, to: end)).plans.isEmpty)
+        // Only yesterday's finished plan, so Kraft still shows nothing planned and the detail a "nicht gemacht" row.
+        let plans = try await app.send(.plans(from: today, to: end)).plans
+        #expect(plans.map(\.status) == [.done])
+        #expect(plans.allSatisfy { $0.plannedOn < today })
+        #expect(PlannedEntries.plan(of: "s-1", in: plans)?.exercises.count == 2)
         #expect(try await app.send(.templates).templates.isEmpty)
         #expect(try await app.send(.programs).programs.isEmpty)
         #expect(try await app.send(.currentProgramRun).run == nil)

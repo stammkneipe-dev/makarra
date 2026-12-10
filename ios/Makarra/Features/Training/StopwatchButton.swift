@@ -89,7 +89,7 @@ struct TimeSetRow: View {
             .accessibilityValue(HoldFormat.duration(seconds))
             .disabled(set.done || running)
             WeightField(training: training, exerciseID: exerciseID, set: set, focused: focused)
-            StopwatchButton(training: training, exerciseID: exerciseID, set: set, label: label, tint: Color.kraft)
+            StopwatchButton(training: training, exerciseID: exerciseID, set: set, label: label, tint: Color.kraftInk)
         }
         .listRowBackground(set.done ? Color.kraftSoft : Color.surface)
         .sensoryFeedback(.success, trigger: set.done) { _, done in done }

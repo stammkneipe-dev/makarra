@@ -65,7 +65,7 @@ struct MainTabs: View {
                 }
             }
         }
-        .tint(Color.kraft)
+        .tint(Color.kraftInk)
         .tabBarMinimizeBehavior(.onScrollDown)
         .workoutAccessory(training: training, shown: selection.showsWorkoutAccessory(workoutRunning: training.draft != nil)) {
             selection = AppTab.training

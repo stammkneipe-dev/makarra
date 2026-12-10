@@ -17,7 +17,7 @@ struct ProgressionSection: View {
                 Button(showAll ? "Weniger anzeigen" : "Alle anzeigen (\(rows.count))") {
                     withAnimation(Theme.Motion.standard) { showAll.toggle() }
                 }
-                .tint(Color.kraft)
+                .tint(Color.kraftInk)
             }
         }
         .listRowBackground(Color.surface)
@@ -40,7 +40,7 @@ private struct ProgressionRow: View {
                     .monospacedDigit()
                 Label(next.text, systemImage: next.symbol)
                     .typeRole(.footnote)
-                    .foregroundStyle(Color.kraft)
+                    .foregroundStyle(Color.kraftInk)
                 if let e1rm = KraftStats.lastE1rm(progress) {
                     Text(e1rm)
                         .typeRole(.footnote)

@@ -29,7 +29,7 @@ struct CardioSetRow: View {
                 .disabled(set.done || training.draft?.stopwatch?.setID == set.id)
             }
             Spacer(minLength: 0)
-            StopwatchButton(training: training, exerciseID: exerciseID, set: set, label: String(localized: "Intervall \(number)"), tint: Color.rad)
+            StopwatchButton(training: training, exerciseID: exerciseID, set: set, label: String(localized: "Intervall \(number)"), tint: Color.radInk)
         }
         .listRowBackground(set.done ? Color.radSoft : Color.surface)
         .sensoryFeedback(.success, trigger: set.done) { _, done in done }
