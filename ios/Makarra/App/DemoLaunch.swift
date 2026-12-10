@@ -1,0 +1,187 @@
+#if DEBUG
+import Foundation
+import Synchronization
+
+/// A Debug-only launch without network or keychain, for the accessibility audit in MakarraUITests
+/// (#204). `MAKARRA_DEMO` in the launch environment picks the state; canned answers shaped like
+/// openapi.json stand in for the API, and nothing is written to the keychain, Health, or the draft file.
+enum DemoLaunch: String {
+    /// The login screen.
+    case signedOut = "signed-out"
+    /// Signed in, nothing planned today, no workout running.
+    case empty
+    /// Signed in with a workout running: one set done, the rest counting down.
+    case live
+
+    static var current: DemoLaunch? {
+        ProcessInfo.processInfo.environment["MAKARRA_DEMO"].flatMap(DemoLaunch.init(rawValue:))
+    }
+
+    @MainActor
+    func login() -> LoginState {
+        let vault = DemoVault(token: self == .signedOut ? nil : "ft_" + String(repeating: "A", count: 43))
+        return LoginState(vault: vault) { tokens in
+            APIClient(transport: DemoTransport(), tokens: tokens)
+        }
+    }
+
+    @MainActor
+    func training(app: LoginState) -> TrainingModel {
+        TrainingModel(
+            app: app,
+            store: DemoDraftStore(self == .live ? Self.liveDraft(now: Date()) : nil),
+            notifier: SilentNotifier(),
+            activity: SilentActivity(),
+            session: NoWorkoutSession(),
+            feedback: SilentFeedback(),
+            watch: NoWatch(),
+            watchStarter: NoWatch()
+        )
+    }
+
+    /// Bankdrücken with its first set done and a ten-minute rest running, then Rudern untouched.
+    static func liveDraft(now: Date) -> WorkoutDraft? {
+        guard let today = CalendarDate.today(now: now) else { return nil }
+        let bench = WorkoutDraft.DraftExercise(id: UUID(), exerciseID: "barbell-bench-press-medium-grip", name: "Bankdrücken", notes: nil, sets: [
+            .init(id: UUID(), reps: 8, weightKg: 60, restSeconds: 120, done: true),
+            .init(id: UUID(), reps: 8, weightKg: 60, restSeconds: 120, done: false),
+            .init(id: UUID(), reps: 8, weightKg: 60, restSeconds: 120, done: false),
+        ])
+        let row = WorkoutDraft.DraftExercise(id: UUID(), exerciseID: "bent-over-barbell-row", name: "Rudern vorgebeugt", notes: nil, sets: [
+            .init(id: UUID(), reps: 10, weightKg: 50, restSeconds: 90, done: false),
+            .init(id: UUID(), reps: 10, weightKg: nil, restSeconds: 90, done: false),
+        ])
+        var draft = WorkoutDraft(clientRequestID: "demo-live", planID: nil, title: "Oberkörper A", performedOn: today, exercises: [bench, row])
+        draft.startedAt = now.addingTimeInterval(-300)
+        draft.recorder = .off
+        draft.rest.start(seconds: 600, now: now)
+        return draft
+    }
+}
+
+private final class DemoVault: TokenVault {
+    private let stored: Mutex<String?>
+
+    init(token: String?) {
+        stored = Mutex(token)
+    }
+
+    func token() throws(TokenStoreError) -> String? { stored.withLock { $0 } }
+    func save(_ token: String) throws(TokenStoreError) { stored.withLock { $0 = token } }
+    func delete() throws(TokenStoreError) { stored.withLock { $0 = nil } }
+}
+
+private final class DemoDraftStore: DraftStore {
+    private let draft: Mutex<WorkoutDraft?>
+
+    init(_ draft: WorkoutDraft?) {
+        self.draft = Mutex(draft)
+    }
+
+    func load() -> WorkoutDraft? { draft.withLock { $0 } }
+    func save(_ next: WorkoutDraft?) throws(DraftSaveError) { draft.withLock { $0 = next } }
+}
+
+private struct SilentNotifier: RestNotifier {
+    func schedule(at date: Date, title: String, body: String) async {}
+    func cancel() async {}
+}
+
+private struct SilentActivity: RestActivityController {
+    func sync(_ draft: WorkoutDraft?) async {}
+}
+
+private struct SilentFeedback: RestFeedback {
+    func play(_ cues: RestCues) async {}
+}
+
+private struct NoWorkoutSession: WorkoutSessionController {
+    func start(at date: Date) async -> Bool { false }
+    func finish(at date: Date, syncIdentifier: String) async -> Bool { false }
+    func discard() async {}
+    func recover() async -> Bool { false }
+}
+
+private struct NoWatch: WatchMirror, WatchWorkoutStarter {
+    var isAvailable: Bool { false }
+    func sync(_ draft: WorkoutDraft?) {}
+    func end(_ ending: WatchEnding) {}
+    func start() async -> Bool { false }
+}
+
+/// Read routes answer with fixed bodies; anything else is a `404`, which the screens show as they
+/// would for a Worker without that route.
+private struct DemoTransport: HTTPTransport {
+    func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        let url = request.url ?? URL(fileURLWithPath: "/")
+        let type = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "type" }?.value
+        let body = request.httpMethod == "GET" ? DemoAPI(now: Date()).body(path: url.path(), type: type) : nil
+        let response = HTTPURLResponse(url: url, statusCode: body == nil ? 404 : 200, httpVersion: nil, headerFields: nil)
+        return (Data((body ?? DemoAPI.notFound).utf8), response ?? URLResponse())
+    }
+}
+
+/// Every entry is from yesterday, so dates read "Gestern" on any day the audit runs.
+private struct DemoAPI {
+    static let notFound = #"{"error":{"code":"not_found","message":"Not in the demo."}}"#
+
+    let now: Date
+
+    private func day(_ offset: Int) -> String {
+        CalendarDate.today(now: now)?.adding(days: offset)?.description ?? "2026-12-01"
+    }
+
+    func body(path: String, type: String?) -> String? {
+        let segments = path.split(separator: "/").map(String.init)
+        switch segments {
+        case ["api", "profile"]:
+            return #"{"display_name":"Demo","height_cm":183,"weekly_strength_target":3,"latest_bodyweight":{"measured_on":"\#(day(-1))","weight_kg":84.2}}"#
+        case ["api", "export"]:
+            return #"{"user":{"id":"u-demo","email":"demo@example.com","created_at":"2026-01-01T00:00:00.000Z"}}"#
+        case ["api", "tokens"]:
+            return #"{"tokens":[{"id":"t-1","name":"iPhone","created_at":"2026-11-30T20:00:00.000Z","last_used_at":"2026-12-08T07:00:00.000Z","revoked_at":null}]}"#
+        case ["api", "plans"]: return #"{"plans":[]}"#
+        case ["api", "templates"]: return #"{"templates":[]}"#
+        case ["api", "programs"]: return #"{"programs":[]}"#
+        case ["api", "program-runs", "current"]: return #"{"run":null}"#
+        case ["api", "program-runs"]: return #"{"runs":[]}"#
+        case ["api", "entitlement"]: return #"{"tier":"none"}"#
+        case ["api", "stats", "progression"]: return #"{"exercises":[]}"#
+        case ["api", "stats", "muscles"]: return #"{"weeks":[],"summary":[]}"#
+        case ["api", "stats", "weeks"]:
+            return #"{"target":3,"weeks":[{"week_start":"2026-11-30","week_end":"2026-12-06","strength_sessions":2,"bike_sessions":1,"met_target":false}]}"#
+        case ["api", "bodyweight"]:
+            return #"{"entries":[{"id":"bw-1","measured_on":"\#(day(-1))","weight_kg":84.2,"notes":null,"created_at":"\#(day(-1))T06:30:00.000Z"}]}"#
+        case ["api", "bodyweight", "trend"]:
+            return #"{"from":"\#(day(-182))","to":"\#(day(0))","points":[{"id":"bw-1","measured_on":"\#(day(-1))","weight_kg":84.2,"notes":null}],"latest":{"id":"bw-1","measured_on":"\#(day(-1))","weight_kg":84.2,"notes":null},"delta_kg":null,"window_delta_kg":0,"slope_kg_per_week":null}"#
+        case ["api", "exercises"]: return #"{"exercises":[]}"#
+        case _ where segments.count == 4 && segments[0...1] == ["api", "exercises"] && segments[3] == "settings":
+            return #"{"exercise_id":"\#(segments[2])","settings":[]}"#
+        case _ where segments.count == 4 && segments[0...1] == ["api", "exercises"] && segments[3] == "progression":
+            return #"{"exercise_id":"\#(segments[2])","suggestion":{"kind":"no_history","sets":3,"reps":8}}"#
+        case ["api", "sessions"]:
+            let all = [("strength", strength(day(-1))), ("bike", bike(day(-1))), ("swim", swim(day(-1)))]
+            return #"{"sessions":["# + all.filter { type == nil || $0.0 == type }.map(\.1).joined(separator: ",") + "]}"
+        default:
+            return nil
+        }
+    }
+
+    private func strength(_ day: String) -> String { #"""
+    {"id":"s-1","client_request_id":null,"performed_on":"\#(day)","type":"strength","notes":"Oberkörper A",
+     "exercises":[{"id":"e1","exercise_id":"barbell-bench-press-medium-grip","exercise_name":"Barbell Bench Press","exercise_name_de":"Bankdrücken","position":1,"notes":null,
+       "sets":[{"id":"x1","set_number":1,"reps":8,"weight_kg":60,"duration_s":null,"distance_m":null,"level":null},{"id":"x2","set_number":2,"reps":8,"weight_kg":60,"duration_s":null,"distance_m":null,"level":null}]}],
+     "created_at":"\#(day)T18:00:00.000Z","updated_at":"\#(day)T18:00:00.000Z"}
+    """# }
+
+    private func bike(_ day: String) -> String { #"""
+    {"id":"b-1","client_request_id":null,"performed_on":"\#(day)","type":"bike","notes":null,"duration_min":62,"distance_km":28.4,"kcal":null,
+     "created_at":"\#(day)T08:15:42.000Z","updated_at":"\#(day)T08:15:42.000Z"}
+    """# }
+
+    private func swim(_ day: String) -> String { #"""
+    {"id":"w-1","client_request_id":null,"performed_on":"\#(day)","type":"swim","notes":null,"duration_min":40,"distance_m":1500,"pool_length_m":25,"kcal":null,
+     "created_at":"\#(day)T07:00:00.000Z","updated_at":"\#(day)T07:00:00.000Z"}
+    """# }
+}
+#endif

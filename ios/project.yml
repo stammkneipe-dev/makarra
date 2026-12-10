@@ -149,6 +149,21 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_EMIT_LOC_STRINGS: false
         GENERATE_INFOPLIST_FILE: true
+  # Issue #204: performAccessibilityAudit on the main screens, launched offline with MAKARRA_DEMO.
+  MakarraUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: MakarraUITests
+    dependencies:
+      - target: Makarra
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra.uitests
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_EMIT_LOC_STRINGS: false
+        GENERATE_INFOPLIST_FILE: true
+        TEST_TARGET_NAME: Makarra
 schemes:
   Makarra:
     build:
@@ -162,6 +177,17 @@ schemes:
       region: DE
       targets:
         - MakarraTests
+  MakarraUITests:
+    build:
+      targets:
+        Makarra: all
+        MakarraUITests: [test]
+    test:
+      config: Debug
+      language: de
+      region: DE
+      targets:
+        - MakarraUITests
   MakarraWatch:
     build:
       targets:

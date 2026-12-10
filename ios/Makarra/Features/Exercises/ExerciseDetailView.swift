@@ -254,10 +254,14 @@ struct ExerciseInfoButton: View {
     let open: (ExerciseRef) -> Void
 
     var body: some View {
-        Button("Ausführung \(name)", systemImage: "info.circle") { open(ExerciseRef(id: exerciseID)) }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .foregroundStyle(Color.inkSecondary)
-            .frame(minWidth: 44, minHeight: 44)
+        Button { open(ExerciseRef(id: exerciseID)) } label: {
+            // The frame inside the label, so the 44 pt are the hit area and not only the layout (#204).
+            Label("Ausführung \(name)", systemImage: "info.circle")
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(Color.inkSecondary)
     }
 }
