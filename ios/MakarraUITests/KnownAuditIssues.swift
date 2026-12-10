@@ -1,5 +1,5 @@
 /// What the audit finds today that needs more than an accessibility modifier to fix (#204), by
-/// screen and audit type. Listed types are follow-ups in the PR, not accepted for good: remove a
+/// screen and audit type. Listed types are follow-ups unless a comment accepts them: remove a
 /// line when its fix lands. Any other type on a screen fails the test. Per element would be
 /// stricter, but the audit reports some nodes without a label and labels move with scrolling.
 enum KnownAuditIssues {
@@ -8,7 +8,16 @@ enum KnownAuditIssues {
     }
 
     static let all: Set<String> = [
-        // contrast: Colour tokens (inkSecondary, inkTertiary, kraftFill on glass) below 4.5:1.
+        // contrast: the app's tokens pass since #238 (ProjectTests checks them). Left are two causes.
+        // Real: plain `Section("…")` headers in the system's secondary grey, 3.25:1 on paper ("Profil",
+        // "Training", "Heute", exercise names in the live workout, "Wiegungen", "Fahrten", "Schwimmen"),
+        // the ContentUnavailableView description on Kraft leer (3.6:1), and the system red of
+        // "Verwerfen" on the glass toolbar (3.5:1). Accepted for good: system colours stay system
+        // colours, and Increase Contrast in the iOS accessibility settings raises them.
+        // Glass: text measured against the blurred backdrop, not its own fill: white on the kraftFill
+        // glassProminent buttons ("Anmelden", "Training planen", the "Satz erledigt" subtitle), the
+        // glass toolbar item "Bearbeiten" (5.6:1 in a screenshot), and rows scrolled under the tab bar
+        // or the floating button (weekday letters, "Eigene Übungen", the settings footer, "8 WH", "kg").
         "Einstellungen|1",
         "Kraft leer|1",
         "Kraft live|1",
@@ -18,7 +27,6 @@ enum KnownAuditIssues {
         "Tracking Rad|1",
         "Tracking Schwimmen|1",
         "Training|1",
-        "Verlauf|1",
         // elementDetection: Text inside system alerts and a settings footer the audit cannot attribute.
         "Beenden bestätigen|2",
         "Einstellungen|2",

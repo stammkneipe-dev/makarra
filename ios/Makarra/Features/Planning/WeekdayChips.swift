@@ -18,7 +18,7 @@ struct WeekdayChips: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
-                .tint(on ? Color.kraft : Color.inkTertiary)
+                .tint(on ? Color.kraftInk : Color.inkTertiary)
                 .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }

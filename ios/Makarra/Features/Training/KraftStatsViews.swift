@@ -61,7 +61,7 @@ private struct WeekSummary: View {
                 if current.metTarget {
                     Text("Ziel erreicht")
                         .typeRole(.footnote)
-                        .foregroundStyle(Color.kraft)
+                        .foregroundStyle(Color.kraftInk)
                 }
             }
         }

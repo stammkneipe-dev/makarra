@@ -60,7 +60,7 @@ private struct RowLabel: View {
             if let letter = row.letter {
                 Label(letter, systemImage: "link")
                     .typeRole(.footnote)
-                    .foregroundStyle(Color.kraft)
+                    .foregroundStyle(Color.kraftInk)
                     .accessibilityLabel(Text("Supersatz \(letter)"))
             }
             Text(row.name)

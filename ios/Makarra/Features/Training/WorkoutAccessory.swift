@@ -97,7 +97,7 @@ struct WorkoutAccessory: View {
         if case .cardio = content.countdown { true } else { false }
     }
 
-    private var tint: Color { isCardio ? Color.rad : Color.kraft }
+    private var tint: Color { isCardio ? Color.radInk : Color.kraftInk }
 
     private var title: some View {
         Text(content.title)

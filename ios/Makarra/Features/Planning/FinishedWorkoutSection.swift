@@ -15,7 +15,7 @@ struct FinishedWorkoutSection: View {
                 HStack(alignment: .firstTextBaseline) {
                     Label("Training gespeichert", systemImage: "checkmark.circle.fill")
                         .typeRole(.sectionHead)
-                        .foregroundStyle(Color.kraft)
+                        .foregroundStyle(Color.kraftInk)
                     Spacer(minLength: Theme.Space.row)
                     Button("Schließen", systemImage: "xmark", action: close)
                         .labelStyle(.iconOnly)

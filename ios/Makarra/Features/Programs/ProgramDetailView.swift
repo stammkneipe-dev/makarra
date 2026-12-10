@@ -90,7 +90,7 @@ private struct ProgramExerciseRow: View {
                 if exercise.main {
                     Text("Hauptübung")
                         .typeRole(.caption)
-                        .foregroundStyle(Color.kraft)
+                        .foregroundStyle(Color.kraftInk)
                 }
             }
             Spacer(minLength: 0)
