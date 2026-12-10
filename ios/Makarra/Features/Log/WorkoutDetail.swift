@@ -28,11 +28,18 @@ struct WorkoutDetail: View {
                 } else if let notes = strength.notes {
                     Section { Text(notes).typeRole(.body) }.listRowBackground(Color.surface)
                 }
-                ForEach(strength.exercises) { exercise in
-                    if editing {
-                        EditableExerciseSection(editor: editor, exercise: exercise)
-                    } else {
-                        ExerciseSection(exercise: exercise)
+                ForEach(editor.detailEntries) { row in
+                    switch row {
+                    case .done(let exercise):
+                        if editing {
+                            EditableExerciseSection(editor: editor, exercise: exercise)
+                        } else {
+                            ExerciseSection(exercise: exercise)
+                        }
+                    case .notDone(let planned):
+                        NotDoneSection(planned: planned, editing: editing, disabled: editor.saving) {
+                            Task { await editor.addPlanned(planned) }
+                        }
                     }
                 }
                 if editing {
@@ -81,6 +88,7 @@ struct WorkoutDetail: View {
         .onDisappear {
             if editor.changed { Task { await changed() } }
         }
+        .task { await editor.loadPlan() }
     }
 
     private var entries: [WorkoutExercise] {
@@ -142,6 +150,32 @@ private struct ExerciseSection: View {
                     Spacer()
                     Text(LogFormat.set(set, timed: exercise.isTimed)).typeRole(.body).monospacedDigit()
                 }
+            }
+        }
+        .listRowBackground(Color.surface)
+    }
+}
+
+/// A plan exercise the workout has no entry for (#228): muted, no sets. In edit mode it can be
+/// added afterwards with the planned sets.
+private struct NotDoneSection: View {
+    let planned: PlanExercise
+    let editing: Bool
+    let disabled: Bool
+    let add: () -> Void
+
+    var body: some View {
+        Section {
+            HStack {
+                Text(planned.displayName).typeRole(.body).foregroundStyle(Color.inkSecondary)
+                Spacer()
+                Text("nicht gemacht").typeRole(.caption).foregroundStyle(Color.inkTertiary)
+            }
+            .accessibilityElement(children: .combine)
+            if editing {
+                Button(action: add) { Label("Nachtragen", systemImage: "plus") }
+                    .disabled(disabled)
+                    .accessibilityHint(Text("Fügt \(planned.displayName) mit den geplanten Sätzen hinzu"))
             }
         }
         .listRowBackground(Color.surface)
