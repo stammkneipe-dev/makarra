@@ -4253,6 +4253,22 @@
         }
       }
     },
+    "Fügt %@ mit den geplanten Sätzen hinzu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds %@ with the planned sets"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega %@ con las series planificadas"
+          }
+        }
+      }
+    },
     "Für %@, bis zu %lld Einstellungen." : {
       "localizations" : {
         "de" : {
@@ -6187,6 +6203,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abajo"
+          }
+        }
+      }
+    },
+    "Nachtragen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add afterwards"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir después"
           }
         }
       }
@@ -10902,6 +10934,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tríceps"
+          }
+        }
+      }
+    },
+    "nicht gemacht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no hecho"
           }
         }
       }
