@@ -186,7 +186,7 @@ struct WeightField: View {
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
                 .focused(focused, equals: set.id)
-                .frame(minWidth: 40)
+                .frame(minWidth: 40, minHeight: 44)
                 .foregroundStyle(WeightInput.parse(text) == .invalid ? Color.danger : Color.ink)
                 .accessibilityLabel("Gewicht in Kilogramm")
             Text("kg")

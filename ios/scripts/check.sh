@@ -86,3 +86,5 @@ run_tests Makarra "platform=iOS Simulator,id=$DEVICE_ID" "$RESULT_BUNDLE"
 # Issue #52: a literal the code gained or lost must be in the String Catalogs before it ships.
 scripts/strings-sync.sh --check
 run_tests MakarraWatch "platform=watchOS Simulator,id=$WATCH_ID" "$WATCH_RESULT_BUNDLE"
+# Issue #204: the accessibility audit of the main screens, offline; about 2.5 minutes.
+MAKARRA_SIMULATOR="$DEVICE_NAME" scripts/a11y.sh

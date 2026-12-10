@@ -8,8 +8,14 @@ struct MakarraApp: App {
     @State private var training: TrainingModel
 
     init() {
+        #if DEBUG
+        let demo = DemoLaunch.current
+        let session = demo?.login() ?? LoginState()
+        let training = demo?.training(app: session) ?? TrainingModel(app: session)
+        #else
         let session = LoginState()
         let training = TrainingModel(app: session)
+        #endif
         _session = State(initialValue: session)
         _training = State(initialValue: training)
         LiveTraining.model = training
