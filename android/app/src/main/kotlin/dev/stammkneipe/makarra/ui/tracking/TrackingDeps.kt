@@ -94,10 +94,6 @@ class TrackingDeps(
         }
 }
 
-/** A failure that means "try again later": the outbox may keep the write. */
-internal val ApiFailure.isOffline: Boolean
-    get() = this is ApiFailure.Network || this is ApiFailure.Unavailable
-
 /** Where a bike, swim, or weight form is. [Invalid] never reached the API. */
 sealed interface FormStatus {
     data object Editing : FormStatus

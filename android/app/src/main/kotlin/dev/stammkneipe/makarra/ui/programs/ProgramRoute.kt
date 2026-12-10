@@ -16,6 +16,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.PlanStarter
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 
@@ -61,15 +62,20 @@ fun NavGraphBuilder.programRoutes(
     composable(ProgramRoute.DETAIL_PATTERN) { entry ->
         val id = entry.arguments?.getString(ProgramRoute.ID).orEmpty()
         val detail = viewModel { ProgramDetailViewModel(id, deps.api, deps.locale, deps.onUnauthorized) }
-        val starting = viewModel { ProgramStartViewModel(deps.api, deps.onUnauthorized) }
+        val starting = viewModel { ProgramStartViewModel(deps.api, deps.mirror, deps.onUnauthorized) }
         val state by detail.state.collectAsStateWithLifecycle()
         val form by starting.form.collectAsStateWithLifecycle()
         val start by starting.state.collectAsStateWithLifecycle()
-        LaunchedEffect(Unit) { detail.load() }
+        val routines by starting.routines.collectAsStateWithLifecycle()
+        LaunchedEffect(Unit) {
+            detail.load()
+            starting.loadRoutines()
+        }
+        val program = state.program
+        LaunchedEffect(program) { if (program is Load.Ready) starting.prepare(program.value) }
         ProgramDetailScreen(
             state = state,
-            form = form,
-            start = start,
+            view = StartView(form, form.overlapping(routines), start),
             actions = ProgramDetailActions(id, detail, starting),
             onBack = { nav.popBackStack() },
         )

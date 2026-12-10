@@ -14,6 +14,7 @@ import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.model.TrendResponse
 import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.Load
+import dev.stammkneipe.makarra.ui.planning.isOffline
 import dev.stammkneipe.makarra.ui.planning.signedIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

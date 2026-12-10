@@ -105,6 +105,13 @@ class ProgramDetailActions(
 
     fun progressive(on: Boolean) = starting.setProgressive(on)
 
+    fun weight(
+        exerciseId: String,
+        text: String,
+    ) = starting.edit { it.withWeight(exerciseId, text) }
+
+    fun pausesRoutines(on: Boolean) = starting.edit { it.copy(pausesRoutines = on) }
+
     fun start() = starting.begin(programId)
 
     fun confirmReplace() = starting.confirmReplace()
