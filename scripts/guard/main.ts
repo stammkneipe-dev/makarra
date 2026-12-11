@@ -1,3 +1,4 @@
+import { scanConflictMarkers } from "./lib/conflict-markers.ts";
 import { checkDependencyRegister } from "./lib/dependencies.ts";
 import { checkLintConfigs } from "./lib/lint-configs.ts";
 import { checkProtectedDiff } from "./lib/protected-diff.ts";
@@ -14,11 +15,18 @@ export { checkTypeScriptConfigs } from "./lib/tsconfig.ts";
 
 export { expectedBaseCompilerOptions } from "./lib/tsconfig.ts";
 
+export { scanConflictMarkers } from "./lib/conflict-markers.ts";
+
+export { conflictMarkerLines } from "./lib/conflict-markers.ts";
+
 export { scanEscapeHatches } from "./lib/escape-hatches.ts";
 
 export function runGuard(root: string = process.cwd()): readonly string[] {
   const findings = [
     ...scanEscapeHatches(root).map(
+      (finding) => `${finding.file}:${finding.line}: ${finding.message}`,
+    ),
+    ...scanConflictMarkers(root).map(
       (finding) => `${finding.file}:${finding.line}: ${finding.message}`,
     ),
     ...checkTypeScriptConfigs(root),
@@ -49,6 +57,6 @@ export function runGuardCli(): void {
   }
 
   process.stdout.write(
-    "guard: no escape hatches, no loosened configs, all dependencies registered\n",
+    "guard: no escape hatches, no conflict markers, no loosened configs, all dependencies registered\n",
   );
 }
