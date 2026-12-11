@@ -1,4 +1,5 @@
 import { findExercise } from "../db/exercises";
+import type { Locale } from "../domain/locale";
 import type { OwnedEntry } from "../db/session-entries";
 import { loadEntries } from "../db/session-entries";
 import type { SetIssue } from "../domain/set-kind";
@@ -13,8 +14,9 @@ type GroupedEntry = Readonly<{ exercise_id: string; superset: number | null }>;
 export async function entriesAfter(
   db: Readonly<D1Database>,
   updated: Readonly<OwnedEntry>,
+  locale: Locale,
 ): Promise<GroupedEntry[]> {
-  const entries = (await loadEntries(db, [updated.sessionId])).get(updated.sessionId) ?? [];
+  const entries = (await loadEntries(db, [updated.sessionId], locale)).get(updated.sessionId) ?? [];
   const patched: (GroupedEntry & { readonly position: number })[] = [];
 
   for (const { id, exercise_id: exerciseId, position, superset } of entries) {

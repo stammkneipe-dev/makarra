@@ -149,7 +149,7 @@ export function listPlans(
   userId: string,
   from: string | null,
   to: string | null,
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<Plan[]> {
   return plansWhere(
     db,
@@ -159,15 +159,11 @@ export function listPlans(
   );
 }
 
-export function allPlans(db: Readonly<D1Database>, userId: string): Promise<Plan[]> {
-  return plansWhere(db, "user_id = ?1", [userId], "en");
-}
-
 export async function findPlan(
   db: Readonly<D1Database>,
   id: string,
   userId: string,
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<Plan | undefined> {
   const [plan] = await plansWhere(db, "id = ?2 AND user_id = ?1", [userId, id], locale);
 
@@ -178,7 +174,7 @@ export async function findPlanByRequest(
   db: Readonly<D1Database>,
   clientRequestId: string,
   userId: string,
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<Plan | undefined> {
   const [plan] = await plansWhere(
     db,

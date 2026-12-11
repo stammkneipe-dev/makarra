@@ -24,7 +24,7 @@ function readTools(registry: ToolRegistry, context: ToolContext): void {
     annotations: READ_ONLY,
     input: z.strictObject({}),
     run: async () => {
-      const programs = await listPrograms(context.db, context.userId);
+      const programs = await listPrograms(context.db, context.userId, context.locale);
 
       return toolResult(plural(programs.length, "program", "programs") + ".", { programs });
     },
@@ -44,8 +44,8 @@ function readTools(registry: ToolRegistry, context: ToolContext): void {
 
       const run =
         input.run_id === undefined
-          ? await currentRun(context.db, context.userId, today)
-          : await findRun(context.db, input.run_id, context.userId, today);
+          ? await currentRun(context.db, context.userId, today, context.locale)
+          : await findRun(context.db, input.run_id, context.userId, today, context.locale);
 
       if (input.run_id !== undefined && run === undefined)
         return toolError("not_found", "No such run.");
@@ -71,7 +71,13 @@ function writeTools(registry: ToolRegistry, context: ToolContext): void {
     annotations: WRITE,
     input: programRunCreateSchema,
     run: async (input) => {
-      const started = await startProgramRun(context.db, input, context.userId, context.clock);
+      const started = await startProgramRun(
+        context.db,
+        input,
+        context.userId,
+        context.clock,
+        context.locale,
+      );
 
       if (!started.ok) return toolError(started.body.error.code, started.body.error.message);
 
@@ -91,7 +97,7 @@ function writeTools(registry: ToolRegistry, context: ToolContext): void {
     annotations: WRITE,
     input: programCreateSchema,
     run: async (input) => {
-      const created = await createProgram(context.db, input, context.userId);
+      const created = await createProgram(context.db, input, context.userId, context.locale);
 
       if (!created.ok) return toolError(created.body.error.code, created.body.error.message);
 

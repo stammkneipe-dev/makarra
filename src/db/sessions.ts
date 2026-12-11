@@ -123,7 +123,7 @@ export async function listSessions(
   db: Readonly<D1Database>,
   userId: string,
   filter: SessionFilter,
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<Session[]> {
   const result = await db
     .prepare(
@@ -146,7 +146,7 @@ export async function listSessions(
 export async function allSessions(
   db: Readonly<D1Database>,
   userId: string,
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<Session[]> {
   const result = await db
     .prepare(SESSION_SELECT + " WHERE user_id = ?1 ORDER BY performed_on, created_at, id")
@@ -164,7 +164,7 @@ export async function findSession(
   db: Readonly<D1Database>,
   id: string,
   userId: string,
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<Session | undefined> {
   const raw = await db
     .prepare(SESSION_SELECT + " WHERE id = ?1 AND user_id = ?2")
@@ -182,7 +182,7 @@ export async function findSessionByRequest(
   db: Readonly<D1Database>,
   clientRequestId: string,
   userId: string,
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<Session | undefined> {
   const raw = await db
     .prepare(SESSION_SELECT + " WHERE client_request_id = ?1 AND user_id = ?2")

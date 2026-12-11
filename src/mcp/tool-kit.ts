@@ -4,16 +4,18 @@ import type {
   ToolAnnotations,
   ToolCallback,
 } from "@modelcontextprotocol/server";
+import type { Locale } from "../domain/locale";
 import type { IdentityGate } from "../identity-gate";
 import type { Clock } from "../services/training";
 
 /**
- * What every tool runs against: D1, the one user the bearer token resolved to, and the identity
- * gate, which read tools ask when they read another user's shared data.
+ * What every tool runs against: D1, the one user the bearer token resolved to, that request's
+ * locale, and the identity gate, which read tools ask when they read another user's shared data.
  */
 export interface ToolContext {
   readonly db: Readonly<D1Database>;
   readonly userId: string;
+  readonly locale: Locale;
   readonly clock: Clock;
   readonly gate: IdentityGate;
 }

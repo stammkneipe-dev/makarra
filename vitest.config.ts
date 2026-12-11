@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -135,6 +136,37 @@ function routeSources(): readonly RouteSource[] {
   return sources;
 }
 
+function serverSources(dir: string, prefix: string): readonly RouteSource[] {
+  const sources: RouteSource[] = [];
+
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = resolve(dir, entry.name);
+    const rel = prefix + "/" + entry.name;
+
+    if (entry.isDirectory()) sources.push(...serverSources(full, rel));
+    else if (entry.name.endsWith(".ts"))
+      sources.push({ file: rel, source: readFileSync(full, "utf8") });
+  }
+
+  return sources;
+}
+
+// e143c147 is main when listPrograms still defaulted to German, against ADR-019's English fallback.
+const LOCALE_BYPASS_COMMIT = "e143c1475a527c3e1bbbaadfd9f73e1866d99fea";
+
+function localeBypassHistory(): readonly RouteSource[] {
+  const file = "src/db/programs.ts";
+
+  return [
+    {
+      file,
+      source: execFileSync("git", ["show", LOCALE_BYPASS_COMMIT + ":" + file], {
+        encoding: "utf8",
+      }),
+    },
+  ];
+}
+
 interface SwiftSource {
   readonly path: string;
   readonly source: string;
@@ -179,6 +211,8 @@ export default defineConfig(async () => {
             TEST_MIGRATIONS: migrations,
             TEST_OPENAPI_JSON: readFileSync("openapi.json", "utf8"),
             TEST_ROUTE_SOURCES: routeSources(),
+            TEST_SERVER_SOURCES: serverSources("src", "src"),
+            TEST_LOCALE_HISTORY: localeBypassHistory(),
             TEST_COACH_DOC: readFileSync("docs/coach-agent.md", "utf8"),
             TEST_IOS_SWIFT_SOURCES: swiftSources("ios/Makarra", "ios/Makarra"),
             ...OIDC_BINDINGS,

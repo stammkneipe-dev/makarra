@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { isSecure, sessionUser } from "../auth";
 import { accountExport } from "../db/account-export";
+import { requestLocale } from "../domain/locale";
 import { EXPORT_PATH, exportReturnCookie } from "../export-cookie";
 import { EXPORT_RETRY_AFTER_SECONDS, exportRefusal } from "./export-limit";
 
@@ -29,7 +30,11 @@ export function exportPageRoutes(): Hono<{ Bindings: Env }> {
       return c.json(refusal, 429);
     }
 
-    const document = await accountExport(c.env.DB, session.userId);
+    const locale = requestLocale(c.req.query("locale"), c.req.header("Accept-Language"));
+
+    c.header("Vary", "Accept-Language");
+
+    const document = await accountExport(c.env.DB, session.userId, locale);
 
     if (document === undefined) return c.redirect("/login");
 

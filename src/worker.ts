@@ -1,6 +1,7 @@
 import type { OAuthResourceTokenValidation } from "@cloudflare/workers-oauth-provider";
 import { OAuthResourceServer } from "@cloudflare/workers-oauth-provider";
 import { createApp } from "./app";
+import { requestLocale } from "./domain/locale";
 import { apiKeyAuth } from "./bearer";
 import { identityGate } from "./identity-gate";
 import { mcpResponse } from "./mcp/server";
@@ -66,13 +67,20 @@ function mcpResourceServer(issuer: string): OAuthResourceServer<Env, GrantProps>
     validateToken: (env) => (resource, token) => validateMcpToken(env, resource, token),
     handler: {
       // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the library's handler contract passes the runtime's mutable Request, Env, and context.
-      fetch: (request, env, context) =>
-        mcpResponse(request, {
+      fetch: (request, env, context) => {
+        const url = new URL(request.url);
+
+        return mcpResponse(request, {
           db: env.DB,
           userId: context.props.userId,
           clock: Date.now,
           gate: identityGate(env),
-        }),
+          locale: requestLocale(
+            url.searchParams.get("locale") ?? undefined,
+            request.headers.get("Accept-Language") ?? undefined,
+          ),
+        });
+      },
     },
   });
 }

@@ -82,7 +82,7 @@ function logSwimTool(registry: ToolRegistry, context: ToolContext): void {
       const replay =
         requestId === undefined
           ? undefined
-          : await findSessionByRequest(context.db, requestId, context.userId);
+          : await findSessionByRequest(context.db, requestId, context.userId, context.locale);
 
       if (replay !== undefined) return toolResult("Swim already logged.", { ...replay });
 
@@ -102,7 +102,7 @@ function logSwimTool(registry: ToolRegistry, context: ToolContext): void {
         kcal: input.kcal ?? null,
       });
 
-      const session = await findSession(context.db, id, context.userId);
+      const session = await findSession(context.db, id, context.userId, context.locale);
       const pace = swimPace(input.duration_min, input.distance_m ?? null);
       const tail = pace === null ? "." : ", " + pace + " /100 m.";
 

@@ -98,7 +98,9 @@ function programPatchRoutes(): Hono<TrainingEnv> {
     const workouts = body.data.workouts;
 
     const prepared =
-      workouts === undefined ? undefined : await prepareProgram(c.env.DB, workouts, userId);
+      workouts === undefined
+        ? undefined
+        : await prepareProgram(c.env.DB, workouts, userId, c.get("locale"));
 
     if (prepared !== undefined && !prepared.ok) return c.json(prepared.body, prepared.status);
 

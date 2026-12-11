@@ -70,7 +70,7 @@ function templateCreateRoutes(clock: Clock): Hono<TrainingEnv> {
 
     const template = await findTemplate(c.env.DB, draft.id, userId, c.get("locale"));
 
-    await planRoutine(c.env.DB, isActiveRoutine(template), userId, clock);
+    await planRoutine(c.env.DB, isActiveRoutine(template), userId, clock, c.get("locale"));
 
     return c.json(template, 201);
   });
@@ -151,7 +151,7 @@ function templatePatchRoutes(clock: Clock): Hono<TrainingEnv> {
 
     const updated = await findTemplate(c.env.DB, template.id, userId, c.get("locale"));
 
-    await planRoutine(c.env.DB, isActiveRoutine(updated), userId, clock);
+    await planRoutine(c.env.DB, isActiveRoutine(updated), userId, clock, c.get("locale"));
 
     return c.json(updated);
   });
