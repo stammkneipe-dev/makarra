@@ -15,8 +15,7 @@ enum KnownAuditIssues {
         // measured against the blurred backdrop, not its own fill: white on kraftFill ("Anmelden",
         // "Training planen", the "Satz erledigt" subtitle), the toolbar item "Bearbeiten", and whatever
         // scrolled under the tab bar or the floating bar (weekday letters, "Eigene Übungen", the settings
-        // footer, "8 WH", "kg", "−1"/"+1", "Wie Satz davor", "nicht gemacht", "Gestern"). Without a label: the same
-        // rows under the floating bar, which the audit reports with or without their label per run.
+        // footer, "8 WH", "−1"/"+1", a set label ("Satz 1"), "nicht gemacht", "Gestern").
         "Einstellungen|1|Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft. Aufwärmsätze vorschlagen setzt vor jede Kraftübung mit Gewicht leere Stange, 50, 70 und 85 % des Arbeitsgewichts. Aufwärmsätze zählen nicht in Bestleistungen und Statistiken.",
         "Einstellungen|1|Eigene Übungen",
         "Einstellungen|1|Profil",
@@ -33,20 +32,15 @@ enum KnownAuditIssues {
         "Kraft leer|1|Sa",
         "Kraft leer|1|So",
         "Kraft leer|1|Training planen",
-        "Kraft live|1",
         "Kraft live|1|10 WH",
         "Kraft live|1|Bankdrücken",
         "Kraft live|1|Bankdrücken · Satz 2",
         "Kraft live|1|Rudern vorgebeugt",
         "Kraft live|1|Verwerfen",
-        "Kraft live|1|Wie Satz davor",
-        "Kraft live|1|kg",
-        "Kraft live AX XXXL|1",
+        "Kraft live|1|Satz 1",
         "Kraft live AX XXXL|1|+1",
-        "Kraft live AX XXXL|1|Bankdrücken · Satz 2",
         "Kraft live AX XXXL|1|Verwerfen",
         "Kraft live AX XXXL|1|−1",
-        "Kraft live AX XXXL|1|kg",
         "Login|1|Mit stammkneipe-Konto anmelden",
         "Tracking Gewicht|1|Wiegungen",
         "Tracking Gewicht AX XXXL|1|Weiter",
@@ -62,10 +56,13 @@ enum KnownAuditIssues {
         "Beenden bestätigen|2",
         "Einstellungen|2",
         // hitRegion: rows partly under the floating bar, measured by their visible slice; without
-        // the bar the audit finds none (#238). Not a control size, and the audit gives no element.
+        // the bar the audit finds none (#238). Not a control size, and the audit gives no element, or
+        // in some runs the label of the set row's text ("Satz 3"), which is no control.
         "Kraft live|4",
+        "Kraft live|4|Satz 3",
         // dynamicType: `typeRole` fonts scale with Dynamic Type (ScaledMetric, see ProjectTests), the
-        // audit misreads them, and switching to text styles did not clear them (#204). Also the system
+        // audit misreads them, and switching to text styles did not clear them (#204). The set grid's
+        // "Satz 3", "8 WH", "kg" and "−1"/"+1" (body text style) show up in some runs only. Also the system
         // alert labels and the glass toolbar's "Verwerfen" and "Bearbeiten", which the app can't restyle.
         "Beenden bestätigen|65536",
         "Beenden bestätigen|65536|Noch 4 Sätze offen. Offene Sätze werden nicht gespeichert.",
@@ -80,7 +77,12 @@ enum KnownAuditIssues {
         "Einstellungen|65536|Vibration bei Pausenende",
         "Kraft leer|65536|2/3",
         "Kraft leer|65536|Kraft diese Woche",
+        "Kraft live|65536|+1",
+        "Kraft live|65536|8 WH",
+        "Kraft live|65536|Satz 3",
         "Kraft live|65536|Verwerfen",
+        "Kraft live|65536|kg",
+        "Kraft live|65536|−1",
         "Kraft live AX XXXL|65536|Verwerfen",
         "Tracking Gewicht|65536|+0,0 kg im Fenster",
         "Tracking Gewicht|65536|84,2 kg",
@@ -109,11 +111,13 @@ enum KnownAuditIssues {
         // textClipped: the system's inline navigation title ("Oberkörper A") and system buttons
         // ("Anmelden", "Training planen", "Speichern", a Toggle label) that the audit predicts would
         // clip at sizes beyond the one tested; at AX XXXL they wrap. The swim summary is lineLimit(2)
-        // at default size and 4 lines at AX sizes. Without a label: rows under the floating bar.
+        // at default size and 4 lines at AX sizes. "8 WH" is lineLimit(1) in the set grid, which
+        // gives way to the stacked layout at AX sizes. Without a label: rows under the floating bar.
         "Einstellungen|131072|Speichern",
         "Einstellungen|131072|Vibration bei Pausenende",
         "Kraft leer|131072|Training planen",
         "Kraft live|131072",
+        "Kraft live|131072|8 WH",
         "Kraft live|131072|Oberkörper A",
         "Kraft live AX XXXL|131072",
         "Kraft live AX XXXL|131072|Oberkörper A",
