@@ -24,4 +24,11 @@ describe("iOS exercise display name single owner (ADR-019)", () => {
       "Compare displayName != name (or ExerciseName.englishSubtitle) so English users do not see the English name twice.",
     ).toEqual([]);
   });
+
+  it("resolves the app language only in ExerciseName", () => {
+    expect(
+      swiftMatches(/\bpreferredLocalizations\b/u),
+      "Read the app language from ExerciseName.appLanguage. Do not call Bundle.main.preferredLocalizations anywhere else.",
+    ).toEqual(["ios/Makarra/Models/ExerciseName.swift"]);
+  });
 });
