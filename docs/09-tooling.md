@@ -26,7 +26,7 @@ Rohdaten (JSON, Formular, D1-Zeile) an einer Grenze mit Zod parsen. Danach konkr
 
 ## Guard
 
-`scripts/guard.mjs` bricht ab bei `@ts-ignore`, `@ts-nocheck`, `eslint-disable`, `as any`, `as unknown as`, einer Non-null-Assertion und einem `oxlint-disable` ohne `-- Begründung`. Er prüft, dass `tsconfig.base.json` nicht aufweicht, dass Oxlint die anti-slop-Regeln enthält, dass dependency-cruiser die sieben Grenzregeln enthält, und dass jede Abhängigkeit in `docs/dependencies.md` steht.
+`scripts/guard.mjs` bricht ab bei `@ts-ignore`, `@ts-nocheck`, `eslint-disable`, `as any`, `as unknown as`, einer Non-null-Assertion, einem `oxlint-disable` ohne `-- Begründung` und bei Git-Konfliktmarkern in versionierten Textdateien (ADR-024). Er prüft, dass `tsconfig.base.json` nicht aufweicht, dass Oxlint die anti-slop-Regeln enthält, dass dependency-cruiser die sieben Grenzregeln enthält, und dass jede Abhängigkeit in `docs/dependencies.md` steht.
 
 In CI setzt das Workflow `GUARD_DIFF_BASE`. Eine geschützte Datei im Diff braucht einen ADR im selben Diff.
 
