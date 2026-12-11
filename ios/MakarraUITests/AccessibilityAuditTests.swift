@@ -9,69 +9,74 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     func testLogin() throws {
-        let app = launch(.signedOut)
-        XCTAssertTrue(app.buttons["Mit stammkneipe-Konto anmelden"].waitForExistence(timeout: 10))
-        try audit(app, "Login")
+        for size in TextSize.allCases {
+            let app = launch(.signedOut, size)
+            XCTAssertTrue(app.buttons["Mit stammkneipe-Konto anmelden"].waitForExistence(timeout: 10))
+            try audit(app, "Login", size)
+        }
     }
 
     func testKraftEmpty() throws {
-        let app = launch(.empty)
-        XCTAssertTrue(app.staticTexts["Heute ist nichts geplant"].waitForExistence(timeout: 10))
-        try audit(app, "Kraft leer")
+        for size in TextSize.allCases {
+            let app = launch(.empty, size)
+            XCTAssertTrue(app.staticTexts["Heute ist nichts geplant"].waitForExistence(timeout: 10))
+            try audit(app, "Kraft leer", size)
+        }
     }
 
-    /// The live workout with its rest bar and the floating "Satz erledigt" button, then the finish alert.
+    /// The live workout with its rest bar and the floating "Satz erledigt" button, then the finish
+    /// alert. At accessibility sizes both share one row (#238).
     func testLiveWorkout() throws {
-        let app = launch(.live)
-        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 10))
-        // The floating "Satz erledigt" button reads as "<Übung> · Satz 2 erledigen".
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bankdrücken' AND label ENDSWITH 'erledigen'")).firstMatch.exists)
-        try audit(app, "Kraft live")
+        for size in TextSize.allCases {
+            let app = launch(.live, size)
+            XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 10))
+            // The floating "Satz erledigt" button reads as "<Übung> · Satz 2 erledigen".
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bankdrücken' AND label ENDSWITH 'erledigen'")).firstMatch.exists)
+            try audit(app, "Kraft live", size)
 
-        let finish = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Training beenden'")).element(boundBy: 0)
-        app.swipeUp()
-        XCTAssertTrue(finish.waitForExistence(timeout: 5))
-        finish.tap()
-        XCTAssertTrue(app.alerts["Training beenden?"].waitForExistence(timeout: 5))
-        try audit(app, "Beenden bestätigen")
-    }
-
-    /// The live workout at the largest accessibility text size.
-    func testLiveWorkoutAtAccessibilityXXXL() throws {
-        let app = launch(.live, arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 10))
-        try audit(app, "Kraft live AX XXXL")
+            let finish = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Training beenden'")).element(boundBy: 0)
+            scroll(app, until: finish)
+            finish.tap()
+            XCTAssertTrue(app.alerts["Training beenden?"].waitForExistence(timeout: 5))
+            try audit(app, "Beenden bestätigen", size)
+        }
     }
 
     func testTracking() throws {
-        let app = launch(.empty)
-        openTab(app, "Tracking")
-        for page in ["Gewicht", "Rad", "Schwimmen"] {
-            let segment = app.segmentedControls.buttons[page]
-            XCTAssertTrue(segment.waitForExistence(timeout: 10))
-            segment.tap()
-            XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 10), "Tracking \(page): no row\n\(app.debugDescription)")
-            try audit(app, "Tracking \(page)")
+        for size in TextSize.allCases {
+            let app = launch(.empty, size)
+            openTab(app, "Tracking")
+            for page in ["Gewicht", "Rad", "Schwimmen"] {
+                let segment = app.segmentedControls.buttons[page]
+                XCTAssertTrue(segment.waitForExistence(timeout: 10))
+                segment.tap()
+                XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 10), "Tracking \(page): no row\n\(app.debugDescription)")
+                try audit(app, "Tracking \(page)", size)
+            }
         }
     }
 
     func testVerlaufAndWorkoutDetail() throws {
-        let app = launch(.empty)
-        openTab(app, "Verlauf")
-        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Bankdrücken'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "Verlauf: no row\n\(app.debugDescription)")
-        try audit(app, "Verlauf")
+        for size in TextSize.allCases {
+            let app = launch(.empty, size)
+            openTab(app, "Verlauf")
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Bankdrücken'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "Verlauf: no row\n\(app.debugDescription)")
+            try audit(app, "Verlauf", size)
 
-        row.tap()
-        XCTAssertTrue(app.staticTexts["Bankdrücken"].waitForExistence(timeout: 10))
-        try audit(app, "Training")
+            row.tap()
+            XCTAssertTrue(app.staticTexts["Bankdrücken"].waitForExistence(timeout: 10))
+            try audit(app, "Training", size)
+        }
     }
 
     func testEinstellungen() throws {
-        let app = launch(.empty)
-        openTab(app, "Einstellungen")
-        XCTAssertTrue(app.staticTexts["Profil"].waitForExistence(timeout: 10))
-        try audit(app, "Einstellungen")
+        for size in TextSize.allCases {
+            let app = launch(.empty, size)
+            openTab(app, "Einstellungen")
+            XCTAssertTrue(app.staticTexts["Profil"].waitForExistence(timeout: 10))
+            try audit(app, "Einstellungen", size)
+        }
     }
 
     // MARK: - Helpers
@@ -82,10 +87,31 @@ final class AccessibilityAuditTests: XCTestCase {
         case live
     }
 
-    private func launch(_ demo: Demo, arguments: [String] = []) -> XCUIApplication {
+    /// Every screen is audited at the default size and at the largest accessibility size, where
+    /// it switches to its stacked layout (#238).
+    private enum TextSize: CaseIterable {
+        case standard
+        case accessibilityXXXL
+
+        var arguments: [String] {
+            switch self {
+            case .standard: []
+            case .accessibilityXXXL: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+            }
+        }
+
+        var screenSuffix: String {
+            switch self {
+            case .standard: ""
+            case .accessibilityXXXL: " AX XXXL"
+            }
+        }
+    }
+
+    private func launch(_ demo: Demo, _ size: TextSize) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["MAKARRA_DEMO"] = demo.rawValue
-        app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + arguments
+        app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + size.arguments
         app.launch()
         return app
     }
@@ -96,11 +122,21 @@ final class AccessibilityAuditTests: XCTestCase {
         tab.tap()
     }
 
-    /// Fails on every issue whose screen and type `KnownAuditIssues` does not list, with the
-    /// element's frame and the key that would list it.
-    private func audit(_ app: XCUIApplication, _ screen: String) throws {
+    /// Drags from the middle of the screen, above the floating bar, until `element` can be tapped.
+    private func scroll(_ app: XCUIApplication, until element: XCUIElement) {
+        for _ in 0..<20 where !(element.exists && element.isHittable) {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
+        }
+        XCTAssertTrue(element.isHittable, "not reached: \(element)\n\(app.debugDescription)")
+    }
+
+    /// Fails on every issue `KnownAuditIssues` does not list, with the element's frame and the key
+    /// that would list it.
+    private func audit(_ app: XCUIApplication, _ screen: String, _ size: TextSize) throws {
+        let screen = screen + size.screenSuffix
         try app.performAccessibilityAudit { issue in
-            let key = KnownAuditIssues.key(screen: screen, type: issue.auditType.rawValue)
+            let key = KnownAuditIssues.key(screen: screen, type: issue.auditType.rawValue, element: issue.element?.label)
             guard !KnownAuditIssues.all.contains(key) else { return true }
             let frame = issue.element.map { "\($0.frame)" } ?? "no element"
             XCTFail("a11y-audit \(issue.compactDescription) at \(frame): \(issue.detailedDescription) | key: \(key)")
