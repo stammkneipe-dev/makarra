@@ -10,6 +10,9 @@ struct LiveTrainingView: View {
     @FocusState private var focusedWeight: UUID?
     /// The reps or weight chip the docked adjuster edits; nil while no value is being changed.
     @State private var adjusting: SetValueSelection?
+    /// The value that flies between its chip and the adjuster.
+    @Namespace private var valueMorph
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if let draft = training.draft {
@@ -30,7 +33,7 @@ struct LiveTrainingView: View {
                             } else if let interval = set.cardio {
                                 CardioSetRow(training: training, exerciseID: exercise.id, set: set, interval: interval, number: index + 1)
                             } else {
-                                SetRow(training: training, exerciseID: exercise.id, set: set, label: exercise.label(of: set, letter: letter), focused: $focusedWeight, selection: $adjusting)
+                                SetRow(training: training, exerciseID: exercise.id, set: set, label: exercise.label(of: set, letter: letter), focused: $focusedWeight, selection: $adjusting, valueMorph: valueMorph)
                             }
                         }
                     } header: {
@@ -70,12 +73,11 @@ struct LiveTrainingView: View {
                 }
             }
             .safeAreaBar(edge: .bottom) {
-                BottomBar(training: training, draft: draft, adjusting: adjusting, focused: $focusedWeight) { confirmingFinish = true }
-                    .animation(Theme.Motion.standard, value: adjusting)
+                BottomBar(training: training, draft: draft, adjusting: $adjusting, focused: $focusedWeight, valueMorph: valueMorph) { confirmingFinish = true }
             }
-            // Ticking the set off, here or on the floating button, puts the adjuster away.
+            // Ticking the set off, in its row or in the adjuster, puts the adjuster away.
             .onChange(of: draft) { _, next in
-                if let open = adjusting, !next.isOpen(open) { adjusting = nil }
+                if let open = adjusting, !next.isOpen(open) { $adjusting.select(nil, reduceMotion: reduceMotion) }
             }
             .sheet(isPresented: $picking) {
                 ExercisePicker(app: training.app) { training.addExercise($0) }
@@ -229,24 +231,30 @@ private struct FinishRow: View {
 /// that does what `WorkoutDraft.floatingAction` says. Glass, because it is the control layer;
 /// the set rows below stay paper. At accessibility sizes both share one row (#238), timer and
 /// button about 1:2 and the same height: stacked they covered about half the screen. A tapped
-/// reps or weight chip docks the `SetAdjuster` on top, in the thumb's reach.
+/// reps or weight chip replaces both with the `SetAdjuster`: in one glass container and with
+/// shared glass ids, "Satz erledigt" melts into the adjuster and back.
 private struct BottomBar: View {
     let training: TrainingModel
     let draft: WorkoutDraft
-    let adjusting: SetValueSelection?
+    @Binding var adjusting: SetValueSelection?
     let focused: FocusState<UUID?>.Binding
+    let valueMorph: Namespace.ID
     let confirmFinish: () -> Void
+    @Namespace private var glass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GlassEffectContainer(spacing: Theme.Space.cardGap) {
-            VStack(spacing: Theme.Space.cardGap) {
-                if let adjusting {
-                    SetAdjuster(training: training, draft: draft, selection: adjusting, focused: focused)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+            Group {
+                if let current = adjusting {
+                    SetAdjuster(training: training, draft: draft, current: current, selection: $adjusting, focused: focused, valueMorph: valueMorph)
+                        .glassEffectID(GlassID.action, in: glass)
+                } else {
+                    timerAndAction
                 }
-                timerAndAction
             }
+            .glassEffectTransition(reduceMotion ? .materialize : .matchedGeometry)
             .padding(.horizontal, Theme.Space.edge)
             .padding(.bottom, Theme.Space.row)
         }
@@ -268,14 +276,22 @@ private struct BottomBar: View {
         }
     }
 
+    /// The glass the adjuster morphs out of and back into.
+    private enum GlassID: Hashable {
+        case timer
+        case action
+    }
+
     @ViewBuilder
     private func timer(compact: Bool) -> some View {
         if let running = draft.stopwatch {
             StopwatchBar(running: running, name: draft.exercises.first { $0.id == running.exerciseID }?.name ?? draft.title, compact: compact)
+                .glassEffectID(GlassID.timer, in: glass)
         } else if let endsAt = draft.rest.endsAt, endsAt > Date() {
             RestBar(endsAt: endsAt, total: draft.rest.total, interval: draft.rest.isInterval, compact: compact) {
                 Task { await training.skipRest() }
             }
+            .glassEffectID(GlassID.timer, in: glass)
         }
     }
 
@@ -304,6 +320,7 @@ private struct BottomBar: View {
         .controlSize(.large)
         .tint(Color.kraftFill)
         .disabled(action == .none || training.finishing)
+        .glassEffectID(GlassID.action, in: glass)
         .accessibilityLabel(accessibilityLabel(action))
     }
 

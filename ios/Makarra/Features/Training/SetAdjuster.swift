@@ -12,72 +12,193 @@ struct SetValueSelection: Hashable {
     let field: Field
 }
 
-/// The one adjuster of the live workout, docked above the floating bar: −, the value, +, and for
-/// the weight the keyboard. The set rows stay one line; only this panel appears while a value is
-/// being changed. Holding − or + keeps stepping.
+extension Binding where Value == SetValueSelection? {
+    /// Opens, moves or closes the adjuster. Opening and closing run as one spring that carries the
+    /// glass morph and the value's flight between chip and adjuster. Moving while open (WH | kg or
+    /// another chip) leaves the adjuster in place: no flight, only its value changes.
+    @MainActor func select(_ next: SetValueSelection?, reduceMotion: Bool) {
+        if wrappedValue != nil, next != nil {
+            withTransaction(Transaction(animation: nil)) { wrappedValue = next }
+        } else {
+            withAnimation(Theme.Motion.adjuster(reduceMotion: reduceMotion)) { wrappedValue = next }
+        }
+    }
+}
+
+/// The matched-geometry id of a value that flies between its chip and the adjuster. Off with
+/// Reduce Motion, where the adjuster only crossfades.
+struct ValueMorph: ViewModifier {
+    let id: SetValueSelection
+    let namespace: Namespace.ID
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content.matchedGeometryEffect(id: id, in: namespace)
+        } else {
+            content
+        }
+    }
+}
+
+/// The one adjuster of the live workout. It takes the place of the rest bar and "Satz erledigt"
+/// in the floating bar, so it shows the rest time itself and can tick the set off. The set rows
+/// stay one line. Holding − or + keeps stepping.
 struct SetAdjuster: View {
     let training: TrainingModel
     let draft: WorkoutDraft
-    let selection: SetValueSelection
+    let current: SetValueSelection
+    @Binding var selection: SetValueSelection?
     let focused: FocusState<UUID?>.Binding
+    let valueMorph: Namespace.ID
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if let exercise = draft.exercises.first(where: { $0.id == selection.exerciseID }),
-           let set = exercise.sets.first(where: { $0.id == selection.setID }) {
-            VStack(spacing: Theme.Space.unit) {
-                HStack(spacing: Theme.Space.row) {
-                    Text(caption(exercise: exercise, set: set))
-                        .typeRole(.footnote)
-                        .foregroundStyle(Color.inkSecondary)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-                    Spacer(minLength: 0)
-                    if draft.canCopyPrevious(exerciseID: exercise.id, setID: set.id) { copyPreviousButton }
-                    if selection.field == .weight { keyboardButton }
-                }
-                HStack(spacing: Theme.Space.cardGap) {
-                    stepButton(-1, set: set)
-                    value(set)
-                        .frame(maxWidth: .infinity)
-                    stepButton(1, set: set)
-                }
+        if let exercise = draft.exercises.first(where: { $0.id == current.exerciseID }),
+           let set = exercise.sets.first(where: { $0.id == current.setID }) {
+            let caption = String(localized: "\(exercise.name) · \(exercise.label(of: set, letter: draft.letter(of: exercise)))")
+            VStack(spacing: Theme.Space.cardGap) {
+                header(caption)
+                stepRow(set)
+                tickButton(caption)
             }
-            .padding(.horizontal, Theme.Space.cardPad)
-            .padding(.vertical, Theme.Space.row)
-            .glassEffect(.regular, in: .rect(cornerRadius: Theme.Radius.card))
-            .sensoryFeedback(.selection, trigger: selection.field == .reps ? Double(set.reps) : set.weightKg)
+            .padding(Theme.Space.cardPad)
+            .glassEffect(.regular, in: .rect(cornerRadius: Theme.Radius.control))
+            .sensoryFeedback(.selection, trigger: current.field == .reps ? Double(set.reps) : set.weightKg)
             .accessibilityElement(children: .contain)
         }
     }
 
-    /// "Bankdrücken · Satz 2": the row is out of the thumb's sight while the panel is open; the
-    /// unit beside the value says which of its values this is.
-    private func caption(exercise: WorkoutDraft.DraftExercise, set: WorkoutDraft.DraftSet) -> String {
-        String(localized: "\(exercise.name) · \(exercise.label(of: set, letter: draft.letter(of: exercise)))")
-    }
+    private var motion: Animation { Theme.Motion.adjuster(reduceMotion: reduceMotion) }
+
+    // MARK: - Header
 
     @ViewBuilder
+    private func header(_ caption: String) -> some View {
+        let titles = VStack(alignment: .leading, spacing: 0) {
+            Text(caption)
+                .typeRole(.footnote)
+                .foregroundStyle(Color.inkSecondary)
+                .lineLimit(1)
+            restTime
+        }
+        // At accessibility sizes the switch and "Fertig" get their own line under the caption.
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Theme.Space.row) {
+                titles
+                HStack(spacing: Theme.Space.row) {
+                    fieldPicker
+                    doneButton
+                }
+            }
+        } else {
+            HStack(spacing: Theme.Space.row) {
+                titles.frame(maxWidth: .infinity, alignment: .leading)
+                fieldPicker.fixedSize()
+                doneButton
+            }
+        }
+    }
+
+    /// "Pause 1:23": the rest bar is hidden while the adjuster is open; the rest keeps running.
+    @ViewBuilder private var restTime: some View {
+        if draft.stopwatch == nil, let endsAt = draft.rest.endsAt, endsAt > Date() {
+            HStack(spacing: Theme.Space.unit) {
+                Text(draft.rest.isInterval ? "Ausdauer" : "Pause")
+                Text(timerInterval: endsAt.addingTimeInterval(-draft.rest.total)...endsAt, countsDown: true)
+                    .monospacedDigit()
+            }
+            .typeRole(.footnote)
+            .foregroundStyle(Color.inkSecondary)
+            .lineLimit(1)
+        }
+    }
+
+    private var fieldPicker: some View {
+        let field = Binding(get: { current.field }, set: { field in
+            focused.wrappedValue = nil
+            $selection.select(SetValueSelection(exerciseID: current.exerciseID, setID: current.setID, field: field), reduceMotion: reduceMotion)
+        })
+        return Picker("Wert", selection: field) {
+            Text("WH").accessibilityLabel("Wiederholungen").tag(SetValueSelection.Field.reps)
+            Text("kg").accessibilityLabel("Gewicht").tag(SetValueSelection.Field.weight)
+        }
+        .pickerStyle(.segmented)
+    }
+
+    private var doneButton: some View {
+        Button("Fertig") {
+            focused.wrappedValue = nil
+            $selection.select(nil, reduceMotion: reduceMotion)
+        }
+        .buttonStyle(.glass)
+    }
+
+    // MARK: - Value
+
+    private func stepRow(_ set: WorkoutDraft.DraftSet) -> some View {
+        HStack(spacing: Theme.Space.row) {
+            copyPreviousButton
+            stepButton(-1, set: set)
+            value(set)
+                .frame(maxWidth: .infinity)
+            stepButton(1, set: set)
+            if current.field == .weight {
+                keyboardButton
+            } else {
+                Color.clear.frame(width: 44, height: 44)
+            }
+        }
+    }
+
+    private func digits(_ set: WorkoutDraft.DraftSet) -> String {
+        switch current.field {
+        case .reps: "\(set.reps)"
+        case .weight: set.weightKg.map { WeightInput.text(for: $0) } ?? "–"
+        }
+    }
+
+    /// The big value. It is text, so ± and the WH | kg switch roll its digits; the weight field
+    /// sits under it for the keyboard and shows only while typing.
     private func value(_ set: WorkoutDraft.DraftSet) -> some View {
-        switch selection.field {
-        case .reps:
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.unit) {
-                Text(verbatim: "\(set.reps)")
+        let typing = current.field == .weight && focused.wrappedValue == set.id
+        return ZStack {
+            if current.field == .weight {
+                // The field's own text state belongs to one set; a new set starts it afresh.
+                WeightField(training: training, exerciseID: current.exerciseID, set: set, focused: focused, layout: .leading)
                     .typeRole(.metric)
-                    .contentTransition(.numericText())
+                    .id(set.id)
+                    .opacity(typing ? 1 : 0)
+                    .accessibilityHidden(!typing)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.unit) {
+                Text(verbatim: digits(set))
+                    .typeRole(.metric)
                     .foregroundStyle(Color.ink)
-                Text("WH")
-                    .typeRole(.footnote)
+                    .contentTransition(.numericText())
+                Text(current.field == .reps ? "WH" : "kg")
+                    .typeRole(.caption)
                     .foregroundStyle(Color.inkSecondary)
             }
             .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            // Below the morph, so a switch rolls the digits without flying them.
+            .animation(motion, value: digits(set))
+            .animation(motion, value: current)
+            .modifier(ValueMorph(id: current, namespace: valueMorph, active: !reduceMotion))
+            .opacity(typing ? 0 : 1)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Wiederholungen")
-            .accessibilityValue("\(set.reps) WH")
-        case .weight:
-            // The field's own text state belongs to one set; a new set starts it afresh.
-            WeightField(training: training, exerciseID: selection.exerciseID, set: set, focused: focused, layout: .leading)
-                .typeRole(.metric)
-                .id(set.id)
+            .accessibilityLabel(current.field == .reps ? "Wiederholungen" : "Gewicht in Kilogramm")
+            .accessibilityValue(current.field == .reps ? "\(set.reps) WH" : set.weightKg.map { "\(WeightInput.text(for: $0)) kg" } ?? String(localized: "leer"))
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: step(1, set: set)
+                case .decrement: step(-1, set: set)
+                @unknown default: break
+                }
+            }
+            .accessibilityHidden(typing)
         }
     }
 
@@ -92,13 +213,13 @@ struct SetAdjuster: View {
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
         .buttonRepeatBehavior(.enabled)
-        .disabled(selection.field == .reps && !WorkoutDraft.DraftSet.repsRange.contains(set.reps + sign))
+        .disabled(current.field == .reps && !WorkoutDraft.DraftSet.repsRange.contains(set.reps + sign))
         .accessibilityLabel(stepLabel(sign))
     }
 
     private func stepLabel(_ sign: Int) -> String {
         let amount = WeightInput.text(for: WeightInput.step)
-        switch (selection.field, sign < 0) {
+        switch (current.field, sign < 0) {
         case (.reps, true): return String(localized: "1 Wiederholung weniger")
         case (.reps, false): return String(localized: "1 Wiederholung mehr")
         case (.weight, true): return String(localized: "\(amount) Kilogramm weniger")
@@ -108,35 +229,33 @@ struct SetAdjuster: View {
 
     private func step(_ sign: Int, set: WorkoutDraft.DraftSet) {
         focused.wrappedValue = nil
-        switch selection.field {
-        case .reps: training.stepReps(by: sign, exerciseID: selection.exerciseID, setID: set.id)
-        case .weight: training.stepWeight(by: Double(sign) * WeightInput.step, exerciseID: selection.exerciseID, setID: set.id)
+        switch current.field {
+        case .reps: training.stepReps(by: sign, exerciseID: current.exerciseID, setID: set.id)
+        case .weight: training.stepWeight(by: Double(sign) * WeightInput.step, exerciseID: current.exerciseID, setID: set.id)
         }
     }
 
-    /// Titled where it fits; at accessibility sizes the arrow alone, VoiceOver still reads the title.
+    /// Disabled rather than hidden where it would change nothing, so the step row keeps its shape.
     private var copyPreviousButton: some View {
         Button {
             focused.wrappedValue = nil
-            training.copyPrevious(exerciseID: selection.exerciseID, setID: selection.setID)
+            training.copyPrevious(exerciseID: current.exerciseID, setID: current.setID)
         } label: {
-            if dynamicTypeSize.isAccessibilitySize {
-                Label("Wie Satz davor", systemImage: "arrow.turn.down.right").labelStyle(.iconOnly)
-            } else {
-                Label("Wie Satz davor", systemImage: "arrow.turn.down.right").labelStyle(.titleAndIcon)
-            }
+            Label("Wie Satz davor", systemImage: "arrow.turn.down.right")
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
-        .typeRole(.footnote)
         .buttonStyle(.borderless)
         .tint(Color.ink)
-        .frame(minWidth: 44, minHeight: 44)
+        .disabled(!draft.canCopyPrevious(exerciseID: current.exerciseID, setID: current.setID))
         .accessibilityHint("Wiederholungen und Gewicht vom Satz davor")
     }
 
     private var keyboardButton: some View {
-        let typing = focused.wrappedValue == selection.setID
+        let typing = focused.wrappedValue == current.setID
         return Button {
-            focused.wrappedValue = typing ? nil : selection.setID
+            focused.wrappedValue = typing ? nil : current.setID
         } label: {
             Label(typing ? "Fertig" : "Tastatur", systemImage: typing ? "keyboard.chevron.compact.down" : "keyboard")
                 .labelStyle(.iconOnly)
@@ -145,5 +264,23 @@ struct SetAdjuster: View {
         }
         .buttonStyle(.borderless)
         .tint(Color.ink)
+    }
+
+    /// Ticks the set off and starts its rest, as "Satz erledigt" would; the adjuster closes once
+    /// the set is done (`LiveTrainingView`).
+    private func tickButton(_ caption: String) -> some View {
+        Button {
+            focused.wrappedValue = nil
+            Task { await training.toggleSet(exerciseID: current.exerciseID, setID: current.setID) }
+        } label: {
+            Label("Satz erledigt", systemImage: "checkmark")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glassProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .tint(Color.kraftFill)
+        // Named like the floating button it stands in for: "Bankdrücken · Satz 2 erledigen".
+        .accessibilityLabel("\(caption) erledigen")
     }
 }

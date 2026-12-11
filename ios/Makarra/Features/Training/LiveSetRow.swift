@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// A strength set in the live workout: one line of label, a reps chip, a weight chip and the check
-/// that starts its rest. A chip selects its value for the shared `SetAdjuster` above the floating
-/// bar, so the row never grows. Swipe or long-press switches it between warm-up and work set (ADR-009).
+/// A strength set in the live workout: one line of set number, a reps chip, a weight chip and the
+/// check that starts its rest. A chip opens the shared `SetAdjuster` in the floating bar, so the
+/// row never grows. Swipe or long-press switches it between warm-up and work set (ADR-009).
 struct SetRow: View {
     let training: TrainingModel
     let exerciseID: UUID
@@ -11,7 +11,9 @@ struct SetRow: View {
     let label: String
     let focused: FocusState<UUID?>.Binding
     @Binding var selection: SetValueSelection?
+    let valueMorph: Namespace.ID
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var canCopyPrevious: Bool {
         training.draft?.canCopyPrevious(exerciseID: exerciseID, setID: set.id) == true
@@ -63,7 +65,8 @@ struct SetRow: View {
         .accessibilityAction(named: set.isWarmup ? "Als Arbeitssatz" : "Als Aufwärmsatz") {
             training.toggleWarmup(exerciseID: exerciseID, setID: set.id)
         }
-        .listRowBackground(set.done ? Color.kraftSoft : Color.surface)
+        // Ticked from the adjuster the row is out of the animation's transaction; this fades it in.
+        .listRowBackground((set.done ? Color.kraftSoft : Color.surface).animation(.smooth, value: set.done))
         .sensoryFeedback(.success, trigger: set.done) { _, done in done }
     }
 
@@ -79,20 +82,16 @@ struct SetRow: View {
         }
     }
 
-    /// A warm-up shows the flame and its number; VoiceOver reads the full label.
+    /// "1" for "Satz 1", "A1" in a superset, the flame and its number for a warm-up; VoiceOver
+    /// reads the full label.
     private var setLabel: some View {
-        Group {
-            if set.isWarmup {
-                HStack(spacing: Theme.Space.unit) {
-                    Image(systemName: "flame")
-                    Text(label.split(separator: " ").last.map(String.init) ?? "")
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(label)
-            } else {
-                Text(label)
-            }
+        HStack(spacing: Theme.Space.unit / 2) {
+            if set.isWarmup { Image(systemName: "flame") }
+            Text(verbatim: label.split(separator: " ").last.map(String.init) ?? label)
+                .monospacedDigit()
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
         .typeRole(.footnote)
         .foregroundStyle(Color.inkSecondary)
         // On its own line at accessibility sizes the label may wrap rather than clip.
@@ -102,9 +101,9 @@ struct SetRow: View {
 
     private func chip(_ field: SetValueSelection.Field) -> some View {
         let value = SetValueSelection(exerciseID: exerciseID, setID: set.id, field: field)
-        return ValueChip(field: field, set: set, selected: selection == value) {
+        return ValueChip(field: field, set: set, selected: selection == value, value: value, valueMorph: valueMorph, morphs: !reduceMotion) {
             focused.wrappedValue = nil
-            selection = selection == value ? nil : value
+            $selection.select(selection == value ? nil : value, reduceMotion: reduceMotion)
         } adjust: { sign in
             switch field {
             case .reps: training.stepReps(by: sign, exerciseID: exerciseID, setID: set.id)
@@ -113,8 +112,8 @@ struct SetRow: View {
         }
     }
 
-    /// Fits "Satz 10" and a warm-up's flame and number.
-    @ScaledMetric(relativeTo: .footnote) private var labelWidth: CGFloat = 52
+    /// Fits "10", "A10" and a warm-up's flame and number.
+    @ScaledMetric(relativeTo: .footnote) private var labelWidth: CGFloat = 32
     /// Fits "100 WH" and "500 kg", so both columns keep one width.
     @ScaledMetric(relativeTo: .body) private var chipWidth: CGFloat = 84
 
@@ -126,6 +125,8 @@ struct SetRow: View {
             Image(systemName: set.done ? "checkmark.circle.fill" : "circle")
                 .font(.title2)
                 .foregroundStyle(set.done ? Color.kraft : Color.inkTertiary)
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, value: set.done)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -141,34 +142,36 @@ struct SetRow: View {
     }
 }
 
-/// "8 WH" or "60 kg" as a soft chip: ink digits, the unit in inkSecondary. Selected, it has the
-/// kraft outline of the value the adjuster changes. VoiceOver reads it as one adjustable element
-/// and activating it opens the adjuster, where the weight can be typed.
+/// "8 WH" or "60 kg" as text on a soft paper fill, no border: ink digits, a smaller unit in
+/// inkSecondary. On a done row's kraftSoft the fill is surface. Selected, it has the kraftSoft fill
+/// and kraft outline of the value the adjuster changes, and its digits fly there and back. VoiceOver
+/// reads it as one adjustable element; activating it opens the adjuster, where the weight can be typed.
 private struct ValueChip: View {
     let field: SetValueSelection.Field
     let set: WorkoutDraft.DraftSet
     let selected: Bool
+    let value: SetValueSelection
+    let valueMorph: Namespace.ID
+    let morphs: Bool
     let select: () -> Void
     let adjust: (Int) -> Void
 
     var body: some View {
         Button(action: select) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.unit) {
-                Text(verbatim: digits)
-                    .typeRole(.body)
-                    .monospacedDigit()
-                    .foregroundStyle(Color.ink)
-                    .contentTransition(.numericText())
-                Text(unit)
-                    .typeRole(.footnote)
-                    .foregroundStyle(Color.inkSecondary)
+            Group {
+                // Selected, the adjuster holds the matched copy; this one stays put and fades.
+                if selected {
+                    digitsAndUnit
+                } else {
+                    digitsAndUnit
+                        .modifier(ValueMorph(id: value, namespace: valueMorph, active: morphs))
+                }
             }
-            .lineLimit(1)
             .padding(.horizontal, Theme.Space.row)
             .frame(maxWidth: .infinity, minHeight: 36)
-            .background(selected ? Color.kraftSoft : Color.surface, in: shape)
+            .background(fill, in: shape)
             .overlay {
-                shape.strokeBorder(selected ? Color.kraft : Color.hairline, lineWidth: selected ? 2 : Theme.Size.cardStroke)
+                if selected { shape.strokeBorder(Color.kraft, lineWidth: 1.5) }
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -185,6 +188,26 @@ private struct ValueChip: View {
             @unknown default: break
             }
         }
+    }
+
+    private var digitsAndUnit: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.unit / 2) {
+            Text(verbatim: digits)
+                .typeRole(.body)
+                .monospacedDigit()
+                .foregroundStyle(Color.ink)
+                .contentTransition(.numericText())
+                .animation(.smooth, value: digits)
+            Text(unit)
+                .typeRole(.caption)
+                .foregroundStyle(Color.inkSecondary)
+        }
+        .lineLimit(1)
+    }
+
+    private var fill: Color {
+        if selected { return Color.kraftSoft }
+        return set.done ? Color.surface : Color.paper
     }
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: Theme.Radius.chip) }

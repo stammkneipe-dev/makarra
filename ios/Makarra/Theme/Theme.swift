@@ -38,6 +38,12 @@ enum Theme {
         static let barGrow = Animation.easeOut(duration: 0.4)
         static let barStagger: Double = 0.03
         static let reducedMotion = Animation.easeInOut(duration: 0.2)
+
+        /// The set adjuster opening and closing: one spring carries the glass morph and the value's
+        /// flight between chip and adjuster. With Reduce Motion a plain crossfade.
+        static func adjuster(reduceMotion: Bool) -> Animation {
+            reduceMotion ? reducedMotion : .spring(duration: 0.35, bounce: 0.15)
+        }
     }
 }
 

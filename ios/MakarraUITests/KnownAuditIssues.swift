@@ -64,8 +64,8 @@ enum KnownAuditIssues {
         "Kraft live|4",
         "Kraft live|4|Satz 3",
         // dynamicType: `typeRole` fonts scale with Dynamic Type (ScaledMetric, see ProjectTests), the
-        // audit misreads them, and switching to text styles did not clear them (#204). The set label
-        // "Satz 3" and the chips' digits and units ("8", "WH", "60", "kg") show up in some runs only. Also the system alert labels and the glass toolbar's
+        // audit misreads them, and switching to text styles did not clear them (#204). The set number
+        // ("3", read by VoiceOver as "Satz 3") and the chips' digits and units ("8", "WH", "60", "kg") show up in some runs only. Also the system alert labels and the glass toolbar's
         // "Verwerfen" and "Bearbeiten", which the app can't restyle, and the list's body-style
         // "Training beenden · 1 Satz", on screen at the default size now that set rows are one line.
         "Beenden bestätigen|65536",
@@ -83,14 +83,14 @@ enum KnownAuditIssues {
         "Kraft leer|65536|Kraft diese Woche",
         "Kraft live|65536|60",
         "Kraft live|65536|8",
-        "Kraft live|65536|Satz 3",
+        "Kraft live|65536|3",
         "Kraft live|65536|Training beenden · 1 Satz",
         "Kraft live|65536|Verwerfen",
         "Kraft live|65536|WH",
         "Kraft live|65536|kg",
         "Kraft live AX XXXL|65536|60",
         "Kraft live AX XXXL|65536|8",
-        "Kraft live AX XXXL|65536|Satz 3",
+        "Kraft live AX XXXL|65536|3",
         "Kraft live AX XXXL|65536|Verwerfen",
         "Kraft live AX XXXL|65536|WH",
         "Kraft live AX XXXL|65536|kg",
@@ -121,8 +121,8 @@ enum KnownAuditIssues {
         // textClipped: the system's inline navigation title ("Oberkörper A") and system buttons
         // ("Anmelden", "Training planen", "Speichern", a Toggle label) that the audit predicts would
         // clip at sizes beyond the one tested; at AX XXXL they wrap. The swim summary is lineLimit(2)
-        // at default size and 4 lines at AX sizes. A set label has its own line at
-        // AX sizes and wraps there ("Satz 3", some runs). Without a label: rows under the floating bar.
+        // at default size and 4 lines at AX sizes. The set number has its own line
+        // at AX sizes and may wrap there ("3", some runs). Without a label: rows under the floating bar.
         "Einstellungen|131072|Speichern",
         "Einstellungen|131072|Vibration bei Pausenende",
         "Kraft leer|131072|Training planen",
@@ -130,7 +130,7 @@ enum KnownAuditIssues {
         "Kraft live|131072|Oberkörper A",
         "Kraft live AX XXXL|131072",
         "Kraft live AX XXXL|131072|Oberkörper A",
-        "Kraft live AX XXXL|131072|Satz 3",
+        "Kraft live AX XXXL|131072|3",
         "Login|131072|Mit stammkneipe-Konto anmelden",
         "Tracking Schwimmen|131072|40 min · 1.500 m · 2:40 /100 m · 60 Bahnen",
         "Verlauf|131072|40 min · 1.500 m · 2:40 /100 m · 60 Bahnen",
