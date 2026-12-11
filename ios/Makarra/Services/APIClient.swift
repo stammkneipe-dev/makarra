@@ -120,7 +120,7 @@ struct APIClient: Sendable {
 
     /// The languages the app shows, best first: "es", then the source language German.
     static var acceptLanguage: String {
-        let shown = Bundle.main.preferredLocalizations.first ?? "de"
+        let shown = ExerciseName.appLanguage
         return shown == "de" ? "de" : "\(shown), de;q=0.5"
     }
 
