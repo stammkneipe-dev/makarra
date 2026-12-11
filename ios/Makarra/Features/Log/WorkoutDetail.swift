@@ -139,15 +139,21 @@ struct WorkoutDetail: View {
     }
 }
 
+/// Label and value side by side; stacked at accessibility sizes, where a long value would wrap
+/// beside the label (#238).
 private struct ExerciseSection: View {
     let exercise: WorkoutExercise
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Section(exercise.displayName) {
             ForEach(exercise.allSets) { set in
-                HStack {
+                let layout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.unit))
+                    : AnyLayout(HStackLayout())
+                layout {
                     Text(exercise.label(of: set)).typeRole(.caption).foregroundStyle(Color.inkTertiary)
-                    Spacer()
+                    if !dynamicTypeSize.isAccessibilitySize { Spacer() }
                     Text(LogFormat.set(set, timed: exercise.isTimed)).typeRole(.body).monospacedDigit()
                 }
             }
@@ -163,14 +169,20 @@ private struct NotDoneSection: View {
     let editing: Bool
     let disabled: Bool
     let add: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Section {
-            HStack {
+            // Stacked at accessibility sizes: beside "nicht gemacht" the name broke mid-word (#238).
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.unit))
+                : AnyLayout(HStackLayout())
+            layout {
                 Text(planned.displayName).typeRole(.body).foregroundStyle(Color.inkSecondary)
-                Spacer()
+                if !dynamicTypeSize.isAccessibilitySize { Spacer() }
                 Text("nicht gemacht").typeRole(.caption).foregroundStyle(Color.inkTertiary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             if editing {
                 Button(action: add) { Label("Nachtragen", systemImage: "plus") }
