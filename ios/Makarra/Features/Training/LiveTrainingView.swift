@@ -8,6 +8,8 @@ struct LiveTrainingView: View {
     @State private var confirmingFinish = false
     @State private var howTo: ExerciseRef?
     @FocusState private var focusedWeight: UUID?
+    /// The reps or weight chip the docked adjuster edits; nil while no value is being changed.
+    @State private var adjusting: SetValueSelection?
 
     var body: some View {
         if let draft = training.draft {
@@ -28,7 +30,7 @@ struct LiveTrainingView: View {
                             } else if let interval = set.cardio {
                                 CardioSetRow(training: training, exerciseID: exercise.id, set: set, interval: interval, number: index + 1)
                             } else {
-                                SetRow(training: training, exerciseID: exercise.id, set: set, label: exercise.label(of: set, letter: letter), focused: $focusedWeight)
+                                SetRow(training: training, exerciseID: exercise.id, set: set, label: exercise.label(of: set, letter: letter), focused: $focusedWeight, selection: $adjusting)
                             }
                         }
                     } header: {
@@ -68,7 +70,12 @@ struct LiveTrainingView: View {
                 }
             }
             .safeAreaBar(edge: .bottom) {
-                BottomBar(training: training, draft: draft) { confirmingFinish = true }
+                BottomBar(training: training, draft: draft, adjusting: adjusting, focused: $focusedWeight) { confirmingFinish = true }
+                    .animation(Theme.Motion.standard, value: adjusting)
+            }
+            // Ticking the set off, here or on the floating button, puts the adjuster away.
+            .onChange(of: draft) { _, next in
+                if let open = adjusting, !next.isOpen(open) { adjusting = nil }
             }
             .sheet(isPresented: $picking) {
                 ExercisePicker(app: training.app) { training.addExercise($0) }
@@ -221,33 +228,44 @@ private struct FinishRow: View {
 /// The floating controls above the sets: the countdown with its skip button, then one button
 /// that does what `WorkoutDraft.floatingAction` says. Glass, because it is the control layer;
 /// the set rows below stay paper. At accessibility sizes both share one row (#238), timer and
-/// button about 1:2 and the same height: stacked they covered about half the screen.
+/// button about 1:2 and the same height: stacked they covered about half the screen. A tapped
+/// reps or weight chip docks the `SetAdjuster` on top, in the thumb's reach.
 private struct BottomBar: View {
     let training: TrainingModel
     let draft: WorkoutDraft
+    let adjusting: SetValueSelection?
+    let focused: FocusState<UUID?>.Binding
     let confirmFinish: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         GlassEffectContainer(spacing: Theme.Space.cardGap) {
-            Group {
-                if dynamicTypeSize.isAccessibilitySize {
-                    OneThirdSplit(spacing: Theme.Space.cardGap) {
-                        timer(compact: true)
-                        actionButton(compact: true)
-                    }
-                } else {
-                    VStack(spacing: Theme.Space.cardGap) {
-                        timer(compact: false)
-                        actionButton(compact: false)
-                    }
+            VStack(spacing: Theme.Space.cardGap) {
+                if let adjusting {
+                    SetAdjuster(training: training, draft: draft, selection: adjusting, focused: focused)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
+                timerAndAction
             }
             .padding(.horizontal, Theme.Space.edge)
             .padding(.bottom, Theme.Space.row)
         }
         // Beyond this the bar would cover most of the sets it floats over.
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+
+    @ViewBuilder private var timerAndAction: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            OneThirdSplit(spacing: Theme.Space.cardGap) {
+                timer(compact: true)
+                actionButton(compact: true)
+            }
+        } else {
+            VStack(spacing: Theme.Space.cardGap) {
+                timer(compact: false)
+                actionButton(compact: false)
+            }
+        }
     }
 
     @ViewBuilder

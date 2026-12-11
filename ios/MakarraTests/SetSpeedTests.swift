@@ -76,6 +76,23 @@ struct DraftSetSpeedTests {
         #expect(subject.exercises[0].sets[1].weightKg == 80)
     }
 
+    @Test func copyPreviousIsOfferedOnlyWhereItChangesAnOpenSet() throws {
+        let subject = try draft([work(5, 80, done: true), work(5, 80), work(8, nil), work(8, nil, done: true)])
+        let exercise = subject.exercises[0]
+        let offered = exercise.sets.map { subject.canCopyPrevious(exerciseID: exercise.id, setID: $0.id) }
+        #expect(offered == [false, false, true, false])
+    }
+
+    @Test func theAdjusterClosesOnceItsSetIsDone() throws {
+        var subject = try draft([work(8, 60), work(8, 60)])
+        let exercise = subject.exercises[0]
+        let first = SetValueSelection(exerciseID: exercise.id, setID: exercise.sets[0].id, field: .weight)
+        #expect(subject.isOpen(first))
+        subject.exercises[0].sets[0].done = true
+        #expect(!subject.isOpen(first))
+        #expect(!subject.isOpen(SetValueSelection(exerciseID: exercise.id, setID: UUID(), field: .reps)))
+    }
+
     @Test func checkingASetSeedsTheNextEmptyOne() throws {
         var subject = try draft([work(8, 60, done: true), work(8, nil), work(8, nil)])
         subject.seedNextWeight(after: SetPath(exercise: 0, set: 0))
@@ -162,5 +179,22 @@ struct PrefillModelTests {
         #expect(subject.draft?.exercises.first?.sets.map(\.weightKg) == [2, 2, nil])
         subject.addWorkSet(exerciseID: exercise.id)
         #expect(subject.draft?.exercises.first?.sets.count == 4)
+    }
+
+    @Test func repStepsStayBetweenOneAndAHundred() async throws {
+        let subject = model(nil)
+        subject.startFree()
+        subject.addExercise(try MakarraJSON.decode(Exercise.self, from: Data(rowJSON.utf8)))
+        await subject.settlePrefill()
+        let exercise = try #require(subject.draft?.exercises.first)
+        let set = exercise.sets[0]
+        subject.setReps(1, exerciseID: exercise.id, setID: set.id)
+        subject.stepReps(by: -1, exerciseID: exercise.id, setID: set.id)
+        #expect(subject.draft?.exercises.first?.sets[0].reps == 1)
+        subject.stepReps(by: 1, exerciseID: exercise.id, setID: set.id)
+        #expect(subject.draft?.exercises.first?.sets[0].reps == 2)
+        subject.setReps(100, exerciseID: exercise.id, setID: set.id)
+        subject.stepReps(by: 1, exerciseID: exercise.id, setID: set.id)
+        #expect(subject.draft?.exercises.first?.sets[0].reps == 100)
     }
 }

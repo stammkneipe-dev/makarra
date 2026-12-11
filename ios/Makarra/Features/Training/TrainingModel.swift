@@ -290,6 +290,15 @@ final class TrainingModel {
         update(current)
     }
 
+    /// ± `delta` reps on a set, kept inside `DraftSet.repsRange`.
+    func stepReps(by delta: Int, exerciseID: UUID, setID: UUID) {
+        guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
+        let reps = current.exercises[path.exercise].sets[path.set].reps + delta
+        guard WorkoutDraft.DraftSet.repsRange.contains(reps) else { return }
+        current.exercises[path.exercise].sets[path.set].reps = reps
+        update(current)
+    }
+
     func setWeight(_ weight: Double?, exerciseID: UUID, setID: UUID) {
         guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
         current.exercises[path.exercise].sets[path.set].weightKg = weight

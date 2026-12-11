@@ -8389,6 +8389,22 @@
         }
       }
     },
+    "Tastatur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teclado"
+          }
+        }
+      }
+    },
     "Teilen" : {
       "localizations" : {
         "en" : {
@@ -9387,6 +9403,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sugerencias"
+          }
+        }
+      }
+    },
+    "WH" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rep."
           }
         }
       }

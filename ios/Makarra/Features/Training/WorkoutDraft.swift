@@ -20,6 +20,9 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
 
         var isWarmup: Bool { warmup == true }
 
+        /// The reps the set row and its adjuster step within.
+        static let repsRange = 1...100
+
         /// Time and cardio sets run on the stopwatch; "Stopp" writes their time (issue #93).
         var usesStopwatch: Bool { hold != nil || cardio != nil }
 
