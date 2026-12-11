@@ -22,7 +22,7 @@ struct ExerciseHowTo: Equatable, Sendable {
             }
         }
 
-        static var appLanguage: String { Bundle.main.preferredLocalizations.first ?? "de" }
+        static var appLanguage: String { ExerciseName.appLanguage }
 
         /// The first choice on a new install: the app's language.
         static var preferred: Language {
