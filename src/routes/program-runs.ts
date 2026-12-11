@@ -104,6 +104,7 @@ function runPatchRoutes(clock: Clock): Hono<TrainingEnv> {
       userId,
       today,
       nowIso: new Date(now).toISOString(),
+      locale: c.get("locale"),
     });
 
     return c.json(await findRun(c.env.DB, run.id, userId, today, c.get("locale")));
@@ -129,6 +130,7 @@ function nextPlanRoutes(clock: Clock): Hono<TrainingEnv> {
       userId,
       today,
       nowIso: new Date(now).toISOString(),
+      locale: c.get("locale"),
     });
 
     if (result.kind === "inactive") {

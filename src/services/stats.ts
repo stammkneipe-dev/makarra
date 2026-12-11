@@ -33,7 +33,7 @@ export async function progressionFor(
   userId: string,
   now: number,
   weeks: number,
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<ProgressionOverview> {
   const spans = weekWindow(berlinToday(now), weeks);
   const from = spans.at(0)?.week_start ?? "";

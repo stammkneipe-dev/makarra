@@ -97,6 +97,7 @@ function progressionTool(registry: ToolRegistry, context: ToolContext): void {
         context.userId,
         context.clock(),
         input.weeks,
+        context.locale,
       );
 
       return toolResult(plural(overview.exercises.length, "exercise", "exercises") + " trained.", {

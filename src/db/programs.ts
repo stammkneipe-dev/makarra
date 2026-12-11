@@ -85,7 +85,8 @@ async function loadWorkouts(
   return byProgram;
 }
 
-async function programsWhere(
+/** where placeholders start at ?2 because ?1 is the locale. */
+export async function programsWhere(
   db: Readonly<D1Database>,
   where: string,
   values: readonly string[],
@@ -124,7 +125,7 @@ async function programsWhere(
 export function listPrograms(
   db: Readonly<D1Database>,
   userId: string,
-  locale: Locale = "de",
+  locale: Locale,
 ): Promise<Program[]> {
   const where =
     "(p.user_id IS NULL AND (p.listed = 1 OR EXISTS (SELECT 1 FROM program_grants g" +
@@ -133,16 +134,12 @@ export function listPrograms(
   return programsWhere(db, where, [userId], locale);
 }
 
-export function ownPrograms(db: Readonly<D1Database>, userId: string): Promise<Program[]> {
-  return programsWhere(db, "p.user_id = ?2", [userId], "de");
-}
-
 /** A built-in program or one of the user's own. */
 export async function findProgram(
   db: Readonly<D1Database>,
   id: string,
   userId: string,
-  locale: Locale = "de",
+  locale: Locale,
 ): Promise<Program | undefined> {
   const where = "(p.user_id IS NULL OR p.user_id = ?2) AND p.id = ?3";
   const [program] = await programsWhere(db, where, [userId, id], locale);
@@ -154,7 +151,7 @@ export async function findProgramByRequest(
   db: Readonly<D1Database>,
   clientRequestId: string,
   userId: string,
-  locale: Locale = "de",
+  locale: Locale,
 ): Promise<Program | undefined> {
   const where = "p.user_id = ?2 AND p.client_request_id = ?3";
   const [program] = await programsWhere(db, where, [userId, clientRequestId], locale);

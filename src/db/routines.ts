@@ -1,3 +1,4 @@
+import type { Locale } from "../domain/locale";
 import type { LastWeight, Routine, RoutinePlan } from "../domain/routines";
 import { ROUTINE_HORIZON_DAYS, routinePlans } from "../domain/routines";
 import { addDays } from "../domain/dates";
@@ -26,8 +27,12 @@ export async function routineUserIds(db: Readonly<D1Database>): Promise<string[]
   return ids;
 }
 
-function activeRoutines(db: Readonly<D1Database>, userId: string): Promise<Routine[]> {
-  return templatesWhere(db, "user_id = ?1 AND " + ACTIVE_ROUTINE, [userId]);
+function activeRoutines(
+  db: Readonly<D1Database>,
+  userId: string,
+  locale: Locale,
+): Promise<Routine[]> {
+  return templatesWhere(db, "user_id = ?1 AND " + ACTIVE_ROUTINE, [userId], locale);
 }
 
 /** The days in [from, to] each routine has already handled, by template id. */
@@ -136,8 +141,9 @@ export async function generateRoutinePlans(
   userId: string,
   today: DateString,
   nowIso: string,
+  locale: Locale,
 ): Promise<RoutinePlan[]> {
-  const routines = await activeRoutines(db, userId);
+  const routines = await activeRoutines(db, userId, locale);
 
   if (routines.length === 0) return [];
 

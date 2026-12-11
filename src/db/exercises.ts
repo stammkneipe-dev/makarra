@@ -5,6 +5,7 @@ import {
   exerciseRowSchema,
   exerciseSummaryRowSchema,
 } from "../exercise-schemas";
+import type { Locale } from "../domain/locale";
 import type { Exercise, ExerciseKind, ExerciseListRow, LocalizedExercise } from "../types";
 
 const EXERCISE_SELECT =
@@ -106,6 +107,7 @@ export async function listExercises(
 export async function ownExercises(
   db: Readonly<D1Database>,
   userId: string,
+  locale: Locale,
 ): Promise<LocalizedExercise[]> {
   const result = await db
     .prepare(EXERCISE_SELECT + " WHERE user_id = ?1 ORDER BY name, id")
@@ -116,7 +118,7 @@ export async function ownExercises(
 
   for (const raw of result.results) exercises.push(exerciseRowSchema.parse(raw));
 
-  return exercises.map((exercise: Readonly<Exercise>) => localizeExercise(exercise, "en"));
+  return exercises.map((exercise: Readonly<Exercise>) => localizeExercise(exercise, locale));
 }
 
 /** Names of the catalog and the user's own exercises, archived included, for the duplicate check. */

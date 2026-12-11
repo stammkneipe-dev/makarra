@@ -129,7 +129,7 @@ function groupSets(
 export async function loadEntries(
   db: Readonly<D1Database>,
   sessionIds: readonly string[],
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<Map<string, SessionExercise[]>> {
   const ids = JSON.stringify(sessionIds);
 
@@ -204,7 +204,7 @@ export async function findOwnedEntry(
 export async function readEntry(
   db: Readonly<D1Database>,
   entry: Readonly<OwnedEntry>,
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<SessionExercise | undefined> {
   const entries = await loadEntries(db, [entry.sessionId], locale);
 

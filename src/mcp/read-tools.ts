@@ -130,7 +130,7 @@ function sessionTools(registry: ToolRegistry, context: ToolContext): void {
 
       // An agent reads JSON, not a fixed decoder, so it always gets swims (ADR-017).
       const filter = { ...input, include: "swim" } as const;
-      const sessions = await listSessions(context.db, owner.userId, filter);
+      const sessions = await listSessions(context.db, owner.userId, filter, context.locale);
       const oldest = sessions.at(-1)?.performed_on;
       const tail = oldest === undefined ? "." : ", oldest " + oldest + ".";
 
@@ -153,7 +153,7 @@ function getSessionTool(registry: ToolRegistry, context: ToolContext): void {
 
       if (!owner.ok) return owner.refusal;
 
-      const session = await findSession(context.db, input.id, owner.userId);
+      const session = await findSession(context.db, input.id, owner.userId, context.locale);
 
       if (session === undefined) return toolError("not_found", "No such session.");
 

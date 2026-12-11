@@ -84,7 +84,7 @@ export async function loadRuns(
   db: Readonly<D1Database>,
   where: string,
   values: readonly string[],
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<LoadedRun[]> {
   const result = await db
     .prepare(RUN_SELECT + " WHERE " + where + " ORDER BY created_at DESC, id DESC")
@@ -122,8 +122,9 @@ export async function loadRun(
   db: Readonly<D1Database>,
   id: string,
   userId: string,
+  locale: Locale,
 ): Promise<LoadedRun | undefined> {
-  const [loaded] = await loadRuns(db, "user_id = ?1 AND id = ?2", [userId, id]);
+  const [loaded] = await loadRuns(db, "user_id = ?1 AND id = ?2", [userId, id], locale);
 
   return loaded;
 }
@@ -173,7 +174,7 @@ export async function findRun(
   id: string,
   userId: string,
   today: string,
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<ProgramRun | undefined> {
   const [run] = await views(
     db,
@@ -189,7 +190,7 @@ export async function findRunByRequest(
   clientRequestId: string,
   userId: string,
   today: string,
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<ProgramRun | undefined> {
   const loaded = await loadRuns(
     db,
@@ -207,7 +208,7 @@ export async function listRuns(
   db: Readonly<D1Database>,
   userId: string,
   today: string,
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<ProgramRun[]> {
   return views(db, await loadRuns(db, "user_id = ?1", [userId], locale), today);
 }
@@ -217,7 +218,7 @@ export async function currentRun(
   db: Readonly<D1Database>,
   userId: string,
   today: string,
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<ProgramRun | undefined> {
   const loaded = await loadRuns(
     db,
@@ -235,8 +236,9 @@ export async function currentRun(
 export async function activeRunId(
   db: Readonly<D1Database>,
   userId: string,
+  locale: Locale,
 ): Promise<string | undefined> {
-  const [active] = await loadRuns(db, "user_id = ?1 AND status = 'active'", [userId]);
+  const [active] = await loadRuns(db, "user_id = ?1 AND status = 'active'", [userId], locale);
 
   return active?.run.id;
 }

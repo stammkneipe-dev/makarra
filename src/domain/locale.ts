@@ -44,6 +44,6 @@ export function acceptedLocale(header: string | undefined): Locale | undefined {
 }
 
 /** ?locale= wins over Accept-Language; English when neither names a supported language. */
-export function requestLocale(query: string | undefined, header: string | undefined): Locale {
+export function requestLocale(query?: string, header?: string): Locale {
   return (query === undefined ? undefined : supported(query)) ?? acceptedLocale(header) ?? "en";
 }

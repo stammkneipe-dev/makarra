@@ -149,7 +149,7 @@ const ProgressionSchema = z.object({
 
 const HistorySchema = z.object({ exercise: ExerciseSchema });
 
-const LOCALE_OWNER = "training-support.ts";
+const LOCALE_EDGES = ["export-page.ts", "training-support.ts"];
 
 function routeMatches(pattern: Readonly<RegExp>): string[] {
   const hits: string[] = [];
@@ -176,16 +176,16 @@ function squatEntry(entries: readonly Named[] | undefined): Named | undefined {
 }
 
 describe("single owner of request locale in routes", () => {
-  it("resolves locale and Vary: Accept-Language only in requireUser", () => {
+  it("calls requestLocale only where requireUser does not run", () => {
     expect(
       routeMatches(/\brequestLocale\s*\(/u),
-      "Only src/routes/training-support.ts (requireUser) may call requestLocale(); read c.get('locale') instead.",
-    ).toEqual([LOCALE_OWNER]);
+      "Routes behind requireUser read c.get('locale'). requestLocale() belongs in requireUser and on the export page, which has no bearer middleware.",
+    ).toEqual(LOCALE_EDGES);
 
     expect(
       routeMatches(/header\(\s*["']Vary["']\s*,\s*["']Accept-Language["']\s*\)/u),
-      "Only src/routes/training-support.ts (requireUser) may set Vary: Accept-Language; requireUser already sets it.",
-    ).toEqual([LOCALE_OWNER]);
+      "requireUser already sets Vary: Accept-Language. Set it only there and on the export page.",
+    ).toEqual(LOCALE_EDGES);
   });
 });
 
@@ -238,5 +238,28 @@ describe("exercise_display_name on progression, history, and shares", () => {
     expect(labels(progressEntries)).toEqual(expected());
     expect(labels(historyEntries)).toEqual(expected());
     expect(labels(await sessionEntries(pair.viewer.token, sharedPath))).toEqual(expected());
+  });
+});
+
+const ExportSessionsSchema = z.object({
+  sessions: z.array(
+    z.object({
+      exercises: z.array(z.object({ exercise_id: z.string(), exercise_display_name: z.string() })),
+    }),
+  ),
+});
+
+describe("exercise_display_name on the account export", () => {
+  it("uses the request language", async () => {
+    await seedNames();
+
+    const token = await userToken("entry-display-export");
+    await createStrength(token, new Date().toISOString().slice(0, 10));
+
+    const document = await readAs(ExportSessionsSchema, token, "/api/export", "es");
+    const exercise = document.sessions[0]?.exercises[0];
+
+    expect(exercise?.exercise_id).toBe(GLOBAL_EXERCISE_ID);
+    expect(exercise?.exercise_display_name).toBe(NAMES.es);
   });
 });

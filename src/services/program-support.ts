@@ -8,7 +8,7 @@ import { supersetIssue, targetSet } from "../domain/set-kind";
 import { validationError } from "../http";
 import type { programExerciseCreateSchema, programWorkoutCreateSchema } from "../program-schemas";
 import type { SetKind, ErrorBody, Exercise } from "../types";
-import { attachable, notFound } from "./training";
+import { attachable, notFound, type Locale } from "./training";
 
 type ExerciseBody = z.infer<typeof programExerciseCreateSchema>;
 
@@ -115,8 +115,9 @@ async function templateWorkout(
   title: string,
   templateId: string,
   userId: string,
+  locale: Locale,
 ): Promise<Checked<NewProgramWorkout>> {
-  const template = await findTemplate(db, templateId, userId);
+  const template = await findTemplate(db, templateId, userId, locale);
 
   if (template === undefined) return { ok: false, status: 404, body: notFound("template") };
 
@@ -196,9 +197,10 @@ function workoutOf(
   workout: Readonly<WorkoutBody>,
   index: number,
   userId: string,
+  locale: Locale,
 ): Promise<Checked<NewProgramWorkout>> {
   if (workout.template_id !== undefined)
-    return templateWorkout(db, workout.title, workout.template_id, userId);
+    return templateWorkout(db, workout.title, workout.template_id, userId, locale);
 
   return bodyWorkout(db, workout, "workouts." + String(index), userId);
 }
@@ -208,12 +210,13 @@ export async function prepareProgram(
   db: Readonly<D1Database>,
   workouts: readonly WorkoutBody[],
   userId: string,
+  locale: Locale,
 ): Promise<PreparedProgram> {
   const prepared: NewProgramWorkout[] = [];
 
   for (const [index, workout] of workouts.entries()) {
     // oxlint-disable-next-line no-await-in-loop -- at most 7 workouts; the first refusal wins in order.
-    const checked = await workoutOf(db, workout, index, userId);
+    const checked = await workoutOf(db, workout, index, userId, locale);
 
     if (!checked.ok) return checked;
 
