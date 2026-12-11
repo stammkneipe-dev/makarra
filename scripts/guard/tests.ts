@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-import { scanEscapeHatches } from "./main.ts";
+import { conflictMarkerLines, scanConflictMarkers, scanEscapeHatches } from "./main.ts";
+
+const markerWidth = 7;
+const opening = "<".repeat(markerWidth) + " HEAD";
+const split = "=".repeat(markerWidth);
+const closing = ">".repeat(markerWidth) + " other";
 
 function withTempDir(run: (root: string) => void): void {
   const directory = mkdtempSync(join(tmpdir(), "makarra-guard-"));
@@ -40,4 +46,39 @@ await test("scanEscapeHatches rejects every documented escape hatch", () => {
     assert.ok(findings.some((finding) => finding.message.includes("oxlint-disable")));
     assert.ok(findings.some((finding) => finding.message.includes("@ts-expect-error")));
   });
+});
+
+function git(directory: string, args: readonly string[]): void {
+  execFileSync("git", ["-c", "core.hooksPath=/dev/null", ...args], {
+    cwd: directory,
+    stdio: "ignore",
+  });
+}
+
+await test("scanConflictMarkers reports a tracked conflict and ignores a setext heading", () => {
+  withTempDir((root) => {
+    git(root, ["init", "-q"]);
+    writeFileSync(join(root, "bad.ts"), [opening, "kept", split, "other", closing, ""].join("\n"));
+    writeFileSync(join(root, "heading.md"), ["Title", split, "", "body", ""].join("\n"));
+    git(root, ["add", "bad.ts", "heading.md"]);
+
+    const findings = scanConflictMarkers(root);
+
+    assert.deepEqual(
+      findings.map((finding) => finding.file + ":" + String(finding.line)),
+      ["bad.ts:1", "bad.ts:3", "bad.ts:5"],
+    );
+    assert.ok(findings.every((finding) => finding.message.includes("keep one side")));
+  });
+});
+
+await test("shrunk: conflict markers committed in f147752 (PR #117)", () => {
+  const text = execFileSync(
+    "git",
+    ["show", "f1477528fc67fdf9028056ee92e6a4e4dffacff7:vitest.config.ts"],
+    { encoding: "utf8" },
+  );
+  const lines = conflictMarkerLines(text);
+
+  assert.deepEqual(lines, [182, 183, 186]);
 });
