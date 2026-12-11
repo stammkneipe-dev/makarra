@@ -3,6 +3,7 @@ import type { NewPlanSet } from "../db/plans";
 import { generateRoutinePlans } from "../db/routines";
 import type { NewTemplate, NewTemplateExercise } from "../db/templates";
 import { berlinToday } from "../domain/dates";
+import type { Locale } from "../domain/locale";
 import type { Interval } from "../domain/set-kind";
 import { WARMUP_REST_SECONDS } from "../domain/warmups";
 import type { templateCreateSchema } from "../template-schemas";
@@ -16,12 +17,13 @@ export async function planRoutine(
   isRoutine: boolean,
   userId: string,
   clock: Clock,
+  locale: Locale,
 ): Promise<void> {
   if (!isRoutine) return;
 
   const now = clock();
 
-  await generateRoutinePlans(db, userId, berlinToday(now), new Date(now).toISOString());
+  await generateRoutinePlans(db, userId, berlinToday(now), new Date(now).toISOString(), locale);
 }
 
 export function isActiveRoutine(

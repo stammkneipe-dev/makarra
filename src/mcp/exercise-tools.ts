@@ -36,7 +36,7 @@ function createExerciseTool(registry: ToolRegistry, context: ToolContext): void 
         return toolError(code, message + id + issues);
       }
 
-      const exercise = localizeExercise(outcome.exercise, "en");
+      const exercise = localizeExercise(outcome.exercise, context.locale);
 
       return toolResult("Created " + exercise.name + ", id " + exercise.id + ".", { ...exercise });
     },

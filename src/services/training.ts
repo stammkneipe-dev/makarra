@@ -1,5 +1,6 @@
 import { findExercise } from "../db/exercises";
 import { findSession } from "../db/sessions";
+import type { Locale } from "../domain/locale";
 import { setKindOf } from "../domain/set-kind";
 import { errorBody } from "../http";
 import type { SetKind, ErrorBody, Exercise } from "../types";
@@ -120,8 +121,9 @@ export async function sessionRefusal(
   db: Readonly<D1Database>,
   sessionId: string,
   userId: string,
+  locale: Locale,
 ): Promise<string | undefined> {
-  const session = await findSession(db, sessionId, userId);
+  const session = await findSession(db, sessionId, userId, locale);
 
   if (session === undefined) return "No such session.";
 

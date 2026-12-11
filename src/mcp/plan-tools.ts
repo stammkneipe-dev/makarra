@@ -84,7 +84,7 @@ async function planBody(context: ToolContext, input: Readonly<CreateInput>): Pro
   const template =
     input.template_id === undefined
       ? undefined
-      : await findTemplate(context.db, input.template_id, context.userId);
+      : await findTemplate(context.db, input.template_id, context.userId, context.locale);
 
   if (input.template_id !== undefined && template === undefined)
     return { ok: false, error: "No such template." };
@@ -117,6 +117,7 @@ function listPlansTool(registry: ToolRegistry, context: ToolContext): void {
         context.userId,
         input.from ?? null,
         input.to ?? null,
+        context.locale,
       );
 
       return toolResult(plural(plans.length, "plan", "plans") + ".", { plans });
@@ -144,7 +145,7 @@ function createPlanTool(registry: ToolRegistry, context: ToolContext): void {
       const replay =
         requestId === undefined
           ? undefined
-          : await findPlanByRequest(context.db, requestId, context.userId);
+          : await findPlanByRequest(context.db, requestId, context.userId, context.locale);
 
       if (replay !== undefined) return toolResult("Plan already exists.", { ...replay });
 
@@ -154,7 +155,7 @@ function createPlanTool(registry: ToolRegistry, context: ToolContext): void {
 
       await insertPlan(context.db, prepared.plan);
 
-      const plan = await findPlan(context.db, prepared.plan.id, context.userId);
+      const plan = await findPlan(context.db, prepared.plan.id, context.userId, context.locale);
 
       return toolResult("Planned " + prepared.plan.title + " on " + prepared.plan.plannedOn + ".", {
         ...plan,
@@ -173,7 +174,7 @@ function deletePlanTool(registry: ToolRegistry, context: ToolContext): void {
     annotations: DESTRUCTIVE,
     input: z.strictObject({ id: z.string().min(1).max(80) }),
     run: async (input) => {
-      const plan = await findPlan(context.db, input.id, context.userId);
+      const plan = await findPlan(context.db, input.id, context.userId, context.locale);
 
       if (plan === undefined) return toolError("not_found", "No such plan.");
 
@@ -181,7 +182,14 @@ function deletePlanTool(registry: ToolRegistry, context: ToolContext): void {
 
       const deleted = { status: "deleted", sessionId: null } as const;
 
-      await afterProgramPlan(context.db, plan, deleted, context.userId, context.clock);
+      await afterProgramPlan(
+        context.db,
+        plan,
+        deleted,
+        context.userId,
+        context.clock,
+        context.locale,
+      );
 
       return toolResult("Plan deleted.", { deleted: true, id: input.id });
     },

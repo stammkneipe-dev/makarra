@@ -1,3 +1,4 @@
+import type { Locale } from "../domain/locale";
 import type { NormalizedExercise, RunExerciseState } from "../domain/program-progression";
 import { startState } from "../domain/program-progression";
 import type { RunCopy } from "../domain/programs";
@@ -34,6 +35,7 @@ export type RunStart = {
   readonly replaceRunId: string | undefined;
   readonly today: string;
   readonly nowIso: string;
+  readonly locale: Locale;
 };
 
 /** The parts of a Program a run copies. */
@@ -87,8 +89,9 @@ export async function repeatSource(
   db: Readonly<D1Database>,
   runId: string,
   userId: string,
+  locale: Locale,
 ): Promise<RunSource | undefined> {
-  const loaded = await loadRun(db, runId, userId);
+  const loaded = await loadRun(db, runId, userId, locale);
 
   if (loaded === undefined) return undefined;
 
@@ -175,5 +178,5 @@ export async function startRun(
     ...states.map((state) => exerciseInsert(db, start.id, state)),
   ]);
 
-  await scheduleRun(db, start.userId, start.id, start.today, start.nowIso);
+  await scheduleRun(db, start.userId, start.id, start.today, start.nowIso, start.locale);
 }

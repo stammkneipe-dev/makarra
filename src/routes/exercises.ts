@@ -69,7 +69,7 @@ function exerciseCollectionRoutes(): Hono<TrainingEnv> {
 
     if (!outcome.ok) return c.json(outcome.body, outcome.status);
 
-    return c.json(await localizedExercise(c.env.DB, outcome.exercise, "en"), 201);
+    return c.json(await localizedExercise(c.env.DB, outcome.exercise, c.get("locale")), 201);
   });
 
   return app;
@@ -111,7 +111,7 @@ function exerciseItemRoutes(): Hono<TrainingEnv> {
 
     if (!outcome.ok) return c.json(outcome.body, outcome.status);
 
-    return c.json(await localizedExercise(c.env.DB, outcome.exercise, "en"));
+    return c.json(await localizedExercise(c.env.DB, outcome.exercise, c.get("locale")));
   });
 
   return app;

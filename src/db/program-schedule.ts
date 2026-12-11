@@ -1,3 +1,4 @@
+import type { Locale } from "../domain/locale";
 import type { LoadedRun } from "../domain/program-view";
 import type { ProgramSchedule } from "../domain/programs";
 import { plannedExercises, programSchedule, workoutTitle } from "../domain/programs";
@@ -91,11 +92,12 @@ export async function scheduleRun(
   runId: string,
   today: string,
   nowIso: string,
+  locale: Locale,
 ): Promise<void> {
   try {
-    await scheduleOnce(db, userId, runId, today, nowIso);
+    await scheduleOnce(db, userId, runId, today, nowIso, locale);
   } catch {
-    await scheduleOnce(db, userId, runId, today, nowIso);
+    await scheduleOnce(db, userId, runId, today, nowIso, locale);
   }
 }
 
@@ -105,8 +107,9 @@ async function scheduleOnce(
   runId: string,
   today: string,
   nowIso: string,
+  locale: Locale,
 ): Promise<void> {
-  const [loaded] = await loadRuns(db, "user_id = ?1 AND id = ?2", [userId, runId]);
+  const [loaded] = await loadRuns(db, "user_id = ?1 AND id = ?2", [userId, runId], locale);
 
   if (loaded === undefined) return;
 

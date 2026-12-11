@@ -108,7 +108,14 @@ function planItemRoutes(clock: Clock): Hono<TrainingEnv> {
     if (plan === undefined) return c.json(notFound("plan"), 404);
 
     await deletePlan(c.env.DB, id, userId);
-    await afterProgramPlan(c.env.DB, plan, { status: "deleted", sessionId: null }, userId, clock);
+    await afterProgramPlan(
+      c.env.DB,
+      plan,
+      { status: "deleted", sessionId: null },
+      userId,
+      clock,
+      c.get("locale"),
+    );
 
     return c.json({ deleted: true, id });
   });
@@ -137,7 +144,7 @@ function planPatchRoutes(clock: Clock): Hono<TrainingEnv> {
     const refused =
       sessionId === null || sessionId === plan.session_id
         ? undefined
-        : await sessionRefusal(c.env.DB, sessionId, userId);
+        : await sessionRefusal(c.env.DB, sessionId, userId, c.get("locale"));
 
     if (refused !== undefined)
       return c.json(validationError(refused, [{ path: "session_id", message: refused }]), 400);
@@ -157,7 +164,7 @@ function planPatchRoutes(clock: Clock): Hono<TrainingEnv> {
       },
       new Date().toISOString(),
     );
-    await afterProgramPlan(c.env.DB, plan, { status, sessionId }, userId, clock);
+    await afterProgramPlan(c.env.DB, plan, { status, sessionId }, userId, clock, c.get("locale"));
 
     return c.json(await findPlan(c.env.DB, plan.id, userId, c.get("locale")));
   });

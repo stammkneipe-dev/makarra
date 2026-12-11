@@ -1,4 +1,5 @@
 import { addDays } from "../domain/dates";
+import type { Locale } from "../domain/locale";
 import { plannedExercises, nextNumber, sessionsTotal, workoutTitle } from "../domain/programs";
 import type { Weekday } from "../types";
 import { insertPlan } from "./plans";
@@ -13,7 +14,12 @@ export type RunChanges = {
   readonly weights: readonly { readonly exercise_id: string; readonly weight_kg: number | null }[];
 };
 
-export type RunClock = { readonly userId: string; readonly today: string; readonly nowIso: string };
+export type RunClock = {
+  readonly userId: string;
+  readonly today: string;
+  readonly nowIso: string;
+  readonly locale: Locale;
+};
 
 function weekdayStatements(
   db: Readonly<D1Database>,
@@ -80,7 +86,7 @@ export async function patchRun(
   await db.batch(statements);
 
   if (changes.ended) await endRun(db, runId, clock.today, clock.nowIso);
-  else await scheduleRun(db, clock.userId, runId, clock.today, clock.nowIso);
+  else await scheduleRun(db, clock.userId, runId, clock.today, clock.nowIso, clock.locale);
 }
 
 export type NextPlan =
@@ -97,7 +103,7 @@ export async function nextPlan(
   plannedOn: string,
   clock: Readonly<RunClock>,
 ): Promise<NextPlan> {
-  const loaded = await loadRun(db, runId, clock.userId);
+  const loaded = await loadRun(db, runId, clock.userId, clock.locale);
 
   if (loaded === undefined) return { kind: "inactive" };
 
@@ -126,7 +132,7 @@ export async function nextPlan(
     programRunId: runId,
     programSession: number,
   });
-  await scheduleRun(db, clock.userId, runId, clock.today, clock.nowIso);
+  await scheduleRun(db, clock.userId, runId, clock.today, clock.nowIso, clock.locale);
 
   return { kind: "created", planId };
 }

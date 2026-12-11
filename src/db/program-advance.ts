@@ -1,3 +1,4 @@
+import type { Locale } from "../domain/locale";
 import type { LoggedExercise } from "../domain/programs";
 import { advanceRun } from "../domain/programs";
 import { scheduleRun } from "./program-schedule";
@@ -13,14 +14,16 @@ export type PlanEvent = {
   readonly sessionId: string | null;
   readonly today: string;
   readonly nowIso: string;
+  readonly locale: Locale;
 };
 
 async function loggedOf(
   db: Readonly<D1Database>,
   sessionId: string | null,
   userId: string,
+  locale: Locale,
 ): Promise<{ readonly logged: readonly LoggedExercise[]; readonly performedOn: string | null }> {
-  const session = sessionId === null ? undefined : await findSession(db, sessionId, userId);
+  const session = sessionId === null ? undefined : await findSession(db, sessionId, userId, locale);
 
   if (session?.type !== "strength") return { logged: [], performedOn: null };
 
@@ -42,12 +45,12 @@ async function counted(db: Readonly<D1Database>, planId: string): Promise<boolea
  * makes a retried PATCH, or a race with one, count once.
  */
 async function countPlan(db: Readonly<D1Database>, event: Readonly<PlanEvent>): Promise<void> {
-  const loaded = await loadRun(db, event.runId, event.userId);
+  const loaded = await loadRun(db, event.runId, event.userId, event.locale);
 
   if (loaded?.run.status !== "active" || (await counted(db, event.planId))) return;
 
   const { run } = loaded;
-  const { logged, performedOn } = await loggedOf(db, event.sessionId, event.userId);
+  const { logged, performedOn } = await loggedOf(db, event.sessionId, event.userId, event.locale);
   const advance = advanceRun(run, loaded.exercises, logged);
   const day = performedOn ?? event.today;
 
@@ -94,7 +97,7 @@ export async function planChanged(
   if (event.status === "done") await countPlan(db, event);
 
   try {
-    await scheduleRun(db, event.userId, event.runId, event.today, event.nowIso);
+    await scheduleRun(db, event.userId, event.runId, event.today, event.nowIso, event.locale);
   } catch (error) {
     console.error("program re-planning failed", event.runId, error);
   }

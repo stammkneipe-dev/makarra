@@ -32,7 +32,7 @@ function exportRoutes(): Hono<TrainingEnv> {
       return c.json(refusal, 429);
     }
 
-    const document = await accountExport(c.env.DB, c.get("userId"));
+    const document = await accountExport(c.env.DB, c.get("userId"), c.get("locale"));
 
     if (document === undefined) return c.json(notFound("account"), 404);
 

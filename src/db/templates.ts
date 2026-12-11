@@ -107,7 +107,7 @@ export async function templatesWhere(
   db: Readonly<D1Database>,
   where: string,
   values: readonly string[],
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<Template[]> {
   const result = await db
     .prepare(TEMPLATE_SELECT + " WHERE " + where + " ORDER BY created_at, id")
@@ -138,7 +138,7 @@ export async function templatesWhere(
 export function listTemplates(
   db: Readonly<D1Database>,
   userId: string,
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<Template[]> {
   return templatesWhere(db, "user_id = ?1", [userId], locale);
 }
@@ -147,7 +147,7 @@ export async function findTemplate(
   db: Readonly<D1Database>,
   id: string,
   userId: string,
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<Template | undefined> {
   const [template] = await templatesWhere(db, "user_id = ?1 AND id = ?2", [userId, id], locale);
 
@@ -158,7 +158,7 @@ export async function findTemplateByRequest(
   db: Readonly<D1Database>,
   clientRequestId: string,
   userId: string,
-  locale: Locale = "en",
+  locale: Locale,
 ): Promise<Template | undefined> {
   const [template] = await templatesWhere(
     db,

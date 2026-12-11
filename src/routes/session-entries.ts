@@ -105,7 +105,8 @@ function entryItemRoutes(): Hono<TrainingEnv> {
     if (await positionTaken(c.env.DB, updated))
       return c.json(errorBody("conflict", "Position taken."), 409);
 
-    const grouped = await groupIssue(c.env.DB, await entriesAfter(c.env.DB, updated), userId);
+    const after = await entriesAfter(c.env.DB, updated, c.get("locale"));
+    const grouped = await groupIssue(c.env.DB, after, userId);
 
     if (grouped !== undefined)
       return c.json(validationError("Invalid exercise entry.", [grouped]), 400);

@@ -17,7 +17,7 @@ export async function createProgram(
   db: Readonly<D1Database>,
   body: Readonly<ProgramCreate>,
   userId: string,
-  locale: Locale = "de",
+  locale: Locale,
 ): Promise<CreatedProgram> {
   const requestId = body.client_request_id;
 
@@ -26,7 +26,7 @@ export async function createProgram(
 
   if (replay !== undefined) return { ok: true, replay: true, program: replay };
 
-  const prepared = await prepareProgram(db, body.workouts, userId);
+  const prepared = await prepareProgram(db, body.workouts, userId, locale);
 
   if (!prepared.ok) return prepared;
 

@@ -47,7 +47,12 @@ async function templateExercises(
       : { ok: false, code: prepared.body.error.code, message: prepared.body.error.message };
   }
 
-  const session = await findSession(context.db, input.session_id ?? "", context.userId);
+  const session = await findSession(
+    context.db,
+    input.session_id ?? "",
+    context.userId,
+    context.locale,
+  );
 
   if (session === undefined) return { ok: false, code: "not_found", message: "No such session." };
 
@@ -72,7 +77,7 @@ async function createTemplate(context: ToolContext, input: Readonly<CreateInput>
   const replay =
     requestId === undefined
       ? undefined
-      : await findTemplateByRequest(context.db, requestId, context.userId);
+      : await findTemplateByRequest(context.db, requestId, context.userId, context.locale);
 
   if (replay !== undefined) return toolResult("Template already exists.", { ...replay });
 
@@ -84,9 +89,15 @@ async function createTemplate(context: ToolContext, input: Readonly<CreateInput>
 
   await insertTemplate(context.db, draft);
 
-  const template = await findTemplate(context.db, draft.id, context.userId);
+  const template = await findTemplate(context.db, draft.id, context.userId, context.locale);
 
-  await planRoutine(context.db, isActiveRoutine(template), context.userId, context.clock);
+  await planRoutine(
+    context.db,
+    isActiveRoutine(template),
+    context.userId,
+    context.clock,
+    context.locale,
+  );
 
   return toolResult("Template " + draft.title + " created.", { ...template });
 }
@@ -101,7 +112,7 @@ function templateToolsOf(registry: ToolRegistry, context: ToolContext): void {
     annotations: READ_ONLY,
     input: z.strictObject({}),
     run: async () => {
-      const templates = await listTemplates(context.db, context.userId);
+      const templates = await listTemplates(context.db, context.userId, context.locale);
 
       return toolResult(plural(templates.length, "template", "templates") + ".", { templates });
     },

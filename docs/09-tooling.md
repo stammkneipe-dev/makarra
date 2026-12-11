@@ -30,6 +30,10 @@ Rohdaten (JSON, Formular, D1-Zeile) an einer Grenze mit Zod parsen. Danach konkr
 
 In CI setzt das Workflow `GUARD_DIFF_BASE`. Eine geschützte Datei im Diff braucht einen ADR im selben Diff.
 
+## Locale
+
+`test/locale-required.spec.ts` verbietet `locale: Locale =` und ein `"en"`, `"de"` oder `"es"` als Argument. Die Sprache kommt von `c.get("locale")` hinter `requireUser`, von `ToolContext.locale` in einem Tool, oder von `requestLocale()` an einer Kante ohne Nutzer-Middleware (Export-Seite, MCP-Handler, Cron). `test/entry-display-names.spec.ts` lässt `requestLocale()` in den Routen nur in `requireUser` und auf der Export-Seite zu.
+
 ## Modulgrenzen
 
 | Regel                   | Inhalt                                                                         |
