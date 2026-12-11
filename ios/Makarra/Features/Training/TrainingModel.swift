@@ -199,7 +199,7 @@ final class TrainingModel {
         edit { $0.copyPrevious(exerciseID: exerciseID, setID: setID) }
     }
 
-    /// ± a plate step on a set's weight; an empty weight counts from 0.
+    /// ± one weight step (`WeightInput.step`) on a set's weight; an empty weight counts from 0.
     func stepWeight(by delta: Double, exerciseID: UUID, setID: UUID) {
         guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
         let set = current.exercises[path.exercise].sets[path.set]

@@ -4,18 +4,25 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** Issue #155 step 5: weight in 2.5 kg steps, bodyweight is null and never negative. */
+/** Issue #155 step 5: weight in 1 kg steps, bodyweight is null and never negative. */
 class TrainingFormatTest {
     @Test
-    fun weightMovesInTwoAndAHalfKiloSteps() {
-        assertEquals(2.5, heavier(null))
-        assertEquals(82.5, heavier(80.0))
-        assertEquals(77.5, lighter(80.0))
+    fun weightMovesInOneKiloSteps() {
+        assertEquals(1.0, heavier(null))
+        assertEquals(81.0, heavier(80.0))
+        assertEquals(79.0, lighter(80.0))
+    }
+
+    @Test
+    fun aFractionalWeightKeepsItsFraction() {
+        assertEquals(62.25, heavier(61.25))
+        assertEquals(60.25, lighter(61.25))
     }
 
     @Test
     fun theFirstStepDownIsBodyweightAndBodyweightStays() {
-        assertNull(lighter(2.5))
+        assertNull(lighter(1.0))
+        assertNull(lighter(0.5))
         assertNull(lighter(null))
     }
 

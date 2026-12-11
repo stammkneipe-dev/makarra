@@ -8,8 +8,8 @@ internal val GAP = 8.dp
 internal val TOUCH_TARGET = 48.dp
 internal val HAIRLINE = 1.dp
 
-/** Weight buttons move in these steps (issue #155 step 5). */
-internal const val WEIGHT_STEP_KG = 2.5
+/** Weight buttons move in these steps (issue #155 step 5), a flat 1 kg like iOS and the watch. */
+internal const val WEIGHT_STEP_KG = 1.0
 
 /** What the stopwatch shows and stores at most, like the reducer (PLAN.md section 5). */
 internal const val MAX_STOPWATCH_SECONDS = 36_000L

@@ -20,9 +20,10 @@ enum WeightInput {
         return .value(value)
     }
 
-    /// The plate step of the weight chips, and the small one in the set's menu (#125).
-    static let step = 2.5
-    static let smallStep = 1.25
+    /// The step of the weight buttons, and the small one in the set's menu (#125). A flat 1 kg on
+    /// every device and exercise; a weight like 61,25 keeps its fraction.
+    static let step = 1.0
+    static let smallStep = 0.5
 
     /// `weight` moved by `delta`, an empty field counting as 0, kept inside `range`. Rounded to
     /// hundredths, so repeated taps never show float noise like 62.499999.

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Makarra
 
-// Issue #125: prefilled weights, plate steps, "Wie Satz davor", and a work set added mid-session.
+// Issue #125: prefilled weights, 1 kg weight steps, "Wie Satz davor", and a work set added mid-session.
 
 private let start = Date(timeIntervalSince1970: 1_796_000_000)
 
@@ -20,11 +20,16 @@ private func draft(_ sets: [WorkoutDraft.DraftSet]) throws -> WorkoutDraft {
 
 struct WeightStepTests {
     @Test(arguments: [
-        (nil, 2.5, 2.5), (60.0, 2.5, 62.5), (60.0, -2.5, 57.5), (1.0, -2.5, 0.0),
-        (499.0, 2.5, 500.0), (61.25, 1.25, 62.5), (0.1, 0.2, 0.3),
+        (nil, 1, 1), (60.0, 1, 61), (60.0, -1, 59), (0.5, -1, 0.0),
+        (499.5, 1, 500.0), (61.25, 1, 62.25), (61.25, -1, 60.25), (61.25, 0.5, 61.75), (0.1, 0.2, 0.3),
     ] as [(Double?, Double, Double)])
     func stepsWithinTheAPIRange(weight: Double?, delta: Double, expected: Double) {
         #expect(WeightInput.stepped(weight, by: delta) == expected)
+    }
+
+    @Test func oneKiloOnTheButtonsHalfAKiloInTheMenu() {
+        #expect(WeightInput.step == 1)
+        #expect(WeightInput.smallStep == 0.5)
     }
 }
 
@@ -145,7 +150,7 @@ struct PrefillModelTests {
         #expect(subject.draft?.exercises.first?.sets.allSatisfy { $0.weightKg == nil } == true)
     }
 
-    @Test func checkingOffSeedsTheNextSetAndStepsMoveByAPlate() async throws {
+    @Test func checkingOffSeedsTheNextSetAndStepsMoveByOneKilo() async throws {
         let subject = model(nil)
         subject.startFree()
         subject.addExercise(try MakarraJSON.decode(Exercise.self, from: Data(rowJSON.utf8)))
@@ -154,7 +159,7 @@ struct PrefillModelTests {
         subject.stepWeight(by: WeightInput.step, exerciseID: exercise.id, setID: exercise.sets[0].id)
         subject.stepWeight(by: WeightInput.step, exerciseID: exercise.id, setID: exercise.sets[0].id)
         await subject.toggleSet(exerciseID: exercise.id, setID: exercise.sets[0].id)
-        #expect(subject.draft?.exercises.first?.sets.map(\.weightKg) == [5, 5, nil])
+        #expect(subject.draft?.exercises.first?.sets.map(\.weightKg) == [2, 2, nil])
         subject.addWorkSet(exerciseID: exercise.id)
         #expect(subject.draft?.exercises.first?.sets.count == 4)
     }
