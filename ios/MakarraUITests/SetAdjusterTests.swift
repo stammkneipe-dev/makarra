@@ -82,6 +82,22 @@ final class SetAdjusterTests: XCTestCase {
         add(shot)
     }
 
+    func testLargeRestCountdownStaysInsideItsTile() {
+        let standard = launch(rest: 1200)
+        let normalHeight = standard.staticTexts["workout.rest-countdown"].firstMatch.frame.height
+        XCTAssertGreaterThan(normalHeight, 0)
+        standard.terminate()
+        let app = launch(rest: 1200, large: true)
+        let tile = app.otherElements["workout.rest-controls"].firstMatch
+        let countdown = app.staticTexts["workout.rest-countdown"].firstMatch
+        XCTAssertTrue(tile.exists)
+        XCTAssertTrue(countdown.exists)
+        XCTAssertGreaterThan(countdown.frame.height, normalHeight)
+        keepShot(app, name: "compact-controls-long-rest-ax")
+        XCTAssertGreaterThanOrEqual(countdown.frame.minX, tile.frame.minX - 1)
+        XCTAssertLessThanOrEqual(countdown.frame.maxX, tile.frame.maxX + 1)
+    }
+
     func testTickingClosesAndStartsTheNextRest() {
         let app = launch()
         weightChip(app).tap()

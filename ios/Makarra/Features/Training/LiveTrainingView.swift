@@ -283,14 +283,20 @@ private struct BottomBar: View {
             .padding(.horizontal, Theme.Space.edge)
             .padding(.bottom, Theme.Space.row)
         }
-        // Beyond this the bar would cover most of the sets it floats over.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     @ViewBuilder private var timerAndAction: some View {
-        OneThirdSplit(spacing: Theme.Space.cardGap) {
-            timer()
-            actionButton(compact: dynamicTypeSize.isAccessibilitySize)
+        if dynamicTypeSize.isAccessibilitySize {
+            HStack(spacing: Theme.Space.cardGap) {
+                timer().fixedSize(horizontal: true, vertical: false)
+                actionButton(compact: true)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+            OneThirdSplit(spacing: Theme.Space.cardGap) {
+                timer()
+                actionButton(compact: false)
+            }
         }
     }
 
@@ -360,33 +366,42 @@ private struct FloatingLabel: View {
     let compact: Bool
 
     var body: some View {
-        switch action {
-        case .completeNext(_, let label):
-            titled("Satz erledigt", label)
-        case .startStopwatch(_, let label):
-            titled("Start", label)
-        case .stopStopwatch:
-            Text("Stopp").lineLimit(lines)
-        case .finish, .none:
-            Text("Training beenden · \(doneWorkSets) Sätze").lineLimit(lines)
+        if compact {
+            Image(systemName: symbol)
+                .font(.title2)
+                .frame(minWidth: 44, minHeight: 44)
+        } else {
+            switch action {
+            case .completeNext(_, let label):
+                titled("Satz erledigt", label)
+            case .startStopwatch(_, let label):
+                titled("Start", label)
+            case .stopStopwatch:
+                Text("Stopp").lineLimit(2)
+            case .finish, .none:
+                Text("Training beenden · \(doneWorkSets) Sätze").lineLimit(2)
+            }
         }
     }
 
-    private var lines: Int? { compact ? nil : 2 }
+    private var symbol: String {
+        switch action {
+        case .completeNext: "checkmark"
+        case .startStopwatch: "play.fill"
+        case .stopStopwatch: "stop.fill"
+        case .finish, .none: "flag.checkered"
+        }
+    }
 
     @ViewBuilder
     private func titled(_ title: LocalizedStringKey, _ label: String) -> some View {
-        if compact {
-            Text(title)
-        } else {
-            VStack(spacing: 0) {
-                Text(title).lineLimit(1)
-                Text(label)
-                    .typeRole(.footnote)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .opacity(0.85)
-            }
+        VStack(spacing: 0) {
+            Text(title).lineLimit(1)
+            Text(label)
+                .typeRole(.footnote)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .opacity(0.85)
         }
     }
 }
@@ -427,11 +442,7 @@ private struct StopwatchBar: View {
     var body: some View {
         HStack(spacing: Theme.Space.cardGap) {
             VStack(alignment: .leading, spacing: 0) {
-                ViewThatFits(in: .horizontal) {
-                    time(.metric)
-                    time(.sectionHead)
-                    time(.callout)
-                }
+                time
                 if !compact {
                     Text(running.targetS.map { String(localized: "\(name) · Ziel \(HoldFormat.duration($0))") } ?? name)
                         .typeRole(.footnote)
@@ -449,9 +460,9 @@ private struct StopwatchBar: View {
         .accessibilityLabel("Stoppuhr")
     }
 
-    private func time(_ role: TypeRole) -> some View {
+    private var time: some View {
         Text(running.startedAt, style: .timer)
-            .typeRole(role)
+            .font(.title3.weight(.semibold))
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
@@ -471,15 +482,11 @@ private struct RestBar: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 0) {
-                time(.metric)
-                skipIcon
-            }
-            HStack(spacing: 0) {
-                time(.sectionHead)
+                time
                 skipIcon
             }
             VStack(spacing: 0) {
-                time(.sectionHead)
+                time
                 skipIcon
             }
         }
@@ -489,6 +496,7 @@ private struct RestBar: View {
         .glassEffect(.regular, in: .rect(cornerRadius: Theme.Radius.control))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(interval ? "Ausdauer" : "Pause")
+        .accessibilityIdentifier("workout.rest-controls")
     }
 
     private var skipTitle: LocalizedStringKey { interval ? "Beenden" : "Überspringen" }
@@ -506,12 +514,13 @@ private struct RestBar: View {
 
     private var start: Date { endsAt.addingTimeInterval(-total) }
 
-    private func time(_ role: TypeRole) -> some View {
+    private var time: some View {
         Text(timerInterval: start...endsAt, countsDown: true)
-            .typeRole(role)
+            .font(.title3.weight(.semibold))
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
             .foregroundStyle(Color.ink)
+            .accessibilityIdentifier("workout.rest-countdown")
     }
 }
