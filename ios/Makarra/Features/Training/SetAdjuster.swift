@@ -62,7 +62,7 @@ struct SetAdjuster: View {
             VStack(spacing: Theme.Space.cardGap) {
                 header(caption)
                 stepRow(set)
-                completionButton(caption, done: set.done)
+                if !set.done { completionButton(caption) }
             }
             .padding(Theme.Space.cardPad)
             .glassEffect(.regular, in: .rect(cornerRadius: Theme.Radius.control))
@@ -85,22 +85,39 @@ struct SetAdjuster: View {
         let title = Text(caption)
             .typeRole(.footnote)
             .foregroundStyle(Color.inkSecondary)
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+            .lineLimit(2)
+            .truncationMode(.middle)
         VStack(spacing: Theme.Space.row) {
             if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 0) {
-                    title
-                    restTime
+                HStack(alignment: .top, spacing: Theme.Space.row) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        title
+                        restTime
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    closeButton
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 HStack(spacing: Theme.Space.row) {
                     title.frame(maxWidth: .infinity, alignment: .leading)
                     restTime
+                    closeButton
                 }
             }
             fieldPicker
         }
+    }
+
+    private var closeButton: some View {
+        Button(action: close) {
+            Label("Schließen", systemImage: "xmark.circle.fill")
+                .labelStyle(.iconOnly)
+                .font(.title3)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .tint(Color.inkSecondary)
     }
 
     /// "Pause 1:23": the rest bar is hidden while the adjuster is open; the rest keeps running.
@@ -266,22 +283,18 @@ struct SetAdjuster: View {
         .tint(Color.ink)
     }
 
-    private func completionButton(_ caption: String, done: Bool) -> some View {
+    private func completionButton(_ caption: String) -> some View {
         Button {
             focused.wrappedValue = nil
-            if done {
-                close()
-            } else {
-                Task { await training.toggleSet(exerciseID: current.exerciseID, setID: current.setID) }
-            }
+            Task { await training.toggleSet(exerciseID: current.exerciseID, setID: current.setID) }
         } label: {
-            Label(done ? "Schließen" : "Satz erledigt", systemImage: done ? "xmark" : "checkmark")
+            Label("Satz erledigt", systemImage: "checkmark")
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .tint(Color.kraftFill)
-        .accessibilityLabel(done ? String(localized: "Schließen") : String(localized: "\(caption) erledigen"))
+        .accessibilityLabel("\(caption) erledigen")
     }
 }
