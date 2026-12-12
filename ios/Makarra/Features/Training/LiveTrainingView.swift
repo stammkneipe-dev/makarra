@@ -442,8 +442,8 @@ private struct StopwatchBar: View {
             }
             .padding(.horizontal, Theme.Space.row)
             .padding(.vertical, Theme.Space.row)
-            .frame(maxWidth: .infinity, maxHeight: compact ? .infinity : nil, alignment: compact ? .center : .leading)
-            .glassEffect(.regular, in: compact ? AnyShape(.rect(cornerRadius: Theme.Radius.control)) : AnyShape(.capsule))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: compact ? .center : .leading)
+            .glassEffect(.regular, in: .rect(cornerRadius: Theme.Radius.control))
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Stoppuhr")
