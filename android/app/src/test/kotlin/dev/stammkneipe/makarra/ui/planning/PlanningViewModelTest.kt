@@ -214,6 +214,25 @@ class PlanningViewModelTest {
         }
 
     @Test
+    fun weightMovesInOneKiloStepsAndBelowTheFirstIsBodyweight() {
+        val model = TemplateEditorViewModel(TemplateEditorState.create(), api)
+        model.addExercise(exercise("bench"))
+
+        fun weights() =
+            model.state.value.exercises
+                .single()
+                .sets
+                .map { it.weightKg }
+
+        model.changeWeight(0, 1)
+        model.changeWeight(0, 1)
+        assertEquals(listOf(2.0, 2.0, 2.0), weights())
+
+        model.changeWeight(0, -2)
+        assertEquals(listOf(null, null, null), weights())
+    }
+
+    @Test
     fun aBikeExerciseIsNotAdded() {
         val model = TemplateEditorViewModel(TemplateEditorState.create(), api)
         model.addExercise(exercise("bike", ExerciseKind.Bike))

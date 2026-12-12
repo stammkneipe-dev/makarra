@@ -52,7 +52,7 @@ Add that method to the interface in `Draft.kt` and implement it in `DefaultWorko
 2. `startFree` uses `appRequestId()`, `reducer.free`, then `save`.
 3. `startPlan` uses `reducer.fromPlan`.
 4. Every toggle and edit calls `reduce` then `save`.
-5. Rep row: reps, weight in 2.5 kg steps, a 48 dp done button. Bodyweight shows "Körper" when weight is null.
+5. Rep row: reps, weight in 1 kg steps, a 48 dp done button. Bodyweight shows "Körper" when weight is null.
 6. Process death: the test saves, creates a new ViewModel with the same store, and sees the draft.
 
 ## Edge cases

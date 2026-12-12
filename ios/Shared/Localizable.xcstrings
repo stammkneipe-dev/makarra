@@ -131,13 +131,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ kilograms more"
+            "value" : "%@ kg more"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ kilogramos más"
+            "value" : "%@ kg más"
           }
         }
       }
@@ -147,13 +147,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ kilograms less"
+            "value" : "%@ kg less"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ kilogramos menos"
+            "value" : "%@ kg menos"
           }
         }
       }
@@ -1384,6 +1384,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 serie sin grupo muscular"
+          }
+        }
+      }
+    },
+    "1 Wiederholung mehr" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 more rep"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 repetición más"
+          }
+        }
+      }
+    },
+    "1 Wiederholung weniger" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 fewer rep"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 repetición menos"
           }
         }
       }
@@ -8357,6 +8389,22 @@
         }
       }
     },
+    "Tastatur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teclado"
+          }
+        }
+      }
+    },
     "Teilen" : {
       "localizations" : {
         "en" : {
@@ -9355,6 +9403,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sugerencias"
+          }
+        }
+      }
+    },
+    "WH" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rep."
           }
         }
       }

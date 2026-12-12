@@ -30,7 +30,8 @@ final class WatchWorkoutModel {
     /// Taps the phone has not confirmed yet, oldest first.
     private(set) var outbox: [WatchCommand] = []
 
-    static let weightStep = 2.5
+    /// Same 1 kg as the phone's weight buttons (`WeightInput.step`).
+    static let weightStep = 1.0
     static let editDelay: Duration = .milliseconds(600)
     /// How long a tap may go unconfirmed before the watch says it is not connected.
     static let confirmTimeout: TimeInterval = 10

@@ -47,6 +47,19 @@ extension WorkoutDraft {
         return work[position - 1]
     }
 
+    /// True when "Wie Satz davor" would change this open set: a work set before it differs in reps or weight.
+    func canCopyPrevious(exerciseID: UUID, setID: UUID) -> Bool {
+        guard let set = exercises.first(where: { $0.id == exerciseID })?.sets.first(where: { $0.id == setID }), !set.done,
+              let previous = previousWorkSet(exerciseID: exerciseID, setID: setID)
+        else { return false }
+        return previous.reps != set.reps || previous.weightKg != set.weightKg
+    }
+
+    /// True while the set behind `selection` exists and is not checked off, so the adjuster may edit it.
+    func isOpen(_ selection: SetValueSelection) -> Bool {
+        exercises.first { $0.id == selection.exerciseID }?.sets.contains { $0.id == selection.setID && !$0.done } == true
+    }
+
     /// "Wie Satz davor": reps and weight of the previous work set into this open one.
     mutating func copyPrevious(exerciseID: UUID, setID: UUID) {
         guard let previous = previousWorkSet(exerciseID: exerciseID, setID: setID),

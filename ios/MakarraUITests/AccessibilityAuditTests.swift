@@ -128,6 +128,16 @@ final class AccessibilityAuditTests: XCTestCase {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
         }
+        // Hittable can mean a sliver above the floating bar, and a tap while the list still glides
+        // only stops it: one more drag, then wait for the list to settle.
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
+        var frame = element.frame
+        for _ in 0..<10 {
+            usleep(300_000)
+            if element.frame == frame { break }
+            frame = element.frame
+        }
         XCTAssertTrue(element.isHittable, "not reached: \(element)\n\(app.debugDescription)")
     }
 

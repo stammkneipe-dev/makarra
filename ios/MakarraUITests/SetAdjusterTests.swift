@@ -1,0 +1,92 @@
+import XCTest
+
+/// The set adjuster of the live workout: it replaces the rest bar and "Satz erledigt" while a
+/// chip is selected, closes on the chip again or a tap in the list, and the rest keeps running.
+@MainActor
+final class SetAdjusterTests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func launch(rest seconds: Int? = nil, large: Bool = false) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["MAKARRA_DEMO"] = "live"
+        if let seconds { app.launchEnvironment["MAKARRA_DEMO_REST"] = String(seconds) }
+        app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
+        app.launch()
+        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    /// Set 2's weight chip; set 1 is done, so this is the next set.
+    private func weightChip(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(identifier: "Gewicht in Kilogramm").element(boundBy: 1)
+    }
+
+    private func adjusterTick(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == 'Bankdrücken · Satz 2 erledigen'")).firstMatch
+    }
+
+    func testReplacesTheBarsAndClosesOnTheChip() {
+        let app = launch()
+        weightChip(app).tap()
+        XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Überspringen"].exists)
+        XCTAssertTrue(app.staticTexts["Pause"].exists)
+        app.buttons["1 Kilogramm mehr"].firstMatch.tap()
+        XCTAssertEqual(weightChip(app).value as? String, "61 kg")
+        weightChip(app).tap()
+        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.segmentedControls.firstMatch.exists)
+    }
+
+    func testClosesOnATapInTheList() {
+        let app = launch()
+        weightChip(app).tap()
+        XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 3))
+        app.staticTexts["Rudern vorgebeugt"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
+    }
+
+    func testTickingClosesAndStartsTheNextRest() {
+        let app = launch()
+        weightChip(app).tap()
+        adjusterTick(app).tap()
+        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Satz 2 erledigt"].exists)
+    }
+
+    /// At AX XXXL the adjuster covers most of the screen; the set being edited scrolls up above it.
+    func testTheEditedSetStaysAboveTheAdjuster() {
+        let app = launch(large: true)
+        let chips = app.buttons.matching(identifier: "Gewicht in Kilogramm")
+        let bar = app.buttons["Überspringen"].frame.minY
+        let low = (0..<chips.count).map { chips.element(boundBy: $0) }.last { $0.isHittable && $0.frame.maxY < bar }
+        guard let low else { return XCTFail("no weight chip above the floating bar\n\(app.debugDescription)") }
+        let label = low.value as? String
+        low.tap()
+        let picker = app.segmentedControls.firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 3))
+        sleep(1)
+        let selected = chips.allElementsBoundByIndex.first { $0.isSelected }
+        XCTAssertEqual(selected?.value as? String, label)
+        // The adjuster's caption ("Rudern vorgebeugt · Satz 2") is its topmost line.
+        let caption = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' · Satz '")).firstMatch
+        XCTAssertTrue(caption.exists)
+        XCTAssertLessThanOrEqual(selected?.frame.maxY ?? .infinity, caption.frame.minY, "edited set under the adjuster")
+    }
+
+    /// The rest ends under the open adjuster: its "Pause" goes once `restElapsed` ran, which
+    /// plays the cue (DemoLaunch logs it, category "demo"), and the adjuster stays open.
+    func testTheRestEndsWhileAdjusting() {
+        let app = launch(rest: 6)
+        weightChip(app).tap()
+        let pause = app.staticTexts["Pause"]
+        XCTAssertTrue(pause.waitForExistence(timeout: 3))
+        let ended = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: pause)
+        wait(for: [ended], timeout: 12)
+        XCTAssertTrue(app.segmentedControls.firstMatch.exists)
+        XCTAssertTrue(adjusterTick(app).exists)
+    }
+}
