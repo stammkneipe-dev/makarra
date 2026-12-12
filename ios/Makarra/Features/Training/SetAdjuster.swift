@@ -62,7 +62,7 @@ struct SetAdjuster: View {
             VStack(spacing: Theme.Space.cardGap) {
                 header(caption)
                 stepRow(set)
-                tickButton(caption)
+                completionButton(caption, done: set.done)
             }
             .padding(Theme.Space.cardPad)
             .glassEffect(.regular, in: .rect(cornerRadius: Theme.Radius.control))
@@ -267,21 +267,22 @@ struct SetAdjuster: View {
         .tint(Color.ink)
     }
 
-    /// Ticks the set off and starts its rest, as "Satz erledigt" would; the adjuster closes once
-    /// the set is done (`LiveTrainingView`).
-    private func tickButton(_ caption: String) -> some View {
+    private func completionButton(_ caption: String, done: Bool) -> some View {
         Button {
             focused.wrappedValue = nil
-            Task { await training.toggleSet(exerciseID: current.exerciseID, setID: current.setID) }
+            if done {
+                close()
+            } else {
+                Task { await training.toggleSet(exerciseID: current.exerciseID, setID: current.setID) }
+            }
         } label: {
-            Label("Satz erledigt", systemImage: "checkmark")
+            Label(done ? "Schließen" : "Satz erledigt", systemImage: done ? "xmark" : "checkmark")
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .tint(Color.kraftFill)
-        // Named like the floating button it stands in for: "Bankdrücken · Satz 2 erledigen".
-        .accessibilityLabel("\(caption) erledigen")
+        .accessibilityLabel(done ? String(localized: "Schließen") : String(localized: "\(caption) erledigen"))
     }
 }

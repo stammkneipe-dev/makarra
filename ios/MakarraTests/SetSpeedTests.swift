@@ -93,6 +93,27 @@ struct DraftSetSpeedTests {
         #expect(!subject.isOpen(SetValueSelection(exerciseID: exercise.id, setID: UUID(), field: .reps)))
     }
 
+    @Test func correctingADoneSetDoesNotCloseTheAdjuster() throws {
+        let previous = try draft([work(8, 60, done: true)])
+        var subject = previous
+        let exercise = subject.exercises[0]
+        let selection = SetValueSelection(exerciseID: exercise.id, setID: exercise.sets[0].id, field: .weight)
+        subject.exercises[0].sets[0].weightKg = 61
+        #expect(!subject.shouldCloseAdjuster(selection, after: previous))
+    }
+
+    @Test func completingOrRemovingTheSelectedSetClosesTheAdjuster() throws {
+        let previous = try draft([work(8, 60)])
+        var subject = previous
+        let exercise = subject.exercises[0]
+        let selection = SetValueSelection(exerciseID: exercise.id, setID: exercise.sets[0].id, field: .reps)
+        #expect(!subject.shouldCloseAdjuster(selection, after: previous))
+        subject.exercises[0].sets[0].done = true
+        #expect(subject.shouldCloseAdjuster(selection, after: previous))
+        subject.exercises[0].sets.removeAll()
+        #expect(subject.shouldCloseAdjuster(selection, after: previous))
+    }
+
     @Test func checkingASetSeedsTheNextEmptyOne() throws {
         var subject = try draft([work(8, 60, done: true), work(8, nil), work(8, nil)])
         subject.seedNextWeight(after: SetPath(exercise: 0, set: 0))
