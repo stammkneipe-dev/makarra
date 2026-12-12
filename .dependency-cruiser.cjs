@@ -35,6 +35,22 @@ module.exports = {
       to: { path: "^src/(db|routes)/|^src/(app|index)\\.ts|node_modules/hono/" },
     },
     {
+      name: "mcp-not-routes",
+      comment:
+        "Move the shared function to src/services. src/mcp does not import src/routes (ADR-008, ADR-025).",
+      severity: "error",
+      from: { path: "^src/mcp/" },
+      to: { path: "^src/routes/" },
+    },
+    {
+      name: "services-not-http",
+      comment:
+        "Keep HTTP in src/routes. src/services does not import Hono or src/routes (ADR-008, ADR-025).",
+      severity: "error",
+      from: { path: "^src/services/" },
+      to: { path: "^src/routes/|node_modules/hono/" },
+    },
+    {
       name: "no-circular",
       comment: "No import cycles",
       severity: "error",

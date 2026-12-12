@@ -43,6 +43,8 @@ const requiredRulePatterns: readonly [RegExp, string][] = [
   [/name: "domain-pure"/u, "domain-pure"],
   [/name: "db-not-http"/u, "db-not-http"],
   [/name: "dashboard-not-storage"/u, "dashboard-not-storage"],
+  [/name: "mcp-not-routes"/u, "mcp-not-routes"],
+  [/name: "services-not-http"/u, "services-not-http"],
   [/name: "no-circular"/u, "no-circular"],
   [/name: "no-orphans"/u, "no-orphans"],
   [/name: "not-to-dev-dep"/u, "not-to-dev-dep"],

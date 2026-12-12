@@ -41,6 +41,8 @@ In CI setzt das Workflow `GUARD_DIFF_BASE`. Eine geschützte Datei im Diff brauc
 | `domain-pure`           | `src/domain` importiert kein Hono, kein `src/db`, keine Routen, kein Dashboard |
 | `db-not-http`           | `src/db` importiert kein Hono, keine Routen, kein Dashboard                    |
 | `dashboard-not-storage` | `src/dashboard` importiert kein D1-Modul und kein Hono                         |
+| `mcp-not-routes`        | `src/mcp` importiert nicht `src/routes` (ADR-025)                              |
+| `services-not-http`     | `src/services` importiert kein Hono und keine Routen (ADR-025)                 |
 | `no-circular`           | keine Zyklen                                                                   |
 | `no-orphans`            | jedes Modul außer `src/index.ts` wird importiert                               |
 | `not-to-dev-dep`        | `src/` importiert keine devDependency                                          |

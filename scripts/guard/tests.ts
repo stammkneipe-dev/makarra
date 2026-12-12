@@ -7,6 +7,8 @@ import test from "node:test";
 
 import { conflictMarkerLines, scanConflictMarkers, scanEscapeHatches } from "./main.ts";
 
+await import("./boundary-tests.ts");
+
 const markerWidth = 7;
 const opening = "<".repeat(markerWidth) + " HEAD";
 const split = "=".repeat(markerWidth);
