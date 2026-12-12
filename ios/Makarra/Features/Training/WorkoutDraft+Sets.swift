@@ -60,6 +60,11 @@ extension WorkoutDraft {
         exercises.first { $0.id == selection.exerciseID }?.sets.contains { $0.id == selection.setID && !$0.done } == true
     }
 
+    func shouldCloseAdjuster(_ selection: SetValueSelection, after previous: WorkoutDraft) -> Bool {
+        guard let set = exercises.first(where: { $0.id == selection.exerciseID })?.sets.first(where: { $0.id == selection.setID }) else { return true }
+        return set.done && previous.isOpen(selection)
+    }
+
     /// "Wie Satz davor": reps and weight of the previous work set into this open one.
     mutating func copyPrevious(exerciseID: UUID, setID: UUID) {
         guard let previous = previousWorkSet(exerciseID: exerciseID, setID: setID),
