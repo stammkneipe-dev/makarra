@@ -87,8 +87,8 @@ struct LiveTrainingView: View {
                     BottomBar(training: training, draft: draft, adjusting: $adjusting, focused: $focusedWeight, valueMorph: valueMorph) { confirmingFinish = true }
                 }
                 // Ticking the set off, in its row or in the adjuster, puts the adjuster away.
-                .onChange(of: draft) { _, next in
-                    if let open = adjusting, !next.isOpen(open) { $adjusting.select(nil, reduceMotion: reduceMotion) }
+                .onChange(of: draft) { previous, next in
+                    if let open = adjusting, next.shouldCloseAdjuster(open, after: previous) { $adjusting.select(nil, reduceMotion: reduceMotion) }
                 }
                 .sheet(isPresented: $picking) {
                     ExercisePicker(app: training.app) { training.addExercise($0) }
