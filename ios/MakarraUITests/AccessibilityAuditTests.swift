@@ -146,7 +146,10 @@ final class AccessibilityAuditTests: XCTestCase {
     private func audit(_ app: XCUIApplication, _ screen: String, _ size: TextSize) throws {
         let screen = screen + size.screenSuffix
         try app.performAccessibilityAudit { issue in
-            let key = KnownAuditIssues.key(screen: screen, type: issue.auditType.rawValue, element: issue.element?.label)
+            let element = issue.element.map { node in
+                node.identifier == "workout.rest-countdown" ? node.identifier : node.label
+            }
+            let key = KnownAuditIssues.key(screen: screen, type: issue.auditType.rawValue, element: element)
             guard !KnownAuditIssues.all.contains(key) else { return true }
             let frame = issue.element.map { "\($0.frame)" } ?? "no element"
             XCTFail("a11y-audit \(issue.compactDescription) at \(frame): \(issue.detailedDescription) | key: \(key)")

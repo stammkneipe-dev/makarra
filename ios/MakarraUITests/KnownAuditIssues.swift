@@ -94,6 +94,10 @@ enum KnownAuditIssues {
         "Kraft live AX XXXL|65536|Verwerfen",
         "Kraft live AX XXXL|65536|WH",
         "Kraft live AX XXXL|65536|kg",
+        // Native Text(timerInterval:) reports this even with title3 and no size cap.
+        // testLargeRestCountdownStaysInsideItsTile proves AX growth and containment; scope to its ID.
+        "Kraft live|65536|workout.rest-countdown",
+        "Kraft live AX XXXL|65536|workout.rest-countdown",
         "Tracking Gewicht|65536|+0,0 kg im Fenster",
         "Tracking Gewicht|65536|84,2 kg",
         "Tracking Gewicht|65536|Gestern",
