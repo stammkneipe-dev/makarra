@@ -136,6 +136,27 @@ function routeSources(): readonly RouteSource[] {
   return sources;
 }
 
+function capabilitySources(dir: string, prefix: string): readonly RouteSource[] {
+  const sources: RouteSource[] = [];
+
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === "build" || entry.name.endsWith(".xcodeproj")) continue;
+
+    const full = resolve(dir, entry.name);
+    const rel = prefix + "/" + entry.name;
+
+    const listed =
+      entry.name.endsWith(".plist") ||
+      entry.name.endsWith(".entitlements") ||
+      entry.name === "project.yml";
+
+    if (entry.isDirectory()) sources.push(...capabilitySources(full, rel));
+    else if (listed) sources.push({ file: rel, source: readFileSync(full, "utf8") });
+  }
+
+  return sources;
+}
+
 function serverSources(dir: string, prefix: string): readonly RouteSource[] {
   const sources: RouteSource[] = [];
 
@@ -215,6 +236,7 @@ export default defineConfig(async () => {
             TEST_LOCALE_HISTORY: localeBypassHistory(),
             TEST_COACH_DOC: readFileSync("docs/coach-agent.md", "utf8"),
             TEST_IOS_SWIFT_SOURCES: swiftSources("ios/Makarra", "ios/Makarra"),
+            TEST_IOS_CAPABILITY_SOURCES: capabilitySources("ios", "ios"),
             ...OIDC_BINDINGS,
             IDENTITY_GATE_SECRET,
           },

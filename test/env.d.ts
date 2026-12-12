@@ -10,6 +10,7 @@ declare global {
       TEST_LOCALE_HISTORY: readonly { readonly file: string; readonly source: string }[];
       TEST_COACH_DOC: string;
       TEST_IOS_SWIFT_SOURCES: readonly { readonly path: string; readonly source: string }[];
+      TEST_IOS_CAPABILITY_SOURCES: readonly { readonly file: string; readonly source: string }[];
     }
   }
 }
