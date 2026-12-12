@@ -47,7 +47,7 @@ docs/android/      Android-Plan und Abhängigkeiten
 
 Der Vertrag steht in `docs/android/PLAN.md`. `cd android && ./gradlew check` ist das Gate der App, sobald die Module existieren. Heute reicht `./gradlew :core:model:check`. `mise.toml` und `.github/**` bleiben unangetastet, bis Henry das freigibt. Eine neue Android-Bibliothek braucht eine Zeile in `docs/android/dependencies.md` und im Version-Catalog. Sie gehört nicht in `docs/dependencies.md`. Signaturen in `android/core/model` nicht umbenennen.
 
-dependency-cruiser erzwingt die Grenzen. Namen der Regeln: `domain-pure`, `db-not-http`, `dashboard-not-storage`, `no-circular`, `no-orphans`, `not-to-dev-dep`, `not-to-unresolvable`.
+dependency-cruiser erzwingt die Grenzen. Namen der Regeln: `domain-pure`, `db-not-http`, `dashboard-not-storage`, `mcp-not-routes`, `services-not-http`, `no-circular`, `no-orphans`, `not-to-dev-dep`, `not-to-unresolvable`.
 
 ## Architektur, kurz
 

@@ -26,7 +26,7 @@ Rohdaten (JSON, Formular, D1-Zeile) an einer Grenze mit Zod parsen. Danach konkr
 
 ## Guard
 
-`scripts/guard.mjs` bricht ab bei `@ts-ignore`, `@ts-nocheck`, `eslint-disable`, `as any`, `as unknown as`, einer Non-null-Assertion, einem `oxlint-disable` ohne `-- Begründung` und bei Git-Konfliktmarkern in versionierten Textdateien (ADR-024). Er prüft, dass `tsconfig.base.json` nicht aufweicht, dass Oxlint die anti-slop-Regeln enthält, dass dependency-cruiser die sieben Grenzregeln enthält, und dass jede Abhängigkeit in `docs/dependencies.md` steht.
+`scripts/guard.mjs` bricht ab bei `@ts-ignore`, `@ts-nocheck`, `eslint-disable`, `as any`, `as unknown as`, einer Non-null-Assertion, einem `oxlint-disable` ohne `-- Begründung` und bei Git-Konfliktmarkern in versionierten Textdateien (ADR-024). Er prüft, dass `tsconfig.base.json` nicht aufweicht, dass Oxlint die anti-slop-Regeln enthält, dass dependency-cruiser die neun Grenzregeln enthält, und dass jede Abhängigkeit in `docs/dependencies.md` steht.
 
 In CI setzt das Workflow `GUARD_DIFF_BASE`. Eine geschützte Datei im Diff braucht einen ADR im selben Diff.
 
@@ -41,6 +41,8 @@ In CI setzt das Workflow `GUARD_DIFF_BASE`. Eine geschützte Datei im Diff brauc
 | `domain-pure`           | `src/domain` importiert kein Hono, kein `src/db`, keine Routen, kein Dashboard |
 | `db-not-http`           | `src/db` importiert kein Hono, keine Routen, kein Dashboard                    |
 | `dashboard-not-storage` | `src/dashboard` importiert kein D1-Modul und kein Hono                         |
+| `mcp-not-routes`        | `src/mcp` importiert nicht `src/routes` (ADR-025)                              |
+| `services-not-http`     | `src/services` importiert kein Hono und keine Routen (ADR-025)                 |
 | `no-circular`           | keine Zyklen                                                                   |
 | `no-orphans`            | jedes Modul außer `src/index.ts` wird importiert                               |
 | `not-to-dev-dep`        | `src/` importiert keine devDependency                                          |

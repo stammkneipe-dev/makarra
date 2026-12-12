@@ -32,7 +32,7 @@ run = [
 run = "pnpm exec tsc -b --pretty && pnpm exec tsc -b tsconfig.scripts.json --pretty"
 
 [tasks.depcruise]
-run = "pnpm exec depcruise src --config .dependency-cruiser.cjs"
+run = "pnpm exec depcruise src --config .dependency-cruiser.cjs --output-type err-long"
 
 [tasks.guard]
 run = ["node scripts/guard.test.mjs", "node scripts/guard.mjs"]
