@@ -5,20 +5,17 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-
-interface ForbiddenRule {
-  readonly name: string;
-}
-
-interface CruiseFile {
-  readonly forbidden: readonly ForbiddenRule[];
-}
+import { z } from "zod";
 
 const require = createRequire(join(process.cwd(), "package.json"));
+const cruiseFileSchema = z.looseObject({
+  forbidden: z.array(z.looseObject({ name: z.string() })),
+});
 
-function cruiseFile(): CruiseFile {
-  // SAFETY: .dependency-cruiser.cjs is the module this test loads; only `forbidden` is read.
-  return require(join(process.cwd(), ".dependency-cruiser.cjs")) as CruiseFile;
+function cruiseFile(): z.infer<typeof cruiseFileSchema> {
+  const source: unknown = require(join(process.cwd(), ".dependency-cruiser.cjs"));
+
+  return cruiseFileSchema.parse(source);
 }
 
 function writeFixture(directory: string): void {
@@ -54,7 +51,6 @@ function writeFixture(directory: string): void {
       }) +
       ";\n",
   );
-  // shrunk: the import line from c9a7ddb^:src/mcp/plan-tools.ts (PR #181).
   writeFileSync(
     join(directory, "src", "mcp", "bad.ts"),
     'import { preparePlan } from "../routes/plans";\n',
