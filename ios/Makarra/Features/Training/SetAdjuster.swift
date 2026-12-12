@@ -43,7 +43,8 @@ struct ValueMorph: ViewModifier {
 
 /// The one adjuster of the live workout. It takes the place of the rest bar and "Satz erledigt"
 /// in the floating bar, so it shows the rest time itself and can tick the set off. The set rows
-/// stay one line. Holding − or + keeps stepping.
+/// stay one line. Holding − or + keeps stepping. Tapping the chip again, the list beside the
+/// chips, or the tick closes it; VoiceOver closes it with escape.
 struct SetAdjuster: View {
     let training: TrainingModel
     let draft: WorkoutDraft
@@ -67,6 +68,9 @@ struct SetAdjuster: View {
             .glassEffect(.regular, in: .rect(cornerRadius: Theme.Radius.control))
             .sensoryFeedback(.selection, trigger: current.field == .reps ? Double(set.reps) : set.weightKg)
             .accessibilityElement(children: .contain)
+            // There is no close button: the chip again, the list, or the tick close it by touch.
+            .accessibilityAction(.escape, close)
+            .accessibilityAction(named: "Schließen", close)
         }
     }
 
@@ -74,30 +78,29 @@ struct SetAdjuster: View {
 
     // MARK: - Header
 
+    /// "Bankdrücken · Satz 2" with the running rest trailing, then WH | kg on its own row: beside
+    /// the title the picker would squeeze a long exercise name. At accessibility sizes the rest
+    /// goes under the title.
     @ViewBuilder
     private func header(_ caption: String) -> some View {
-        let titles = VStack(alignment: .leading, spacing: 0) {
-            Text(caption)
-                .typeRole(.footnote)
-                .foregroundStyle(Color.inkSecondary)
-                .lineLimit(1)
-            restTime
-        }
-        // At accessibility sizes the switch and "Fertig" get their own line under the caption.
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: Theme.Space.row) {
-                titles
+        let title = Text(caption)
+            .typeRole(.footnote)
+            .foregroundStyle(Color.inkSecondary)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+        VStack(spacing: Theme.Space.row) {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 0) {
+                    title
+                    restTime
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
                 HStack(spacing: Theme.Space.row) {
-                    fieldPicker
-                    doneButton
+                    title.frame(maxWidth: .infinity, alignment: .leading)
+                    restTime
                 }
             }
-        } else {
-            HStack(spacing: Theme.Space.row) {
-                titles.frame(maxWidth: .infinity, alignment: .leading)
-                fieldPicker.fixedSize()
-                doneButton
-            }
+            fieldPicker
         }
     }
 
@@ -112,6 +115,7 @@ struct SetAdjuster: View {
             .typeRole(.footnote)
             .foregroundStyle(Color.inkSecondary)
             .lineLimit(1)
+            .fixedSize()
         }
     }
 
@@ -127,12 +131,9 @@ struct SetAdjuster: View {
         .pickerStyle(.segmented)
     }
 
-    private var doneButton: some View {
-        Button("Fertig") {
-            focused.wrappedValue = nil
-            $selection.select(nil, reduceMotion: reduceMotion)
-        }
-        .buttonStyle(.glass)
+    private func close() {
+        focused.wrappedValue = nil
+        $selection.select(nil, reduceMotion: reduceMotion)
     }
 
     // MARK: - Value
