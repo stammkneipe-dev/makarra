@@ -56,9 +56,10 @@ struct TokenEntryView: View {
                             .autocorrectionDisabled()
                             .font(.body.monospaced())
                             .accessibilityLabel("API-Token")
-                        Button("Aus Zwischenablage einfügen") {
-                            pasted = UIPasteboard.general.string ?? ""
+                        PasteButton(payloadType: String.self) { values in
+                            if let value = values.first { pasted = value }
                         }
+                        .accessibilityLabel("Aus Zwischenablage einfügen")
                         Button("Mit Token anmelden") {
                             Task { await pasteLogin() }
                         }
