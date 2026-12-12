@@ -49,6 +49,39 @@ final class SetAdjusterTests: XCTestCase {
         XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
     }
 
+    func testCloseButtonDoesNotCompleteTheSet() {
+        let app = launch()
+        weightChip(app).tap()
+        XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 3))
+        let close = app.buttons["Schließen"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 3))
+        XCTAssertGreaterThanOrEqual(close.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(close.frame.height, 44)
+        keepShot(app, name: "compact-controls-editor")
+        close.tap()
+        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.segmentedControls.firstMatch.exists)
+        XCTAssertTrue(app.buttons["Satz 2 erledigen"].exists)
+        XCTAssertFalse(app.buttons["Satz 2 erledigt"].exists)
+    }
+
+    func testRestAndCompletionShareOneRow() {
+        let app = launch()
+        let skip = app.buttons["Überspringen"].firstMatch
+        let complete = adjusterTick(app)
+        XCTAssertTrue(complete.exists)
+        XCTAssertLessThanOrEqual(abs(skip.frame.midY - complete.frame.midY), 12)
+        XCTAssertLessThanOrEqual(max(skip.frame.maxY, complete.frame.maxY) - min(skip.frame.minY, complete.frame.minY), 80)
+        keepShot(app, name: "compact-controls-normal")
+    }
+
+    private func keepShot(_ app: XCUIApplication, name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testTickingClosesAndStartsTheNextRest() {
         let app = launch()
         weightChip(app).tap()
@@ -75,6 +108,7 @@ final class SetAdjusterTests: XCTestCase {
         let caption = app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' · Satz '")).firstMatch
         XCTAssertTrue(caption.exists)
         XCTAssertLessThanOrEqual(selected?.frame.maxY ?? .infinity, caption.frame.minY, "edited set under the adjuster")
+        keepShot(app, name: "compact-controls-editor-ax")
     }
 
     /// The rest ends under the open adjuster: its "Pause" goes once `restElapsed` ran, which
