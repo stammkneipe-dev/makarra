@@ -79,8 +79,8 @@
     <string name="training_reps_value">%1$d×</string>
     <string name="training_reps_minus">One rep less</string>
     <string name="training_reps_plus">One rep more</string>
-    <string name="training_weight_minus">2.5 kg less</string>
-    <string name="training_weight_plus">2.5 kg more</string>
+    <string name="training_weight_minus">1 kg less</string>
+    <string name="training_weight_plus">1 kg more</string>
     <string name="training_bodyweight">Body</string>
     <string name="training_kg">%1$s kg</string>
     <string name="training_set_toggle">%1$s done</string>

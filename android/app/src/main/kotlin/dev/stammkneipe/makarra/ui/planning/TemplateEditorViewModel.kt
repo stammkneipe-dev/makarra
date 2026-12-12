@@ -122,7 +122,7 @@ private const val DEFAULT_REST_SECONDS = 120
 private const val DEFAULT_HOLD_SECONDS = 60
 
 /** Weight steps of the editor, like the live workout. */
-private const val WEIGHT_STEP_KG = 2.5
+private const val WEIGHT_STEP_KG = 1.0
 private const val REPS_MAX = 100
 private const val SETS_MAX = 20
 

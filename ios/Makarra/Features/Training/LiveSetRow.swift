@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// A strength set in the live workout: label, reps, weight, and the check that starts its rest.
-/// Swipe or long-press switches it between warm-up and work set (ADR-009).
+/// A strength set in the live workout: one line of set number, a reps chip, a weight chip and the
+/// check that starts its rest. A chip opens the shared `SetAdjuster` in the floating bar, so the
+/// row never grows. Swipe or long-press switches it between warm-up and work set (ADR-009).
 struct SetRow: View {
     let training: TrainingModel
     let exerciseID: UUID
@@ -9,20 +10,19 @@ struct SetRow: View {
     /// "Aufwärmen 1" or "Satz 1", from `DraftExercise.label(of:)`.
     let label: String
     let focused: FocusState<UUID?>.Binding
+    @Binding var selection: SetValueSelection?
+    let valueMorph: Namespace.ID
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// The work set before this one, when "Wie Satz davor" would change something.
-    private var previous: WorkoutDraft.DraftSet? {
-        guard !set.done, let previous = training.draft?.previousWorkSet(exerciseID: exerciseID, setID: set.id),
-              previous.reps != set.reps || previous.weightKg != set.weightKg
-        else { return nil }
-        return previous
+    private var canCopyPrevious: Bool {
+        training.draft?.canCopyPrevious(exerciseID: exerciseID, setID: set.id) == true
     }
 
     var body: some View {
         Group {
-            // At accessibility sizes each control gets its own line (#141); side by side the reps
-            // break per letter and the weight field clips to its unit.
+            // At accessibility sizes the chips share a second line (#141, #238); beside the label
+            // they would break per letter.
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: Theme.Space.row) {
                     HStack {
@@ -30,37 +30,30 @@ struct SetRow: View {
                         Spacer(minLength: Theme.Space.row)
                         checkButton
                     }
-                    // Reps and weight read the same way: the value at the leading edge, then its
-                    // two buttons sharing the row (#238).
-                    stackedReps
-                    WeightField(training: training, exerciseID: exerciseID, set: set, focused: focused, hugsValue: true)
                     HStack(spacing: Theme.Space.row) {
-                        StepButton(delta: -WeightInput.step) { step($0) }
-                        StepButton(delta: WeightInput.step) { step($0) }
+                        chip(.reps)
+                        chip(.weight)
                     }
-                    if previous != nil { copyPreviousButton }
                 }
             } else {
-                VStack(alignment: .leading, spacing: Theme.Space.row) {
-                    HStack(spacing: Theme.Space.cardGap) {
-                        setLabel
-                        repsStepper
-                        checkButton
-                    }
-                    // Second line: the plate steps around the field, so a known weight needs no keyboard (#125).
-                    HStack(spacing: Theme.Space.row) {
-                        if previous != nil { copyPreviousButton }
-                        Spacer(minLength: 0)
-                        StepButton(delta: -WeightInput.step) { step($0) }
-                        WeightField(training: training, exerciseID: exerciseID, set: set, focused: focused)
-                        StepButton(delta: WeightInput.step) { step($0) }
-                    }
+                // Label and chips have fixed widths, so the values form columns across all sets.
+                HStack(spacing: Theme.Space.row) {
+                    setLabel
+                        .frame(width: labelWidth, alignment: .leading)
+                    chip(.reps)
+                        .frame(width: chipWidth)
+                    chip(.weight)
+                        .frame(width: chipWidth)
+                    Spacer(minLength: 0)
+                    checkButton
                 }
             }
         }
+        .listRowInsets(.vertical, Theme.Space.unit / 2)
         .swipeActions(edge: .leading) { roleButton }
         .contextMenu {
             roleButton
+            if canCopyPrevious { copyPreviousMenuButton }
             // Numbers and the unit read the same in every language.
             Button { step(WeightInput.smallStep) } label: {
                 Label { Text(verbatim: "+\(WeightInput.text(for: WeightInput.smallStep)) kg") } icon: { Image(systemName: "plus") }
@@ -72,7 +65,8 @@ struct SetRow: View {
         .accessibilityAction(named: set.isWarmup ? "Als Arbeitssatz" : "Als Aufwärmsatz") {
             training.toggleWarmup(exerciseID: exerciseID, setID: set.id)
         }
-        .listRowBackground(set.done ? Color.kraftSoft : Color.surface)
+        // Ticked from the adjuster the row is out of the animation's transaction; this fades it in.
+        .listRowBackground((set.done ? Color.kraftSoft : Color.surface).animation(.smooth, value: set.done))
         .sensoryFeedback(.success, trigger: set.done) { _, done in done }
     }
 
@@ -81,100 +75,60 @@ struct SetRow: View {
         training.stepWeight(by: delta, exerciseID: exerciseID, setID: set.id)
     }
 
-    private var copyPreviousButton: some View {
+    private var copyPreviousMenuButton: some View {
         Button("Wie Satz davor", systemImage: "arrow.turn.down.right") {
+            focused.wrappedValue = nil
             training.copyPrevious(exerciseID: exerciseID, setID: set.id)
         }
-        .labelStyle(.titleAndIcon)
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .tint(Color.inkSecondary)
-        .accessibilityHint("Wiederholungen und Gewicht vom Satz davor")
     }
 
-    /// A warm-up shows the flame and its number, so the reps keep their room; VoiceOver reads the full label.
+    /// "1" for "Satz 1", "A1" in a superset, the flame and its number for a warm-up; VoiceOver
+    /// reads the full label.
     private var setLabel: some View {
-        Group {
-            if set.isWarmup {
-                HStack(spacing: Theme.Space.unit) {
-                    Image(systemName: "flame")
-                    Text(label.split(separator: " ").last.map(String.init) ?? "")
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(label)
-            } else {
-                Text(label)
-            }
+        HStack(spacing: Theme.Space.unit / 2) {
+            if set.isWarmup { Image(systemName: "flame") }
+            Text(verbatim: label.split(separator: " ").last.map(String.init) ?? label)
+                .monospacedDigit()
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
         .typeRole(.footnote)
         .foregroundStyle(Color.inkSecondary)
-        .lineLimit(1)
-        .fixedSize()
+        // On its own line at accessibility sizes the label may wrap rather than clip.
+        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
     }
 
-    /// The system stepper only draws: its segments are 47 × 32 pt, and neither a frame nor
-    /// `controlSize` makes them taller, so two 44 pt tall buttons over its halves take the taps
-    /// (#238). VoiceOver gets one adjustable element instead.
-    private var repsStepper: some View {
-        Stepper(value: repsBinding, in: Self.repsRange) {
-            Text("\(set.reps) WH")
-                .typeRole(.body)
-                .monospacedDigit()
-                .lineLimit(1)
-        }
-        .modifier(RepsTapArea(minus: repsTap(-1), plus: repsTap(1)))
-        .modifier(RepsAccessibility(reps: set.reps, step: stepReps))
-    }
-
-    /// At accessibility sizes: "8 WH", then "−1" and "+1" sharing the row like the plate steps;
-    /// the system stepper would be a small island at the end of the line.
-    private var stackedReps: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.row) {
-            Text("\(set.reps) WH")
-                .typeRole(.body)
-                .monospacedDigit()
-            HStack(spacing: Theme.Space.row) {
-                StepCapsule(title: "−1") { stepReps(-1) }
-                    .disabled(!Self.repsRange.contains(set.reps - 1))
-                StepCapsule(title: "+1") { stepReps(1) }
-                    .disabled(!Self.repsRange.contains(set.reps + 1))
+    private func chip(_ field: SetValueSelection.Field) -> some View {
+        let value = SetValueSelection(exerciseID: exerciseID, setID: set.id, field: field)
+        return ValueChip(field: field, set: set, selected: selection == value, value: value, valueMorph: valueMorph, morphs: !reduceMotion) {
+            focused.wrappedValue = nil
+            $selection.select(selection == value ? nil : value, reduceMotion: reduceMotion)
+        } adjust: { sign in
+            switch field {
+            case .reps: training.stepReps(by: sign, exerciseID: exerciseID, setID: set.id)
+            case .weight: step(Double(sign) * WeightInput.step)
             }
         }
-        // The list row would squeeze the gap between "8 WH" and its buttons otherwise.
-        .fixedSize(horizontal: false, vertical: true)
-        .modifier(RepsAccessibility(reps: set.reps, step: stepReps))
     }
 
-    private static let repsRange = 1...100
-    /// Width of one segment of the system stepper, so each tap area sits on the half it covers.
-    private static let stepperSegment: CGFloat = 47
-
-    private func repsTap(_ delta: Int) -> some View {
-        Button { stepReps(delta) } label: {
-            Color.clear
-                .frame(width: Self.stepperSegment, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(!Self.repsRange.contains(set.reps + delta))
-        .accessibilityHidden(true)
-    }
-
-    private func stepReps(_ delta: Int) {
-        let next = set.reps + delta
-        guard Self.repsRange.contains(next) else { return }
-        training.setReps(next, exerciseID: exerciseID, setID: set.id)
-    }
+    /// Fits "10", "A10" and a warm-up's flame and number.
+    @ScaledMetric(relativeTo: .footnote) private var labelWidth: CGFloat = 32
+    /// Fits "100 WH" and "500 kg", so both columns keep one width.
+    @ScaledMetric(relativeTo: .body) private var chipWidth: CGFloat = 84
 
     private var checkButton: some View {
         Button {
             focused.wrappedValue = nil
             Task { await training.toggleSet(exerciseID: exerciseID, setID: set.id) }
         } label: {
-            Image(systemName: set.done ? "checkmark.circle.fill" : "checkmark.circle")
+            Image(systemName: set.done ? "checkmark.circle.fill" : "circle")
                 .font(.title2)
                 .foregroundStyle(set.done ? Color.kraft : Color.inkTertiary)
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, value: set.done)
                 .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(set.done ? "\(label) erledigt" : "\(label) erledigen")
@@ -186,94 +140,105 @@ struct SetRow: View {
         }
         .tint(Color.inkSecondary)
     }
-
-    private var repsBinding: Binding<Int> {
-        Binding(get: { set.reps }, set: { training.setReps($0, exerciseID: exerciseID, setID: set.id) })
-    }
 }
 
-/// Puts two 44 pt tall tap areas over the trailing halves of a system stepper, which then only draws.
-private struct RepsTapArea<Tap: View>: ViewModifier {
-    let minus: Tap
-    let plus: Tap
+/// "8 WH" or "60 kg" as text on a soft paper fill, no border: ink digits, a smaller unit in
+/// inkSecondary. On a done row's kraftSoft the fill is surface. Selected, it has the kraftSoft fill
+/// and kraft outline of the value the adjuster changes, and its digits fly there and back. VoiceOver
+/// reads it as one adjustable element; activating it opens the adjuster, where the weight can be typed.
+private struct ValueChip: View {
+    let field: SetValueSelection.Field
+    let set: WorkoutDraft.DraftSet
+    let selected: Bool
+    let value: SetValueSelection
+    let valueMorph: Namespace.ID
+    let morphs: Bool
+    let select: () -> Void
+    let adjust: (Int) -> Void
 
-    func body(content: Content) -> some View {
-        content
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            .overlay(alignment: .trailing) {
-                HStack(spacing: 0) {
-                    minus
-                    plus
+    var body: some View {
+        Button(action: select) {
+            Group {
+                // Selected, the adjuster holds the matched copy; this one stays put and fades.
+                if selected {
+                    digitsAndUnit
+                } else {
+                    digitsAndUnit
+                        .modifier(ValueMorph(id: value, namespace: valueMorph, active: morphs))
                 }
+            }
+            .padding(.horizontal, Theme.Space.row)
+            .frame(maxWidth: .infinity, minHeight: 36)
+            .background(fill, in: shape)
+            .overlay {
+                if selected { shape.strokeBorder(Color.kraft, lineWidth: 1.5) }
             }
             .frame(minHeight: 44)
-    }
-}
-
-/// The reps as one adjustable VoiceOver element, whichever buttons draw them.
-private struct RepsAccessibility: ViewModifier {
-    let reps: Int
-    let step: (Int) -> Void
-
-    func body(content: Content) -> some View {
-        content
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Wiederholungen")
-            .accessibilityValue("\(reps) WH")
-            .accessibilityAdjustableAction { direction in
-                switch direction {
-                case .increment: step(1)
-                case .decrement: step(-1)
-                @unknown default: break
-                }
-            }
-    }
-}
-
-/// "−2,5" or "+2,5": one plate step on the weight, 44 pt tall for a sweaty thumb.
-private struct StepButton: View {
-    let delta: Double
-    let step: (Double) -> Void
-
-    var body: some View {
-        let amount = WeightInput.text(for: abs(delta))
-        StepCapsule(title: delta < 0 ? "−\(amount)" : "+\(amount)") { step(delta) }
-            .accessibilityLabel(delta < 0 ? "\(amount) Kilogramm weniger" : "\(amount) Kilogramm mehr")
-    }
-}
-
-/// A bordered step button with a number on it. At accessibility sizes two of them share a row
-/// in equal halves and wrap rather than clip (#238).
-private struct StepCapsule: View {
-    let title: String
-    let action: () -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        let stacked = dynamicTypeSize.isAccessibilitySize
-        Button(action: action) {
-            Text(verbatim: title)
-                .monospacedDigit()
-                .lineLimit(stacked ? nil : 1)
-                .frame(maxWidth: stacked ? .infinity : nil, minHeight: 32)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.bordered)
-        .tint(Color.kraftInk)
-        .frame(minHeight: 44)
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(field == .reps ? "Wiederholungen" : "Gewicht in Kilogramm")
+        .accessibilityValue(field == .reps ? "\(set.reps) WH" : set.weightKg.map { "\(WeightInput.text(for: $0)) kg" } ?? String(localized: "leer"))
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: adjust(1)
+            case .decrement: adjust(-1)
+            @unknown default: break
+            }
+        }
     }
+
+    private var digitsAndUnit: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.unit / 2) {
+            Text(verbatim: digits)
+                .typeRole(.body)
+                .monospacedDigit()
+                .foregroundStyle(Color.ink)
+                .contentTransition(.numericText())
+                .animation(.smooth, value: digits)
+            Text(unit)
+                .typeRole(.caption)
+                .foregroundStyle(Color.inkSecondary)
+        }
+        .lineLimit(1)
+    }
+
+    private var fill: Color {
+        if selected { return Color.kraftSoft }
+        return set.done ? Color.surface : Color.paper
+    }
+
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: Theme.Radius.chip) }
+
+    /// An empty weight reads "–", so the column keeps its shape.
+    private var digits: String {
+        switch field {
+        case .reps: "\(set.reps)"
+        case .weight: set.weightKg.map { WeightInput.text(for: $0) } ?? "–"
+        }
+    }
+
+    private var unit: LocalizedStringKey { field == .reps ? "WH" : "kg" }
 }
 
 /// The weight with its unit always visible. The text is the field's own state, so typing "62,"
 /// is never rewritten mid-entry; every valid keystroke reaches the draft at once.
 struct WeightField: View {
+    /// Where the digits and "kg" sit in the field's frame.
+    enum Layout: Equatable {
+        /// Digits flush against "kg" at the trailing edge, 76 pt wide (the hold row).
+        case trailing
+        /// As wide as its digits, so "kg" follows them (the set adjuster).
+        case leading
+    }
+
     let training: TrainingModel
     let exerciseID: UUID
     let set: WorkoutDraft.DraftSet
     let focused: FocusState<UUID?>.Binding
-    /// On its own line at the card's leading edge (SetRow at accessibility sizes): the field is as
-    /// wide as its digits, so "kg" follows them instead of the trailing edge.
-    var hugsValue = false
+    var layout: Layout = .trailing
     @State private var text = ""
     /// 76 pt at the default size; at accessibility sizes the field grows with its digits.
     @ScaledMetric(relativeTo: .body) private var scaledWidth: CGFloat = 76
@@ -281,13 +246,13 @@ struct WeightField: View {
 
     var body: some View {
         // Hugging its digits, the field would touch "kg" at accessibility sizes.
-        HStack(spacing: hugsValue ? Theme.Space.row : Theme.Space.unit) {
+        HStack(spacing: layout == .leading ? Theme.Space.row : Theme.Space.unit) {
             TextField("0", text: $text)
                 .keyboardType(.decimalPad)
-                .multilineTextAlignment(hugsValue ? .leading : .trailing)
+                .multilineTextAlignment(layout == .trailing ? .trailing : .leading)
                 .monospacedDigit()
                 .focused(focused, equals: set.id)
-                .fixedSize(horizontal: hugsValue, vertical: false)
+                .fixedSize(horizontal: layout != .trailing, vertical: false)
                 .frame(minWidth: 40, minHeight: 44)
                 .foregroundStyle(WeightInput.parse(text) == .invalid ? Color.danger : Color.ink)
                 .accessibilityLabel("Gewicht in Kilogramm")
@@ -296,8 +261,7 @@ struct WeightField: View {
                 .foregroundStyle(Color.inkSecondary)
                 .accessibilityHidden(true)
         }
-        .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 76)
-        .frame(minWidth: dynamicTypeSize.isAccessibilitySize && !hugsValue ? scaledWidth : nil)
+        .modifier(WeightFieldFrame(layout: layout, accessibilitySize: dynamicTypeSize.isAccessibilitySize, scaledWidth: scaledWidth))
         .contentShape(Rectangle())
         .onTapGesture { focused.wrappedValue = set.id }
         .onAppear { text = WeightInput.text(for: set.weightKg) }
@@ -314,6 +278,23 @@ struct WeightField: View {
         // A step, "Wie Satz davor", or a prefill changes the weight from outside the field.
         .onChange(of: set.weightKg) { _, weight in
             if focused.wrappedValue != set.id { text = WeightInput.text(for: weight) }
+        }
+    }
+}
+
+private struct WeightFieldFrame: ViewModifier {
+    let layout: WeightField.Layout
+    let accessibilitySize: Bool
+    let scaledWidth: CGFloat
+
+    func body(content: Content) -> some View {
+        switch layout {
+        case .trailing:
+            content
+                .frame(width: accessibilitySize ? nil : 76)
+                .frame(minWidth: accessibilitySize ? scaledWidth : nil)
+        case .leading:
+            content
         }
     }
 }

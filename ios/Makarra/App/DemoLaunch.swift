@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import os
 import Synchronization
 
 /// A Debug-only launch without network or keychain, for the accessibility audit in MakarraUITests
@@ -17,6 +18,12 @@ enum DemoLaunch: String {
         ProcessInfo.processInfo.environment["MAKARRA_DEMO"].flatMap(DemoLaunch.init(rawValue:))
     }
 
+    /// `MAKARRA_DEMO_REST` shortens the running rest of `live` to that many seconds, so a UI test
+    /// can watch it end; ten minutes otherwise, which outlasts any audit.
+    static var restSeconds: Int {
+        ProcessInfo.processInfo.environment["MAKARRA_DEMO_REST"].flatMap(Int.init) ?? 600
+    }
+
     @MainActor
     func login() -> LoginState {
         let vault = DemoVault(token: self == .signedOut ? nil : "ft_" + String(repeating: "A", count: 43))
@@ -29,18 +36,18 @@ enum DemoLaunch: String {
     func training(app: LoginState) -> TrainingModel {
         TrainingModel(
             app: app,
-            store: DemoDraftStore(self == .live ? Self.liveDraft(now: Date()) : nil),
+            store: DemoDraftStore(self == .live ? Self.liveDraft(now: Date(), restSeconds: Self.restSeconds) : nil),
             notifier: SilentNotifier(),
             activity: SilentActivity(),
             session: NoWorkoutSession(),
-            feedback: SilentFeedback(),
+            feedback: LoggedFeedback(),
             watch: NoWatch(),
             watchStarter: NoWatch()
         )
     }
 
-    /// Bankdrücken with its first set done and a ten-minute rest running, then Rudern untouched.
-    static func liveDraft(now: Date) -> WorkoutDraft? {
+    /// Bankdrücken with its first set done and its rest running, then Rudern untouched.
+    static func liveDraft(now: Date, restSeconds: Int = 600) -> WorkoutDraft? {
         guard let today = CalendarDate.today(now: now) else { return nil }
         let bench = WorkoutDraft.DraftExercise(id: UUID(), exerciseID: "barbell-bench-press-medium-grip", name: "Bankdrücken", notes: nil, sets: [
             .init(id: UUID(), reps: 8, weightKg: 60, restSeconds: 120, done: true),
@@ -54,7 +61,7 @@ enum DemoLaunch: String {
         var draft = WorkoutDraft(clientRequestID: "demo-live", planID: nil, title: "Oberkörper A", performedOn: today, exercises: [bench, row])
         draft.startedAt = now.addingTimeInterval(-300)
         draft.recorder = .off
-        draft.rest.start(seconds: 600, now: now)
+        draft.rest.start(seconds: restSeconds, now: now)
         return draft
     }
 }
@@ -91,8 +98,14 @@ private struct SilentActivity: RestActivityController {
     func sync(_ draft: WorkoutDraft?) async {}
 }
 
-private struct SilentFeedback: RestFeedback {
-    func play(_ cues: RestCues) async {}
+/// Plays nothing and logs what a phone would play, so a test run shows the rest-end cue fired:
+/// `log show --predicate 'subsystem == "dev.stammkneipe.makarra" AND category == "demo"'`.
+private struct LoggedFeedback: RestFeedback {
+    private static let log = Logger(subsystem: "dev.stammkneipe.makarra", category: "demo")
+
+    func play(_ cues: RestCues) async {
+        Self.log.notice("rest cue gong=\(cues.gong, privacy: .public) haptic=\(cues.haptic, privacy: .public)")
+    }
 }
 
 private struct NoWorkoutSession: WorkoutSessionController {

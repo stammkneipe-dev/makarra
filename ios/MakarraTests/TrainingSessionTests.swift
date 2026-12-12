@@ -264,6 +264,22 @@ struct RestFeedbackTests {
         #expect(rig.feedback.played.count == 2)
     }
 
+    /// The set adjuster edits the next set while the rest runs; the cue still plays once at its end.
+    @Test func editsDuringTheRestKeepItsCue() async throws {
+        let rig = try await rig(suite: "cue-edits", sleep: { _ in try await Task.sleep(for: .milliseconds(200)) })
+        let exercise = try startWorkout(rig.model)
+        await rig.model.toggleSet(exerciseID: exercise.id, setID: exercise.sets[0].id)
+        let end = try #require(rig.model.draft?.rest.endsAt)
+        let next = exercise.sets[1].id
+        rig.model.stepWeight(by: WeightInput.step, exerciseID: exercise.id, setID: next)
+        rig.model.stepReps(by: 1, exerciseID: exercise.id, setID: next)
+        rig.model.copyPrevious(exerciseID: exercise.id, setID: next)
+        #expect(rig.model.draft?.rest.endsAt == end)
+        await rig.model.settleRest()
+        #expect(rig.feedback.played == [RestCues(gong: true, haptic: true)])
+        #expect(rig.model.draft?.rest.endsAt == nil)
+    }
+
     @Test func staysQuietWhenTheRestIsSkipped() async throws {
         let rig = try await rig(suite: "cue-skip", sleep: { try await Task.sleep(for: $0) })
         let exercise = try startWorkout(rig.model)

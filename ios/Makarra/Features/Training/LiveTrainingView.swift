@@ -8,82 +8,103 @@ struct LiveTrainingView: View {
     @State private var confirmingFinish = false
     @State private var howTo: ExerciseRef?
     @FocusState private var focusedWeight: UUID?
+    /// The reps or weight chip the docked adjuster edits; nil while no value is being changed.
+    @State private var adjusting: SetValueSelection?
+    /// The value that flies between its chip and the adjuster.
+    @Namespace private var valueMorph
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if let draft = training.draft {
-            List {
-                if training.draftSaveFailed {
-                    DraftSaveWarning { training.retryDraftSave() }
-                }
-                if draft.exercises.isEmpty {
-                    EmptyWorkout { picking = true }
-                        .listRowBackground(Color.surface)
-                }
-                ForEach(draft.exercises) { exercise in
-                    let letter = draft.letter(of: exercise)
-                    Section {
-                        ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
-                            if let seconds = set.hold {
-                                TimeSetRow(training: training, exerciseID: exercise.id, set: set, seconds: seconds, label: exercise.label(of: set, letter: letter), focused: $focusedWeight)
-                            } else if let interval = set.cardio {
-                                CardioSetRow(training: training, exerciseID: exercise.id, set: set, interval: interval, number: index + 1)
-                            } else {
-                                SetRow(training: training, exerciseID: exercise.id, set: set, label: exercise.label(of: set, letter: letter), focused: $focusedWeight)
+            ScrollViewReader { rows in
+                List {
+                    if training.draftSaveFailed {
+                        DraftSaveWarning { training.retryDraftSave() }
+                    }
+                    if draft.exercises.isEmpty {
+                        EmptyWorkout { picking = true }
+                            .listRowBackground(Color.surface)
+                    }
+                    ForEach(draft.exercises) { exercise in
+                        let letter = draft.letter(of: exercise)
+                        Section {
+                            ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
+                                if let seconds = set.hold {
+                                    TimeSetRow(training: training, exerciseID: exercise.id, set: set, seconds: seconds, label: exercise.label(of: set, letter: letter), focused: $focusedWeight)
+                                } else if let interval = set.cardio {
+                                    CardioSetRow(training: training, exerciseID: exercise.id, set: set, interval: interval, number: index + 1)
+                                } else {
+                                    SetRow(training: training, exerciseID: exercise.id, set: set, label: exercise.label(of: set, letter: letter), focused: $focusedWeight, selection: $adjusting, valueMorph: valueMorph)
+                                }
+                            }
+                        } header: {
+                            ExerciseHeader(training: training, draft: draft, exercise: exercise, letter: letter) { howTo = $0 }
+                        } footer: {
+                            if let notes = exercise.notes {
+                                Text(notes)
                             }
                         }
-                    } header: {
-                        ExerciseHeader(training: training, draft: draft, exercise: exercise, letter: letter) { howTo = $0 }
-                    } footer: {
-                        if let notes = exercise.notes {
-                            Text(notes)
+                    }
+                    if !draft.exercises.isEmpty {
+                        FinishRow(training: training, draft: draft) { confirmingFinish = true }
+                    }
+                }
+                // A tap in the list beside the chips puts the adjuster away; the chips' and checks'
+                // own buttons still win.
+                .modifier(TapToClose(active: adjusting != nil) { $adjusting.select(nil, reduceMotion: reduceMotion) })
+                // The adjuster is taller than the bars it replaces: the bottom inset grows with it, and
+                // the set being edited scrolls up out from under it, in the same spring.
+                .onChange(of: adjusting) { old, new in
+                    guard old == nil, let new else { return }
+                    withAnimation(Theme.Motion.adjuster(reduceMotion: reduceMotion)) { rows.scrollTo(new.setID) }
+                }
+                .scrollEdgeEffectStyle(.soft, for: .bottom)
+                .scrollContentBackground(.hidden)
+                .scrollDismissesKeyboard(.interactively)
+                .navigationTitle(draft.title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Fertig") { focusedWeight = nil }
+                            .bold()
+                    }
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Verwerfen", role: .destructive) { confirmingDiscard = true }
+                    }
+                    if draft.exercises.count > 1 {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Reihenfolge", systemImage: "arrow.up.arrow.down") { ordering = true }
+                        }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { picking = true } label: {
+                            Label("Übung hinzufügen", systemImage: "plus")
                         }
                     }
                 }
-                if !draft.exercises.isEmpty {
-                    FinishRow(training: training, draft: draft) { confirmingFinish = true }
+                .safeAreaBar(edge: .bottom) {
+                    BottomBar(training: training, draft: draft, adjusting: $adjusting, focused: $focusedWeight, valueMorph: valueMorph) { confirmingFinish = true }
                 }
-            }
-            .scrollContentBackground(.hidden)
-            .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(draft.title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Fertig") { focusedWeight = nil }
-                        .bold()
+                // Ticking the set off, in its row or in the adjuster, puts the adjuster away.
+                .onChange(of: draft) { _, next in
+                    if let open = adjusting, !next.isOpen(open) { $adjusting.select(nil, reduceMotion: reduceMotion) }
                 }
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Verwerfen", role: .destructive) { confirmingDiscard = true }
+                .sheet(isPresented: $picking) {
+                    ExercisePicker(app: training.app) { training.addExercise($0) }
                 }
-                if draft.exercises.count > 1 {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Reihenfolge", systemImage: "arrow.up.arrow.down") { ordering = true }
+                .sheet(isPresented: $ordering) {
+                    ExerciseOrderList(rows: orderRows(draft), disabled: false) { source, destination in
+                        training.moveExercises(from: source, to: destination)
+                    } move: { row, move in
+                        if let exercise = draft.exercises.first(where: { $0.id.uuidString == row.id }) {
+                            training.move(exerciseID: exercise.id, move)
+                        }
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { picking = true } label: {
-                        Label("Übung hinzufügen", systemImage: "plus")
-                    }
+                .sheet(item: $howTo) { ref in
+                    ExerciseDetailSheet(app: training.app, ref: ref)
                 }
-            }
-            .safeAreaBar(edge: .bottom) {
-                BottomBar(training: training, draft: draft) { confirmingFinish = true }
-            }
-            .sheet(isPresented: $picking) {
-                ExercisePicker(app: training.app) { training.addExercise($0) }
-            }
-            .sheet(isPresented: $ordering) {
-                ExerciseOrderList(rows: orderRows(draft), disabled: false) { source, destination in
-                    training.moveExercises(from: source, to: destination)
-                } move: { row, move in
-                    if let exercise = draft.exercises.first(where: { $0.id.uuidString == row.id }) {
-                        training.move(exerciseID: exercise.id, move)
-                    }
-                }
-            }
-            .sheet(item: $howTo) { ref in
-                ExerciseDetailSheet(app: training.app, ref: ref)
             }
             .confirmationDialog("Training verwerfen?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
                 Button("Verwerfen", role: .destructive) { Task { await training.discard() } }
@@ -199,6 +220,20 @@ private struct EmptyWorkout: View {
     }
 }
 
+/// Closes the set adjuster on a tap that no button in the list took.
+private struct TapToClose: ViewModifier {
+    let active: Bool
+    let close: () -> Void
+
+    func body(content: Content) -> some View {
+        if active {
+            content.onTapGesture(perform: close)
+        } else {
+            content
+        }
+    }
+}
+
 /// "Training beenden" after the last exercise, in the list rather than floating, so it is reached
 /// on purpose (issue #227). It asks first, like the floating button does.
 private struct FinishRow: View {
@@ -221,28 +256,31 @@ private struct FinishRow: View {
 /// The floating controls above the sets: the countdown with its skip button, then one button
 /// that does what `WorkoutDraft.floatingAction` says. Glass, because it is the control layer;
 /// the set rows below stay paper. At accessibility sizes both share one row (#238), timer and
-/// button about 1:2 and the same height: stacked they covered about half the screen.
+/// button about 1:2 and the same height: stacked they covered about half the screen. A tapped
+/// reps or weight chip replaces both with the `SetAdjuster`: in one glass container and with
+/// shared glass ids, "Satz erledigt" melts into the adjuster and back.
 private struct BottomBar: View {
     let training: TrainingModel
     let draft: WorkoutDraft
+    @Binding var adjusting: SetValueSelection?
+    let focused: FocusState<UUID?>.Binding
+    let valueMorph: Namespace.ID
     let confirmFinish: () -> Void
+    @Namespace private var glass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GlassEffectContainer(spacing: Theme.Space.cardGap) {
             Group {
-                if dynamicTypeSize.isAccessibilitySize {
-                    OneThirdSplit(spacing: Theme.Space.cardGap) {
-                        timer(compact: true)
-                        actionButton(compact: true)
-                    }
+                if let current = adjusting {
+                    SetAdjuster(training: training, draft: draft, current: current, selection: $adjusting, focused: focused, valueMorph: valueMorph)
+                        .glassEffectID(GlassID.action, in: glass)
                 } else {
-                    VStack(spacing: Theme.Space.cardGap) {
-                        timer(compact: false)
-                        actionButton(compact: false)
-                    }
+                    timerAndAction
                 }
             }
+            .glassEffectTransition(reduceMotion ? .materialize : .matchedGeometry)
             .padding(.horizontal, Theme.Space.edge)
             .padding(.bottom, Theme.Space.row)
         }
@@ -250,14 +288,36 @@ private struct BottomBar: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
+    @ViewBuilder private var timerAndAction: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            OneThirdSplit(spacing: Theme.Space.cardGap) {
+                timer(compact: true)
+                actionButton(compact: true)
+            }
+        } else {
+            VStack(spacing: Theme.Space.cardGap) {
+                timer(compact: false)
+                actionButton(compact: false)
+            }
+        }
+    }
+
+    /// The glass the adjuster morphs out of and back into.
+    private enum GlassID: Hashable {
+        case timer
+        case action
+    }
+
     @ViewBuilder
     private func timer(compact: Bool) -> some View {
         if let running = draft.stopwatch {
             StopwatchBar(running: running, name: draft.exercises.first { $0.id == running.exerciseID }?.name ?? draft.title, compact: compact)
+                .glassEffectID(GlassID.timer, in: glass)
         } else if let endsAt = draft.rest.endsAt, endsAt > Date() {
             RestBar(endsAt: endsAt, total: draft.rest.total, interval: draft.rest.isInterval, compact: compact) {
                 Task { await training.skipRest() }
             }
+            .glassEffectID(GlassID.timer, in: glass)
         }
     }
 
@@ -286,6 +346,7 @@ private struct BottomBar: View {
         .controlSize(.large)
         .tint(Color.kraftFill)
         .disabled(action == .none || training.finishing)
+        .glassEffectID(GlassID.action, in: glass)
         .accessibilityLabel(accessibilityLabel(action))
     }
 
