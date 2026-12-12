@@ -68,7 +68,6 @@ struct SetAdjuster: View {
             .glassEffect(.regular, in: .rect(cornerRadius: Theme.Radius.control))
             .sensoryFeedback(.selection, trigger: current.field == .reps ? Double(set.reps) : set.weightKg)
             .accessibilityElement(children: .contain)
-            // There is no close button: the chip again, the list, or the tick close it by touch.
             .accessibilityAction(.escape, close)
             .accessibilityAction(named: "Schließen", close)
         }
