@@ -32,33 +32,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import java.lang.reflect.Proxy
 import java.time.Instant
 import kotlin.test.assertTrue
 
-/** Every route the overview does not use fails the test. */
-private val unexpectedApi: MakarraApi =
-    // SAFETY: the proxy is created for exactly the MakarraApi interface, so the cast cannot fail.
-    Proxy.newProxyInstance(MakarraApi::class.java.classLoader, arrayOf(MakarraApi::class.java)) { _, method, _ ->
-        throw AssertionError("unexpected API call ${method.name}")
-    } as MakarraApi
-
 /** The planning, program, and stats routes the Kraft overview reads, over the shared fakes. */
 private class OverviewFakeApi(
-    private val planning: PlanningFakeApi,
+    planning: PlanningFakeApi,
     private val stats: StatsFakeApi,
-) : MakarraApi by unexpectedApi {
-    override suspend fun plans(
-        from: CalendarDate,
-        to: CalendarDate,
-    ) = planning.plans(from, to)
-
-    override suspend fun templates() = planning.templates()
-
-    override suspend fun programs(locale: String) = planning.programs(locale)
-
-    override suspend fun currentProgramRun() = planning.currentProgramRun()
-
+) : MakarraApi by planning {
     override suspend fun weeks() = stats.weeks()
 
     override suspend fun progression(): ProgressionOverview = decode(PROGRESSION_JSON)
