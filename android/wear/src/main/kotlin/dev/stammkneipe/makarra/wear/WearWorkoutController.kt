@@ -42,6 +42,12 @@ sealed interface WearUiState {
     /** The phone discarded this workout; the exercise ended and the series was dropped. */
     data object EndedDiscarded : WearUiState
 
+    /**
+     * No fresh snapshot confirmed the binding within a minute of the start (ADR-021): the watch
+     * ended its own exercise and cleared the ongoing activity. The phone draft is untouched.
+     */
+    data object StaleEnded : WearUiState
+
     /** Health Services ended the exercise itself; the phone draft is untouched. */
     data class EndedAbnormally(
         val reason: RecorderAbnormalEnd,
@@ -75,9 +81,13 @@ class WearWorkoutController(
     /** One phone context arrived: bind, keep, replace, or end by [WatchBindingRules]. */
     suspend fun onContext(context: WatchContext) {
         val now = clock()
-        if (context is WatchContext.Workout) lastSnapshotAt = now
         when (val decision = WatchBindingRules.decide(boundId, context)) {
-            WatchBindingDecision.Keep -> show(context)
+            WatchBindingDecision.Keep -> {
+                // A snapshot for the bound workout confirms it afresh; the snapshot that
+                // triggered bind does not (bind clears this before it starts the exercise).
+                if (context is WatchContext.Workout) lastSnapshotAt = now
+                show(context)
+            }
             is WatchBindingDecision.Start -> bind(decision.clientRequestId, now, context)
             is WatchBindingDecision.Replace -> {
                 endBound()
@@ -105,14 +115,14 @@ class WearWorkoutController(
     }
 
     /**
-     * The once-a-second housekeeping: end a locally started exercise that no snapshot ever bound
-     * within a minute, and vibrate once when a rest ends while the exercise runs.
+     * The once-a-second housekeeping: end an exercise no fresh snapshot confirmed within a minute
+     * of its start (ADR-021), and vibrate once when a rest ends while the exercise runs.
      */
     suspend fun tick() {
         val now = clock()
         if (boundId != null && WatchRecorderRules.isStale(boundSince, lastSnapshotAt, now)) {
             endBound()
-            mutableUiState.value = WearUiState.Idle
+            mutableUiState.value = WearUiState.StaleEnded
         } else {
             vibrateEndedRest(now)
         }
@@ -152,7 +162,12 @@ class WearWorkoutController(
         now: Instant,
         context: WatchContext,
     ) {
+        // Tentative binding and a cleared confirmation, both before the suspending start: a
+        // follow-up snapshot that lands while the start is in flight then confirms this binding
+        // instead of starting a second exercise, and a stale end cannot be erased by it either.
+        boundId = clientRequestId
         boundSince = now
+        lastSnapshotAt = null
         series = emptyList()
         lastPublishedHeartAt = null
         vibratedForRestEndsAt = null
@@ -166,13 +181,14 @@ class WearWorkoutController(
                 false
             }
         sendQuietly { side.ack(WatchAck(clientRequestId, started, now)) }
-        if (started) {
-            boundId = clientRequestId
-        } else {
+        val stillBound = boundId == clientRequestId
+        if (!started && stillBound) {
             // The phone falls back to Phone at once; the next snapshot shows Phone and stays unbound.
+            boundId = null
             boundSince = null
         }
-        show(context)
+        // An ending that landed during the start already cleared the binding and the screen.
+        if (stillBound) show(context)
     }
 
     private suspend fun endBound() {

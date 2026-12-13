@@ -48,9 +48,10 @@ object WatchRecorderRules {
         }
 
     /**
-     * True when an exercise started locally ([boundSince]) got no snapshot at all for over
-     * [STALE_SNAPSHOT_SECONDS] (issue #169 step 2). Once a snapshot has arrived the binding is
-     * established and a quiet stretch — a long rest publishes nothing — never ends it.
+     * True when an exercise started at [boundSince] got no fresh snapshot after its start for
+     * over [STALE_SNAPSHOT_SECONDS] (issue #169 step 2; [lastSnapshotAt] is that fresh snapshot,
+     * not the one that triggered the start). Once confirmed, a quiet stretch — a long rest
+     * publishes nothing — never ends the binding.
      */
     fun isStale(
         boundSince: Instant?,

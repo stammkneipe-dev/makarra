@@ -77,7 +77,11 @@ class WorkoutService : Service() {
             controller.uiState.collect { state ->
                 when (state) {
                     is WearUiState.Recording -> promote(state.snapshot.title)
-                    WearUiState.EndedSaved, WearUiState.EndedDiscarded, is WearUiState.EndedAbnormally -> {
+                    WearUiState.EndedSaved,
+                    WearUiState.EndedDiscarded,
+                    WearUiState.StaleEnded,
+                    is WearUiState.EndedAbnormally,
+                    -> {
                         promotedTitle = null
                         stopForeground(STOP_FOREGROUND_REMOVE)
                         stopSelf()

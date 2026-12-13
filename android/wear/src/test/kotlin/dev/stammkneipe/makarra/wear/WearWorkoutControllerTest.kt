@@ -197,6 +197,9 @@ class WearWorkoutControllerTest {
     fun restEndVibratesOnceWhileRecording() =
         runTest {
             controller.onContext(workout(restEndsAt = t0.plusSeconds(90)))
+            // The phone's next publish confirms the binding well inside the stale window.
+            now = t0.plusSeconds(30)
+            controller.onContext(workout(restEndsAt = t0.plusSeconds(90)))
             now = t0.plusSeconds(89)
             controller.tick()
             now = t0.plusSeconds(90)
@@ -209,13 +212,50 @@ class WearWorkoutControllerTest {
     @Test
     fun aBoundExerciseSurvivesAQuietStretch() =
         runTest {
-            // The binding snapshot arrived, so a long quiet rest (no publishes) never ends it;
-            // the sixty-second rule is the initial window before any snapshot (issue #169 step 2).
+            // A follow-up snapshot confirms the binding; after that a long quiet rest (no
+            // publishes for an hour) never ends it (issue #169 step 2 is the initial window).
+            controller.onContext(workout())
+            now = t0.plusSeconds(30)
             controller.onContext(workout())
             now = t0.plusSeconds(3600)
             controller.tick()
 
             assertEquals(0, recorder.ends)
+            assertTrue(recording().recording)
+        }
+
+    /**
+     * ADR-021 (review #261): no fresh snapshot within 60s of the exercise start ends the watch's
+     * own exercise. The triggering snapshot does not count as the confirmation.
+     */
+    @Test
+    fun noFollowUpSnapshotWithin60sEndsTheExercise() =
+        runTest {
+            controller.onContext(workout())
+            now = t0.plusSeconds(61)
+            controller.tick()
+
+            assertEquals(1, recorder.ends)
+            assertEquals(WearUiState.StaleEnded, controller.uiState.value)
+            // Own exercise only: no abnormal-end notice, and nothing reaches the phone draft.
+            assertEquals(emptyList<RecorderAbnormalEnd>(), notifier.reasons)
+        }
+
+    /** A fresh snapshot inside the window confirms the binding; a later quiet rest never ends it. */
+    @Test
+    fun followUpSnapshotWithin60sKeepsTheExerciseAlive() =
+        runTest {
+            controller.onContext(workout())
+            now = t0.plusSeconds(30)
+            controller.onContext(workout())
+            now = t0.plusSeconds(61)
+            controller.tick()
+            assertEquals(0, recorder.ends)
+            now = t0.plusSeconds(3600)
+            controller.tick()
+
+            assertEquals(0, recorder.ends)
+            assertEquals(1, recorder.starts)
             assertTrue(recording().recording)
         }
 

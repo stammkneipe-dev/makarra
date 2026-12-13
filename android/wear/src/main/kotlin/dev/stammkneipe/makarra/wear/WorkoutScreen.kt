@@ -92,7 +92,7 @@ private fun WorkoutBody(
     actions: RecordingActions,
 ) {
     when (val current = state) {
-        WearUiState.Idle ->
+        WearUiState.Idle, WearUiState.StaleEnded ->
             Text(stringResource(R.string.wear_start_on_phone), textAlign = TextAlign.Center)
         WearUiState.EndedSaved ->
             Text(stringResource(R.string.wear_saved), textAlign = TextAlign.Center)
