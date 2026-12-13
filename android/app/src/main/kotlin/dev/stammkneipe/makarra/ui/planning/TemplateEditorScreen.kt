@@ -77,7 +77,19 @@ fun TemplateEditorScreen(
             val status = state.status
             if (status is TemplateStatus.Failed) FailureText(status.failure)
             Fields(state, actions)
-            state.exercises.forEachIndexed { index, exercise -> ExerciseCard(index, exercise, actions) }
+            state.exercises.forEachIndexed { index, exercise ->
+                val joined =
+                    exercise.superset != null && state.exercises.getOrNull(index + 1)?.superset == exercise.superset
+                val inSuperset =
+                    exercise.superset != null &&
+                        supersetRun(state.exercises.map { it.superset }, index).size > 1
+                ExerciseCard(
+                    index,
+                    exercise,
+                    actions,
+                    SupersetLink(hasNext = index + 1 < state.exercises.size, joined = joined, inSuperset = inSuperset),
+                )
+            }
             OutlinedButton(onClick = actions::addExercise, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.planning_add_exercise))
             }
@@ -142,11 +154,26 @@ private fun Fields(
     }
 }
 
+/** What the superset controls of one exercise card offer, decided by the editor screen. */
+private data class SupersetLink(
+    val hasNext: Boolean,
+    val joined: Boolean,
+    val inSuperset: Boolean,
+)
+
+/** Which set a row edits: an exercise, a set inside it, and whether it is a warm-up. */
+private data class SetTarget(
+    val exerciseIndex: Int,
+    val setIndex: Int,
+    val warmup: Boolean,
+)
+
 @Composable
 private fun ExerciseCard(
     index: Int,
     exercise: TemplateExercise,
     actions: TemplateEditorActions,
+    link: SupersetLink,
 ) {
     val name = exercise.exerciseDisplayName
     OutlinedCard(Modifier.fillMaxWidth()) {
@@ -175,7 +202,95 @@ private fun ExerciseCard(
                 val weight = weightKg?.let { "${kg(it)} kg" } ?: bodyweight
                 Stepper(weight, name) { actions.weight(index, it) }
             }
+            SupersetControls(index, name, link, actions)
+            exercise.warmupSets.forEachIndexed { setIndex, set ->
+                SetRow(SetTarget(index, setIndex, warmup = true), set, exercise, actions)
+            }
+            exercise.sets.forEachIndexed { setIndex, set ->
+                SetRow(SetTarget(index, setIndex, warmup = false), set, exercise, actions)
+            }
+            AddSetRow(index, exercise, actions)
         }
+    }
+}
+
+/** Link this exercise with the next one, or unlink its superset; nothing when it is the last and unlinked. */
+@Composable
+private fun SupersetControls(
+    index: Int,
+    name: String,
+    link: SupersetLink,
+    actions: TemplateEditorActions,
+) {
+    if (link.inSuperset) {
+        Text(stringResource(R.string.planning_superset_member, name), style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = { actions.unlink(index) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.planning_unlink))
+        }
+    } else if (link.hasNext && !link.joined) {
+        TextButton(onClick = { actions.linkNext(index) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.planning_link_next))
+        }
+    }
+}
+
+/** "+ Satz" always; "+ Aufwärmsatz" only where warm-ups make sense (never on a timed exercise). */
+@Composable
+private fun AddSetRow(
+    index: Int,
+    exercise: TemplateExercise,
+    actions: TemplateEditorActions,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(onClick = { actions.addSet(index) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.planning_add_set))
+        }
+        if (exercise.canWarmup) {
+            TextButton(onClick = { actions.addSet(index, warmup = true) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.planning_add_warmup))
+            }
+        }
+    }
+}
+
+/** One set of an exercise: its own target and weight steppers, and removing it. Warm-ups read "Aufwärmen 1". */
+@Composable
+private fun SetRow(
+    target: SetTarget,
+    set: dev.stammkneipe.makarra.model.TemplateSet,
+    exercise: TemplateExercise,
+    actions: TemplateEditorActions,
+) {
+    val name = exercise.exerciseDisplayName
+    val label =
+        stringResource(
+            if (target.warmup) R.string.planning_warmup_label else R.string.planning_set_label,
+            target.setIndex + 1,
+        )
+    val spoken = "$name, $label"
+    val targetValue =
+        if (set.durationS != null) {
+            stringResource(R.string.planning_seconds, set.durationS ?: 0)
+        } else {
+            stringResource(R.string.planning_reps, set.reps)
+        }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        IconButton(
+            onClick = { actions.removeSet(target.exerciseIndex, target.setIndex, target.warmup) },
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_close),
+                contentDescription = stringResource(R.string.planning_remove_set, spoken),
+            )
+        }
+    }
+    Stepper(targetValue, spoken) { actions.setTarget(target.exerciseIndex, target.setIndex, it, target.warmup) }
+    if (!exercise.timed) {
+        val bodyweight = stringResource(R.string.planning_bodyweight)
+        val weight = set.weightKg?.let { "${kg(it)} kg" } ?: bodyweight
+        Stepper(weight, spoken) { actions.setWeight(target.exerciseIndex, target.setIndex, it, target.warmup) }
     }
 }
 

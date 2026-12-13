@@ -147,6 +147,14 @@
     <string name="planning_reps">%1$d reps</string>
     <string name="planning_seconds">%1$d seconds</string>
     <string name="planning_bodyweight">Bodyweight</string>
+    <string name="planning_set_label">Set %1$d</string>
+    <string name="planning_warmup_label">Warm-up %1$d</string>
+    <string name="planning_add_set">Add set</string>
+    <string name="planning_add_warmup">Add warm-up set</string>
+    <string name="planning_remove_set">Remove %1$s</string>
+    <string name="planning_link_next">Link with next exercise as a superset</string>
+    <string name="planning_unlink">Unlink superset</string>
+    <string name="planning_superset_member">%1$s is part of a superset</string>
     <string name="planning_less">Less: %1$s, %2$s</string>
     <string name="planning_more">More: %1$s, %2$s</string>
     <string name="planning_error_offline">The server cannot be reached. Check the connection.</string>

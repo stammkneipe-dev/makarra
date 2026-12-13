@@ -83,6 +83,18 @@
             android:name=".training.WorkoutService"
             android:exported="false"
             android:foregroundServiceType="health" />
+        <!-- #168, ADR-021: every watch outbox write reaches the phone, app running or not. -->
+        <service
+            android:name=".wear.WatchOutboxListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/makarra/outbox"
+                    android:scheme="https" />
+            </intent-filter>
+        </service>
         <receiver
             android:name=".training.RestAlarmReceiver"
             android:exported="false" />
