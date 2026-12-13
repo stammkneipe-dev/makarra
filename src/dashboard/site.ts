@@ -19,7 +19,7 @@ export const SUPPORT_URL = "https://privacy.stammkneipe.dev/makarra/support/";
 export const SUPPORT_EMAIL = "support@stammkneipe.dev";
 
 /** Pages on this host that the sitemap lists. /datenschutz and /support redirect off-host. */
-export const SITEMAP_PATHS: readonly string[] = ["/", "/impressum"];
+export const SITEMAP_PATHS: readonly string[] = ["/", "/impressum", "/mcp-setup"];
 
 export interface SiteVerification {
   readonly name: string;

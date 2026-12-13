@@ -35,7 +35,7 @@ function revokeForm(token: Readonly<ApiTokenInfo>): string {
 
   return (
     `<form method="post" action="/tokens/${encodeURIComponent(token.id)}/revoke">` +
-    `<button type="submit" aria-label="${escapeHtml(token.name)} widerrufen">Widerrufen</button>` +
+    `<button class="danger" type="submit" aria-label="${escapeHtml(token.name)} widerrufen">Token widerrufen</button>` +
     "</form>"
   );
 }
@@ -44,8 +44,10 @@ function tokenItem(token: Readonly<ApiTokenInfo>, now: number): string {
   const used = token.last_used_at === null ? "nie benutzt" : "zuletzt " + day(token.last_used_at);
 
   return (
-    `<li><strong>${escapeHtml(token.name)}</strong>, angelegt ${day(token.created_at)}, ${used}` +
-    `<br>${tokenNote(token, now)} ${revokeForm(token)}</li>`
+    '<li class="token-row"><div><div class="token-name">' +
+    `<strong>${escapeHtml(token.name)}</strong><span class="badge">${token.kind === "legacy" ? "ft_ · Legacy" : "stk_v1_ · Talos"}</span></div>` +
+    `<p class="token-meta">Angelegt ${day(token.created_at)} · ${used}</p>` +
+    `<p class="token-note">${tokenNote(token, now)}</p></div>${revokeForm(token)}</li>`
   );
 }
 
@@ -56,17 +58,32 @@ export function tokenSection(
   now: number,
 ): string {
   const form =
+    '<div class="panel"><h2>Neuen Token erstellen</h2>' +
+    '<p class="note">Ein eigener Token pro Bot oder Client. Neue Tokens beginnen mit <code>stk_v1_</code>. Das Ablaufdatum siehst du nach dem Erstellen.</p>' +
     '<form method="post" action="/tokens">' +
-    '<label>Name <input name="name" required maxlength="80" value="iPhone"></label> ' +
-    '<button type="submit">Token anlegen</button></form>';
+    '<label for="token-name">Token-Name<input id="token-name" name="name" required maxlength="80" value="iPhone" aria-describedby="token-name-hint"></label>' +
+    '<p id="token-name-hint" class="note">Wähle einen Namen, den du später wiedererkennst, etwa „Coach-Bot“.</p>' +
+    '<button class="primary" type="submit">Token erstellen</button></form></div>';
 
   const outage = partial
     ? '<p role="status">Der Anmeldedienst ist gerade nicht erreichbar. Die neuen Schlüssel ' +
-      "fehlen in der Liste und lassen sich gleich wieder anlegen.</p>"
+      "fehlen in der Liste. Das Erstellen ist vorübergehend nicht möglich. Versuche es später erneut.</p>"
     : "";
 
   const items = tokens.map((token) => tokenItem(token, now));
-  const list = items.length === 0 ? "<p>Noch keine Tokens.</p>" : "<ul>" + items.join("") + "</ul>";
 
-  return "<h2>API-Token</h2>" + form + outage + list;
+  const list =
+    items.length === 0
+      ? '<p class="empty">Noch keine Tokens. Erstelle deinen ersten Token, um einen Bot zu verbinden.</p>'
+      : '<ul class="token-list">' + items.join("") + "</ul>";
+
+  return (
+    form +
+    '<div class="panel"><div class="section-heading"><h2>Deine Tokens</h2><span class="badge">' +
+    tokens.length +
+    "</span></div>" +
+    outage +
+    list +
+    "</div>"
+  );
 }
