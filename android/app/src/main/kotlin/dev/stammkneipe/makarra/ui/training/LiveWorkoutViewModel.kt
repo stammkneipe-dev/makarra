@@ -2,6 +2,7 @@ package dev.stammkneipe.makarra.ui.training
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.android.gms.common.api.ApiException
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultWarmupRules
@@ -22,6 +23,7 @@ import dev.stammkneipe.makarra.training.EffectHandler
 import dev.stammkneipe.makarra.training.FinishOutcome
 import dev.stammkneipe.makarra.training.Finisher
 import dev.stammkneipe.makarra.training.TrainingPrefs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -73,7 +75,7 @@ sealed interface LiveNotice {
  * The live workout (issue #155, ADR-020). Every action runs the reducer on the current draft, saves the
  * result, publishes it, then hands the effect to [effects]. Actions run one at a time, in order.
  */
-@Suppress("TooManyFunctions") // One public method per user action of the live workout (issues #155–#159).
+@Suppress("TooManyFunctions", "LongParameterList") // One public method per user action (issues #155–#159).
 class LiveWorkoutViewModel(
     private val drafts: DraftStore,
     private val reducer: WorkoutReducer,
@@ -81,6 +83,9 @@ class LiveWorkoutViewModel(
     private val effects: EffectHandler = EffectHandler.None,
     private val prefs: TrainingPrefs = TrainingPrefs.Defaults,
     private val finisher: Finisher? = null,
+    // #168: publishes every saved draft (and null when it is gone) to the watch Data Layer item.
+    // The app graph passes its PhoneWatchLink.publish; the default publishes nothing (tests, previews).
+    private val onDraftChanged: suspend (WorkoutDraft?) -> Unit = {},
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<LiveState>(LiveState.Loading)
     val state: StateFlow<LiveState> = mutableState
@@ -95,6 +100,8 @@ class LiveWorkoutViewModel(
                 mutableState.value = if (draft == null) LiveState.Idle() else LiveState.Active(draft)
                 // A draft from before process death gets its service and alarm back.
                 if (draft != null) effects.handle(WorkoutEffect.None, draft)
+                // Initial sync (#168): a watch opened now sees the restored draft, not a stale one.
+                publishWatch(draft)
             }
         }
     }
@@ -190,6 +197,7 @@ class LiveWorkoutViewModel(
                         val notice = end.takePlanNotice()?.let(LiveNotice::PlanNotUpdated)
                         mutableState.value = LiveState.Idle(notice)
                         effects.handle(WorkoutEffect.DraftCleared, null)
+                        publishWatch(null)
                     }
                     FinishOutcome.NothingToPost ->
                         mutableState.value = current.copy(notice = LiveNotice.NothingToPost)
@@ -209,6 +217,7 @@ class LiveWorkoutViewModel(
                 end.discard()
                 mutableState.value = LiveState.Idle()
                 effects.handle(WorkoutEffect.Discarded, null)
+                publishWatch(null)
             }
         }
     }
@@ -237,6 +246,7 @@ class LiveWorkoutViewModel(
                 drafts.save(draft)
                 mutableState.value = LiveState.Active(draft)
                 effects.handle(WorkoutEffect.None, draft)
+                publishWatch(draft)
             }
         }
     }
@@ -255,9 +265,24 @@ class LiveWorkoutViewModel(
         current: LiveState.Active,
         result: ReduceResult,
     ) {
-        if (result.draft != current.draft) drafts.save(result.draft)
+        val changed = result.draft != current.draft
+        if (changed) drafts.save(result.draft)
         mutableState.value = current.copy(draft = result.draft)
         effects.handle(result.effect, result.draft)
+        if (changed) publishWatch(result.draft)
+    }
+
+    /** Publishes to the watch (#168). A Data Layer failure loses nothing: the next change republishes. */
+    private suspend fun publishWatch(draft: WorkoutDraft?) {
+        try {
+            onDraftChanged(draft)
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (ignored: ApiException) {
+            // No connected watch or Play Services hiccup; the draft itself is already saved.
+        } catch (ignored: IllegalStateException) {
+            // Play Services unavailable on this device; the workout continues without the watch.
+        }
     }
 
     /** A stored draft this version cannot read counts as none; starting a new workout replaces the row. */
