@@ -60,20 +60,22 @@ object HealthRecords {
     private val phone = Device(type = Device.TYPE_PHONE)
 
     fun strength(
-        clientRequestId: String,
-        start: Instant,
-        end: Instant,
+        window: HealthWindow,
         title: String,
         heartRate: List<HeartSample>,
+        version: Long = PHONE_VERSION,
     ): List<Record> {
-        if (!end.isAfter(start)) return emptyList()
+        val clientRequestId = window.clientRequestId
+        val start = window.start
+        val end = window.end
+        if (window.isEmpty) return emptyList()
         val session =
             ExerciseSessionRecord(
                 startTime = start,
                 startZoneOffset = offset(start),
                 endTime = end,
                 endZoneOffset = offset(end),
-                metadata = Metadata.activelyRecorded(phone, clientRequestId, PHONE_VERSION),
+                metadata = Metadata.activelyRecorded(phone, clientRequestId, version),
                 exerciseType = HealthTypes.STRENGTH,
                 title = title,
             )
@@ -87,7 +89,7 @@ object HealthRecords {
                     endTime = end,
                     endZoneOffset = offset(end),
                     samples = it.map { sample -> HeartRateRecord.Sample(sample.at, sample.bpm.toLong()) },
-                    metadata = Metadata.activelyRecorded(phone, clientRequestId, PHONE_VERSION),
+                    metadata = Metadata.activelyRecorded(phone, clientRequestId, version),
                 )
             }
         return listOfNotNull(session, heart)

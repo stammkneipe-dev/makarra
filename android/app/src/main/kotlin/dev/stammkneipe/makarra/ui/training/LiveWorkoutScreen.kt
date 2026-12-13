@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,6 +41,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ApiFailure
@@ -48,6 +52,7 @@ import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.WorkoutDraft
+import dev.stammkneipe.makarra.training.LiveScreenResumed
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashMuted
 import dev.stammkneipe.makarra.ui.ProminentButton
@@ -220,6 +225,19 @@ fun LiveWorkoutScreen(
     val finishing = state.finishing
     val notice = state.notice
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    // #214: the phone gong of a watch-recorded workout sounds only while this screen is resumed.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                LiveScreenResumed.set(event == Lifecycle.Event.ON_RESUME)
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            LiveScreenResumed.set(false)
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
     Scaffold(
         modifier = modifier,
         topBar = {

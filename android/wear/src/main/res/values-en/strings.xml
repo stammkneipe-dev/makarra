@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Makarra</string>
+    <string name="wear_ongoing_channel">Workout</string>
+    <string name="wear_ongoing_text">Workout running – finish on the phone</string>
+    <string name="wear_ended_channel">Workout ended</string>
+    <string name="wear_ended_title">Workout ended</string>
+    <string name="wear_ended_permission_lost">Heart-rate recording ended. Your workout continues on the phone.</string>
+    <string name="wear_ended_taken_over">Another app took over recording. Your workout continues on the phone.</string>
+    <string name="wear_start_on_phone">Start the workout on the phone</string>
+    <string name="wear_done_finish_on_phone">All done – finish on the phone</string>
+    <string name="wear_saved">Saved</string>
+    <string name="wear_discarded">Discarded</string>
+    <string name="wear_complete">Done</string>
+    <string name="wear_start">Start</string>
+    <string name="wear_stop">Stop</string>
+    <string name="wear_skip_rest">Skip rest</string>
+    <string name="wear_rest">Rest</string>
+    <string name="wear_more_reps">Reps +1</string>
+    <string name="wear_fewer_reps">Reps −1</string>
+    <string name="wear_heart_rate">%1$d bpm</string>
+    <string name="wear_sets_done">%1$d/%2$d</string>
+</resources>

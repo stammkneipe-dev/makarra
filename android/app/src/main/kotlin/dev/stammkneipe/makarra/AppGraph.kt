@@ -31,9 +31,11 @@ import dev.stammkneipe.makarra.model.HealthSink
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.TokenStore
+import dev.stammkneipe.makarra.model.WatchEnding
 import dev.stammkneipe.makarra.model.WorkoutReducer
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
 import dev.stammkneipe.makarra.training.EffectHandler
+import dev.stammkneipe.makarra.training.FinishHealth
 import dev.stammkneipe.makarra.training.FinishWorkout
 import dev.stammkneipe.makarra.training.Finisher
 import dev.stammkneipe.makarra.training.RestAlarm
@@ -196,9 +198,28 @@ class AppGraph(
             health = healthConnect::access,
         )
 
-    /** Finish posts, then flushes the outbox (PLAN.md section 7). A 401 signs out like any signed-in call. */
+    /**
+     * Finish posts, then flushes the outbox (PLAN.md section 7). A 401 signs out like any signed-in call.
+     * #169: a watch-recorded finish publishes `Saved` first (the watch then sends its heart series),
+     * and writes Health Connect at the watch version with that series.
+     */
     val finisher: Finisher =
-        SignedInFinisher(FinishWorkout(drafts, reducer, api, outbox, clock, health), session, flusher)
+        SignedInFinisher(
+            FinishWorkout(
+                drafts,
+                reducer,
+                api,
+                outbox,
+                clock,
+                FinishHealth(
+                    health,
+                    heartSeries = { draft -> watchLink.seriesAtFinish(draft.clientRequestId) },
+                    beforeHealth = { draft -> watchLink.publishEnded(WatchEnding.Saved(clock())) },
+                ),
+            ),
+            session,
+            flusher,
+        )
 
     fun liveWorkout(): LiveWorkoutViewModel {
         val effects = workoutEffects
@@ -210,7 +231,11 @@ class AppGraph(
             trainingPrefs,
             finisher,
             onDraftChanged = watchLink::publish,
+            onEnded = watchLink::publishEnded,
+            lock = watchLink.applyLock,
         ).also { model ->
+            // #253: a draft the watch applied (or the ack settled) refreshes this screen in place.
+            watchLink.onDraftApplied = model::refreshFromWatch
             // #172: the week of the posted session for the share card; unreadable means no ring.
             model.loadWeek = { date ->
                 when (val weeks = signedIn({ session.signOut() }) { api.weeks() }) {

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Makarra</string>
+    <string name="wear_ongoing_channel">Entrenamiento</string>
+    <string name="wear_ongoing_text">Entrenamiento en curso – termina en el teléfono</string>
+    <string name="wear_ended_channel">Entrenamiento terminado</string>
+    <string name="wear_ended_title">Entrenamiento terminado</string>
+    <string name="wear_ended_permission_lost">La grabación del pulso terminó. Tu entrenamiento sigue en el teléfono.</string>
+    <string name="wear_ended_taken_over">Otra app tomó la grabación. Tu entrenamiento sigue en el teléfono.</string>
+    <string name="wear_start_on_phone">Inicia el entrenamiento en el teléfono</string>
+    <string name="wear_done_finish_on_phone">Todo hecho – termina en el teléfono</string>
+    <string name="wear_saved">Guardado</string>
+    <string name="wear_discarded">Descartado</string>
+    <string name="wear_complete">Hecho</string>
+    <string name="wear_start">Iniciar</string>
+    <string name="wear_stop">Parar</string>
+    <string name="wear_skip_rest">Saltar descanso</string>
+    <string name="wear_rest">Descanso</string>
+    <string name="wear_more_reps">Repeticiones +1</string>
+    <string name="wear_fewer_reps">Repeticiones −1</string>
+    <string name="wear_heart_rate">%1$d bpm</string>
+    <string name="wear_sets_done">%1$d/%2$d</string>
+</resources>
