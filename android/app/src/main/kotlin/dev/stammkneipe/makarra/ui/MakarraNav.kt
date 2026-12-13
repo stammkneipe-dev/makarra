@@ -19,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -80,6 +81,12 @@ class TabContent(
 /** From this width the shell uses a navigation rail instead of a bottom bar (PLAN.md section 11). */
 const val RAIL_MIN_WIDTH_DP = 840
 
+/** A tap on a home screen widget: open [destination]. [id] makes tapping the same tab a new event. */
+data class WidgetOpen(
+    val destination: AppDestination,
+    val id: Long,
+)
+
 /** Bar or rail, chosen from the window width in dp. */
 enum class NavLayout {
     Bar,
@@ -101,6 +108,7 @@ fun MakarraNav(
     navController: NavHostController = rememberNavController(),
     catalog: CatalogDeps? = null,
     screens: Map<AppDestination, TabContent> = emptyMap(),
+    open: WidgetOpen? = null,
 ) {
     val entry by navController.currentBackStackEntryAsState()
     // From the back stack, not remembered: a nested route (the catalog under Einstellungen) keeps its tab.
@@ -112,7 +120,16 @@ fun MakarraNav(
             restoreState = true
         }
     }
-    val host = @Composable { modifier: Modifier -> ShellHost(navController, catalog, screens, modifier) }
+    val host = @Composable { modifier: Modifier ->
+        ShellHost(navController, catalog, screens, open?.destination ?: AppDestination.Kraft, modifier)
+    }
+
+    // A widget tap after the first frame: the NavHost keeps its first start destination, so navigate.
+    LaunchedEffect(open) {
+        val destination = open?.destination ?: return@LaunchedEffect
+        val currentDestination = navController.currentBackStackEntry?.destination ?: return@LaunchedEffect
+        if (AppDestination.of(currentDestination) != destination) select(destination)
+    }
 
     val widthDp =
         with(LocalDensity.current) {
@@ -161,9 +178,10 @@ private fun ShellHost(
     navController: NavHostController,
     catalog: CatalogDeps?,
     screens: Map<AppDestination, TabContent>,
+    start: AppDestination,
     modifier: Modifier,
 ) {
-    NavHost(navController, startDestination = AppDestination.Kraft.graph, modifier = modifier) {
+    NavHost(navController, startDestination = start.graph, modifier = modifier) {
         AppDestination.entries.forEach { destination ->
             navigation(startDestination = destination.name, route = destination.graph) {
                 composable(destination.name) {

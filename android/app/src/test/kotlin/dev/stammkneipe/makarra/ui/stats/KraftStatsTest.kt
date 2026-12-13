@@ -13,9 +13,11 @@ import dev.stammkneipe.makarra.model.MuscleSummary
 import dev.stammkneipe.makarra.model.Progression
 import dev.stammkneipe.makarra.model.RepeatSet
 import dev.stammkneipe.makarra.model.RepeatTarget
+import dev.stammkneipe.makarra.model.TrendResponse
 import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import dev.stammkneipe.makarra.ui.planning.Load
+import dev.stammkneipe.makarra.widget.WidgetRefresher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -89,6 +91,27 @@ class KraftStatsTest {
             val muscles = assertIs<Load.Ready<List<MuscleSummary>>>(state.muscles).value
             assertEquals(listOf(Muscle.Chest, Muscle.Triceps), muscles.map { it.muscle })
             assertEquals(9.5, muscles.first().currentSets)
+        }
+
+    @Test
+    fun aSuccessfulWeekRefreshFeedsTheWidgets() =
+        runTest {
+            val seen = mutableListOf<WeeksResponse>()
+            val widgets =
+                object : WidgetRefresher {
+                    override suspend fun week(response: WeeksResponse) {
+                        seen += response
+                    }
+
+                    override suspend fun weight(trend: TrendResponse) = Unit
+                }
+            val model = KraftStatsViewModel(api, widgets = widgets)
+
+            model.load()
+
+            val shown = seen.single()
+            assertEquals(2, shown.weeks.last().strengthSessions)
+            assertEquals(3, shown.target)
         }
 
     @Test

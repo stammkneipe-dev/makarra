@@ -14,12 +14,14 @@ private const val OPAQUE = 0xFF000000
 /** `#RRGGBB` from the token table, opaque. Kept as text so the values read like `docs/ios/design-tokens.md`. */
 private fun hex(rgb: String): Color = Color(OPAQUE or rgb.removePrefix("#").toLong(HEX_RADIX))
 
+// Internal so the home screen widgets can use the same tokens without MaterialTheme.
+
 /**
  * The tokens of `docs/ios/design-tokens.md` (PLAN.md section 11). `paper` is the background, `surface` the
  * cards, `ink` the text; `kraft`, `rad`, and `stahl` are primary, secondary, and tertiary. The soft tints
  * fill containers such as the selected destination.
  */
-private object Light {
+internal object Light {
     val paper = hex("#F4EFE6")
     val surface = hex("#FBF8F2")
     val ink = hex("#1F1B16")
@@ -34,7 +36,7 @@ private object Light {
     val danger = hex("#B3261E")
 }
 
-private object Dark {
+internal object Dark {
     val paper = hex("#121212")
     val surface = hex("#1C1C1C")
     val ink = hex("#EDEAE4")
