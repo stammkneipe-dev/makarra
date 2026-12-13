@@ -20,4 +20,8 @@
     <string name="wear_fewer_reps">Repeticiones −1</string>
     <string name="wear_heart_rate">%1$d bpm</string>
     <string name="wear_sets_done">%1$d/%2$d</string>
+    <string name="tile_label">Makarra</string>
+    <string name="tile_description">Entrenamiento en curso o meta semanal</string>
+    <string name="wear_tile_running">en curso</string>
+    <string name="wear_tile_week_label">Fuerza esta semana</string>
 </resources>

@@ -12,6 +12,7 @@ object WatchPaths {
     const val HEART = "/makarra/heart"
     const val ACK = "/makarra/ack"
     const val HEART_SERIES = "/makarra/heart-series"
+    const val WEEK = "/makarra/week"
 
     /** The data-map key every side item puts its JSON payload under. */
     const val PAYLOAD_KEY = "payload"

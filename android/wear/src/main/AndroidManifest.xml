@@ -43,6 +43,33 @@
             android:name=".WorkoutService"
             android:exported="false"
             android:foregroundServiceType="health" />
+        <!-- #170, ADR-021: the one tile. Going to the workout activity on tap only. -->
+        <service
+            android:name=".tile.MakarraTileService"
+            android:description="@string/tile_description"
+            android:exported="true"
+            android:icon="@drawable/ic_workout_static"
+            android:label="@string/tile_label"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_workout_static" />
+        </service>
+        <!-- #170: a fresh phone week asks the tile (gated) to re-render. -->
+        <service
+            android:name=".WatchWeekListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/makarra/week"
+                    android:scheme="https" />
+            </intent-filter>
+        </service>
         <!-- #168, ADR-021: every phone snapshot reaches the watch, app open or not. -->
         <service
             android:name=".WatchSnapshotListenerService"

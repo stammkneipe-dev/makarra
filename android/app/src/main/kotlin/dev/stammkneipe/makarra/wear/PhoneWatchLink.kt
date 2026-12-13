@@ -20,10 +20,14 @@ import dev.stammkneipe.makarra.model.WatchEnding
 import dev.stammkneipe.makarra.model.WatchFlow
 import dev.stammkneipe.makarra.model.WatchPaths
 import dev.stammkneipe.makarra.model.WatchRecorderRules
+import dev.stammkneipe.makarra.model.WatchTileRules
+import dev.stammkneipe.makarra.model.WatchWeekWire
 import dev.stammkneipe.makarra.model.WatchWire
+import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.model.WorkoutCommand
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.model.WorkoutReducer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -71,6 +75,9 @@ class PhoneWatchLink(
     var onDraftApplied: (suspend (WorkoutDraft?) -> Unit)? = null
 
     internal val heartTracker = WatchHeartTracker()
+
+    /** The tile week publisher (#170); the app graph calls it from the stats callback. */
+    internal val weekPublisher = WeekPublisher(transport)
     internal val ackWindow = WatchAckWindow(runtime.ackScope) { expireAck(it) }
     private val commandLedger = WatchCommandLedger(clock)
 
@@ -82,6 +89,9 @@ class PhoneWatchLink(
 
         /** The bytes of the `/makarra/heart-series` asset, or null when the watch has not written it. */
         suspend fun fetchHeartSeries(): ByteArray? = null
+
+        /** Writes the tile's week item (#170); the default sends nothing (tests, previews). */
+        suspend fun putWeek(bytes: ByteArray) = Unit
     }
 
     /** Sends nothing. The three-argument constructor's default, for tests and previews. */
@@ -121,6 +131,17 @@ class PhoneWatchLink(
                     if (failure.statusCode != WearableStatusCodes.TARGET_NODE_NOT_CONNECTED) throw failure
                 }
             }
+        }
+
+        override suspend fun putWeek(bytes: ByteArray) {
+            val request =
+                PutDataMapRequest
+                    .create(WatchPaths.WEEK)
+                    .apply {
+                        dataMap.putByteArray(PAYLOAD_KEY, bytes)
+                        dataMap.putLong(KEY_UPDATED_AT, System.currentTimeMillis())
+                    }.setUrgent()
+            Wearable.getDataClient(appContext).putDataItem(request.asPutDataRequest()).awaitResult()
         }
 
         override suspend fun fetchHeartSeries(): ByteArray? =
@@ -561,6 +582,30 @@ internal class WatchAckWindow(
     internal companion object {
         /** The ack timeout of ADR-021 in milliseconds: eight seconds to answer. */
         const val ACK_TIMEOUT_MILLIS = 8_000L
+    }
+}
+
+/**
+ * Writes the tile's week item from a fresh stats refresh (#170): the current week's strength
+ * count against its target, then wakes the watch so its tile can refresh. No week in the
+ * response publishes nothing. A Data Layer failure loses nothing durable: the next stats
+ * refresh publishes again, and this never fails the refresh that called it.
+ */
+internal class WeekPublisher(
+    private val transport: PhoneWatchLink.Transport,
+) {
+    suspend fun publish(response: WeeksResponse) {
+        val week = WatchTileRules.weekFrom(response) ?: return
+        try {
+            transport.putWeek(WatchWeekWire.encode(week))
+            transport.wake(WatchPaths.WEEK)
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (ignored: ApiException) {
+            // No connected watch; the stats refresh itself already landed.
+        } catch (ignored: IllegalStateException) {
+            // Play Services unavailable on this device; the tile keeps its last week.
+        }
     }
 }
 

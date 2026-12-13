@@ -183,7 +183,18 @@ class AppGraph(
 
     /** #164 and #165: stats and settings; a 401 or a deleted account signs out through [session]. */
     val reminder: WeeklyReminder = SystemWeeklyReminder(appContext)
-    val stats = StatsDeps(api, { session.signOut() }, reminder::rememberWeeks, widgets)
+
+    /** #164/#165 stats, plus #170: a fresh week also lands on the watch tile (the week publisher never throws). */
+    val stats =
+        StatsDeps(
+            api,
+            { session.signOut() },
+            onWeeks = { response ->
+                reminder.rememberWeeks(response)
+                watchLink.weekPublisher.publish(response)
+            },
+            widgets,
+        )
     val settings =
         SettingsDeps(
             api = api,
