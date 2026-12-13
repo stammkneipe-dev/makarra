@@ -126,14 +126,82 @@ private const val WEIGHT_STEP_KG = 1.0
 private const val REPS_MAX = 100
 private const val SETS_MAX = 20
 
+/** `warmup_sets` max length in openapi.json, and the server's superset cap (ADR-012). */
+private const val WARMUPS_MAX = 10
+private const val SUPERSET_MAX_RUN = 4
+private const val SUPERSET_NUMBERS_MAX = 15
+
 /** A set that counts seconds: a hold (measure `time`) or a cardio interval. Reps sets have no duration. */
 val TemplateExercise.timed: Boolean
     get() = sets.any { it.durationS != null }
+
+/** Warm-ups are a strength-reps thing: the server refuses them on cardio and timed sets. */
+val TemplateExercise.canWarmup: Boolean
+    get() = exerciseMeasure == ExerciseMeasure.Reps && !timed && sets.none { it.durationS != null }
+
+/** The superset run containing [index]: adjacent entries with its number, or just itself without one. */
+internal fun supersetRun(
+    numbers: List<Int?>,
+    index: Int,
+): List<Int> {
+    val number = numbers[index] ?: return listOf(index)
+    var low = index
+    while (low > 0 && numbers[low - 1] == number) low -= 1
+    var high = index
+    while (high + 1 < numbers.size && numbers[high + 1] == number) high += 1
+    return (low..high).toList()
+}
+
+/**
+ * The merged superset numbers of [index] and the next exercise, or null when the link is refused: no next
+ * exercise, already one superset, a timed exercise on either side, or a run over the server's cap.
+ */
+internal fun linkedNumbers(
+    exercises: List<TemplateExercise>,
+    index: Int,
+): List<Int?>? {
+    val next = index + 1
+    val pair = exercises.getOrNull(index)?.let { first -> exercises.getOrNull(next)?.let { first to it } }
+    val current = exercises.map { it.superset }
+    val merged =
+        if (pair == null) emptyList() else supersetRun(current, index) + supersetRun(current, next)
+    val blockedSide = pair == null || pair.first.cannotSuperset() || pair.second.cannotSuperset()
+    val alreadyJoined = pair != null && current[index] != null && current[next] == current[index]
+    val refused = blockedSide || alreadyJoined || merged.size > SUPERSET_MAX_RUN
+    val fresh = (1..SUPERSET_NUMBERS_MAX).firstOrNull { it !in current }
+    return if (refused) {
+        null
+    } else {
+        listOf(current[index], current[next], fresh)
+            .asSequence()
+            .filterNotNull()
+            .map { candidate -> current.mapIndexed { i, old -> if (i in merged) candidate else old } }
+            .firstOrNull { supersetRun(it, index) == merged }
+    }
+}
+
+/** A timed exercise never joins a superset. */
+private fun TemplateExercise.cannotSuperset(): Boolean = timed || exerciseMeasure == ExerciseMeasure.Time
+
+private fun List<TemplateExercise>.withSupersets(numbers: List<Int?>): List<TemplateExercise> =
+    mapIndexed { i, exercise -> exercise.copy(superset = numbers[i]) }
+
+private fun TemplateExercise.withSet(
+    warmup: Boolean,
+    setIndex: Int,
+    change: (TemplateSet) -> TemplateSet,
+): TemplateExercise =
+    if (warmup) {
+        copy(warmupSets = warmupSets.mapIndexed { i, set -> if (i == setIndex) change(set) else set })
+    } else {
+        copy(sets = sets.mapIndexed { i, set -> if (i == setIndex) change(set) else set })
+    }
 
 /**
  * Creates (`POST`, one request id per template) or updates (`PATCH`, no new request id) a template. A
  * replayed create is a success like any other: the list reads the server's rows, so it shows one template.
  */
+@Suppress("TooManyFunctions") // One editor action per control of the form, like MirrorRepository's surface.
 class TemplateEditorViewModel(
     initial: TemplateEditorState,
     private val api: MakarraApi,
@@ -195,6 +263,94 @@ class TemplateEditorViewModel(
             }
         exercise.copy(sets = sets)
     }
+
+    /** Reps (or seconds of a timed set) of one set; [warmup] picks the warm-up list. Other sets stay. */
+    fun changeSetTarget(
+        index: Int,
+        setIndex: Int,
+        delta: Int,
+        warmup: Boolean = false,
+    ) = changeExercise(index) { exercise ->
+        exercise.withSet(warmup, setIndex) { set ->
+            val duration = set.durationS
+            if (duration != null) {
+                set.copy(durationS = (duration + delta * HOLD_STEP_SECONDS).coerceAtLeast(HOLD_STEP_SECONDS))
+            } else {
+                set.copy(reps = (set.reps + delta).coerceIn(1, REPS_MAX))
+            }
+        }
+    }
+
+    /** One weight step on one set; below the first step is bodyweight (no weight). */
+    fun changeSetWeight(
+        index: Int,
+        setIndex: Int,
+        delta: Int,
+        warmup: Boolean = false,
+    ) = changeExercise(index) { exercise ->
+        exercise.withSet(warmup, setIndex) { set ->
+            val next = (set.weightKg ?: 0.0) + delta * WEIGHT_STEP_KG
+            set.copy(weightKg = next.takeIf { it > 0.0 })
+        }
+    }
+
+    /** Appends a copy of the last set of the chosen list; work sets stay within [SETS_MAX], warm-ups within 10. */
+    fun addSet(
+        index: Int,
+        warmup: Boolean = false,
+    ) = changeExercise(index) { exercise ->
+        val source =
+            if (warmup) exercise.warmupSets.lastOrNull() ?: exercise.sets.firstOrNull() else exercise.sets.lastOrNull()
+        val list = if (warmup) exercise.warmupSets else exercise.sets
+        val cap = if (warmup) WARMUPS_MAX else SETS_MAX
+        val warmupRefused = warmup && !exercise.canWarmup
+        if (source == null || list.size >= cap || warmupRefused) {
+            exercise
+        } else {
+            val added = source.copy(id = "", warmup = warmup)
+            if (warmup) {
+                exercise.copy(warmupSets = (exercise.warmupSets + added).numbered())
+            } else {
+                exercise.copy(sets = (exercise.sets + added).numbered())
+            }
+        }
+    }
+
+    /** Removes one set; a work-set list keeps at least one, warm-ups may all go. */
+    fun removeSet(
+        index: Int,
+        setIndex: Int,
+        warmup: Boolean = false,
+    ) = changeExercise(index) { exercise ->
+        if (warmup) {
+            exercise.copy(warmupSets = exercise.warmupSets.filterIndexed { i, _ -> i != setIndex }.numbered())
+        } else if (exercise.sets.size > 1) {
+            exercise.copy(sets = exercise.sets.filterIndexed { i, _ -> i != setIndex }.numbered())
+        } else {
+            exercise
+        }
+    }
+
+    /** Links exercises [index] and the next one into one superset (same number); a refused link changes nothing. */
+    fun linkWithNext(index: Int) =
+        edit { state ->
+            val numbers = linkedNumbers(state.exercises, index) ?: return@edit state
+            state.copy(exercises = state.exercises.withSupersets(numbers))
+        }
+
+    /** Clears the superset number of the run containing [index]. */
+    fun unlink(index: Int) =
+        edit { state ->
+            val exercises = state.exercises
+            if (index !in exercises.indices) return@edit state
+            val run = supersetRun(exercises.map { it.superset }, index)
+            state.copy(
+                exercises =
+                    exercises.withSupersets(
+                        exercises.mapIndexed { i, exercise -> if (i in run) null else exercise.superset },
+                    ),
+            )
+        }
 
     fun save() {
         val current = mutableState.value
@@ -265,6 +421,7 @@ private fun List<TemplateSet>.numbered(): List<TemplateSet> = mapIndexed { i, se
 private fun List<TemplateExercise>.renumbered(): List<TemplateExercise> = mapIndexed { i, e -> e.copy(position = i) }
 
 /** What the template form can do; [onAddExercise] opens the picker. The screen takes no ViewModel. */
+@Suppress("TooManyFunctions") // One action per control of the form, mirroring the ViewModel.
 class TemplateEditorActions(
     private val model: TemplateEditorViewModel,
     private val onAddExercise: () -> Unit,
@@ -291,6 +448,35 @@ class TemplateEditorActions(
         index: Int,
         delta: Int,
     ) = model.changeWeight(index, delta)
+
+    fun setTarget(
+        index: Int,
+        setIndex: Int,
+        delta: Int,
+        warmup: Boolean = false,
+    ) = model.changeSetTarget(index, setIndex, delta, warmup)
+
+    fun setWeight(
+        index: Int,
+        setIndex: Int,
+        delta: Int,
+        warmup: Boolean = false,
+    ) = model.changeSetWeight(index, setIndex, delta, warmup)
+
+    fun addSet(
+        index: Int,
+        warmup: Boolean = false,
+    ) = model.addSet(index, warmup)
+
+    fun removeSet(
+        index: Int,
+        setIndex: Int,
+        warmup: Boolean = false,
+    ) = model.removeSet(index, setIndex, warmup)
+
+    fun linkNext(index: Int) = model.linkWithNext(index)
+
+    fun unlink(index: Int) = model.unlink(index)
 
     fun save() = model.save()
 }
