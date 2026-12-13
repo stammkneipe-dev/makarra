@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextUtils
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import dev.stammkneipe.makarra.model.CalendarDate
@@ -24,8 +27,8 @@ private const val WEEK_SIZE = 64f
 private const val RING_RADIUS = 86f
 private const val RING_STROKE = 10f
 private const val LINE_GAP = 36f
-private const val LIST_TOP = 360f
 private const val MAX_HEIGHT = 8192
+private const val HEADER_MAX_LINES = 3
 
 /**
  * The static share image of a finished strength session (#172, PLAN.md phase 10): paper background,
@@ -44,35 +47,70 @@ internal fun shareBitmap(
     locale: Locale,
 ): androidx.compose.ui.graphics.ImageBitmap {
     val exercises = session.exercises.map { it.exerciseDisplayName }
+    val inkColor = LightColors.onBackground.toArgb()
+    val headline = title?.takeIf { it.isNotBlank() }
+    val maxWidth = CANVAS_WIDTH - 2 * PADDING
+    val headerWidth = maxWidth - if (week == null) 0f else 2 * RING_RADIUS + LINE_GAP
+    val heading =
+        textLayout(
+            headline ?: shareDate(session.performedOn, locale),
+            textPaint(inkColor, TITLE_SIZE, bold = true),
+            headerWidth,
+        )
+    val date =
+        headline?.let {
+            textLayout(
+                shareDate(session.performedOn, locale),
+                textPaint(inkColor, DATE_SIZE, bold = false),
+                headerWidth,
+            )
+        }
+    val dateTop = PADDING + heading.height + LINE_GAP
+    val headerBottom = if (date == null) PADDING + heading.height else dateTop + date.height
+    val ringBottom = if (week == null) PADDING else PADDING + 2 * RING_RADIUS
+    val listTop = maxOf(headerBottom, ringBottom) + 2 * LINE_GAP
     val height =
-        (LIST_TOP + exercises.size * (EXERCISE_SIZE + LINE_GAP) + PADDING)
+        (listTop + exercises.size * (EXERCISE_SIZE + LINE_GAP) + PADDING)
             .toInt()
             .coerceAtMost(MAX_HEIGHT)
     val bitmap = Bitmap.createBitmap(CANVAS_WIDTH, height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     canvas.drawColor(LightColors.background.toArgb())
 
-    val inkColor = LightColors.onBackground.toArgb()
-    val headline = title?.takeIf { it.isNotBlank() }
-    val boldTitle = textPaint(inkColor, TITLE_SIZE, bold = true)
-    if (headline == null) {
-        drawLine(canvas, boldTitle, shareDate(session.performedOn, locale), PADDING, PADDING + TITLE_SIZE)
-    } else {
-        drawLine(canvas, boldTitle, headline, PADDING, PADDING + TITLE_SIZE)
-        val dateY = PADDING + TITLE_SIZE + LINE_GAP + DATE_SIZE
-        val datePaint = textPaint(inkColor, DATE_SIZE, bold = false)
-        drawLine(canvas, datePaint, shareDate(session.performedOn, locale), PADDING, dateY)
-    }
+    drawLayout(canvas, heading, PADDING, PADDING)
+    if (date != null) drawLayout(canvas, date, PADDING, dateTop)
     week?.let { drawWeek(canvas, it.strengthSessions) }
 
     val body = textPaint(inkColor, EXERCISE_SIZE, bold = false)
-    val maxWidth = CANVAS_WIDTH - 2 * PADDING
-    val top = if (headline == null) LIST_TOP else LIST_TOP + DATE_SIZE + LINE_GAP
     exercises.forEachIndexed { index, name ->
-        val y = top + index * (EXERCISE_SIZE + LINE_GAP) + EXERCISE_SIZE
+        val y = listTop + index * (EXERCISE_SIZE + LINE_GAP) + EXERCISE_SIZE
         if (y < height) drawLine(canvas, body, ellipsize(name, body, maxWidth), PADDING, y)
     }
     return bitmap.asImageBitmap()
+}
+
+private fun textLayout(
+    text: String,
+    paint: Paint,
+    width: Float,
+): StaticLayout =
+    StaticLayout.Builder
+        .obtain(text, 0, text.length, TextPaint(paint), width.toInt())
+        .setIncludePad(false)
+        .setMaxLines(HEADER_MAX_LINES)
+        .setEllipsize(TextUtils.TruncateAt.END)
+        .build()
+
+private fun drawLayout(
+    canvas: Canvas,
+    layout: StaticLayout,
+    x: Float,
+    y: Float,
+) {
+    canvas.save()
+    canvas.translate(x, y)
+    layout.draw(canvas)
+    canvas.restore()
 }
 
 /** The week's count: kraft number, kraft ring around it. Only called for a non-null week. */

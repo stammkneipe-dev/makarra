@@ -2,17 +2,17 @@ package dev.stammkneipe.makarra.ui.share
 
 import android.app.Application
 import android.content.Intent
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.performClick
-import androidx.test.core.app.ApplicationProvider
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.SessionExercise
 import dev.stammkneipe.makarra.model.StrengthSession
@@ -25,6 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -132,7 +133,11 @@ class ShareBitmapTest {
         png.delete()
         compose.setContent { MakarraTheme { ShareCard(session(), week, onDismiss = {}) } }
 
-        compose.onAllNodesWithText("Teilen").filter(hasClickAction()).onFirst().performClick()
+        compose
+            .onAllNodesWithText("Teilen")
+            .filter(hasClickAction())
+            .onFirst()
+            .performClick()
         compose.waitForIdle()
 
         val chooser = assertNotNull(shadowOf(app).nextStartedActivity)
@@ -142,5 +147,13 @@ class ShareBitmapTest {
         compose.onNodeWithText("Abbrechen").performClick()
         compose.waitForIdle()
         assertTrue(!png.exists(), "Closing the dialog must clean up its PNG")
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aLongTitleReservesMoreHeightWithoutDroppingTheExercises() {
+        val short = shareBitmap(session(), week, "Push", java.util.Locale.GERMAN)
+        val long = shareBitmap(session(), week, "Sehr langes Training ".repeat(6), java.util.Locale.GERMAN)
+        assertTrue(long.height > short.height, "Long title height ${long.height}, short title height ${short.height}")
     }
 }
