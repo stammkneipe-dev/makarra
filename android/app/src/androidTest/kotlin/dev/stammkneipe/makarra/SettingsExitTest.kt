@@ -107,8 +107,11 @@ class SettingsExitTest {
                     state,
                     {},
                     {},
-                    graph.catalog,
-                    mapOf(AppDestination.Kraft to kraft, AppDestination.Settings to settings),
+                    shell =
+                        ShellOptions(
+                            catalog = graph.catalog,
+                            screens = mapOf(AppDestination.Kraft to kraft, AppDestination.Settings to settings),
+                        ),
                 )
             }
         }
