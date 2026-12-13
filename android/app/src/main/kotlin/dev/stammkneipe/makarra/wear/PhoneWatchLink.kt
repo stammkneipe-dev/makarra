@@ -61,7 +61,7 @@ class PhoneWatchLink(
                 PutDataMapRequest
                     .create(WatchPaths.SNAPSHOT)
                     .apply {
-                        dataMap.putByteArray(KEY_PAYLOAD, bytes)
+                        dataMap.putByteArray(PAYLOAD_KEY, bytes)
                         dataMap.putLong(KEY_UPDATED_AT, System.currentTimeMillis())
                     }.setUrgent()
             Wearable.getDataClient(appContext).putDataItem(request.asPutDataRequest()).awaitResult()
@@ -83,7 +83,6 @@ class PhoneWatchLink(
         }
 
         private companion object {
-            const val KEY_PAYLOAD = "payload"
             const val KEY_UPDATED_AT = "updated_at"
         }
     }
@@ -126,6 +125,23 @@ class PhoneWatchLink(
         }
     }
 
+    /**
+     * The listener entry point: decodes one received outbox payload and [apply]s it.
+     * Malformed bytes apply nothing and return false, so a bad item never crashes the
+     * receiver and the next good sync still lands.
+     */
+    suspend fun applyBytes(bytes: ByteArray): Boolean {
+        val commands =
+            try {
+                WatchWire.decodeCommands(bytes)
+            } catch (ignored: IllegalArgumentException) {
+                // kotlinx.serialization.SerializationException is an IllegalArgumentException.
+                return false
+            }
+        apply(commands)
+        return true
+    }
+
     /** The remembered ids, oldest first; more than [MAX_APPLIED] drops the oldest. */
     fun appliedIds(): List<String> = synchronized(ledgerLock) { ledger.keys.toList() }
 
@@ -150,6 +166,9 @@ class PhoneWatchLink(
         }
 
     companion object {
+        /** The data-map key both writers put the JSON payload under and both listeners read. */
+        const val PAYLOAD_KEY = "payload"
+
         /** How many applied ids a snapshot remembers. Beyond that the oldest are forgotten. */
         const val MAX_APPLIED = 128
 

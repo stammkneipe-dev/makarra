@@ -21,5 +21,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- #168, ADR-021: every phone snapshot reaches the watch, app open or not. -->
+        <service
+            android:name=".WatchSnapshotListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/makarra/snapshot"
+                    android:scheme="https" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

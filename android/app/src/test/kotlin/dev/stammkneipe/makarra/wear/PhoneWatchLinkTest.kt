@@ -216,6 +216,44 @@ class PhoneWatchLinkTest {
         }
 
     @Test
+    fun receivedOutboxBytesReachApplyAndConfirm() =
+        runTest {
+            val store = MemoryDraftStore(draft())
+            val transport = RecordingTransport()
+            val phone = link(store, transport)
+            val bytes = WatchWire.encodeCommands(listOf(complete("c1", firstSet, t0)))
+
+            assertTrue(phone.applyBytes(bytes))
+            // The same received item again (Data Layer redelivery) still applies once.
+            assertTrue(phone.applyBytes(bytes))
+
+            assertEquals(1, store.saves)
+            assertTrue(
+                store.draft!!
+                    .exercises[0]
+                    .sets[0]
+                    .done,
+            )
+            val context = assertIs<WatchContext.Workout>(transport.lastContext())
+            assertEquals(listOf("c1"), context.snapshot.applied)
+        }
+
+    @Test
+    fun malformedReceivedBytesApplyNothing() =
+        runTest {
+            val store = MemoryDraftStore(draft())
+            val transport = RecordingTransport()
+            val phone = link(store, transport)
+
+            assertTrue(!phone.applyBytes(byteArrayOf(0, 1, 2)))
+            assertTrue(!phone.applyBytes("not json".encodeToByteArray()))
+
+            assertEquals(0, store.saves)
+            assertTrue(transport.snapshots.isEmpty())
+            assertTrue(phone.appliedIds().isEmpty())
+        }
+
+    @Test
     fun publishAfterApplyCarriesTheAppliedIds() =
         runTest {
             val store = MemoryDraftStore(draft())

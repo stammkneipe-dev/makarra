@@ -7,8 +7,10 @@ import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableStatusCodes
 import dev.stammkneipe.makarra.model.WatchCommand
+import dev.stammkneipe.makarra.model.WatchContext
 import dev.stammkneipe.makarra.model.WatchPaths
 import dev.stammkneipe.makarra.model.WatchWire
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -70,6 +72,31 @@ class WatchOutbox(
     /** The taps not yet confirmed by the phone, oldest first. */
     fun pending(): List<WatchCommand> = synchronized(lock) { commands.toList() }
 
+    /** The newest snapshot the phone sent, or null before the first one. The watch UI (#169) reads it here. */
+    fun latestContext(): WatchContext? = WatchContextStore.latest
+
+    /**
+     * Takes one received phone snapshot: remembers it as [latestContext] and, for a workout,
+     * drops the commands its `applied` confirms. Idle and ended snapshots carry no confirmations.
+     */
+    fun applyContext(context: WatchContext) {
+        WatchContextStore.latest = context
+        if (context is WatchContext.Workout) dropApplied(context.snapshot.applied)
+    }
+
+    /**
+     * The listener entry point: decodes one received snapshot payload and [applyContext]s it.
+     * Malformed bytes change nothing and return false.
+     */
+    fun applySnapshotBytes(bytes: ByteArray): Boolean =
+        try {
+            applyContext(WatchWire.decodeContext(bytes))
+            true
+        } catch (ignored: IllegalArgumentException) {
+            // kotlinx.serialization.SerializationException is an IllegalArgumentException.
+            false
+        }
+
     /** Drops the commands the latest snapshot lists as applied, then syncs what is left. */
     fun dropApplied(ids: List<String>) {
         if (ids.isEmpty()) return
@@ -91,7 +118,9 @@ class WatchOutbox(
     companion object {
         private const val PREFS_NAME = "makarra-watch-outbox"
         private const val KEY_COMMANDS = "commands"
-        private const val KEY_PAYLOAD = "payload"
+
+        /** The data-map key both writers put the JSON payload under and both listeners read. */
+        const val PAYLOAD_KEY = "payload"
         private const val KEY_UPDATED_AT = "updated_at"
 
         /**
@@ -114,13 +143,15 @@ class WatchOutbox(
 
                     override fun save(commands: List<WatchCommand>) {
                         val text = WatchWire.encodeCommands(commands).decodeToString()
-                        prefs.edit().putString(KEY_COMMANDS, text).apply()
+                        // commit(), not apply(): the tap must be durable before enqueue returns,
+                        // so killing the process right after it cannot lose the command.
+                        prefs.edit().putString(KEY_COMMANDS, text).commit()
                     }
                 }
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-            return WatchOutbox(store) { pending ->
-                scope.launch { syncOutbox(appContext, pending) }
-            }
+            // One serialized, conflating sync: rapid taps cannot publish a stale list after a newer one.
+            val sync = ConflatedSync(scope) { pending -> syncOutbox(appContext, pending) }
+            return WatchOutbox(store) { pending -> sync.submit(pending) }
         }
 
         private suspend fun syncOutbox(
@@ -131,7 +162,7 @@ class WatchOutbox(
                 PutDataMapRequest
                     .create(WatchPaths.OUTBOX)
                     .apply {
-                        dataMap.putByteArray(KEY_PAYLOAD, WatchWire.encodeCommands(commands))
+                        dataMap.putByteArray(PAYLOAD_KEY, WatchWire.encodeCommands(commands))
                         dataMap.putLong(KEY_UPDATED_AT, System.currentTimeMillis())
                     }.setUrgent()
             Wearable.getDataClient(context).putDataItem(request.asPutDataRequest()).awaitResult()
@@ -150,6 +181,65 @@ class WatchOutbox(
                     // No connected peer loses nothing: the data item above is the channel.
                     if (failure.statusCode != WearableStatusCodes.TARGET_NODE_NOT_CONNECTED) throw failure
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The newest phone snapshot in this process (issue #168). The listener service writes it, the
+ * watch UI (#169) reads it; process-local on purpose, the next snapshot write replaces it.
+ */
+object WatchContextStore {
+    @Volatile
+    var latest: WatchContext? = null
+}
+
+/**
+ * Serializes outbox syncs and conflates bursts: while one sync runs, newer lists replace the
+ * queued one, so the newest list is always the last one published and no stale list can overtake
+ * it. A failed sync drops its list; the next change resyncs the whole pending list anyway.
+ */
+internal class ConflatedSync(
+    private val scope: CoroutineScope,
+    private val sync: suspend (List<WatchCommand>) -> Unit,
+) {
+    private val lock = Any()
+    private var pending: List<WatchCommand>? = null
+    private var running = false
+
+    fun submit(commands: List<WatchCommand>) {
+        val start =
+            synchronized(lock) {
+                pending = commands
+                if (running) {
+                    false
+                } else {
+                    running = true
+                    true
+                }
+            }
+        if (start) scope.launch { drain() }
+    }
+
+    private suspend fun drain() {
+        while (true) {
+            val next =
+                synchronized(lock) {
+                    val taken = pending
+                    pending = null
+                    if (taken == null) running = false
+                    taken
+                } ?: return
+            try {
+                sync(next)
+            } catch (failure: CancellationException) {
+                synchronized(lock) { running = false }
+                throw failure
+            } catch (ignored: ApiException) {
+                // No peer or a failed write: the next change syncs the whole list again.
+            } catch (ignored: IllegalStateException) {
+                // Play Services unavailable: same retry on the next change.
             }
         }
     }
