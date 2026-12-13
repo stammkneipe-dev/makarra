@@ -2,19 +2,22 @@ package dev.stammkneipe.makarra.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,30 +45,61 @@ object Dash {
 internal class DashColors(
     val kraft: Color,
     val kraftInk: Color,
-    val stahl: Color,
-    val stahlSoft: Color,
+    val kraftFill: Color,
     val hairline: Color,
+    val radSoft: Color,
+    val wasserSoft: Color,
 )
 
+internal val LightDashColors =
+    DashColors(
+        Light.kraft,
+        Light.kraftInk,
+        Light.kraftFill,
+        Light.hairline,
+        Light.radSoft,
+        Light.wasserSoft,
+    )
+
+internal val DarkDashColors =
+    DashColors(
+        Dark.kraft,
+        Dark.kraftInk,
+        Dark.kraftFill,
+        Dark.hairline,
+        Dark.radSoft,
+        Dark.wasserSoft,
+    )
+
+/** Provided by [MakarraTheme] from its own dark-theme argument, so forced themes stay consistent. */
+internal val LocalDashColors = staticCompositionLocalOf { LightDashColors }
+
 @Composable
-internal fun dashColors(): DashColors =
-    if (isSystemInDarkTheme()) {
-        DashColors(
-            Dark.kraft,
-            Dark.kraftInk,
-            Dark.stahl,
-            Dark.stahlSoft,
-            Dark.hairline,
-        )
-    } else {
-        DashColors(
-            Light.kraft,
-            Light.kraftInk,
-            Light.stahl,
-            Light.stahlSoft,
-            Light.hairline,
-        )
-    }
+internal fun dashColors(): DashColors = LocalDashColors.current
+
+/**
+ * The one prominent filled button: kraftFill with white text (the only place the fill color belongs).
+ * Everything else uses plain Material buttons, whose text accent is kraftInk via the color scheme.
+ */
+@Composable
+fun ProminentButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = dashColors().kraftFill,
+                contentColor = Color.White,
+            ),
+        content = content,
+    )
+}
 
 /** Tabular figures for every metric, like the iOS rounded monospaced digits. */
 internal val tabular: TextStyle

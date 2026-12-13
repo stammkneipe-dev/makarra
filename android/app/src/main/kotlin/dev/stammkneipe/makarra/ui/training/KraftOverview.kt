@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +35,7 @@ import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashMuted
 import dev.stammkneipe.makarra.ui.DashNavRow
 import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
@@ -158,7 +158,7 @@ private fun LazyListScope.planningSection(
     }
     if (hasTodayPlans) {
         item {
-            Button(
+            ProminentButton(
                 onClick = onStartFree,
                 modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
             ) { Text(stringResource(R.string.training_start)) }
@@ -197,7 +197,7 @@ private fun LazyListScope.todaySection(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
-                                Button(
+                                ProminentButton(
                                     onClick = onStartFree,
                                     modifier = Modifier.weight(1f).heightIn(min = Dash.touchTarget),
                                 ) { Text(stringResource(R.string.training_start)) }
@@ -237,7 +237,7 @@ private fun TodayPlanCard(
                 maxLines = 2,
             )
         }
-        Button(
+        ProminentButton(
             onClick = onStart,
             modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
         ) { Text(stringResource(R.string.planning_start)) }

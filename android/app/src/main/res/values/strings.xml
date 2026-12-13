@@ -282,6 +282,7 @@
     <string name="stats_muscle_sets">%1$s Sätze diese Woche</string>
     <string name="stats_muscle_sets_average">%1$s Sätze diese Woche, Schnitt %2$s</string>
     <string name="stats_week_fraction">%1$d/%2$d</string>
+    <string name="stats_week_label">KW %1$d</string>
     <string name="kraft_today_section">Heute</string>
     <string name="weight_list_title">Wiegungen</string>
     <string name="training_no_exercises">Noch keine Übung. Füge über „Übung hinzufügen“ deine erste Übung hinzu.</string>

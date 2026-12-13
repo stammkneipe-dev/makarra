@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -45,6 +44,7 @@ import dev.stammkneipe.makarra.model.Tier
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
@@ -183,7 +183,7 @@ private fun ProfileForm(
             modifier = Modifier.fillMaxWidth(),
         )
         TargetStepper(target) { target = it }
-        Button(
+        ProminentButton(
             onClick = { onSave(profile, name, height, target) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) { Text(stringResource(if (saved) R.string.settings_saved else R.string.settings_save)) }
@@ -296,7 +296,11 @@ private fun RedeemForm(onRedeem: (String) -> Unit) {
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
-        Button(onClick = { onRedeem(code) }, enabled = code.isNotBlank(), modifier = Modifier.heightIn(min = 48.dp)) {
+        ProminentButton(
+            onClick = { onRedeem(code) },
+            enabled = code.isNotBlank(),
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
             Text(stringResource(R.string.settings_redeem))
         }
     }

@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalResources
@@ -56,6 +57,10 @@ import java.util.Locale
 
 private val CHART_HEIGHT = 120.dp
 private const val BAR_FILL = 0.6f
+
+/** The dashed target line's dash/gap lengths in px (iOS dash [4, 3]). */
+private const val DASH_ON = 8f
+private const val DASH_OFF = 6f
 
 /** #164: the week chart, the progression list, and the muscle volume, each as the server sent it. */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
@@ -182,14 +187,17 @@ fun WeekRing(response: WeeksResponse) {
     }
 }
 
-/** Bars of strength sessions per week, oldest left, with the target as a line. Empty weeks: no bars. */
+/** Bars of strength sessions per week, oldest left, with the dashed target line. Empty weeks: no bars. */
 @Composable
 fun WeekBars(response: WeeksResponse) {
     val current = response.weeks.lastOrNull()
     val accent = dashColors().kraft
     val line = MaterialTheme.colorScheme.onSurfaceVariant
+    val labels = response.weeks.map { stringResource(R.string.stats_week_label, it.isoWeekNumber()) }
     val summary =
-        stringResource(R.string.stats_week_summary, current?.strengthSessions ?: 0, response.target)
+        response.weeks.withIndex().joinToString("; ") { (index, week) ->
+            "${labels[index]}: ${week.strengthSessions}"
+        }
     Column(verticalArrangement = Arrangement.spacedBy(Dash.row)) {
         Text(stringResource(R.string.kraft_last_weeks_title), style = MaterialTheme.typography.titleMedium)
         Canvas(
@@ -211,7 +219,25 @@ fun WeekBars(response: WeeksResponse) {
                 )
             }
             val y = size.height - size.height * response.target / top
-            drawLine(line, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+            drawLine(
+                line,
+                Offset(0f, y),
+                Offset(size.width, y),
+                strokeWidth = 1.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH_ON, DASH_OFF), 0f),
+            )
+        }
+        Row(Modifier.fillMaxWidth()) {
+            labels.forEach { label ->
+                Text(
+                    label,
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    maxLines = 1,
+                )
+            }
         }
         Text(
             stringResource(R.string.stats_target_line, response.target),

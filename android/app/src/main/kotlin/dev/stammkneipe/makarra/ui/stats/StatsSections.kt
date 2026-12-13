@@ -13,12 +13,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ExerciseProgress
+import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
 import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
+import java.time.LocalDate
+import java.time.temporal.IsoFields
 
 /** The stats dashboard sections (weeks, muscles, progression) as iOS `KraftStatsSections`. */
 internal fun LazyListScope.statsSections(
@@ -94,3 +97,6 @@ private fun LazyListScope.progressionSection(
         }
     }
 }
+
+/** The ISO week number of this week's Monday, like iOS `KraftStats.weekLabel` ("KW 47"). */
+internal fun WeekStat.isoWeekNumber(): Int = LocalDate.parse(weekStart.iso).get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)

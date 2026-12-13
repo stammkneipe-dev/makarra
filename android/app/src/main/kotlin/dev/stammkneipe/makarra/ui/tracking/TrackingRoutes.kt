@@ -47,6 +47,7 @@ import dev.stammkneipe.makarra.model.WorkoutType
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.TabContent
+import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.signedIn
@@ -239,6 +240,15 @@ private fun PagePicker(
                 selected = page == selected,
                 onClick = { onSelect(page) },
                 shape = SegmentedButtonDefaults.itemShape(index, pages.size),
+                colors =
+                    SegmentedButtonDefaults.colors(
+                        activeContainerColor =
+                            when (page) {
+                                TrackerPage.Weight -> MaterialTheme.colorScheme.tertiaryContainer
+                                TrackerPage.Bike -> dashColors().radSoft
+                                TrackerPage.Swim -> dashColors().wasserSoft
+                            },
+                    ),
                 modifier = Modifier.heightIn(min = Dash.touchTarget),
             ) { Text(stringResource(page.title), maxLines = 1) }
         }

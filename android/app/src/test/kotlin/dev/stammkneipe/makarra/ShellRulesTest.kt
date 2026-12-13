@@ -29,9 +29,13 @@ class ShellRulesTest {
 
     @Test
     fun themeUsesTheDesignTokensNotDynamicColor() {
-        // Primary is the iOS prominent-button fill (kraftFill, white text AA) in both modes.
-        assertEquals(Color(0xFFC4411A), LightColors.primary)
-        assertEquals(Color(0xFFC4411A), DarkColors.primary)
+        // Primary is the small-text accent (kraftInk); kraftFill is only for prominent filled buttons.
+        assertEquals(Color(0xFFB03A17), LightColors.primary)
+        assertEquals(Color(0xFFFF6A3D), DarkColors.primary)
+        assertEquals(Color(0xFF706859), LightColors.outline)
+        assertEquals(Color(0xFF8A847B), DarkColors.outline)
+        assertEquals(Color(0xFFDDD5C8), LightColors.outlineVariant)
+        assertEquals(Color(0xFF2E2E2E), DarkColors.outlineVariant)
         assertEquals(Color(0xFF4E7D1A), LightColors.secondary)
         assertEquals(Color(0xFF35698F), LightColors.tertiary)
         assertEquals(Color(0xFFF4EFE6), LightColors.background)

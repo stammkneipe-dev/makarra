@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 
 private const val HEX_RADIX = 16
@@ -69,7 +70,7 @@ internal object Dark {
 
 internal val LightColors: ColorScheme =
     lightColorScheme(
-        primary = Light.kraftFill,
+        primary = Light.kraftInk,
         onPrimary = Color.White,
         primaryContainer = Light.kraftSoft,
         onPrimaryContainer = Light.ink,
@@ -93,7 +94,7 @@ internal val LightColors: ColorScheme =
         surfaceContainer = Light.surface,
         surfaceContainerHigh = Light.surface,
         surfaceContainerHighest = Light.surface,
-        outline = Light.hairline,
+        outline = Light.inkTertiary,
         outlineVariant = Light.hairline,
         error = Light.danger,
         onError = Color.White,
@@ -101,8 +102,8 @@ internal val LightColors: ColorScheme =
 
 internal val DarkColors: ColorScheme =
     darkColorScheme(
-        primary = Dark.kraftFill,
-        onPrimary = Color.White,
+        primary = Dark.kraftInk,
+        onPrimary = Dark.paper,
         primaryContainer = Dark.kraftSoft,
         onPrimaryContainer = Dark.ink,
         secondary = Dark.rad,
@@ -125,7 +126,7 @@ internal val DarkColors: ColorScheme =
         surfaceContainer = Dark.surface,
         surfaceContainerHigh = Dark.surface,
         surfaceContainerHighest = Dark.surface,
-        outline = Dark.hairline,
+        outline = Dark.inkTertiary,
         outlineVariant = Dark.hairline,
         error = Dark.danger,
         onError = Dark.paper,
@@ -140,5 +141,9 @@ fun MakarraTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(colorScheme = if (darkTheme) DarkColors else LightColors, content = content)
+    CompositionLocalProvider(
+        LocalDashColors provides if (darkTheme) DarkDashColors else LightDashColors,
+    ) {
+        MaterialTheme(colorScheme = if (darkTheme) DarkColors else LightColors, content = content)
+    }
 }

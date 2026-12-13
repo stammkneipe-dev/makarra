@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -51,6 +50,7 @@ import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashMuted
+import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.share.ShareCard
 import dev.stammkneipe.makarra.ui.share.ShareCardPreview
 
@@ -119,7 +119,7 @@ private fun PostedScreen(
                 ShareCardPreview(state.session, state.week, state.title)
             }
             Spacer(Modifier.height(GAP))
-            Button(
+            ProminentButton(
                 onClick = { showShare = true },
                 modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
             ) { Text(stringResource(R.string.share_share)) }
@@ -231,7 +231,7 @@ fun LiveWorkoutScreen(
                         enabled = !finishing,
                         modifier = Modifier.heightIn(min = TOUCH_TARGET),
                     ) { Text(stringResource(R.string.training_discard)) }
-                    Button(
+                    ProminentButton(
                         onClick = actions::finish,
                         enabled = !finishing,
                         modifier = Modifier.heightIn(min = TOUCH_TARGET),
@@ -274,7 +274,7 @@ private fun ExerciseList(
             item {
                 DashCard {
                     DashMuted(stringResource(R.string.training_no_exercises))
-                    Button(
+                    ProminentButton(
                         onClick = onAdd,
                         modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
                     ) { Text(stringResource(R.string.training_add_exercise)) }

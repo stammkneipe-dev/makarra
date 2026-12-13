@@ -97,7 +97,7 @@ private fun TrendCard(trend: TrendResponse) {
             Text(
                 stringResource(R.string.weight_kg, oneDecimal(latest.weightKg)),
                 style = MaterialTheme.typography.headlineMedium,
-                color = colors.stahl,
+                color = MaterialTheme.colorScheme.tertiary,
             )
         }
         TrendChart(trend.points)
@@ -115,7 +115,7 @@ private fun TrendCard(trend: TrendResponse) {
 /** A line through the server's points, oldest left. No points is an empty chart (#163: `latest` may be null). */
 @Composable
 internal fun TrendChart(points: List<TrendPoint>) {
-    val line = dashColors().stahl
+    val line = MaterialTheme.colorScheme.tertiary
     val description = stringResource(R.string.weight_chart, points.size)
     Canvas(Modifier.fillMaxWidth().height(160.dp).semantics { contentDescription = description }) {
         val kgs = points.map { it.weightKg }
@@ -152,7 +152,7 @@ internal fun TrendChart(points: List<TrendPoint>) {
 
 @Composable
 private fun Chip(text: String) {
-    Surface(shape = Dash.chipRadius, color = dashColors().stahlSoft) {
+    Surface(shape = Dash.chipRadius, color = MaterialTheme.colorScheme.tertiaryContainer) {
         Text(
             text,
             style = MaterialTheme.typography.bodySmall,
