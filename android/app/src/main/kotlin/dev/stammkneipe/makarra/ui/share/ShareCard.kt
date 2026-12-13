@@ -123,8 +123,9 @@ fun ShareCard(
     val context = LocalContext.current
     val locale = currentLocale()
     var file by remember { mutableStateOf<File?>(null) }
-    DisposableEffect(file) {
-        onDispose { file?.delete() }
+    val ownedFile = file
+    DisposableEffect(ownedFile) {
+        onDispose { ownedFile?.delete() }
     }
     val close = {
         file?.delete()
