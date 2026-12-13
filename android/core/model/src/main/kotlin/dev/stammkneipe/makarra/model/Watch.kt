@@ -52,9 +52,33 @@ data class WatchStopwatch(
     val targetSeconds: Int?,
 )
 
+@Serializable
 data class HeartSample(
-    val at: Instant,
+    @Serializable(with = InstantSerializer::class) val at: Instant,
     val bpm: Int,
+)
+
+/**
+ * Watch to phone (issue #169): the answer to a snapshot that asks the watch to record. [started] is
+ * the `ExerciseRecorder.start` result; the phone selects `recorder = Watch` only for a matching
+ * [clientRequestId] with `started`, and falls back to `Phone` at once for `started = false`.
+ */
+@Serializable
+data class WatchAck(
+    val clientRequestId: String,
+    val started: Boolean,
+    @Serializable(with = InstantSerializer::class) val at: Instant,
+)
+
+/**
+ * Watch to phone at the end of a saved workout (issue #169 step 5): every heart sample of the
+ * session, at most one per [WatchRecorderRules.HEART_PUBLISH_INTERVAL_SECONDS] seconds. Sent as a
+ * Data Layer asset on `/makarra/heart-series`, never inside the snapshot.
+ */
+@Serializable
+data class HeartSeries(
+    val clientRequestId: String,
+    val samples: List<HeartSample>,
 )
 
 /**
