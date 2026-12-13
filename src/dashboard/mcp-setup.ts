@@ -35,7 +35,7 @@ export function mcpSetupPage(visitor: Visitor): string {
     siteHeader(visitor) +
       '<main class="wrap account guide"><div class="page-intro"><p class="eyebrow">Makarra für deinen Agenten</p>' +
       '<h1>Deinen Coach mit MCP verbinden</h1><p class="lead">Dein KI-Agent kann dein Trainingslog lesen, Fortschritte auswerten und Trainingspläne in Makarra schreiben.</p>' +
-      '<a class="action primary" href="/dashboard">Zur Token-Verwaltung</a></div>' +
+      '<a class="action primary" href="/dashboard#api-tokens">Zur Token-Verwaltung</a></div>' +
       '<nav aria-label="Auf dieser Seite"><a href="#verbindung">Verbindung</a><a href="#zugriff">Zugriff</a><a href="#client">Client einrichten</a><a href="#hilfe">Fehler beheben</a></nav>' +
       '<section class="panel" aria-labelledby="verbindung"><h2 id="verbindung">Ein Endpunkt, Streamable HTTP</h2>' +
       `<p class="endpoint"><code>${MCP_URL}</code></p>` +
@@ -46,7 +46,7 @@ export function mcpSetupPage(visitor: Visitor): string {
       "<h3>OAuth, wenn dein Client es unterstützt</h3><p>Ein kompatibler MCP-Client startet die Anmeldung im Browser. Melde dich bei Makarra über Ory an und bestätige den Zugriff der App. Makarra verwaltet die MCP-OAuth-Verbindung separat. Dein Ory-Login-Token gehört nicht in die Client-Konfiguration.</p>" +
       '<p class="note">Der Client muss Makarra als entfernten MCP-Server mit OAuth unterstützen. Eine beliebige OAuth-Anmeldung oder ein Browser-Cookie ersetzt diese Verbindung nicht.</p>' +
       "<h3>API-Token für Clients mit eigenen HTTP-Headern</h3><ol>" +
-      '<li>Öffne die <a href="/dashboard">Token-Verwaltung</a> und melde dich über Ory an.</li>' +
+      '<li>Öffne die <a href="/dashboard#api-tokens">Token-Verwaltung</a> und melde dich über Ory an.</li>' +
       "<li>Gib deinem Client einen erkennbaren Token-Namen und wähle <strong>Token erstellen</strong>.</li>" +
       "<li>Kopiere den Token oder speichere ihn als Datei. Der geheime Wert erscheint nur einmal.</li>" +
       "<li>Hinterlege im Client den Header <code>Authorization: Bearer &lt;API-Token&gt;</code>.</li></ol>" +

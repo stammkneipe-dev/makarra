@@ -87,6 +87,8 @@ describe("public MCP setup", () => {
     expect(html).toContain("Streamable HTTP");
     expect(html).toContain("Bearer ${MAKARRA_API_TOKEN}");
     expect(html).toContain("~/.copilot/mcp-config.json");
+    expect(html).toContain('href="/dashboard#api-tokens">Zur Token-Verwaltung</a>');
+    expect(html).toContain('href="/dashboard#api-tokens">Token-Verwaltung</a>');
     expect(html).toContain("Ory-Login-Token gehört nicht");
     expect(html).toContain("401:");
     expect(html).toContain("403:");

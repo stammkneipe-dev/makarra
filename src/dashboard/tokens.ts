@@ -61,7 +61,7 @@ export function tokenSection(
     '<div class="panel"><h2>Neuen Token erstellen</h2>' +
     '<p class="note">Ein eigener Token pro Bot oder Client. Neue Tokens beginnen mit <code>stk_v1_</code>. Das Ablaufdatum siehst du nach dem Erstellen.</p>' +
     '<form method="post" action="/tokens">' +
-    '<label for="token-name">Token-Name<input id="token-name" name="name" required maxlength="80" value="iPhone" aria-describedby="token-name-hint"></label>' +
+    '<label for="token-name">Token-Name<input id="token-name" name="name" required maxlength="80" value="Coach-Bot" aria-describedby="token-name-hint"></label>' +
     '<p id="token-name-hint" class="note">Wähle einen Namen, den du später wiedererkennst, etwa „Coach-Bot“.</p>' +
     '<button class="primary" type="submit">Token erstellen</button></form></div>';
 
