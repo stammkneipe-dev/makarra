@@ -1,0 +1,154 @@
+package dev.stammkneipe.makarra.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+
+/** The iOS spacing/radius tokens (`docs/ios/design-tokens.md`), in dp. */
+object Dash {
+    val edge = 20.dp
+    val pad = 16.dp
+    val gap = 12.dp
+    val section = 24.dp
+    val row = 8.dp
+    val unit = 4.dp
+    val touchTarget = 48.dp
+    val cardRadius = RoundedCornerShape(16.dp)
+    val controlRadius = RoundedCornerShape(12.dp)
+    val chipRadius = RoundedCornerShape(8.dp)
+}
+
+/** Accent/accent-ink/hairline tokens the Material color scheme does not carry. */
+internal class DashColors(
+    val kraft: Color,
+    val kraftInk: Color,
+    val stahl: Color,
+    val stahlSoft: Color,
+    val hairline: Color,
+)
+
+@Composable
+internal fun dashColors(): DashColors =
+    if (isSystemInDarkTheme()) {
+        DashColors(
+            Dark.kraft,
+            Dark.kraftInk,
+            Dark.stahl,
+            Dark.stahlSoft,
+            Dark.hairline,
+        )
+    } else {
+        DashColors(
+            Light.kraft,
+            Light.kraftInk,
+            Light.stahl,
+            Light.stahlSoft,
+            Light.hairline,
+        )
+    }
+
+/** Tabular figures for every metric, like the iOS rounded monospaced digits. */
+internal val tabular: TextStyle
+    @Composable get() = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum")
+
+/** A section heading above its cards ("Heute", "Letzte 8 Wochen", ...). */
+@Composable
+fun DashSectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.semantics { heading() },
+    )
+}
+
+/** One `surface` card: 1dp hairline, 16dp radius/padding, no shadow. */
+@Composable
+fun DashCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = dashColors()
+    val shape = Dash.cardRadius
+    val cardModifier =
+        modifier
+            .fillMaxWidth()
+            .let { base -> if (onClick == null) base else base.clickable(role = Role.Button) { onClick() } }
+    Surface(
+        modifier = cardModifier,
+        shape = shape,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, colors.hairline),
+    ) {
+        Column(Modifier.padding(Dash.pad), verticalArrangement = Arrangement.spacedBy(Dash.row)) { content() }
+    }
+}
+
+/** A big number over its label, tabular like every iOS metric. */
+@Composable
+fun DashMetric(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    valueColor: Color? = null,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Dash.unit)) {
+        Text(value, style = tabular, color = valueColor ?: MaterialTheme.colorScheme.onSurface)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A tappable navigation row inside a card: title, optional supporting line, whole row is the target. */
+@Composable
+fun DashNavRow(
+    title: String,
+    supporting: String? = null,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = Dash.touchTarget)
+            .clickable(role = Role.Button) { onClick() }
+            .padding(vertical = Dash.row),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dash.unit)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (supporting != null) {
+                Text(
+                    supporting,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A compact empty/loading hint inside a card: secondary text, no giant placeholder button. */
+@Composable
+fun DashMuted(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}

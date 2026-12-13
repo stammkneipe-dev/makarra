@@ -11,8 +11,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -27,8 +28,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,9 +40,12 @@ import androidx.navigation.compose.composable
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Bodyweight
 import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.DefaultCalendarRules
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.model.WorkoutType
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.Load
@@ -187,26 +191,26 @@ private fun TrackingStart(
         WeightSheet(sheet, deps.today(), weight::change, weight::submit, weight::closeSheet)
         return
     }
+    val weekStart = DefaultCalendarRules.isoWeekStart(deps.today())
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.destination_tracking)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.destination_tracking)) },
+                actions = { TrackingAddButton(page, weight, nav) },
+            )
+        },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(Dash.edge),
+            verticalArrangement = Arrangement.spacedBy(Dash.gap),
         ) {
             item { PagePicker(page) { page = it } }
             when (page) {
                 TrackerPage.Weight -> weightPage(weightState, weightActions(weight))
-                TrackerPage.Bike ->
-                    sessionPage(ridesState, R.string.tracking_bike_new, sessionActions(rides) {}) {
-                        nav.navigate(TrackingRoute.BIKE_NEW)
-                    }
-                TrackerPage.Swim ->
-                    sessionPage(swimsState, R.string.tracking_swim_new, sessionActions(swims) {}) {
-                        nav.navigate(TrackingRoute.SWIM_NEW)
-                    }
+                TrackerPage.Bike -> sessionPage(ridesState, weekStart, sessionActions(rides) {})
+                TrackerPage.Swim -> sessionPage(swimsState, weekStart, sessionActions(swims) {})
             }
         }
     }
@@ -235,34 +239,56 @@ private fun PagePicker(
                 selected = page == selected,
                 onClick = { onSelect(page) },
                 shape = SegmentedButtonDefaults.itemShape(index, pages.size),
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier.heightIn(min = Dash.touchTarget),
             ) { Text(stringResource(page.title), maxLines = 1) }
         }
     }
 }
 
-/** The bike or swim page: "new" first, then that type's sessions with delete. */
+/** The toolbar add action: the current tracker's entry, opened in place (iOS `Eintragen`). */
+@Composable
+private fun TrackingAddButton(
+    page: TrackerPage,
+    weight: WeightViewModel,
+    nav: NavHostController,
+) {
+    IconButton(
+        onClick = {
+            when (page) {
+                TrackerPage.Weight -> weight.open(null)
+                TrackerPage.Bike -> nav.navigate(TrackingRoute.BIKE_NEW)
+                TrackerPage.Swim -> nav.navigate(TrackingRoute.SWIM_NEW)
+            }
+        },
+        modifier = Modifier.heightIn(min = Dash.touchTarget),
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_add),
+            contentDescription = stringResource(R.string.tracking_add_entry),
+        )
+    }
+}
+
+/** The bike or swim page: this week's metrics first, then that type's sessions with delete. */
 private fun LazyListScope.sessionPage(
     state: HistoryState,
-    add: Int,
+    weekStart: CalendarDate,
     actions: HistoryActions,
-    onAdd: () -> Unit,
 ) {
-    item {
-        OutlinedButton(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(add))
-        }
-    }
     if (state.offline) item { Muted(stringResource(R.string.tracking_offline_list)) }
     state.failure?.let { failure -> item { StatusText(FormStatus.Failed(failure)) } }
     when (val sessions = state.sessions) {
         Load.Loading -> item { Spinner() }
         is Load.Failed -> item { StatusText(FormStatus.Failed(sessions.failure)) }
-        is Load.Ready ->
+        is Load.Ready -> {
+            item { WeekMetrics(sessions.value, weekStart) }
             if (sessions.value.isEmpty()) {
-                item { Muted(stringResource(R.string.tracking_history_empty)) }
+                item { DashCard { Muted(stringResource(R.string.tracking_history_empty)) } }
             } else {
-                items(sessions.value, key = { it.id }) { session -> SessionRow(session, actions) }
+                items(sessions.value, key = { it.id }) { session ->
+                    DashCard { SessionRow(session, actions) }
+                }
             }
+        }
     }
 }

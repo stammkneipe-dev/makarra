@@ -4,18 +4,22 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -25,6 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,6 +43,10 @@ import dev.stammkneipe.makarra.model.ExerciseProgress
 import dev.stammkneipe.makarra.model.MuscleSummary
 import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.model.WeeksResponse
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.exercises.label
 import dev.stammkneipe.makarra.ui.planning.FailureText
@@ -65,15 +76,31 @@ fun KraftStatsScreen(
     ) { padding ->
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(Dash.edge),
+            verticalArrangement = Arrangement.spacedBy(Dash.section),
         ) {
-            section(R.string.stats_weeks_title, state.weeks) { weeks -> item { WeekChart(weeks) } }
+            section(R.string.stats_weeks_title, state.weeks) { weeks ->
+                item { DashCard { WeekChart(weeks) } }
+            }
             section(R.string.stats_progression_title, state.progression) { list ->
-                items(list, key = ExerciseProgress::exerciseId) { ProgressRow(it, onOpen) }
+                item {
+                    DashCard {
+                        list.forEachIndexed { index, progress ->
+                            if (index > 0) HorizontalDivider(color = dashColors().hairline)
+                            ProgressRow(progress, onOpen)
+                        }
+                    }
+                }
             }
             section(R.string.stats_muscles_title, state.muscles) { list ->
-                items(list, key = { it.muscle.name }) { MuscleRow(it) }
+                item {
+                    DashCard {
+                        list.forEachIndexed { index, summary ->
+                            if (index > 0) HorizontalDivider(color = dashColors().hairline)
+                            MuscleRow(summary)
+                        }
+                    }
+                }
             }
         }
     }
@@ -84,7 +111,7 @@ private fun <T> LazyListScope.section(
     load: Load<T>,
     content: LazyListScope.(T) -> Unit,
 ) {
-    item { Text(stringResource(title), style = MaterialTheme.typography.titleMedium) }
+    item { DashSectionTitle(stringResource(title)) }
     when (load) {
         Load.Loading ->
             item {
@@ -97,42 +124,101 @@ private fun <T> LazyListScope.section(
     }
 }
 
-/** Bars of strength sessions per week, oldest left, with the target as a line. Empty weeks: no bars. */
+/** The week summary card content: ring, target state, secondary counts, and the 8-week bars. */
 @Composable
 fun WeekChart(response: WeeksResponse) {
+    WeekRing(response)
+    WeekBars(response)
+}
+
+/** The week ring (iOS `WeekSummary`): strength sessions against the target, hairline track. */
+@Composable
+fun WeekRing(response: WeeksResponse) {
     val current = response.weeks.lastOrNull()
-    val bar = MaterialTheme.colorScheme.primary
-    val missed = MaterialTheme.colorScheme.outline
-    val line = MaterialTheme.colorScheme.error
-    val summary =
-        stringResource(R.string.stats_week_summary, current?.strengthSessions ?: 0, response.target)
-    Text(summary, style = MaterialTheme.typography.headlineSmall)
-    current?.let { SecondaryCounts(it) }
-    Canvas(
-        Modifier
-            .fillMaxWidth()
-            .height(CHART_HEIGHT)
-            .semantics { contentDescription = summary },
+    val done = current?.strengthSessions ?: 0
+    val colors = dashColors()
+    val summary = stringResource(R.string.stats_week_summary, done, response.target)
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = Dash.row),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dash.section),
     ) {
-        val weeks = response.weeks
-        val top = maxOf(response.target, weeks.maxOfOrNull { it.strengthSessions } ?: 0, 1).toFloat()
-        val slot = if (weeks.isEmpty()) size.width else size.width / weeks.size
-        weeks.forEachIndexed { i, week ->
-            val h = size.height * week.strengthSessions / top
-            drawRect(
-                color = if (week.metTarget) bar else missed,
-                topLeft = Offset(i * slot + slot * (1 - BAR_FILL) / 2, size.height - h),
-                size = Size(slot * BAR_FILL, h),
+        Box(Modifier.size(120.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(120.dp).semantics { contentDescription = summary }) {
+                val stroke = 10.dp.toPx()
+                drawCircle(
+                    color = colors.hairline,
+                    style = Stroke(width = stroke),
+                )
+                val fraction =
+                    if (response.target > 0) (done.toFloat() / response.target).coerceIn(0f, 1f) else 0f
+                if (fraction > 0f) {
+                    drawArc(
+                        color = colors.kraft,
+                        startAngle = -90f,
+                        sweepAngle = 360f * fraction,
+                        useCenter = false,
+                        style = Stroke(width = stroke, cap = StrokeCap.Round),
+                    )
+                }
+            }
+            Text(
+                stringResource(R.string.stats_week_fraction, done, response.target),
+                style = MaterialTheme.typography.headlineLarge,
+                maxLines = 1,
             )
         }
-        val y = size.height - size.height * response.target / top
-        drawLine(line, Offset(0f, y), Offset(size.width, y), strokeWidth = 2.dp.toPx())
+        Column(verticalArrangement = Arrangement.spacedBy(Dash.row)) {
+            Text(stringResource(R.string.kraft_week_title), style = MaterialTheme.typography.bodyMedium)
+            if (current?.metTarget == true) {
+                Text(
+                    stringResource(R.string.kraft_week_goal_reached),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.kraftInk,
+                )
+            }
+            current?.let { SecondaryCounts(it) }
+        }
     }
-    Text(
-        stringResource(R.string.stats_target_line, response.target),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+}
+
+/** Bars of strength sessions per week, oldest left, with the target as a line. Empty weeks: no bars. */
+@Composable
+fun WeekBars(response: WeeksResponse) {
+    val current = response.weeks.lastOrNull()
+    val accent = dashColors().kraft
+    val line = MaterialTheme.colorScheme.onSurfaceVariant
+    val summary =
+        stringResource(R.string.stats_week_summary, current?.strengthSessions ?: 0, response.target)
+    Column(verticalArrangement = Arrangement.spacedBy(Dash.row)) {
+        Text(stringResource(R.string.kraft_last_weeks_title), style = MaterialTheme.typography.titleMedium)
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(CHART_HEIGHT)
+                .semantics { contentDescription = summary },
+        ) {
+            val weeks = response.weeks
+            val top = maxOf(response.target, weeks.maxOfOrNull { it.strengthSessions } ?: 0, 1).toFloat()
+            val slot = if (weeks.isEmpty()) size.width else size.width / weeks.size
+            weeks.forEachIndexed { i, week ->
+                val h = size.height * week.strengthSessions / top
+                val isCurrent = i == weeks.lastIndex
+                drawRect(
+                    color = if (isCurrent) accent else accent.copy(alpha = 0.45f),
+                    topLeft = Offset(i * slot + slot * (1 - BAR_FILL) / 2, size.height - h),
+                    size = Size(slot * BAR_FILL, h),
+                )
+            }
+            val y = size.height - size.height * response.target / top
+            drawLine(line, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+        }
+        Text(
+            stringResource(R.string.stats_target_line, response.target),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
@@ -145,13 +231,13 @@ private fun SecondaryCounts(week: WeekStat) {
 }
 
 @Composable
-private fun ProgressRow(
+internal fun ProgressRow(
     progress: ExerciseProgress,
     onOpen: (ExerciseProgress) -> Unit,
 ) {
     val res = LocalResources.current
     val best = progress.lastBest
-    ListItem(
+    CardListItem(
         headlineContent = { Text(progress.exerciseDisplayName) },
         supportingContent = {
             val last =
@@ -169,9 +255,9 @@ private fun ProgressRow(
 }
 
 @Composable
-private fun MuscleRow(summary: MuscleSummary) {
+internal fun MuscleRow(summary: MuscleSummary) {
     val average = summary.averageSets
-    ListItem(
+    CardListItem(
         headlineContent = { Text(stringResource(summary.muscle.label())) },
         supportingContent = {
             Text(
@@ -183,6 +269,23 @@ private fun MuscleRow(summary: MuscleSummary) {
             )
         },
         modifier = Modifier.heightIn(min = 48.dp),
+    )
+}
+
+/** A Material list row on a transparent card surface. */
+@Composable
+private fun CardListItem(
+    headlineContent: @Composable () -> Unit,
+    supportingContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    trailingContent: (@Composable () -> Unit)? = null,
+) {
+    ListItem(
+        headlineContent = headlineContent,
+        supportingContent = supportingContent,
+        trailingContent = trailingContent,
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = modifier,
     )
 }
 

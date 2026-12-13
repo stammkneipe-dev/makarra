@@ -49,6 +49,8 @@ import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.WorkoutDraft
+import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.DashMuted
 import dev.stammkneipe.makarra.ui.share.ShareCard
 import dev.stammkneipe.makarra.ui.share.ShareCardPreview
 
@@ -59,7 +61,7 @@ fun KraftScreen(
     today: () -> CalendarDate,
     onAddExercise: () -> Unit,
     modifier: Modifier = Modifier,
-    idle: @Composable () -> Unit = {},
+    idle: @Composable (onStartFree: () -> Unit) -> Unit = {},
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val freeTitle = stringResource(R.string.training_free_title)
@@ -185,7 +187,7 @@ private fun StartScreen(
     onStart: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier,
-    extra: @Composable () -> Unit,
+    extra: @Composable (onStartFree: () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onStart() }
@@ -201,21 +203,7 @@ private fun StartScreen(
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (notice != null) NoticeBanner(notice, onDismiss)
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(EDGE),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Button(onClick = start, modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET)) {
-                    Text(stringResource(R.string.training_start))
-                }
-                Spacer(Modifier.height(GAP))
-                extra()
-            }
+            Box(Modifier.weight(1f).fillMaxWidth()) { extra(start) }
         }
     }
 }
@@ -282,14 +270,27 @@ private fun ExerciseList(
         contentPadding = PaddingValues(EDGE),
         verticalArrangement = Arrangement.spacedBy(GAP),
     ) {
+        if (draft.exercises.isEmpty()) {
+            item {
+                DashCard {
+                    DashMuted(stringResource(R.string.training_no_exercises))
+                    Button(
+                        onClick = onAdd,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
+                    ) { Text(stringResource(R.string.training_add_exercise)) }
+                }
+            }
+        }
         itemsIndexed(draft.exercises, key = { _, exercise -> exercise.id.value }) { index, _ ->
             ExerciseCard(index, draft, actions)
         }
-        item {
-            OutlinedButton(
-                onClick = onAdd,
-                modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
-            ) { Text(stringResource(R.string.training_add_exercise)) }
+        if (draft.exercises.isNotEmpty()) {
+            item {
+                OutlinedButton(
+                    onClick = onAdd,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
+                ) { Text(stringResource(R.string.training_add_exercise)) }
+            }
         }
     }
 }

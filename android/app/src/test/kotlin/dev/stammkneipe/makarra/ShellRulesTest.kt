@@ -29,8 +29,9 @@ class ShellRulesTest {
 
     @Test
     fun themeUsesTheDesignTokensNotDynamicColor() {
-        assertEquals(Color(0xFFD9481C), LightColors.primary)
-        assertEquals(Color(0xFFFF6A3D), DarkColors.primary)
+        // Primary is the iOS prominent-button fill (kraftFill, white text AA) in both modes.
+        assertEquals(Color(0xFFC4411A), LightColors.primary)
+        assertEquals(Color(0xFFC4411A), DarkColors.primary)
         assertEquals(Color(0xFF4E7D1A), LightColors.secondary)
         assertEquals(Color(0xFF35698F), LightColors.tertiary)
         assertEquals(Color(0xFFF4EFE6), LightColors.background)
