@@ -1,22 +1,31 @@
 package dev.stammkneipe.makarra.model
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import java.time.Instant
 
+@Serializable
 sealed interface AfterSet {
     /** Rest [seconds]. Zero means no rest. */
+    @Serializable
+    @SerialName("rest")
     data class Rest(
         val seconds: Int,
     ) : AfterSet
 
     /** Next set in the same superset round. No countdown. */
+    @Serializable
+    @SerialName("next")
     data object Next : AfterSet
 }
 
+@Serializable
 data class SetTarget(
     val exerciseId: LocalId,
     val setId: LocalId,
 )
 
+@Serializable
 data class WatchNextSet(
     val target: SetTarget,
     val heading: String,
@@ -29,15 +38,17 @@ data class WatchNextSet(
     val targetSeconds: Int?,
 )
 
+@Serializable
 data class WatchStep(
     val set: WatchNextSet,
     val after: AfterSet,
 )
 
+@Serializable
 data class WatchStopwatch(
     val exerciseId: LocalId,
     val setId: LocalId,
-    val startedAt: Instant,
+    @Serializable(with = InstantSerializer::class) val startedAt: Instant,
     val targetSeconds: Int?,
 )
 
@@ -51,10 +62,11 @@ data class HeartSample(
  * [steps] holds at most 60 open sets. [applied] is the command ids the phone has applied.
  * [heartRateBpm] is the latest sample, or null when the watch is not recording.
  */
+@Serializable
 data class WatchSnapshot(
     val title: String,
     val next: WatchNextSet?,
-    val restEndsAt: Instant?,
+    @Serializable(with = InstantSerializer::class) val restEndsAt: Instant?,
     val setsDone: Int,
     val setsTotal: Int,
     val clientRequestId: String,
@@ -66,49 +78,69 @@ data class WatchSnapshot(
     val ended: WatchEnding?,
 )
 
+@Serializable
 sealed interface WatchEnding {
     val at: Instant
 
+    @Serializable
+    @SerialName("saved")
     data class Saved(
-        override val at: Instant,
+        @Serializable(with = InstantSerializer::class) override val at: Instant,
     ) : WatchEnding
 
+    @Serializable
+    @SerialName("discarded")
     data class Discarded(
-        override val at: Instant,
+        @Serializable(with = InstantSerializer::class) override val at: Instant,
     ) : WatchEnding
 }
 
+@Serializable
 sealed interface WatchContext {
+    @Serializable
+    @SerialName("idle")
     data object Idle : WatchContext
 
+    @Serializable
+    @SerialName("workout")
     data class Workout(
         val snapshot: WatchSnapshot,
     ) : WatchContext
 
+    @Serializable
+    @SerialName("ended")
     data class Ended(
         val ending: WatchEnding,
     ) : WatchContext
 }
 
 /** Watch to phone. [id] is applied once. [sentAt] is the tap time, used when the phone replays it. */
+@Serializable
 data class WatchCommand(
     val id: String,
-    val sentAt: Instant,
+    @Serializable(with = InstantSerializer::class) val sentAt: Instant,
     val action: Action,
 ) {
+    @Serializable
     sealed interface Action {
+        @Serializable
+        @SerialName("complete")
         data class Complete(
             val target: SetTarget,
             val reps: Int,
             val weightKg: Double?,
         ) : Action
 
+        @Serializable
+        @SerialName("edit")
         data class Edit(
             val target: SetTarget,
             val reps: Int,
             val weightKg: Double?,
         ) : Action
 
+        @Serializable
+        @SerialName("skipRest")
         data object SkipRest : Action
     }
 }

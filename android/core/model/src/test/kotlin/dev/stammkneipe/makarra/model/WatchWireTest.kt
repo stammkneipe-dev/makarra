@@ -1,0 +1,63 @@
+package dev.stammkneipe.makarra.model
+
+import java.time.Instant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The Data Layer codec (issue #168): what the phone writes, the watch reads back equal. */
+class WatchWireTest {
+    private val at: Instant = Instant.parse("2026-12-02T18:10:00Z")
+    private val target = SetTarget(LocalId("e1"), LocalId("s1"))
+
+    private val snapshot =
+        WatchSnapshot(
+            title = "Push",
+            next = WatchNextSet(target, "Bank", "Satz 1", 8, 50.0, warmup = false, cardio = false, timed = false, 30),
+            restEndsAt = at,
+            setsDone = 1,
+            setsTotal = 3,
+            clientRequestId = "app-1",
+            recorder = HealthRecorder.Phone,
+            steps =
+                listOf(
+                    WatchStep(
+                        WatchNextSet(target, "Bank", "Satz 1", 8, 50.0, false, false, false, null),
+                        AfterSet.Rest(90),
+                    ),
+                ),
+            applied = listOf("c1", "c2"),
+            stopwatch = WatchStopwatch(target.exerciseId, target.setId, at, 30),
+            heartRateBpm = 121,
+            ended = WatchEnding.Saved(at),
+        )
+
+    @Test
+    fun workoutContextRoundTrips() {
+        val context = WatchContext.Workout(snapshot)
+        assertEquals(context, WatchWire.decodeContext(WatchWire.encodeContext(context)))
+    }
+
+    @Test
+    fun idleAndEndedRoundTrip() {
+        assertEquals(WatchContext.Idle, WatchWire.decodeContext(WatchWire.encodeContext(WatchContext.Idle)))
+        val ended = WatchContext.Ended(WatchEnding.Discarded(at))
+        assertEquals(ended, WatchWire.decodeContext(WatchWire.encodeContext(ended)))
+    }
+
+    @Test
+    fun commandsRoundTripInOrder() {
+        val commands =
+            listOf(
+                WatchCommand("c1", at, WatchCommand.Action.Complete(target, 8, 50.0)),
+                WatchCommand("c2", at, WatchCommand.Action.Edit(target, 9, null)),
+                WatchCommand("c3", at, WatchCommand.Action.SkipRest),
+            )
+        assertEquals(commands, WatchWire.decodeCommands(WatchWire.encodeCommands(commands)))
+    }
+
+    @Test
+    fun pathsAreTheDataLayerOnes() {
+        assertEquals("/makarra/snapshot", WatchPaths.SNAPSHOT)
+        assertEquals("/makarra/outbox", WatchPaths.OUTBOX)
+    }
+}
