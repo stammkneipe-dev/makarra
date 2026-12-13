@@ -38,9 +38,12 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Bodyweight
+import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.model.WorkoutType
 import dev.stammkneipe.makarra.ui.TabContent
+import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.signedIn
 
@@ -106,10 +109,23 @@ fun historyTab(deps: TrackingDeps): TabContent =
             composable(TrackingRoute.SESSION_PATTERN) { entry ->
                 val id = entry.arguments?.getString(TrackingRoute.ID).orEmpty()
                 val session by produceState<Session.Strength?>(null, id) { value = strengthOf(deps, id) }
-                StrengthDetailScreen(session) { nav.popBackStack() }
+                val week by produceState<WeekStat?>(null, session) {
+                    value = session?.let { weekOf(deps, it.performedOn) }
+                }
+                StrengthDetailScreen(session, week) { nav.popBackStack() }
             }
         },
     )
+
+/** The server's week holding [date] for the share card (#172); null when unread, then no ring. */
+private suspend fun weekOf(
+    deps: TrackingDeps,
+    date: CalendarDate,
+): WeekStat? =
+    when (val weeks = signedIn(deps.onUnauthorized) { deps.api.weeks() }) {
+        is Call.Ok -> weeks.value.weeks.firstOrNull { date.iso in it.weekStart.iso..it.weekEnd.iso }
+        is Call.Err -> null
+    }
 
 /** The mirror's copy of [id]; refreshed once when the mirror does not hold it yet. */
 private suspend fun strengthOf(

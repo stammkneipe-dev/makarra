@@ -221,6 +221,8 @@
     <string name="tracking_saved">Guardado.</string>
     <string name="tracking_queued">Guardado sin conexión. Se envía cuando el servidor esté disponible.</string>
     <string name="tracking_ok">OK</string>
+    <string name="share_share">Compartir</string>
+    <string name="share_week">%1$d× fuerza esta semana</string>
     <string name="tracking_cancel">Cancelar</string>
     <string name="tracking_error_offline">No se puede conectar con el servidor. Revisa la conexión.</string>
     <string name="tracking_error_unknown">No ha funcionado. Inténtalo de nuevo.</string>

@@ -201,6 +201,23 @@ class FinishFromScreenTest {
     }
 
     @Test
+    fun aPostedWorkoutWithDoneSetsStaysForSharing() {
+        val model = started(ScriptedFinisher(store, FinishOutcome.Posted))
+        model.addExercise(exercise())
+        val draft = assertIs<LiveState.Active>(model.state.value).draft
+        model.toggle(draft.exercises[0].id, draft.exercises[0].sets[0].id)
+
+        model.finish()
+
+        val posted = assertIs<LiveState.Posted>(model.state.value)
+        assertEquals("Frei", posted.title)
+        assertEquals(listOf("bench"), posted.session.exercises.map { it.exerciseDisplayName })
+        assertEquals(null, posted.week)
+        model.dismissShare()
+        assertEquals(LiveState.Idle(), model.state.value)
+    }
+
+    @Test
     fun aPlanConflictIsShownOnceAfterPosting() {
         val model = started(ScriptedFinisher(store, FinishOutcome.Posted, notice = "Plan is already done."))
         model.finish()

@@ -221,6 +221,8 @@
     <string name="tracking_saved">Saved.</string>
     <string name="tracking_queued">Saved offline. It is sent once the server is reachable.</string>
     <string name="tracking_ok">OK</string>
+    <string name="share_share">Share</string>
+    <string name="share_week">%1$d× strength this week</string>
     <string name="tracking_cancel">Cancel</string>
     <string name="tracking_error_offline">The server is not reachable. Check the connection.</string>
     <string name="tracking_error_unknown">That did not work. Try again.</string>

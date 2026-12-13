@@ -21,11 +21,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -35,11 +40,13 @@ import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.SetEntry
+import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.model.WorkoutType
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.planning.dayTitle
+import dev.stammkneipe.makarra.ui.share.ShareCard
 
 /** #162: chips for all, strength, bike, swim; newest first; delete per row; a strength row opens read-only. */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
@@ -167,13 +174,18 @@ internal fun sessionSummary(session: Session): String =
             ).joinToString(" · ")
     }
 
-/** A past strength session, read-only (#162: editing is out of scope). */
+/**
+ * A past strength session, read-only (#162: editing is out of scope). #172: "Teilen" opens the same
+ * share card as after posting. Only strength sessions reach this screen; bike and swim show no action.
+ */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun StrengthDetailScreen(
     session: Session.Strength?,
+    week: WeekStat? = null,
     onBack: () -> Unit,
 ) {
+    var showShare by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -192,6 +204,12 @@ fun StrengthDetailScreen(
                 item { Muted(stringResource(R.string.tracking_session_gone)) }
                 return@LazyColumn
             }
+            item {
+                OutlinedButton(
+                    onClick = { showShare = true },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.share_share)) }
+            }
             session.session.notes?.let { notes -> item { Text(notes, style = MaterialTheme.typography.bodyMedium) } }
             items(session.session.exercises, key = { it.id }) { entry ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -203,6 +221,9 @@ fun StrengthDetailScreen(
                 }
             }
         }
+    }
+    if (showShare && session != null) {
+        ShareCard(session.session, week) { showShare = false }
     }
 }
 
