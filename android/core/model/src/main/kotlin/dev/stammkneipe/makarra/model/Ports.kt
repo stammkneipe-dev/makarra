@@ -21,6 +21,7 @@ interface DraftStore {
 enum class OutboxKind {
     CreateSession,
     PatchPlan,
+    DeletePlan,
     CreateBodyweight,
     PatchBodyweight,
     DeleteBodyweight,

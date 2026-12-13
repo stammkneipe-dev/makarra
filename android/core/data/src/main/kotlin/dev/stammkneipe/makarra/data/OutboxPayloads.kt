@@ -50,6 +50,12 @@ data class PatchPlanPayload(
     val sessionId: String?,
 )
 
+/** [OutboxKind.DeletePlan]. */
+@Serializable
+data class DeletePlanPayload(
+    val planId: String,
+)
+
 /** [OutboxKind.CreateBodyweight]. */
 @Serializable
 data class CreateBodyweightPayload(
