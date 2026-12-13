@@ -45,7 +45,8 @@ internal fun openApp(
 
 /**
  * The shared frame of both widgets: a title, an optional big value, and an optional line under it.
- * A widget with no value shows only its title, which is the "Makarra" placeholder.
+ * A widget with no value shows only its title, which is the "Makarra" placeholder. The padding and
+ * the one detail line keep the whole frame inside the default 2x1 cell height.
  */
 @Composable
 internal fun WidgetFrame(
@@ -60,7 +61,7 @@ internal fun WidgetFrame(
             GlanceModifier
                 .fillMaxSize()
                 .background(WidgetColors.surface)
-                .padding(16.dp)
+                .padding(12.dp)
                 .clickable(onClick),
         verticalAlignment = Alignment.Top,
     ) {
@@ -82,7 +83,7 @@ internal fun WidgetFrame(
             Text(
                 detail,
                 style = TextStyle(color = WidgetColors.inkSecondary, fontSize = 12.sp),
-                maxLines = 2,
+                maxLines = 1,
             )
         }
     }
