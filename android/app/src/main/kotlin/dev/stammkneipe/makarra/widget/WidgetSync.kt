@@ -1,6 +1,9 @@
 package dev.stammkneipe.makarra.widget
 
 import android.content.Context
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
 import dev.stammkneipe.makarra.model.TrendResponse
 import dev.stammkneipe.makarra.model.WeeksResponse
@@ -8,6 +11,14 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
+/**
+ * Glance-state version the widgets read in their content. Bumping it on every redraw makes a running
+ * Glance session recompose and re-read the snapshot file; without it, [androidx.glance.appwidget.updateAll]
+ * on a running session only refreshes Glance state and the cached content (and its file read from
+ * `provideGlance`) never re-runs, so repeat refreshes and sign-out show stale values until the session ends.
+ */
+internal val snapshotVersionKey = longPreferencesKey("widget_snapshot_version")
 
 /** Keeps the widget snapshot in step with a successful stats or weight refresh. */
 interface WidgetRefresher {
@@ -80,8 +91,23 @@ class GlanceWidgetRefresher(
     }
 
     private suspend fun redraw() {
+        bumpSnapshotVersion()
         runCatching { WeekWidget().updateAll(context) }.ignore()
         runCatching { WeightWidget().updateAll(context) }.ignore()
+    }
+
+    /** Raises the Glance-state version of every placed widget so its running session recomposes. */
+    private suspend fun bumpSnapshotVersion() {
+        val version = System.nanoTime()
+        val manager = GlanceAppWidgetManager(context)
+        val ids =
+            runCatching { manager.getGlanceIds(WeekWidget::class.java) }.getOrDefault(emptyList()) +
+                runCatching { manager.getGlanceIds(WeightWidget::class.java) }.getOrDefault(emptyList())
+        ids.forEach { id ->
+            runCatching {
+                updateAppWidgetState(context, id) { prefs -> prefs[snapshotVersionKey] = version }
+            }.ignore()
+        }
     }
 }
 

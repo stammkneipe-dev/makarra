@@ -122,16 +122,29 @@ class WidgetSnapshotMappingTest {
                 .listFiles { it.extension == "kt" }
                 .orEmpty()
         assertTrue(sources.isNotEmpty())
-        val forbidden = listOf("TokenStore", "okhttp", "OkHttp", "MakarraApi", "datastore")
         sources.forEach { source ->
             val imports = source.readLines().filter { it.startsWith("import ") }
-            forbidden.forEach { name ->
-                assertTrue(
-                    imports.none { it.contains(name, ignoreCase = true) },
-                    "$name imported by ${source.name}",
-                )
-            }
+            assertEquals(emptyList(), forbiddenWidgetImports(imports), source.name)
         }
+    }
+
+    @Test
+    fun theWidgetImportGuardRejectsForbiddenImports() {
+        val forbidden =
+            listOf(
+                "import dev.stammkneipe.makarra.data.KeystoreTokenStore",
+                "import dev.stammkneipe.makarra.auth.Session",
+                "import androidx.datastore.core.DataStore",
+                "import okhttp3.OkHttpClient",
+                "import dev.stammkneipe.makarra.model.MakarraApi",
+            )
+        val allowed =
+            allowedWidgetDatastoreImports +
+                listOf(
+                    "import androidx.glance.appwidget.state.updateAppWidgetState",
+                    "import androidx.glance.LocalState",
+                )
+        assertEquals(forbidden, forbiddenWidgetImports(forbidden + allowed))
     }
 
     @Test
@@ -159,3 +172,32 @@ class WidgetSnapshotMappingTest {
         slopeKgPerWeek = null,
     )
 }
+
+/**
+ * The only DataStore imports allowed in the widget package: the exact Glance-state preference types
+ * carrying the snapshot version. Any other DataStore import stays forbidden.
+ */
+internal val allowedWidgetDatastoreImports =
+    setOf(
+        "import androidx.datastore.preferences.core.Preferences",
+        "import androidx.datastore.preferences.core.longPreferencesKey",
+    )
+
+/** Lowercase import markers banned in the widget package: token/auth/data stores and HTTP/API clients. */
+internal val forbiddenWidgetImportMarkers =
+    listOf(
+        "tokenstore",
+        "dev.stammkneipe.makarra.data",
+        "dev.stammkneipe.makarra.auth",
+        "okhttp",
+        "makarraapi",
+        "retrofit",
+    )
+
+/** The imports in [imports] that the widget package must never have. */
+internal fun forbiddenWidgetImports(imports: List<String>): List<String> =
+    imports.filter { imp ->
+        val lower = imp.lowercase()
+        (lower.contains("datastore") && imp !in allowedWidgetDatastoreImports) ||
+            forbiddenWidgetImportMarkers.any { lower.contains(it) }
+    }

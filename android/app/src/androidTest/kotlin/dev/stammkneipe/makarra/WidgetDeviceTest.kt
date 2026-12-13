@@ -2,7 +2,6 @@ package dev.stammkneipe.makarra
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import dev.stammkneipe.makarra.data.KeystoreTokenStore
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.TrendPoint
 import dev.stammkneipe.makarra.model.TrendResponse
@@ -54,18 +53,16 @@ class WidgetDeviceTest {
     @Test
     fun publishThenClear() =
         runBlocking {
-            publishFixture()
-            assertEquals(WidgetSnapshot(2, 3, 82.4, -0.3), store.read())
+            val prior = store.read()
+            try {
+                publishFixture()
+                assertEquals(WidgetSnapshot(2, 3, 82.4, -0.3), store.read())
 
-            refresher.clear()
-            assertNull(store.read())
-
-            // Leave the populated snapshot published so placed widgets redraw with the fixture values.
-            publishFixture()
-            assertEquals(WidgetSnapshot(2, 3, 82.4, -0.3), store.read())
-
-            // A shape-valid fixture token, so a widget tap opens the (offline) shell instead of login;
-            // against a dead local base URL the profile check is unreachable and the shell stays open.
-            KeystoreTokenStore(context).save("ft_" + "A".repeat(43))
+                refresher.clear()
+                assertNull(store.read())
+            } finally {
+                // No persistent fixture mutation: restore whatever was there before the test.
+                if (prior == null) store.clear() else store.write(prior)
+            }
         }
 }
