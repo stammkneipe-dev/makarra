@@ -156,6 +156,17 @@ class WeightViewModelTest {
         }
 
     @Test
+    fun loadTellsTheWidgetsTheTrend() =
+        runTest {
+            val sent = trend()
+            h.api.trendReply = { sent }
+
+            WeightViewModel(h.deps, h.widgets).load()
+
+            assertSame(sent, h.widgets.trends.single())
+        }
+
+    @Test
     fun offlineSaveQueuesACreateAndOfflineListIsTheMirror() =
         runTest {
             h.api.createReply = { throw offline() }

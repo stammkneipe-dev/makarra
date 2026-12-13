@@ -61,6 +61,7 @@ import dev.stammkneipe.makarra.ui.tracking.TrackingImport
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import dev.stammkneipe.makarra.wear.PhoneWatchLink
 import dev.stammkneipe.makarra.wear.WatchLinkStore
+import dev.stammkneipe.makarra.widget.GlanceWidgetRefresher
 import okhttp3.OkHttpClient
 import java.time.Instant
 import java.util.Locale
@@ -101,6 +102,9 @@ class AppGraph(
     val mirror = MirrorRepository(database, api, language)
     val reducer: WorkoutReducer = DefaultWorkoutReducer()
 
+    /** #171: the widgets read only a snapshot file; this writes it after a stats or weight refresh. */
+    val widgets = GlanceWidgetRefresher(context.applicationContext, signedIn = { tokenStore.load() != null })
+
     private val changesTokens: ChangesTokenStore = SharedChangesTokenStore(context.applicationContext)
 
     /** The one sign-out: token, draft, mirror, outbox, and the Health Connect changes tokens (PLAN.md section 10). */
@@ -108,6 +112,7 @@ class AppGraph(
         SignOut(tokenStore) {
             database.wipe()
             changesTokens.clearAll()
+            widgets.clear()
         }
 
     val session =
@@ -176,7 +181,7 @@ class AppGraph(
 
     /** #164 and #165: stats and settings; a 401 or a deleted account signs out through [session]. */
     val reminder: WeeklyReminder = SystemWeeklyReminder(appContext)
-    val stats = StatsDeps(api, { session.signOut() }, reminder::rememberWeeks)
+    val stats = StatsDeps(api, { session.signOut() }, reminder::rememberWeeks, widgets)
     val settings =
         SettingsDeps(
             api = api,

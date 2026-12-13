@@ -4,6 +4,14 @@
     <string name="destination_tracking">Seguimiento</string>
     <string name="destination_history">Historial</string>
     <string name="destination_settings">Ajustes</string>
+    <string name="widget_week_title">Fuerza</string>
+    <string name="widget_week_description">Tus sesiones de fuerza de esta semana y tu objetivo.</string>
+    <string name="widget_week_current">esta semana</string>
+    <string name="widget_week_met">Objetivo alcanzado</string>
+    <string name="widget_weight_title">Peso</string>
+    <string name="widget_weight_description">Tu último pesaje y el cambio.</string>
+    <string name="widget_weight_kg">%1$.1f kg</string>
+    <string name="widget_weight_delta">%1$+.1f kg desde el último pesaje</string>
     <string name="login_title">Iniciar sesión</string>
     <string name="login_intro">Inicia sesión una vez con tu cuenta de stammkneipe. Después la app se mantiene conectada.</string>
     <string name="login_browser">Inicia sesión con tu cuenta de stammkneipe</string>

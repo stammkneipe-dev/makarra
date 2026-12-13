@@ -110,7 +110,7 @@ class TrackingExitTest {
         compose.setContent {
             MakarraTheme {
                 val state by graph.session.state.collectAsStateWithLifecycle()
-                MakarraRoot(state, {}, {}, graph.catalog, screens)
+                MakarraRoot(state, {}, {}, shell = ShellOptions(graph.catalog, screens))
             }
         }
     }
