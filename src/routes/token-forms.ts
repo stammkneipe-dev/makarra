@@ -1,25 +1,11 @@
 import { Hono } from "hono";
 import { createApiToken, revokeUserApiToken } from "../api-keys";
 import { sessionUser } from "../auth";
-import { errorBody, escapeHtml, htmlPage, htmlResponse, validationError } from "../http";
+import { errorBody, htmlPage, htmlResponse, validationError } from "../http";
+import { newTokenPage } from "../dashboard/new-token";
 import { identityGate } from "../identity-gate";
 import { tokenNameSchema, zodIssues } from "../schemas";
 import { DASHBOARD_PATH } from "./login-finish";
-
-function newTokenPage(token: string, expiresAt: string | null): string {
-  // The value is shown exactly once; Talos keeps only its HMAC, D1 at most a SHA-256.
-  const until =
-    expiresAt === null ? "" : "<p>Gültig bis " + escapeHtml(expiresAt.slice(0, 10)) + ".</p>";
-
-  return htmlPage(
-    "Neuer API-Token",
-    "<h1>Neuer API-Token</h1><p>Token einmalig kopieren:</p><code>" +
-      escapeHtml(token) +
-      "</code>" +
-      until +
-      `<p><a href="${DASHBOARD_PATH}">Zurück zur Übersicht</a></p>`,
-  );
-}
 
 /** The identity gate is down: nothing was issued or revoked, and trying again later is safe. */
 function gateDownPage(): Response {

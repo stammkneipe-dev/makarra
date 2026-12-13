@@ -8,7 +8,9 @@ export function siteHeader(visitor: Visitor): string {
   return (
     '<header class="wrap"><a class="brand" href="/">' +
     '<img src="/img/icon-64.png" width="32" height="32" alt="">Makarra</a>' +
+    '<nav aria-label="Hauptnavigation"><a href="/mcp-setup">MCP einrichten</a>' +
     dashboardLink +
+    "</nav>" +
     "</header>"
   );
 }

@@ -10,6 +10,7 @@ font:17px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,H
 a{color:var(--kraft)}
 .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
 header{display:flex;align-items:center;justify-content:space-between;padding:16px 0}
+header{gap:16px;flex-wrap:wrap}header nav{display:flex;gap:16px;align-items:center;font-size:15px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;color:var(--ink);
 text-decoration:none}
 .brand img{border-radius:8px}
