@@ -4,6 +4,7 @@ import type { Visitor } from "../dashboard/chrome";
 import { landingPage } from "../dashboard/landing";
 import { impressumPage, robotsTxt, sitemapXml } from "../dashboard/legal";
 import { PRIVACY_URL, SUPPORT_URL } from "../dashboard/site";
+import { mcpSetupPage } from "../dashboard/mcp-setup";
 
 /** Public documents: browsers and shared caches may keep them for an hour. */
 export const PUBLIC_CACHE = "public, max-age=3600";
@@ -56,6 +57,7 @@ export function siteRoutes(): Hono<{ Bindings: Env }> {
 
   app.get("/datenschutz", () => permanentRedirect(PRIVACY_URL));
   app.get("/support", () => permanentRedirect(SUPPORT_URL));
+  app.get("/mcp-setup", () => htmlFor("anonymous", mcpSetupPage("anonymous")));
   app.get("/robots.txt", () =>
     publicResponse(robotsTxt(), "text/plain; charset=utf-8", PUBLIC_CACHE),
   );

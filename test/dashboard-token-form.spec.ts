@@ -17,5 +17,6 @@ describe("dashboard token form", () => {
 
     expect(html).toContain('action="/tokens"');
     expect(html).toContain('name="name"');
+    expect(html).toContain('value="Coach-Bot"');
   });
 });
