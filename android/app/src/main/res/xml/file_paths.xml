@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- #172: the share PNG in the cache, deleted when the share sheet closes. -->
+    <cache-path name="shared" path="shared/" />
+</paths>
