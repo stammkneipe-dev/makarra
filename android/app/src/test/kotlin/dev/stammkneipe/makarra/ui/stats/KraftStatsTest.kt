@@ -45,8 +45,10 @@ class KraftStatsTest {
         val weeks = decode<WeeksResponse>(WEEKS_JSON)
         compose.setContent { MakarraTheme { WeekChart(weeks) } }
 
-        // The current week is the last one the server sent: 2 strength sessions of a target of 3.
-        compose.onNodeWithText("Kraft diese Woche: 2/3").assertExists()
+        // The current week is the last one the server sent: 2 strength sessions of a target of 3,
+        // shown as the ring fraction with the week title beside it.
+        compose.onNodeWithText("2/3").assertExists()
+        compose.onNodeWithText("Kraft diese Woche").assertExists()
         compose.onNodeWithText("Ziel: 3 pro Woche").assertExists()
         compose.onNodeWithText("Rad 2 · Schwimmen 1").assertExists()
     }
@@ -55,7 +57,7 @@ class KraftStatsTest {
     fun emptyWeeksIsAnEmptyChartNotACrash() {
         compose.setContent { MakarraTheme { WeekChart(WeeksResponse(target = 4, weeks = emptyList())) } }
 
-        compose.onNodeWithText("Kraft diese Woche: 0/4").assertExists()
+        compose.onNodeWithText("0/4").assertExists()
     }
 
     @Test

@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +36,7 @@ import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.model.ProgramEquipment
 import dev.stammkneipe.makarra.model.ProgramWorkout
+import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
@@ -185,7 +185,7 @@ private fun StartSection(
             is StartOutcome.NeedsReplace -> Unit
         }
     }
-    Button(
+    ProminentButton(
         onClick = actions::start,
         enabled = form.canStart && start != StartState.Sending,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),

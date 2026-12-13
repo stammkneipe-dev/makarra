@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +37,7 @@ import androidx.core.content.FileProvider
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.WeekStat
+import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.planning.currentLocale
 import java.io.File
 import java.io.FileOutputStream
@@ -137,7 +137,7 @@ fun ShareCard(
         title = { Text(stringResource(R.string.share_share)) },
         text = { ShareCardPreview(session, week, title) },
         confirmButton = {
-            Button(
+            ProminentButton(
                 onClick = { file = sendShare(context, session, week, title, locale) },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.share_share)) }

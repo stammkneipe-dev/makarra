@@ -1,17 +1,9 @@
 package dev.stammkneipe.makarra.ui.planning
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -22,10 +14,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
@@ -36,7 +26,6 @@ import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.Plan
-import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.exercises.BackButton
@@ -168,56 +157,4 @@ private fun PickScreen(
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding -> ExercisePicker(exercises, onPick, Modifier.padding(padding).fillMaxSize()) }
-}
-
-/**
- * The planning part of the Kraft start screen: today's open plans with "Starten" (a program plan too), and
- * the way into the plan list. [more] adds further entries below it.
- */
-@Composable
-fun KraftPlanning(
-    nav: NavHostController,
-    deps: PlanningDeps,
-    starter: PlanStarter,
-    more: @Composable () -> Unit = {},
-) {
-    val model =
-        viewModel(key = "kraft-plans") { PlanListViewModel(deps.api, deps.mirror, deps.clock, deps.onUnauthorized) }
-    val state by model.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { model.load() }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TodayPlans(state.today, state.plans) { starter.start(nav, it) }
-        OutlinedButton(
-            onClick = { nav.navigate(PlanningRoute.LIST) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.planning_title)) }
-        more()
-    }
-}
-
-/** Today's open plans on the Kraft start screen; "Starten" opens the live workout from the plan. */
-@Composable
-fun TodayPlans(
-    today: CalendarDate?,
-    plans: Load<List<Plan>>,
-    onStart: (Plan) -> Unit,
-) {
-    val open =
-        when (plans) {
-            is Load.Ready -> plans.value.filter { it.plannedOn == today && it.status == PlanStatus.Planned }
-            else -> emptyList()
-        }
-    open.forEach { plan ->
-        OutlinedCard(Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.planning_today), style = MaterialTheme.typography.labelLarge)
-                    Text(plan.title, style = MaterialTheme.typography.titleMedium)
-                }
-                Button(onClick = { onStart(plan) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.planning_start))
-                }
-            }
-        }
-    }
 }

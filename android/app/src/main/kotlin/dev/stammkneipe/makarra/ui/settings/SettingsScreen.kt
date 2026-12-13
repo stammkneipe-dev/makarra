@@ -10,10 +10,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -30,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -39,6 +41,11 @@ import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.health.HealthAccess
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.Tier
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.ProminentButton
+import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
 
@@ -58,7 +65,7 @@ fun SettingsScreen(
         Column(Modifier.padding(padding).fillMaxSize()) {
             // Above the list, not in it: a failed delete at the bottom of the list stays visible.
             state.failure?.let { failure ->
-                Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(horizontal = Dash.edge), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) { FailureText(failure) }
                     TextButton(onClick = actions::dismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.planning_ok))
@@ -80,29 +87,49 @@ private fun SettingsList(
 ) {
     LazyColumn(
         modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(Dash.edge),
+        verticalArrangement = Arrangement.spacedBy(Dash.section),
     ) {
-        item { Header(R.string.settings_profile) }
-        when (val profile = state.profile) {
-            Load.Loading -> item { CircularProgressIndicator() }
-            is Load.Failed -> item { FailureText(profile.failure) }
-            is Load.Ready -> item { ProfileForm(profile.value, state.profileSaved, actions::saveProfile) }
-        }
-        item { Header(R.string.settings_training) }
         item {
-            val hint = R.string.settings_warmups_hint
-            SwitchRow(R.string.settings_warmups, hint, state.suggestWarmups, actions::warmups)
+            Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
+                Header(R.string.settings_profile)
+                when (val profile = state.profile) {
+                    Load.Loading -> DashCard { CircularProgressIndicator() }
+                    is Load.Failed -> DashCard { FailureText(profile.failure) }
+                    is Load.Ready -> DashCard { ProfileForm(profile.value, state.profileSaved, actions::saveProfile) }
+                }
+            }
         }
         item {
-            val hint = R.string.settings_reminder_hint
-            SwitchRow(R.string.settings_reminder, hint, state.reminder, actions::reminder)
+            Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
+                Header(R.string.settings_training)
+                DashCard {
+                    SwitchRow(
+                        R.string.settings_warmups,
+                        R.string.settings_warmups_hint,
+                        state.suggestWarmups,
+                        actions::warmups,
+                    )
+                    HorizontalDivider(color = dashColors().hairline)
+                    SwitchRow(
+                        R.string.settings_reminder,
+                        R.string.settings_reminder_hint,
+                        state.reminder,
+                        actions::reminder,
+                    )
+                    HorizontalDivider(color = dashColors().hairline)
+                    HealthRow(health, actions::connectHealth)
+                }
+            }
         }
-        item { HealthRow(health, actions::connectHealth) }
         item { catalog() }
-        item { Header(R.string.settings_membership) }
-        item { TierRow(state.tier) }
-        item { RedeemForm(actions::redeem) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
+                Header(R.string.settings_membership)
+                DashCard { TierRow(state.tier) }
+                DashCard { RedeemForm(actions::redeem) }
+            }
+        }
         state.redeemed?.let { item { Text(it.label, style = MaterialTheme.typography.bodyMedium) } }
         tokens(state.tokens, actions)
         item { Header(R.string.settings_account) }
@@ -117,7 +144,7 @@ private fun SettingsList(
 
 @Composable
 internal fun Header(title: Int) {
-    Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+    DashSectionTitle(stringResource(title))
 }
 
 @Composable
@@ -156,7 +183,7 @@ private fun ProfileForm(
             modifier = Modifier.fillMaxWidth(),
         )
         TargetStepper(target) { target = it }
-        Button(
+        ProminentButton(
             onClick = { onSave(profile, name, height, target) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) { Text(stringResource(if (saved) R.string.settings_saved else R.string.settings_save)) }
@@ -197,6 +224,7 @@ private fun SwitchRow(
     onChange: (Boolean) -> Unit,
 ) {
     ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text(stringResource(title)) },
         supportingContent = { Text(stringResource(hint)) },
         trailingContent = { Switch(checked = checked, onCheckedChange = onChange) },
@@ -224,6 +252,7 @@ private fun HealthRow(
             HealthAccess.Unavailable, null -> null
         }
     ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text(stringResource(R.string.health_title)) },
         supportingContent = hint?.let { { Text(stringResource(it)) } },
         trailingContent =
@@ -249,6 +278,7 @@ private fun TierRow(tier: Tier?) {
             Tier.Vip -> R.string.settings_tier_vip
         }
     ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text(stringResource(R.string.settings_tier)) },
         trailingContent = { Text(stringResource(label)) },
         modifier = Modifier.heightIn(min = 48.dp),
@@ -266,7 +296,11 @@ private fun RedeemForm(onRedeem: (String) -> Unit) {
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
-        Button(onClick = { onRedeem(code) }, enabled = code.isNotBlank(), modifier = Modifier.heightIn(min = 48.dp)) {
+        ProminentButton(
+            onClick = { onRedeem(code) },
+            enabled = code.isNotBlank(),
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
             Text(stringResource(R.string.settings_redeem))
         }
     }

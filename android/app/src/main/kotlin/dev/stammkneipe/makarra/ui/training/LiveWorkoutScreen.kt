@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -49,6 +48,9 @@ import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.WorkoutDraft
+import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.DashMuted
+import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.share.ShareCard
 import dev.stammkneipe.makarra.ui.share.ShareCardPreview
 
@@ -59,7 +61,7 @@ fun KraftScreen(
     today: () -> CalendarDate,
     onAddExercise: () -> Unit,
     modifier: Modifier = Modifier,
-    idle: @Composable () -> Unit = {},
+    idle: @Composable (onStartFree: () -> Unit) -> Unit = {},
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val freeTitle = stringResource(R.string.training_free_title)
@@ -117,7 +119,7 @@ private fun PostedScreen(
                 ShareCardPreview(state.session, state.week, state.title)
             }
             Spacer(Modifier.height(GAP))
-            Button(
+            ProminentButton(
                 onClick = { showShare = true },
                 modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
             ) { Text(stringResource(R.string.share_share)) }
@@ -185,7 +187,7 @@ private fun StartScreen(
     onStart: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier,
-    extra: @Composable () -> Unit,
+    extra: @Composable (onStartFree: () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onStart() }
@@ -201,21 +203,7 @@ private fun StartScreen(
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (notice != null) NoticeBanner(notice, onDismiss)
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(EDGE),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Button(onClick = start, modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET)) {
-                    Text(stringResource(R.string.training_start))
-                }
-                Spacer(Modifier.height(GAP))
-                extra()
-            }
+            Box(Modifier.weight(1f).fillMaxWidth()) { extra(start) }
         }
     }
 }
@@ -243,7 +231,7 @@ fun LiveWorkoutScreen(
                         enabled = !finishing,
                         modifier = Modifier.heightIn(min = TOUCH_TARGET),
                     ) { Text(stringResource(R.string.training_discard)) }
-                    Button(
+                    ProminentButton(
                         onClick = actions::finish,
                         enabled = !finishing,
                         modifier = Modifier.heightIn(min = TOUCH_TARGET),
@@ -282,14 +270,27 @@ private fun ExerciseList(
         contentPadding = PaddingValues(EDGE),
         verticalArrangement = Arrangement.spacedBy(GAP),
     ) {
+        if (draft.exercises.isEmpty()) {
+            item {
+                DashCard {
+                    DashMuted(stringResource(R.string.training_no_exercises))
+                    ProminentButton(
+                        onClick = onAdd,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
+                    ) { Text(stringResource(R.string.training_add_exercise)) }
+                }
+            }
+        }
         itemsIndexed(draft.exercises, key = { _, exercise -> exercise.id.value }) { index, _ ->
             ExerciseCard(index, draft, actions)
         }
-        item {
-            OutlinedButton(
-                onClick = onAdd,
-                modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
-            ) { Text(stringResource(R.string.training_add_exercise)) }
+        if (draft.exercises.isNotEmpty()) {
+            item {
+                OutlinedButton(
+                    onClick = onAdd,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
+                ) { Text(stringResource(R.string.training_add_exercise)) }
+            }
         }
     }
 }

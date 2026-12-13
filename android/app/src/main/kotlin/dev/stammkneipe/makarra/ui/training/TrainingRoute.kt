@@ -20,14 +20,11 @@ import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.exercises.ExercisePicker
-import dev.stammkneipe.makarra.ui.planning.KraftPlanning
 import dev.stammkneipe.makarra.ui.planning.PlanStarter
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.planning.planningRoutes
-import dev.stammkneipe.makarra.ui.programs.ProgramEntry
 import dev.stammkneipe.makarra.ui.programs.programRoutes
 import dev.stammkneipe.makarra.ui.stats.StatsDeps
-import dev.stammkneipe.makarra.ui.stats.StatsEntry
 import dev.stammkneipe.makarra.ui.stats.statsRoutes
 
 /** Routes inside the Kraft tab's graph. */
@@ -54,10 +51,8 @@ fun kraftTab(
                 model,
                 today,
                 onAddExercise = { nav.navigate(TrainingRoute.PICK) },
-                idle = {
-                    planning?.let { deps -> KraftPlanning(nav, deps, starter) { ProgramEntry(nav) } }
-                    // #164: the stats open from the Kraft start screen.
-                    stats?.let { StatsEntry(nav) }
+                idle = { onStartFree ->
+                    KraftOverview(nav, planning, stats, starter, onStartFree)
                 },
             )
         },
