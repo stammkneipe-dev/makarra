@@ -43,6 +43,7 @@ import dev.stammkneipe.makarra.model.WorkoutType
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.signedIn
+import dev.stammkneipe.makarra.widget.WidgetRefresher
 
 /** Routes inside the Tracking and Verlauf graphs, so the bar keeps the tab selected. */
 object TrackingRoute {
@@ -72,10 +73,11 @@ enum class TrackerPage(
 fun trackingTab(
     deps: TrackingDeps,
     import: TrackingImport = TrackingImport.None,
+    widgets: WidgetRefresher = WidgetRefresher.None,
 ): TabContent {
     val refresh: suspend () -> Unit = { deps.mirror.refreshSessions() }
     return TabContent(
-        start = { nav -> TrackingStart(nav, deps, import) },
+        start = { nav -> TrackingStart(nav, deps, import, widgets) },
         routes = { nav ->
             composable(TrackingRoute.BIKE_NEW) {
                 val model = viewModel { BikeViewModel(deps.api, deps.today(), refresh, deps.onUnauthorized) }
@@ -141,9 +143,10 @@ private fun TrackingStart(
     nav: NavHostController,
     deps: TrackingDeps,
     import: TrackingImport,
+    widgets: WidgetRefresher,
 ) {
     var page by rememberSaveable { mutableStateOf(TrackerPage.Weight) }
-    val weight = viewModel(key = "weight") { WeightViewModel(deps) }
+    val weight = viewModel(key = "weight") { WeightViewModel(deps, widgets) }
     val weightState by weight.state.collectAsStateWithLifecycle()
     val rides = viewModel(key = "rides") { HistoryViewModel(deps, WorkoutType.Bike) }
     val swims = viewModel(key = "swims") { HistoryViewModel(deps, WorkoutType.Swim) }

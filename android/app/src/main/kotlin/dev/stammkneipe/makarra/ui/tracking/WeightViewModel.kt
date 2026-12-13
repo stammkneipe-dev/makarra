@@ -16,6 +16,7 @@ import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.isOffline
 import dev.stammkneipe.makarra.ui.planning.signedIn
+import dev.stammkneipe.makarra.widget.WidgetRefresher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -83,6 +84,7 @@ data class WeightState(
  */
 class WeightViewModel(
     private val deps: TrackingDeps,
+    private val widgets: WidgetRefresher = WidgetRefresher.None,
 ) : ViewModel() {
     private val api = deps.api
     private val mutableState = MutableStateFlow(WeightState())
@@ -112,6 +114,7 @@ class WeightViewModel(
                 is Call.Err -> null
             }
         mutableState.update { next.copy(trend = shown, sheet = it.sheet, failure = it.failure) }
+        if (trend is Call.Ok) widgets.weight(trend.value)
     }
 
     /**

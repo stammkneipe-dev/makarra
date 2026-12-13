@@ -57,6 +57,7 @@ import dev.stammkneipe.makarra.ui.tracking.TrackerPage
 import dev.stammkneipe.makarra.ui.tracking.TrackingDeps
 import dev.stammkneipe.makarra.ui.tracking.TrackingImport
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
+import dev.stammkneipe.makarra.widget.GlanceWidgetRefresher
 import okhttp3.OkHttpClient
 import java.time.Instant
 import java.util.Locale
@@ -96,6 +97,9 @@ class AppGraph(
     val outbox: Outbox = RoomOutbox(database)
     val mirror = MirrorRepository(database, api, language)
     val reducer: WorkoutReducer = DefaultWorkoutReducer()
+
+    /** #171: the widgets read only a snapshot file; this writes it after a stats or weight refresh. */
+    val widgets = GlanceWidgetRefresher(context.applicationContext)
 
     private val changesTokens: ChangesTokenStore = SharedChangesTokenStore(context.applicationContext)
 
@@ -165,7 +169,7 @@ class AppGraph(
 
     /** #164 and #165: stats and settings; a 401 or a deleted account signs out through [session]. */
     val reminder: WeeklyReminder = SystemWeeklyReminder(appContext)
-    val stats = StatsDeps(api, { session.signOut() }, reminder::rememberWeeks)
+    val stats = StatsDeps(api, { session.signOut() }, reminder::rememberWeeks, widgets)
     val settings =
         SettingsDeps(
             api = api,

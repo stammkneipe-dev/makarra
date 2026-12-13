@@ -16,9 +16,11 @@ import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.SwimSession
 import dev.stammkneipe.makarra.model.TrendPoint
 import dev.stammkneipe.makarra.model.TrendResponse
+import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.model.WorkoutType
 import dev.stammkneipe.makarra.training.MemoryOutbox
 import dev.stammkneipe.makarra.training.TestClock
+import dev.stammkneipe.makarra.widget.WidgetRefresher
 import java.io.IOException
 import java.lang.reflect.Proxy
 
@@ -135,9 +137,24 @@ internal class Harness {
     val mirror = MemoryMirror(api)
     val outbox = MemoryOutbox()
     val clock = TestClock()
+    val widgets = RecordingWidgets()
     var flushes = 0
     var signOuts = 0
     val deps = TrackingDeps(api, mirror, outbox, { flushes += 1 }, clock) { signOuts += 1 }
+}
+
+/** The snapshot refreshes a screen asked for, so a test can check the wiring without Glance. */
+internal class RecordingWidgets : WidgetRefresher {
+    val weeks = mutableListOf<WeeksResponse>()
+    val trends = mutableListOf<TrendResponse>()
+
+    override suspend fun week(response: WeeksResponse) {
+        weeks += response
+    }
+
+    override suspend fun weight(trend: TrendResponse) {
+        trends += trend
+    }
 }
 
 internal fun offline() = ApiFailure.Network(IOException("offline"))
