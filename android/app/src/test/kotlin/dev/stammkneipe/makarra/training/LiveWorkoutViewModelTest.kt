@@ -5,6 +5,7 @@ import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.RestState
+import dev.stammkneipe.makarra.model.WorkoutCommand
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.model.WorkoutEffect
 import dev.stammkneipe.makarra.ui.training.LiveNotice
@@ -12,6 +13,7 @@ import dev.stammkneipe.makarra.ui.training.LiveState
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -57,6 +59,39 @@ class LiveWorkoutViewModelTest {
         assertNull(published.first())
         assertEquals(store.draft, published.last())
         assertTrue(published.size >= 3, published.toString())
+    }
+
+    @Test
+    fun aWatchAppliedDraftRefreshesTheScreenWithoutRepublishing() {
+        val published = mutableListOf<WorkoutDraft?>()
+        val model =
+            LiveWorkoutViewModel(store, DefaultWorkoutReducer(), clock, effects, onDraftChanged = { published.add(it) })
+        model.startFree("A", today)
+        model.addExercise(exercise())
+        val exercise = model.draft().exercises.single()
+        // The watch completes the set: the link saves that draft and hands it to the screen (#253).
+        val applied =
+            DefaultWorkoutReducer()
+                .reduce(
+                    assertNotNull(store.draft),
+                    WorkoutCommand.CompleteSet(exercise.id, exercise.sets[0].id, 8, null),
+                    clock.now,
+                ).draft
+        store.draft = applied
+        val publishesBefore = published.size
+        val effectsBefore = effects.seen.size
+
+        runBlocking { model.refreshFromWatch(applied) }
+
+        assertEquals(applied, model.draft())
+        // No second publish and no new save: the store draft the link wrote is the one shown.
+        assertEquals(publishesBefore, published.size)
+        assertEquals(applied, effects.seen.last().second)
+        assertEquals(WorkoutEffect.None, effects.seen.last().first)
+        assertTrue(effects.seen.size > effectsBefore)
+        // A refresh for another workout's draft cannot hijack this screen.
+        runBlocking { model.refreshFromWatch(applied.copy(clientRequestId = "app-other")) }
+        assertEquals(applied, model.draft())
     }
 
     @Test

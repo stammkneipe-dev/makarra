@@ -39,18 +39,33 @@ class RestAlarm(
 
         /**
          * When the phone should sound for [draft]: the end of a running rest, else the target of a running
-         * stopwatch (issue #157). Null while the watch records: the watch vibrates instead.
+         * stopwatch (issue #157). Null while the watch records: the watch vibrates instead, and no exact
+         * alarm is scheduled (issue #214).
          */
         fun cueAt(draft: WorkoutDraft): Instant? {
             if (draft.recorder == HealthRecorder.Watch) return null
-            return when (val rest = draft.rest) {
+            return cueAtAnyRecorder(draft)
+        }
+
+        /** The cue instant regardless of who records; the foreground service watches it for the gong rule. */
+        fun cueAtAnyRecorder(draft: WorkoutDraft): Instant? =
+            when (val rest = draft.rest) {
                 is RestState.Running -> rest.endsAt
                 RestState.Idle ->
                     draft.stopwatch?.let { stopwatch ->
                         stopwatch.targetSeconds?.let { stopwatch.startedAt.plusSeconds(it.toLong()) }
                     }
             }
-        }
+
+        /**
+         * Whether the phone gongs at a cue (issue #214): always when it records itself; when the watch
+         * records, only while the live workout screen is resumed — the watch already vibrates, so a
+         * pocketed phone stays quiet and nothing is duplicated.
+         */
+        fun shouldPlayPhoneCue(
+            draft: WorkoutDraft,
+            liveScreenResumed: Boolean,
+        ): Boolean = draft.recorder != HealthRecorder.Watch || liveScreenResumed
     }
 }
 

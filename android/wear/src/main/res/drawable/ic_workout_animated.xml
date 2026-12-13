@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Animated ongoing-activity icon (issue #169): the barbell breathes, black on transparent. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android">
+    <target android:name="bar">
+        <aapt:attr xmlns:aapt="http://schemas.android.com/aapt" name="android:animation">
+            <objectAnimator
+                android:duration="1600"
+                android:propertyName="alpha"
+                android:repeatCount="infinite"
+                android:repeatMode="reverse"
+                android:valueFrom="1"
+                android:valueTo="0.45"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <vector
+        android:width="24dp"
+        android:height="24dp"
+        android:viewportWidth="24"
+        android:viewportHeight="24">
+        <group android:name="bar">
+            <path
+                android:fillColor="#000000"
+                android:pathData="M6.5,6.5h1v11h-1zM16.5,6.5h1v11h-1zM3,8h1.5v8H3zM19.5,8H21v8h-1.5zM7.5,11h9v2h-9z" />
+        </group>
+    </vector>
+</animated-vector>

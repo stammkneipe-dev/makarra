@@ -8,12 +8,14 @@ import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.DraftStore
 import dev.stammkneipe.makarra.model.HealthRecorder
 import dev.stammkneipe.makarra.model.HealthSink
+import dev.stammkneipe.makarra.model.HeartSample
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.OutboxEntry
 import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.model.PlanStatus
+import dev.stammkneipe.makarra.model.WATCH_RECORD_VERSION
 import dev.stammkneipe.makarra.model.WorkoutCommand
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.model.WorkoutEffect
@@ -51,7 +53,11 @@ interface Finisher {
  *
  * #166: after [FinishOutcome.Posted], a workout with a recorder and a start is written to [health] from
  * `startedAt` to the finish instant, with the draft's `client_request_id` as `clientRecordId`. The sink
- * never throws, so Health Connect cannot fail the finish. The watch's heart-rate series is phase 9.
+ * never throws, so Health Connect cannot fail the finish.
+ *
+ * #169: a watch-recorded workout writes at [WATCH_RECORD_VERSION] with the watch's heart series from
+ * [FinishHealth.heartSeries]. [FinishHealth.beforeHealth] runs right before that write — the app graph
+ * publishes `Saved` there, so the watch sends its series asset, which the series read then picks up.
  */
 class FinishWorkout(
     private val drafts: DraftStore,
@@ -59,7 +65,7 @@ class FinishWorkout(
     private val api: MakarraApi,
     private val outbox: Outbox,
     private val clock: () -> Instant,
-    private val health: HealthSink? = null,
+    private val healthFinish: FinishHealth? = null,
 ) : Finisher {
     private var planNotice: String? = null
 
@@ -94,6 +100,7 @@ class FinishWorkout(
         if (failure != null) return FinishOutcome.Failed(failure)
         reducer.reduce(draft, WorkoutCommand.MarkPosted, clock())
         drafts.save(null)
+        if (draft.recorder == HealthRecorder.Watch) healthFinish?.beforeHealth?.invoke(draft)
         writeHealth(draft, finishedAt)
         return FinishOutcome.Posted
     }
@@ -102,9 +109,16 @@ class FinishWorkout(
         draft: WorkoutDraft,
         end: Instant,
     ) {
-        val start = draft.startedAt ?: return
-        if (draft.recorder == HealthRecorder.Off) return
-        health?.writeStrength(draft.clientRequestId, start, end, draft.title, emptyList())
+        val sink = healthFinish?.sink
+        val start = draft.startedAt
+        if (sink != null && start != null && draft.recorder != HealthRecorder.Off) {
+            if (draft.recorder == HealthRecorder.Watch) {
+                val series = healthFinish?.heartSeries?.invoke(draft) ?: emptyList()
+                sink.writeStrength(draft.clientRequestId, start, end, draft.title, series, WATCH_RECORD_VERSION)
+            } else {
+                sink.writeStrength(draft.clientRequestId, start, end, draft.title, emptyList())
+            }
+        }
     }
 
     override suspend fun discard() {
@@ -149,6 +163,17 @@ class FinishWorkout(
         )
     }
 }
+
+/**
+ * The Health Connect end of a finish (issue #169): the sink, where a watch-recorded workout gets its
+ * heart series, and the step right before the write (publishing `Saved`, so the watch sends that
+ * series). One holder keeps the finisher's constructor at the store, the API and the clock.
+ */
+class FinishHealth(
+    val sink: HealthSink?,
+    val heartSeries: suspend (WorkoutDraft) -> List<HeartSample> = { emptyList() },
+    val beforeHealth: suspend (WorkoutDraft) -> Unit = {},
+)
 
 /**
  * [Finisher] for the app: a 401 runs the one sign-out (token, draft, mirror, outbox), and a posted workout

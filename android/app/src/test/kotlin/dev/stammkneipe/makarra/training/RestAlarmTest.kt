@@ -127,6 +127,34 @@ class RestAlarmTest {
     }
 
     @Test
+    fun watchCueIsWatchedInProcessButTheAlarmStaysOff() {
+        val watch = draft(running(120), recorder = HealthRecorder.Watch)
+        assertNull(RestAlarm.cueAt(watch))
+        assertEquals(now.plusSeconds(120), RestAlarm.cueAtAnyRecorder(watch))
+        val stopwatch = Stopwatch(LocalId("e"), LocalId("s"), now, targetSeconds = 45, cued = false)
+        assertEquals(
+            now.plusSeconds(45),
+            RestAlarm.cueAtAnyRecorder(draft(stopwatch = stopwatch, recorder = HealthRecorder.Watch)),
+        )
+    }
+
+    @Test
+    fun phoneGongForWatchOnlyWhileTheLiveScreenIsResumed() {
+        val watch = draft(running(120), recorder = HealthRecorder.Watch)
+        assertEquals(false, RestAlarm.shouldPlayPhoneCue(watch, liveScreenResumed = false))
+        assertEquals(true, RestAlarm.shouldPlayPhoneCue(watch, liveScreenResumed = true))
+        // A phone-recorded workout gongs either way; the service is the one cue source for it.
+        assertEquals(true, RestAlarm.shouldPlayPhoneCue(draft(running(120)), liveScreenResumed = false))
+        assertEquals(
+            true,
+            RestAlarm.shouldPlayPhoneCue(
+                draft(running(120), recorder = HealthRecorder.Phone),
+                liveScreenResumed = false,
+            ),
+        )
+    }
+
+    @Test
     fun oneCuePerTimestamp() {
         val at = now.plusSeconds(7).toEpochMilli()
         assertEquals(true, RestCue.claim(at))

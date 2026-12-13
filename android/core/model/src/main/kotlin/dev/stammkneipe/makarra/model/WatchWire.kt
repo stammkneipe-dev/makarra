@@ -2,10 +2,22 @@ package dev.stammkneipe.makarra.model
 
 import kotlinx.serialization.json.Json
 
-/** Data Layer paths (ADR-021): the phone's snapshot, the watch's command outbox. */
+/**
+ * Data Layer paths (ADR-021, issue #169): the phone's snapshot, the watch's command outbox, and
+ * the watch's side items — the latest heart rate, the recorder ack, and the finished heart series.
+ */
 object WatchPaths {
     const val SNAPSHOT = "/makarra/snapshot"
     const val OUTBOX = "/makarra/outbox"
+    const val HEART = "/makarra/heart"
+    const val ACK = "/makarra/ack"
+    const val HEART_SERIES = "/makarra/heart-series"
+
+    /** The data-map key every side item puts its JSON payload under. */
+    const val PAYLOAD_KEY = "payload"
+
+    /** The data-map key the heart-series asset is stored under. */
+    const val ASSET_KEY = "asset"
 }
 
 /**
@@ -27,4 +39,16 @@ object WatchWire {
     fun encodeCommands(commands: List<WatchCommand>): ByteArray = json.encodeToString(commands).encodeToByteArray()
 
     fun decodeCommands(bytes: ByteArray): List<WatchCommand> = json.decodeFromString(bytes.decodeToString())
+
+    fun encodeAck(ack: WatchAck): ByteArray = json.encodeToString(ack).encodeToByteArray()
+
+    fun decodeAck(bytes: ByteArray): WatchAck = json.decodeFromString(bytes.decodeToString())
+
+    fun encodeHeart(sample: HeartSample): ByteArray = json.encodeToString(sample).encodeToByteArray()
+
+    fun decodeHeart(bytes: ByteArray): HeartSample = json.decodeFromString(bytes.decodeToString())
+
+    fun encodeHeartSeries(series: HeartSeries): ByteArray = json.encodeToString(series).encodeToByteArray()
+
+    fun decodeHeartSeries(bytes: ByteArray): HeartSeries = json.decodeFromString(bytes.decodeToString())
 }

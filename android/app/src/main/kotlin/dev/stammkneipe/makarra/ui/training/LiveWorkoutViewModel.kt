@@ -10,6 +10,7 @@ import dev.stammkneipe.makarra.model.DraftStore
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
+import dev.stammkneipe.makarra.model.HealthRecorder
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.NewSet
 import dev.stammkneipe.makarra.model.NewStrengthSession
@@ -19,6 +20,7 @@ import dev.stammkneipe.makarra.model.SessionExercise
 import dev.stammkneipe.makarra.model.SetEntry
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.WarmupRules
+import dev.stammkneipe.makarra.model.WatchEnding
 import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.model.WorkoutCommand
 import dev.stammkneipe.makarra.model.WorkoutDraft
@@ -105,13 +107,19 @@ class LiveWorkoutViewModel(
     // #168: publishes every saved draft (and null when it is gone) to the watch Data Layer item.
     // The app graph passes its PhoneWatchLink.publish; the default publishes nothing (tests, previews).
     private val onDraftChanged: suspend (WorkoutDraft?) -> Unit = {},
+    // #169: publishes Saved/Discarded when a watch-recorded workout ends on the phone, so the watch
+    // sends its heart series (saved) or drops its exercise (discarded). The app graph passes
+    // PhoneWatchLink.publishEnded; the default publishes nothing.
+    private val onEnded: suspend (WatchEnding) -> Unit = {},
+    // #253: one lock for this screen's changes and the watch link's applies, so a watch tap and a
+    // phone tap cannot overwrite each other in the store. The app graph passes the link's lock.
+    private val lock: Mutex = Mutex(),
 ) : ViewModel() {
     /** The week of a just-posted session for the share card (#172); the app graph sets it. */
     internal var loadWeek: suspend (CalendarDate) -> WeekStat? = { null }
     private val mutableState = MutableStateFlow<LiveState>(LiveState.Loading)
     val state: StateFlow<LiveState> = mutableState
 
-    private val lock = Mutex()
     private val warmups: WarmupRules = DefaultWarmupRules
 
     init {
@@ -230,7 +238,11 @@ class LiveWorkoutViewModel(
                                 )
                             }
                         effects.handle(WorkoutEffect.DraftCleared, null)
-                        publishWatch(null)
+                        if (current.draft.recorder == HealthRecorder.Watch) {
+                            publishEnded(WatchEnding.Saved(clock()))
+                        } else {
+                            publishWatch(null)
+                        }
                     }
                     FinishOutcome.NothingToPost ->
                         mutableState.value = current.copy(notice = LiveNotice.NothingToPost)
@@ -246,11 +258,43 @@ class LiveWorkoutViewModel(
         val end = finisher ?: return
         viewModelScope.launch {
             lock.withLock {
-                if (mutableState.value !is LiveState.Active) return@withLock
+                val current = mutableState.value
+                if (current !is LiveState.Active) return@withLock
                 end.discard()
                 mutableState.value = LiveState.Idle()
                 effects.handle(WorkoutEffect.Discarded, null)
-                publishWatch(null)
+                if (current.draft.recorder == HealthRecorder.Watch) {
+                    publishEnded(WatchEnding.Discarded(clock()))
+                } else {
+                    publishWatch(null)
+                }
+            }
+        }
+    }
+
+    /**
+     * Takes the draft the watch link just applied or acked into the store (#253, issue #169): the
+     * screen shows it under the same lock as its own changes and re-runs its effects (rest alarm,
+     * service), but publishes nothing — the link already answered the watch, and the store stays
+     * the one source of the draft. A local finish already in `Posted` wins over a late tap.
+     */
+    suspend fun refreshFromWatch(applied: WorkoutDraft?) {
+        lock.withLock {
+            when (val current = mutableState.value) {
+                is LiveState.Active ->
+                    if (applied != null &&
+                        applied.clientRequestId == current.draft.clientRequestId &&
+                        applied != current.draft
+                    ) {
+                        mutableState.value = current.copy(draft = applied)
+                        effects.handle(WorkoutEffect.None, applied)
+                    }
+                is LiveState.Idle ->
+                    if (applied != null) {
+                        mutableState.value = LiveState.Active(applied)
+                        effects.handle(WorkoutEffect.None, applied)
+                    }
+                else -> Unit
             }
         }
     }
@@ -310,6 +354,19 @@ class LiveWorkoutViewModel(
         mutableState.value = current.copy(draft = result.draft)
         effects.handle(result.effect, result.draft)
         if (changed) publishWatch(result.draft)
+    }
+
+    /** Publishes an ending to the watch (#169). A Data Layer failure loses nothing durable. */
+    private suspend fun publishEnded(ending: WatchEnding) {
+        try {
+            onEnded(ending)
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (ignored: ApiException) {
+            // No connected watch; the workout itself is already finished or discarded.
+        } catch (ignored: IllegalStateException) {
+            // Play Services unavailable on this device.
+        }
     }
 
     /** Publishes to the watch (#168). A Data Layer failure loses nothing: the next change republishes. */
