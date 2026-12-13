@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -35,6 +34,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.auth.LoginError
+import dev.stammkneipe.makarra.ui.ProminentButton
 
 private val EDGE = 20.dp
 private val GAP = 12.dp
@@ -66,7 +66,7 @@ fun LoginScreen(
         ) {
             Text(stringResource(R.string.login_title), style = MaterialTheme.typography.headlineMedium)
             Text(stringResource(R.string.login_intro), style = MaterialTheme.typography.bodyLarge)
-            Button(
+            ProminentButton(
                 onClick = onBrowser,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),

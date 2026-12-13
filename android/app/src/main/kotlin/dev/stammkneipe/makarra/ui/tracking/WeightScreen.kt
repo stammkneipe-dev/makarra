@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,15 +15,17 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
@@ -39,6 +40,10 @@ import dev.stammkneipe.makarra.model.Bodyweight
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.TrendPoint
 import dev.stammkneipe.makarra.model.TrendResponse
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.planning.dayTitle
@@ -48,12 +53,6 @@ internal fun LazyListScope.weightPage(
     state: WeightState,
     actions: WeightActions,
 ) {
-    item {
-        TextButton(onClick = actions::add, modifier = Modifier.heightIn(min = 48.dp)) {
-            Icon(painterResource(R.drawable.ic_add), contentDescription = null)
-            Text(stringResource(R.string.weight_add))
-        }
-    }
     if (state.offline) item { Muted(stringResource(R.string.tracking_offline_list)) }
     state.failure?.let { failure ->
         item {
@@ -66,14 +65,25 @@ internal fun LazyListScope.weightPage(
         }
     }
     state.trend?.let { trend -> item { TrendCard(trend) } }
+    item { DashSectionTitle(stringResource(R.string.weight_list_title)) }
     when (val entries = state.entries) {
         Load.Loading -> item { Spinner() }
         is Load.Failed -> item { StatusText(FormStatus.Failed(entries.failure)) }
         is Load.Ready ->
             if (entries.value.isEmpty()) {
-                item { Muted(stringResource(R.string.weight_empty)) }
+                item {
+                    DashCard {
+                        Muted(stringResource(R.string.weight_empty))
+                        TextButton(onClick = actions::add, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
+                            Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+                            Text(stringResource(R.string.weight_add))
+                        }
+                    }
+                }
             } else {
-                items(entries.value, key = { "weight-${it.id}" }) { entry -> WeighInRow(entry, actions) }
+                items(entries.value, key = { "weight-${it.id}" }) { entry ->
+                    DashCard { WeighInRow(entry, actions) }
+                }
             }
     }
 }
@@ -81,15 +91,17 @@ internal fun LazyListScope.weightPage(
 /** The latest weight, the chart of [TrendResponse.points], and the server's window delta and slope. */
 @Composable
 private fun TrendCard(trend: TrendResponse) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            trend.latest?.let { latest ->
-                Text(
-                    stringResource(R.string.weight_kg, oneDecimal(latest.weightKg)),
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-            }
-            TrendChart(trend.points)
+    val colors = dashColors()
+    DashCard {
+        trend.latest?.let { latest ->
+            Text(
+                stringResource(R.string.weight_kg, oneDecimal(latest.weightKg)),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.tertiary,
+            )
+        }
+        TrendChart(trend.points)
+        Row(horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
             trend.windowDeltaKg?.let {
                 Chip(stringResource(R.string.weight_window_delta, signedOneDecimal(it)))
             }
@@ -103,17 +115,18 @@ private fun TrendCard(trend: TrendResponse) {
 /** A line through the server's points, oldest left. No points is an empty chart (#163: `latest` may be null). */
 @Composable
 internal fun TrendChart(points: List<TrendPoint>) {
-    val line = MaterialTheme.colorScheme.primary
+    val line = MaterialTheme.colorScheme.tertiary
     val description = stringResource(R.string.weight_chart, points.size)
     Canvas(Modifier.fillMaxWidth().height(160.dp).semantics { contentDescription = description }) {
         val kgs = points.map { it.weightKg }
         val low = kgs.minOrNull() ?: return@Canvas
         val high = kgs.maxOrNull() ?: return@Canvas
+        val padSpan = ((high - low).takeIf { it > 0.0 } ?: 1.0) * DOMAIN_PAD_FRACTION
         val span = (high - low).takeIf { it > 0.0 } ?: 1.0
         val stepX = if (points.size > 1) size.width / (points.size - 1) else 0f
 
         fun at(index: Int): Offset {
-            val y = size.height * (1f - ((kgs[index] - low) / span).toFloat())
+            val y = size.height * (1f - (((kgs[index] - low) + padSpan) / (span + 2 * padSpan)).toFloat())
             return Offset(if (points.size > 1) index * stepX else size.width / 2, y)
         }
         if (points.size == 1) {
@@ -125,13 +138,28 @@ internal fun TrendChart(points: List<TrendPoint>) {
                 moveTo(at(0).x, at(0).y)
                 for (i in 1 until points.size) lineTo(at(i).x, at(i).y)
             }
+        val area =
+            Path().apply {
+                addPath(path)
+                lineTo(at(points.lastIndex).x, size.height)
+                lineTo(at(0).x, size.height)
+                close()
+            }
+        drawPath(area, line.copy(alpha = TREND_AREA_ALPHA))
         drawPath(path, line, style = Stroke(width = 2.dp.toPx()))
     }
 }
 
 @Composable
 private fun Chip(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Surface(shape = Dash.chipRadius, color = MaterialTheme.colorScheme.tertiaryContainer) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = Dash.row, vertical = Dash.unit),
+        )
+    }
 }
 
 @Composable
@@ -152,10 +180,11 @@ private fun WeighInRow(
                 )
             }
         },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
+                .heightIn(min = Dash.touchTarget)
                 .clickable(role = Role.Button) { actions.edit(entry) },
     )
 }
@@ -189,3 +218,9 @@ fun WeightSheet(
 }
 
 private const val KG_TEXT_MAX = 6
+
+/** The trend area fill opacity (design-tokens: stahl at 35%). */
+private const val TREND_AREA_ALPHA = 0.35f
+
+/** Chart domain padding as a fraction of the value span, so endpoints do not touch the edges. */
+private const val DOMAIN_PAD_FRACTION = 0.1

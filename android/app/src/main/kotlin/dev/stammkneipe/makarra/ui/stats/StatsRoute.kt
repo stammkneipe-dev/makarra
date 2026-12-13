@@ -1,21 +1,12 @@
 package dev.stammkneipe.makarra.ui.stats
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
-import dev.stammkneipe.makarra.R
 
 /** Stats routes inside the Kraft tab's graph. */
 object StatsRoute {
@@ -26,15 +17,6 @@ object StatsRoute {
     fun exercise(id: String) = "$EXERCISE/$id"
 
     internal const val EXERCISE_PATTERN = "$EXERCISE/{$ID}"
-}
-
-/** The Kraft start screen's way into the stats. */
-@Composable
-fun StatsEntry(nav: NavHostController) {
-    OutlinedButton(
-        onClick = { nav.navigate(StatsRoute.OVERVIEW) },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-    ) { Text(stringResource(R.string.stats_title)) }
 }
 
 fun NavGraphBuilder.statsRoutes(

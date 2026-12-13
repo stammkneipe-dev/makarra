@@ -41,6 +41,7 @@ import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.Template
+import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 
 /**
@@ -142,7 +143,7 @@ private fun PlanCard(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (startable) {
-                    Button(onClick = { actions.start(plan) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    ProminentButton(onClick = { actions.start(plan) }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.planning_start))
                     }
                 }

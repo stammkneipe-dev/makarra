@@ -1,7 +1,6 @@
 package dev.stammkneipe.makarra.ui.tracking
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,16 +12,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -33,15 +34,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.SetEntry
 import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.model.WorkoutType
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.DashMetric
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.currentLocale
@@ -61,8 +68,8 @@ fun HistoryScreen(
     ) { padding ->
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(Dash.edge),
+            verticalArrangement = Arrangement.spacedBy(Dash.gap),
         ) {
             item { FilterChips(state.filter, actions::select) }
             if (state.offline) item { Muted(stringResource(R.string.tracking_offline_list)) }
@@ -81,9 +88,11 @@ fun HistoryScreen(
                 is Load.Failed -> item { StatusText(FormStatus.Failed(sessions.failure)) }
                 is Load.Ready ->
                     if (sessions.value.isEmpty()) {
-                        item { Muted(stringResource(R.string.tracking_history_empty)) }
+                        item { DashCard { Muted(stringResource(R.string.tracking_history_empty)) } }
                     } else {
-                        items(sessions.value, key = { it.id }) { session -> SessionRow(session, actions) }
+                        items(sessions.value, key = { it.id }) { session ->
+                            DashCard { SessionRow(session, actions) }
+                        }
                     }
             }
         }
@@ -103,14 +112,14 @@ private fun FilterChips(
     selected: WorkoutType?,
     onSelect: (WorkoutType?) -> Unit,
 ) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        filters.forEach { (type, label) ->
-            FilterChip(
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        filters.forEachIndexed { index, (type, label) ->
+            SegmentedButton(
                 selected = type == selected,
                 onClick = { onSelect(type) },
-                label = { Text(stringResource(label)) },
-                modifier = Modifier.heightIn(min = 48.dp),
-            )
+                shape = SegmentedButtonDefaults.itemShape(index, filters.size),
+                modifier = Modifier.heightIn(min = Dash.touchTarget),
+            ) { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }
@@ -128,6 +137,7 @@ internal fun SessionRow(
             Modifier
         }
     ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         overlineContent = { Text(dayTitle(session.performedOn, currentLocale())) },
         headlineContent = { Text(title) },
         supportingContent = { Text(sessionSummary(session)) },
@@ -242,4 +252,55 @@ internal fun Muted(text: String) {
 @Composable
 internal fun Spinner() {
     Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+}
+
+/** This week's rides/swims and minutes (and swim meters), from the loaded sessions only. */
+@Composable
+internal fun WeekMetrics(
+    sessions: List<Session>,
+    weekStart: CalendarDate,
+) {
+    val thisWeek = sessions.filter { it.performedOn.iso >= weekStart.iso }
+    DashCard {
+        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(Dash.gap)) {
+            when (thisWeek.firstOrNull()) {
+                is Session.Bike -> {
+                    DashMetric(
+                        value = thisWeek.size.toString(),
+                        label = stringResource(R.string.tracking_week_rides),
+                        modifier = Modifier.weight(1f),
+                    )
+                    DashMetric(
+                        value = thisWeek.sumOf { (it as Session.Bike).session.durationMin }.toString(),
+                        label = stringResource(R.string.tracking_week_minutes),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                is Session.Swim -> {
+                    DashMetric(
+                        value = thisWeek.size.toString(),
+                        label = stringResource(R.string.tracking_week_swims),
+                        modifier = Modifier.weight(1f),
+                    )
+                    DashMetric(
+                        value = thisWeek.sumOf { (it as Session.Swim).session.durationMin }.toString(),
+                        label = stringResource(R.string.tracking_week_minutes_short),
+                        modifier = Modifier.weight(1f),
+                    )
+                    DashMetric(
+                        value = thisWeek.sumOf { (it as Session.Swim).session.distanceM ?: 0 }.toString(),
+                        label = stringResource(R.string.tracking_week_meters),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                else -> {
+                    DashMetric(
+                        value = thisWeek.size.toString(),
+                        label = stringResource(R.string.tracking_sessions_title),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
 }

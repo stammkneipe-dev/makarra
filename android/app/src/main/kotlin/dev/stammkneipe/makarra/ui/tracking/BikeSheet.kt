@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -24,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 
 /** "Neue Fahrt" (#162): date, minutes 1…600, optional km and kcal, notes. One POST per save. */
@@ -76,7 +76,7 @@ internal fun FormScaffold(
         ) {
             fields()
             StatusText(status)
-            Button(
+            ProminentButton(
                 onClick = onSave,
                 enabled = status != FormStatus.Saving,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
