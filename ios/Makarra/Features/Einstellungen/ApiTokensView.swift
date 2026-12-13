@@ -23,14 +23,22 @@ struct ApiTokensView: View {
                         }
                 }
                 Button {
-                    if let url = server.pageURL(.dashboard) { openURL(url) }
+                    if let url = server.pageURL(.apiTokens) { openURL(url) }
                 } label: {
-                    Label("Neuen Token im Browser anlegen", systemImage: "safari")
+                    Label("Coach-/MCP-Schlüssel im Browser erstellen", systemImage: "safari")
+                }
+                Button {
+                    if let url = server.pageURL(.mcpSetup) { openURL(url) }
+                } label: {
+                    Label("MCP einrichten", systemImage: "book.closed")
                 }
             } footer: {
-                Text("App und Coach-Bot bekommen getrennte Tokens. Abmelden in der App betrifft den Bot nie.")
-                    .typeRole(.caption)
-                    .foregroundStyle(Color.inkTertiary)
+                VStack(alignment: .leading, spacing: Theme.Space.row) {
+                    Text("Im Dashboard unter API-Token erstellen. Neue Schlüssel beginnen mit stk_v1_. Kopiere den Schlüssel direkt: Er wird nur einmal angezeigt.")
+                    Text("Nutze einen eigenen Schlüssel pro Coach-Bot oder MCP-Verbindung. App und Bot haben getrennte Zugänge. Abmelden in der App betrifft den Bot nie.")
+                }
+                .typeRole(.caption)
+                .foregroundStyle(Color.inkTertiary)
             }
             .listRowBackground(Color.surface)
         }
@@ -61,6 +69,31 @@ private struct TokenRow: View {
             Text(caption)
                 .typeRole(.caption)
                 .foregroundStyle(Color.inkTertiary)
+            if let kind = token.kind {
+                switch kind {
+                case .talos:
+                    Text("API-Schlüssel · stk_v1_")
+                        .typeRole(.caption)
+                        .foregroundStyle(Color.inkSecondary)
+                case .legacy:
+                    Text("Älterer Token · ft_")
+                        .typeRole(.caption)
+                        .foregroundStyle(Color.inkSecondary)
+                case .unknown:
+                    EmptyView()
+                }
+            }
+            if let expiry = token.expiresAt {
+                if token.isExpired(at: Date()) {
+                    Text("Abgelaufen am \(expiry.formatted(date: .numeric, time: .omitted))")
+                        .typeRole(.caption)
+                        .foregroundStyle(Color.danger)
+                } else {
+                    Text("Gültig bis \(expiry.formatted(date: .numeric, time: .omitted))")
+                        .typeRole(.caption)
+                        .foregroundStyle(Color.inkSecondary)
+                }
+            }
         }
         .accessibilityElement(children: .combine)
     }

@@ -24,6 +24,9 @@ struct TokenEntryView: View {
                         Text("Apple, Google oder Passkey")
                             .typeRole(.subhead)
                             .foregroundStyle(Color.inkSecondary)
+                        Text("Für die App brauchst du keinen API-Schlüssel. Schlüssel sind für Coach-Bots und MCP-Verbindungen gedacht.")
+                            .typeRole(.subhead)
+                            .foregroundStyle(Color.inkSecondary)
                     }
                     .padding(.vertical, Theme.Space.unit)
                     Button {

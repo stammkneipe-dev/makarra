@@ -48,8 +48,14 @@ struct ApiTokenInfo: Codable, Sendable, Equatable, Identifiable {
     let createdAt: Date
     @Nullable var lastUsedAt: Date?
     @Nullable var revokedAt: Date?
+    let kind: ApiTokenKind?
+    let expiresAt: Date?
 
     var isRevoked: Bool { revokedAt != nil }
+
+    func isExpired(at date: Date) -> Bool {
+        expiresAt.map { $0 <= date } ?? false
+    }
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -57,6 +63,8 @@ struct ApiTokenInfo: Codable, Sendable, Equatable, Identifiable {
         case createdAt = "created_at"
         case lastUsedAt = "last_used_at"
         case revokedAt = "revoked_at"
+        case kind
+        case expiresAt = "expires_at"
     }
 }
 
