@@ -12,9 +12,6 @@ from pathlib import Path
 from watch_capture import CaptureCoordinator, CaptureError
 
 
-TEMP = Path("/private/var/folders/23/tg_nxvb56ybfx4bqy70w6rjm0000gn/T/opencode")
-
-
 def python(source):
     return [sys.executable, "-c", source]
 
@@ -27,7 +24,10 @@ def running(pid):
 
 class CoordinatorTests(unittest.TestCase):
     def setUp(self):
-        self.directory = tempfile.TemporaryDirectory(prefix="watch-coordinator-test-", dir=TEMP)
+        self.directory = tempfile.TemporaryDirectory(
+            prefix="watch-coordinator-test-",
+            dir=os.environ.get("MAKARRA_WATCH_CAPTURE_TEST_TMPDIR"),
+        )
         self.root = Path(self.directory.name)
 
     def tearDown(self):

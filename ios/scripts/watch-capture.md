@@ -16,6 +16,8 @@ mise run check
 
 The Python tests execute real subprocesses, including an exited parent with a live child.
 They do not access simulators, accounts, or Xcode.
+Tests use the system temporary directory by default.
+Set `MAKARRA_WATCH_CAPTURE_TEST_TMPDIR` to select an existing temporary directory.
 
 ## Prepare one live proof
 
