@@ -1,5 +1,10 @@
 package dev.stammkneipe.makarra
 
+import android.os.ParcelFileDescriptor
+import android.provider.Settings
+import android.util.Log
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasText
@@ -70,6 +75,9 @@ class PlanningExitTest {
     @Volatile private var paused = false
 
     private val writes: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+    private val focused = mutableListOf<String>()
+    private val focusRefused = mutableListOf<String>()
+    private val accessibilityEvents: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
 
     private val server =
         Interceptor { chain ->
@@ -333,6 +341,183 @@ class PlanningExitTest {
         assertFalse(shown("Pull B"))
     }
 
+    /**
+     * #217 TalkBack pass: every interaction is an accessibility click on the exposed node (focus is
+     * attempted first), not a touch injection. Covers plan start, the discard confirmation, and
+     * skip/delete/pause.
+     */
+    @Test
+    fun planningControlsRespondToAccessibilityFocusAndActions() {
+        routineExists = true
+        recordAccessibilityEvents()
+        show()
+        waitFor("Push A")
+        dumpAccessibilityTree("kraft")
+
+        clickAccessibility(text(R.string.planning_title), fromEnd = true)
+        dumpAccessibilityTree("after-open")
+        waitForAccessibilityNode(text(R.string.planning_week))
+
+        clickAccessibility(text(R.string.planning_start))
+        waitForAccessibilityNode(text(R.string.training_discard))
+        clickAccessibility(text(R.string.training_discard))
+        waitForAccessibilityNode(text(R.string.training_discard_title))
+        clickAccessibility(text(R.string.training_discard))
+        waitForAccessibilityNode(text(R.string.training_start))
+
+        clickAccessibility(text(R.string.planning_title), fromEnd = true)
+        waitForAccessibilityNode(text(R.string.planning_week))
+
+        val pauseLabel = context.getString(R.string.planning_routine_active, "Beine")
+        val pauseBefore = matchingNodes(pauseLabel).first { it.isCheckable }
+        assertTrue(pauseBefore.isChecked)
+        clickAccessibility(pauseLabel, checkable = true)
+        waitForSwitch(pauseLabel, checked = false)
+
+        clickAccessibility(text(R.string.planning_skip))
+        dumpAccessibilityTree("after-skip")
+        waitForAccessibilityNode(text(R.string.planning_status_skipped))
+
+        clickAccessibility(text(R.string.planning_delete), fromEnd = true)
+        waitForAccessibilityNode("Pull B", present = false)
+
+        instrumentation.uiAutomation.setOnAccessibilityEventListener {}
+        Log.i("PlanningTalkBack", "focus+click: ${focused.joinToString()}")
+        Log.i("PlanningTalkBack", "focus refused: ${focusRefused.joinToString()}")
+        Log.i("PlanningTalkBack", "events: ${accessibilityEvents.joinToString(" ; ")}")
+    }
+
+    /**
+     * #217 TalkBack traversal: skips unless TalkBack is enabled, then walks the planning list with
+     * TalkBack's next-item swipe and counts the TTS synthesis requests it causes.
+     */
+    @Test
+    fun talkBackTraversalSpeaksThePlanningList() {
+        if (!talkBackEnabled()) return
+        show()
+        waitFor("Push A")
+        clickAccessibility(text(R.string.planning_title), fromEnd = true)
+        waitForAccessibilityNode(text(R.string.planning_week))
+
+        shell("logcat -c")
+        repeat(4) {
+            shell("input swipe 200 1200 900 1200 300")
+            Thread.sleep(700)
+        }
+        val speech = shell("logcat -d -s GoogleTTSServiceImpl:I")
+        val requests = speech.lines().count { it.contains("Synthesis request") }
+        Log.i("PlanningTalkBack", "TalkBack traversal synthesis requests=$requests")
+        assertTrue(requests >= 2, "TalkBack spoke $requests times while traversing")
+    }
+
+    /** Every node below [this], including itself. */
+    private fun AccessibilityNodeInfo.allNodes(): List<AccessibilityNodeInfo> {
+        val nodes = mutableListOf<AccessibilityNodeInfo>()
+
+        fun visit(node: AccessibilityNodeInfo) {
+            nodes += node
+            for (index in 0 until node.childCount) {
+                node.getChild(index)?.let(::visit)
+            }
+        }
+        visit(this)
+        return nodes
+    }
+
+    private fun matchingNodes(label: String): List<AccessibilityNodeInfo> =
+        accessibilityRoot().allNodes().filter { node -> node.subtreeContains(label) }
+
+    /** Compose merges a clickable control's text into descendants, so the clickable parent is matched by subtree. */
+    private fun clickableNodes(label: String): List<AccessibilityNodeInfo> =
+        accessibilityRoot().allNodes().filter { node -> node.isClickable && node.subtreeContains(label) }
+
+    private fun AccessibilityNodeInfo.subtreeContains(label: String): Boolean =
+        allNodes().any { node ->
+            node.text?.toString()?.contains(label) == true || node.contentDescription?.toString() == label
+        }
+
+    private fun accessibilityRoot(): AccessibilityNodeInfo =
+        instrumentation.uiAutomation.rootInActiveWindow ?: error("no active accessibility window")
+
+    private fun waitForAccessibilityNode(
+        label: String,
+        present: Boolean = true,
+    ) {
+        val deadline = System.currentTimeMillis() + ACCESSIBILITY_TIMEOUT
+        while (System.currentTimeMillis() < deadline) {
+            if (matchingNodes(label).isNotEmpty() == present) return
+            Thread.sleep(100)
+        }
+        error("accessibility node '$label' present=$present not reached")
+    }
+
+    /** Focuses [label] through the accessibility action TalkBack uses, then clicks it the same way. */
+    private fun clickAccessibility(
+        label: String,
+        fromEnd: Boolean = false,
+        checkable: Boolean = false,
+    ) {
+        val nodes = clickableNodes(label).filter { !checkable || it.isCheckable }
+        val node =
+            (if (fromEnd) nodes.lastOrNull() else nodes.firstOrNull())
+                ?: error("no clickable '$label'; found ${nodes.size}")
+        if (node.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS)) {
+            focused += label
+        } else {
+            focusRefused += label
+        }
+        assertTrue(node.performAction(AccessibilityNodeInfo.ACTION_CLICK), "click '$label'")
+        compose.waitForIdle()
+    }
+
+    private fun waitForSwitch(
+        label: String,
+        checked: Boolean,
+    ) {
+        val deadline = System.currentTimeMillis() + ACCESSIBILITY_TIMEOUT
+        while (System.currentTimeMillis() < deadline) {
+            val node = matchingNodes(label).firstOrNull { it.isCheckable }
+            if (node?.isChecked == checked) return
+            Thread.sleep(100)
+        }
+        error("switch '$label' checked=$checked not reached")
+    }
+
+    private fun dumpAccessibilityTree(tag: String) {
+        val tree =
+            accessibilityRoot().allNodes().joinToString("\n") { node ->
+                "${node.className} text=[${node.text}] desc=[${node.contentDescription}] " +
+                    "clickable=${node.isClickable} checked=${node.isChecked} focusable=${node.isFocusable} " +
+                    "screenReader=${node.isScreenReaderFocusable} important=${node.isImportantForAccessibility} " +
+                    "a11yFocused=${node.isAccessibilityFocused}"
+            }
+        Log.i("PlanningTalkBack", "$tag\n$tree")
+    }
+
+    private fun talkBackEnabled(): Boolean =
+        Settings.Secure
+            .getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+            ?.contains("com.google.android.marvin.talkback") == true
+
+    private fun shell(command: String): String =
+        ParcelFileDescriptor
+            .AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
+            .bufferedReader()
+            .use { it.readText() }
+
+    private fun recordAccessibilityEvents() {
+        instrumentation.uiAutomation.setOnAccessibilityEventListener { event ->
+            if (event.packageName?.toString() == context.packageName) {
+                val texts = event.text.joinToString("|")
+                val description = event.contentDescription?.toString().orEmpty()
+                if (texts.isNotEmpty() || description.isNotEmpty()) {
+                    accessibilityEvents +=
+                        "${AccessibilityEvent.eventTypeToString(event.eventType)} [$texts] [$description]"
+                }
+            }
+        }
+    }
+
     private fun weekday(day: Int): String =
         java.time.DayOfWeek
             .of(day)
@@ -340,6 +525,7 @@ class PlanningExitTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+        const val ACCESSIBILITY_TIMEOUT = 20_000L
         const val PROFILE =
             """{"display_name":"Henry","height_cm":null,"weekly_strength_target":3,"latest_bodyweight":null}"""
         const val EXERCISES =
