@@ -101,7 +101,7 @@ class AppGraph(
     val reducer: WorkoutReducer = DefaultWorkoutReducer()
 
     /** #171: the widgets read only a snapshot file; this writes it after a stats or weight refresh. */
-    val widgets = GlanceWidgetRefresher(context.applicationContext)
+    val widgets = GlanceWidgetRefresher(context.applicationContext, signedIn = { tokenStore.load() != null })
 
     private val changesTokens: ChangesTokenStore = SharedChangesTokenStore(context.applicationContext)
 
@@ -110,6 +110,7 @@ class AppGraph(
         SignOut(tokenStore) {
             database.wipe()
             changesTokens.clearAll()
+            widgets.clear()
         }
 
     val session =

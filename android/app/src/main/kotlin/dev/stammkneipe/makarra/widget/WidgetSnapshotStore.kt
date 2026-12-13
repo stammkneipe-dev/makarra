@@ -7,6 +7,7 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 
 /**
  * What the week and weight widgets show. It holds only the numbers the widgets draw: never the bearer
@@ -67,6 +68,13 @@ class WidgetSnapshotStore(
             } catch (ignored: IOException) {
                 null
             }
+        }
+
+    suspend fun clear() =
+        withContext(Dispatchers.IO) {
+            Files.deleteIfExists(file.toPath())
+            Files.deleteIfExists(File(context.filesDir, "$FILE_NAME.tmp").toPath())
+            Unit
         }
 
     /** A missing or non-numeric value is `null`, not a thrown [JSONException]. */

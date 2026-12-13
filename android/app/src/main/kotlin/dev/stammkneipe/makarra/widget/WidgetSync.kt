@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.glance.appwidget.updateAll
 import dev.stammkneipe.makarra.model.TrendResponse
 import dev.stammkneipe.makarra.model.WeeksResponse
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -54,6 +56,7 @@ internal object WidgetSnapshots {
 class GlanceWidgetRefresher(
     private val context: Context,
     private val store: WidgetSnapshotStore = WidgetSnapshotStore(context),
+    private val signedIn: suspend () -> Boolean = { true },
 ) : WidgetRefresher {
     private val mutex = Mutex()
 
@@ -61,14 +64,28 @@ class GlanceWidgetRefresher(
 
     override suspend fun weight(trend: TrendResponse) = publish { WidgetSnapshots.weight(trend, it) }
 
+    suspend fun clear() {
+        mutex.withLock {
+            store.clear()
+            redraw()
+        }
+    }
+
     private suspend fun publish(transform: (WidgetSnapshot?) -> WidgetSnapshot) {
         mutex.withLock {
+            if (!signedIn()) return
             runCatching { store.write(transform(store.read())) }.ignore()
-            runCatching { WeekWidget().updateAll(context) }.ignore()
-            runCatching { WeightWidget().updateAll(context) }.ignore()
+            redraw()
         }
+    }
+
+    private suspend fun redraw() {
+        runCatching { WeekWidget().updateAll(context) }.ignore()
+        runCatching { WeightWidget().updateAll(context) }.ignore()
     }
 }
 
 /** Best effort: a failed widget write or redraw must not fail the refresh that triggered it. */
-private fun Result<*>.ignore() = Unit
+private suspend fun Result<*>.ignore() {
+    currentCoroutineContext().ensureActive()
+}
