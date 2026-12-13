@@ -53,22 +53,20 @@ class MakarraTileService : Material3TileService(serviceScope = CoroutineScope(Su
                 weekLabel = getString(R.string.wear_tile_week_label),
             )
         val target = ComponentName(packageName, WatchActivity::class.java.name)
-        return Tile
-            .Builder()
-            .setFreshnessIntervalMillis(FRESHNESS_INTERVAL_MILLIS)
-            .setTileTimeline(
-                TimelineBuilders.Timeline.fromLayoutElement(
-                    tileLayout(presentation, texts, tileClick(target)),
-                ),
-            ).build()
+        val timeline =
+            TimelineBuilders.Timeline.fromLayoutElement(
+                tileLayout(presentation, texts, tileClick(target)),
+            )
+        return buildTile(timeline)
     }
 
     /** The current presentation from the Data Layer items, bounded; anything unreadable is no data. */
     private suspend fun loadPresentation(): TilePresentation =
-        withTimeoutOrNull(LOAD_TIMEOUT_MILLIS) {
-            val context = readContext() ?: WatchContextStore.latest
-            WatchTileRules.present(context, readWeek())
-        } ?: TilePresentation.AppName
+        loadTilePresentation(
+            readContext = { readContext() },
+            readWeek = { readWeek() },
+            fallbackContext = { WatchContextStore.latest },
+        )
 
     private suspend fun readContext(): WatchContext? {
         val bytes = readItem(WatchPaths.SNAPSHOT) ?: return null
@@ -103,13 +101,42 @@ class MakarraTileService : Material3TileService(serviceScope = CoroutineScope(Su
         } catch (ignored: IllegalStateException) {
             null
         }
-
-    private companion object {
-        /** The system may re-ask for the tile after an hour; data changes ask sooner, gated. */
-        const val FRESHNESS_INTERVAL_MILLIS = 60 * 60 * 1000L
-        const val LOAD_TIMEOUT_MILLIS = 5_000L
-    }
 }
+
+/**
+ * How often the system may re-ask for the tile timeline (issue #170 review): the cached minute,
+ * matching the gate. Freshness is best-effort — the system re-invokes the tile after the interval
+ * (at the latest when the tile next becomes visible), and that render re-reads the newest items,
+ * so a change the gate dropped inside the minute is picked up without another DataLayer event.
+ */
+internal const val TILE_FRESHNESS_INTERVAL_MILLIS = 60_000L
+
+/** How long one tile render may wait on the Data Layer before it falls back to the app name. */
+internal const val TILE_LOAD_TIMEOUT_MILLIS = 5_000L
+
+/**
+ * The current presentation from the newest readable data, bounded by [TILE_LOAD_TIMEOUT_MILLIS]:
+ * [readContext] first, [fallbackContext] when the item is unreadable, [readWeek] beside it. A
+ * timeout or unreadable item is no data, never a crash — the tile shows the app name alone.
+ * Every render calls this afresh, which is what makes the freshness interval sufficient.
+ */
+internal suspend fun loadTilePresentation(
+    readContext: suspend () -> WatchContext?,
+    readWeek: suspend () -> WatchWeek?,
+    fallbackContext: () -> WatchContext?,
+): TilePresentation =
+    withTimeoutOrNull(TILE_LOAD_TIMEOUT_MILLIS) {
+        val context = readContext() ?: fallbackContext()
+        WatchTileRules.present(context, readWeek())
+    } ?: TilePresentation.AppName
+
+/** The tile proto for one [timeline]: re-asked after the freshness minute, per [TILE_FRESHNESS_INTERVAL_MILLIS]. */
+internal fun buildTile(timeline: TimelineBuilders.Timeline): Tile =
+    Tile
+        .Builder()
+        .setFreshnessIntervalMillis(TILE_FRESHNESS_INTERVAL_MILLIS)
+        .setTileTimeline(timeline)
+        .build()
 
 /** The tile's resolved strings, so the layout builder stays pure of resources. */
 internal data class TileTexts(

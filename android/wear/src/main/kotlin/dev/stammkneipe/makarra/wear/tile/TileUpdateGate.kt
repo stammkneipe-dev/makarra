@@ -49,7 +49,9 @@ class PrefsTileClockStore(
  * The one-minute gate of issue #170: data changes (a workout snapshot, a fresh week) ask for a
  * tile update through here, and at most one request lands per minute by [TileUpdateThrottle].
  * Renders the system asks for are recorded through [recordRender] under the same rule, so a
- * render and a proactive request cannot chase each other faster than the minute.
+ * render and a proactive request cannot chase each other faster than the minute. A change the
+ * gate drops inside the minute is not lost: the tile's 60s freshness interval makes the system
+ * re-render after the minute, and that render re-reads the newest items.
  */
 class TileUpdateGate(
     private val store: TileClockStore,
