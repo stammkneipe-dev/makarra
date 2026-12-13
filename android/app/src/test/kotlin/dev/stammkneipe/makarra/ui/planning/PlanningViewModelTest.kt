@@ -23,6 +23,7 @@ import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -294,4 +295,163 @@ class PlanningViewModelTest {
             assertIs<Load.Failed>(model.state.value.plans)
             assertFalse(model.state.value.offline)
         }
+
+    @Test
+    fun perSetEditingChangesOnlyThatSet() {
+        val model = TemplateEditorViewModel(TemplateEditorState.create(), api)
+        model.addExercise(exercise("bench"))
+
+        model.changeSetTarget(0, 1, 2)
+        assertEquals(
+            listOf(10, 12, 10),
+            model.state.value.exercises
+                .single()
+                .sets
+                .map { it.reps },
+        )
+
+        model.changeSetWeight(0, 2, 1)
+        assertEquals(
+            listOf(null, null, 1.0),
+            model.state.value.exercises
+                .single()
+                .sets
+                .map { it.weightKg },
+        )
+
+        model.addSet(0)
+        assertEquals(
+            4,
+            model.state.value.exercises
+                .single()
+                .sets.size,
+        )
+        model.removeSet(0, 0)
+        assertEquals(
+            listOf(12, 10, 10),
+            model.state.value.exercises
+                .single()
+                .sets
+                .map { it.reps },
+        )
+        // The last work set cannot be removed.
+        model.removeSet(0, 0)
+        model.removeSet(0, 0)
+        model.removeSet(0, 0)
+        assertEquals(
+            1,
+            model.state.value.exercises
+                .single()
+                .sets.size,
+        )
+    }
+
+    @Test
+    fun warmupSetsAreAddedEditedAndRemovedPerSet() {
+        val model = TemplateEditorViewModel(TemplateEditorState.create(), api)
+        model.addExercise(exercise("bench"))
+
+        model.addSet(0, warmup = true)
+        model.addSet(0, warmup = true)
+        var current =
+            model.state.value.exercises
+                .single()
+        assertEquals(2, current.warmupSets.size)
+        assertTrue(current.warmupSets.all { it.warmup })
+        assertTrue(current.canWarmup)
+
+        model.changeSetTarget(0, 0, -3, warmup = true)
+        model.changeSetWeight(0, 1, 1, warmup = true)
+        current =
+            model.state.value.exercises
+                .single()
+        assertEquals(listOf(7, 10), current.warmupSets.map { it.reps })
+        assertEquals(listOf(null, 1.0), current.warmupSets.map { it.weightKg })
+        // Warm-up edits never touch the work sets.
+        assertEquals(listOf(10, 10, 10), current.sets.map { it.reps })
+
+        model.removeSet(0, 0, warmup = true)
+        assertEquals(
+            1,
+            model.state.value.exercises
+                .single()
+                .warmupSets.size,
+        )
+    }
+
+    @Test
+    fun aTimedExerciseGetsNoWarmups() {
+        val model = TemplateEditorViewModel(TemplateEditorState.create(), api)
+        model.addExercise(exercise("bench"))
+        model.edit { state ->
+            state.copy(
+                exercises = state.exercises.map { e -> e.copy(sets = e.sets.map { it.copy(durationS = 60) }) },
+            )
+        }
+
+        model.addSet(0, warmup = true)
+
+        val current =
+            model.state.value.exercises
+                .single()
+        assertTrue(current.warmupSets.isEmpty())
+        assertFalse(current.canWarmup)
+    }
+
+    @Test
+    fun supersetLinksWithNextAndUnlinks() {
+        val model = TemplateEditorViewModel(TemplateEditorState.create(), api)
+        model.addExercise(exercise("bench"))
+        model.addExercise(exercise("row"))
+
+        model.linkWithNext(0)
+        var numbers =
+            model.state.value.exercises
+                .map { it.superset }
+        assertEquals(1, numbers.distinct().size)
+        assertEquals(numbers[0], numbers[1])
+        assertNotNull(numbers[0])
+
+        model.unlink(0)
+        numbers =
+            model.state.value.exercises
+                .map { it.superset }
+        assertEquals(listOf(null, null), numbers)
+
+        // The last exercise has nothing to link with.
+        model.linkWithNext(1)
+        assertEquals(
+            listOf(null, null),
+            model.state.value.exercises
+                .map { it.superset },
+        )
+    }
+
+    @Test
+    fun aSupersetOverFourIsRefused() {
+        val model = TemplateEditorViewModel(TemplateEditorState.create(), api)
+        repeat(5) { model.addExercise(exercise("e$it")) }
+
+        model.linkWithNext(0)
+        model.linkWithNext(1)
+        model.linkWithNext(2)
+        // Four linked; linking the fifth would join a run over the server's cap and is refused.
+        model.linkWithNext(3)
+        assertEquals(
+            4,
+            model.state.value.exercises
+                .count { it.superset != null },
+        )
+        assertEquals(
+            listOf(1, 1, 1, 1, null),
+            model.state.value.exercises
+                .map { it.superset },
+        )
+    }
+
+    @Test
+    fun exerciseCountIsHiddenWhenAPlanHasNoExercises() {
+        assertEquals(1, plan("p1", "2026-12-09").exerciseCountOrNull())
+        assertNull(plan("p0", "2026-12-09").copy(exercises = emptyList()).exerciseCountOrNull())
+    }
 }
