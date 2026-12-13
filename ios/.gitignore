@@ -2,6 +2,7 @@
 Makarra.xcodeproj/
 # DerivedData and the test result bundle from scripts/check.sh.
 build/
+.screenshots/
 xcuserdata/
 *.xcuserstate
 .DS_Store

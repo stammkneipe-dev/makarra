@@ -43,6 +43,10 @@ android/           Phone und Wear OS. Eigenes Gradle-Gate, nicht Teil von `mise 
 docs/android/      Android-Plan und Abhängigkeiten
 ```
 
+## Release-Screenshots
+
+Für Screenshot-Aufgaben zuerst `docs/ios/screenshots.md` lesen. Watch-Marketingbilder über `ios/scripts/watch_screenshots.py` mit Demo-Snapshots und echten Views aufnehmen. Capture getrennt von Health-/Sync-Tests halten; keine Login-/Health-Schleifen für reine Bilder. Nur eigene Simulatoren nutzen, PNGs prüfen und aufräumen. Das Tool lädt nichts hoch und reicht nichts ein. Release-Aktionen brauchen Henrys Freigabe.
+
 ## Android
 
 Der Vertrag steht in `docs/android/PLAN.md`. `cd android && ./gradlew check` ist das Gate der App, sobald die Module existieren. Heute reicht `./gradlew :core:model:check`. `mise.toml` und `.github/**` bleiben unangetastet, bis Henry das freigibt. Eine neue Android-Bibliothek braucht eine Zeile in `docs/android/dependencies.md` und im Version-Catalog. Sie gehört nicht in `docs/dependencies.md`. Signaturen in `android/core/model` nicht umbenennen.
