@@ -57,6 +57,8 @@ import dev.stammkneipe.makarra.ui.tracking.TrackerPage
 import dev.stammkneipe.makarra.ui.tracking.TrackingDeps
 import dev.stammkneipe.makarra.ui.tracking.TrackingImport
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
+import dev.stammkneipe.makarra.wear.PhoneWatchLink
+import dev.stammkneipe.makarra.wear.WatchLinkStore
 import okhttp3.OkHttpClient
 import java.time.Instant
 import java.util.Locale
@@ -129,6 +131,13 @@ class AppGraph(
 
     private val appContext = context.applicationContext
 
+    /**
+     * #168: the phone end of the watch data layer. `WatchOutboxListenerService` applies watch
+     * commands through it (registered in [WatchLinkStore] below), and the live-workout view model
+     * publishes every draft change through it.
+     */
+    val watchLink: PhoneWatchLink = PhoneWatchLink.create(appContext, drafts, reducer, clock)
+
     /** #166 and #167: Health Connect; on a device without it every call is a no-op. */
     val healthConnect = HealthConnect(appContext)
     val health: HealthSink = healthConnect.sink { clock() }
@@ -186,7 +195,15 @@ class AppGraph(
 
     fun liveWorkout(): LiveWorkoutViewModel {
         val effects = workoutEffects
-        return LiveWorkoutViewModel(drafts, reducer, clock, effects, trainingPrefs, finisher)
+        return LiveWorkoutViewModel(
+            drafts,
+            reducer,
+            clock,
+            effects,
+            trainingPrefs,
+            finisher,
+            onDraftChanged = watchLink::publish,
+        )
     }
 
     /** The performed day of a workout started now (PLAN.md section 5). */
@@ -204,10 +221,12 @@ class AppGraph(
 
     init {
         WorkoutStore.current = drafts
+        WatchLinkStore.current = watchLink
     }
 
     fun close() {
         if (WorkoutStore.current === drafts) WorkoutStore.current = null
+        if (WatchLinkStore.current === watchLink) WatchLinkStore.current = null
         database.close()
     }
 }

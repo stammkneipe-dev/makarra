@@ -43,6 +43,37 @@ class LiveWorkoutViewModelTest {
     private fun LiveWorkoutViewModel.draft(): WorkoutDraft = assertIs<LiveState.Active>(state.value).draft
 
     @Test
+    fun everySavedDraftIsPublishedToTheWatch() {
+        val published = mutableListOf<WorkoutDraft?>()
+        val model =
+            LiveWorkoutViewModel(store, DefaultWorkoutReducer(), clock, effects, onDraftChanged = { published.add(it) })
+
+        model.startFree("A", today)
+        model.addExercise(exercise())
+        val exercise = model.draft().exercises.single()
+        model.toggle(exercise.id, exercise.sets[0].id)
+
+        // Initial sync (no draft), the start, and the toggle each publish; the last is the saved draft.
+        assertNull(published.first())
+        assertEquals(store.draft, published.last())
+        assertTrue(published.size >= 3, published.toString())
+    }
+
+    @Test
+    fun aFailedWatchPublishDoesNotBreakTheWorkout() {
+        val failing: suspend (WorkoutDraft?) -> Unit = { throw IllegalStateException("no peer") }
+        val model = LiveWorkoutViewModel(store, DefaultWorkoutReducer(), clock, effects, onDraftChanged = failing)
+
+        model.startFree("A", today)
+        model.addExercise(exercise())
+        val exercise = model.draft().exercises.single()
+        model.toggle(exercise.id, exercise.sets[0].id)
+
+        assertEquals(true, assertNotNull(store.draft).exercises[0].sets[0].done)
+        assertEquals(store.draft, model.draft())
+    }
+
+    @Test
     fun withoutADraftTheScreenIsIdle() {
         assertEquals(LiveState.Idle(), model().state.value)
     }
