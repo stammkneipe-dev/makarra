@@ -59,5 +59,18 @@ class WatchWireTest {
     fun pathsAreTheDataLayerOnes() {
         assertEquals("/makarra/snapshot", WatchPaths.SNAPSHOT)
         assertEquals("/makarra/outbox", WatchPaths.OUTBOX)
+        assertEquals("/makarra/heart", WatchPaths.HEART)
+        assertEquals("/makarra/ack", WatchPaths.ACK)
+        assertEquals("/makarra/heart-series", WatchPaths.HEART_SERIES)
+    }
+
+    @Test
+    fun ackHeartAndSeriesRoundTrip() {
+        val ack = WatchAck("app-1", started = true, at)
+        assertEquals(ack, WatchWire.decodeAck(WatchWire.encodeAck(ack)))
+        val sample = HeartSample(at, 121)
+        assertEquals(sample, WatchWire.decodeHeart(WatchWire.encodeHeart(sample)))
+        val series = HeartSeries("app-1", listOf(sample, HeartSample(at.plusSeconds(5), 122)))
+        assertEquals(series, WatchWire.decodeHeartSeries(WatchWire.encodeHeartSeries(series)))
     }
 }

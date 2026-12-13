@@ -14,6 +14,7 @@ import dev.stammkneipe.makarra.model.NewStrengthSession
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.WorkoutCommand
 import dev.stammkneipe.makarra.model.WorkoutDraft
+import dev.stammkneipe.makarra.training.FinishHealth
 import dev.stammkneipe.makarra.training.FinishOutcome
 import dev.stammkneipe.makarra.training.FinishWorkout
 import dev.stammkneipe.makarra.training.MemoryDraftStore
@@ -137,7 +138,7 @@ class HealthWriteTest {
     private fun finish(
         api: MakarraApi = StrengthApi(::stored),
         health: HealthSink = sink,
-    ) = FinishWorkout(store, reducer, api, MemoryOutbox(), clock, health)
+    ) = FinishWorkout(store, reducer, api, MemoryOutbox(), clock, FinishHealth(health))
 
     @Test
     fun aPostedPhoneWorkoutWritesOneSessionFromStartToFinish() =
