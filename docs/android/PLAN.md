@@ -400,7 +400,7 @@ Tick the box in the pull request that finishes the item. Order and dependencies 
 
 - [x] Phone and watch data layer. [#168](https://github.com/henrysachs/makarra/issues/168)
 - [x] Wear workout, heart rate, ongoing activity. [#169](https://github.com/henrysachs/makarra/issues/169)
-- [ ] Wear tile. [#170](https://github.com/henrysachs/makarra/issues/170)
+- [x] Wear tile. [#170](https://github.com/henrysachs/makarra/issues/170)
 
 ### Phase 10
 

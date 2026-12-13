@@ -17,6 +17,16 @@ class ManifestTest {
         assertTrue(manifest.contains("android.permission.health.READ_HEART_RATE"))
     }
 
+    /** #170: one tile provider, system-only, plus the week listener that refreshes it. */
+    @Test
+    fun theTileServiceIsDeclaredForTheSystemOnly() {
+        assertTrue(manifest.contains(".tile.MakarraTileService"))
+        assertTrue(manifest.contains("com.google.android.wearable.permission.BIND_TILE_PROVIDER"))
+        assertTrue(manifest.contains("androidx.wear.tiles.action.BIND_TILE_PROVIDER"))
+        assertTrue(manifest.contains(".WatchWeekListenerService"))
+        assertTrue(manifest.contains("android:pathPrefix=\"/makarra/week\""))
+    }
+
     @Test
     fun noLocationTokenOrNetworkStackOnTheWatch() {
         assertFalse(manifest.contains("ACCESS_FINE_LOCATION"))
