@@ -19,6 +19,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,7 @@ import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import dev.stammkneipe.makarra.ui.TabContent
+import dev.stammkneipe.makarra.ui.WidgetOpen
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.login.LoginScreen
 import dev.stammkneipe.makarra.ui.settings.settingsTab
@@ -55,6 +58,15 @@ class GraphHolder(
  * `makarra://auth/finish` (`singleTask`, so the Custom Tab returns here).
  */
 class MakarraActivity : ComponentActivity() {
+    /** A widget tap waiting for the shell; [widgetTaps] makes tapping the same tab again a new event. */
+    private var widgetOpen by mutableStateOf<WidgetOpen?>(null)
+    private var widgetTaps = 0L
+
+    companion object {
+        /** The tab a widget tap opens; the value is an [AppDestination] name. Consumed once. */
+        const val EXTRA_WIDGET_TAB = "dev.stammkneipe.makarra.extra.WIDGET_TAB"
+    }
+
     private val holder: GraphHolder by viewModels {
         viewModelFactory {
             initializer { GraphHolder(AppGraph(applicationContext, KeystoreTokenStore(applicationContext))) }
@@ -81,8 +93,16 @@ class MakarraActivity : ComponentActivity() {
                     state,
                     onBrowser = ::openLogin,
                     onPaste = session::pasted,
-                    catalog = holder.graph.catalog,
-                    screens = mapOf(AppDestination.Kraft to kraft, AppDestination.Settings to settings) + tracking,
+                    shell =
+                        ShellOptions(
+                            catalog = holder.graph.catalog,
+                            screens =
+                                mapOf(
+                                    AppDestination.Kraft to kraft,
+                                    AppDestination.Settings to settings,
+                                ) + tracking,
+                            widgetOpen = widgetOpen,
+                        ),
                 )
             }
         }
@@ -101,7 +121,8 @@ class MakarraActivity : ComponentActivity() {
     /** #162 and #163: weight, bike, and swim under Tracking; the history under Verlauf. */
     private val tracking by lazy {
         mapOf(
-            AppDestination.Tracking to trackingTab(holder.graph.tracking, holder.graph.healthImport),
+            AppDestination.Tracking to
+                trackingTab(holder.graph.tracking, holder.graph.healthImport, holder.graph.widgets),
             AppDestination.History to historyTab(holder.graph.tracking),
         )
     }
@@ -120,6 +141,17 @@ class MakarraActivity : ComponentActivity() {
 
     private fun handle(intent: Intent?) {
         intent?.data?.let(Handoff::codeFrom)?.let(session::handoff)
+        widgetTab(intent)?.let { tab ->
+            widgetTaps += 1
+            widgetOpen = WidgetOpen(tab, widgetTaps)
+        }
+    }
+
+    /** Reads and removes the widget's tab extra, so a rotation does not open the tab again. */
+    private fun widgetTab(intent: Intent?): AppDestination? {
+        val name = intent?.getStringExtra(EXTRA_WIDGET_TAB) ?: return null
+        intent.removeExtra(EXTRA_WIDGET_TAB)
+        return AppDestination.entries.firstOrNull { it.name == name }
     }
 
     private fun openLogin() {
@@ -132,24 +164,33 @@ class MakarraActivity : ComponentActivity() {
     }
 }
 
-/** Login or the shell, from the one [SessionState]. [screens] goes to [MakarraNav]. */
+/** What the signed-in shell shows: the catalog, each tab's content, and a widget tap waiting to open. */
+class ShellOptions(
+    val catalog: CatalogDeps? = null,
+    val screens: Map<AppDestination, TabContent> = emptyMap(),
+    val widgetOpen: WidgetOpen? = null,
+)
+
+/** Login or the shell, from the one [SessionState]. [shell] goes to [MakarraNav]. */
 @Composable
 fun MakarraRoot(
     state: SessionState,
     onBrowser: () -> Unit,
     onPaste: (String) -> Unit,
-    catalog: CatalogDeps? = null,
-    screens: Map<AppDestination, TabContent> = emptyMap(),
+    shell: ShellOptions = ShellOptions(),
 ) {
     when (state) {
         SessionState.Restoring -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
         is SessionState.SignedOut -> LoginScreen(state.error, busy = false, onBrowser, onPaste)
         SessionState.SigningIn -> LoginScreen(null, busy = true, onBrowser, onPaste)
-        is SessionState.SignedIn -> MakarraNav(catalog = catalog, screens = screens)
+        is SessionState.SignedIn ->
+            MakarraNav(catalog = shell.catalog, screens = shell.screens, open = shell.widgetOpen)
         SessionState.Offline ->
             Column(Modifier.fillMaxSize()) {
                 OfflineBanner()
-                Box(Modifier.weight(1f)) { MakarraNav(catalog = catalog, screens = screens) }
+                Box(Modifier.weight(1f)) {
+                    MakarraNav(catalog = shell.catalog, screens = shell.screens, open = shell.widgetOpen)
+                }
             }
     }
 }

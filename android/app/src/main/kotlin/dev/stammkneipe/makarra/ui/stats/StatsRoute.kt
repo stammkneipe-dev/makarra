@@ -42,7 +42,7 @@ fun NavGraphBuilder.statsRoutes(
     deps: StatsDeps,
 ) {
     composable(StatsRoute.OVERVIEW) {
-        val model = viewModel { KraftStatsViewModel(deps.api, deps.onUnauthorized, deps.onWeeks) }
+        val model = viewModel { KraftStatsViewModel(deps.api, deps.onUnauthorized, deps.onWeeks, deps.widgets) }
         val state by model.state.collectAsStateWithLifecycle()
         LaunchedEffect(Unit) { model.load() }
         KraftStatsScreen(

@@ -1,5 +1,6 @@
 package dev.stammkneipe.makarra
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotSelected
@@ -22,6 +23,7 @@ import dev.stammkneipe.makarra.training.TestClock
 import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
+import dev.stammkneipe.makarra.ui.WidgetOpen
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.exercises.CatalogFakeApi
 import dev.stammkneipe.makarra.ui.exercises.CatalogRoute
@@ -111,5 +113,25 @@ class NestedTabTest {
         compose.onNodeWithText("Suchen").assertExists()
         selected("Kraft")
         notSelected("Einstellungen")
+    }
+
+    @Test
+    fun aWidgetTapStartsOnItsTab() {
+        compose.setContent { MakarraTheme { MakarraNav(open = WidgetOpen(AppDestination.Tracking, 1)) } }
+
+        selected("Tracking")
+        notSelected("Kraft")
+    }
+
+    @Test
+    fun aLaterWidgetTapOpensItsTab() {
+        val open = mutableStateOf<WidgetOpen?>(null)
+        compose.setContent { MakarraTheme { MakarraNav(open = open.value) } }
+
+        compose.runOnIdle { open.value = WidgetOpen(AppDestination.Tracking, 2) }
+        compose.waitForIdle()
+
+        selected("Tracking")
+        notSelected("Kraft")
     }
 }

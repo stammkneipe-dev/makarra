@@ -11,6 +11,7 @@ import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.signedIn
+import dev.stammkneipe.makarra.widget.WidgetRefresher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,6 +27,7 @@ class StatsDeps(
     val api: MakarraApi,
     val onUnauthorized: suspend () -> Unit,
     val onWeeks: suspend (WeeksResponse) -> Unit = {},
+    val widgets: WidgetRefresher = WidgetRefresher.None,
 )
 
 /** The three sections of the stats screen; a failed request fails its own section only. */
@@ -43,6 +45,7 @@ class KraftStatsViewModel(
     private val api: MakarraApi,
     private val onUnauthorized: suspend () -> Unit = {},
     private val onWeeks: suspend (WeeksResponse) -> Unit = {},
+    private val widgets: WidgetRefresher = WidgetRefresher.None,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(KraftStatsState())
     val state: StateFlow<KraftStatsState> = mutableState.asStateFlow()
@@ -51,8 +54,11 @@ class KraftStatsViewModel(
         val weeks = signedIn(onUnauthorized) { api.weeks() }
         val progression = signedIn(onUnauthorized) { api.progression().exercises }
         val muscles = signedIn(onUnauthorized) { api.muscleVolume(MUSCLE_WEEKS).summary }
-        if (weeks is Call.Ok) onWeeks(weeks.value)
         mutableState.value = KraftStatsState(weeks.load(), progression.load(), muscles.load())
+        if (weeks is Call.Ok) {
+            onWeeks(weeks.value)
+            widgets.week(weeks.value)
+        }
     }
 }
 

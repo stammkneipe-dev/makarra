@@ -9,6 +9,9 @@ import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.OutboxEntry
 import dev.stammkneipe.makarra.model.OutboxKind
+import dev.stammkneipe.makarra.model.WeeksResponse
+import dev.stammkneipe.makarra.widget.WidgetSnapshot
+import dev.stammkneipe.makarra.widget.WidgetSnapshotStore
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -178,6 +181,19 @@ class SessionTest {
 
             assertNull(tokens.token)
             assertEquals(SessionState.SignedOut(LoginError.Unreachable), graph.session.state.value)
+        }
+
+    @Test
+    fun signOutClearsTheWidgetSnapshot() =
+        runTest {
+            val store = WidgetSnapshotStore(ApplicationProvider.getApplicationContext())
+            store.write(WidgetSnapshot(2, 3, 82.4, -0.3))
+
+            graph.session.signOut()
+
+            assertNull(store.read(), "The previous account's weight must not survive sign-out")
+            graph.widgets.week(WeeksResponse(target = 3, weeks = emptyList()))
+            assertNull(store.read(), "A late refresh must not recreate a signed-out account's snapshot")
         }
 
     @Test

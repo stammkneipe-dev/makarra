@@ -404,7 +404,7 @@ Tick the box in the pull request that finishes the item. Order and dependencies 
 
 ### Phase 10
 
-- [ ] Home screen widgets. [#171](https://github.com/henrysachs/makarra/issues/171)
+- [x] Home screen widgets. [#171](https://github.com/henrysachs/makarra/issues/171)
 - [x] Static share card. [#172](https://github.com/henrysachs/makarra/issues/172)
 
 ## 19. Backend, separate pull request
