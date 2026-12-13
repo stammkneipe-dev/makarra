@@ -49,6 +49,8 @@ import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.WorkoutDraft
+import dev.stammkneipe.makarra.ui.share.ShareCard
+import dev.stammkneipe.makarra.ui.share.ShareCardPreview
 
 /** The Kraft tab: "Training starten" without a draft, the live workout with one (issue #155 step 1). */
 @Composable
@@ -78,6 +80,56 @@ fun KraftScreen(
                 onAddExercise = onAddExercise,
                 modifier = modifier,
             )
+        is LiveState.Posted ->
+            PostedScreen(
+                state = current,
+                onDismissShare = model::dismissShare,
+                onDismissNotice = model::dismissNotice,
+                modifier = modifier,
+            )
+    }
+}
+
+/** Just posted (#172): the card, "Teilen", and OK back to the start screen. */
+@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
+@Composable
+private fun PostedScreen(
+    state: LiveState.Posted,
+    onDismissShare: () -> Unit,
+    onDismissNotice: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var showShare by rememberSaveable { mutableStateOf(false) }
+    Scaffold(
+        modifier = modifier,
+        topBar = { TopAppBar(title = { Text(state.title) }) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
+        Column(
+            Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(EDGE),
+        ) {
+            state.notice?.let { NoticeBanner(it, onDismissNotice) }
+            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
+                ShareCardPreview(state.session, state.week, state.title)
+            }
+            Spacer(Modifier.height(GAP))
+            Button(
+                onClick = { showShare = true },
+                modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
+            ) { Text(stringResource(R.string.share_share)) }
+            Spacer(Modifier.height(GAP))
+            OutlinedButton(
+                onClick = onDismissShare,
+                modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
+            ) { Text(stringResource(R.string.training_notice_ok)) }
+        }
+    }
+    if (showShare) {
+        ShareCard(state.session, state.week, state.title) { showShare = false }
     }
 }
 

@@ -9,10 +9,17 @@ import dev.stammkneipe.makarra.model.DefaultWarmupRules
 import dev.stammkneipe.makarra.model.DraftStore
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseKind
+import dev.stammkneipe.makarra.model.ExerciseMeasure
 import dev.stammkneipe.makarra.model.LocalId
+import dev.stammkneipe.makarra.model.NewSet
+import dev.stammkneipe.makarra.model.NewStrengthSession
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.ReduceResult
+import dev.stammkneipe.makarra.model.SessionExercise
+import dev.stammkneipe.makarra.model.SetEntry
+import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.WarmupRules
+import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.model.WorkoutCommand
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.model.WorkoutEffect
@@ -47,6 +54,18 @@ sealed interface LiveState {
         val draft: WorkoutDraft,
         val notice: LiveNotice? = null,
         val finishing: Boolean = false,
+    ) : LiveState
+
+    /**
+     * Just posted (#172): the draft is gone, but its session stays so the card can be shared. [week] is
+     * the week of [session] as the server counts it, or null when it could not be read — then the card
+     * shows no ring.
+     */
+    data class Posted(
+        val session: StrengthSession,
+        val title: String,
+        val week: WeekStat? = null,
+        val notice: LiveNotice? = null,
     ) : LiveState
 }
 
@@ -87,6 +106,8 @@ class LiveWorkoutViewModel(
     // The app graph passes its PhoneWatchLink.publish; the default publishes nothing (tests, previews).
     private val onDraftChanged: suspend (WorkoutDraft?) -> Unit = {},
 ) : ViewModel() {
+    /** The week of a just-posted session for the share card (#172); the app graph sets it. */
+    internal var loadWeek: suspend (CalendarDate) -> WeekStat? = { null }
     private val mutableState = MutableStateFlow<LiveState>(LiveState.Loading)
     val state: StateFlow<LiveState> = mutableState
 
@@ -195,7 +216,19 @@ class LiveWorkoutViewModel(
                 when (val outcome = end.finish()) {
                     FinishOutcome.Posted -> {
                         val notice = end.takePlanNotice()?.let(LiveNotice::PlanNotUpdated)
-                        mutableState.value = LiveState.Idle(notice)
+                        // #172: keep the posted session for the share card; a body-less post goes idle.
+                        val body = reducer.newWorkout(current.draft)
+                        mutableState.value =
+                            if (body == null) {
+                                LiveState.Idle(notice)
+                            } else {
+                                LiveState.Posted(
+                                    postedSession(current.draft, body),
+                                    current.draft.title,
+                                    loadWeek(body.performedOn),
+                                    notice,
+                                )
+                            }
                         effects.handle(WorkoutEffect.DraftCleared, null)
                         publishWatch(null)
                     }
@@ -228,7 +261,14 @@ class LiveWorkoutViewModel(
                 LiveState.Loading -> current
                 is LiveState.Idle -> current.copy(notice = null)
                 is LiveState.Active -> current.copy(notice = null)
+                is LiveState.Posted -> current.copy(notice = null)
             }
+    }
+
+    /** Leaves the share card (#172) for the idle start screen; a notice rides along until dismissed. */
+    fun dismissShare() {
+        val current = mutableState.value
+        if (current is LiveState.Posted) mutableState.value = LiveState.Idle(current.notice)
     }
 
     /** A draft edit that is not a [WorkoutCommand]; it has no effect. */
@@ -292,4 +332,52 @@ class LiveWorkoutViewModel(
         } catch (ignored: IllegalStateException) {
             null
         }
+}
+
+/** The posted body as a [StrengthSession] for the share card (#172): names come from the draft. */
+private fun postedSession(
+    draft: WorkoutDraft,
+    body: NewStrengthSession,
+): StrengthSession {
+    fun sets(
+        from: List<NewSet>,
+        prefix: String,
+    ): List<SetEntry> =
+        from.mapIndexed { index, set ->
+            SetEntry(
+                id = "$prefix-${index + 1}",
+                setNumber = index + 1,
+                reps = set.reps,
+                weightKg = set.weightKg,
+                durationS = set.durationS,
+                distanceM = set.distanceM,
+                level = set.level,
+                warmup = set.warmup,
+            )
+        }
+    return StrengthSession(
+        id = body.clientRequestId,
+        clientRequestId = body.clientRequestId,
+        performedOn = body.performedOn,
+        notes = body.notes,
+        exercises =
+            body.exercises.mapIndexed { index, exercise ->
+                val named = draft.exercises.firstOrNull { it.exerciseId == exercise.exerciseId }
+                SessionExercise(
+                    id = "${exercise.exerciseId}-${index + 1}",
+                    exerciseId = exercise.exerciseId,
+                    exerciseName = named?.name ?: exercise.exerciseId,
+                    exerciseNameDe = null,
+                    exerciseDisplayName = named?.name ?: exercise.exerciseId,
+                    exerciseMeasure = named?.measure ?: ExerciseMeasure.Reps,
+                    position = index,
+                    notes = exercise.notes ?: named?.notes,
+                    superset = exercise.superset,
+                    warmupSets = sets(exercise.warmupSets, "warmup"),
+                    sets = sets(exercise.sets, "set"),
+                )
+            },
+        createdAt = draft.startedAt?.toString().orEmpty(),
+        updatedAt = draft.startedAt?.toString().orEmpty(),
+    )
 }

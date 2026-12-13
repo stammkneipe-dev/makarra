@@ -44,8 +44,10 @@ import dev.stammkneipe.makarra.training.WorkoutEffects
 import dev.stammkneipe.makarra.training.WorkoutService
 import dev.stammkneipe.makarra.training.WorkoutStore
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
+import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.MirrorPlanning
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
+import dev.stammkneipe.makarra.ui.planning.signedIn
 import dev.stammkneipe.makarra.ui.settings.ProfileMirror
 import dev.stammkneipe.makarra.ui.settings.SettingsDeps
 import dev.stammkneipe.makarra.ui.settings.SettingsLocal
@@ -208,7 +210,15 @@ class AppGraph(
             trainingPrefs,
             finisher,
             onDraftChanged = watchLink::publish,
-        )
+        ).also { model ->
+            // #172: the week of the posted session for the share card; unreadable means no ring.
+            model.loadWeek = { date ->
+                when (val weeks = signedIn({ session.signOut() }) { api.weeks() }) {
+                    is Call.Ok -> weeks.value.weeks.firstOrNull { date.iso in it.weekStart.iso..it.weekEnd.iso }
+                    is Call.Err -> null
+                }
+            }
+        }
     }
 
     /** The performed day of a workout started now (PLAN.md section 5). */

@@ -239,6 +239,8 @@
     <string name="tracking_saved">Gesichert.</string>
     <string name="tracking_queued">Offline gespeichert. Wird gesendet, sobald der Server erreichbar ist.</string>
     <string name="tracking_ok">OK</string>
+    <string name="share_share">Teilen</string>
+    <string name="share_week">%1$d× Kraft diese Woche</string>
     <string name="tracking_cancel">Abbrechen</string>
     <string name="tracking_error_offline">Der Server ist nicht erreichbar. Prüfe die Verbindung.</string>
     <string name="tracking_error_unknown">Das hat nicht geklappt. Versuch es noch einmal.</string>
