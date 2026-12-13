@@ -40,6 +40,9 @@ dependencies {
     implementation(libs.play.services.wearable)
     implementation(libs.health.services)
     implementation(libs.wear.ongoing)
+    implementation(libs.wear.tiles)
+    implementation(libs.wear.protolayout)
+    implementation(libs.wear.protolayout.material3)
     implementation(libs.core.ktx)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
@@ -52,4 +55,5 @@ dependencies {
     testImplementation(kotlin("test"))
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
+    testImplementation(libs.robolectric)
 }

@@ -12,6 +12,8 @@ junit = "4.13.2"
 health-connect = "1.1.0"
 health-services = "1.1.0"
 wear-ongoing = "1.1.1"
+wear-tiles = "1.6.2"
+wear-protolayout = "1.4.2"
 core = "1.19.1"
 wear-compose = "1.7.2"
 navigation = "2.10.2"
@@ -41,6 +43,9 @@ coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", ve
 health-connect = { module = "androidx.health.connect:connect-client", version.ref = "health-connect" }
 health-services = { module = "androidx.health:health-services-client", version.ref = "health-services" }
 wear-ongoing = { module = "androidx.wear:wear-ongoing", version.ref = "wear-ongoing" }
+wear-tiles = { module = "androidx.wear.tiles:tiles", version.ref = "wear-tiles" }
+wear-protolayout = { module = "androidx.wear.protolayout:protolayout", version.ref = "wear-protolayout" }
+wear-protolayout-material3 = { module = "androidx.wear.protolayout:protolayout-material3", version.ref = "wear-protolayout" }
 core-ktx = { module = "androidx.core:core-ktx", version.ref = "core" }
 wear-compose-material3 = { module = "androidx.wear.compose:compose-material3", version.ref = "wear-compose" }
 wear-compose-foundation = { module = "androidx.wear.compose:compose-foundation", version.ref = "wear-compose" }

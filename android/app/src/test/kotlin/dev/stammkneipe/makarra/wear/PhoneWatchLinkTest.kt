@@ -17,7 +17,11 @@ import dev.stammkneipe.makarra.model.WatchAck
 import dev.stammkneipe.makarra.model.WatchCommand
 import dev.stammkneipe.makarra.model.WatchContext
 import dev.stammkneipe.makarra.model.WatchPaths
+import dev.stammkneipe.makarra.model.WatchWeek
+import dev.stammkneipe.makarra.model.WatchWeekWire
 import dev.stammkneipe.makarra.model.WatchWire
+import dev.stammkneipe.makarra.model.WeekStat
+import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.training.MemoryDraftStore
 import kotlinx.coroutines.CoroutineScope
@@ -55,6 +59,14 @@ class PhoneWatchLinkTest {
         }
 
         override suspend fun fetchHeartSeries(): ByteArray? = heartSeriesBytes
+
+        val weeks = mutableListOf<ByteArray>()
+        var failWeek = false
+
+        override suspend fun putWeek(bytes: ByteArray) {
+            if (failWeek) error("no peer")
+            weeks.add(bytes)
+        }
 
         fun lastContext(): WatchContext = WatchWire.decodeContext(snapshots.last())
     }
@@ -277,6 +289,51 @@ class PhoneWatchLinkTest {
             assertEquals(0, store.saves)
             assertTrue(transport.snapshots.isEmpty())
             assertTrue(phone.appliedIds().isEmpty())
+        }
+
+    /** #170: a stats refresh publishes the current week (the last one) and wakes the watch. */
+    @Test
+    fun publishWeekWritesTheCurrentWeekAndWakes() =
+        runTest {
+            val transport = RecordingTransport()
+            val phone = link(MemoryDraftStore(), transport)
+            val response =
+                WeeksResponse(
+                    target = 3,
+                    weeks =
+                        listOf(
+                            WeekStat(CalendarDate("2026-12-07"), CalendarDate("2026-12-13"), 1, 0, metTarget = false),
+                            WeekStat(CalendarDate("2026-12-14"), CalendarDate("2026-12-20"), 2, 0, metTarget = false),
+                        ),
+                )
+
+            phone.weekPublisher.publish(response)
+
+            assertEquals(listOf(WatchWeek(2, 3)), transport.weeks.map(WatchWeekWire::decode))
+            assertEquals(listOf(WatchPaths.WEEK), transport.wakes)
+        }
+
+    /** #170 edge cases: no week publishes nothing, and a dead Data Layer never fails the refresh. */
+    @Test
+    fun publishWeekWithoutAWeekOrAPeerPublishesNothing() =
+        runTest {
+            val transport = RecordingTransport()
+            val phone = link(MemoryDraftStore(), transport)
+
+            phone.weekPublisher.publish(WeeksResponse(target = 3, weeks = emptyList()))
+            assertTrue(transport.weeks.isEmpty())
+
+            transport.failWeek = true
+            phone.weekPublisher.publish(
+                WeeksResponse(
+                    target = 3,
+                    weeks =
+                        listOf(
+                            WeekStat(CalendarDate("2026-12-14"), CalendarDate("2026-12-20"), 2, 0, metTarget = false),
+                        ),
+                ),
+            )
+            assertTrue(transport.weeks.isEmpty())
         }
 
     @Test

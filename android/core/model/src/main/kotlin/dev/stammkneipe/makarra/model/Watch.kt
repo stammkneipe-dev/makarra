@@ -82,6 +82,17 @@ data class HeartSeries(
 )
 
 /**
+ * Phone to watch (issue #170): the current Berlin week's strength count against its target, as the
+ * server's stats refresh computed it. Published on `/makarra/week` when stats refresh; the watch
+ * tile only reads it — it never asks the API itself.
+ */
+@Serializable
+data class WatchWeek(
+    val strengthSessions: Int,
+    val target: Int,
+)
+
+/**
  * Phone to watch. The phone is authoritative.
  * [steps] holds at most 60 open sets. [applied] is the command ids the phone has applied.
  * [heartRateBpm] is the latest sample, or null when the watch is not recording.
