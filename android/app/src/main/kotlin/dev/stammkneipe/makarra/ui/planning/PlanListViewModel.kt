@@ -21,6 +21,12 @@ import java.time.Instant
 private const val DAYS_AHEAD = 6
 
 /**
+ * The count a plan card shows. `GET /api/plans` embeds the exercises, so the count is theirs; a plan
+ * whose exercises did not decode shows no count rather than a misleading "Exercises: 0".
+ */
+internal fun Plan.exerciseCountOrNull(): Int? = exercises.size.takeIf { it > 0 }
+
+/**
  * The plan list: [plans] from [today] through six days, and the user's [templates]. [offline] means both
  * lists are the last mirror because the server did not answer. [failure] is a failed skip, delete, or pause,
  * shown once; the lists stay as they were.

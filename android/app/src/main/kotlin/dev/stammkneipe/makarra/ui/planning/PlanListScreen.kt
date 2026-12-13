@@ -133,10 +133,10 @@ private fun PlanCard(
             Text(dayTitle(plan.plannedOn, locale), style = MaterialTheme.typography.labelLarge)
             Text(plan.title, style = MaterialTheme.typography.titleMedium)
             // A plan whose exercises all failed to decode shows its status only.
-            val count = plan.exercises.size
+            val count = plan.exerciseCountOrNull()
             val status = statusText(plan.status)
             Text(
-                if (count == 0) status else stringResource(R.string.planning_exercise_count, count) + " · " + status,
+                if (count == null) status else stringResource(R.string.planning_exercise_count, count) + " · " + status,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
