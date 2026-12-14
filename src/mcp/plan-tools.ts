@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ownerInput, athletesTool, athletePlan } from "./athletes";
 import { deletePlan, findPlan, findPlanByRequest, insertPlan, listPlans } from "../db/plans";
 import { findTemplate } from "../db/templates";
 import { planCreateSchema, planExerciseCreateSchema, planListQuerySchema } from "../plan-schemas";
@@ -18,6 +19,7 @@ import {
 } from "./tool-kit";
 
 const createInput = z.strictObject({
+  owner: ownerInput,
   planned_on: dateSchema.describe("Training day, YYYY-MM-DD (Europe/Berlin)"),
   template_id: z.string().min(1).max(80).optional().describe("Copy exercises and sets from it"),
   exercises: z
@@ -110,8 +112,11 @@ function listPlansTool(registry: ToolRegistry, context: ToolContext): void {
       "Planned workouts, oldest planned_on first. Filter with from and to, inclusive dates " +
       "YYYY-MM-DD (Europe/Berlin). Each plan's status is planned, done, or skipped.",
     annotations: READ_ONLY,
-    input: planListQuerySchema,
+    input: planListQuerySchema.extend({ owner: ownerInput }),
     run: async (input) => {
+      if (input.owner !== undefined && input.owner !== context.userId)
+        return athletePlan(context, input.owner, { kind: "list", query: input });
+
       const plans = await listPlans(
         context.db,
         context.userId,
@@ -139,6 +144,9 @@ function createPlanTool(registry: ToolRegistry, context: ToolContext): void {
       const built = await planBody(context, input);
 
       if (!built.ok) return toolError("validation", built.error);
+
+      if (input.owner !== undefined && input.owner !== context.userId)
+        return athletePlan(context, input.owner, { kind: "create", body: built.body });
 
       const requestId = built.body.client_request_id;
 
@@ -173,8 +181,10 @@ function deletePlanTool(registry: ToolRegistry, context: ToolContext): void {
       "plan deleted here is not counted as done; that run's open plans are replanned. A deleted " +
       "routine plan does not come back.",
     annotations: DESTRUCTIVE,
-    input: z.strictObject({ id: z.string().min(1).max(80) }),
+    input: z.strictObject({ id: z.string().min(1).max(80), owner: ownerInput }),
     run: async (input) => {
+      if (input.owner !== undefined && input.owner !== context.userId)
+        return athletePlan(context, input.owner, { kind: "delete", id: input.id });
       const plan = await findPlan(context.db, input.id, context.userId, context.locale);
 
       if (plan === undefined) return toolError("not_found", "No such plan.");
@@ -198,6 +208,7 @@ function deletePlanTool(registry: ToolRegistry, context: ToolContext): void {
 }
 
 export const planTools: readonly ToolRegistration[] = [
+  athletesTool,
   listPlansTool,
   createPlanTool,
   deletePlanTool,

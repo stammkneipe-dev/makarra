@@ -37,3 +37,7 @@ Agenten wie Grok Bot, Claude oder ChatGPT sollen Makarra direkt nutzen, ohne eig
 - Das Dashboard zeigt die MCP-URL und die OAuth-Freigaben des Nutzers, jede mit „Widerrufen" (`revokeGrant`). Die API-Tokens bleiben, wie sie sind.
 - Die SDK-Typen nennen `Buffer` aus Node. `src/mcp/server.ts` deklariert ein leeres `Buffer`-Interface, damit der Worker ohne `@types/node` typprüft.
 - Neue Tools brauchen eine Zeile in dieser Liste und einen Test in `test/mcp.spec.ts`.
+
+## Ergänzung: Trainer (ADR-033)
+
+`list_athletes` nennt eingehende Freigaben. `list_plans`, `create_plan` und `delete_plan` akzeptieren `owner`. Für fremde Konten gilt dieselbe Prüfung wie im Dashboard und in REST: Keto-Recht `edit` und nur eigene Trainerpläne. Ohne `owner` bleibt der eigene Datenbestand maßgeblich.

@@ -5,6 +5,7 @@ import type { ShareInvitationPreview, ShareResource } from "../share-types";
 
 const RESOURCE_TEXTS: Readonly<Record<ShareResource, string>> = {
   training: "Training",
+  plans: "Pläne",
   bodyweight: "Gewicht",
 };
 

@@ -67,6 +67,7 @@ export function dashboardPage(grants: readonly GrantView[], tokens: TokenView): 
       '<div class="account-layout"><div id="api-tokens">' +
       tokenSection(tokens.tokens, tokens.partial, tokens.now) +
       '</div><aside aria-label="Verbindungen und Hilfe">' +
+      '<div class="panel"><h2>Training begleiten</h2><a class="action" href="/trainer">Trainer</a> · <a href="/trainer#freigaben">Freigaben</a></div>' +
       mcpSection() +
       '<div class="panel"><h2>Verbundene Apps</h2>' +
       '<p class="note">OAuth-Verbindungen sind unabhängig von deinen API-Tokens.</p>' +

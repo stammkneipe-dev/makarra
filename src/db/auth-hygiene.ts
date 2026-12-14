@@ -13,6 +13,11 @@ export async function sweepExpiredAuthRows(
   await db.batch([
     db
       .prepare(
+        "DELETE FROM share_requests WHERE id IN (SELECT id FROM share_requests WHERE expires_at <= ?1 LIMIT ?2)",
+      )
+      .bind(cutoffs.nowIso, SWEEP_LIMIT),
+    db
+      .prepare(
         "DELETE FROM sessions WHERE token_hash IN" +
           " (SELECT token_hash FROM sessions WHERE expires_at <= ?1 LIMIT ?2)",
       )

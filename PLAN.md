@@ -335,6 +335,7 @@ Checklist:
 - [x] Sharing via Keto: API, `/share/accept`, OpenAPI, MCP `owner`
 - [x] Hydra live, deploy with `OIDC_PROVIDERS="ory,access"`, three users migrated
 - [x] Access removed
+- [x] Trainer requests (ADR-033): session-only consent, trainer dashboard, scoped athlete plans via Keto editors, REST and MCP.
 
 ## Training plans
 

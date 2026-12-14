@@ -20,7 +20,12 @@ interface Tuple {
 type TupleField = keyof Tuple;
 
 const FIELDS: readonly TupleField[] = ["namespace", "object", "relation", "subject_id"];
-const NAMESPACES: ReadonlySet<string> = new Set(["MakarraTrainingLog", "MakarraBodyweight"]);
+
+const NAMESPACES: ReadonlySet<string> = new Set([
+  "MakarraTrainingLog",
+  "MakarraBodyweight",
+  "MakarraPlans",
+]);
 
 const tuples: Tuple[] = [];
 
@@ -39,10 +44,13 @@ function badRequest(message: string): Response {
 }
 
 function check(params: Readonly<URLSearchParams>): Response {
-  if (params.get("relation") !== "view") return Response.json({ allowed: false });
+  const plans = params.get("namespace") === "MakarraPlans";
+
+  if (params.get("relation") !== (plans ? "edit" : "view"))
+    return Response.json({ allowed: false });
 
   const viewer = new URLSearchParams(params);
-  viewer.set("relation", "viewers");
+  viewer.set("relation", plans ? "editors" : "viewers");
 
   for (const tuple of tuples) if (matches(tuple, viewer)) return Response.json({ allowed: true });
 
@@ -68,7 +76,10 @@ async function put(text: string): Promise<Response> {
     return badRequest("invalid JSON");
   }
 
-  if (!NAMESPACES.has(tuple.namespace) || tuple.relation !== "viewers")
+  if (
+    !NAMESPACES.has(tuple.namespace) ||
+    tuple.relation !== (tuple.namespace === "MakarraPlans" ? "editors" : "viewers")
+  )
     return badRequest("unknown namespace or relation");
 
   const exact = new URLSearchParams();

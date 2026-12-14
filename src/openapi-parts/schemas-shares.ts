@@ -1,16 +1,56 @@
 // Read-only sharing (#81).
 const shareResources = {
   type: "array",
+  items: { type: "string", enum: ["training", "bodyweight"] },
+};
+
+const grantAreas = {
+  ...shareResources,
   items: { $ref: "#/components/schemas/ShareResource" },
+  minItems: 1,
+  maxItems: 3,
+};
+
+const pending = {
+  type: "object",
+  required: ["id", "resources", "expires_at"],
+  properties: {
+    id: { type: "string", format: "uuid" },
+    resources: grantAreas,
+    expires_at: { type: "string", format: "date-time" },
+  },
 };
 
 const shareEntries = { type: "array", items: { $ref: "#/components/schemas/ShareEntry" } };
 
 export const shareSchemas = {
+  RequestSelection: {
+    type: "object",
+    additionalProperties: false,
+    required: ["resources"],
+    properties: { resources: grantAreas },
+  },
+  PendingRequests: { type: "array", items: pending },
+  RequestLink: {
+    ...pending,
+    required: [...pending.required, "url"],
+    properties: { ...pending.properties, url: { type: "string", format: "uri" } },
+  },
+  RequestPreview: {
+    ...pending,
+    required: [...pending.required, "viewer_id", "display_name", "email"],
+    properties: {
+      ...pending.properties,
+      viewer_id: { type: "string" },
+      display_name: { type: "string" },
+      email: { type: "string" },
+    },
+  },
   ShareResource: {
     type: "string",
-    enum: ["training", "bodyweight"],
-    description: "training: sessions, sets, and week stats. bodyweight: weigh-ins and the trend.",
+    enum: ["training", "bodyweight", "plans"],
+    description:
+      "training: sessions, sets, and week stats. bodyweight: weigh-ins and the trend. plans: manage own trainer-authored plans.",
   },
   ShareCreate: {
     type: "object",
@@ -47,7 +87,7 @@ export const shareSchemas = {
     properties: {
       user_id: { type: "string" },
       display_name: { type: "string" },
-      resources: shareResources,
+      resources: grantAreas,
     },
   },
   SharesResponse: {

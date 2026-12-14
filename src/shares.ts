@@ -9,7 +9,7 @@ import {
 import type { GateResult, IdentityGate } from "./identity-gate";
 import { GATE_UNAVAILABLE } from "./identity-gate";
 import type { ShareTuple } from "./keto";
-import { addViewer, mayView, removeViewer, sharesOf } from "./keto";
+import { addViewer, mayView, removeViewer, sharesOf, SHARE_RESOURCES } from "./keto";
 import type {
   ShareEntry,
   ShareInvitation,
@@ -26,7 +26,7 @@ import type {
 
 export const SHARE_ACCEPT_PATH = "/share/accept";
 
-const INVITATION_TTL_MS = 7 * 86_400_000;
+export const INVITATION_TTL_MS = 7 * 86_400_000;
 
 /** `denied` reads as 404 like any other user's data; `unavailable` as 503. */
 export type OwnerAccess = "allowed" | "denied" | "unavailable";
@@ -203,7 +203,7 @@ export async function endShare(
   gate: IdentityGate,
   ownerId: string,
   viewerId: string,
-  resources: readonly ShareResource[],
+  resources: readonly ShareResource[] = SHARE_RESOURCES,
 ): Promise<GateResult<true>> {
   const deletes = await Promise.all(
     resources.map((resource) => removeViewer(gate, { resource, ownerId, viewerId })),

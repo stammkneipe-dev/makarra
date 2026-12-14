@@ -219,6 +219,8 @@ export type PlanExercise = {
 };
 
 export type Plan = {
+  created_by_user_id?: string;
+  created_by_name?: string | null;
   id: string;
   client_request_id: string | null;
   planned_on: DateString;

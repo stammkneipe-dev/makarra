@@ -170,6 +170,7 @@ private fun PlanCard(
 @Composable
 internal fun PlanSummary(plan: Plan) {
     Text(plan.title, style = MaterialTheme.typography.titleLarge)
+    plan.createdByName?.let { Text("von $it") }
     val count = plan.exerciseCountOrNull()
     val status = statusText(plan.status)
     Text(

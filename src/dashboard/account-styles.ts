@@ -21,7 +21,8 @@ export const ACCOUNT_CSS = `
 .account .primary{background:var(--fill);color:white;border-color:var(--fill)}
 .account .danger{color:var(--danger)}.account button:hover,.account .action:hover{filter:brightness(.95)}
 .account [hidden]{display:none}
-.account :is(button,input,textarea,a):focus-visible{outline:3px solid var(--accent-ink);outline-offset:3px}
+.account :is(button,input,textarea,a,select,summary):focus-visible{outline:3px solid var(--accent-ink);outline-offset:3px}
+.account summary{cursor:pointer;min-height:24px}.account .panel{overflow-wrap:anywhere}
 .account .token-list{list-style:none;margin:0;padding:0}.token-row{padding:16px 0;border-top:1px solid var(--line);display:grid;gap:12px}
 .token-row:first-child{padding-top:0;border:0}.token-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.token-name strong{overflow-wrap:anywhere}
 .token-meta{font-size:13px;color:var(--muted);margin:6px 0}.token-note{font-size:15px;color:var(--ink2)}

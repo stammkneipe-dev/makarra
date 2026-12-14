@@ -1257,6 +1257,12 @@
           "updated_at"
         ],
         "properties": {
+          "created_by_user_id": {
+            "type": "string"
+          },
+          "created_by_name": {
+            "type": ["string", "null"]
+          },
           "id": {
             "type": "string"
           },
@@ -3210,10 +3216,107 @@
           }
         }
       },
+      "RequestSelection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["resources"],
+        "properties": {
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShareResource"
+            },
+            "minItems": 1,
+            "maxItems": 3
+          }
+        }
+      },
+      "PendingRequests": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["id", "resources", "expires_at"],
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "resources": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ShareResource"
+              },
+              "minItems": 1,
+              "maxItems": 3
+            },
+            "expires_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      },
+      "RequestLink": {
+        "type": "object",
+        "required": ["id", "resources", "expires_at", "url"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShareResource"
+            },
+            "minItems": 1,
+            "maxItems": 3
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "RequestPreview": {
+        "type": "object",
+        "required": ["id", "resources", "expires_at", "viewer_id", "display_name", "email"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShareResource"
+            },
+            "minItems": 1,
+            "maxItems": 3
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "viewer_id": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
       "ShareResource": {
         "type": "string",
-        "enum": ["training", "bodyweight"],
-        "description": "training: sessions, sets, and week stats. bodyweight: weigh-ins and the trend."
+        "enum": ["training", "bodyweight", "plans"],
+        "description": "training: sessions, sets, and week stats. bodyweight: weigh-ins and the trend. plans: manage own trainer-authored plans."
       },
       "ShareCreate": {
         "type": "object",
@@ -3223,7 +3326,8 @@
           "resources": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ShareResource"
+              "type": "string",
+              "enum": ["training", "bodyweight"]
             },
             "minItems": 1,
             "maxItems": 2
@@ -3242,7 +3346,8 @@
           "resources": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ShareResource"
+              "type": "string",
+              "enum": ["training", "bodyweight"]
             }
           },
           "expires_at": {
@@ -3264,7 +3369,8 @@
           "resources": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ShareResource"
+              "type": "string",
+              "enum": ["training", "bodyweight"]
             }
           },
           "expires_at": {
@@ -3287,7 +3393,9 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ShareResource"
-            }
+            },
+            "minItems": 1,
+            "maxItems": 3
           }
         }
       },
@@ -7527,6 +7635,1130 @@
         }
       }
     },
+    "/trainer": {
+      "get": {
+        "summary": "Athletes, pending requests and outgoing grants",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/trainer/{owner}": {
+      "parameters": [
+        {
+          "name": "owner",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Shared athlete details",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/trainer/requests": {
+      "parameters": [],
+      "post": {
+        "summary": "Request selected resources",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Session cookie and same-origin Origin header required.",
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "303": {
+            "description": "Return to dashboard"
+          },
+          "400": {
+            "description": "Invalid form"
+          },
+          "403": {
+            "description": "Wrong origin"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/trainer/withdraw/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Withdraw request",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Session cookie and same-origin Origin header required.",
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "303": {
+            "description": "Return to dashboard"
+          },
+          "400": {
+            "description": "Invalid form"
+          },
+          "403": {
+            "description": "Wrong origin"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/trainer/incoming/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Leave athlete",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Session cookie and same-origin Origin header required.",
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "303": {
+            "description": "Return to dashboard"
+          },
+          "400": {
+            "description": "Invalid form"
+          },
+          "403": {
+            "description": "Wrong origin"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/trainer/outgoing/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Revoke trainer access",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Session cookie and same-origin Origin header required.",
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "303": {
+            "description": "Return to dashboard"
+          },
+          "400": {
+            "description": "Invalid form"
+          },
+          "403": {
+            "description": "Wrong origin"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/trainer/{ownerId}/plans": {
+      "parameters": [
+        {
+          "name": "ownerId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Create a strength plan",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Session cookie and same-origin Origin header required.",
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "303": {
+            "description": "Return to dashboard"
+          },
+          "400": {
+            "description": "Invalid form"
+          },
+          "403": {
+            "description": "Wrong origin"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/trainer/{ownerId}/plans/{id}": {
+      "parameters": [
+        {
+          "name": "ownerId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Edit an authored plan",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Session cookie and same-origin Origin header required.",
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "303": {
+            "description": "Return to dashboard"
+          },
+          "400": {
+            "description": "Invalid form"
+          },
+          "403": {
+            "description": "Wrong origin"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/trainer/{ownerId}/plans/{id}/delete": {
+      "parameters": [
+        {
+          "name": "ownerId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Delete an authored plan",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Session cookie and same-origin Origin header required.",
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "303": {
+            "description": "Return to dashboard"
+          },
+          "400": {
+            "description": "Invalid form"
+          },
+          "403": {
+            "description": "Wrong origin"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/share/request": {
+      "parameters": [],
+      "post": {
+        "summary": "Accept selected resources or decline a request",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Session cookie and same-origin Origin header required.",
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "303": {
+            "description": "Return to dashboard"
+          },
+          "400": {
+            "description": "Invalid form"
+          },
+          "403": {
+            "description": "Wrong origin"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/api/shares/requests": {
+      "get": {
+        "summary": "Pending requests without codes",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Links",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingRequests"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Request access via a single-use link valid for seven days",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestSelection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Link shown once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestLink"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Same-origin Origin header required for writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, used, or expired invitation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shares/requests/{code}": {
+      "parameters": [
+        {
+          "name": "code",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Preview trainer identity and requested areas",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, used, or expired invitation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shares/requests/{code}/accept": {
+      "parameters": [
+        {
+          "name": "code",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Grant a nonempty subset of requested areas",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestSelection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Completed"
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Same-origin Origin header required for writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, used, or expired invitation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identity service unreachable; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shares/requests/{code}/decline": {
+      "parameters": [
+        {
+          "name": "code",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Decline access",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Completed"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Same-origin Origin header required for writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, used, or expired invitation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shares/requests/pending/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "delete": {
+        "summary": "Withdraw own pending link by id",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Completed"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Same-origin Origin header required for writes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, used, or expired invitation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/{ownerId}/plans": {
+      "parameters": [
+        {
+          "name": "ownerId",
+          "in": "path",
+          "required": true,
+          "description": "The user who shares this area with the caller, or the caller.",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "List only plans authored by this trainer",
+        "description": "Both date bounds are inclusive. The app reads today's plan with from=to=today.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plans",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["plans"],
+                  "properties": {
+                    "plans": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Plan"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not granted or not authored by caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identity service unreachable; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a plan for an athlete using catalog exercises",
+        "description": "For a coach agent planning a session ahead of time. Only global or own strength and cardio exercises can be planned: unknown ids are 404, bike exercises 409. A cardio set needs duration_s, a strength set must not have it; a mismatch is 400. A repeated client_request_id returns 200 with the existing plan and header X-Idempotent-Replay: true.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Idempotent replay",
+            "headers": {
+              "X-Idempotent-Replay": {
+                "schema": {
+                  "const": "true"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not granted or not authored by caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not a strength exercise",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identity service unreachable; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/{ownerId}/plans/{id}": {
+      "parameters": [
+        {
+          "name": "ownerId",
+          "in": "path",
+          "required": true,
+          "description": "The user who shares this area with the caller, or the caller.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "summary": "Change the date, title or notes of a trainer-authored plan",
+        "description": "Omitted fields stay. A linked session_id must be the user's own strength session, otherwise 400. A plan with program_run_id going to done counts as the run's next session, once; skipping or deleting it moves the run's open plans one number back.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "planned_on": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "notes": {
+                    "type": ["string", "null"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not granted or not authored by caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identity service unreachable; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a plan authored by this trainer",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not granted or not authored by caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identity service unreachable; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/shares/invitations": {
       "post": {
         "summary": "Create an invite link for the training log and/or bodyweight. 7 days, single use.",
@@ -7752,7 +8984,7 @@
           "description": "Which area to end; without it both end.",
           "schema": {
             "type": "string",
-            "enum": ["training", "bodyweight"]
+            "enum": ["training", "bodyweight", "plans"]
           }
         }
       ],
@@ -7823,7 +9055,7 @@
           "description": "Which area to end; without it both end.",
           "schema": {
             "type": "string",
-            "enum": ["training", "bodyweight"]
+            "enum": ["training", "bodyweight", "plans"]
           }
         }
       ],

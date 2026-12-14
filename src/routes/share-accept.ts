@@ -1,6 +1,7 @@
 import { Hono } from "hono";
-import { z } from "zod";
 import { isSecure, sessionUser } from "../auth";
+import { previewRequest } from "../share-requests";
+import { consentPage } from "../dashboard/trainer";
 import {
   shareAcceptedPage,
   shareGonePage,
@@ -12,8 +13,6 @@ import { identityGate } from "../identity-gate";
 import { shareReturnCookie } from "../share-cookie";
 import { shareCodeSchema } from "../share-schemas";
 import { acceptInvitation, invitationState, SHARE_ACCEPT_PATH } from "../shares";
-
-const AcceptFormSchema = z.object({ code: shareCodeSchema });
 
 /** Invite pages hold a one-time code; no cache may keep them. */
 function page(html: string, status = 200): Response {
@@ -51,9 +50,20 @@ export function shareAcceptRoutes(): Hono<{ Bindings: Env }> {
 
     const state = await invitationState(c.env.DB, code.data);
 
-    if (state.kind === "gone") return page(shareGonePage(), 404);
-
     const session = await sessionUser(c.env.DB, c.req.raw.headers.get("Cookie"));
+
+    if (state.kind === "gone") {
+      const request = await previewRequest(c.env.DB, code.data, session?.userId ?? "");
+
+      if (request === null) return page(shareGonePage(), 404);
+
+      if (session === undefined) return loginFirst(code.data, c.req.url);
+      const response = page(consentPage(request, code.data));
+      response.headers.set("Referrer-Policy", "same-origin");
+      response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
+
+      return response;
+    }
 
     if (session === undefined) return loginFirst(code.data, c.req.url);
 
@@ -62,18 +72,23 @@ export function shareAcceptRoutes(): Hono<{ Bindings: Env }> {
     return page(shareInvitationPage(state.preview, code.data, ownLink));
   });
 
+  return app.route("/", acceptPost());
+}
+
+function acceptPost() {
+  const app = new Hono<{ Bindings: Env }>();
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.post(SHARE_ACCEPT_PATH, async (c) => {
     const session = await sessionUser(c.env.DB, c.req.raw.headers.get("Cookie"));
 
     if (session === undefined) return c.redirect("/login");
 
-    const form = AcceptFormSchema.safeParse(await c.req.parseBody());
+    const form = shareCodeSchema.safeParse((await c.req.parseBody())["code"]);
 
     if (!form.success) return page(shareGonePage(), 404);
 
     const gate = identityGate(c.env);
-    const outcome = await acceptInvitation(c.env.DB, gate, form.data.code, session.userId);
+    const outcome = await acceptInvitation(c.env.DB, gate, form.data, session.userId);
 
     if (outcome.kind === "gone") return page(shareGonePage(), 404);
 

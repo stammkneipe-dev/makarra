@@ -55,6 +55,7 @@ data class Plan(
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("program_run_id") val programRunId: String? = null,
     @SerialName("program_session") val programSession: Int? = null,
+    @SerialName("created_by_name") val createdByName: String? = null,
 )
 
 @Serializable

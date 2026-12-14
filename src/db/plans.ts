@@ -18,6 +18,7 @@ export type NewPlanExercise = TargetSets & {
 };
 
 export interface NewPlan {
+  readonly author?: string;
   readonly id: string;
   readonly userId: string;
   readonly clientRequestId: string | null;
@@ -40,7 +41,8 @@ export interface PlanChanges {
 
 const PLAN_SELECT =
   "SELECT id, client_request_id, planned_on, title, notes, status, session_id, created_at," +
-  " updated_at, program_run_id, program_session FROM plans";
+  " updated_at, program_run_id, program_session, created_by_user_id," +
+  " (SELECT display_name FROM profiles WHERE user_id=plans.created_by_user_id) AS created_by_name FROM plans";
 
 function groupPlanSets(rows: readonly unknown[]): Map<string, PlanSet[]> {
   const setsByExercise = new Map<string, PlanSet[]>();
@@ -122,7 +124,11 @@ async function toPlans(
           locale,
         );
 
-  return rows.map((row) => ({ ...row, exercises: exercises.get(row.id) ?? [] }));
+  return rows.map(({ created_by_user_id, created_by_name, ...row }) => {
+    const plan = { ...row, exercises: exercises.get(row.id) ?? [] };
+
+    return created_by_user_id === null ? plan : { ...plan, created_by_user_id, created_by_name };
+  });
 }
 
 async function plansWhere(
@@ -150,11 +156,12 @@ export function listPlans(
   from: string | null,
   to: string | null,
   locale: Locale,
+  author: string | null = null,
 ): Promise<Plan[]> {
   return plansWhere(
     db,
-    "user_id = ?1 AND (?2 IS NULL OR planned_on >= ?2) AND (?3 IS NULL OR planned_on <= ?3)",
-    [userId, from, to],
+    "user_id = ?1 AND (?2 IS NULL OR planned_on >= ?2) AND (?3 IS NULL OR planned_on <= ?3) AND (?4 IS NULL OR created_by_user_id=?4)",
+    [userId, from, to, author],
     locale,
   );
 }
@@ -227,7 +234,7 @@ export function planStatements(
     db
       .prepare(
         "INSERT INTO plans (id, user_id, client_request_id, planned_on, title, notes, created_at," +
-          " updated_at, program_run_id, program_session) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8, ?9)",
+          " updated_at, program_run_id, program_session,created_by_user_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8, ?9,?10)",
       )
       .bind(
         plan.id,
@@ -239,6 +246,7 @@ export function planStatements(
         plan.nowIso,
         plan.programRunId ?? null,
         plan.programSession ?? null,
+        plan.author ?? null,
       ),
     ...exerciseStatements(db, plan.id, plan.exercises),
   ];
@@ -280,16 +288,4 @@ export async function deletePlan(
   userId: string,
 ): Promise<void> {
   await db.prepare("DELETE FROM plans WHERE id = ?1 AND user_id = ?2").bind(id, userId).run();
-}
-
-export async function exerciseInPlan(
-  db: Readonly<D1Database>,
-  exerciseId: string,
-): Promise<boolean> {
-  const raw = await db
-    .prepare("SELECT 1 AS used FROM plan_exercises WHERE exercise_id = ?1 LIMIT 1")
-    .bind(exerciseId)
-    .first();
-
-  return raw !== null;
 }

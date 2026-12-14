@@ -1,7 +1,7 @@
 // Read-only sharing (#81); src/types.ts is at its size limit.
 
 /** What an owner can share read-only (#81): the training log (sessions, sets, stats) or bodyweight. */
-export type ShareResource = "training" | "bodyweight";
+export type ShareResource = "training" | "bodyweight" | "plans";
 
 /** A new invite link. The code is in the URL only; D1 keeps its SHA-256. */
 export type ShareInvitation = {

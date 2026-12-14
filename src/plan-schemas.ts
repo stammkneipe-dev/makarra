@@ -66,7 +66,15 @@ export const planListQuerySchema = z.object({
   to: dateSchema.optional(),
 });
 
+export const coachPatchSchema = planPatchSchema.pick({
+  planned_on: true,
+  title: true,
+  notes: true,
+});
+
 export const planRowSchema = z.object({
+  created_by_user_id: z.string().nullable(),
+  created_by_name: z.string().nullable(),
   id: z.string(),
   client_request_id: z.string().nullable(),
   planned_on: z.string(),
