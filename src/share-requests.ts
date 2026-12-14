@@ -1,7 +1,7 @@
 import { mintShareCode, sha256Hex } from "./auth";
 import { claimRequest, insertRequest, releaseRequest, requestPreview } from "./db/share-requests";
 import type { IdentityGate } from "./identity-gate";
-import { addViewer } from "./keto";
+import { grantAreas } from "./share-grants";
 import type { ShareResource } from "./share-types";
 import { INVITATION_TTL_MS, SHARE_ACCEPT_PATH } from "./shares";
 
@@ -30,7 +30,7 @@ export async function decideRequest(
   athlete: string,
   code: string,
   selection: readonly ShareResource[] | "decline",
-): Promise<"gone" | "unavailable" | "accepted" | "declined"> {
+): Promise<"gone" | "unavailable" | "incomplete" | "accepted" | "declined"> {
   const hash = await sha256Hex(code);
   const request = await requestPreview(db, hash, athlete);
 
@@ -48,14 +48,9 @@ export async function decideRequest(
 
   if (selection === "decline") return "declined";
 
-  const writes = await Promise.all(
-    selection.map((resource) =>
-      addViewer(gate, { resource, ownerId: athlete, viewerId: request.viewer_id }),
-    ),
-  );
+  const result = await grantAreas(gate, athlete, request.viewer_id, selection);
 
-  if (writes.every((write) => write.kind === "ok")) return "accepted";
-  await releaseRequest(db, hash);
+  if (result === "unavailable") await releaseRequest(db, hash);
 
-  return "unavailable";
+  return result;
 }

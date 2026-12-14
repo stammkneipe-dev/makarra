@@ -133,6 +133,28 @@ it("creates and revokes a plan grant through browser forms without JavaScript", 
   expect((await browser(trainer.cookie, path + "/plans", "POST", body)).status).toBe(404);
 });
 
+it("undoes the first grant before a failed second write can be retried", async () => {
+  const both = '{"resources":["training","plans"]}';
+  const { trainer, athlete, path, code } = await pair("coach-retry", both);
+  const second = `"namespace":"MakarraPlans","object":"${athlete.userId}"`;
+  const body = `code=${code}&decision=accept&resources=training&resources=plans`;
+  await setGateDown(second, true);
+
+  try {
+    const response = await browser(athlete.cookie, "/share/request", "POST", body);
+    expect(response.status).toBe(503);
+    expect(await response.text()).toContain("denselben Link später erneut");
+    expect(await structured(trainer.token, "list_athletes", "{}")).toEqual({ athletes: [] });
+  } finally {
+    await setGateDown(second, false);
+  }
+
+  expect((await browser(athlete.cookie, path + "/accept", "POST", both)).status).toBe(204);
+  expect(await structured(trainer.token, "list_athletes", "{}")).toMatchObject({
+    athletes: [{ user_id: athlete.userId, resources: ["training", "plans"] }],
+  });
+});
+
 it("declines once and rejects added areas", async () => {
   const { athlete, path, trainer } = await pair("coach-decline");
   expect((await browser(athlete.cookie, path + "/accept", "POST", plans)).status).toBe(404);
@@ -187,6 +209,28 @@ it("manages only authored plans and fails closed", async () => {
   } finally {
     await setGateDown(athlete.userId, false);
   }
+});
+
+it.each(["done", "skipped"])("keeps %s plans read-only for their trainer", async (status) => {
+  const { trainer, athlete, path, detail } = await pair("coach-history-" + status, plans);
+  await browser(athlete.cookie, path + "/accept", "POST", plans);
+  const root = `/api/users/${athlete.userId}/plans`;
+  const response = await send(trainer.token, "POST", root, planBody("2026-12-22"));
+  const { id } = z.object({ id: z.string() }).parse(await response.json());
+  const history = "/api/plans/" + id;
+  const item = root + "/" + id;
+  const args = JSON.stringify({ owner: athlete.userId, id });
+  expect((await send(athlete.token, "PATCH", history, JSON.stringify({ status }))).status).toBe(
+    200,
+  );
+  expect((await send(trainer.token, "PATCH", item, '{"title":"Changed"}')).status).toBe(404);
+  expect((await send(trainer.token, "DELETE", item)).status).toBe(404);
+  expect(await toolErrorCode(trainer.token, "delete_plan", args)).toBe("not_found");
+  expect(await (await send(athlete.token, "GET", history)).json()).toMatchObject({
+    status,
+    title: "Oberkörper A",
+  });
+  expect(await (await browser(trainer.cookie, detail)).text()).not.toContain("Plan löschen");
 });
 
 it("scopes MCP plans to the trainer and leaves them with the athlete after revocation", async () => {

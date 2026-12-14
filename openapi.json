@@ -8625,7 +8625,7 @@
         }
       ],
       "patch": {
-        "summary": "Change the date, title or notes of a trainer-authored plan",
+        "summary": "Change the date, title or notes of an open plan authored by this trainer",
         "description": "Omitted fields stay. A linked session_id must be the user's own strength session, otherwise 400. A plan with program_run_id going to done counts as the run's next session, once; skipping or deleting it moves the run's open plans one number back.",
         "security": [
           {
@@ -8709,7 +8709,7 @@
         }
       },
       "delete": {
-        "summary": "Delete a plan authored by this trainer",
+        "summary": "Delete an open plan authored by this trainer",
         "security": [
           {
             "bearerAuth": []

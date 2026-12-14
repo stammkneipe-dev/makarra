@@ -62,10 +62,16 @@ export function shareGonePage(): string {
   );
 }
 
-export function shareUnavailablePage(): string {
+export function shareUnavailablePage(reason: "incomplete" | "unavailable"): string {
+  if (reason === "incomplete")
+    return htmlPage(
+      "Freigabe prüfen",
+      '<h1>Freigabe prüfen</h1><p>Ein Teil der Freigabe ist möglicherweise aktiv. Der Link bleibt gesperrt. Bitte prüfe unter <a href="/trainer#freigaben">Konto → Freigaben</a>, wer Zugriff hat, bevor du einen neuen Link verwendest.</p>',
+    );
+
   return htmlPage(
     "Gerade nicht möglich",
-    "<h1>Gerade nicht möglich</h1><p>Der Anmeldedienst ist nicht erreichbar. Die Einladung " +
-      `bleibt gültig, bitte öffne den Link gleich noch einmal.</p>${BACK}`,
+    "<h1>Freigabe nicht gespeichert</h1><p>Der Dienst ist gerade nicht erreichbar. " +
+      `Bitte öffne denselben Link später erneut und bestätige deine Auswahl.</p>${BACK}`,
   );
 }

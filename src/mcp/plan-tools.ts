@@ -179,7 +179,7 @@ function deletePlanTool(registry: ToolRegistry, context: ToolContext): void {
     description:
       "Deletes one of the user's plans by id, in any status. Logged sessions stay. A program " +
       "plan deleted here is not counted as done; that run's open plans are replanned. A deleted " +
-      "routine plan does not come back.",
+      "routine plan does not come back. For an athlete, only your own plans still marked planned can be deleted.",
     annotations: DESTRUCTIVE,
     input: z.strictObject({ id: z.string().min(1).max(80), owner: ownerInput }),
     run: async (input) => {

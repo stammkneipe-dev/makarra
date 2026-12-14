@@ -8,7 +8,7 @@ export async function changeAuthoredPlan(
   id: string,
   patch: Readonly<z.infer<typeof coachPatchSchema>> | "delete",
 ) {
-  const where = " WHERE user_id=?1 AND created_by_user_id=?2 AND id=?3";
+  const where = " WHERE user_id=?1 AND created_by_user_id=?2 AND id=?3 AND status='planned'";
 
   const statement =
     patch === "delete"

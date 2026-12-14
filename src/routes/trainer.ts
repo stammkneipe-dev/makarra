@@ -105,7 +105,9 @@ function decisionRoutes() {
 
       if (result === "gone") return c.json(GONE, 404);
 
-      return result === "unavailable" ? c.json(unavailableBody(), 503) : c.body(null, 204);
+      return result === "unavailable" || result === "incomplete"
+        ? c.json(unavailableBody(), 503)
+        : c.body(null, 204);
     });
   }
 
@@ -144,7 +146,8 @@ function consentRoute() {
 
     if (result === "gone") return htmlResponse(shareGonePage(), 404);
 
-    if (result === "unavailable") return htmlResponse(shareUnavailablePage(), 503);
+    if (result === "unavailable" || result === "incomplete")
+      return htmlResponse(shareUnavailablePage(result), 503);
 
     return htmlResponse(
       decisionPage(result === "accepted" ? "Freigabe erteilt" : "Anfrage abgelehnt"),

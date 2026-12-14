@@ -92,7 +92,7 @@ function acceptPost() {
 
     if (outcome.kind === "gone") return page(shareGonePage(), 404);
 
-    if (outcome.kind === "unavailable") return page(shareUnavailablePage(), 503);
+    if (outcome.kind !== "accepted") return page(shareUnavailablePage(outcome.kind), 503);
 
     return page(shareAcceptedPage(outcome.preview));
   });

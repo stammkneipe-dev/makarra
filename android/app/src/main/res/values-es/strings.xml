@@ -130,6 +130,7 @@
     <string name="training_finish_failed">No se pudo guardar el entrenamiento. Sigue en el dispositivo.</string>
     <string name="training_plan_not_updated">Entrenamiento guardado. El plan no cambió: %1$s</string>
     <string name="planning_title">Planes y plantillas</string>
+    <string name="planning_author">de %1$s</string>
     <string name="planning_week">Esta semana</string>
     <string name="planning_templates">Plantillas y rutinas</string>
     <string name="planning_no_plans">No hay nada planificado para los próximos siete días.</string>

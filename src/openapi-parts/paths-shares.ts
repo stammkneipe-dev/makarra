@@ -187,7 +187,7 @@ export const pathsShares = {
     parameters: [ownerParameter, ...item.parameters],
     patch: {
       ...item.patch,
-      summary: "Change the date, title or notes of a trainer-authored plan",
+      summary: "Change the date, title or notes of an open plan authored by this trainer",
       requestBody: {
         content: {
           "application/json": {
@@ -207,7 +207,7 @@ export const pathsShares = {
     },
     delete: {
       ...item.delete,
-      summary: "Delete a plan authored by this trainer",
+      summary: "Delete an open plan authored by this trainer",
       responses: { ...item.delete.responses, ...planErrors },
     },
   },

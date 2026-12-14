@@ -1,9 +1,12 @@
 import { escapeHtml } from "../http";
 
+import type { PlanStatus } from "../types";
+
 interface Item {
   readonly id: string;
   readonly title: string;
   readonly planned_on: string;
+  readonly status: PlanStatus;
 }
 
 interface Choice {
@@ -27,6 +30,9 @@ export function plansPanel(owner: string, plans: readonly Item[], choices: reado
     .join("");
 
   const items = plans.map((item) => {
+    if (item.status !== "planned")
+      return `<p class="panel">${escapeHtml(item.planned_on)} · ${escapeHtml(item.title)} · ${item.status === "done" ? "Erledigt" : "Übersprungen"}</p>`;
+
     const action = path + "/" + encodeURIComponent(item.id);
 
     return `<details class="panel"><summary>${escapeHtml(item.planned_on)} · ${escapeHtml(item.title)}</summary><form method="post" action="${action}">${fields(item.title, item.planned_on)}<button>Änderungen speichern</button></form><form method="post" action="${action}/delete"><button class="danger">Plan löschen</button></form></details>`;
