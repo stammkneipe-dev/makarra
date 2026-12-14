@@ -170,7 +170,14 @@ final class SetAdjusterTests: XCTestCase {
         // Übung 8 is far below the first screen; its sets weigh 45 kg.
         let target = chips.matching(NSPredicate(format: "value == '45 kg'")).firstMatch
         scroll(app, until: target)
-        guard target.isHittable else { return XCTFail("not reached: \(target)\n\(app.debugDescription)") }
+        // The taller barbell rows (ADR-029) can leave the chip under the floating bar,
+        // where a tap lands on the bar; one short drag clears it (bar top ~728).
+        if target.frame.midY > 690 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        }
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: target)
+        XCTAssertEqual(XCTWaiter().wait(for: [hittable], timeout: 3), .completed, "not reached: \(target.debugDescription)")
         target.tap()
         XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 3))
         let plus = app.buttons["1 Kilogramm mehr"].firstMatch
