@@ -11,7 +11,7 @@
 #
 # Honest limit: this proves same-toolchain reproducibility (path/cache independent),
 # not cross-machine equality with F-Droid's build server (different JDK/OS/SDK).
-# CI runs the same script on Linux (see .github/workflows/android.yml); a macOS vs
+# CI runs the same script on Linux (see .github/workflows/android-foss-reproducible.yml); a macOS vs
 # Linux difference would surface as different hashes for the same commit.
 #
 # Requires: JDK 21 (JAVA_HOME or a discoverable toolchain) and ANDROID_HOME.
