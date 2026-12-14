@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -21,9 +23,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -38,7 +37,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
@@ -112,14 +110,15 @@ private fun FilterChips(
     selected: WorkoutType?,
     onSelect: (WorkoutType?) -> Unit,
 ) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        filters.forEachIndexed { index, (type, label) ->
-            SegmentedButton(
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
+        filters.forEach { (type, label) ->
+            FilterChip(
                 selected = type == selected,
                 onClick = { onSelect(type) },
-                shape = SegmentedButtonDefaults.itemShape(index, filters.size),
+                label = { Text(stringResource(label)) },
+                leadingIcon = if (type == selected) ({ Text("✓") }) else null,
                 modifier = Modifier.heightIn(min = Dash.touchTarget),
-            ) { Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            )
         }
     }
 }
@@ -139,7 +138,7 @@ internal fun SessionRow(
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         overlineContent = { Text(dayTitle(session.performedOn, currentLocale())) },
-        headlineContent = { Text(title) },
+        headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium) },
         supportingContent = { Text(sessionSummary(session)) },
         trailingContent = {
             IconButton(onClick = { actions.delete(session) }) {

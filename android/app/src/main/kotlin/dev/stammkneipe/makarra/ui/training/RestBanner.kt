@@ -1,10 +1,12 @@
 package dev.stammkneipe.makarra.ui.training
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,10 +21,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.RestState
+import dev.stammkneipe.makarra.ui.Dash
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
@@ -53,21 +57,28 @@ internal fun RestBanner(
         } else {
             stringResource(R.string.training_notification_rest_end)
         }
-    Surface(color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(horizontal = EDGE, vertical = GAP),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(GAP),
-        ) {
-            // Only the phase is a live region, so TalkBack does not read every second.
-            Text(
-                text,
-                Modifier.weight(1f).semantics { if (announce) liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.titleMedium,
-            )
-            TextButton(onClick = onSkip, modifier = Modifier.heightIn(min = TOUCH_TARGET)) {
-                Text(stringResource(R.string.training_rest_skip))
+    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+        Column {
+            FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = Dash.unit),
+                itemVerticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                // Only the phase is a live region, so TalkBack does not read every second.
+                Text(
+                    text,
+                    Modifier.semantics { if (announce) liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.headlineMedium,
+                )
+                TextButton(onClick = onSkip, modifier = Modifier.heightIn(min = TOUCH_TARGET)) {
+                    Text(stringResource(R.string.training_rest_skip))
+                }
             }
+            LinearProgressIndicator(
+                progress = { (left.toFloat() / rest.totalSeconds.coerceAtLeast(1)).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+                trackColor = MaterialTheme.colorScheme.outlineVariant,
+            )
         }
     }
 }

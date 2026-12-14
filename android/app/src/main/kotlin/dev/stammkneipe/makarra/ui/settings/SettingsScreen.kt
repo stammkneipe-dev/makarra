@@ -2,6 +2,7 @@ package dev.stammkneipe.makarra.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +46,7 @@ import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
 import dev.stammkneipe.makarra.ui.ProminentButton
+import dev.stammkneipe.makarra.ui.Stepper
 import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
@@ -198,23 +200,23 @@ private fun TargetStepper(
     onChange: (Int) -> Unit,
 ) {
     val value = stringResource(R.string.settings_target_value, target)
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(Dash.row),
+    ) {
         Text(
             stringResource(R.string.settings_target),
-            Modifier.weight(1f).semantics { stateDescription = value },
+            Modifier.semantics { stateDescription = value },
             style = MaterialTheme.typography.bodyLarge,
         )
-        TextButton(
-            onClick = { onChange(WeeklyTarget.step(target, -1)) },
-            enabled = target > WeeklyTarget.RANGE.first,
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.settings_target_less)) }
-        Text(target.toString(), style = MaterialTheme.typography.titleMedium)
-        TextButton(
-            onClick = { onChange(WeeklyTarget.step(target, 1)) },
-            enabled = target < WeeklyTarget.RANGE.last,
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.settings_target_more)) }
+        Stepper(
+            target.toString(),
+            stringResource(R.string.settings_target_less) to stringResource(R.string.settings_target_more),
+            canDecrease = target > WeeklyTarget.RANGE.first,
+            canIncrease = target < WeeklyTarget.RANGE.last,
+        ) { step -> onChange(WeeklyTarget.step(target, step)) }
     }
 }
 

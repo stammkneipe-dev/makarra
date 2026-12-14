@@ -36,6 +36,7 @@ object Dash {
     val row = 8.dp
     val unit = 4.dp
     val touchTarget = 48.dp
+    val largeTarget = 56.dp
     val cardRadius = RoundedCornerShape(16.dp)
     val controlRadius = RoundedCornerShape(12.dp)
     val chipRadius = RoundedCornerShape(8.dp)
@@ -92,6 +93,7 @@ fun ProminentButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
+        shape = MaterialTheme.shapes.medium,
         colors =
             ButtonDefaults.buttonColors(
                 containerColor = dashColors().kraftFill,
@@ -103,7 +105,7 @@ fun ProminentButton(
 
 /** Tabular figures for every metric, like the iOS rounded monospaced digits. */
 internal val tabular: TextStyle
-    @Composable get() = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum")
+    @Composable get() = MaterialTheme.typography.headlineMedium
 
 /** A section heading above its cards ("Heute", "Letzte 8 Wochen", ...). */
 @Composable
@@ -123,7 +125,7 @@ fun DashCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = dashColors()
-    val shape = Dash.cardRadius
+    val shape = MaterialTheme.shapes.large
     val cardModifier =
         modifier
             .fillMaxWidth()

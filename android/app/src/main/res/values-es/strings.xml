@@ -95,6 +95,8 @@
     <string name="training_set_toggle">%1$s hecha</string>
     <string name="training_set_done">Hecha</string>
     <string name="training_set_open">Pendiente</string>
+    <string name="training_next_set">Siguiente</string>
+    <string name="training_superset">Superserie %1$d</string>
     <string name="training_channel_workout">Entrenamiento en curso</string>
     <string name="training_channel_rest_end">Fin del descanso</string>
     <string name="training_notification_title">Entrenamiento</string>

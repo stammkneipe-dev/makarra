@@ -3,11 +3,15 @@ package dev.stammkneipe.makarra.ui
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 private const val HEX_RADIX = 16
 private const val OPAQUE = 0xFF000000
@@ -93,7 +97,7 @@ internal val LightColors: ColorScheme =
         surfaceContainerLow = Light.surface,
         surfaceContainer = Light.surface,
         surfaceContainerHigh = Light.surface,
-        surfaceContainerHighest = Light.surface,
+        surfaceContainerHighest = hex("#EFE9DE"),
         outline = Light.inkTertiary,
         outlineVariant = Light.hairline,
         error = Light.danger,
@@ -125,12 +129,25 @@ internal val DarkColors: ColorScheme =
         surfaceContainerLow = Dark.surface,
         surfaceContainer = Dark.surface,
         surfaceContainerHigh = Dark.surface,
-        surfaceContainerHighest = Dark.surface,
+        surfaceContainerHighest = hex("#292826"),
         outline = Dark.inkTertiary,
         outlineVariant = Dark.hairline,
         error = Dark.danger,
         onError = Dark.paper,
     )
+
+private val shapes = Shapes(small = Dash.chipRadius, medium = Dash.controlRadius, large = Dash.cardRadius)
+
+private val typography =
+    Typography().run {
+        copy(
+            headlineLarge = headlineLarge.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+            headlineMedium = headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+            titleLarge = titleLarge.copy(fontWeight = FontWeight.Bold),
+            titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 18.sp),
+            labelLarge = labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        )
+    }
 
 /**
  * Material 3 with the Makarra colors. There is no dynamic color (PLAN.md section 11): the wallpaper never
@@ -144,6 +161,11 @@ fun MakarraTheme(
     CompositionLocalProvider(
         LocalDashColors provides if (darkTheme) DarkDashColors else LightDashColors,
     ) {
-        MaterialTheme(colorScheme = if (darkTheme) DarkColors else LightColors, content = content)
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColors else LightColors,
+            typography = typography,
+            shapes = shapes,
+            content = content,
+        )
     }
 }
