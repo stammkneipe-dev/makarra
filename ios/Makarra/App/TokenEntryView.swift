@@ -18,29 +18,31 @@ struct TokenEntryView: View {
                         Text("Willkommen bei \(AppName.current)")
                             .typeRole(.sectionHead)
                             .foregroundStyle(Color.ink)
-                        Text("Du meldest dich einmal mit deinem stammkneipe-Konto an. Danach bleibt die App angemeldet.")
-                            .typeRole(.subhead)
-                            .foregroundStyle(Color.inkSecondary)
-                        Text("Apple, Google oder Passkey")
+                        Text("Ein Konto für alle stammkneipe.dev-Apps. Danach bleibt die App angemeldet.")
                             .typeRole(.subhead)
                             .foregroundStyle(Color.inkSecondary)
                     }
                     .padding(.vertical, Theme.Space.unit)
-                    Button {
-                        Task { await browserLogin() }
-                    } label: {
-                        if busy {
-                            ProgressView()
-                        } else {
-                            Label("Mit stammkneipe-Konto anmelden", systemImage: "person.crop.circle.badge.checkmark")
+                    VStack(alignment: .leading, spacing: Theme.Space.row) {
+                        Button {
+                            Task { await browserLogin() }
+                        } label: {
+                            if busy {
+                                ProgressView()
+                            } else {
+                                Label("Anmelden oder registrieren", systemImage: "person.crop.circle.badge.checkmark")
+                            }
                         }
+                        // Icon and title centered together; a form row would give the Label an icon column.
+                        .labelStyle(.titleAndIcon)
+                        .buttonSizing(.flexible)
+                        .buttonStyle(.glassProminent)
+                        .tint(Color.kraftFill)
+                        .disabled(busy)
+                        Text("Mit Apple, Google oder Passkey")
+                            .typeRole(.subhead)
+                            .foregroundStyle(Color.inkSecondary)
                     }
-                    // Icon and title centered together; a form row would give the Label an icon column.
-                    .labelStyle(.titleAndIcon)
-                    .buttonSizing(.flexible)
-                    .buttonStyle(.glassProminent)
-                    .tint(Color.kraftFill)
-                    .disabled(busy)
                     if let failure {
                         Text(failure)
                             .typeRole(.footnote)

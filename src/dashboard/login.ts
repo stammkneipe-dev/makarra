@@ -48,20 +48,16 @@ function loginErrorHint(reason: string | undefined): string {
   );
 }
 
-function loginButton(button: LoginButton): string {
+function loginButton(button: LoginButton, generic: boolean): string {
   const hint =
     button.hint === undefined ? "" : "<br><small>" + escapeHtml(button.hint) + "</small>";
 
+  const label = generic
+    ? "Anmelden oder registrieren"
+    : "Mit " + escapeHtml(button.displayName) + " anmelden";
+
   // Provider ids are schema-validated word characters, so they are safe inside the href.
-  return (
-    '<p><a href="/auth/oidc/' +
-    button.id +
-    '/start">Mit ' +
-    escapeHtml(button.displayName) +
-    " anmelden</a>" +
-    hint +
-    "</p>"
-  );
+  return '<p><a href="/auth/oidc/' + button.id + '/start">' + label + "</a>" + hint + "</p>";
 }
 
 export function loginPage(
@@ -72,7 +68,7 @@ export function loginPage(
     "Anmeldung",
     "<h1>Bei Makarra anmelden</h1>" +
       loginErrorHint(errorReason) +
-      buttons.map((button) => loginButton(button)).join(""),
+      buttons.map((button) => loginButton(button, buttons.length === 1)).join(""),
   );
 }
 
