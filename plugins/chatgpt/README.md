@@ -4,7 +4,7 @@ Public-directory package source. Uses the existing remote MCP server with OAuth 
 
 ## Release blockers
 
-- Add the supplied 256px PNG icon and reference it in the manifest.
+- Icons: `assets/logo.png` (512 px) and `assets/icon.png` (48 px), with dark variants, all from `brand/`. Check them in the dashboard preview.
 - Verify all listing URLs and privacy coverage for AI processing.
 - Verify live OAuth, tool discovery and tool annotations; execute review cases with a dedicated test account. All cases currently not run.
 - Confirm verified publisher, countries and commerce declaration; record and host a real demo.
