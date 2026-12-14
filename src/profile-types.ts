@@ -1,4 +1,5 @@
-import type { DateString } from "./types";
+/** A calendar date `YYYY-MM-DD`. */
+export type DateString = string;
 
 /** A fixed palette key for one plate's color (ADR-029); unknown keys read as the standard color. */
 export type PlateColorKey =

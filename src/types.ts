@@ -5,7 +5,7 @@ import type {
   LocalizedExercise,
 } from "./exercise-types";
 import type { E1rmEstimate } from "./muscle-types";
-import type { Profile } from "./profile-types";
+import type { DateString, Profile } from "./profile-types";
 
 export type * from "./exercise-types";
 
@@ -18,8 +18,6 @@ export type * from "./code-types";
 export type * from "./error-types";
 
 export type * from "./profile-types";
-
-export type DateString = string;
 
 export type User = {
   id: string;
