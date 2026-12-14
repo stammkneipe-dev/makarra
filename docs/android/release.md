@@ -76,6 +76,7 @@ cd android
 2. Make sure all four signing secrets exist (see Signing): the workflow refuses to publish anything unsigned.
 3. Add the fastlane changelog for the new versionCode: `android/fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt` (100 for `0.1.0`).
 4. Tag and push: `git tag android-v1.4.2 && git push origin android-v1.4.2`.
+5. After the workflow publishes the release, verify the Obtainium filters (see below): `python3 android/scripts/obtainium_links.py --check` must match exactly one asset per config. If `android/scripts/obtainium_links.py` changed, run its unit tests too.
 
 `.github/workflows/android-release.yml` then verifies the foss graph, builds the signed `foss` and `play` APKs plus both play AABs, and creates the GitHub Release with assets:
 
@@ -87,7 +88,34 @@ The AABs (`makarra-<version>-play.aab`, `makarra-<version>-wear-play.aab`) are k
 
 ### Obtainium setup
 
-Add the app in Obtainium from this GitHub repo (`stammkneipe-dev/makarra`), source = GitHub Releases, then set the asset filter ("Filter APKs by" / include filter) to exactly one channel:
+One tap: the README badges ("Obtainium – mit Watch" = play, "Obtainium – ohne Google" = foss) are one-tap install links — no URL or regex typing. Both configs share the package ID `dev.stammkneipe.makarra`, so a device can hold only one of them. The play config adds the Wear companion (Play Services); the foss config has neither Google services nor a watch link.
+
+The links come from `android/scripts/obtainium_links.py` (stdlib only), the single source of truth for both configs: names, badge labels, `about` texts and the `apkFilterRegEx` values. Never edit the encoded URLs by hand — regenerate instead:
+
+```bash
+python3 android/scripts/obtainium_links.py            # redirect + bare obtainium:// links
+python3 android/scripts/obtainium_links.py --badges   # README badge lines, in CONFIGS order
+python3 android/scripts/obtainium_links.py --json     # decoded configs (manual setup, PRs)
+```
+
+The configs are minimal, per the Obtainium directory's CONTRIBUTING rule: the top level is `id`/`url`/`author`/`name`/`additionalSettings`, and inside `additionalSettings` only `apkFilterRegEx` and `about` are set — everything else stays at Obtainium's defaults. The unit test pins every emitted key against the known-valid key sets of a real-world export, so an unknown key fails loudly:
+
+```bash
+python3 -m unittest discover -s android/scripts -p 'test_obtainium_links.py'
+```
+
+The test is not wired into `mise run check` or the Gradle `check` (both gates stay as they are); run it as part of the release checklist (step 5 above) whenever the script changes.
+
+After each release, verify every `apkFilterRegEx` still matches exactly one asset of the new release (non-zero exit otherwise):
+
+```bash
+python3 android/scripts/obtainium_links.py --check                       # latest release
+python3 android/scripts/obtainium_links.py --check --tag android-v1.4.2  # pinned tag
+```
+
+The badge links go through the redirect page at `apps.obtainium.imranr.dev/redirect?r=obtainium://app/...`, which per their BADGING notes loads Plausible analytics and AdSense and only then forwards to Obtainium (or shows a "get Obtainium" prompt when the app is missing). The bare `obtainium://app/...` links in the script's default output skip that hop — prefer them anywhere the redirect page is not acceptable.
+
+Manual fallback (no tap): add the app in Obtainium from this GitHub repo (`stammkneipe-dev/makarra`), source = GitHub Releases, then set the asset filter ("Filter APKs by" / include filter) to exactly one channel:
 
 - foss channel: `makarra-[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?-foss\.apk$`
 - play channel: `makarra-[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?-play\.apk$`
@@ -95,6 +123,10 @@ Add the app in Obtainium from this GitHub repo (`stammkneipe-dev/makarra`), sour
 The optional suffix group covers pre-release tags such as `android-v0.2.0-rc1` (asset `makarra-0.2.0-rc1-foss.apk`).
 
 Without a filter Obtainium may pick either APK; the names are distinct precisely so the filter is a one-line regex. The `foss` APK is the one to publish in instructions for de-googled devices.
+
+#### Later: Obtainium directory
+
+Not eligible yet: the directory at `apps.obtainium.imranr.dev` requires at least 35 GitHub stars and a repository age of at least 4 months. This repo was created 2026-11-26 and is below both bars today, so the earliest possible submission is 2027-03-26 — and only if it has 35+ stars by then. When eligible, the entry goes to `public/data/apps/complex/dev.stammkneipe.makarra.json` in that repo: a `configs` array with the two variants (`altLabel` per variant), generated with their `scripts/generate_from_url.py` from our redirect links. Nothing is submitted from here; this is a note for later.
 
 ## F-Droid
 
