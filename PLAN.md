@@ -342,7 +342,9 @@ A coach agent writes a plan ahead of time; the app works through it on the day. 
 
 `GET /api/plans?from=&to=` lists the user's plans oldest `planned_on` first, both bounds inclusive. `POST /api/plans` creates one; a repeated `client_request_id` returns `200` with `X-Idempotent-Replay: true`. `GET`, `PATCH` (`planned_on`, `title`, `notes`, `status`, `session_id`) and `DELETE /api/plans/:id`. Only global or own strength exercises can be planned: unknown is `404`, bike is `409`. A linked `session_id` must be the user's own strength session, otherwise `400`. Deleting an exercise a plan uses is `409`. Export includes plans, and account delete removes them through the cascade.
 
-## Templates and routines
+## Barbell plates
+
+ADR-029, issue #275. Migration `0028` adds `profiles.bar_weight_kg` (default 20, 5–30 in 1.25 steps) and `profiles.enabled_plates_kg` (JSON list, subset of 25/20/15/10/5/2.5/1.25, default all, largest first). `GET/PATCH /api/profile` carry both fields (add only, rule 6); no MCP. Session and plan entries carry `exercise_equipment` (null on catalog rows, like `exercise_measure`). The pure `platesPerSide` in `src/domain/plates.ts` is greedy largest-first per side in whole grams: `exact`, `nearest` (greedy load or greedy plus one smallest plate, ties below; signed `deltaKg`), `belowBar`, `noPlates`. Shared vectors live in `data/plates-vectors.json`, read by the TS, Swift, and Kotlin tests; iOS and Android port the algorithm 1:1 and cache the last profile for offline live use.
 
 ADR-006. Migration `0009_templates.sql` adds `templates` (per user, `client_request_id` unique per user, `title`, `notes`, `weekdays` JSON array of ISO weekdays, `weights` `progressive | fixed`, `paused`), `template_exercises`, `template_sets` (like `plan_sets`, plus nullable `duration_s`, `distance_m`, `level` for ADR-005 cardio), and `routine_runs (template_id, planned_on, plan_id)`.
 

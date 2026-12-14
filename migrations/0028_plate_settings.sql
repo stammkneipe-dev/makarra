@@ -1,0 +1,3 @@
+ALTER TABLE profiles ADD COLUMN bar_weight_kg REAL NOT NULL DEFAULT 20;
+
+ALTER TABLE profiles ADD COLUMN enabled_plates_kg TEXT NOT NULL DEFAULT '[25,20,15,10,5,2.5,1.25]';

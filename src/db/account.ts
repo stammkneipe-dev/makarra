@@ -1,14 +1,24 @@
-import { identityExportRowSchema, profileRowSchema, userRowSchema } from "../schemas";
+import {
+  enabledPlatesSchema,
+  identityExportRowSchema,
+  profileRowSchema,
+  userRowSchema,
+} from "../schemas";
 import type { Identity, Profile, User } from "../types";
 
 export type ProfileSettings = Readonly<
-  Pick<Profile, "display_name" | "height_cm" | "weekly_strength_target">
+  Pick<
+    Profile,
+    "display_name" | "height_cm" | "weekly_strength_target" | "bar_weight_kg" | "enabled_plates_kg"
+  >
 >;
 
 export type ProfileChanges = Readonly<{
   display_name?: string | undefined;
   height_cm?: number | null | undefined;
   weekly_strength_target?: number | undefined;
+  bar_weight_kg?: number | undefined;
+  enabled_plates_kg?: readonly number[] | undefined;
 }>;
 
 export async function findUser(
@@ -30,7 +40,7 @@ export async function findProfile(
 ): Promise<Profile | undefined> {
   const raw = await db
     .prepare(
-      "SELECT p.display_name, p.height_cm, p.weekly_strength_target," +
+      "SELECT p.display_name, p.height_cm, p.weekly_strength_target, p.bar_weight_kg, p.enabled_plates_kg," +
         " b.measured_on AS latest_measured_on, b.weight_kg AS latest_weight_kg" +
         " FROM profiles p LEFT JOIN bodyweight b ON b.id = (" +
         "SELECT id FROM bodyweight WHERE user_id = ?1 ORDER BY measured_on DESC LIMIT 1)" +
@@ -47,6 +57,8 @@ export async function findProfile(
     display_name: row.display_name,
     height_cm: row.height_cm,
     weekly_strength_target: row.weekly_strength_target,
+    bar_weight_kg: row.bar_weight_kg,
+    enabled_plates_kg: enabledPlatesSchema.parse(JSON.parse(row.enabled_plates_kg)),
     latest_bodyweight:
       row.latest_measured_on === null || row.latest_weight_kg === null
         ? null
@@ -65,13 +77,15 @@ export async function updateProfile(
   await db
     .prepare(
       "UPDATE profiles SET display_name = ?2, height_cm = ?3, weekly_strength_target = ?4," +
-        " updated_at = ?5 WHERE user_id = ?1",
+        " bar_weight_kg = ?5, enabled_plates_kg = ?6, updated_at = ?7 WHERE user_id = ?1",
     )
     .bind(
       userId,
       changes.display_name ?? profile.display_name,
       changes.height_cm === undefined ? profile.height_cm : changes.height_cm,
       changes.weekly_strength_target ?? profile.weekly_strength_target,
+      changes.bar_weight_kg ?? profile.bar_weight_kg,
+      JSON.stringify(changes.enabled_plates_kg ?? profile.enabled_plates_kg),
       nowIso,
     )
     .run();

@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { EXERCISE_EQUIPMENT } from "./domain/own-exercise";
 
 export const notesSchema = z.string().max(2000).nullable();
 export const repsSchema = z.number().int().min(1).max(100);
 export const liftSchema = z.number().min(0).max(500);
 export const kindSchema = z.enum(["strength", "bike", "cardio"]);
 export const measureSchema = z.enum(["reps", "time"]);
+export const exerciseEquipmentSchema = z.enum(EXERCISE_EQUIPMENT);
 export const durationSchema = z.number().int().min(1).max(36_000);
 export const distanceSchema = z.number().int().min(0).max(100_000);
 export const levelSchema = z.number().int().min(0).max(50);
@@ -65,6 +67,7 @@ export const namedEntryRowSchema = entryRowSchema.extend({
   exercise_name_de: z.string().nullable(),
   exercise_display_name: z.string(),
   exercise_measure: measureSchema,
+  exercise_equipment: exerciseEquipmentSchema.nullable(),
 });
 
 export const setRowSchema = z.object({

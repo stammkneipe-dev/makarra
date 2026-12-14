@@ -173,10 +173,41 @@ export const weeksQuerySchema = z.object({
   target: z.coerce.number().pipe(weeklyTargetSchema).optional(),
 });
 
+/** One plate denomination in kg (ADR-029). */
+export const plateKgSchema = z.union([
+  z.literal(25),
+  z.literal(20),
+  z.literal(15),
+  z.literal(10),
+  z.literal(5),
+  z.literal(2.5),
+  z.literal(1.25),
+]);
+
+/** Enabled plates, stored canonical: known values only, deduplicated, largest first. */
+export const enabledPlatesSchema = z
+  .array(plateKgSchema)
+  .max(7)
+  .transform((values) =>
+    [25, 20, 15, 10, 5, 2.5, 1.25].filter((plate) =>
+      values.some((value) => value === plate),
+    ),
+  );
+
+export const barWeightSchema = z
+  .number()
+  .min(5)
+  .max(30)
+  .refine((value) => Math.round(value * 100) % 125 === 0, {
+    message: "bar_weight_kg must be a multiple of 1.25",
+  });
+
 export const profilePatchSchema = z.strictObject({
   display_name: z.string().trim().min(1).max(80).optional(),
   height_cm: z.number().int().min(100).max(250).nullable().optional(),
   weekly_strength_target: weeklyTargetSchema.optional(),
+  bar_weight_kg: barWeightSchema.optional(),
+  enabled_plates_kg: enabledPlatesSchema.optional(),
 });
 
 export const accountDeleteSchema = z.object({ email: z.string().trim().min(1).max(320) });
@@ -193,6 +224,8 @@ export const profileRowSchema = z.object({
   display_name: z.string(),
   height_cm: z.number().nullable(),
   weekly_strength_target: z.number(),
+  bar_weight_kg: z.number(),
+  enabled_plates_kg: z.string(),
   latest_measured_on: z.string().nullable(),
   latest_weight_kg: z.number().nullable(),
 });

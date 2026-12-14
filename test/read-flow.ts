@@ -18,6 +18,8 @@ export const ProfileSchema = z.strictObject({
   display_name: z.string(),
   height_cm: z.number().nullable(),
   weekly_strength_target: z.number(),
+  bar_weight_kg: z.number(),
+  enabled_plates_kg: z.array(z.number()),
   latest_bodyweight: z.strictObject({ measured_on: z.string(), weight_kg: z.number() }).nullable(),
 });
 

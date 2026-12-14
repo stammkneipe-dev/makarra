@@ -231,6 +231,7 @@ export default defineConfig(async () => {
           bindings: {
             TEST_MIGRATIONS: migrations,
             TEST_OPENAPI_JSON: readFileSync("openapi.json", "utf8"),
+            TEST_PLATES_VECTORS: readFileSync("data/plates-vectors.json", "utf8"),
             TEST_ROUTE_SOURCES: routeSources(),
             TEST_SERVER_SOURCES: serverSources("src", "src"),
             TEST_LOCALE_HISTORY: localeBypassHistory(),

@@ -3,6 +3,7 @@ import { dateSchema } from "./schemas";
 import {
   distanceSchema,
   durationSchema,
+  exerciseEquipmentSchema,
   exerciseIdSchema,
   levelSchema,
   liftSchema,
@@ -82,6 +83,7 @@ export const planExerciseRowSchema = z.object({
   exercise_name_de: z.string().nullable(),
   exercise_display_name: z.string(),
   exercise_measure: measureSchema,
+  exercise_equipment: exerciseEquipmentSchema.nullable(),
   position: z.number(),
   notes: z.string().nullable(),
   superset: z.number().nullable(),

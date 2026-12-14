@@ -295,6 +295,7 @@
           "exercise_name_de",
           "exercise_display_name",
           "exercise_measure",
+          "exercise_equipment",
           "position",
           "notes",
           "superset",
@@ -322,6 +323,21 @@
             "type": "string",
             "enum": ["reps", "time"],
             "description": "measure of the exercise: time means duration_s of a strength set is the hold in seconds. New values may appear; treat unknown as reps."
+          },
+          "exercise_equipment": {
+            "type": ["string", "null"],
+            "enum": [
+              "barbell",
+              "dumbbell",
+              "kettlebell",
+              "cable",
+              "machine",
+              "bodyweight",
+              "band",
+              "other",
+              null
+            ],
+            "description": "Equipment of the exercise; null on catalog rows and absent from older servers. Only own exercises carry a value."
           },
           "position": {
             "type": "integer"
@@ -534,7 +550,14 @@
       },
       "Profile": {
         "type": "object",
-        "required": ["display_name", "height_cm", "weekly_strength_target", "latest_bodyweight"],
+        "required": [
+          "display_name",
+          "height_cm",
+          "weekly_strength_target",
+          "bar_weight_kg",
+          "enabled_plates_kg",
+          "latest_bodyweight"
+        ],
         "properties": {
           "display_name": {
             "type": "string"
@@ -546,6 +569,21 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 14
+          },
+          "bar_weight_kg": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 30,
+            "description": "Bar weight in kg, a multiple of 1.25 (ADR-029). Default 20."
+          },
+          "enabled_plates_kg": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "enum": [25, 20, 15, 10, 5, 2.5, 1.25]
+            },
+            "maxItems": 7,
+            "description": "Plate denominations the user has, largest first (ADR-029). Default all."
           },
           "latest_bodyweight": {
             "oneOf": [
@@ -1092,6 +1130,7 @@
           "exercise_name_de",
           "exercise_display_name",
           "exercise_measure",
+          "exercise_equipment",
           "position",
           "notes",
           "superset",
@@ -1119,6 +1158,21 @@
             "type": "string",
             "enum": ["reps", "time"],
             "description": "measure of the exercise: time means duration_s of a strength set is the hold in seconds. New values may appear; treat unknown as reps."
+          },
+          "exercise_equipment": {
+            "type": ["string", "null"],
+            "enum": [
+              "barbell",
+              "dumbbell",
+              "kettlebell",
+              "cable",
+              "machine",
+              "bodyweight",
+              "band",
+              "other",
+              null
+            ],
+            "description": "Equipment of the exercise; null on catalog rows and absent from older servers. Only own exercises carry a value."
           },
           "position": {
             "type": "integer"
@@ -3663,7 +3717,7 @@
         }
       },
       "patch": {
-        "summary": "Update display_name, height_cm, or weekly_strength_target",
+        "summary": "Update display_name, height_cm, weekly_strength_target, bar_weight_kg, or enabled_plates_kg",
         "security": [
           {
             "bearerAuth": []
@@ -3689,6 +3743,21 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 14
+                  },
+                  "bar_weight_kg": {
+                    "type": "number",
+                    "minimum": 5,
+                    "maximum": 30,
+                    "description": "Bar weight in kg, a multiple of 1.25 (ADR-029)."
+                  },
+                  "enabled_plates_kg": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "enum": [25, 20, 15, 10, 5, 2.5, 1.25]
+                    },
+                    "maxItems": 7,
+                    "description": "Plate denominations the user has (ADR-029). Empty means none."
                   }
                 }
               }

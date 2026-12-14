@@ -25,6 +25,16 @@ export const exerciseDisplayNameProperty = {
   },
 };
 
+/** exercise_equipment of session and plan entries (ADR-029): barbell drives plate hints in the apps. */
+export const exerciseEquipmentProperty = {
+  exercise_equipment: {
+    type: ["string", "null"],
+    enum: ["barbell", "dumbbell", "kettlebell", "cable", "machine", "bodyweight", "band", "other", null],
+    description:
+      "Equipment of the exercise; null on catalog rows and absent from older servers. Only own exercises carry a value.",
+  },
+};
+
 export const localeParameter = {
   name: "locale",
   in: "query",

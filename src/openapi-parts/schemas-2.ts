@@ -169,7 +169,14 @@ export const schemas2 = {
   },
   Profile: {
     type: "object",
-    required: ["display_name", "height_cm", "weekly_strength_target", "latest_bodyweight"],
+    required: [
+      "display_name",
+      "height_cm",
+      "weekly_strength_target",
+      "bar_weight_kg",
+      "enabled_plates_kg",
+      "latest_bodyweight",
+    ],
     properties: {
       display_name: {
         type: "string",
@@ -181,6 +188,18 @@ export const schemas2 = {
         type: "integer",
         minimum: 1,
         maximum: 14,
+      },
+      bar_weight_kg: {
+        type: "number",
+        minimum: 5,
+        maximum: 30,
+        description: "Bar weight in kg, a multiple of 1.25 (ADR-029). Default 20.",
+      },
+      enabled_plates_kg: {
+        type: "array",
+        items: { type: "number", enum: [25, 20, 15, 10, 5, 2.5, 1.25] },
+        maxItems: 7,
+        description: "Plate denominations the user has, largest first (ADR-029). Default all.",
       },
       latest_bodyweight: {
         oneOf: [
