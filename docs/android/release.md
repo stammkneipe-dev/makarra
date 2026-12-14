@@ -122,7 +122,7 @@ Draft `fdroiddata/metadata/dev.stammkneipe.makarra.yml` (not submitted yet):
 ```yaml
 Categories:
   - Sports & Health
-License: "<TODO: the repo has no license file yet; F-Droid requires a free-software license. Decide and add LICENSE before submitting.>"
+License: MIT
 AuthorName: Stammkneipe
 SourceCode: https://github.com/stammkneipe-dev/makarra
 RepoType: git

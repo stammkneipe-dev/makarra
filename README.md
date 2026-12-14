@@ -36,6 +36,34 @@ npx -y @modelcontextprotocol/inspector --cli https://makarra.stammkneipe.dev/mcp
   --method tools/list --header "Authorization: Bearer $MAKARRA_TOKEN"
 ```
 
+## Cursor-Plugin
+
+Dieses Repository ist ein einzelnes Cursor-Plugin und liegt deshalb im Repository-Root. Es gibt kein `.cursor-plugin/marketplace.json`: den braucht nur ein Marketplace mit mehreren Plugins ([plugin-template](https://github.com/cursor/plugin-template)). Worker, iOS und Android bleiben, wo sie sind. Sie sind keine weiteren Plugins.
+
+Das Plugin startet keinen lokalen Prozess. `mcp.json` zeigt auf den bestehenden Remote-Server.
+
+|                     |                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------- |
+| Endpunkt            | `https://makarra.stammkneipe.dev/mcp`                                           |
+| Transport           | Streamable HTTP                                                                 |
+| Anmeldung           | OAuth, dynamische Client-Registrierung, PKCE S256. Cursor öffnet die Anmeldung. |
+| Variablen           | keine. `mcp.json` enthält kein Token und kein Client-Secret.                    |
+| Datenschutz         | <https://privacy.stammkneipe.dev/makarra/> (`/datenschutz` leitet dorthin)      |
+| Nutzungsbedingungen | <https://privacy.stammkneipe.dev/nutzungsbedingungen/>                          |
+| Impressum           | <https://makarra.stammkneipe.dev/impressum>                                     |
+
+Ein API-Token aus dem Dashboard bleibt der Weg für Clients, die nur einen Bearer-Header können. Dieses Plugin benutzt ihn nicht.
+
+Komponenten: `.cursor-plugin/plugin.json` (Manifest), `mcp.json` (Server), `skills/makarra/SKILL.md` (wann der Agent welches Werkzeug nimmt). Das Logo ist das App-Icon `ios/Makarra/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png`.
+
+### Einrichten und prüfen
+
+1. Plugin aus diesem Repository installieren. Nach der Freigabe im Marketplace reicht ein Klick. Vorher geht der Checkout als lokales Plugin.
+2. Beim Verbinden bei Makarra anmelden und die Freigabe erlauben. Sie liest und schreibt Trainings, Pläne, Vorlagen und Gewicht. Widerruf steht im Dashboard unter verbundene Apps.
+3. Den Agenten bitten: „Lies mit den Makarra-Werkzeugen meine Trainingsstatistik dieser Woche. Ändere keine Daten.“ Eine Verbindung gilt erst, wenn ein Makarra-Werkzeug aufgerufen wurde.
+
+Ohne Anmeldung antwortet `POST /mcp` mit `401` und `WWW-Authenticate`. Die Metadaten liegen unter `/.well-known/oauth-protected-resource/mcp`, der Authorization Server unter `/.well-known/oauth-authorization-server` (Registrierung `POST /oauth/register`).
+
 ## Entwicklung
 
 ```bash
