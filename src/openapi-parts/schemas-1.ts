@@ -5,54 +5,6 @@ import {
 } from "./exercise-locale";
 
 export const schemas1 = {
-  Error: {
-    type: "object",
-    required: ["error"],
-    properties: {
-      error: {
-        type: "object",
-        required: ["code", "message"],
-        properties: {
-          code: {
-            type: "string",
-            enum: ["unauthorized", "forbidden", "validation", "not_found", "conflict", "internal"],
-          },
-          message: {
-            type: "string",
-          },
-          details: {
-            $ref: "#/components/schemas/ErrorDetails",
-          },
-        },
-      },
-    },
-  },
-  ErrorDetails: {
-    type: "object",
-    properties: {
-      id: {
-        type: "string",
-      },
-      reason: {
-        type: "string",
-      },
-      issues: {
-        type: "array",
-        items: {
-          type: "object",
-          required: ["path", "message"],
-          properties: {
-            path: {
-              type: "string",
-            },
-            message: {
-              type: "string",
-            },
-          },
-        },
-      },
-    },
-  },
   Deleted: {
     type: "object",
     required: ["deleted", "id"],

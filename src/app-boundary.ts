@@ -1,6 +1,12 @@
 import type { Context, ErrorHandler, MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { errorBody } from "./http";
+import {
+  type ClientPlatform,
+  evaluateClient,
+  parseClientVersion,
+  parseVersionGate,
+} from "./domain/client-version";
+import { clientOutdatedBody, errorBody } from "./http";
 
 /**
  * Request bodies above this are refused before any route reads them. The largest valid body, a
@@ -18,3 +24,37 @@ export const bodyLimited: MiddlewareHandler = bodyLimit({
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the onError contract; its Context is a mutable router type that no readonly mapping can express.
 export const unexpectedFailure: ErrorHandler = (_error, c) =>
   c.json(errorBody("internal", "Unexpected failure."), 500);
+
+/** The one binding the gate reads, so a test can mount it on a small Hono app. */
+export type ClientGateBindings = { readonly CLIENT_VERSION_GATE: string };
+
+/** One structured line per self-named client request: the input for counting platform and version. */
+function logClient(platform: ClientPlatform, version: string, build: string): void {
+  console.warn("client request", platform, version, build);
+}
+
+/**
+ * Reads `X-Makarra-Client` at the boundary and refuses a build below its platform's minimum with
+ * 426 and `client_outdated`. No header, an unparseable one, or no configured minimum passes: web,
+ * MCP, and API-key callers are unaffected, and installed apps keep working until a minimum is set.
+ */
+export function clientVersionGate(): MiddlewareHandler<{ Bindings: ClientGateBindings }> {
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the middleware contract; its Context is a mutable router type that no readonly mapping can express.
+  return (c, next) => {
+    const client = parseClientVersion(c.req.header("X-Makarra-Client"));
+
+    if (client.kind === "unknown") return next();
+
+    logClient(client.platform, client.version, client.build);
+
+    const verdict = evaluateClient(client, parseVersionGate(c.env.CLIENT_VERSION_GATE));
+
+    if (verdict.kind === "outdated") {
+      return Promise.resolve(
+        c.json(clientOutdatedBody(verdict.platform, verdict.minimum, verdict.storeUrl), 426),
+      );
+    }
+
+    return next();
+  };
+}

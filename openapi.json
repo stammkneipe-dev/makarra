@@ -41,7 +41,8 @@
                   "validation",
                   "not_found",
                   "conflict",
-                  "internal"
+                  "internal",
+                  "client_outdated"
                 ]
               },
               "message": {
@@ -77,6 +78,18 @@
                 }
               }
             }
+          },
+          "platform": {
+            "type": "string",
+            "description": "client_outdated: the platform below its minimum."
+          },
+          "minimum": {
+            "type": "string",
+            "description": "client_outdated: the version the app must reach."
+          },
+          "store_url": {
+            "type": "string",
+            "description": "client_outdated: where to update, when configured."
           }
         }
       },
