@@ -15,6 +15,7 @@ SPDX-License-Identifier = "MIT"
 path = [
   "brand/**",
   "claude-plugin/assets/**",
+  "plugins/chatgpt/assets/**",
   "ios/**/*.png",
   "public/**/*.png",
   "public/**/*.ico",

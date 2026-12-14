@@ -25,7 +25,11 @@
         "websiteURL": "https://makarra.stammkneipe.dev/",
         "supportURL": "https://privacy.stammkneipe.dev/makarra/support/",
         "privacyPolicyURL": "https://privacy.stammkneipe.dev/makarra/",
-        "termsOfServiceURL": "https://privacy.stammkneipe.dev/nutzungsbedingungen/"
+        "termsOfServiceURL": "https://privacy.stammkneipe.dev/nutzungsbedingungen/",
+        "composerIcon": "./assets/icon.png",
+        "composerIconDark": "./assets/icon-dark.png",
+        "logo": "./assets/logo.png",
+        "logoDark": "./assets/logo-dark.png"
       },
       "review": {
         "prompts": [
