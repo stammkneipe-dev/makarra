@@ -15,7 +15,7 @@
         "displayName": "Makarra",
         "shortDescription": "Training log and planning",
         "longDescription": "Connect your Makarra account to review logged workouts, track progress, log bodyweight and swimming, and create workout plans and programs. Strength sessions are recorded in the Makarra app.",
-        "developerName": "Stammkneipe.dev",
+        "developerName": "Henry Sachs",
         "category": "Other",
         "defaultPrompt": [
           "Fasse meine Trainingswoche zusammen.",
@@ -80,10 +80,12 @@
               "prompt": "Speichere Sitzposition 4 für meine Brustpresse."
             }
           ]
-        }
+        },
+        "commerce_description": "Makarra and its MCP integration are currently free. Any future optional subscriptions are intended only for extras, not gym or MCP features."
       },
       "publication": {
-        "release_notes": "Initial Makarra integration for ChatGPT."
+        "release_notes": "Initial Makarra integration for ChatGPT.",
+        "countries": []
       }
     }
   }
