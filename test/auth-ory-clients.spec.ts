@@ -99,10 +99,11 @@ describe("access alias", () => {
 });
 
 describe("login page", () => {
-  it("offers only the stammkneipe account after the switch", async () => {
+  it("offers the generic sign-in after the switch", async () => {
     const page = await (await stageFetch(ORY_ONLY, "/login")).text();
 
-    expect(page).toContain("Mit stammkneipe-Konto anmelden");
+    expect(page).toContain("Anmelden oder registrieren");
+    expect(page).not.toContain("Mit stammkneipe-Konto anmelden");
     expect(page).toContain("Apple, Google oder Passkey");
     expect(page).not.toContain("/auth/oidc/access/start");
   });

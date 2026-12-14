@@ -62,7 +62,7 @@ final class TokenEntryTests: XCTestCase {
         app.launchEnvironment["MAKARRA_DEMO"] = "signed-out"
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
-        XCTAssertTrue(app.buttons["Mit stammkneipe-Konto anmelden"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Anmelden oder registrieren"].waitForExistence(timeout: 10))
         let disclosure = app.buttons["Mit API-Token anmelden"]
         XCTAssertTrue(disclosure.exists)
         disclosure.tap()

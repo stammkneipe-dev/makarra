@@ -13,8 +13,9 @@
     <string name="widget_weight_kg">%1$.1f kg</string>
     <string name="widget_weight_delta">%1$+.1f kg desde el último pesaje</string>
     <string name="login_title">Iniciar sesión</string>
-    <string name="login_intro">Inicia sesión una vez con tu cuenta de stammkneipe. Después la app se mantiene conectada.</string>
-    <string name="login_browser">Inicia sesión con tu cuenta de stammkneipe</string>
+    <string name="login_intro">Una cuenta para todas las apps de stammkneipe.dev. Después la app se mantiene conectada.</string>
+    <string name="login_browser">Iniciar sesión o registrarse</string>
+    <string name="login_providers">Con Apple, Google o passkey</string>
     <string name="login_token_section">Inicia sesión con token de API</string>
     <string name="login_token_label">Token de API</string>
     <string name="login_token_submit">Comprobar token</string>

@@ -71,6 +71,12 @@ fun LoginScreen(
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
             ) { Text(stringResource(R.string.login_browser)) }
+            Text(
+                stringResource(R.string.login_providers),
+                Modifier.align(Alignment.CenterHorizontally),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
             TextButton(
                 onClick = { showsToken = !showsToken },
                 modifier = Modifier.heightIn(min = TOUCH_TARGET),

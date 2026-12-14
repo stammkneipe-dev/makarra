@@ -1939,6 +1939,22 @@
         }
       }
     },
+    "Anmelden oder registrieren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in or sign up"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar sesión o registrarse"
+          }
+        }
+      }
+    },
     "Anmeldung" : {
       "localizations" : {
         "en" : {
@@ -2096,22 +2112,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple Health no está disponible en este dispositivo."
-          }
-        }
-      }
-    },
-    "Apple, Google oder Passkey" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple, Google, or passkey"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple, Google o passkey"
           }
         }
       }
@@ -3588,22 +3588,6 @@
         }
       }
     },
-    "Du meldest dich einmal mit deinem stammkneipe-Konto an. Danach bleibt die App angemeldet." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in once with your stammkneipe account. After that the app stays signed in."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia sesión una vez con tu cuenta de stammkneipe. Después la app se mantiene conectada."
-          }
-        }
-      }
-    },
     "Dunkel" : {
       "localizations" : {
         "en" : {
@@ -3712,6 +3696,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plan propio"
+          }
+        }
+      }
+    },
+    "Ein Konto für alle stammkneipe.dev-Apps. Danach bleibt die App angemeldet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One account for all stammkneipe.dev apps. After that the app stays signed in."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una cuenta para todas las apps de stammkneipe.dev. Después la app se mantiene conectada."
           }
         }
       }
@@ -6588,6 +6588,22 @@
         }
       }
     },
+    "Mit Apple, Google oder Passkey" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With Apple, Google or passkey"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con Apple, Google o passkey"
+          }
+        }
+      }
+    },
     "Mit Token anmelden" : {
       "localizations" : {
         "en" : {
@@ -6632,22 +6648,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vincular con el siguiente ejercicio"
-          }
-        }
-      }
-    },
-    "Mit stammkneipe-Konto anmelden" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign in with stammkneipe account"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia sesión con tu cuenta de stammkneipe"
           }
         }
       }

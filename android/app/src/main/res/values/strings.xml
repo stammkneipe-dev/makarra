@@ -15,8 +15,9 @@
     <string name="widget_weight_kg">%1$.1f kg</string>
     <string name="widget_weight_delta">%1$+.1f kg zur letzten Wiegung</string>
     <string name="login_title">Anmelden</string>
-    <string name="login_intro">Du meldest dich einmal mit deinem stammkneipe-Konto an. Danach bleibt die App angemeldet.</string>
-    <string name="login_browser">Mit stammkneipe-Konto anmelden</string>
+    <string name="login_intro">Ein Konto für alle stammkneipe.dev-Apps. Danach bleibt die App angemeldet.</string>
+    <string name="login_browser">Anmelden oder registrieren</string>
+    <string name="login_providers">Mit Apple, Google oder Passkey</string>
     <string name="login_token_section">Mit API-Token anmelden</string>
     <string name="login_token_label">API-Token</string>
     <string name="login_token_submit">Token prüfen</string>
