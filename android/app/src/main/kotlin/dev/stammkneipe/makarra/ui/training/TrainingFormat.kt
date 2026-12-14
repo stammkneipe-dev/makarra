@@ -1,11 +1,12 @@
 package dev.stammkneipe.makarra.ui.training
 
 import androidx.compose.ui.unit.dp
+import dev.stammkneipe.makarra.ui.Dash
 import java.util.Locale
 
-internal val EDGE = 16.dp
-internal val GAP = 8.dp
-internal val TOUCH_TARGET = 48.dp
+internal val EDGE = Dash.pad
+internal val GAP = Dash.row
+internal val TOUCH_TARGET = Dash.touchTarget
 internal val HAIRLINE = 1.dp
 
 /** Weight buttons move in these steps (issue #155 step 5), a flat 1 kg like iOS and the watch. */

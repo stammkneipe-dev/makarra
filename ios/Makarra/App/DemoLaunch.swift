@@ -60,7 +60,7 @@ enum DemoLaunch: String {
             .init(id: UUID(), reps: 8, weightKg: 60, restSeconds: 120, done: true),
             .init(id: UUID(), reps: 8, weightKg: 60, restSeconds: 120, done: false),
             .init(id: UUID(), reps: 8, weightKg: 60, restSeconds: 120, done: false),
-        ])
+        ], equipmentRaw: "barbell")
         let row = WorkoutDraft.DraftExercise(id: UUID(), exerciseID: "bent-over-barbell-row", name: "Rudern vorgebeugt", notes: nil, sets: [
             .init(id: UUID(), reps: 10, weightKg: 50, restSeconds: 90, done: false),
             .init(id: UUID(), reps: 10, weightKg: nil, restSeconds: 90, done: false),
@@ -197,7 +197,7 @@ private struct DemoAPI {
 
     private func strength(_ day: String) -> String { #"""
     {"id":"s-1","client_request_id":null,"performed_on":"\#(day)","type":"strength","notes":"Oberkörper A",
-     "exercises":[{"id":"e1","exercise_id":"barbell-bench-press-medium-grip","exercise_name":"Barbell Bench Press","exercise_name_de":"Bankdrücken","position":1,"notes":null,
+     "exercises":[{"id":"e1","exercise_id":"barbell-bench-press-medium-grip","exercise_name":"Barbell Bench Press","exercise_name_de":"Bankdrücken","exercise_equipment":"barbell","position":1,"notes":null,
        "sets":[{"id":"x1","set_number":1,"reps":8,"weight_kg":60,"duration_s":null,"distance_m":null,"level":null},{"id":"x2","set_number":2,"reps":8,"weight_kg":60,"duration_s":null,"distance_m":null,"level":null}]}],
      "created_at":"\#(day)T18:00:00.000Z","updated_at":"\#(day)T18:00:00.000Z"}
     """# }
@@ -224,7 +224,7 @@ private struct DemoAPI {
     /// The plan the strength session finished, with Rudern left out, so the detail shows "nicht gemacht" (#228).
     private func plan(_ day: String) -> String { #"""
     {"id":"p-1","client_request_id":null,"planned_on":"\#(day)","title":"Oberkörper A","notes":null,"status":"done","session_id":"s-1",
-     "exercises":[{"id":"pe1","exercise_id":"barbell-bench-press-medium-grip","exercise_name":"Barbell Bench Press","exercise_name_de":"Bankdrücken","position":1,"notes":null,
+     "exercises":[{"id":"pe1","exercise_id":"barbell-bench-press-medium-grip","exercise_name":"Barbell Bench Press","exercise_name_de":"Bankdrücken","exercise_equipment":"barbell","position":1,"notes":null,
        "sets":[{"id":"ps1","set_number":1,"reps":8,"weight_kg":60,"rest_seconds":120,"duration_s":null,"distance_m":null,"level":null}]},
       {"id":"pe2","exercise_id":"bent-over-barbell-row","exercise_name":"Bent Over Barbell Row","exercise_name_de":"Rudern vorgebeugt","position":2,"notes":null,
        "sets":[{"id":"ps2","set_number":1,"reps":10,"weight_kg":50,"rest_seconds":90,"duration_s":null,"distance_m":null,"level":null}]}],

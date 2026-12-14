@@ -193,6 +193,7 @@ internal object LiveEdits {
                 name = exercise.displayName,
                 kind = exercise.kind,
                 measure = exercise.measure,
+                equipment = exercise.equipment,
                 replacesExerciseId = original.replacesExerciseId?.takeUnless { it == exercise.id },
             )
         return draft.copy(
@@ -220,6 +221,7 @@ internal object LiveEdits {
             done.copy(
                 sets = done.sets + original.sets,
                 superset = original.superset ?: done.superset,
+                equipment = exercise.equipment,
                 roundOffset = 0,
                 replacesExerciseId = null,
             )
@@ -259,6 +261,7 @@ internal object LiveEdits {
                 notes = original.notes,
                 sets = open,
                 superset = original.superset,
+                equipment = exercise.equipment,
                 roundOffset = original.roundOffset + original.sets.count { it.done && !it.warmup },
                 replacesExerciseId = original.exerciseId,
             )

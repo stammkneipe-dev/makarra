@@ -3,11 +3,15 @@ package dev.stammkneipe.makarra.ui
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 private const val HEX_RADIX = 16
 private const val OPAQUE = 0xFF000000
@@ -25,6 +29,7 @@ private fun hex(rgb: String): Color = Color(OPAQUE or rgb.removePrefix("#").toLo
 internal object Light {
     val paper = hex("#F4EFE6")
     val surface = hex("#FBF8F2")
+    val stepper = hex("#EFE9DE")
     val ink = hex("#1F1B16")
     val inkSecondary = hex("#5E574D")
     val inkTertiary = hex("#706859")
@@ -43,11 +48,23 @@ internal object Light {
     val stahl = hex("#35698F")
     val stahlSoft = hex("#D8E5EF")
     val danger = hex("#B3261E")
+
+    // Plate palette (ADR-029), same hex as the iOS Colors assets.
+    val plateRed = hex("#D92323")
+    val plateBlue = hex("#1D5FD1")
+    val plateYellow = hex("#E3B505")
+    val plateGreen = hex("#1F9D4D")
+    val plateWhite = hex("#FFFFFF")
+    val plateBlack = hex("#1A1A1A")
+    val plateSilver = hex("#9AA0A6")
+    val plateOrange = hex("#E67E22")
+    val platePurple = hex("#7B3FD4")
 }
 
 internal object Dark {
     val paper = hex("#121212")
     val surface = hex("#1C1C1C")
+    val stepper = hex("#292826")
     val ink = hex("#EDEAE4")
     val inkSecondary = hex("#A8A39B")
     val inkTertiary = hex("#8A847B")
@@ -66,6 +83,15 @@ internal object Dark {
     val stahl = hex("#7FB2D9")
     val stahlSoft = hex("#18283A")
     val danger = hex("#FF6B60")
+    val plateRed = hex("#FF5252")
+    val plateBlue = hex("#5B8DEF")
+    val plateYellow = hex("#FFD34D")
+    val plateGreen = hex("#3ECF6E")
+    val plateWhite = hex("#F5F5F0")
+    val plateBlack = hex("#2E2E2E")
+    val plateSilver = hex("#B8BDC4")
+    val plateOrange = hex("#FF9F45")
+    val platePurple = hex("#9D6BFF")
 }
 
 internal val LightColors: ColorScheme =
@@ -132,6 +158,19 @@ internal val DarkColors: ColorScheme =
         onError = Dark.paper,
     )
 
+private val shapes = Shapes(small = Dash.chipRadius, medium = Dash.controlRadius, large = Dash.cardRadius)
+
+private val typography =
+    Typography().run {
+        copy(
+            headlineLarge = headlineLarge.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+            headlineMedium = headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+            titleLarge = titleLarge.copy(fontWeight = FontWeight.Bold),
+            titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 18.sp),
+            labelLarge = labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        )
+    }
+
 /**
  * Material 3 with the Makarra colors. There is no dynamic color (PLAN.md section 11): the wallpaper never
  * replaces `kraft`, so a screenshot stays recognizable.
@@ -144,6 +183,11 @@ fun MakarraTheme(
     CompositionLocalProvider(
         LocalDashColors provides if (darkTheme) DarkDashColors else LightDashColors,
     ) {
-        MaterialTheme(colorScheme = if (darkTheme) DarkColors else LightColors, content = content)
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColors else LightColors,
+            typography = typography,
+            shapes = shapes,
+            content = content,
+        )
     }
 }

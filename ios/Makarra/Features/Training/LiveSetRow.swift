@@ -19,7 +19,50 @@ struct SetRow: View {
         training.draft?.canCopyPrevious(exerciseID: exerciseID, setID: set.id) == true
     }
 
+    /// The barbell hint for this set's weight (ADR-029); warm-ups count like work sets,
+    /// done sets show nothing (#275). Nil keeps the row exactly as it was.
+    private var plateHint: PlatesPerSide? {
+        guard let weightKg = set.weightKg, !set.done, isBarbell else { return nil }
+        return platesPerSide(targetKg: weightKg, barKg: training.plateSettings.barKg, enabledPlates: training.plateSettings.enabledPlatesKg)
+    }
+
+    private var isBarbell: Bool {
+        training.draft?.exercises.first { $0.id == exerciseID }?.equipment == .barbell
+    }
+
     var body: some View {
+        Group {
+            if let plateHint {
+                VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                    rowLine
+                    PlatesLine(result: plateHint, settings: training.plateSettings)
+                }
+            } else {
+                rowLine
+            }
+        }
+        .listRowInsets(.vertical, Theme.Space.unit / 2)
+        .swipeActions(edge: .leading) { roleButton }
+        .contextMenu {
+            roleButton
+            if canCopyPrevious { copyPreviousMenuButton }
+            // Numbers and the unit read the same in every language.
+            Button { step(WeightInput.smallStep) } label: {
+                Label { Text(verbatim: "+\(WeightInput.text(for: WeightInput.smallStep)) kg") } icon: { Image(systemName: "plus") }
+            }
+            Button { step(-WeightInput.smallStep) } label: {
+                Label { Text(verbatim: "−\(WeightInput.text(for: WeightInput.smallStep)) kg") } icon: { Image(systemName: "minus") }
+            }
+        }
+        .accessibilityAction(named: set.isWarmup ? "Als Arbeitssatz" : "Als Aufwärmsatz") {
+            training.toggleWarmup(exerciseID: exerciseID, setID: set.id)
+        }
+        // Ticked from the adjuster the row is out of the animation's transaction; this fades it in.
+        .listRowBackground((set.done ? Color.kraftSoft : Color.surface).animation(.smooth, value: set.done))
+        .sensoryFeedback(.success, trigger: set.done) { _, done in done }
+    }
+
+    private var rowLine: some View {
         Group {
             // At accessibility sizes the chips share a second line (#141, #238); beside the label
             // they would break per letter.
@@ -49,25 +92,6 @@ struct SetRow: View {
                 }
             }
         }
-        .listRowInsets(.vertical, Theme.Space.unit / 2)
-        .swipeActions(edge: .leading) { roleButton }
-        .contextMenu {
-            roleButton
-            if canCopyPrevious { copyPreviousMenuButton }
-            // Numbers and the unit read the same in every language.
-            Button { step(WeightInput.smallStep) } label: {
-                Label { Text(verbatim: "+\(WeightInput.text(for: WeightInput.smallStep)) kg") } icon: { Image(systemName: "plus") }
-            }
-            Button { step(-WeightInput.smallStep) } label: {
-                Label { Text(verbatim: "−\(WeightInput.text(for: WeightInput.smallStep)) kg") } icon: { Image(systemName: "minus") }
-            }
-        }
-        .accessibilityAction(named: set.isWarmup ? "Als Arbeitssatz" : "Als Aufwärmsatz") {
-            training.toggleWarmup(exerciseID: exerciseID, setID: set.id)
-        }
-        // Ticked from the adjuster the row is out of the animation's transaction; this fades it in.
-        .listRowBackground((set.done ? Color.kraftSoft : Color.surface).animation(.smooth, value: set.done))
-        .sensoryFeedback(.success, trigger: set.done) { _, done in done }
     }
 
     private func step(_ delta: Double) {

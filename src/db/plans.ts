@@ -77,7 +77,7 @@ async function loadPlanExercises(
       .prepare(
         "SELECT pe.id, pe.plan_id, pe.exercise_id, pe.position, pe.notes, pe.superset, e.name AS exercise_name, e.name_de AS exercise_name_de," +
           displayNameColumn(2) +
-          ", e.measure AS exercise_measure FROM plan_exercises pe JOIN exercises e ON e.id = pe.exercise_id" +
+          ", e.measure AS exercise_measure, e.equipment AS exercise_equipment FROM plan_exercises pe JOIN exercises e ON e.id = pe.exercise_id" +
           displayNameJoin(2) +
           " WHERE pe.plan_id IN (SELECT value FROM json_each(?1)) ORDER BY pe.position",
       )

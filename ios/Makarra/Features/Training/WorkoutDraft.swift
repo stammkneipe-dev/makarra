@@ -65,8 +65,12 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
         let name: String
         let notes: String?
         var sets: [DraftSet]
+        /// Equipment raw value (ADR-029); optional, so drafts saved before it load.
+        var equipmentRaw: String?
         /// Same number as the neighbors: one superset (ADR-012). Optional, so older drafts load.
         var superset: Int?
+
+        var equipment: ExerciseEquipment? { equipmentRaw.flatMap(ExerciseEquipment.init(rawValue:)) }
         /// Work sets that left this entry in an earlier swap (issue #276), so its rounds still line
         /// up with the superset partners. Optional, so older drafts load.
         var roundOffset: Int? = nil
@@ -113,6 +117,7 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
                             hold: timed ? ($0.durationS ?? HoldFormat.starter) : nil
                         )
                     },
+                    equipmentRaw: exercise.exerciseEquipmentRaw,
                     superset: exercise.superset
                 )
             }

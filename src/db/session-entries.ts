@@ -138,7 +138,7 @@ export async function loadEntries(
       .prepare(
         "SELECT se.id, se.session_id, se.exercise_id, se.position, se.notes, se.superset, e.name AS exercise_name, e.name_de AS exercise_name_de," +
           displayNameColumn(2) +
-          ", e.measure AS exercise_measure FROM session_exercises se JOIN exercises e ON e.id = se.exercise_id" +
+          ", e.measure AS exercise_measure, e.equipment AS exercise_equipment FROM session_exercises se JOIN exercises e ON e.id = se.exercise_id" +
           displayNameJoin(2) +
           " WHERE se.session_id IN (SELECT value FROM json_each(?1)) ORDER BY se.position",
       )

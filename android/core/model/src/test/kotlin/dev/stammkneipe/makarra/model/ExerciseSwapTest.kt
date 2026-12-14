@@ -129,6 +129,39 @@ class ExerciseSwapTest {
         assertSame(again, reducer.swapExercise(again, open.id, catalogExercise(id = "ex")))
     }
 
+    /** ADR-029: the plate hint follows the swapped-to exercise, in place, split, and back. */
+    @Test
+    fun equipmentFollowsEverySwapPath() {
+        val barbell = lift(null, work(), work()).copy(equipment = ExerciseEquipment.Barbell)
+        val dumbbell = catalogExercise(equipment = ExerciseEquipment.Dumbbell)
+
+        val inPlace = reducer.swapExercise(draftOf(barbell), barbell.id, dumbbell)
+        assertEquals(ExerciseEquipment.Dumbbell, inPlace.exercises[0].equipment)
+
+        val backAgain =
+            reducer.swapExercise(
+                inPlace,
+                barbell.id,
+                catalogExercise(id = "ex", equipment = ExerciseEquipment.Barbell),
+            )
+        assertEquals(ExerciseEquipment.Barbell, backAgain.exercises[0].equipment)
+
+        val mixed =
+            lift(null, work(done = true), work()).copy(equipment = ExerciseEquipment.Barbell)
+        val split = reducer.swapExercise(draftOf(mixed), mixed.id, dumbbell)
+        assertEquals(ExerciseEquipment.Barbell, split.exercises[0].equipment)
+        assertEquals(ExerciseEquipment.Dumbbell, split.exercises[1].equipment)
+
+        val merged =
+            reducer.swapExercise(
+                split,
+                split.exercises[1].id,
+                catalogExercise(id = "ex", equipment = ExerciseEquipment.Barbell),
+            )
+        assertEquals(1, merged.exercises.size)
+        assertEquals(ExerciseEquipment.Barbell, merged.exercises[0].equipment)
+    }
+
     @Test
     fun theShapeOfTheNewExerciseComesAlong() {
         val original = lift(null, hold())

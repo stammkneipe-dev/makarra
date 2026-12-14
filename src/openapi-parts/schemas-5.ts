@@ -1,4 +1,4 @@
-import { exerciseDisplayNameProperty } from "./exercise-locale";
+import { exerciseDisplayNameProperty, exerciseEquipmentProperty } from "./exercise-locale";
 
 export const schemas5 = {
   WeekStat: {
@@ -116,6 +116,7 @@ export const schemas5 = {
       "exercise_name_de",
       "exercise_display_name",
       "exercise_measure",
+      "exercise_equipment",
       "position",
       "notes",
       "superset",
@@ -142,6 +143,7 @@ export const schemas5 = {
         description:
           "measure of the exercise: time means duration_s of a strength set is the hold in seconds. New values may appear; treat unknown as reps.",
       },
+      ...exerciseEquipmentProperty,
       position: {
         type: "integer",
       },

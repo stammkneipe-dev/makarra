@@ -97,6 +97,8 @@
     <string name="training_set_toggle">%1$s erledigt</string>
     <string name="training_set_done">Erledigt</string>
     <string name="training_set_open">Offen</string>
+    <string name="training_next_set">Als Nächstes</string>
+    <string name="training_superset">Supersatz %1$d</string>
     <string name="training_channel_workout">Laufendes Training</string>
     <string name="training_channel_rest_end">Pausenende</string>
     <string name="training_notification_title">Training</string>
@@ -379,4 +381,25 @@
     <string name="update_required_title">Bitte aktualisieren</string>
     <string name="update_required_body">Diese Version von Makarra wird nicht mehr unterstützt. Deine Daten und ungesendeten Einträge bleiben erhalten.</string>
     <string name="update_required_action">Jetzt aktualisieren</string>
+    <string name="settings_plates_title">Hantelscheiben</string>
+    <string name="settings_bar_weight">Stangengewicht</string>
+    <string name="settings_plates_hint">Nur Scheiben einschalten, die es in deinem Gym gibt. Die App zeigt sie im Training pro Seite an — auch offline, mit der zuletzt geladenen Einstellung.</string>
+    <string name="settings_standard_colors">Standardfarben</string>
+    <string name="settings_plate_color_for">%1$s kg, Farbe %2$s</string>
+    <string name="plate_color_red">Rot</string>
+    <string name="plate_color_blue">Blau</string>
+    <string name="plate_color_yellow">Gelb</string>
+    <string name="plate_color_green">Grün</string>
+    <string name="plate_color_white">Weiß</string>
+    <string name="plate_color_black">Schwarz</string>
+    <string name="plate_color_silver">Silber</string>
+    <string name="plate_color_orange">Orange</string>
+    <string name="plate_color_purple">Lila</string>
+    <string name="plates_per_side">pro Seite</string>
+    <string name="plates_and">und</string>
+    <string name="plates_only_bar">nur Stange</string>
+    <string name="plates_next_weight">nächstes Gewicht</string>
+    <string name="plates_plus">plus</string>
+    <string name="plates_minus">minus</string>
+    <string name="plates_kilogram">Kilogramm</string>
 </resources>

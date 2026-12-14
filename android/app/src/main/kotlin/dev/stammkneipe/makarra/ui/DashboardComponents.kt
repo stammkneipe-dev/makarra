@@ -36,39 +36,40 @@ object Dash {
     val row = 8.dp
     val unit = 4.dp
     val touchTarget = 48.dp
+    val largeTarget = 56.dp
     val cardRadius = RoundedCornerShape(16.dp)
     val controlRadius = RoundedCornerShape(12.dp)
     val chipRadius = RoundedCornerShape(8.dp)
 }
 
-/** Accent/accent-ink/hairline tokens the Material color scheme does not carry. */
+/** Dashboard and control colors provided alongside the Material color scheme. */
 internal class DashColors(
     val kraft: Color,
-    val kraftInk: Color,
     val kraftFill: Color,
     val hairline: Color,
     val radSoft: Color,
     val wasserSoft: Color,
+    val stepper: Color,
 )
 
 internal val LightDashColors =
     DashColors(
         Light.kraft,
-        Light.kraftInk,
         Light.kraftFill,
         Light.hairline,
         Light.radSoft,
         Light.wasserSoft,
+        Light.stepper,
     )
 
 internal val DarkDashColors =
     DashColors(
         Dark.kraft,
-        Dark.kraftInk,
         Dark.kraftFill,
         Dark.hairline,
         Dark.radSoft,
         Dark.wasserSoft,
+        Dark.stepper,
     )
 
 /** Provided by [MakarraTheme] from its own dark-theme argument, so forced themes stay consistent. */
@@ -92,6 +93,7 @@ fun ProminentButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
+        shape = MaterialTheme.shapes.medium,
         colors =
             ButtonDefaults.buttonColors(
                 containerColor = dashColors().kraftFill,
@@ -103,7 +105,7 @@ fun ProminentButton(
 
 /** Tabular figures for every metric, like the iOS rounded monospaced digits. */
 internal val tabular: TextStyle
-    @Composable get() = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum")
+    @Composable get() = MaterialTheme.typography.headlineMedium
 
 /** A section heading above its cards ("Heute", "Letzte 8 Wochen", ...). */
 @Composable
@@ -123,7 +125,7 @@ fun DashCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = dashColors()
-    val shape = Dash.cardRadius
+    val shape = MaterialTheme.shapes.large
     val cardModifier =
         modifier
             .fillMaxWidth()
@@ -157,10 +159,11 @@ fun DashMetric(
 fun DashNavRow(
     title: String,
     supporting: String? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .heightIn(min = Dash.touchTarget)
             .clickable(role = Role.Button) { onClick() }

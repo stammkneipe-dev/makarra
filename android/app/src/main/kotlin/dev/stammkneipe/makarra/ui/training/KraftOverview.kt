@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -23,6 +22,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -42,12 +44,11 @@ import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.PlanListState
 import dev.stammkneipe.makarra.ui.planning.PlanListViewModel
 import dev.stammkneipe.makarra.ui.planning.PlanStarter
+import dev.stammkneipe.makarra.ui.planning.PlanSummary
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.planning.PlanningRoute
 import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.planning.dayTitle
-import dev.stammkneipe.makarra.ui.planning.exerciseCountOrNull
-import dev.stammkneipe.makarra.ui.planning.statusText
 import dev.stammkneipe.makarra.ui.programs.ProgramListState
 import dev.stammkneipe.makarra.ui.programs.ProgramListViewModel
 import dev.stammkneipe.makarra.ui.programs.ProgramRoute
@@ -151,10 +152,9 @@ private fun LazyListScope.planningSection(
     onStartFree: () -> Unit,
 ) {
     item {
-        Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
-            DashSectionTitle(stringResource(R.string.planning_title))
-            DashCard {
-                DashNavRow(stringResource(R.string.planning_title)) { nav.navigate(PlanningRoute.LIST) }
+        DashCard {
+            DashNavRow(stringResource(R.string.planning_title), modifier = Modifier.semantics { heading() }) {
+                nav.navigate(PlanningRoute.LIST)
             }
         }
     }
@@ -198,16 +198,15 @@ private fun LazyListScope.todaySection(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
-                                ProminentButton(
-                                    onClick = onStartFree,
-                                    modifier = Modifier.weight(1f).heightIn(min = Dash.touchTarget),
-                                ) { Text(stringResource(R.string.training_start)) }
-                                OutlinedButton(
-                                    onClick = { nav.navigate(PlanningRoute.LIST) },
-                                    modifier = Modifier.weight(1f).heightIn(min = Dash.touchTarget),
-                                ) { Text(stringResource(R.string.planning_title)) }
-                            }
+                            ProminentButton(
+                                onClick = onStartFree,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
+                            ) { Text(stringResource(R.string.training_start)) }
+                            OutlinedButton(
+                                onClick = { nav.navigate(PlanningRoute.LIST) },
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
+                            ) { Text(stringResource(R.string.planning_title)) }
                         }
                     } else {
                         todayPlans.forEach { plan -> TodayPlanCard(plan) { starter?.start(nav, plan) } }
@@ -223,20 +222,14 @@ private fun TodayPlanCard(
     onStart: () -> Unit,
 ) {
     DashCard {
-        Text(plan.title, style = MaterialTheme.typography.titleMedium)
-        val count = plan.exerciseCountOrNull()
-        val status = statusText(plan.status)
-        Text(
-            if (count == null) status else stringResource(R.string.planning_exercise_count, count) + " · " + status,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        PlanSummary(plan)
         plan.notes?.takeIf { it.isNotBlank() }?.let { notes ->
             Text(
                 notes,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         ProminentButton(
@@ -252,18 +245,10 @@ private fun LazyListScope.programSection(
     nav: NavHostController,
 ) {
     item {
-        Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
-            DashSectionTitle(stringResource(R.string.programs_title))
-            DashCard {
-                val supporting =
-                    if (runStatus == ProgramRunStatus.Active && runTitle != null) {
-                        runTitle
-                    } else {
-                        null
-                    }
-                DashNavRow(stringResource(R.string.programs_title), supporting) {
-                    nav.navigate(ProgramRoute.LIST)
-                }
+        DashCard {
+            val supporting = runTitle?.takeIf { runStatus == ProgramRunStatus.Active }
+            DashNavRow(stringResource(R.string.programs_title), supporting, Modifier.semantics { heading() }) {
+                nav.navigate(ProgramRoute.LIST)
             }
         }
     }

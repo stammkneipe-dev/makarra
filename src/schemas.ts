@@ -1,5 +1,8 @@
 import { z } from "zod";
+import { barWeightSchema, enabledPlatesSchema, plateColorsSchema } from "./plate-schemas";
 import { entryCreateSchema, notesSchema, supersetSchema } from "./set-schemas";
+
+export { enabledPlatesSchema, plateColorsSchema } from "./plate-schemas";
 
 export { exerciseCreateSchema, exercisePatchSchema, exerciseRowSchema } from "./exercise-schemas";
 
@@ -177,6 +180,9 @@ export const profilePatchSchema = z.strictObject({
   display_name: z.string().trim().min(1).max(80).optional(),
   height_cm: z.number().int().min(100).max(250).nullable().optional(),
   weekly_strength_target: weeklyTargetSchema.optional(),
+  bar_weight_kg: barWeightSchema.optional(),
+  enabled_plates_kg: enabledPlatesSchema.optional(),
+  plate_colors: plateColorsSchema.optional(),
 });
 
 export const accountDeleteSchema = z.object({ email: z.string().trim().min(1).max(320) });
@@ -193,6 +199,9 @@ export const profileRowSchema = z.object({
   display_name: z.string(),
   height_cm: z.number().nullable(),
   weekly_strength_target: z.number(),
+  bar_weight_kg: z.number(),
+  enabled_plates_kg: z.string(),
+  plate_colors: z.string(),
   latest_measured_on: z.string().nullable(),
   latest_weight_kg: z.number().nullable(),
 });

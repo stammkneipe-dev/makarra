@@ -1,9 +1,11 @@
 package dev.stammkneipe.makarra.ui.planning
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,14 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -29,11 +29,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
@@ -41,6 +41,9 @@ import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.Template
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.DashSectionTitle
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 
@@ -74,8 +77,14 @@ fun PlanListScreen(
     ) { padding ->
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding =
+                PaddingValues(
+                    start = Dash.edge,
+                    top = Dash.pad,
+                    end = Dash.edge,
+                    bottom = Dash.largeTarget + Dash.section,
+                ),
+            verticalArrangement = Arrangement.spacedBy(Dash.gap),
         ) {
             state.failure?.let { failure -> item { FailureRow(failure, actions::dismissFailure) } }
             if (state.offline) item { Muted(R.string.planning_offline_list) }
@@ -89,7 +98,7 @@ private fun LazyListScope.plans(
     state: PlanListState,
     actions: PlanListActions,
 ) {
-    item { Heading(R.string.planning_week) }
+    item { DashSectionTitle(stringResource(R.string.planning_week)) }
     when (val plans = state.plans) {
         Load.Loading -> item { Spinner() }
         is Load.Failed -> item { FailureText(plans.failure) }
@@ -109,7 +118,11 @@ private fun LazyListScope.templates(
     templates: Load<List<Template>>,
     actions: PlanListActions,
 ) {
-    item { Heading(R.string.planning_templates) }
+    item {
+        Box(Modifier.padding(top = Dash.gap)) {
+            DashSectionTitle(stringResource(R.string.planning_templates))
+        }
+    }
     when (templates) {
         Load.Loading -> item { Spinner() }
         is Load.Failed -> item { FailureText(templates.failure) }
@@ -128,36 +141,42 @@ private fun PlanCard(
     startable: Boolean,
     actions: PlanListActions,
 ) {
-    val locale = currentLocale()
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(dayTitle(plan.plannedOn, locale), style = MaterialTheme.typography.labelLarge)
-            Text(plan.title, style = MaterialTheme.typography.titleMedium)
-            // A plan whose exercises all failed to decode shows its status only.
-            val count = plan.exerciseCountOrNull()
-            val status = statusText(plan.status)
-            Text(
-                if (count == null) status else stringResource(R.string.planning_exercise_count, count) + " · " + status,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (startable) {
-                    ProminentButton(onClick = { actions.start(plan) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.planning_start))
-                    }
+    DashCard {
+        Text(
+            dayTitle(plan.plannedOn, currentLocale()),
+            style = MaterialTheme.typography.labelLarge,
+            color = if (startable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        PlanSummary(plan)
+        if (startable) {
+            ProminentButton(
+                onClick = { actions.start(plan) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
+            ) { Text(stringResource(R.string.planning_start)) }
+        }
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            if (plan.status == PlanStatus.Planned) {
+                TextButton(onClick = { actions.skip(plan) }, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
+                    Text(stringResource(R.string.planning_skip))
                 }
-                if (plan.status == PlanStatus.Planned) {
-                    TextButton(onClick = { actions.skip(plan) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.planning_skip))
-                    }
-                }
-                TextButton(onClick = { actions.delete(plan) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.planning_delete))
-                }
+            }
+            TextButton(onClick = { actions.delete(plan) }, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
+                Text(stringResource(R.string.planning_delete), color = MaterialTheme.colorScheme.error)
             }
         }
     }
+}
+
+@Composable
+internal fun PlanSummary(plan: Plan) {
+    Text(plan.title, style = MaterialTheme.typography.titleLarge)
+    val count = plan.exerciseCountOrNull()
+    val status = statusText(plan.status)
+    Text(
+        if (count == null) status else stringResource(R.string.planning_exercise_count, count) + " · " + status,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
@@ -168,7 +187,7 @@ private fun TemplateRow(
     val locale = currentLocale()
     val days = template.weekdays.filter(Weekdays::isValid).joinToString(", ") { weekdayShort(it, locale) }
     ListItem(
-        headlineContent = { Text(template.title) },
+        headlineContent = { Text(template.title, style = MaterialTheme.typography.titleMedium) },
         supportingContent = {
             Text(if (days.isEmpty()) stringResource(R.string.planning_template_no_days) else days)
         },
@@ -188,7 +207,9 @@ private fun TemplateRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
+                .heightIn(min = Dash.touchTarget)
+                .clip(MaterialTheme.shapes.large)
+                .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), MaterialTheme.shapes.large)
                 .clickable(role = Role.Button) { actions.editTemplate(template) },
     )
 }
@@ -202,15 +223,6 @@ internal fun statusText(status: PlanStatus): String =
             PlanStatus.Skipped -> R.string.planning_status_skipped
         },
     )
-
-@Composable
-private fun Heading(text: Int) {
-    Text(
-        stringResource(text),
-        Modifier.padding(top = 8.dp).semantics { heading() },
-        style = MaterialTheme.typography.titleSmall,
-    )
-}
 
 @Composable
 private fun Muted(text: Int) {

@@ -2,8 +2,10 @@ package dev.stammkneipe.makarra.ui.training
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -64,9 +66,13 @@ internal fun StopwatchRow(
     onStart: () -> Unit,
     onStop: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
+    FlowRow(
+        Modifier.fillMaxWidth().padding(end = GAP, top = GAP, bottom = GAP),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column {
+            if (set.done) Text(label, style = MaterialTheme.typography.labelLarge)
             // Once done, the stored seconds are the result, shown on the right, not a target.
             if (!set.done) Text(targetText(set), style = MaterialTheme.typography.bodyMedium)
         }
@@ -98,7 +104,7 @@ private fun Running(
         }
     }
     val stop = stringResource(R.string.training_stopwatch_stop_label, label)
-    Text(clock(shown.toInt()), style = MaterialTheme.typography.titleMedium)
+    Text(clock(shown.toInt()), style = MaterialTheme.typography.headlineMedium)
     Button(
         onClick = onStop,
         modifier = Modifier.heightIn(min = TOUCH_TARGET).semantics { contentDescription = stop },
