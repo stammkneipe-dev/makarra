@@ -42,6 +42,21 @@ final class SetAdjusterTests: XCTestCase {
         XCTAssertFalse(app.segmentedControls.firstMatch.exists)
     }
 
+    /// #274: the tap-to-close gesture stays on the List while the adjuster is closed; it must not
+    /// eat the first tap on a row's weight chip or check.
+    func testRowControlsReactToTheFirstTapWhileClosed() {
+        let app = launch()
+        weightChip(app).tap()
+        XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 3), "the weight chip needed a second tap")
+        app.buttons["Schließen"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
+
+        let check = app.buttons["Satz 3 erledigen"].firstMatch
+        XCTAssertTrue(check.waitForExistence(timeout: 3))
+        check.tap()
+        XCTAssertTrue(app.buttons["Satz 3 erledigt"].firstMatch.waitForExistence(timeout: 3), "the check needed a second tap")
+    }
+
     func testClosesOnATapInTheList() {
         let app = launch()
         weightChip(app).tap()
