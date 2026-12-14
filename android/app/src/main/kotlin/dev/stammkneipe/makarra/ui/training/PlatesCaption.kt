@@ -29,6 +29,20 @@ import dev.stammkneipe.makarra.model.Plates
 import dev.stammkneipe.makarra.ui.Dark
 import dev.stammkneipe.makarra.ui.Light
 
+private const val PLATE_WIDTH_FRACTION = 0.34f
+private const val SLEEVE_HEIGHT_FRACTION = 0.18f
+private const val HEIGHT_25 = 1f
+private const val HEIGHT_20 = 0.88f
+private const val HEIGHT_15 = 0.74f
+private const val HEIGHT_10 = 0.6f
+private const val HEIGHT_5 = 0.46f
+private const val HEIGHT_2_5 = 0.34f
+private const val HEIGHT_1_25 = 0.26f
+
+/** Heights follow `Plates.ALL_PLATES`, largest first (ADR-029). */
+private val PLATE_HEIGHT_FRACTIONS: List<Float> =
+    listOf(HEIGHT_25, HEIGHT_20, HEIGHT_15, HEIGHT_10, HEIGHT_5, HEIGHT_2_5, HEIGHT_1_25)
+
 /**
  * The plates per side under a barbell set's weight (ADR-029): the bar drawn with
  * colored plates next to a small caption. Never color-only — the kg text stays and
@@ -44,13 +58,16 @@ internal fun PlatesCaption(
     val caption =
         plateCaptionText(
             result = result,
-            perSideWord = stringResource(R.string.plates_per_side),
-            andWord = stringResource(R.string.plates_and),
-            onlyBarWord = stringResource(R.string.plates_only_bar),
-            nextWord = stringResource(R.string.plates_next_weight),
-            plusWord = stringResource(R.string.plates_plus),
-            minusWord = stringResource(R.string.plates_minus),
-            kilogramWord = stringResource(R.string.plates_kilogram),
+            words =
+                PlateCaptionWords(
+                    perSide = stringResource(R.string.plates_per_side),
+                    and = stringResource(R.string.plates_and),
+                    onlyBar = stringResource(R.string.plates_only_bar),
+                    next = stringResource(R.string.plates_next_weight),
+                    plus = stringResource(R.string.plates_plus),
+                    minus = stringResource(R.string.plates_minus),
+                    kilogram = stringResource(R.string.plates_kilogram),
+                ),
         ) ?: return
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -58,7 +75,11 @@ internal fun PlatesCaption(
         modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = caption.spoken },
     ) {
         PlateBar(platePerSideOf(result), settings, height)
-        Text(caption.visible, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            caption.visible,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -71,58 +92,55 @@ internal fun platePerSideOf(result: Plates.PerSide): List<Double> =
 
 internal data class PlateCaptionText(val visible: String, val spoken: String)
 
+/** The localized words of a caption, one bundle so the builder stays small. */
+internal data class PlateCaptionWords(
+    val perSide: String,
+    val and: String,
+    val onlyBar: String,
+    val next: String,
+    val plus: String,
+    val minus: String,
+    val kilogram: String,
+)
+
 /** The visible caption and its spoken form; pure, so the tests pin the words. */
 internal fun plateCaptionText(
     result: Plates.PerSide,
-    perSideWord: String,
-    andWord: String,
-    onlyBarWord: String,
-    nextWord: String,
-    plusWord: String,
-    minusWord: String,
-    kilogramWord: String,
+    words: PlateCaptionWords,
 ): PlateCaptionText? =
     when (result) {
         is Plates.PerSide.Exact ->
             if (result.perSide.isEmpty()) {
-                PlateCaptionText(onlyBarWord, onlyBarWord)
+                PlateCaptionText(words.onlyBar, words.onlyBar)
             } else {
-                listCaption(result.perSide, "", "", null, null, perSideWord, andWord, kilogramWord)
+                listCaption(result.perSide, words, null)
             }
-        is Plates.PerSide.Nearest -> {
-            val suffix = "(${signedKg(result.deltaKg)} kg)"
+        is Plates.PerSide.Nearest ->
             if (result.perSide.isEmpty()) {
                 PlateCaptionText(
-                    visible = "≈ $onlyBarWord $suffix",
-                    spoken = "≈ $onlyBarWord. ${spokenLoad(result.loadKg, result.deltaKg, nextWord, plusWord, minusWord, kilogramWord)}",
+                    visible = "≈ ${words.onlyBar} (${signedKg(result.deltaKg)} kg)",
+                    spoken = "≈ ${words.onlyBar}. ${spokenLoad(result, words)}",
                 )
             } else {
-                listCaption(result.perSide, "≈ ", " $suffix", result.loadKg, result.deltaKg, perSideWord, andWord, kilogramWord, nextWord, plusWord, minusWord)
+                listCaption(result.perSide, words, result)
             }
-        }
-        Plates.PerSide.BelowBar -> PlateCaptionText(onlyBarWord, onlyBarWord)
+        Plates.PerSide.BelowBar -> PlateCaptionText(words.onlyBar, words.onlyBar)
         Plates.PerSide.NoPlates -> null
     }
 
 private fun listCaption(
     perSide: List<Double>,
-    prefix: String,
-    suffix: String,
-    loadKg: Double?,
-    deltaKg: Double?,
-    perSideWord: String,
-    andWord: String,
-    kilogramWord: String,
-    nextWord: String = "",
-    plusWord: String = "",
-    minusWord: String = "",
+    words: PlateCaptionWords,
+    nearest: Plates.PerSide.Nearest?,
 ): PlateCaptionText {
     val joined = perSide.joinToString(" · ") { kg(it) }
-    var spoken = "$perSideWord ${spokenList(perSide, andWord)} $kilogramWord."
-    if (loadKg != null && deltaKg != null) {
-        spoken += " ${spokenLoad(loadKg, deltaKg, nextWord, plusWord, minusWord, kilogramWord)}"
+    var visible = joined
+    var spoken = "${words.perSide} ${spokenList(perSide, words.and)} ${words.kilogram}."
+    if (nearest != null) {
+        visible = "≈ $joined (${signedKg(nearest.deltaKg)} kg)"
+        spoken += " ${spokenLoad(nearest, words)}"
     }
-    return PlateCaptionText("$prefix$joined$suffix", spoken)
+    return PlateCaptionText(visible, spoken)
 }
 
 /** "20, 10 und 2,5" — commas between, the and-word before the last. */
@@ -132,9 +150,13 @@ private fun spokenList(perSide: List<Double>, andWord: String): String {
     return values.dropLast(1).joinToString(", ") + " $andWord " + values.last()
 }
 
-private fun spokenLoad(loadKg: Double, deltaKg: Double, nextWord: String, plusWord: String, minusWord: String, kilogramWord: String): String {
-    val word = if (deltaKg >= 0) plusWord else minusWord
-    return "$nextWord ${kg(loadKg)} $kilogramWord, $word ${kg(kotlin.math.abs(deltaKg))} $kilogramWord."
+private fun spokenLoad(
+    nearest: Plates.PerSide.Nearest,
+    words: PlateCaptionWords,
+): String {
+    val word = if (nearest.deltaKg >= 0) words.plus else words.minus
+    val delta = kg(kotlin.math.abs(nearest.deltaKg))
+    return "${words.next} ${kg(nearest.loadKg)} ${words.kilogram}, $word $delta ${words.kilogram}."
 }
 
 private fun signedKg(deltaKg: Double): String =
@@ -151,7 +173,7 @@ internal fun PlateBar(
     val sleeve = if (dark) Dark.stahl else Light.stahl
     val outline = if (dark) Dark.inkTertiary else Light.inkTertiary
     val sleeveW = 10.dp
-    val plateW = height * 0.34f
+    val plateW = height * PLATE_WIDTH_FRACTION
     val gap = 1.dp
     val width = sleeveW + (plateW + gap) * perSide.size
     Canvas(
@@ -160,7 +182,7 @@ internal fun PlateBar(
             .height(height)
             .clearAndSetSemantics {},
     ) {
-        val sleeveH = maxOf(3.dp.toPx(), size.height * 0.18f)
+        val sleeveH = maxOf(3.dp.toPx(), size.height * SLEEVE_HEIGHT_FRACTION)
         drawRoundRect(
             color = sleeve,
             topLeft = Offset(0f, (size.height - sleeveH) / 2),
@@ -191,27 +213,37 @@ internal fun PlateBar(
     }
 }
 
-internal fun plateHeightFraction(plateKg: Double): Float =
-    when (plateKg) {
-        25.0 -> 1f
-        20.0 -> 0.88f
-        15.0 -> 0.74f
-        10.0 -> 0.6f
-        5.0 -> 0.46f
-        2.5 -> 0.34f
-        else -> 0.26f
-    }
+internal fun plateHeightFraction(plateKg: Double): Float {
+    val index = Plates.ALL_PLATES.indexOf(plateKg)
+    return if (index < 0) PLATE_HEIGHT_FRACTIONS.last() else PLATE_HEIGHT_FRACTIONS[index]
+}
 
 /** IWF/IPF palette tokens (ADR-029), light and dark, same hex as iOS. */
+private val lightPlateColors: Map<PlateColorKey, Color> =
+    mapOf(
+        PlateColorKey.Red to Light.plateRed,
+        PlateColorKey.Blue to Light.plateBlue,
+        PlateColorKey.Yellow to Light.plateYellow,
+        PlateColorKey.Green to Light.plateGreen,
+        PlateColorKey.White to Light.plateWhite,
+        PlateColorKey.Black to Light.plateBlack,
+        PlateColorKey.Silver to Light.plateSilver,
+        PlateColorKey.Orange to Light.plateOrange,
+        PlateColorKey.Purple to Light.platePurple,
+    )
+
+private val darkPlateColors: Map<PlateColorKey, Color> =
+    mapOf(
+        PlateColorKey.Red to Dark.plateRed,
+        PlateColorKey.Blue to Dark.plateBlue,
+        PlateColorKey.Yellow to Dark.plateYellow,
+        PlateColorKey.Green to Dark.plateGreen,
+        PlateColorKey.White to Dark.plateWhite,
+        PlateColorKey.Black to Dark.plateBlack,
+        PlateColorKey.Silver to Dark.plateSilver,
+        PlateColorKey.Orange to Dark.plateOrange,
+        PlateColorKey.Purple to Dark.platePurple,
+    )
+
 internal fun plateCanvasColor(key: PlateColorKey, dark: Boolean): Color =
-    when (key) {
-        PlateColorKey.Red -> if (dark) Dark.plateRed else Light.plateRed
-        PlateColorKey.Blue -> if (dark) Dark.plateBlue else Light.plateBlue
-        PlateColorKey.Yellow -> if (dark) Dark.plateYellow else Light.plateYellow
-        PlateColorKey.Green -> if (dark) Dark.plateGreen else Light.plateGreen
-        PlateColorKey.White -> if (dark) Dark.plateWhite else Light.plateWhite
-        PlateColorKey.Black -> if (dark) Dark.plateBlack else Light.plateBlack
-        PlateColorKey.Silver -> if (dark) Dark.plateSilver else Light.plateSilver
-        PlateColorKey.Orange -> if (dark) Dark.plateOrange else Light.plateOrange
-        PlateColorKey.Purple -> if (dark) Dark.platePurple else Light.platePurple
-    }
+    (if (dark) darkPlateColors else lightPlateColors).getValue(key)

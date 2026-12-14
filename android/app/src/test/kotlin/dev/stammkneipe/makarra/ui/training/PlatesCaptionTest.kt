@@ -67,7 +67,10 @@ class PlatesCaptionTest {
                 PlatesCaption(Plates.perSide(87.5, 20.0, listOf(20.0, 10.0, 5.0)), settings)
             }
         }
-        compose.onNodeWithContentDescription("pro Seite 20, 10 und 5 Kilogramm. nächstes Gewicht 90 Kilogramm, plus 2.5 Kilogramm.").assertExists()
+        compose
+            .onNodeWithContentDescription(
+                "pro Seite 20, 10 und 5 Kilogramm. nächstes Gewicht 90 Kilogramm, plus 2.5 Kilogramm.",
+            ).assertExists()
         shoot("plates-caption-dark.png")
     }
 

@@ -74,7 +74,7 @@ internal fun ExerciseCard(
                         onStop = actions::completeStopwatch,
                     )
                 } else {
-                    RepSetRow(label, set, exercise.id, actions, exercise, plates)
+                    RepSetRow(label, set, actions, exercise, plates)
                 }
             }
         }
@@ -119,12 +119,11 @@ private fun setLabel(
 private fun RepSetRow(
     label: String,
     set: DraftSet,
-    exerciseId: LocalId,
     actions: LiveActions,
     exercise: DraftExercise,
     plates: PlateSettings,
 ) {
-    val edit = { reps: Int, weight: Double? -> actions.edit(exerciseId, set.id, reps, weight) }
+    val edit = { reps: Int, weight: Double? -> actions.edit(exercise.id, set.id, reps, weight) }
     // The label sits above the controls: beside them a narrow phone squeezes it to one letter per line.
     Column {
         Text(label, style = MaterialTheme.typography.bodyLarge)
@@ -141,7 +140,7 @@ private fun RepSetRow(
                     stringResource(R.string.training_weight_minus) to stringResource(R.string.training_weight_plus),
             ) { step -> edit(set.reps, if (step > 0) heavier(set.weightKg) else lighter(set.weightKg)) }
             Spacer(Modifier.weight(1f))
-            DoneButton(set.done, label) { actions.toggle(exerciseId, set.id) }
+            DoneButton(set.done, label) { actions.toggle(exercise.id, set.id) }
         }
         // The barbell plates follow the stepper live (ADR-029); done sets show nothing.
         val weightKg = set.weightKg
