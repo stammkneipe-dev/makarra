@@ -1,4 +1,96 @@
+<div align="center">
+
+<img src="docs/store/banner-de.png" width="860" alt="Makarra – Dein Trainingslog fürs Studio">
+
+<img src="docs/store/icon.png" width="94" alt="Makarra App-Icon">
+
 # Makarra
+
+Trainingslog fürs Studio: Pläne, Live-Training mit Pausen-Timer, Fortschritt und Körpergewicht — auf iPhone und Android, synchronisiert über einen eigenen Cloudflare Worker. Kostenlos, ohne Abo, ohne Werbung.
+
+![Android 14+](https://img.shields.io/badge/Android-14%2B-3DDC84?style=flat-square)
+[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-blue?style=flat-square)](LICENSE)
+[![GitHub-Release](https://img.shields.io/github/v/release/stammkneipe-dev/makarra?style=flat-square)](https://github.com/stammkneipe-dev/makarra/releases)
+
+[GitHub Releases](https://github.com/stammkneipe-dev/makarra/releases) · [Obtainium](https://github.com/ImranR98/Obtainium) · [iOS-Beta über TestFlight](https://testflight.apple.com/join/Rd5jsHt7)
+<!-- F-Droid: Badge und Link erst nach der Aufnahme in F-Droid eintragen. -->
+
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/01-overview.jpg">
+<img src="docs/store/cards-de/01-overview.jpg" width="196" alt="Heute geplant: Training starten und Wochenziel im Blick">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/02-live.jpg">
+<img src="docs/store/cards-de/02-live.jpg" width="196" alt="Live-Training: Satz abhaken, Pause läuft automatisch">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/03-adjust.jpg">
+<img src="docs/store/cards-de/03-adjust.jpg" width="196" alt="Gewicht und Wiederholungen per Tippen stellen">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/04-stats.jpg">
+<img src="docs/store/cards-de/04-stats.jpg" width="196" alt="Statistik: Wochenring, Balken, Bestleistungen und Muskelvolumen">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/05-plan.jpg">
+<img src="docs/store/cards-de/05-plan.jpg" width="196" alt="Pläne und Vorlagen für die Woche">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/06-history.jpg">
+<img src="docs/store/cards-de/06-history.jpg" width="196" alt="Verlauf: jedes Training protokolliert">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/07-settings.jpg">
+<img src="docs/store/cards-de/07-settings.jpg" width="196" alt="Einstellungen: ohne Werbung, ohne Abo">
+</picture>
+
+<details>
+<summary>Plain-Screenshots (de-DE, hell)</summary>
+
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/01-overview.png">
+<img src="docs/store/plain-de/01-overview.png" width="215" alt="Kraft-Übersicht">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/02-live.png">
+<img src="docs/store/plain-de/02-live.png" width="215" alt="Live-Training mit Pause">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/03-adjust.png">
+<img src="docs/store/plain-de/03-adjust.png" width="215" alt="Satz einstellen">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/04-stats.png">
+<img src="docs/store/plain-de/04-stats.png" width="215" alt="Statistik">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/05-plan.png">
+<img src="docs/store/plain-de/05-plan.png" width="215" alt="Pläne und Vorlagen">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/06-history.png">
+<img src="docs/store/plain-de/06-history.png" width="215" alt="Verlauf">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/07-settings.png">
+<img src="docs/store/plain-de/07-settings.png" width="215" alt="Einstellungen">
+</picture>
+
+Heute · Live-Training · Satz einstellen · Statistik / Pläne · Verlauf · Einstellungen
+
+</details>
+
+</div>
+
+| Training                                                                                                                  | Fortschritt                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **Live-Training:** Sätze abhaken, Gewicht & Wiederholungen stellen, Pause-Timer mit Alarm, Supersätze, Aufwärm-Vorschläge | **Wochenziel:** Ring und 8-Wochen-Balken gegen dein Ziel                                  |
+| **Pläne & Vorlagen:** Wochenpläne aus Vorlagen, Programm-Läufe, Überspringen und Pausieren                                | **Bestleistungen:** pro Übung mit Steigerungs-Vorschlag, Muskelvolumen und e1RM pro Übung |
+
+| Deine Daten                                                                      | Geräte                                                          |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| **Verlauf:** Kraft, Rad und Schwimmen in einer Liste, offline gespiegelt         | **iPhone & Android:** native Apps, dazu Apple Watch und Wear OS |
+| **Export:** alle eigenen Daten als JSON über die API; Konto löschen löscht alles | **Widgets:** Woche und Gewicht auf dem Homescreen, ohne Token   |
 
 Trainingslog fürs Studio: eine iPhone-App und ein Cloudflare Worker als Backend. Kostenlos, ohne Abo, ohne Werbung.
 

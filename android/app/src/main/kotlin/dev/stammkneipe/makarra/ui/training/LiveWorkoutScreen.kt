@@ -83,7 +83,7 @@ fun KraftScreen(
         is LiveState.Active ->
             LiveWorkoutScreen(
                 state = current,
-                actions = LiveActions(model),
+                actions = ViewModelLiveActions(model),
                 onAddExercise = onAddExercise,
                 modifier = modifier,
             )
@@ -140,45 +140,87 @@ private fun PostedScreen(
     }
 }
 
-/** What the rows can do, so the rows take no ViewModel. */
-@Suppress("TooManyFunctions") // One forwarder per user action of LiveWorkoutViewModel.
-class LiveActions(
-    private val model: LiveWorkoutViewModel,
-) {
+/**
+ * What the rows can do, so the rows take no ViewModel. An interface so the
+ * debug-only demo activity (store screenshots) can supply no-ops.
+ */
+@Suppress("TooManyFunctions") // One method per user action of LiveWorkoutViewModel.
+interface LiveActions {
     fun toggle(
         exercise: LocalId,
         set: LocalId,
-    ) = model.toggle(exercise, set)
+    )
 
     fun edit(
         exercise: LocalId,
         set: LocalId,
         reps: Int,
         weightKg: Double?,
-    ) = model.edit(exercise, set, reps, weightKg)
+    )
 
-    fun add(exercise: Exercise) = model.addExercise(exercise)
+    fun add(exercise: Exercise)
 
-    fun skipRest() = model.skipRest()
+    fun skipRest()
 
     fun startStopwatch(
         exercise: LocalId,
         set: LocalId,
+    )
+
+    fun completeStopwatch()
+
+    fun linkWithNext(exercise: LocalId)
+
+    fun unlink(exercise: LocalId)
+
+    fun suggestWarmups(exercise: LocalId)
+
+    fun dismissNotice()
+
+    fun finish()
+
+    fun discard()
+}
+
+/** The production [LiveActions]: every call forwards to the [LiveWorkoutViewModel]. */
+@Suppress("TooManyFunctions") // One forwarder per user action of LiveWorkoutViewModel.
+class ViewModelLiveActions(
+    private val model: LiveWorkoutViewModel,
+) : LiveActions {
+    override fun toggle(
+        exercise: LocalId,
+        set: LocalId,
+    ) = model.toggle(exercise, set)
+
+    override fun edit(
+        exercise: LocalId,
+        set: LocalId,
+        reps: Int,
+        weightKg: Double?,
+    ) = model.edit(exercise, set, reps, weightKg)
+
+    override fun add(exercise: Exercise) = model.addExercise(exercise)
+
+    override fun skipRest() = model.skipRest()
+
+    override fun startStopwatch(
+        exercise: LocalId,
+        set: LocalId,
     ) = model.startStopwatch(exercise, set)
 
-    fun completeStopwatch() = model.completeStopwatch()
+    override fun completeStopwatch() = model.completeStopwatch()
 
-    fun linkWithNext(exercise: LocalId) = model.linkWithNext(exercise)
+    override fun linkWithNext(exercise: LocalId) = model.linkWithNext(exercise)
 
-    fun unlink(exercise: LocalId) = model.unlink(exercise)
+    override fun unlink(exercise: LocalId) = model.unlink(exercise)
 
-    fun suggestWarmups(exercise: LocalId) = model.suggestWarmups(exercise)
+    override fun suggestWarmups(exercise: LocalId) = model.suggestWarmups(exercise)
 
-    fun dismissNotice() = model.dismissNotice()
+    override fun dismissNotice() = model.dismissNotice()
 
-    fun finish() = model.finish()
+    override fun finish() = model.finish()
 
-    fun discard() = model.discard()
+    override fun discard() = model.discard()
 }
 
 /**
