@@ -63,6 +63,9 @@ enum KnownAuditIssues {
         // in some runs the label of the set row's text ("Satz 3"), which is no control.
         "Kraft live|4",
         "Kraft live|4|Satz 3",
+        // The plate caption (ADR-029) is static text; the audit measures its slice as a control.
+        "Kraft live|4|pro Seite 20 Kilogramm.",
+        "Kraft live AX XXXL|4|pro Seite 20 Kilogramm.",
         // dynamicType: `typeRole` fonts scale with Dynamic Type (ScaledMetric, see ProjectTests), the
         // audit misreads them, and switching to text styles did not clear them (#204). The set number
         // ("3", read by VoiceOver as "Satz 3") and the chips' digits and units ("8", "WH", "60", "kg") show up in some runs only. Also the system alert labels and the glass toolbar's

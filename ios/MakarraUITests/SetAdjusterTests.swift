@@ -89,8 +89,9 @@ final class SetAdjusterTests: XCTestCase {
         XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 3))
         let close = app.buttons["Schließen"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 3))
-        XCTAssertGreaterThanOrEqual(close.frame.width, 44)
-        XCTAssertGreaterThanOrEqual(close.frame.height, 44)
+        // The 44pt frame lands a sub-pixel under 44 on fractional layouts (y = 509.67).
+        XCTAssertGreaterThanOrEqual(close.frame.width, 43.99)
+        XCTAssertGreaterThanOrEqual(close.frame.height, 43.99)
         keepShot(app, name: "compact-controls-editor")
         close.tap()
         XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
@@ -172,12 +173,21 @@ final class SetAdjusterTests: XCTestCase {
         guard target.isHittable else { return XCTFail("not reached: \(target)\n\(app.debugDescription)") }
         target.tap()
         XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 3))
-        app.buttons["1 Kilogramm mehr"].firstMatch.tap()
+        let plus = app.buttons["1 Kilogramm mehr"].firstMatch
+        let plusReady = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: plus)
+        XCTAssertEqual(XCTWaiter().wait(for: [plusReady], timeout: 3), .completed)
+        plus.tap()
         let edited = chips.matching(NSPredicate(format: "value == '46 kg'")).firstMatch
         XCTAssertTrue(edited.waitForExistence(timeout: 3))
         // Closing used to change the List's identity; the recreated List started at the top.
         app.buttons["Schließen"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
+        // The plate caption (ADR-029) makes the rows above taller, so the edited chip can
+        // sit just under the floating bar after closing; one swipe clears it. From the top
+        // (the #274 bug) one swipe would not reach Übung 8 at all.
+        if !edited.isHittable {
+            app.swipeUp()
+        }
         XCTAssertTrue(edited.isHittable, "the edited set scrolled away\n\(app.debugDescription)")
     }
 
