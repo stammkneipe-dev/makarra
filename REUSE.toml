@@ -17,6 +17,7 @@ path = [
   "claude-plugin/assets/**",
   "plugins/chatgpt/assets/**",
   "ios/**/*.png",
+  "ios/fastlane/**/screenshots/**",
   "public/**/*.png",
   "public/**/*.ico",
   "public/**/*.jpg",
