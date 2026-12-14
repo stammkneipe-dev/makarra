@@ -11,7 +11,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testLogin() throws {
         for size in TextSize.allCases {
             let app = launch(.signedOut, size)
-            XCTAssertTrue(app.buttons["Mit stammkneipe-Konto anmelden"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["Anmelden oder registrieren"].waitForExistence(timeout: 10))
             try audit(app, "Login", size)
         }
     }

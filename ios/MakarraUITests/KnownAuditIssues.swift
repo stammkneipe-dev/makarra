@@ -44,7 +44,7 @@ enum KnownAuditIssues {
         "Kraft live AX XXXL|1",
         "Kraft live AX XXXL|1|Rudern vorgebeugt",
         "Kraft live AX XXXL|1|Verwerfen",
-        "Login|1|Mit stammkneipe-Konto anmelden",
+        "Login|1|Anmelden oder registrieren",
         "Tracking Gewicht|1|Wiegungen",
         "Tracking Gewicht AX XXXL|1|Weiter",
         "Tracking Rad|1|Fahrten",
@@ -138,7 +138,6 @@ enum KnownAuditIssues {
         "Kraft live AX XXXL|131072",
         "Kraft live AX XXXL|131072|Oberkörper A",
         "Kraft live AX XXXL|131072|3",
-        "Login|131072|Mit stammkneipe-Konto anmelden",
         "Tracking Schwimmen|131072|40 min · 1.500 m · 2:40 /100 m · 60 Bahnen",
         "Verlauf|131072|40 min · 1.500 m · 2:40 /100 m · 60 Bahnen",
     ]

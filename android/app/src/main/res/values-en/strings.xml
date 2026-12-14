@@ -13,8 +13,9 @@
     <string name="widget_weight_kg">%1$.1f kg</string>
     <string name="widget_weight_delta">%1$+.1f kg since the last weigh-in</string>
     <string name="login_title">Sign in</string>
-    <string name="login_intro">Sign in once with your stammkneipe account. After that the app stays signed in.</string>
-    <string name="login_browser">Sign in with stammkneipe account</string>
+    <string name="login_intro">One account for all stammkneipe.dev apps. After that the app stays signed in.</string>
+    <string name="login_browser">Sign in or sign up</string>
+    <string name="login_providers">With Apple, Google or passkey</string>
     <string name="login_token_section">Sign in with API token</string>
     <string name="login_token_label">API token</string>
     <string name="login_token_submit">Check token</string>
