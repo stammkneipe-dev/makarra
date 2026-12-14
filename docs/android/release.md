@@ -134,8 +134,9 @@ Builds:
   - versionName: 0.1.0
     versionCode: 100
     # fdroiddata requires the full commit hash here, not the tag name.
-    # Replace with the full hash of the android-v0.1.0 tag commit when tagging.
-    commit: <full-commit-hash>
+    # Pinned to the commit that introduced the 0.1.0/100 literals; replace with the
+    # full hash of the android-v0.1.0 tag commit when tagging.
+    commit: 5ccd15bf8482f32605249fc764b9b30c45805e28
     subdir: android
     gradle:
       - foss
