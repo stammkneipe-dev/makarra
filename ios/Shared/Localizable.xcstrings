@@ -5,6 +5,7 @@
       "shouldTranslate" : false
     },
     "${kg} kg eintragen" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -21,6 +22,7 @@
       }
     },
     "${tracker} eintragen" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -450,6 +452,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ kg × %2$lld"
+          }
+        }
+      }
+    },
+    "%@ kg, %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ kg, %2$@ %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kg, %2$@ %3$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kg, %2$@ %3$@"
           }
         }
       }
@@ -1371,6 +1395,22 @@
     },
     "0" : {
       "shouldTranslate" : false
+    },
+    "0 bis 50 kg in 0,5er-Schritten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0 to 50 kg in 0.5 steps."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0 a 50 kg en pasos de 0,5."
+          }
+        }
+      }
     },
     "1 Satz ohne Muskelgruppe" : {
       "localizations" : {
@@ -2660,6 +2700,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elige una opción"
+          }
+        }
+      }
+    },
+    "Blau" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blue"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azul"
           }
         }
       }
@@ -4190,6 +4246,22 @@
         }
       }
     },
+    "Farbe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color"
+          }
+        }
+      }
+    },
     "Feed 4:5" : {
       "localizations" : {
         "en" : {
@@ -4660,6 +4732,22 @@
         }
       }
     },
+    "Gelb" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yellow"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amarillo"
+          }
+        }
+      }
+    },
     "Geparkte Sendungen" : {
       "localizations" : {
         "en" : {
@@ -5012,6 +5100,22 @@
         }
       }
     },
+    "Grün" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Green"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verde"
+          }
+        }
+      }
+    },
     "Gültig bis %@" : {
       "localizations" : {
         "en" : {
@@ -5024,6 +5128,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Válida hasta el %@"
+          }
+        }
+      }
+    },
+    "Hantelscheiben" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barbell plates"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discos de la barra"
           }
         }
       }
@@ -5526,6 +5646,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ninguno"
+          }
+        }
+      }
+    },
+    "Kilogramm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kilograms"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kilogramos"
           }
         }
       }
@@ -6044,6 +6180,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Curl femoral acostado"
+          }
+        }
+      }
+    },
+    "Lila" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purple"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morado"
           }
         }
       }
@@ -7169,6 +7321,22 @@
         }
       }
     },
+    "Nur Scheiben einschalten, die es in deinem Gym gibt. Die App zeigt sie im Training pro Seite an — auch offline, mit der zuletzt geladenen Einstellung." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only switch on plates your gym has. The app shows them per side in your workout — also offline, with the last loaded setting."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa solo los discos que haya en tu gimnasio. La app los muestra por lado en tu entrenamiento, también sin conexión, con el último ajuste cargado."
+          }
+        }
+      }
+    },
     "Nur dieses Gerät meldet sich ab. Der Coach-Bot bleibt verbunden." : {
       "localizations" : {
         "en" : {
@@ -7825,6 +7993,22 @@
         }
       }
     },
+    "Rot" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rojo"
+          }
+        }
+      }
+    },
     "Routine" : {
       "localizations" : {
         "en" : {
@@ -8263,6 +8447,22 @@
         }
       }
     },
+    "Silber" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silver"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plateado"
+          }
+        }
+      }
+    },
     "Sitz" : {
       "localizations" : {
         "en" : {
@@ -8391,6 +8591,22 @@
         }
       }
     },
+    "Standardfarben" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard colors"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colores estándar"
+          }
+        }
+      }
+    },
     "Standardpause" : {
       "localizations" : {
         "en" : {
@@ -8403,6 +8619,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Descanso predeterminado"
+          }
+        }
+      }
+    },
+    "Stangengewicht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bar weight"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peso de la barra"
           }
         }
       }
@@ -11302,6 +11534,22 @@
     "m" : {
       "shouldTranslate" : false
     },
+    "minus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "minus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "menos"
+          }
+        }
+      }
+    },
     "mittwochs" : {
       "localizations" : {
         "en" : {
@@ -11603,6 +11851,38 @@
         }
       }
     },
+    "nur Stange" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bar only"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "solo barra"
+          }
+        }
+      }
+    },
+    "nächstes Gewicht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nearest load"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "carga más cercana"
+          }
+        }
+      }
+    },
     "ohne" : {
       "localizations" : {
         "en" : {
@@ -11615,6 +11895,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sin"
+          }
+        }
+      }
+    },
+    "plus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "plus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "más"
+          }
+        }
+      }
+    },
+    "pro Seite" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "per side"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "por lado"
           }
         }
       }
@@ -11647,6 +11959,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "los domingos"
+          }
+        }
+      }
+    },
+    "und" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "and"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "y"
           }
         }
       }

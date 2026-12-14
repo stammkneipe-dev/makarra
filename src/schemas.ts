@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ALL_PLATES_KG } from "./domain/plates";
 import { entryCreateSchema, notesSchema, supersetSchema } from "./set-schemas";
 
 export { exerciseCreateSchema, exercisePatchSchema, exerciseRowSchema } from "./exercise-schemas";
@@ -189,9 +190,7 @@ export const enabledPlatesSchema = z
   .array(plateKgSchema)
   .max(7)
   .transform((values) =>
-    [25, 20, 15, 10, 5, 2.5, 1.25].filter((plate) =>
-      values.some((value) => value === plate),
-    ),
+    ALL_PLATES_KG.filter((plate) => values.some((value) => value === plate)),
   );
 
 export const plateColorKeySchema = z.enum([
@@ -213,20 +212,18 @@ const plateColorDenoms = ["25", "20", "15", "10", "5", "2.5", "1.25"] as const;
  * keys are dropped, so a key a newer client invented reads back as the standard
  * color instead of failing an older server or app.
  */
-export const plateColorsSchema = z
-  .record(z.string(), z.string())
-  .transform((record) => {
-    const colors: Partial<Record<string, z.infer<typeof plateColorKeySchema>>> = {};
+export const plateColorsSchema = z.record(z.string(), z.string()).transform((record) => {
+  const colors: Partial<Record<string, z.infer<typeof plateColorKeySchema>>> = {};
 
-    for (const denom of plateColorDenoms) {
-      const value = record[denom];
-      const parsed = plateColorKeySchema.safeParse(value);
+  for (const denom of plateColorDenoms) {
+    const value = record[denom];
+    const parsed = plateColorKeySchema.safeParse(value);
 
-      if (parsed.success) colors[denom] = parsed.data;
-    }
+    if (parsed.success) colors[denom] = parsed.data;
+  }
 
-    return colors;
-  });
+  return colors;
+});
 
 export const barWeightSchema = z
   .number()

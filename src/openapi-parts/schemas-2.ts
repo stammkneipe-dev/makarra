@@ -209,7 +209,7 @@ export const schemas2 = {
           enum: ["red", "blue", "yellow", "green", "white", "black", "silver", "orange", "purple"],
         },
         description:
-          "Color overrides by plate kg as string (\"25\", \"2.5\"); absent keys use the standard IWF/IPF color (ADR-029). Unknown keys are ignored.",
+          'Color overrides by plate kg as string ("25", "2.5"); absent keys use the standard IWF/IPF color (ADR-029). Unknown keys are ignored.',
       },
       latest_bodyweight: {
         oneOf: [

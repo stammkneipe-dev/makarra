@@ -13,9 +13,8 @@ type Vector = {
 };
 
 // SAFETY: the fixture is this repo's own vectors file, bound in vitest.config.ts.
-const vectors = (
-  JSON.parse(env.TEST_PLATES_VECTORS) as { readonly vectors: readonly Vector[] }
-).vectors;
+const vectors = (JSON.parse(env.TEST_PLATES_VECTORS) as { readonly vectors: readonly Vector[] })
+  .vectors;
 
 describe("platesPerSide shared vectors", () => {
   for (const vector of vectors) {

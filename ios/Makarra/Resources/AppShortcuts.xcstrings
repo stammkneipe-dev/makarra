@@ -2,7 +2,7 @@
   "sourceLanguage" : "de",
   "strings" : {
     "Fahrt in ${applicationName} eintragen" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringSet" : {
@@ -34,7 +34,7 @@
       }
     },
     "Pause überspringen in ${applicationName}" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringSet" : {
@@ -63,7 +63,7 @@
       }
     },
     "Schwimmen in ${applicationName} eintragen" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringSet" : {
@@ -95,7 +95,7 @@
       }
     },
     "Training starten in ${applicationName}" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringSet" : {
@@ -127,7 +127,7 @@
       }
     },
     "Wiegen in ${applicationName}" : {
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringSet" : {

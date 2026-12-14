@@ -62,12 +62,7 @@ describe("plate settings on the profile (ADR-029)", () => {
 
     for (const bar of [-5, 51, 20.3]) {
       expect(
-        await failure(
-          token,
-          "PATCH",
-          "/api/profile",
-          JSON.stringify({ bar_weight_kg: bar }),
-        ),
+        await failure(token, "PATCH", "/api/profile", JSON.stringify({ bar_weight_kg: bar })),
       ).toEqual({ status: 400, code: "validation" });
     }
   });
@@ -76,12 +71,7 @@ describe("plate settings on the profile (ADR-029)", () => {
     const token = await userToken("plates-unknown");
 
     expect(
-      await failure(
-        token,
-        "PATCH",
-        "/api/profile",
-        JSON.stringify({ enabled_plates_kg: [7] }),
-      ),
+      await failure(token, "PATCH", "/api/profile", JSON.stringify({ enabled_plates_kg: [7] })),
     ).toEqual({ status: 400, code: "validation" });
   });
 

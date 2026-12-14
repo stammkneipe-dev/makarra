@@ -75,7 +75,17 @@ export const paths2 = {
                   type: "object",
                   additionalProperties: {
                     type: "string",
-                    enum: ["red", "blue", "yellow", "green", "white", "black", "silver", "orange", "purple"],
+                    enum: [
+                      "red",
+                      "blue",
+                      "yellow",
+                      "green",
+                      "white",
+                      "black",
+                      "silver",
+                      "orange",
+                      "purple",
+                    ],
                   },
                   description:
                     "Color overrides by plate kg as string; absent keys use the standard color. Unknown keys are ignored (ADR-029).",

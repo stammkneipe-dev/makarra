@@ -60,8 +60,7 @@ export function platesPerSide(
 
   const above = remainingG * 2 > smallestG;
   const chosenG = perSideG - remainingG + (above ? smallestG : 0);
-  const chosen =
-    above ? [...perSide, smallestG / 1000].sort((a, b) => b - a) : perSide;
+  const chosen = above ? [...perSide, smallestG / 1000].sort((a, b) => b - a) : perSide;
   const loadG = barG + chosenG * 2;
 
   return {
