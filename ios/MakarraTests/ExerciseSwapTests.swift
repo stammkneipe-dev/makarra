@@ -41,8 +41,89 @@ private func draft(superset: Int? = nil, sets: [WorkoutDraft.DraftSet]) throws -
     )
 }
 
+private func flow(_ draft: WorkoutDraft) -> [FlowExercise] {
+    draft.exercises.map { entry in
+        FlowExercise(
+            superset: entry.superset,
+            strength: !entry.isCardio,
+            sets: entry.sets.map {
+                FlowSet(done: $0.done, warmup: $0.isWarmup, cardio: $0.cardio != nil, restSeconds: $0.restSeconds)
+            },
+            roundOffset: entry.roundOffset ?? 0
+        )
+    }
+}
+
+private struct FlowStep: Equatable {
+    let rest: Int
+    let after: AfterSet
+}
+
+/// The open sets in the flow's order, each with what checking it off starts.
+private func steps(_ start: WorkoutDraft) -> [FlowStep] {
+    var exercises = flow(start)
+    var seen: [FlowStep] = []
+    while let path = WorkoutFlow.nextOpenSet(exercises) {
+        let set = exercises[path.exercise].sets[path.set]
+        let sets = exercises[path.exercise].sets.enumerated().map { index, candidate in
+            index == path.set
+                ? FlowSet(done: true, warmup: candidate.warmup, cardio: candidate.cardio, restSeconds: candidate.restSeconds)
+                : candidate
+        }
+        exercises[path.exercise] = FlowExercise(
+            superset: exercises[path.exercise].superset,
+            strength: exercises[path.exercise].strength,
+            sets: sets,
+            roundOffset: exercises[path.exercise].roundOffset
+        )
+        seen.append(FlowStep(rest: set.restSeconds, after: WorkoutFlow.after(path, in: exercises)))
+    }
+    return seen
+}
+
+/// A superset of `size` members, three work sets each, the first round done.
+private func supersetDraft(_ size: Int) throws -> WorkoutDraft {
+    WorkoutDraft(
+        clientRequestID: "app-1",
+        planID: "plan-1",
+        title: "Oberkörper",
+        performedOn: try #require(CalendarDate("2026-12-02")),
+        exercises: (0..<size).map { member in
+            WorkoutDraft.DraftExercise(
+                id: UUID(), exerciseID: "ex-\(member)", name: "Übung \(member)", notes: nil,
+                sets: (0..<3).map { index in
+                    WorkoutDraft.DraftSet(
+                        id: UUID(), reps: 8, weightKg: 50, restSeconds: 100 + member * 10 + index,
+                        done: index == 0
+                    )
+                },
+                superset: 1
+            )
+        }
+    )
+}
+
 @Suite("Swapping an exercise")
 struct ExerciseSwapTests {
+    @Test func swappingAMemberKeepsOneGroupWithTheSameSteps() throws {
+        for size in 3...4 {
+            for member in [0, 1, size - 1] {
+                var current = try supersetDraft(size)
+                let before = steps(current)
+
+                let swapped = current.swapExercise(exerciseID: current.exercises[member].id, to: catalogExercise())
+
+                #expect(swapped)
+                let groups = WorkoutFlow.blocks(flow(current)).filter { $0.count > 1 }
+
+                #expect(groups.count == 1)
+                #expect(groups.first?.count == size)
+                #expect(current.exercises.filter { $0.superset == 1 }.count == size)
+                #expect(steps(current) == before)
+            }
+        }
+    }
+
     @Test func decodesTheRankFieldsAroundAnExercise() throws {
         let base = catalogExercise()
         var object = try #require(

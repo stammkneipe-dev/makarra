@@ -91,9 +91,8 @@ extension WorkoutDraft {
               exercises[index].sets.contains(where: { !$0.done })
         else { return false }
         let original = exercises[index]
-        if original.replacesExerciseID == exercise.id, index > 0, exercises[index - 1].exerciseID == exercise.id {
-            mergeBack(at: index)
-            return true
+        if original.replacesExerciseID == exercise.id {
+            if mergeBack(at: index) { return true }
         }
         let open = original.sets.filter { !$0.done }
         if original.sets.allSatisfy({ !$0.done }) {
@@ -102,10 +101,18 @@ extension WorkoutDraft {
         }
         let moved = DraftExercise(
             id: UUID(), exerciseID: exercise.id, name: exercise.displayName, notes: original.notes,
-            sets: open, superset: original.superset, replacesExerciseID: original.exerciseID
+            sets: open, superset: original.superset,
+            roundOffset: (original.roundOffset ?? 0) + original.sets.filter { $0.done && !$0.isWarmup }.count,
+            replacesExerciseID: original.exerciseID
         )
-        exercises[index].sets = original.sets.filter(\.done)
-        exercises[index].superset = nil
+        let done = DraftExercise(
+            id: original.id, exerciseID: original.exerciseID, name: original.name,
+            notes: original.notes, sets: original.sets.filter(\.done), superset: nil,
+            roundOffset: original.roundOffset, replacesExerciseID: original.replacesExerciseID
+        )
+        let first = groupStart(of: index)
+        exercises.remove(at: index)
+        exercises.insert(done, at: first)
         exercises.insert(moved, at: index + 1)
         if let running = stopwatch, open.contains(where: { $0.id == running.setID }) {
             stopwatch = Stopwatch(
@@ -116,22 +123,36 @@ extension WorkoutDraft {
         return true
     }
 
-    /// Puts the open sets of the entry at `index` back into the entry before it, which keeps the
-    /// superset number, and drops the marker (issue #276).
-    private mutating func mergeBack(at index: Int) {
+    /// The index of the first member of the superset run around `index`, or `index` itself.
+    private func groupStart(of index: Int) -> Int {
+        let number = exercises[index].superset
+        guard number != nil else { return index }
+        var first = index
+        while first > 0, exercises[first - 1].superset == number { first -= 1 }
+        return first
+    }
+
+    /// Puts the open sets of the entry at `index` back into its done original, at the original's
+    /// place in the group, and drops the marker (issue #276). The group keeps its order and size.
+    @discardableResult
+    private mutating func mergeBack(at index: Int) -> Bool {
         let original = exercises[index]
-        var previous = exercises[index - 1]
-        previous.sets += original.sets
-        previous.superset = original.superset ?? previous.superset
-        previous.replacesExerciseID = nil
-        exercises[index - 1] = previous
+        let target = (0..<index).last { exercises[$0].exerciseID == original.replacesExerciseID && exercises[$0].sets.allSatisfy(\.done) }
+        guard let target else { return false }
+        let done = exercises[target]
+        exercises[target] = DraftExercise(
+            id: done.id, exerciseID: done.exerciseID, name: done.name, notes: done.notes,
+            sets: done.sets + original.sets, superset: original.superset ?? done.superset,
+            roundOffset: nil, replacesExerciseID: nil
+        )
         exercises.remove(at: index)
         if let running = stopwatch, original.sets.contains(where: { $0.id == running.setID }) {
             stopwatch = Stopwatch(
-                exerciseID: previous.id, setID: running.setID, startedAt: running.startedAt,
+                exerciseID: exercises[target].id, setID: running.setID, startedAt: running.startedAt,
                 targetS: running.targetS, cued: running.cued
             )
         }
+        return true
     }
 
     private static func warmup(_ step: WarmupRamp.Step) -> DraftSet {
@@ -149,7 +170,7 @@ extension WorkoutDraft.DraftExercise {
     func replacing(with exercise: Exercise) -> Self {
         WorkoutDraft.DraftExercise(
             id: id, exerciseID: exercise.id, name: exercise.displayName, notes: notes,
-            sets: sets, superset: superset,
+            sets: sets, superset: superset, roundOffset: roundOffset,
             replacesExerciseID: replacesExerciseID == exercise.id ? nil : replacesExerciseID
         )
     }

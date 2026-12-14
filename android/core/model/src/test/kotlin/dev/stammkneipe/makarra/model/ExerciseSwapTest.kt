@@ -10,32 +10,6 @@ class ExerciseSwapTest {
     private var newIds = 0
     private val reducer = DefaultWorkoutReducer(newId = { LocalId("new-${newIds++}") })
 
-    private fun catalogExercise(
-        id: String = "other",
-        name: String = "Schrägbank",
-        kind: ExerciseKind = ExerciseKind.Strength,
-        measure: ExerciseMeasure = ExerciseMeasure.Reps,
-    ) = Exercise(
-        id = id,
-        userId = null,
-        name = name,
-        muscleGroup = "chest",
-        kind = kind,
-        videoUrl = null,
-        nameDe = null,
-        instructions = emptyList(),
-        instructionsDe = emptyList(),
-        displayName = name,
-        displayInstructions = emptyList(),
-        imageCount = 0,
-        createdAt = "2026-01-01T00:00:00Z",
-        muscles = emptyList(),
-        equipment = null,
-        notes = null,
-        archivedAt = null,
-        measure = measure,
-    )
-
     @Test
     fun swapBeforeAnySetReplacesTheEntryInPlace() {
         val original = lift(2, work(), work(), work())
@@ -46,8 +20,8 @@ class ExerciseSwapTest {
         assertEquals(2, swapped.exercises.size)
         val entry = swapped.exercises[0]
         assertEquals(original.id, entry.id)
-        assertEquals("other", entry.exerciseId)
-        assertEquals("Schrägbank", entry.name)
+        assertEquals("bench", entry.exerciseId)
+        assertEquals("Name bench", entry.name)
         assertEquals(2, entry.superset)
         assertEquals(original.sets, entry.sets)
         assertEquals("plan-1", swapped.planId)
@@ -69,7 +43,7 @@ class ExerciseSwapTest {
         assertEquals(listOf(true), kept.sets.map { it.done })
         assertEquals(null, kept.superset)
         assertEquals("new-0", moved.id.value)
-        assertEquals("other", moved.exerciseId)
+        assertEquals("bench", moved.exerciseId)
         assertEquals(listOf(false, false), moved.sets.map { it.done })
         assertEquals(original.sets.drop(1), moved.sets)
         assertEquals(1, moved.superset)
@@ -133,7 +107,7 @@ class ExerciseSwapTest {
         val swapped = reducer.swapExercise(draft, original.id, catalogExercise())
         val moved = swapped.exercises[1]
 
-        val back = reducer.swapExercise(swapped, moved.id, catalogExercise(id = "ex", name = "Lift"))
+        val back = reducer.swapExercise(swapped, moved.id, catalogExercise(id = "ex"))
 
         assertEquals(1, back.exercises.size)
         assertEquals("ex", back.exercises[0].exerciseId)
@@ -152,7 +126,7 @@ class ExerciseSwapTest {
         val open = lift(null, work())
         val again = draftOf(open)
 
-        assertSame(again, reducer.swapExercise(again, open.id, catalogExercise(id = "ex", name = "Lift")))
+        assertSame(again, reducer.swapExercise(again, open.id, catalogExercise(id = "ex")))
     }
 
     @Test

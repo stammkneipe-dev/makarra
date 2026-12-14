@@ -148,17 +148,21 @@ object DefaultWatchFlow : WatchFlow {
 private object Rounds {
     fun workSets(exercise: DraftExercise): List<Int> = exercise.sets.indices.filter { !exercise.sets[it].warmup }
 
-    /** The round of a work set, null for a warm-up or a missing set. */
+    /** The round of a work set, null for a warm-up or a missing set. A swap's offset keeps rounds aligned. */
     fun roundOf(
         exercise: DraftExercise,
         set: Int,
-    ): Int? = workSets(exercise).indexOf(set).takeIf { it != -1 }
+    ): Int? = workSets(exercise).indexOf(set).takeIf { it != -1 }?.plus(exercise.roundOffset)
 
-    /** True when the exercise has a work set in [round] that is not done. */
+    /** True when the exercise has a work set in [round] that is not done; the offset keeps rounds aligned. */
     fun isOpen(
         exercise: DraftExercise,
         round: Int,
-    ): Boolean = workSets(exercise).getOrNull(round)?.let { !exercise.sets[it].done } ?: false
+    ): Boolean {
+        val work = workSets(exercise)
+        val index = round - exercise.roundOffset
+        return index in work.indices && !exercise.sets[work[index]].done
+    }
 
     fun nextOpenSet(
         block: List<Int>,
@@ -184,10 +188,10 @@ private object Rounds {
         block: List<Int>,
         exercises: List<DraftExercise>,
     ): SetPath? {
-        val rounds = block.maxOfOrNull { workSets(exercises[it]).size } ?: 0
+        val rounds = block.maxOfOrNull { workSets(exercises[it]).size + exercises[it].roundOffset } ?: 0
         for (round in 0 until rounds) {
             val member = block.firstOrNull { isOpen(exercises[it], round) } ?: continue
-            return SetPath(member, workSets(exercises[member])[round])
+            return SetPath(member, workSets(exercises[member])[round - exercises[member].roundOffset])
         }
         return null
     }

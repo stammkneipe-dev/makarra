@@ -201,8 +201,9 @@ internal object LiveEdits {
     }
 
     /**
-     * Swaps a moved entry back to the exercise it replaced: its sets return to the entry before it,
-     * which takes the superset number, and the marker goes away. Null when that entry is gone.
+     * Swaps a moved entry back to the exercise it replaced: its sets return to the done original at
+     * the group's front, which takes the superset number, and the marker goes away. Null when that
+     * entry is gone.
      */
     private fun mergedBack(
         draft: WorkoutDraft,
@@ -210,15 +211,20 @@ internal object LiveEdits {
         original: DraftExercise,
         exercise: Exercise,
     ): WorkoutDraft? {
-        val previous = draft.exercises.getOrNull(index - 1)?.takeIf { it.exerciseId == exercise.id } ?: return null
+        val target =
+            (0 until index).lastOrNull {
+                draft.exercises[it].exerciseId == exercise.id && draft.exercises[it].sets.all { set -> set.done }
+            } ?: return null
+        val done = draft.exercises[target]
         val merged =
-            previous.copy(
-                sets = previous.sets + original.sets,
-                superset = original.superset ?: previous.superset,
+            done.copy(
+                sets = done.sets + original.sets,
+                superset = original.superset ?: done.superset,
+                roundOffset = 0,
                 replacesExerciseId = null,
             )
         val exercises = draft.exercises.toMutableList()
-        exercises[index - 1] = merged
+        exercises[target] = merged
         exercises.removeAt(index)
         val stopwatch = draft.stopwatch
         val followed =
@@ -231,8 +237,9 @@ internal object LiveEdits {
     }
 
     /**
-     * Done sets stay with the original entry, which leaves its superset (the server allows at most
-     * four adjacent members); the open ones move to a new entry keeping the number.
+     * Done sets move to the front of the superset run, plain, so the group stays contiguous and at
+     * most four members (the server's rule); the open ones take the swapped member's slot with the
+     * number.
      */
     private fun split(
         draft: WorkoutDraft,
@@ -252,12 +259,20 @@ internal object LiveEdits {
                 notes = original.notes,
                 sets = open,
                 superset = original.superset,
+                roundOffset = original.roundOffset + original.sets.count { it.done && !it.warmup },
                 replacesExerciseId = original.exerciseId,
             )
+        val done =
+            original.copy(
+                sets = original.sets.filter { it.done },
+                superset = null,
+            )
+        val first = SupersetLinking.run(draft.exercises.map { it.superset }, index).first()
         val exercises =
             buildList {
-                addAll(draft.exercises.take(index))
-                add(original.copy(sets = original.sets.filter { it.done }, superset = null))
+                addAll(draft.exercises.take(first))
+                add(done)
+                addAll(draft.exercises.subList(first, index))
                 add(moved)
                 addAll(draft.exercises.drop(index + 1))
             }

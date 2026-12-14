@@ -40,6 +40,11 @@ data class DraftExercise(
     val sets: List<DraftSet>,
     val superset: Int?,
     /**
+     * Work sets that left this entry in an earlier swap (issue #276), so its rounds still line up
+     * with the superset partners. 0 on plain entries and old drafts.
+     */
+    val roundOffset: Int = 0,
+    /**
      * Set on the entry that took over the open sets of another exercise (issue #276): the catalog id
      * it replaced. Null on plain entries and on drafts saved before the field; the session logs both.
      */

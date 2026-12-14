@@ -36,7 +36,12 @@ type LoggedSet = {
 type LoggedEntry = {
   readonly exercise_id: string;
   readonly sets: readonly LoggedSet[];
+  readonly superset?: number;
 };
+
+function entry(id: string): LoggedEntry {
+  return { exercise_id: id, sets: [{ reps: 5, weight_kg: 40 }], superset: 1 };
+}
 
 function session(exercises: readonly Readonly<LoggedEntry>[]): string {
   return JSON.stringify({
@@ -86,5 +91,33 @@ describe("a session after a mid-way swap", () => {
     ]);
 
     expect((await send(token, "POST", "/api/sessions", body)).status).toBe(400);
+  });
+});
+
+describe("superset size", () => {
+  it("takes four adjacent superset entries and refuses five, the old split's shape", async () => {
+    const token = await userToken("swap-post-superset");
+    const a = await chestExercise(token, { name: "Supersatz A" });
+    const b = await chestExercise(token, { name: "Supersatz B" });
+    expect(
+      (
+        await send(
+          token,
+          "POST",
+          "/api/sessions",
+          session([entry(a), entry(b), entry(a), entry(b)]),
+        )
+      ).status,
+    ).toBe(201);
+    expect(
+      (
+        await send(
+          token,
+          "POST",
+          "/api/sessions",
+          session([entry(a), entry(b), entry(a), entry(b), entry(a)]),
+        )
+      ).status,
+    ).toBe(400);
   });
 });
