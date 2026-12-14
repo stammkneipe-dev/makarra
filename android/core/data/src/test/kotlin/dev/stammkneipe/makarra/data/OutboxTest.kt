@@ -11,6 +11,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.Instant
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class OutboxTest {
@@ -98,6 +101,48 @@ class OutboxTest {
 
             assertEquals(emptyList(), outbox.pending())
             assertEquals(listOf(ParkedEntry(early.copy(payloadJson = """{"v":2}"""), "403 Forbidden")), outbox.parked())
+        }
+
+    @Test
+    fun supersedeReplacesOnlyMatchedRowsAndKeepsTheRest() =
+        runTest {
+            outbox.enqueue(early)
+            outbox.enqueue(late)
+            val replacement = entry("c", OutboxKind.PatchPlan, "2026-12-08T18:00:09Z")
+
+            assertTrue(outbox.supersede({ it.id == early.id }, replacement))
+
+            assertEquals(listOf(late, replacement), outbox.pending())
+        }
+
+    @Test
+    fun supersedeWithoutAMatchInsertsNothing() =
+        runTest {
+            outbox.enqueue(early)
+
+            assertFalse(outbox.supersede({ it.id == LocalId("missing") }, late))
+
+            assertEquals(listOf(early), outbox.pending())
+        }
+
+    @Test
+    fun aFailingMatcherRollsBackTheWholeSupersede() =
+        runTest {
+            outbox.enqueue(early)
+            outbox.enqueue(late)
+            val replacement = entry("c", OutboxKind.PatchPlan, "2026-12-08T18:00:09Z")
+
+            assertFailsWith<IllegalStateException> {
+                outbox.supersede(
+                    { row ->
+                        if (row.id == early.id) error("process death") else false
+                    },
+                    replacement,
+                )
+            }
+
+            // Room's transaction rolled the remove back: no row is lost without its replacement.
+            assertEquals(listOf(early, late), outbox.pending())
         }
 
     private fun entry(

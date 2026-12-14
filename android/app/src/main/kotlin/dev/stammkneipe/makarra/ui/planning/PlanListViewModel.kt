@@ -88,6 +88,10 @@ class PlanListViewModel(
         val beforeFlush = outbox.pending()
         // Queued skip, delete, and pause go first, so the server's rows below already have them.
         queue.flush()
+        // A row the server refused for good is parked, not applied: an offline refresh must not show
+        // its rejected pause or deletion as if it had succeeded.
+        val parked = outbox.parked().map { it.entry.id }.toSet()
+        val offlineOverlay = beforeFlush.filterNot { it.id in parked }
         val today = DefaultCalendarRules.berlinToday(clock())
         val last = DefaultCalendarRules.addDays(today, DAYS_AHEAD)
         showMirror(today, last)
@@ -96,11 +100,11 @@ class PlanListViewModel(
         val shownPlans =
             plans
                 .orMirror { mirroredPlans(today, last) }
-                .withQueuedPlans(if (plans.offline) beforeFlush else emptyList())
+                .withQueuedPlans(if (plans.offline) offlineOverlay else emptyList())
         val shownTemplates =
             templates
                 .orMirror { mirror.templates() }
-                .withQueuedTemplates(if (templates.offline) beforeFlush else emptyList())
+                .withQueuedTemplates(if (templates.offline) offlineOverlay else emptyList())
         mutableState.update {
             it.copy(
                 today = today,
@@ -293,8 +297,10 @@ private fun queuedTemplates(
 }
 
 /**
- * A direct online write is newer than anything queued for the same target. Removes the older rows and
- * queues the authoritative value once, so an in-flight stale row cannot win the replay.
+ * A direct online write is newer than anything queued for the same target. A delete supersedes every older
+ * plan intent; any other write only supersedes its own kind, so a queued delete survives a stale card's skip
+ * (there is no explicit undo). Superseding is one Room transaction and queues the authoritative value once,
+ * so an in-flight stale row cannot win the replay.
  */
 private suspend fun supersedePlan(
     outbox: Outbox,
@@ -303,10 +309,13 @@ private suspend fun supersedePlan(
     kind: OutboxKind,
     payloadJson: String,
 ) {
-    val stale = outbox.pending().filter { it.planTarget() == planId }
-    if (stale.isEmpty()) return
-    stale.forEach { outbox.remove(it.id) }
-    outbox.enqueue(OutboxEntry(LocalId.random(), kind, payloadJson, at, attempts = 0))
+    val kinds =
+        when (kind) {
+            OutboxKind.DeletePlan -> setOf(OutboxKind.PatchPlan, OutboxKind.DeletePlan)
+            else -> setOf(kind)
+        }
+    val replacement = OutboxEntry(LocalId.random(), kind, payloadJson, at, attempts = 0)
+    outbox.supersede({ entry -> entry.kind in kinds && entry.planTarget() == planId }, replacement)
 }
 
 private fun OutboxEntry.planTarget(): String? =
@@ -322,22 +331,21 @@ private suspend fun supersedeTemplate(
     at: Instant,
     saved: Template,
 ) {
-    val stale =
-        outbox.pending().filter { entry ->
-            entry.kind == OutboxKind.PatchTemplate &&
-                decodeOutboxPayload(PatchTemplatePayload.serializer(), entry.payloadJson)?.id == saved.id
-        }
-    if (stale.isEmpty()) return
-    stale.forEach { outbox.remove(it.id) }
     val payload = PatchTemplatePayload.of(saved.id, saved.toWrite())
-    outbox.enqueue(
+    val replacement =
         OutboxEntry(
             LocalId.random(),
             OutboxKind.PatchTemplate,
             encodeOutboxPayload(PatchTemplatePayload.serializer(), payload),
             at,
             attempts = 0,
-        ),
+        )
+    outbox.supersede(
+        { entry ->
+            entry.kind == OutboxKind.PatchTemplate &&
+                decodeOutboxPayload(PatchTemplatePayload.serializer(), entry.payloadJson)?.id == saved.id
+        },
+        replacement,
     )
 }
 

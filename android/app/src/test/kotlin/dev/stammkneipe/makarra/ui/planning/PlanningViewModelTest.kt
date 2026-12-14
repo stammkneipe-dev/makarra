@@ -6,10 +6,13 @@ import dev.stammkneipe.makarra.data.OutboxFlusher
 import dev.stammkneipe.makarra.data.PatchTemplatePayload
 import dev.stammkneipe.makarra.data.encodeOutboxPayload
 import dev.stammkneipe.makarra.model.ApiFailure
+import dev.stammkneipe.makarra.model.ErrorBody
+import dev.stammkneipe.makarra.model.ErrorCode
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.Idempotent
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.OutboxEntry
 import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.model.Plan
@@ -645,6 +648,91 @@ class PlanningViewModelTest {
 
             val plans = assertIs<Load.Ready<List<Plan>>>(model.state.value.plans).value
             assertEquals(listOf("p1"), plans.map { it.id })
+        }
+
+    @Test
+    fun aParkedDeleteIsNotShownAsAppliedWhenTheRefreshFails() =
+        runTest {
+            val outbox = MemoryOutbox()
+            val api = PlanningFakeApi()
+            api.plansReply = { throw ApiFailure.Network(IOException("offline")) }
+            val mirror =
+                PlanningFakeMirror(api).apply {
+                    plans = listOf(plan("p1", "2026-12-08"), plan("p2", "2026-12-08"))
+                }
+            val refused =
+                object : MakarraApi by api {
+                    override suspend fun deletePlan(id: String) =
+                        throw ApiFailure.Forbidden(ErrorBody(ErrorCode.Forbidden, "nope", details = null))
+                }
+            outbox.enqueue(
+                queued(
+                    "1",
+                    OutboxKind.DeletePlan,
+                    encodeOutboxPayload(DeletePlanPayload.serializer(), DeletePlanPayload("p2")),
+                    1,
+                ),
+            )
+            val flusher = OutboxFlusher(outbox, refused) {}
+            val model =
+                PlanListViewModel(refused, mirror, PlanningQueue(outbox) { flusher.flush() }, TestClock())
+
+            model.load()
+
+            assertEquals(1, outbox.parked().size)
+            val plans = assertIs<Load.Ready<List<Plan>>>(model.state.value.plans).value
+            assertEquals(listOf("p1", "p2"), plans.map { it.id })
+        }
+
+    @Test
+    fun aStaleSkipDoesNotCancelAQueuedDelete() =
+        runTest {
+            val outbox = MemoryOutbox()
+            val api = PlanningFakeApi()
+            api.plansReply = { listOf(plan("p1", "2026-12-08")) }
+            val model =
+                PlanListViewModel(api, PlanningFakeMirror(api), PlanningQueue(outbox) {}, TestClock())
+            model.load()
+            outbox.enqueue(
+                queued(
+                    "1",
+                    OutboxKind.DeletePlan,
+                    encodeOutboxPayload(DeletePlanPayload.serializer(), DeletePlanPayload("p1")),
+                    1,
+                ),
+            )
+
+            model.skip("p1")
+
+            assertTrue(
+                outbox.pending().any { it.kind == OutboxKind.DeletePlan },
+                "a stale card's skip must not cancel the queued delete",
+            )
+        }
+
+    @Test
+    fun aFailedReplacementEnqueueDoesNotLoseTheQueuedRow() =
+        runTest {
+            val delegate = MemoryOutbox()
+            val faulty =
+                object : Outbox by delegate {
+                    override suspend fun enqueue(entry: OutboxEntry) = error("process death between remove and enqueue")
+                }
+            val api = PlanningFakeApi()
+            val routine = template("t1", "Beine", weekdays = listOf(1))
+            api.templatesReply = { listOf(routine) }
+            val model =
+                PlanListViewModel(api, PlanningFakeMirror(api), PlanningQueue(faulty) {}, TestClock())
+            model.load()
+            delegate.enqueue(queuedPause("1", routine, 1))
+            val shown =
+                assertIs<Load.Ready<List<Template>>>(model.state.value.templates)
+                    .value
+                    .first { it.id == "t1" }
+
+            runCatching { model.setPaused(shown, paused = false) }
+
+            assertTrue(delegate.pending().any { it.kind == OutboxKind.PatchTemplate })
         }
 
     private fun queuedPause(
