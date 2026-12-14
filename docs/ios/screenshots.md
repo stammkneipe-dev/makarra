@@ -68,4 +68,4 @@ PYTHONDONTWRITEBYTECODE=1 python3 ios/scripts/watch_capture_test.py -v
 mise run check
 ```
 
-Also build the render-only target and the real Watch app after changing shared views. Record the exact commit, simulator model, native dimensions, locales, manifests and unverified behavior in the PR. Do not commit generated projects, screenshots or credentials.
+Also build the render-only target and the real Watch app after changing shared views. Record the exact commit, simulator model, native dimensions, locales, manifests and unverified behavior in the PR. Store screenshots go to `ios/fastlane/screenshots/<locale>/` (fastlane layout, committed, CC BY 4.0); generated projects, build products and credentials are never committed.
