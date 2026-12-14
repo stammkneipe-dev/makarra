@@ -179,6 +179,7 @@ describe("profile", () => {
       weekly_strength_target: 3,
       bar_weight_kg: 20,
       enabled_plates_kg: [25, 20, 15, 10, 5, 2.5, 1.25],
+      plate_colors: {},
       latest_bodyweight: null,
     });
 

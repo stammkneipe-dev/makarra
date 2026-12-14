@@ -194,6 +194,40 @@ export const enabledPlatesSchema = z
     ),
   );
 
+export const plateColorKeySchema = z.enum([
+  "red",
+  "blue",
+  "yellow",
+  "green",
+  "white",
+  "black",
+  "silver",
+  "orange",
+  "purple",
+]);
+
+const plateColorDenoms = ["25", "20", "15", "10", "5", "2.5", "1.25"] as const;
+
+/**
+ * Color overrides by plate denomination (ADR-029). Unknown denominations or color
+ * keys are dropped, so a key a newer client invented reads back as the standard
+ * color instead of failing an older server or app.
+ */
+export const plateColorsSchema = z
+  .record(z.string(), z.string())
+  .transform((record) => {
+    const colors: Partial<Record<string, z.infer<typeof plateColorKeySchema>>> = {};
+
+    for (const denom of plateColorDenoms) {
+      const value = record[denom];
+      const parsed = plateColorKeySchema.safeParse(value);
+
+      if (parsed.success) colors[denom] = parsed.data;
+    }
+
+    return colors;
+  });
+
 export const barWeightSchema = z
   .number()
   .min(0)
@@ -208,6 +242,7 @@ export const profilePatchSchema = z.strictObject({
   weekly_strength_target: weeklyTargetSchema.optional(),
   bar_weight_kg: barWeightSchema.optional(),
   enabled_plates_kg: enabledPlatesSchema.optional(),
+  plate_colors: plateColorsSchema.optional(),
 });
 
 export const accountDeleteSchema = z.object({ email: z.string().trim().min(1).max(320) });
@@ -226,6 +261,7 @@ export const profileRowSchema = z.object({
   weekly_strength_target: z.number(),
   bar_weight_kg: z.number(),
   enabled_plates_kg: z.string(),
+  plate_colors: z.string(),
   latest_measured_on: z.string().nullable(),
   latest_weight_kg: z.number().nullable(),
 });

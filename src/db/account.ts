@@ -1,6 +1,7 @@
 import {
   enabledPlatesSchema,
   identityExportRowSchema,
+  plateColorsSchema,
   profileRowSchema,
   userRowSchema,
 } from "../schemas";
@@ -9,7 +10,12 @@ import type { Identity, Profile, User } from "../types";
 export type ProfileSettings = Readonly<
   Pick<
     Profile,
-    "display_name" | "height_cm" | "weekly_strength_target" | "bar_weight_kg" | "enabled_plates_kg"
+    | "display_name"
+    | "height_cm"
+    | "weekly_strength_target"
+    | "bar_weight_kg"
+    | "enabled_plates_kg"
+    | "plate_colors"
   >
 >;
 
@@ -19,6 +25,7 @@ export type ProfileChanges = Readonly<{
   weekly_strength_target?: number | undefined;
   bar_weight_kg?: number | undefined;
   enabled_plates_kg?: readonly number[] | undefined;
+  plate_colors?: Readonly<Partial<Record<string, string>>> | undefined;
 }>;
 
 export async function findUser(
@@ -40,7 +47,7 @@ export async function findProfile(
 ): Promise<Profile | undefined> {
   const raw = await db
     .prepare(
-      "SELECT p.display_name, p.height_cm, p.weekly_strength_target, p.bar_weight_kg, p.enabled_plates_kg," +
+      "SELECT p.display_name, p.height_cm, p.weekly_strength_target, p.bar_weight_kg, p.enabled_plates_kg, p.plate_colors," +
         " b.measured_on AS latest_measured_on, b.weight_kg AS latest_weight_kg" +
         " FROM profiles p LEFT JOIN bodyweight b ON b.id = (" +
         "SELECT id FROM bodyweight WHERE user_id = ?1 ORDER BY measured_on DESC LIMIT 1)" +
@@ -59,6 +66,7 @@ export async function findProfile(
     weekly_strength_target: row.weekly_strength_target,
     bar_weight_kg: row.bar_weight_kg,
     enabled_plates_kg: enabledPlatesSchema.parse(JSON.parse(row.enabled_plates_kg)),
+    plate_colors: plateColorsSchema.parse(JSON.parse(row.plate_colors)),
     latest_bodyweight:
       row.latest_measured_on === null || row.latest_weight_kg === null
         ? null
@@ -77,7 +85,7 @@ export async function updateProfile(
   await db
     .prepare(
       "UPDATE profiles SET display_name = ?2, height_cm = ?3, weekly_strength_target = ?4," +
-        " bar_weight_kg = ?5, enabled_plates_kg = ?6, updated_at = ?7 WHERE user_id = ?1",
+        " bar_weight_kg = ?5, enabled_plates_kg = ?6, plate_colors = ?7, updated_at = ?8 WHERE user_id = ?1",
     )
     .bind(
       userId,
@@ -86,6 +94,7 @@ export async function updateProfile(
       changes.weekly_strength_target ?? profile.weekly_strength_target,
       changes.bar_weight_kg ?? profile.bar_weight_kg,
       JSON.stringify(changes.enabled_plates_kg ?? profile.enabled_plates_kg),
+      JSON.stringify(plateColorsSchema.parse(changes.plate_colors ?? profile.plate_colors)),
       nowIso,
     )
     .run();

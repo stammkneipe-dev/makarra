@@ -71,6 +71,15 @@ export const paths2 = {
                   maxItems: 7,
                   description: "Plate denominations the user has (ADR-029). Empty means none.",
                 },
+                plate_colors: {
+                  type: "object",
+                  additionalProperties: {
+                    type: "string",
+                    enum: ["red", "blue", "yellow", "green", "white", "black", "silver", "orange", "purple"],
+                  },
+                  description:
+                    "Color overrides by plate kg as string; absent keys use the standard color. Unknown keys are ignored (ADR-029).",
+                },
               },
             },
           },

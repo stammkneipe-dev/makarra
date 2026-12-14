@@ -175,6 +175,7 @@ export const schemas2 = {
       "weekly_strength_target",
       "bar_weight_kg",
       "enabled_plates_kg",
+      "plate_colors",
       "latest_bodyweight",
     ],
     properties: {
@@ -200,6 +201,15 @@ export const schemas2 = {
         items: { type: "number", enum: [25, 20, 15, 10, 5, 2.5, 1.25] },
         maxItems: 7,
         description: "Plate denominations the user has, largest first (ADR-029). Default all.",
+      },
+      plate_colors: {
+        type: "object",
+        additionalProperties: {
+          type: "string",
+          enum: ["red", "blue", "yellow", "green", "white", "black", "silver", "orange", "purple"],
+        },
+        description:
+          "Color overrides by plate kg as string (\"25\", \"2.5\"); absent keys use the standard IWF/IPF color (ADR-029). Unknown keys are ignored.",
       },
       latest_bodyweight: {
         oneOf: [

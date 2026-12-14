@@ -85,6 +85,42 @@ describe("plate settings on the profile (ADR-029)", () => {
     ).toEqual({ status: 400, code: "validation" });
   });
 
+  it("defaults to no color overrides and round-trips them", async () => {
+    const token = await userToken("plates-colors");
+
+    const read = await send(token, "GET", "/api/profile");
+
+    expect(ProfileSchema.parse(await read.json())).toMatchObject({ plate_colors: {} });
+
+    const patched = await send(
+      token,
+      "PATCH",
+      "/api/profile",
+      JSON.stringify({ plate_colors: { "25": "blue", "2.5": "black", "5": "white" } }),
+    );
+
+    expect(patched.status).toBe(200);
+    expect(ProfileSchema.parse(await patched.json())).toMatchObject({
+      plate_colors: { "25": "blue", "2.5": "black", "5": "white" },
+    });
+  });
+
+  it("drops unknown color keys and denominations instead of failing", async () => {
+    const token = await userToken("plates-colors-unknown");
+
+    const patched = await send(
+      token,
+      "PATCH",
+      "/api/profile",
+      JSON.stringify({ plate_colors: { "25": "pink", "7": "red", "10": "green" } }),
+    );
+
+    expect(patched.status).toBe(200);
+    expect(ProfileSchema.parse(await patched.json())).toMatchObject({
+      plate_colors: { "10": "green" },
+    });
+  });
+
   it("keeps the settings per account", async () => {
     const first = await userToken("plates-owner-a");
     const second = await userToken("plates-owner-b");
