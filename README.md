@@ -76,4 +76,13 @@ Der Vertrag für die Umsetzung steht in [PLAN.md](PLAN.md), die Auth-Entscheidun
 
 ## Lizenz
 
-Der Code steht unter der [MIT-Lizenz](LICENSE). Der Name „Makarra“, das Logo und die App-Icons sind davon ausgenommen. Wer den Code weiterverwendet, nennt sein Projekt anders und nutzt ein eigenes Logo.
+Das Repository folgt [REUSE](https://reuse.software). Welche Lizenz für welche Datei gilt, steht in [REUSE.toml](REUSE.toml), die Texte liegen in [LICENSES/](LICENSES).
+
+- Code, Doku und Daten: [MIT](LICENSE).
+- Logo, App-Icons und Website-Bilder: [CC BY 4.0](LICENSES/CC-BY-4.0.txt), Namensnennung „Henry Sachs, Makarra“. Das Logo in mehreren Größen liegt in [brand/](brand).
+- Übungskatalog aus [free-exercise-db](https://github.com/yuhonas/free-exercise-db): Unlicense.
+- Gradle-Wrapper: Apache-2.0. Die eingebundenen Lint-Regeln behalten ihre MIT-Lizenz und ihr Copyright.
+
+Die Lizenzen erlauben die Nutzung von Code und Bildern, aber nicht von „Makarra“ als Name oder Marke. Wer den Code für ein eigenes Projekt nutzt, gibt ihm einen anderen Namen und ein eigenes Logo.
+
+`mise x pipx:reuse@6.3.0 -- reuse lint` prüft die Angaben.
