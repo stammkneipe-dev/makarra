@@ -130,7 +130,7 @@ class PlanListViewModel(
                 )
                 saved
             },
-            queue = {
+            enqueue = {
                 val payload = PatchPlanPayload(planId, PlanStatus.Skipped, null)
                 outbox.queue(OutboxKind.PatchPlan, PatchPlanPayload.serializer(), payload, clock())
             },
@@ -160,7 +160,7 @@ class PlanListViewModel(
                     encodeOutboxPayload(DeletePlanPayload.serializer(), payload),
                 )
             },
-            queue = {
+            enqueue = {
                 outbox.queue(OutboxKind.DeletePlan, DeletePlanPayload.serializer(), DeletePlanPayload(planId), clock())
             },
             queued = { state -> state.hidePlan(planId) },
@@ -177,7 +177,7 @@ class PlanListViewModel(
             supersedeTemplate(outbox, clock(), saved)
             saved
         },
-        queue = {
+        enqueue = {
             val payload = PatchTemplatePayload.of(template.id, template.toWrite().copy(paused = paused))
             outbox.queue(OutboxKind.PatchTemplate, PatchTemplatePayload.serializer(), payload, clock())
         },
@@ -230,20 +230,22 @@ class PlanListViewModel(
      */
     private fun <T> write(
         call: suspend () -> T,
-        queue: suspend () -> Unit,
+        enqueue: suspend () -> Unit,
         queued: (PlanListState) -> PlanListState,
         apply: (PlanListState, T) -> PlanListState,
     ) {
         viewModelScope.launch {
-            when (val result = signedIn(onUnauthorized, call)) {
-                is Call.Ok -> mutableState.update { apply(it, result.value).copy(failure = null) }
-                is Call.Err ->
-                    if (result.failure.isOffline) {
-                        queue()
-                        mutableState.update { queued(it).copy(failure = null) }
-                    } else {
-                        mutableState.update { it.copy(failure = result.failure) }
-                    }
+            queue.exclusive {
+                when (val result = signedIn(onUnauthorized, call)) {
+                    is Call.Ok -> mutableState.update { apply(it, result.value).copy(failure = null) }
+                    is Call.Err ->
+                        if (result.failure.isOffline) {
+                            enqueue()
+                            mutableState.update { queued(it).copy(failure = null) }
+                        } else {
+                            mutableState.update { it.copy(failure = result.failure) }
+                        }
+                }
             }
         }
     }

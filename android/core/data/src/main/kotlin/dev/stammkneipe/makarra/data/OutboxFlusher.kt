@@ -39,8 +39,14 @@ class OutboxFlusher(
     /** One flush at a time: two screens flushing together must not send the same row twice. */
     private val mutex = Mutex()
 
+    /**
+     * Runs [block] under the same lock as [flush]. A direct write and its supersede use this so an
+     * in-flight older send cannot land between them; the lock never spans a recursive flush.
+     */
+    suspend fun <T> exclusive(block: suspend () -> T): T = mutex.withLock { block() }
+
     suspend fun flush(): FlushResult =
-        mutex.withLock {
+        exclusive {
             val stopped = outbox.pending().firstNotNullOfOrNull { entry -> deliver(entry) }
             stopped ?: FlushResult.Done
         }

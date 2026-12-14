@@ -138,7 +138,7 @@ class AppGraph(
         PlanningDeps(
             api = api,
             mirror = MirrorPlanning(mirror),
-            queue = PlanningQueue(outbox) { flusher.flush() },
+            queue = PlanningQueue(outbox, { flusher.flush() }, { block -> flusher.exclusive(block) }),
             clock = { clock() },
             locale = { locale },
         ) { session.signOut() }

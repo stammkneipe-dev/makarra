@@ -58,11 +58,12 @@ class MirrorPlanning(
 
 /**
  * The durable queue for planning writes: [outbox] keeps them across a restart, [flush] sends them when the
- * server answers.
+ * server answers, and [exclusive] serializes a direct write with the flusher.
  */
 class PlanningQueue(
     val outbox: Outbox,
     val flush: suspend () -> Unit,
+    val exclusive: suspend (suspend () -> Unit) -> Unit,
 )
 
 /**
