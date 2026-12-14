@@ -23,10 +23,7 @@ describe("plate settings on the profile (ADR-029)", () => {
       token,
       "PATCH",
       "/api/profile",
-      JSON.stringify({
-        bar_weight_kg: 15,
-        enabled_plates_kg: [5, 20, 5, 1.25, 10],
-      }),
+      JSON.stringify({ bar_weight_kg: 15, enabled_plates_kg: [5, 20, 5, 1.25, 10] }),
     );
 
     expect(patched.status).toBe(200);
@@ -34,15 +31,10 @@ describe("plate settings on the profile (ADR-029)", () => {
       bar_weight_kg: 15,
       enabled_plates_kg: [20, 10, 5, 1.25],
     });
-
-    const read = await send(token, "GET", "/api/profile");
-
-    expect(ProfileSchema.parse(await read.json())).toMatchObject({
-      bar_weight_kg: 15,
-      enabled_plates_kg: [20, 10, 5, 1.25],
-    });
   });
+});
 
+describe("plate settings edge cases", () => {
   it("allows no enabled plates", async () => {
     const token = await userToken("plates-none");
 
@@ -57,13 +49,38 @@ describe("plate settings on the profile (ADR-029)", () => {
     expect(ProfileSchema.parse(await patched.json())).toMatchObject({ enabled_plates_kg: [] });
   });
 
+  it("keeps the settings per account", async () => {
+    const first = await userToken("plates-owner-a");
+    const second = await userToken("plates-owner-b");
+
+    await send(
+      first,
+      "PATCH",
+      "/api/profile",
+      JSON.stringify({ bar_weight_kg: 15, enabled_plates_kg: [10] }),
+    );
+
+    const read = await send(second, "GET", "/api/profile");
+
+    expect(ProfileSchema.parse(await read.json())).toMatchObject({
+      bar_weight_kg: 20,
+      enabled_plates_kg: [25, 20, 15, 10, 5, 2.5, 1.25],
+    });
+  });
+});
+
+describe("plate settings validation", () => {
   it("rejects a bar outside 0 to 50 kg or off the 0.5 step", async () => {
     const token = await userToken("plates-bar-invalid");
 
-    for (const bar of [-5, 51, 20.3]) {
-      expect(
-        await failure(token, "PATCH", "/api/profile", JSON.stringify({ bar_weight_kg: bar })),
-      ).toEqual({ status: 400, code: "validation" });
+    const results = await Promise.all(
+      [-5, 51, 20.3].map((bar) =>
+        failure(token, "PATCH", "/api/profile", JSON.stringify({ bar_weight_kg: bar })),
+      ),
+    );
+
+    for (const result of results) {
+      expect(result).toEqual({ status: 400, code: "validation" });
     }
   });
 
@@ -74,8 +91,10 @@ describe("plate settings on the profile (ADR-029)", () => {
       await failure(token, "PATCH", "/api/profile", JSON.stringify({ enabled_plates_kg: [7] })),
     ).toEqual({ status: 400, code: "validation" });
   });
+});
 
-  it("defaults to no color overrides and round-trips them", async () => {
+describe("plate colors on the profile", () => {
+  it("defaults to no overrides and round-trips them", async () => {
     const token = await userToken("plates-colors");
 
     const read = await send(token, "GET", "/api/profile");
@@ -108,25 +127,6 @@ describe("plate settings on the profile (ADR-029)", () => {
     expect(patched.status).toBe(200);
     expect(ProfileSchema.parse(await patched.json())).toMatchObject({
       plate_colors: { "10": "green" },
-    });
-  });
-
-  it("keeps the settings per account", async () => {
-    const first = await userToken("plates-owner-a");
-    const second = await userToken("plates-owner-b");
-
-    await send(
-      first,
-      "PATCH",
-      "/api/profile",
-      JSON.stringify({ bar_weight_kg: 15, enabled_plates_kg: [10] }),
-    );
-
-    const read = await send(second, "GET", "/api/profile");
-
-    expect(ProfileSchema.parse(await read.json())).toMatchObject({
-      bar_weight_kg: 20,
-      enabled_plates_kg: [25, 20, 15, 10, 5, 2.5, 1.25],
     });
   });
 });

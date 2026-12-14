@@ -25,7 +25,7 @@ export type ProfileChanges = Readonly<{
   weekly_strength_target?: number | undefined;
   bar_weight_kg?: number | undefined;
   enabled_plates_kg?: readonly number[] | undefined;
-  plate_colors?: Readonly<Partial<Record<string, string>>> | undefined;
+  plate_colors?: Partial<Readonly<Record<string, string>>> | undefined;
 }>;
 
 export async function findUser(

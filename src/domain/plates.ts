@@ -17,6 +17,23 @@ function grams(kg: number): number {
   return Math.round(kg * 1000);
 }
 
+type GreedyPick = { readonly perSide: readonly number[]; readonly remainingG: number };
+
+/** Greedy largest-first composition of one side and what is left over, in grams. */
+function greedyPerSide(perSideG: number, platesG: readonly number[]): GreedyPick {
+  const perSide: number[] = [];
+  let remainingG = perSideG;
+
+  for (const plateG of platesG) {
+    const count = Math.floor(remainingG / plateG);
+
+    for (let i = 0; i < count; i += 1) perSide.push(plateG / 1000);
+    remainingG -= count * plateG;
+  }
+
+  return { perSide, remainingG };
+}
+
 /**
  * Plates for one side, greedy largest first (ADR-029). Works in whole grams, so
  * 0.1 kg steps cannot drift. Unknown or duplicate enabled plates are ignored.
@@ -35,32 +52,34 @@ export function platesPerSide(
     return { kind: "belowBar" };
   }
 
-  const enabled = new Set(enabledPlates.map(grams));
-  const platesG = ALL_PLATES_KG.map(grams).filter((plate) => enabled.has(plate));
+  const enabled = new Set(enabledPlates.map((plateKg) => grams(plateKg)));
+
+  const platesG = ALL_PLATES_KG.flatMap((plateKg) => {
+    const plateG = grams(plateKg);
+
+    return enabled.has(plateG) ? [plateG] : [];
+  });
+
   const perSideG = (targetG - barG) / 2;
 
   if (perSideG === 0) return { kind: "exact", perSide: [] };
+
   if (platesG.length === 0) return { kind: "noPlates" };
 
-  const perSide: number[] = [];
-  let remainingG = perSideG;
-
-  for (const plateG of platesG) {
-    const count = Math.floor(remainingG / plateG);
-
-    for (let i = 0; i < count; i += 1) perSide.push(plateG / 1000);
-    remainingG -= count * plateG;
-  }
+  const { perSide, remainingG } = greedyPerSide(perSideG, platesG);
 
   if (remainingG === 0) return { kind: "exact", perSide };
 
-  const smallestG = platesG[platesG.length - 1];
+  const smallestG = platesG.at(-1);
 
   if (smallestG === undefined) return { kind: "noPlates" };
 
   const above = remainingG * 2 > smallestG;
+
   const chosenG = perSideG - remainingG + (above ? smallestG : 0);
-  const chosen = above ? [...perSide, smallestG / 1000].sort((a, b) => b - a) : perSide;
+
+  const chosen = above ? [...perSide, smallestG / 1000].toSorted((a, b) => b - a) : perSide;
+
   const loadG = barG + chosenG * 2;
 
   return {

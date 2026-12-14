@@ -1,6 +1,8 @@
 import { z } from "zod";
-import { ALL_PLATES_KG } from "./domain/plates";
+import { barWeightSchema, enabledPlatesSchema, plateColorsSchema } from "./plate-schemas";
 import { entryCreateSchema, notesSchema, supersetSchema } from "./set-schemas";
+
+export { enabledPlatesSchema, plateColorsSchema } from "./plate-schemas";
 
 export { exerciseCreateSchema, exercisePatchSchema, exerciseRowSchema } from "./exercise-schemas";
 
@@ -173,63 +175,6 @@ export const weeksQuerySchema = z.object({
   weeks: z.coerce.number().int().min(1).max(52).default(8),
   target: z.coerce.number().pipe(weeklyTargetSchema).optional(),
 });
-
-/** One plate denomination in kg (ADR-029). */
-export const plateKgSchema = z.union([
-  z.literal(25),
-  z.literal(20),
-  z.literal(15),
-  z.literal(10),
-  z.literal(5),
-  z.literal(2.5),
-  z.literal(1.25),
-]);
-
-/** Enabled plates, stored canonical: known values only, deduplicated, largest first. */
-export const enabledPlatesSchema = z
-  .array(plateKgSchema)
-  .max(7)
-  .transform((values) => ALL_PLATES_KG.filter((plate) => values.some((value) => value === plate)));
-
-export const plateColorKeySchema = z.enum([
-  "red",
-  "blue",
-  "yellow",
-  "green",
-  "white",
-  "black",
-  "silver",
-  "orange",
-  "purple",
-]);
-
-const plateColorDenoms = ["25", "20", "15", "10", "5", "2.5", "1.25"] as const;
-
-/**
- * Color overrides by plate denomination (ADR-029). Unknown denominations or color
- * keys are dropped, so a key a newer client invented reads back as the standard
- * color instead of failing an older server or app.
- */
-export const plateColorsSchema = z.record(z.string(), z.string()).transform((record) => {
-  const colors: Partial<Record<string, z.infer<typeof plateColorKeySchema>>> = {};
-
-  for (const denom of plateColorDenoms) {
-    const value = record[denom];
-    const parsed = plateColorKeySchema.safeParse(value);
-
-    if (parsed.success) colors[denom] = parsed.data;
-  }
-
-  return colors;
-});
-
-export const barWeightSchema = z
-  .number()
-  .min(0)
-  .max(50)
-  .refine((value) => Math.round(value * 100) % 50 === 0, {
-    message: "bar_weight_kg must be a multiple of 0.5",
-  });
 
 export const profilePatchSchema = z.strictObject({
   display_name: z.string().trim().min(1).max(80).optional(),
