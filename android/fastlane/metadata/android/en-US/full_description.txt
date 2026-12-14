@@ -1,0 +1,13 @@
+Makarra is your training log for strength workouts.
+
+- Live workout: check off sets, rest timer, stopwatch for holds and cardio sets, supersets and warm-up sets.
+- Train offline: drafts and finished entries are stored locally and sync as soon as the server is reachable.
+- Plans, templates, and programs with progression rules on the server.
+- History and stats: weeks, personal bests, progression, and muscle volume.
+- Bike, swim, and bodyweight with history and trend.
+- Optional: link Health Connect on the phone. Your own sessions are written, other apps' rides, swims, and weigh-ins are imported. No background or history reads.
+- Week and weight widgets. Static share card after a workout.
+
+You need a Makarra account (sign in in the browser, the app stays signed in) and an API token from the dashboard. Week targets, personal bests, and progression are computed by the server; the app only displays them.
+
+The foss build needs no Google services and runs without the Play Store. The Wear OS companion (heart rate on the watch) is only in the play build.

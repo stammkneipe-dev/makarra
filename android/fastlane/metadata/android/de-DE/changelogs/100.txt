@@ -1,0 +1,1 @@
+Erste Version: Live-Workout mit Pausen-Timer, Katalog, Pläne und Programme, Verlauf, Bike/Schwimmen/Gewicht, Health-Connect-Abgleich, Widgets und Share-Karte.

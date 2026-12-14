@@ -236,14 +236,14 @@ Do not copy the iOS layout one to one. Use Material lists, top app bars, and she
 
 ## 12. Testing and verification
 
-| Layer                                  | Command                                      | What it proves                                                |
-| -------------------------------------- | -------------------------------------------- | ------------------------------------------------------------- |
-| Domain                                 | `./gradlew :core:model:check`                | Dates, set-kind, supersets, warm-up, reducer, flow. No device |
-| API                                    | `./gradlew :core:network:check`              | MockWebServer and the OpenAPI lock                            |
-| Room and token                         | `./gradlew :core:data:testDebugUnitTest`     | Robolectric, in-memory database, round-trip of a draft        |
-| UI                                     | `./gradlew :app:pixel6Api36DebugAndroidTest` | Managed device `pixel6Api36`, AOSP ATD, API 36                |
-| Wear unit                              | `./gradlew :wear:testDebugUnitTest`          | Protocol and reducer only. A paired watch is not in CI        |
-| Everything that does not need a device | `./gradlew check`                            | ktlint, detekt, unit tests, lint                              |
+| Layer                                  | Command                                          | What it proves                                                |
+| -------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------- |
+| Domain                                 | `./gradlew :core:model:check`                    | Dates, set-kind, supersets, warm-up, reducer, flow. No device |
+| API                                    | `./gradlew :core:network:check`                  | MockWebServer and the OpenAPI lock                            |
+| Room and token                         | `./gradlew :core:data:testDebugUnitTest`         | Robolectric, in-memory database, round-trip of a draft        |
+| UI                                     | `./gradlew :app:pixel6Api36PlayDebugAndroidTest` | Managed device `pixel6Api36`, AOSP ATD, API 36                |
+| Wear unit                              | `./gradlew :wear:testPlayDebugUnitTest`          | Protocol and reducer only. A paired watch is not in CI        |
+| Everything that does not need a device | `./gradlew check`                                | ktlint, detekt, unit tests, lint                              |
 
 `check` must not depend on an emulator. The managed-device task is the phase exit for UI work. If KVM is missing, say so and do not claim the UI was verified.
 
@@ -263,7 +263,7 @@ Managed devices stay out of that job until a runner with KVM is confirmed. Local
 
 ## 14. Release
 
-Henry confirmed this on 2026-12-06. He creates the Play listing and the upload key. Agents do not open Play Console or Google Cloud.
+Henry confirmed this on 2026-12-06. He creates the Play listing and the upload key. Agents do not open Play Console or Google Cloud. Channels, signing, versioning, and the release workflow are in [release.md](release.md); note AGP 9 removed embedded wear apps, so the wear module ships as its own play-only bundle instead of an embedded `wearApp`.
 
 - One listing, package `dev.stammkneipe.makarra` for phone and watch, Play App Signing. The wear module is embedded with `wearApp`. The upload key stays off CI and off agent machines.
 - Tracks: internal, then closed, then production. No production upload is part of this plan.
@@ -315,7 +315,7 @@ Room schema, draft JSON, outbox, mirror replace, encrypted token file. Robolectr
 
 ### Phase 4 — Shell and login
 
-Exit: `./gradlew :app:pixel6Api36DebugAndroidTest` covers login paste against MockWebServer and an empty Kraft screen. `./gradlew :app:assembleDebug` succeeds.
+Exit: `./gradlew :app:pixel6Api36PlayDebugAndroidTest` covers login paste against MockWebServer and an empty Kraft screen. `./gradlew :app:assemblePlayDebug` succeeds.
 
 Theme, four destinations, German/English/Spanish strings, `AppGraph`, token store, Custom Tab client, 401.
 
@@ -337,7 +337,7 @@ Exit: JVM or Robolectric tests with a fake `HealthConnectClient` if the testing 
 
 ### Phase 9 — Wear
 
-Exit: `./gradlew :wear:testDebugUnitTest` for the outbox and snapshot. A manual note in the pull request if no watch image was booted. The phone applies a command once. The watch module has no `OkHttp` dependency.
+Exit: `./gradlew :wear:testPlayDebugUnitTest` for the outbox and snapshot. A manual note in the pull request if no watch image was booted. The phone applies a command once. The watch module has no `OkHttp` dependency.
 
 ### Phase 10 — Widgets and share
 
