@@ -15,24 +15,66 @@ Trainingslog fürs Studio: Pläne, Live-Training mit Pausen-Timer, Fortschritt u
 [GitHub Releases](https://github.com/stammkneipe-dev/makarra/releases) · [Obtainium](https://github.com/ImranR98/Obtainium) · [iOS-Beta über TestFlight](https://testflight.apple.com/join/Rd5jsHt7)
 <!-- F-Droid: Badge und Link erst nach der Aufnahme in F-Droid eintragen. -->
 
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/01-overview.jpg">
 <img src="docs/store/cards-de/01-overview.jpg" width="196" alt="Heute geplant: Training starten und Wochenziel im Blick">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/02-live.jpg">
 <img src="docs/store/cards-de/02-live.jpg" width="196" alt="Live-Training: Satz abhaken, Pause läuft automatisch">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/03-adjust.jpg">
 <img src="docs/store/cards-de/03-adjust.jpg" width="196" alt="Gewicht und Wiederholungen per Tippen stellen">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/04-stats.jpg">
 <img src="docs/store/cards-de/04-stats.jpg" width="196" alt="Statistik: Wochenring, Balken, Bestleistungen und Muskelvolumen">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/05-plan.jpg">
 <img src="docs/store/cards-de/05-plan.jpg" width="196" alt="Pläne und Vorlagen für die Woche">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/06-history.jpg">
 <img src="docs/store/cards-de/06-history.jpg" width="196" alt="Verlauf: jedes Training protokolliert">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/07-settings.jpg">
 <img src="docs/store/cards-de/07-settings.jpg" width="196" alt="Einstellungen: ohne Werbung, ohne Abo">
+</picture>
 
 <details>
 <summary>Plain-Screenshots (de-DE, hell)</summary>
 
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/01-overview.png">
 <img src="docs/store/plain-de/01-overview.png" width="215" alt="Kraft-Übersicht">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/02-live.png">
 <img src="docs/store/plain-de/02-live.png" width="215" alt="Live-Training mit Pause">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/03-adjust.png">
 <img src="docs/store/plain-de/03-adjust.png" width="215" alt="Satz einstellen">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/04-stats.png">
 <img src="docs/store/plain-de/04-stats.png" width="215" alt="Statistik">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/05-plan.png">
 <img src="docs/store/plain-de/05-plan.png" width="215" alt="Pläne und Vorlagen">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/06-history.png">
 <img src="docs/store/plain-de/06-history.png" width="215" alt="Verlauf">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/07-settings.png">
 <img src="docs/store/plain-de/07-settings.png" width="215" alt="Einstellungen">
+</picture>
 
 Heute · Live-Training · Satz einstellen · Statistik / Pläne · Verlauf · Einstellungen
 

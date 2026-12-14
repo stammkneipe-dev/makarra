@@ -39,7 +39,7 @@ python3 android/scripts/store_screenshots.py compose   # cards + featureGraphic 
 - `.../images/phoneScreenshots/1..7.png` (1080×2400 store cards: headline band in brand paper/ink/kraft + screenshot in a simple phone frame)
 - `docs/store/cards-{de,en}/*.jpg` (560 px wide, README row), `docs/store/plain-{de,en}/*.png` (540 px, the collapsible in the README), `docs/store/banner-{de,en}.png` (1024×500), `docs/store/icon.png`
 
-Headlines and colors are defined in the script (`SCENES`, `PAPER`/`INK`/`KRAFT` from `MakarraTheme.kt`). Dark captures are verified and kept in the raw folder for future use; the committed store cards use the light theme.
+Headlines and colors are defined in the script (`SCENES`, `PAPER`/`INK`/`KRAFT` from `MakarraTheme.kt`); keep them short natural phrases, no semicolons. Fastlane `phoneScreenshots/` uses the dark set (stores show one set); the README gets both light and `*-dark` cards and plain shots, switched with `<picture>`/`prefers-color-scheme`. The feature graphic and README banner stay light: the icon's paper tile blends into the paper ground and reads as a sticker block on dark (verified visually).
 
 ## Prove the demo mode stays out of release
 

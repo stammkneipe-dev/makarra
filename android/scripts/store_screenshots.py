@@ -39,13 +39,13 @@ DARK_INK = "#EDEAE4"
 
 # (scene, de headline, en headline, de OCR needle, en OCR needle)
 SCENES = [
-    ("overview", "Heute starten.\nKurs halten.", "Start today.\nStay on track.", "Heute", "today"),
-    ("live", "Satz abhaken;\nPause läuft von selbst", "Tick the set;\nrest runs itself", "berspringen", "Skip rest"),
-    ("adjust", "Gewicht und\nWiederholungen stellen", "Adjust weight\nand reps by tap", "cken", "Bench"),
-    ("stats", "Deine Zahlen:\nRing, Balken, Bestleistung", "Your numbers:\nring, bars, personal bests", "Statistik", "Stats"),
+    ("overview", "Heute starten\nund dranbleiben", "Start today\nand stay on track", "Heute", "today"),
+    ("live", "Satz abhaken, Pause\nläuft von selbst", "Check off a set,\nthe rest timer starts", "berspringen", "Skip rest"),
+    ("adjust", "Gewicht und\nWiederholungen stellen", "Adjust weight\nand reps with a tap", "cken", "Bench"),
+    ("stats", "Deine Zahlen\nim Blick", "Your numbers\nat a glance", "Statistik", "Stats"),
     ("plan", "Pläne, die sich\nselbst füllen", "Plans that\nfill themselves", "Plane", "Plans"),
-    ("history", "Jedes Training.\nFür immer protokolliert.", "Every workout.\nLogged for good.", "Verlauf", "History"),
-    ("settings", "Ohne Werbung.\nOhne Abo.", "No ads.\nNo subscription.", "Einstellungen", "Settings"),
+    ("history", "Jedes Training,\nfür immer protokolliert", "Every workout,\nlogged for good", "Verlauf", "History"),
+    ("settings", "Ohne Werbung,\nohne Abo", "No ads,\nno subscription", "Einstellungen", "Settings"),
 ]
 LOCALES = ["de-DE", "en-US"]
 OCR_LANG = {"de-DE": "deu", "en-US": "eng"}
@@ -135,10 +135,11 @@ def compose_card(raw: Path, headline: str, dark: bool, out: Path) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     shot = RAW_DIR / ".tmp-shot.png"
     run(["magick", str(raw), "-resize", "920x2044", str(shot)])
+    frame = "#2E2E2E" if dark else INK
     run([
         "magick", "-size", "1080x2400", f"xc:{bg}",
         "-fill", KRAFT, "-draw", "rectangle 0,0 1080,14",
-        "-fill", INK, "-draw", "roundrectangle 64,318 1016,2386 56,56",
+        "-fill", frame, "-draw", "roundrectangle 64,318 1016,2386 56,56",
         "-fill", ink, "-font", font(), "-pointsize", "62",
         "-gravity", "NorthWest", "-annotate", "+56+52", headline,
         str(shot), "-geometry", "+80+337", "-composite",
@@ -146,17 +147,20 @@ def compose_card(raw: Path, headline: str, dark: bool, out: Path) -> None:
     ])
 
 
-def compose_feature_graphic(tagline: str, out: Path, icon: Path) -> None:
+def compose_feature_graphic(tagline: str, out: Path, icon: Path, dark: bool = False) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     icon_small = RAW_DIR / ".tmp-icon.png"
     run(["magick", str(icon), "-resize", "330x330", str(icon_small)])
+    bg = DARK_BG if dark else PAPER
+    title = DARK_INK if dark else INK
+    accent = "#FF6A3D" if dark else KRAFT
     run([
-        "magick", "-size", "1024x500", f"xc:{PAPER}",
+        "magick", "-size", "1024x500", f"xc:{bg}",
         "-fill", KRAFT, "-draw", "rectangle 0,486 1024,500",
         str(icon_small), "-geometry", "+64+85", "-composite",
-        "-fill", INK, "-font", font(), "-pointsize", "120",
+        "-fill", title, "-font", font(), "-pointsize", "120",
         "-gravity", "NorthWest", "-annotate", "+440+120", "Makarra",
-        "-fill", KRAFT, "-pointsize", "44",
+        "-fill", accent, "-pointsize", "44",
         "-annotate", "+444+290", tagline,
         str(out),
     ])
@@ -172,24 +176,27 @@ def compose() -> None:
         shots = images / "phoneScreenshots"
         shots.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(icon, images / "icon.png")
+        # Light feature graphic: the icon's paper tile blends into the paper ground;
+        # on dark it reads as a sticker block. Verified visually, light wins here.
         compose_feature_graphic(taglines[locale], images / "featureGraphic.png", icon)
-        for index, (scene, de_head, en_head, _, _) in enumerate(SCENES, start=1):
-            head = de_head if locale.startswith("de") else en_head
-            compose_card(RAW_DIR / locale / "light" / f"{scene}.png", head, False,
-                         shots / f"{index}.png")
         readme_locale = "de" if locale.startswith("de") else "en"
-        cards = ROOT / "docs/store" / f"cards-{readme_locale}"
-        cards.mkdir(parents=True, exist_ok=True)
         for index, (scene, de_head, en_head, _, _) in enumerate(SCENES, start=1):
             head = de_head if locale.startswith("de") else en_head
-            tmp = RAW_DIR / ".tmp-card.png"
-            compose_card(RAW_DIR / locale / "light" / f"{scene}.png", head, False, tmp)
-            run(["magick", str(tmp), "-resize", "560x", "-quality", "82",
-                 str(cards / f"{index:02d}-{scene}.jpg")])
-            plain = ROOT / "docs/store" / f"plain-{readme_locale}"
-            plain.mkdir(parents=True, exist_ok=True)
-            run(["magick", str(RAW_DIR / locale / "light" / f"{scene}.png"),
-                 "-resize", "540x", str(plain / f"{index:02d}-{scene}.png")])
+            # Fastlane phoneScreenshots: the dark set (one set per locale in the stores).
+            compose_card(RAW_DIR / locale / "dark" / f"{scene}.png", head, True,
+                         shots / f"{index}.png")
+            for mode, dark in (("light", False), ("dark", True)):
+                suffix = "" if mode == "light" else "-dark"
+                cards = ROOT / "docs/store" / f"cards-{readme_locale}{suffix}"
+                cards.mkdir(parents=True, exist_ok=True)
+                tmp = RAW_DIR / ".tmp-card.png"
+                compose_card(RAW_DIR / locale / mode / f"{scene}.png", head, dark, tmp)
+                run(["magick", str(tmp), "-resize", "560x", "-quality", "82",
+                     str(cards / f"{index:02d}-{scene}.jpg")])
+                plain = ROOT / "docs/store" / f"plain-{readme_locale}{suffix}"
+                plain.mkdir(parents=True, exist_ok=True)
+                run(["magick", str(RAW_DIR / locale / mode / f"{scene}.png"),
+                     "-resize", "540x", str(plain / f"{index:02d}-{scene}.png")])
     shutil.copyfile(icon, ROOT / "docs/store" / "icon.png")
     compose_feature_graphic(taglines["de-DE"], ROOT / "docs/store" / "banner-de.png", icon)
     compose_feature_graphic(taglines["en-US"], ROOT / "docs/store" / "banner-en.png", icon)
