@@ -22,8 +22,9 @@
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
 
     <application
-        android:icon="@android:drawable/sym_def_app_icon"
+        android:icon="@mipmap/ic_launcher"
         android:label="Makarra"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true">
         <!-- Companion, not standalone (ADR-021): a workout starts on the phone. -->
         <meta-data

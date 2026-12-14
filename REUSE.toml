@@ -23,6 +23,8 @@ path = [
   "public/**/*.webp",
   "docs/store/**",
   "android/fastlane/**/images/**",
+  "android/app/src/main/res/drawable-nodpi/ic_launcher_*.png",
+  "android/wear/src/main/res/drawable-nodpi/ic_launcher_*.png",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Henry Sachs"
