@@ -12,7 +12,6 @@ import androidx.compose.ui.test.performClick
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.room.Room
-import androidx.room.useWriterConnection
 import androidx.test.core.app.ApplicationProvider
 import dev.stammkneipe.makarra.data.MakarraDatabase
 import dev.stammkneipe.makarra.data.MirrorRepository
@@ -30,7 +29,6 @@ import dev.stammkneipe.makarra.ui.exercises.CatalogRoute
 import dev.stammkneipe.makarra.ui.training.ExerciseSources
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import dev.stammkneipe.makarra.ui.training.kraftTab
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -48,16 +46,21 @@ class NestedTabTest {
     @get:Rule
     val compose = createComposeRule()
 
+    // The catalog list's refresh runs on Room's executors, and this test closes the DB in @After: inline
+    // executors keep every write and read on the test thread, so no work can outlive the test and race close().
+    private val inline = java.util.concurrent.Executor { it.run() }
     private val db =
-        Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), MakarraDatabase::class.java).build()
+        Room
+            .inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), MakarraDatabase::class.java)
+            .setQueryExecutor(inline)
+            .setTransactionExecutor(inline)
+            .build()
     private val api = CatalogFakeApi()
     private val catalog = CatalogDeps(MirrorRepository(db, api) { "de" }, api) {}
 
-    // The catalog list's refresh may still run on Room's executor when the test ends; wait for it, then close.
     @After
     fun close() {
         compose.waitForIdle()
-        runBlocking { db.useWriterConnection { } }
         db.close()
     }
 
