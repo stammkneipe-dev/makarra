@@ -5,8 +5,30 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
+/**
+ * Same release signing as :app (docs/android/release.md): the Data Layer requires phone
+ * and watch to share applicationId and signing key. All four environment variables set
+ * -> signed; none set -> unsigned release; some set -> configuration fails.
+ */
+val releaseKeystorePath = System.getenv("MAKARRA_KEYSTORE_PATH")
+val releaseKeystorePassword = System.getenv("MAKARRA_KEYSTORE_PASSWORD")
+val releaseKeyAlias = System.getenv("MAKARRA_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("MAKARRA_KEY_PASSWORD")
+val releaseSigningValues =
+    listOf(releaseKeystorePath, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword)
+val hasReleaseSigning = releaseSigningValues.all { !it.isNullOrBlank() }
+require(hasReleaseSigning || releaseSigningValues.none { !it.isNullOrBlank() }) {
+    "Release signing needs all of MAKARRA_KEYSTORE_PATH, MAKARRA_KEYSTORE_PASSWORD, " +
+        "MAKARRA_KEY_ALIAS, MAKARRA_KEY_PASSWORD, or none of them."
+}
+
+val makarraVersionName = rootProject.extra["makarraVersionName"].toString()
+val makarraVersionCode = rootProject.extra["makarraVersionCode"].toString().toInt()
+
 android {
     namespace = "dev.stammkneipe.makarra.wear"
+    // Pinned like :app (docs/android/release.md).
+    buildToolsVersion = "36.0.0"
     compileSdk = 37
     // Compose BOM 2026.12.00 (Compose UI 1.13.1) needs the 37.1 minor SDK, like :app.
     compileSdkMinor = 1
@@ -17,8 +39,41 @@ android {
         applicationId = "dev.stammkneipe.makarra"
         minSdk = 34
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // One deterministic version for phone and wear, from the root project (see there).
+        versionCode = makarraVersionCode
+        versionName = makarraVersionName
+    }
+
+    // The wear module exists only for the play channel (docs/android/release.md): its Data
+    // Layer and Health Services code needs Play Services, so there is no foss wear variant.
+    // The phone's foss flavor embeds no wear APK.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+        }
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
     }
 
     buildFeatures {

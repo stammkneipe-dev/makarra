@@ -45,11 +45,11 @@ class WatchAckListenerService : WearableListenerService() {
 
     private fun createOwnLink(): PhoneWatchLink {
         val database = ownDatabase ?: MakarraDatabase.open(applicationContext).also { ownDatabase = it }
-        return PhoneWatchLink.create(
-            applicationContext,
+        return PhoneWatchLink(
             RoomDraftStore(database),
             DefaultWorkoutReducer(),
             Instant::now,
+            defaultWatchTransport(applicationContext),
         )
     }
 }
@@ -82,11 +82,11 @@ class WatchHeartListenerService : WearableListenerService() {
 
     private fun createOwnLink(): PhoneWatchLink {
         val database = ownDatabase ?: MakarraDatabase.open(applicationContext).also { ownDatabase = it }
-        return PhoneWatchLink.create(
-            applicationContext,
+        return PhoneWatchLink(
             RoomDraftStore(database),
             DefaultWorkoutReducer(),
             Instant::now,
+            defaultWatchTransport(applicationContext),
         )
     }
 }

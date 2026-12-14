@@ -59,17 +59,11 @@ class WatchOutboxListenerService : WearableListenerService() {
 
     private fun createOwnLink(): PhoneWatchLink {
         val database = ownDatabase ?: MakarraDatabase.open(applicationContext).also { ownDatabase = it }
-        return PhoneWatchLink.create(
-            applicationContext,
+        return PhoneWatchLink(
             RoomDraftStore(database),
             DefaultWorkoutReducer(),
             Instant::now,
+            defaultWatchTransport(applicationContext),
         )
     }
-}
-
-/** The running app graph's [PhoneWatchLink], so the listener service applies on the same store. */
-object WatchLinkStore {
-    @Volatile
-    var current: PhoneWatchLink? = null
 }

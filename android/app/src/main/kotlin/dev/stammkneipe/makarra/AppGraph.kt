@@ -64,6 +64,7 @@ import dev.stammkneipe.makarra.ui.tracking.TrackingImport
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import dev.stammkneipe.makarra.wear.PhoneWatchLink
 import dev.stammkneipe.makarra.wear.WatchLinkStore
+import dev.stammkneipe.makarra.wear.defaultWatchTransport
 import dev.stammkneipe.makarra.widget.GlanceWidgetRefresher
 import okhttp3.OkHttpClient
 import java.time.Instant
@@ -153,7 +154,7 @@ class AppGraph(
      * commands through it (registered in [WatchLinkStore] below), and the live-workout view model
      * publishes every draft change through it.
      */
-    val watchLink: PhoneWatchLink = PhoneWatchLink.create(appContext, drafts, reducer, clock)
+    val watchLink: PhoneWatchLink = PhoneWatchLink(drafts, reducer, clock, defaultWatchTransport(appContext))
 
     /** #166 and #167: Health Connect; on a device without it every call is a no-op. */
     val healthConnect = HealthConnect(appContext)

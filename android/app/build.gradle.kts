@@ -1,3 +1,5 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -15,8 +17,38 @@ val debugBaseUrl: String =
         }
     }
 
+/**
+ * Release signing comes from the environment only (docs/android/release.md): all four
+ * variables set -> the `release` build type is signed; none set -> release builds stay
+ * unsigned (`*-release-unsigned.apk`); some set -> configuration fails, so a half-set CI
+ * secret can never silently ship an unsigned release. Never commit a keystore or password.
+ */
+val releaseKeystorePath = System.getenv("MAKARRA_KEYSTORE_PATH")
+val releaseKeystorePassword = System.getenv("MAKARRA_KEYSTORE_PASSWORD")
+val releaseKeyAlias = System.getenv("MAKARRA_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("MAKARRA_KEY_PASSWORD")
+val releaseSigningValues =
+    listOf(
+        "MAKARRA_KEYSTORE_PATH" to releaseKeystorePath,
+        "MAKARRA_KEYSTORE_PASSWORD" to releaseKeystorePassword,
+        "MAKARRA_KEY_ALIAS" to releaseKeyAlias,
+        "MAKARRA_KEY_PASSWORD" to releaseKeyPassword,
+    )
+val hasReleaseSigning = releaseSigningValues.all { (_, value) -> !value.isNullOrBlank() }
+require(hasReleaseSigning || releaseSigningValues.none { (_, value) -> !value.isNullOrBlank() }) {
+    "Release signing needs all of MAKARRA_KEYSTORE_PATH, MAKARRA_KEYSTORE_PASSWORD, " +
+        "MAKARRA_KEY_ALIAS, MAKARRA_KEY_PASSWORD, or none of them."
+}
+
+val makarraVersionName = rootProject.extra["makarraVersionName"].toString()
+val makarraVersionCode = rootProject.extra["makarraVersionCode"].toString().toInt()
+
 android {
     namespace = "dev.stammkneipe.makarra"
+    // Pinned toolchain for reproducible foss builds (docs/android/release.md): AGP and the
+    // Kotlin/Gradle versions are pinned in the catalog and wrapper, JDK is 21 (toolchain
+    // below), and build-tools is pinned here instead of whichever the machine defaults to.
+    buildToolsVersion = "36.0.0"
     compileSdk = 37
     // Compose BOM 2026.12.00 (Compose UI 1.13.1) needs the 37.1 minor SDK. Still API level 37 (PLAN.md section 4).
     compileSdkMinor = 1
@@ -25,15 +57,52 @@ android {
         applicationId = "dev.stammkneipe.makarra"
         minSdk = 34
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // One deterministic version for phone and wear, from the root project (see there).
+        versionCode = makarraVersionCode
+        versionName = makarraVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "MAKARRA_BASE_URL", "\"$productionBaseUrl\"")
+    }
+
+    // Channels (docs/android/release.md): `play` carries Play Services (Wear Data Layer,
+    // the wear module) for Google Play; `foss` builds with no proprietary dependency at
+    // all (no com.google.android.gms, play-services, or Firebase) for F-Droid/Obtainium.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+        }
+        create("foss") {
+            dimension = "distribution"
+        }
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
         debug {
             buildConfigField("String", "MAKARRA_BASE_URL", "\"$debugBaseUrl\"")
+        }
+        release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Reproducibility (foss channel, docs/android/release.md): VCS info embeds the
+            // build machine's checkout path and revision state in the APK, which differs
+            // between the release machine and the F-Droid build server. Off for release.
+            vcsInfo.include = false
         }
     }
 
@@ -45,7 +114,7 @@ android {
     testOptions {
         // Robolectric reads the merged manifest and resources of the app.
         unitTests.isIncludeAndroidResources = true
-        // PLAN.md section 12. Not part of `check`; run `./gradlew :app:pixel6Api36DebugAndroidTest`.
+        // PLAN.md section 12. Not part of `check`; run `./gradlew :app:pixel6Api36PlayDebugAndroidTest`.
         managedDevices {
             localDevices {
                 create("pixel6Api36") {
@@ -56,6 +125,24 @@ android {
             }
         }
     }
+}
+
+/**
+ * Foss-variant reproducibility settings (docs/android/release.md). F-Droid publishes our
+ * signed foss APK only after rebuilding from source byte-for-byte (signature copied with
+ * apksigcopier), so the foss APK must not embed machine- or environment-specific metadata:
+ * dependency metadata files are off for foss, and the baseline-profile (ArtProfile) tasks
+ * are disabled because `baseline.prof` generation is not stable across machines/CPU counts.
+ */
+androidComponents {
+    beforeVariants(selector().withFlavor("distribution", "foss")) { variantBuilder ->
+        variantBuilder.dependenciesInfo.includeInApk = false
+        variantBuilder.dependenciesInfo.includeInBundle = false
+    }
+}
+
+tasks.matching { it.name.contains("Foss") && it.name.contains("ArtProfile") }.configureEach {
+    enabled = false
 }
 
 kotlin {
@@ -81,7 +168,8 @@ dependencies {
     implementation(libs.navigation.compose)
     implementation(libs.browser)
     implementation(libs.glance.appwidget)
-    implementation(libs.play.services.wearable)
+    // Play flavor only: the Wear Data Layer. The foss flavor must not see these (verifyFossNoGms below).
+    add("playImplementation", libs.play.services.wearable)
     implementation(libs.okhttp)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
@@ -103,4 +191,42 @@ dependencies {
     androidTestImplementation(kotlin("test"))
     // Brings androidx.test:runner (AndroidJUnitRunner) through espresso-core.
     androidTestImplementation(libs.compose.ui.test.junit4)
+}
+
+/**
+ * The foss channel promise (docs/android/release.md): no proprietary Google dependency may
+ * enter the `foss` runtime graph. Fails `check` when a `com.google.android.gms`,
+ * `com.google.firebase`, or `play-services-*` component resolves into a foss variant.
+ * Compile-time proof comes from the flavors themselves: the shared sources only see the
+ * `Transport` interface, GMS code lives in `src/play`, and the no-op transport in `src/foss`.
+ */
+val bannedFossGroups = setOf("com.google.android.gms", "com.google.firebase")
+val verifyFossNoGms =
+    tasks.register("verifyFossNoGms") {
+        group = "verification"
+        description = "Fails when a foss variant resolves a proprietary Google dependency (GMS/Firebase/play-services)."
+        doLast {
+            val offenders = mutableListOf<String>()
+            for (configurationName in listOf("fossDebugRuntimeClasspath", "fossReleaseRuntimeClasspath")) {
+                val configuration = configurations.getByName(configurationName)
+                configuration.incoming.resolutionResult.allComponents.forEach { component ->
+                    val id = component.id
+                    if (id is ModuleComponentIdentifier &&
+                        (id.group in bannedFossGroups || id.module.startsWith("play-services-"))
+                    ) {
+                        offenders += "$configurationName resolves ${id.group}:${id.module}:${id.version}"
+                    }
+                }
+            }
+            check(offenders.isEmpty()) {
+                buildString {
+                    appendLine("The foss flavor must stay free of proprietary Google dependencies:")
+                    offenders.forEach { appendLine("  $it") }
+                }
+            }
+        }
+    }
+
+tasks.named("check") {
+    dependsOn(verifyFossNoGms)
 }

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Play flavor only: the Wear Data Layer receivers. The foss flavor has no Play Services
+     dependency and no watch companion, so these services must not merge into its manifest. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- #168, ADR-021: every watch outbox write reaches the phone, app running or not. -->
+        <service
+            android:name=".wear.WatchOutboxListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/makarra/outbox"
+                    android:scheme="https" />
+            </intent-filter>
+        </service>
+        <!-- #169: the watch recorder ack and heart side items reach the phone the same way. -->
+        <service
+            android:name=".wear.WatchAckListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/makarra/ack"
+                    android:scheme="https" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".wear.WatchHeartListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/makarra/heart"
+                    android:scheme="https" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>
