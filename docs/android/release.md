@@ -18,13 +18,11 @@ Three channels ship from the same source. The phone app (`:app`) has two product
 
 ## Versioning
 
-One deterministic version for phone and wear, computed in `android/build.gradle.kts`. No timestamps, no git queries — same inputs, same version, so release builds stay reproducible.
+One deterministic version for phone and wear: two literals in `android/build.gradle.kts` (`makarraVersionName`, `makarraVersionCode`), bumped together in the release commit. No timestamps, no git queries, no properties — same inputs, same version, so release builds stay reproducible. F-Droid's checkupdates parses exactly those literal lines at tagged revisions (see the recipe's `UpdateCheckData`), and the root build fails if the code does not match the name.
 
-- `-Pmakarra.versionName=0.2.1` (default `0.1.0`): numeric `major.minor.patch` with an optional `-suffix` that does not affect the code.
-- `-Pmakarra.versionCode=20201` overrides the derived code.
-- Without an override, `versionCode = major*10000 + minor*100 + patch` (`0.1.0` → `100`, `0.2.1` → `201`). Minor and patch must stay below 100, or set the code explicitly.
-
-Local builds default to `0.1.0`/`100`. The release workflow passes the tag's version, and F-Droid builds pass the version from its recipe.
+- `versionCode = major*10000 + minor*100 + patch` (`0.1.0` → `100`, `0.2.1` → `201`). Minor and patch must stay below 100.
+- The tag must name the literal: `android-v0.1.0` for `0.1.0`. The release workflow fails on a mismatch.
+- A `-suffix` name (`0.2.0-rc1`) is pre-release only: the suffix does not change the code, so never upload both an rc and its final to a store (Play rejects the duplicate versionCode).
 
 ## Signing
 
@@ -74,8 +72,8 @@ cd android
 
 ## Cutting a GitHub release (Obtainium)
 
-1. Bump nothing in the repo: the version comes from the tag. A name with three numeric parts (e.g. `1.4.2`) also fixes the versionCode by derivation.
-2. Make sure the signing secrets exist (see Signing) — or accept unsigned APKs; the workflow warns loudly.
+1. Bump the two version literals in `android/build.gradle.kts` (name and derived code) in the release commit.
+2. Make sure all four signing secrets exist (see Signing): the workflow refuses to publish anything unsigned.
 3. Add the fastlane changelog for the new versionCode: `android/fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt` (100 for `0.1.0`).
 4. Tag and push: `git tag android-v1.4.2 && git push origin android-v1.4.2`.
 
@@ -85,14 +83,16 @@ cd android
 - `makarra-<version>-play.apk`
 - `SHA256SUMS.txt`
 
-The AABs (`makarra-<version>-play.aab`, `makarra-<version>-wear-play.aab`) are kept as workflow artifacts only — no Play upload happens from CI. The two APKs share one versionName/versionCode (same applicationId), so a device must stay on one channel: switching channels needs an uninstall, because the signing key differs between a self-signed GitHub build, F-Droid's key, and Play App Signing.
+The AABs (`makarra-<version>-play.aab`, `makarra-<version>-wear-play.aab`) are kept as workflow artifacts only — no Play upload happens from CI. The `foss` APK carries our signature everywhere it is served (GitHub Release and F-Droid publish that same signed APK after verifying the rebuild), so switching between GitHub and F-Droid needs no uninstall. The `play` channel will differ once Play App Signing re-signs it; switching to or from Play then needs an uninstall.
 
 ### Obtainium setup
 
 Add the app in Obtainium from this GitHub repo (`stammkneipe-dev/makarra`), source = GitHub Releases, then set the asset filter ("Filter APKs by" / include filter) to exactly one channel:
 
-- foss channel: `makarra-[0-9.]+-foss\.apk$`
-- play channel: `makarra-[0-9.]+-play\.apk$`
+- foss channel: `makarra-[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?-foss\.apk$`
+- play channel: `makarra-[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?-play\.apk$`
+
+The optional suffix group covers pre-release tags such as `android-v0.2.0-rc1` (asset `makarra-0.2.0-rc1-foss.apk`).
 
 Without a filter Obtainium may pick either APK; the names are distinct precisely so the filter is a one-line regex. The `foss` APK is the one to publish in instructions for de-googled devices.
 
@@ -103,15 +103,17 @@ F-Droid publishes **our signature**, not its own: the `Binaries:` URL in the rec
 For that to work the `foss` release build is reproducible:
 
 - Pinned toolchain: JDK 21 (`jvmToolchain(21)`, CI `setup-java`), AGP/Kotlin/Gradle pinned in `android/gradle/libs.versions.toml` and the wrapper, `buildToolsVersion = "36.0.0"` in both app modules.
-- Deterministic version: `versionName`/`versionCode` come from the tag/property only, no timestamps (see Versioning).
+- Deterministic version: the literals in `android/build.gradle.kts`, no timestamps (see Versioning).
 - foss-only disables in `android/app/build.gradle.kts`: `dependenciesInfo` metadata (`includeInApk`/`includeInBundle = false` for foss variants), the ArtProfile/baseline-profile tasks (their output is not stable across machines), and `vcsInfo.include = false` on the release build type (it embeds the checkout path).
 - kotlinx-coroutines ServiceLoader entry points are kept in `proguard-rules.pro`, because R8's ServiceLoader optimization can order them non-deterministically.
 
-Check it locally — two clean, cache-free builds must produce identical unsigned APKs:
+Check it locally and in CI — two clean, cache-free builds must produce identical unsigned APKs. The script's second build runs from a copy of the tree at a different path with a fresh `GRADLE_USER_HOME` and a pinned `SOURCE_DATE_EPOCH`, so checkout path and cache/daemon state cannot leak in:
 
 ```bash
 cd android && ./scripts/verify-foss-reproducible.sh
 ```
+
+CI runs the same script on Linux (job `foss-reproducible` in `.github/workflows/android.yml`, on every PR), so a macOS-vs-Linux difference shows up as different hashes for the same commit. Honest limit: that proves same-toolchain reproducibility across paths and caches, not equality with F-Droid's build server (different JDK/OS/SDK). That last check happens at `fdroid publish` time; until a submission exists, treat cross-machine reproducibility as unverified.
 
 Store metadata lives in `android/fastlane/metadata/android/<locale>/` (`title.txt`, `short_description.txt` ≤ 80 chars, `full_description.txt`, `changelogs/<versionCode>.txt`), in `de-DE` and `en-US`. F-Droid reads the same layout from the `android` subdir, so the fdroiddata entry only adds build fields.
 
@@ -119,8 +121,8 @@ Draft `fdroiddata/metadata/dev.stammkneipe.makarra.yml` (not submitted yet):
 
 ```yaml
 Categories:
-  - Sports
-License: <TODO: the repo has no license file yet; F-Droid requires a free-software license. Decide and add LICENSE before submitting.>
+  - Sports & Health
+License: "<TODO: the repo has no license file yet; F-Droid requires a free-software license. Decide and add LICENSE before submitting.>"
 AuthorName: Stammkneipe
 SourceCode: https://github.com/stammkneipe-dev/makarra
 RepoType: git
@@ -131,25 +133,29 @@ AllowedAPKSigningKeys: 4d84c2ad92579fdab2a031a8a90bcfb8c5c4da8251f9cd7eb0f77b476
 Builds:
   - versionName: 0.1.0
     versionCode: 100
-    commit: android-v0.1.0
+    # fdroiddata requires the full commit hash here, not the tag name.
+    # Replace with the full hash of the android-v0.1.0 tag commit when tagging.
+    commit: <full-commit-hash>
     subdir: android
     gradle:
-      - yes
-    build: ./gradlew :app:assembleFossRelease -Pmakarra.versionName=%%VERSIONNAME%%
+      - foss
     scandelete:
       - android/app/build
 
-AutoUpdateMode: Version android-v%v
-UpdateCheckMode: Tags ^android-v[0-9.]+$
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^android-v[0-9]+\.[0-9]+\.[0-9]+$
+UpdateCheckData: 'android/build.gradle.kts|makarraVersionCode = (\d+)|.|makarraVersionName = "([^"]+)"'
 CurrentVersion: 0.1.0
 CurrentVersionCode: 100
 ```
+
+Recipe notes, checked against the F-Droid Build Metadata Reference: `gradle: [foss]` builds only the foss flavor (`assembleFossRelease`) and finds its output in the flavored path — `yes` would build all flavors; there is no separate `build:` step (it would run in addition to Gradle, and `%%VERSIONNAME%%` is not a substitution F-Droid performs). The version literals need no substitution: they sit in `android/build.gradle.kts` at the tagged commit. With `UpdateCheckMode: Tags`, `AutoUpdateMode` is plain `Version` (the tag is used directly as the commit ref), and `UpdateCheckData` extracts versionCode and versionName from those literal lines instead of relying on defaults. The tag regex also keeps `-rc` pre-release tags out of auto-updates.
 
 Submission steps (when ready):
 
 1. Decide the license and add it to the repo root; open-source the source tree F-Droid builds from.
 2. Ship a real app icon — the manifest still points at the system placeholder, which neither F-Droid nor Play accepts as a listing icon.
-3. Verify a clean offline-friendly build: no prebuilt binaries in the repo (only the Gradle wrapper), dependencies resolve from Maven Central/Google through the version catalog, no timestamps in versioning (see Versioning). Run `./scripts/verify-foss-reproducible.sh` and attach the output: F-Droid can only publish our signed APK when the rebuild matches.
+3. Verify a clean offline-friendly build: no prebuilt binaries in the repo (only the Gradle wrapper), dependencies resolve from Maven Central/Google through the version catalog, no timestamps in versioning (see Versioning). Run `./scripts/verify-foss-reproducible.sh` and attach the output: F-Droid can only publish our signed APK when the rebuild matches. Also verify the fingerprint before submitting: download the GitHub foss APK of a release and run `apksigner verify --print-certs <apk> | grep SHA-256` (or `keytool -printcert -jarfile`) — its lower-case hexdigest must equal `AllowedAPKSigningKeys`. The value in the recipe is the operator-provided upload-key fingerprint; if the key is ever recreated, update it here, in ADR-026, and in fdroiddata together, or `fdroid update` silently drops every APK.
 4. Run the recipe locally against an `android-v*` tag, then open the submission PR at `fdroiddata` with the recipe above and the fastlane metadata. Note the recipe pins our signature (`Binaries:` + `AllowedAPKSigningKeys`): F-Droid will publish the upstream-signed APK from the GitHub Release, and only after its rebuild verifies byte-for-byte.
 5. Expect review questions on the network service: Makarra talks to the operator's own server (`makarra.stammkneipe.dev`), which is free software but a specific instance — be ready to explain the multi-user OIDC model and why there is no tracking.
 

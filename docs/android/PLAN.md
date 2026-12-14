@@ -265,7 +265,7 @@ Managed devices stay out of that job until a runner with KVM is confirmed. Local
 
 Henry confirmed this on 2026-12-06. He creates the Play listing and the upload key. Agents do not open Play Console or Google Cloud. Channels, signing, versioning, and the release workflow are in [release.md](release.md); note AGP 9 removed embedded wear apps, so the wear module ships as its own play-only bundle instead of an embedded `wearApp`.
 
-- One listing, package `dev.stammkneipe.makarra` for phone and watch, Play App Signing. The wear module is embedded with `wearApp`. The upload key stays off CI and off agent machines.
+- One listing, package `dev.stammkneipe.makarra` for phone and watch, Play App Signing. AGP 9 removed `wearApp` embedding (Play no longer supports embedded wear apps), so the wear module ships as its own play-only bundle under the same package and key. The upload key stays off CI and off agent machines.
 - Tracks: internal, then closed, then production. No production upload is part of this plan.
 - Data safety: fitness and health data, account email, not sold, not used for ads. The answers must match Health Connect and the account delete call.
 - Health apps declaration: activity and fitness, plus nutrition and weight management for bodyweight. Explain each declared type. The privacy policy URL is `https://privacy.stammkneipe.dev/makarra/`, the same URL the rationale screen opens.
