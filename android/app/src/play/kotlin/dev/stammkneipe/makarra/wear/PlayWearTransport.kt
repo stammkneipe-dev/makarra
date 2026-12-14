@@ -9,6 +9,7 @@ import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableStatusCodes
 import dev.stammkneipe.makarra.model.WatchPaths
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
@@ -42,6 +43,17 @@ class PlayWearTransport(
             throw WatchTransportException(failure)
         }
     }
+
+    override suspend fun presence(): WatchPresence =
+        try {
+            val nodes = Wearable.getNodeClient(appContext).connectedNodes.awaitResult()
+            WatchPresence(supported = true, connected = nodes.isNotEmpty())
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (ignored: Exception) {
+            // No readable node list: name the transport, not a watch that may not be there.
+            WatchPresence(supported = true, connected = false)
+        }
 
     override suspend fun wake(path: String) {
         try {

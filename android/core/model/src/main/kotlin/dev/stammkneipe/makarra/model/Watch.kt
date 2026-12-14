@@ -149,12 +149,17 @@ sealed interface WatchContext {
     ) : WatchContext
 }
 
-/** Watch to phone. [id] is applied once. [sentAt] is the tap time, used when the phone replays it. */
+/**
+ * Watch to phone. [id] is applied once. [sentAt] is the tap time, used when the phone replays it.
+ * [appVersion] is the sending wear app's version, so the phone can name it in its diagnostics;
+ * null from an older wear app.
+ */
 @Serializable
 data class WatchCommand(
     val id: String,
     @Serializable(with = InstantSerializer::class) val sentAt: Instant,
     val action: Action,
+    val appVersion: String? = null,
 ) {
     @Serializable
     sealed interface Action {

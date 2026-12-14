@@ -52,11 +52,15 @@ import dev.stammkneipe.makarra.ui.planning.MirrorPlanning
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.planning.PlanningQueue
 import dev.stammkneipe.makarra.ui.planning.signedIn
+import dev.stammkneipe.makarra.ui.settings.DiagnosticsSnapshot
+import dev.stammkneipe.makarra.ui.settings.LastSyncStore
 import dev.stammkneipe.makarra.ui.settings.ProfileMirror
 import dev.stammkneipe.makarra.ui.settings.SettingsDeps
 import dev.stammkneipe.makarra.ui.settings.SettingsLocal
 import dev.stammkneipe.makarra.ui.settings.SystemWeeklyReminder
 import dev.stammkneipe.makarra.ui.settings.WeeklyReminder
+import dev.stammkneipe.makarra.ui.settings.diagnosticsHost
+import dev.stammkneipe.makarra.ui.settings.signInKindFor
 import dev.stammkneipe.makarra.ui.stats.StatsDeps
 import dev.stammkneipe.makarra.ui.tracking.MirrorTracking
 import dev.stammkneipe.makarra.ui.tracking.TrackerPage
@@ -107,11 +111,14 @@ class AppGraph(
     private val clientVersion = ClientVersion.phone(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toString())
     private val onOutdated: (ApiFailure.ClientOutdated) -> Unit = { updateRequired.value = it }
 
+    /** The diagnostics' last-sync stamp, written by the mirror and the outbox flusher on success. */
+    val lastSyncStore = LastSyncStore(context.applicationContext)
+
     /** The API with the stored token, read before every call. */
     val api: MakarraApi = OkHttpMakarraApi(baseUrl, tokenStore::load, language, clientVersion, onOutdated, http)
     val drafts: DraftStore = RoomDraftStore(database)
     val outbox: Outbox = RoomOutbox(database)
-    val mirror = MirrorRepository(database, api, language)
+    val mirror = MirrorRepository(database, api, onSynced = { lastSyncStore.record() }, locale = language)
     val reducer: WorkoutReducer = DefaultWorkoutReducer()
 
     /** #171: the widgets read only a snapshot file; this writes it after a stats or weight refresh. */
@@ -140,7 +147,7 @@ class AppGraph(
     val catalog = CatalogDeps(mirror, api) { session.signOut() }
 
     /** A 401 while flushing signs out through [session], like any other signed-in call. */
-    val flusher = OutboxFlusher(outbox, api) { session.signOut() }
+    val flusher = OutboxFlusher(outbox, api, onSynced = { lastSyncStore.record() }) { session.signOut() }
 
     /** #160, #161, #217: plans and templates read the mirror; offline writes queue in the outbox. */
     val planning =
@@ -224,6 +231,26 @@ class AppGraph(
             local = SettingsLocal(trainingPrefs, reminder),
             onSignedOut = { session.signOut() },
             health = healthConnect::access,
+            diagnostics = {
+                val presence = watchLink.transport.presence()
+                DiagnosticsSnapshot(
+                    appVersion = clientVersion.versionName,
+                    appBuild = clientVersion.build.toIntOrNull() ?: 0,
+                    watchVersion = watchLink.lastWatchVersion,
+                    watchSupported = presence.supported,
+                    watchConnected = presence.connected,
+                    serverHost = diagnosticsHost(baseUrl),
+                    lastSuccessfulSync = lastSyncStore.last(),
+                    pendingOutboxCount = outbox.pending().size,
+                    parkedOutboxCount = outbox.parked().size,
+                    signInKind = signInKindFor(tokenStore.load()),
+                    osVersion = "${Build.VERSION.RELEASE ?: "?"} (API ${Build.VERSION.SDK_INT})",
+                    deviceModel =
+                        listOf(Build.MANUFACTURER, Build.MODEL)
+                            .mapNotNull { part -> part?.takeIf(String::isNotBlank) }
+                            .joinToString(" "),
+                )
+            },
         )
 
     /**

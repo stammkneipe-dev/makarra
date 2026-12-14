@@ -139,6 +139,7 @@ private fun SettingsList(
                 Text(stringResource(R.string.settings_delete), color = MaterialTheme.colorScheme.error)
             }
         }
+        diagnosticsItems(state.diagnostics)
     }
 }
 
@@ -151,8 +152,9 @@ internal fun Header(title: Int) {
 internal fun WideButton(
     label: Int,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+    OutlinedButton(onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Text(stringResource(label))
     }
 }

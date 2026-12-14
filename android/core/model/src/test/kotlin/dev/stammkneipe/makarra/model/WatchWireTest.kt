@@ -1,8 +1,11 @@
 package dev.stammkneipe.makarra.model
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** The Data Layer codec (issue #168): what the phone writes, the watch reads back equal. */
 class WatchWireTest {
@@ -56,6 +59,23 @@ class WatchWireTest {
     }
 
     @Test
+    fun commandDecodesAcrossAppVersion() {
+        val legacyJson = Json { ignoreUnknownKeys = true }
+        val current = WatchCommand("c1", at, WatchCommand.Action.SkipRest, appVersion = "0.1.0")
+        val asLegacy =
+            legacyJson.decodeFromString<List<LegacyWatchCommand>>(
+                WatchWire.encodeCommands(listOf(current)).decodeToString(),
+            )
+        assertEquals("c1", asLegacy[0].id)
+
+        val oldBytes =
+            legacyJson
+                .encodeToString(listOf(LegacyWatchCommand("c2", at, WatchCommand.Action.SkipRest)))
+                .encodeToByteArray()
+        assertNull(WatchWire.decodeCommands(oldBytes)[0].appVersion)
+    }
+
+    @Test
     fun pathsAreTheDataLayerOnes() {
         assertEquals("/makarra/snapshot", WatchPaths.SNAPSHOT)
         assertEquals("/makarra/outbox", WatchPaths.OUTBOX)
@@ -74,3 +94,11 @@ class WatchWireTest {
         assertEquals(series, WatchWire.decodeHeartSeries(WatchWire.encodeHeartSeries(series)))
     }
 }
+
+/** The pre-`appVersion` shape of a watch command, as an older wear app sends it. */
+@Serializable
+private data class LegacyWatchCommand(
+    val id: String,
+    @Serializable(with = InstantSerializer::class) val sentAt: Instant,
+    val action: WatchCommand.Action,
+)
