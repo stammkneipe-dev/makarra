@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "makarra": {
+      "type": "http",
+      "url": "https://makarra.stammkneipe.dev/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MAKARRA_API_TOKEN}"
+      }
+    }
+  }
+}

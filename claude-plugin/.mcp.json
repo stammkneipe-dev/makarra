@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "makarra": {
+      "type": "http",
+      "url": "https://makarra.stammkneipe.dev/mcp"
+    }
+  }
+}
