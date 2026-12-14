@@ -5,8 +5,14 @@
 # local "Apple Distribution" certificate and the App Store profiles "Makarra AppStore",
 # "Makarra Widgets AppStore" and "Makarra Watch AppStore", created once through the API key. Cloud signing needs an Admin
 # key, and ours is App Manager, so the export signs locally.
-# Needs Henry's go for every upload. Usage: ios/scripts/testflight.sh [--validate-only]
-# Builds are open to external groups (the public link); each new version still passes Beta App Review.
+# Needs Henry's go for every upload. Usage: ios/scripts/testflight.sh [--validate-only] [--whats-new TEXT]
+# Uploading alone only reaches internal testers. After a real upload,
+# scripts/testflight_distribute.py waits for processing, sets export compliance and the
+# de-DE What-to-Test text (the argument, else recent commit subjects), adds the build to
+# every beta group (internal all-builds groups included automatically) and submits it for
+# Beta App Review for the external groups, among them the public-link group. That step is
+# skipped with --validate-only and is idempotent: re-run it standalone with the build
+# number to retry distribution without uploading again.
 # The build number is the UTC time of the upload (YYYYMMDDHHMM): always higher than the last one,
 # and unrelated to the commit count, which squash merges keep flat.
 set -euo pipefail
@@ -41,7 +47,16 @@ xcodebuild archive \
   -quiet
 
 DESTINATION="upload"
-[ "${1:-}" = "--validate-only" ] && DESTINATION="export"
+WHATS_NEW=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --validate-only) DESTINATION="export" ;;
+    --whats-new) shift; WHATS_NEW="${1:-}" ;;
+    --whats-new=*) WHATS_NEW="${1#--whats-new=}" ;;
+    *) echo "testflight.sh: unknown argument $1" >&2; exit 1 ;;
+  esac
+  shift
+done
 
 cat > build/ExportOptions.plist <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -73,5 +88,12 @@ xcodebuild -exportArchive \
   -authenticationKeyPath "$KEY_PATH" \
   -authenticationKeyID "$KEY_ID" \
   -authenticationKeyIssuerID "$ISSUER_ID"
+
+if [ "$DESTINATION" = "upload" ]; then
+  echo "testflight.sh: distributing build $BUILD_NUMBER to internal and external beta groups"
+  DISTRIBUTE_ARGS=(--build-number "$BUILD_NUMBER" --key-id "$KEY_ID" --issuer-id "$ISSUER_ID" --key-path "$KEY_PATH")
+  [ -n "$WHATS_NEW" ] && DISTRIBUTE_ARGS+=(--whats-new "$WHATS_NEW")
+  python3 scripts/testflight_distribute.py "${DISTRIBUTE_ARGS[@]}"
+fi
 
 echo "testflight.sh: build $BUILD_NUMBER ${DESTINATION}ed"
