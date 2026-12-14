@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "makarra",
   "version": "0.1.0",
-  "description": "Review training, track bodyweight and swimming, and plan workouts with Makarra.",
+  "description": "Free fitness tracker: review workouts, log bodyweight and swims, and plan sessions in Makarra.",
   "author": {
     "name": "stammkneipe-dev"
   },
@@ -13,8 +13,8 @@
     "com.openai": {
       "interface": {
         "displayName": "Makarra",
-        "shortDescription": "Training log and planning",
-        "longDescription": "Connect your Makarra account to review logged workouts, track progress, log bodyweight and swimming, and create workout plans and programs. Strength sessions are recorded in the Makarra app.",
+        "shortDescription": "Workouts, weight, and plans",
+        "longDescription": "Makarra is a free fitness tracker. Review logged strength, rides, and swims, track bodyweight, and create plans and programs. Finished strength sessions are recorded in the Makarra app, not by this plugin.",
         "developerName": "Henry Sachs",
         "category": "Other",
         "defaultPrompt": [

@@ -2,7 +2,7 @@
   "name": "makarra",
   "displayName": "Makarra",
   "version": "1.0.0",
-  "description": "Connect Cursor to a Makarra training log: sessions, plans, programs, and bodyweight over the remote MCP server.",
+  "description": "Free fitness tracker for Cursor: review workouts, log bodyweight and swims, and plan sessions in Makarra.",
   "author": {
     "name": "Henry Sachs",
     "email": "support@stammkneipe.dev"

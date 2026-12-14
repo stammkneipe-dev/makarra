@@ -35,11 +35,11 @@ After installing and signing in, try this prompt — it only reads:
 
 ## Skills
 
-Three German-language skills ship with the plugin. They confirm before every write, never invent IDs (exercise IDs come from `search_exercises`), and only claim success after the tool reports it:
+Three skills ship with the plugin. The text is English (the model answers in the user's language) and is generated from `scripts/plugin-prompts.ts`, the same source as the Cursor and ChatGPT copies. Edit that file; the guard rejects a copy that drifts.
 
-- `wochenauswertung` — weekly stats, target, bodyweight trend. Read-only.
+- `wochenauswertung` — weekly stats, target, muscle volume. Read-only.
 - `koerpergewicht-schwimmen-loggen` — log a weigh-in or a swim. One weigh-in per day; a second one is refused. Swims are retry-safe with `client_request_id`.
-- `plan-und-programm-erstellen` — create plans, templates and programs, start a program, delete a plan (with separate confirmation). Note: no MCP tool logs a finished strength session — that stays in the Makarra app.
+- `plan-und-programm-erstellen` — create plans, templates and programs, start a program, delete a plan (with separate confirmation). No MCP tool logs a finished strength session; that stays in the Makarra app.
 
 ## Privacy and terms
 
