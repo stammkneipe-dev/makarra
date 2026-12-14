@@ -61,7 +61,7 @@ function writeFixture(directory: string): void {
   );
 }
 
-await test("shrunk: mcp-not-routes flags the route import from c9a7ddb^", () => {
+await test("shrunk: mcp-not-routes flags the route import from 27222b1^", () => {
   const directory = mkdtempSync(join(tmpdir(), "makarra-mcp-boundary-"));
 
   try {

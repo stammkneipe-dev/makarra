@@ -74,10 +74,10 @@ await test("scanConflictMarkers reports a tracked conflict and ignores a setext 
   });
 });
 
-await test("shrunk: conflict markers committed in f147752 (PR #117)", () => {
+await test("shrunk: conflict markers committed in 3408e22 (PR #117)", () => {
   const text = execFileSync(
     "git",
-    ["show", "f1477528fc67fdf9028056ee92e6a4e4dffacff7:vitest.config.ts"],
+    ["show", "3408e2201cef5dc60079d797bd5ed1a1677c47b0:vitest.config.ts"],
     { encoding: "utf8" },
   );
   const lines = conflictMarkerLines(text);

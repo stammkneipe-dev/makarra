@@ -46,7 +46,7 @@ describe("request locale is required", () => {
     ).toEqual(REQUEST_LOCALE_OWNERS);
   });
 
-  it("shrunk: flags the German locale default committed in e143c147", () => {
+  it("shrunk: flags the German locale default committed in 2ebabb67", () => {
     expect(
       lineHits(env.TEST_LOCALE_HISTORY, LOCALE_BYPASS),
       'Pass the request locale: c.get(\'locale\') behind requireUser, ToolContext.locale in a tool, or requestLocale() where no user middleware ran. Do not default a Locale parameter and do not pass "en", "de", or "es".',
