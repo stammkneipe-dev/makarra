@@ -145,7 +145,7 @@ Check it locally and in CI — two clean, cache-free builds must produce identic
 cd android && ./scripts/verify-foss-reproducible.sh
 ```
 
-CI runs the same script on Linux (job `foss-reproducible` in `.github/workflows/android.yml`, on every PR), so a macOS-vs-Linux difference shows up as different hashes for the same commit. Honest limit: that proves same-toolchain reproducibility across paths and caches, not equality with F-Droid's build server (different JDK/OS/SDK). That last check happens at `fdroid publish` time; until a submission exists, treat cross-machine reproducibility as unverified.
+CI runs the same script on Linux (job `foss-reproducible` in `.github/workflows/android-foss-reproducible.yml`, on pushes to main and on PRs touching `android/`, ADR-032), so a macOS-vs-Linux difference shows up as different hashes for the same commit. Honest limit: that proves same-toolchain reproducibility across paths and caches, not equality with F-Droid's build server (different JDK/OS/SDK). That last check happens at `fdroid publish` time; until a submission exists, treat cross-machine reproducibility as unverified.
 
 Store metadata lives in `android/fastlane/metadata/android/<locale>/` (`title.txt`, `short_description.txt` ≤ 80 chars, `full_description.txt`, `changelogs/<versionCode>.txt`), in `de-DE` and `en-US`. F-Droid reads the same layout from the `android` subdir, so the fdroiddata entry only adds build fields.
 
