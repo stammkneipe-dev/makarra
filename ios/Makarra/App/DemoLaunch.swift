@@ -24,6 +24,12 @@ enum DemoLaunch: String {
         ProcessInfo.processInfo.environment["MAKARRA_DEMO_REST"].flatMap(Int.init) ?? 600
     }
 
+    /// `MAKARRA_DEMO_EXERCISES` appends that many more exercises to `live`, so a UI test can scroll
+    /// the workout far past the first screen (#274). Zero keeps the two-exercise fixture.
+    static var extraExercises: Int {
+        ProcessInfo.processInfo.environment["MAKARRA_DEMO_EXERCISES"].flatMap(Int.init) ?? 0
+    }
+
     @MainActor
     func login() -> LoginState {
         let vault = DemoVault(token: self == .signedOut ? nil : "ft_" + String(repeating: "A", count: 43))
@@ -36,7 +42,7 @@ enum DemoLaunch: String {
     func training(app: LoginState) -> TrainingModel {
         TrainingModel(
             app: app,
-            store: DemoDraftStore(self == .live ? Self.liveDraft(now: Date(), restSeconds: Self.restSeconds) : nil),
+            store: DemoDraftStore(self == .live ? Self.liveDraft(now: Date(), restSeconds: Self.restSeconds, extraExercises: Self.extraExercises) : nil),
             notifier: SilentNotifier(),
             activity: SilentActivity(),
             session: NoWorkoutSession(),
@@ -46,8 +52,9 @@ enum DemoLaunch: String {
         )
     }
 
-    /// Bankdrücken with its first set done and its rest running, then Rudern untouched.
-    static func liveDraft(now: Date, restSeconds: Int = 600) -> WorkoutDraft? {
+    /// Bankdrücken with its first set done and its rest running, then Rudern untouched, then
+    /// `extraExercises` more Rudern-style exercises for a list that scrolls.
+    static func liveDraft(now: Date, restSeconds: Int = 600, extraExercises: Int = 0) -> WorkoutDraft? {
         guard let today = CalendarDate.today(now: now) else { return nil }
         let bench = WorkoutDraft.DraftExercise(id: UUID(), exerciseID: "barbell-bench-press-medium-grip", name: "Bankdrücken", notes: nil, sets: [
             .init(id: UUID(), reps: 8, weightKg: 60, restSeconds: 120, done: true),
@@ -58,7 +65,13 @@ enum DemoLaunch: String {
             .init(id: UUID(), reps: 10, weightKg: 50, restSeconds: 90, done: false),
             .init(id: UUID(), reps: 10, weightKg: nil, restSeconds: 90, done: false),
         ])
-        var draft = WorkoutDraft(clientRequestID: "demo-live", planID: nil, title: "Oberkörper A", performedOn: today, exercises: [bench, row])
+        let extra = (0..<extraExercises).map { index in
+            WorkoutDraft.DraftExercise(id: UUID(), exerciseID: "bent-over-barbell-row", name: "Übung \(index + 3)", notes: nil, sets: [
+                .init(id: UUID(), reps: 10, weightKg: Double(40 + index), restSeconds: 90, done: false),
+                .init(id: UUID(), reps: 10, weightKg: Double(40 + index), restSeconds: 90, done: false),
+            ])
+        }
+        var draft = WorkoutDraft(clientRequestID: "demo-live", planID: nil, title: "Oberkörper A", performedOn: today, exercises: [bench, row] + extra)
         draft.startedAt = now.addingTimeInterval(-300)
         draft.recorder = .off
         draft.rest.start(seconds: restSeconds, now: now)
