@@ -10,4 +10,4 @@ Public-directory package source. Uses the existing remote MCP server with OAuth 
 - Confirm verified publisher, countries and commerce declaration; record and host a real demo.
 - Package this directory alone as a ZIP after validation. Do not include reviewer credentials.
 
-The skill confirmation instructions are model guidance, not a server-side authorization boundary.
+The skill text is generated from `scripts/plugin-prompts.ts` (the same source as the Cursor and Claude skills). Do not edit the `SKILL.md` copies. Confirmation instructions are model guidance, not a server-side authorization boundary.

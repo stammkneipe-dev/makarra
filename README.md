@@ -54,7 +54,7 @@ Das Plugin startet keinen lokalen Prozess. `mcp.json` zeigt auf den bestehenden 
 
 Ein API-Token aus dem Dashboard bleibt der Weg für Clients, die nur einen Bearer-Header können. Dieses Plugin benutzt ihn nicht.
 
-Komponenten: `.cursor-plugin/plugin.json` (Manifest), `mcp.json` (Server), `skills/makarra/SKILL.md` (wann der Agent welches Werkzeug nimmt). Das Logo ist `brand/makarra-icon-1024.png`.
+Komponenten: `.cursor-plugin/plugin.json` (Manifest), `mcp.json` (Server) und drei Skills unter `skills/` (Wochenauswertung, Loggen, Pläne). Der Text steht in `scripts/plugin-prompts.ts` und wird für Cursor, Claude und ChatGPT gleich gehalten. Das Logo ist `brand/makarra-icon-1024.png`.
 
 ### Einrichten und prüfen
 

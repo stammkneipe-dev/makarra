@@ -19,11 +19,13 @@ declare global {
 }
 
 const INSTRUCTIONS =
-  "Makarra is the user's training log. Weights are kg, durations seconds, dates YYYY-MM-DD in " +
-  "Europe/Berlin. Find exercise ids with search_exercises. Create an own exercise only when " +
-  "search_exercises finds none. Plans, templates, and programs can be " +
-  "written; a program plans its sessions and moves on when one of its plans is marked done. " +
-  "Logged sessions, sets, and weigh-ins cannot be deleted here.";
+  "Makarra is a free fitness tracker for the signed-in user: strength workouts, rides, swims, " +
+  "bodyweight, plans, templates, and programs. Weights are kg, heights cm, swim durations " +
+  "minutes, other durations seconds, dates YYYY-MM-DD in Europe/Berlin. Resolve exercise ids " +
+  "with search_exercises; create_exercise only when that search finds none. A finished strength " +
+  "session cannot be logged or deleted here. delete_plan is the only delete and does not remove " +
+  "logged sessions. Repeat the same client_request_id to retry a write without a duplicate. One " +
+  "weigh-in per day.";
 
 /** One server per request, scoped to one user: stateless, no MCP session to keep. */
 export function mcpServer(context: ToolContext): McpServer {

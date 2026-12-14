@@ -107,8 +107,8 @@ function listPlansTool(registry: ToolRegistry, context: ToolContext): void {
     name: "list_plans",
     title: "List training plans",
     description:
-      "Planned workouts, oldest planned_on first. from and to are inclusive dates YYYY-MM-DD " +
-      "(Europe/Berlin). status is planned, done, or skipped.",
+      "Planned workouts, oldest planned_on first. Filter with from and to, inclusive dates " +
+      "YYYY-MM-DD (Europe/Berlin). Each plan's status is planned, done, or skipped.",
     annotations: READ_ONLY,
     input: planListQuerySchema,
     run: async (input) => {
@@ -130,9 +130,9 @@ function createPlanTool(registry: ToolRegistry, context: ToolContext): void {
     name: "create_plan",
     title: "Create a training plan",
     description:
-      "Plans a workout for a day, from a template (template_id, warm-ups and supersets kept) or an " +
-      "exercise list. The app " +
-      "shows it on that day. Use search_exercises for exercise ids.",
+      "Plans a workout for a day. Give exactly one of template_id (warm-ups and supersets kept) " +
+      "or exercises. title is required when there is no template. The app shows it on that day. " +
+      "Use search_exercises for exercise ids.",
     annotations: WRITE,
     input: createInput,
     run: async (input) => {
@@ -169,8 +169,9 @@ function deletePlanTool(registry: ToolRegistry, context: ToolContext): void {
     name: "delete_plan",
     title: "Delete a training plan",
     description:
-      "Deletes one of the user's plans by id. Logged sessions stay. A deleted routine plan does " +
-      "not come back.",
+      "Deletes one of the user's plans by id, in any status. Logged sessions stay. A program " +
+      "plan deleted here is not counted as done; that run's open plans are replanned. A deleted " +
+      "routine plan does not come back.",
     annotations: DESTRUCTIVE,
     input: z.strictObject({ id: z.string().min(1).max(80) }),
     run: async (input) => {

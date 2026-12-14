@@ -72,8 +72,9 @@ function logSwimTool(registry: ToolRegistry, context: ToolContext): void {
     title: "Log a swim",
     description:
       "Records one swim session: duration_min (1 to 600), optional distance_m in whole meters, " +
-      "pool_length_m (25 or 50; null or omitted in open water), kcal, notes, performed_on " +
-      "YYYY-MM-DD (Europe/Berlin). Repeat client_request_id to make a retry safe.",
+      "pool_length_m (whole meters, 10 to 100; 25 or 50 are the usual pools; null or omitted in " +
+      "open water), kcal (0 to 10000), notes, performed_on YYYY-MM-DD (Europe/Berlin). Repeat " +
+      "client_request_id to make a retry safe.",
     annotations: WRITE,
     input: swimCreateSchema,
     run: async (input) => {
