@@ -1,0 +1,16 @@
+{
+  "name": "makarra",
+  "displayName": "Makarra",
+  "version": "1.0.0",
+  "description": "Connect Cursor to a Makarra training log: sessions, plans, programs, and bodyweight over the remote MCP server.",
+  "author": {
+    "name": "Henry Sachs",
+    "email": "support@stammkneipe.dev"
+  },
+  "publisher": "stammkneipe.dev",
+  "homepage": "https://makarra.stammkneipe.dev",
+  "repository": "https://github.com/stammkneipe-dev/makarra",
+  "license": "MIT",
+  "keywords": ["makarra", "training", "fitness", "workout", "bodyweight", "mcp"],
+  "logo": "brand/makarra-icon-1024.png"
+}
