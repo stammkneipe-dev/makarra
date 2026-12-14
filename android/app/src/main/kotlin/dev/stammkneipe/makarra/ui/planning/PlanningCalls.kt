@@ -93,17 +93,15 @@ internal suspend fun <T> Outbox.queue(
     ),
 )
 
-/** The payloads of queued [kind] rows that still decode, oldest first. */
-internal suspend fun <T> Outbox.pendingPayloads(
-    kind: OutboxKind,
+/** The payload of a queued row, or null when an older app wrote a shape this build no longer reads. */
+internal fun <T> decodeOutboxPayload(
     serializer: KSerializer<T>,
-): List<T> =
-    pending().filter { it.kind == kind }.mapNotNull { entry ->
-        try {
-            MakarraJson.decodeFromString(serializer, entry.payloadJson)
-        } catch (ignored: SerializationException) {
-            null
-        }
+    json: String,
+): T? =
+    try {
+        MakarraJson.decodeFromString(serializer, json)
+    } catch (ignored: SerializationException) {
+        null
     }
 
 /** A failure that means "try again later": a screen keeps the mirror, the outbox may keep the write. */
