@@ -41,6 +41,7 @@ class SwapExerciseUiTest {
     private val bank = exercise("bank").copy(displayName = "Bankdrücken")
     private val incline = exercise("incline").copy(displayName = "Schrägbank")
     private val row = exercise("row").copy(displayName = "Kabelrudern")
+    private val treadmill = exercise("treadmill", kind = ExerciseKind.Cardio).copy(displayName = "Laufband")
 
     private fun draftOfSets(): WorkoutDraft {
         fun set(
@@ -133,7 +134,7 @@ class SwapExerciseUiTest {
                 SwapExerciseContent(
                     exercise = draft.exercises[0],
                     onPick = {},
-                    loadExercises = { listOf(bank, incline, row) },
+                    loadExercises = { listOf(bank, incline, row, treadmill) },
                     loadSimilar = { listOf(incline) },
                 )
             }
@@ -145,5 +146,26 @@ class SwapExerciseUiTest {
 
         compose.onNodeWithText("Kabelrudern").assertIsDisplayed()
         compose.onNodeWithText("Schrägbank").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSearchOnlyOffersTheSameSetMode() {
+        val draft = reducer.addExercise(reducer.free(today, "app-test", "Test", clock()), bank)
+        compose.setContent {
+            MakarraTheme {
+                SwapExerciseContent(
+                    exercise = draft.exercises[0],
+                    onPick = {},
+                    loadExercises = { listOf(bank, treadmill) },
+                    loadSimilar = { emptyList() },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Übung suchen").performTextInput("Lauf")
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Laufband").assertDoesNotExist()
     }
 }

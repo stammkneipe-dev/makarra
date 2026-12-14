@@ -26,6 +26,7 @@ import dev.stammkneipe.makarra.model.DraftExercise
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.MuscleRole
+import dev.stammkneipe.makarra.model.canSwapWith
 import dev.stammkneipe.makarra.ui.exercises.label
 
 /**
@@ -81,11 +82,12 @@ internal fun SwapExerciseContent(
     }
     val current = catalog.firstOrNull { it.id == exercise.exerciseId }
     val fallback = remember(catalog, current) { samePrimary(catalog, current) }
+    val compatible = catalog.filter { it.archivedAt == null && it.canSwapWith(exercise) }
     val shown =
         if (query.isBlank()) {
-            suggestions ?: fallback
+            (suggestions ?: fallback).filter { it.canSwapWith(exercise) }
         } else {
-            catalog.filter { it.displayName.contains(query.trim(), ignoreCase = true) }
+            compatible.filter { it.displayName.contains(query.trim(), ignoreCase = true) }
         }
     Column {
         OutlinedTextField(

@@ -67,7 +67,7 @@ class ExerciseSwapTest {
         assertEquals(original.id, kept.id)
         assertEquals("ex", kept.exerciseId)
         assertEquals(listOf(true), kept.sets.map { it.done })
-        assertEquals(1, kept.superset)
+        assertEquals(null, kept.superset)
         assertEquals("new-0", moved.id.value)
         assertEquals("other", moved.exerciseId)
         assertEquals(listOf(false, false), moved.sets.map { it.done })
@@ -85,10 +85,61 @@ class ExerciseSwapTest {
         val running = Stopwatch(original.id, watchSet.id, Instant.parse("2026-12-02T18:01:00Z"), 30, cued = false)
         val draft = draftOf(original).copy(stopwatch = running)
 
-        val swapped = reducer.swapExercise(draft, original.id, catalogExercise())
+        val swapped = reducer.swapExercise(draft, original.id, catalogExercise(measure = ExerciseMeasure.Time))
 
         assertEquals(swapped.exercises[1].id, swapped.stopwatch?.exerciseId)
         assertEquals(watchSet.id, swapped.stopwatch?.setId)
+    }
+
+    @Test
+    fun aSwapAcrossSetModesIsRefused() {
+        val original = lift(null, work(done = true), work())
+        val draft = draftOf(original)
+
+        assertSame(draft, reducer.swapExercise(draft, original.id, catalogExercise(measure = ExerciseMeasure.Time)))
+        assertSame(draft, reducer.swapExercise(draft, original.id, catalogExercise(kind = ExerciseKind.Cardio)))
+        assertSame(draft, reducer.swapExercise(draft, original.id, catalogExercise(kind = ExerciseKind.Bike)))
+
+        val held = lift(null, work(done = true), hold())
+        val heldDraft = draftOf(held)
+
+        assertSame(heldDraft, reducer.swapExercise(heldDraft, held.id, catalogExercise()))
+        assertEquals(
+            ExerciseMeasure.Time,
+            reducer
+                .swapExercise(heldDraft, held.id, catalogExercise(measure = ExerciseMeasure.Time))
+                .exercises[1]
+                .measure,
+        )
+    }
+
+    @Test
+    fun aSplitSupersetMemberLeavesTheGroupAtFour() {
+        val member = lift(1, work(done = true), work())
+        val others = List(3) { lift(1, work(), work()) }
+        val draft = draftOf(member, *others.toTypedArray())
+
+        val swapped = reducer.swapExercise(draft, member.id, catalogExercise())
+
+        assertEquals(5, swapped.exercises.size)
+        assertEquals(null, swapped.exercises[0].superset)
+        assertEquals(4, swapped.exercises.count { it.superset == 1 })
+    }
+
+    @Test
+    fun swappingBackMergesIntoTheOriginalAndClearsTheMarker() {
+        val original = lift(1, work(done = true), work(), work())
+        val draft = draftOf(original)
+        val swapped = reducer.swapExercise(draft, original.id, catalogExercise())
+        val moved = swapped.exercises[1]
+
+        val back = reducer.swapExercise(swapped, moved.id, catalogExercise(id = "ex", name = "Lift"))
+
+        assertEquals(1, back.exercises.size)
+        assertEquals("ex", back.exercises[0].exerciseId)
+        assertEquals(null, back.exercises[0].replacesExerciseId)
+        assertEquals(3, back.exercises[0].sets.size)
+        assertEquals(1, back.exercises[0].superset)
     }
 
     @Test

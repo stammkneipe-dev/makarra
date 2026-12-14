@@ -110,7 +110,10 @@ internal fun menuChoices(
         canLinkNext = next != null && !joined,
         inSuperset = inSuperset,
         canSuggestWarmups = exercise.kind == ExerciseKind.Strength && exercise.measure == ExerciseMeasure.Reps,
-        canSwap = exercise.kind != ExerciseKind.Cardio && exercise.sets.none { it.cardio != null },
+        canSwap =
+            exercise.kind != ExerciseKind.Cardio &&
+                exercise.sets.none { it.cardio != null } &&
+                exercise.sets.any { !it.done },
     )
 }
 

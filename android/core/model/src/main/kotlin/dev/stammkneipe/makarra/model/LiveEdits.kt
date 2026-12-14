@@ -156,9 +156,11 @@ internal object LiveEdits {
         }
 
     /**
-     * Port of `WorkoutDraft.swapExercise` on iOS (issue #276). Done sets stay with the original entry;
-     * the open sets with their targets move to a new entry after it, keeping the superset number. A
-     * running stopwatch follows its set. The plan, template, or program is not touched.
+     * Port of `WorkoutDraft.swapExercise` on iOS (issue #276). Only the same set mode swaps
+     * ([ExerciseMode]); bike never does. Done sets stay with the original entry; the open sets move
+     * to a new entry that keeps the superset number while the done part leaves the group. A running
+     * stopwatch follows its set, and swapping back merges into the original entry and clears the
+     * replaced marker. The plan, template, or program is not touched.
      */
     fun swapExercise(
         draft: WorkoutDraft,
@@ -170,7 +172,10 @@ internal object LiveEdits {
         val original = draft.exercises.getOrNull(index)
         return when {
             original == null || original.exerciseId == exercise.id -> draft
+            !exercise.canSwapWith(original) -> draft
             original.sets.all { it.done } -> draft
+            original.replacesExerciseId == exercise.id ->
+                mergedBack(draft, index, original, exercise) ?: split(draft, index, original, exercise, newId)
             original.sets.none { it.done } -> replacedInPlace(draft, index, original, exercise)
             else -> split(draft, index, original, exercise, newId)
         }
@@ -188,13 +193,47 @@ internal object LiveEdits {
                 name = exercise.displayName,
                 kind = exercise.kind,
                 measure = exercise.measure,
+                replacesExerciseId = original.replacesExerciseId?.takeUnless { it == exercise.id },
             )
         return draft.copy(
             exercises = draft.exercises.mapIndexed { i, entry -> if (i == index) replaced else entry },
         )
     }
 
-    /** Done sets stay with the original entry; the open ones move to a new entry after it. */
+    /**
+     * Swaps a moved entry back to the exercise it replaced: its sets return to the entry before it,
+     * which takes the superset number, and the marker goes away. Null when that entry is gone.
+     */
+    private fun mergedBack(
+        draft: WorkoutDraft,
+        index: Int,
+        original: DraftExercise,
+        exercise: Exercise,
+    ): WorkoutDraft? {
+        val previous = draft.exercises.getOrNull(index - 1)?.takeIf { it.exerciseId == exercise.id } ?: return null
+        val merged =
+            previous.copy(
+                sets = previous.sets + original.sets,
+                superset = original.superset ?: previous.superset,
+                replacesExerciseId = null,
+            )
+        val exercises = draft.exercises.toMutableList()
+        exercises[index - 1] = merged
+        exercises.removeAt(index)
+        val stopwatch = draft.stopwatch
+        val followed =
+            if (stopwatch != null && original.sets.any { it.id == stopwatch.setId }) {
+                stopwatch.copy(exerciseId = merged.id)
+            } else {
+                stopwatch
+            }
+        return draft.copy(exercises = exercises, stopwatch = followed)
+    }
+
+    /**
+     * Done sets stay with the original entry, which leaves its superset (the server allows at most
+     * four adjacent members); the open ones move to a new entry keeping the number.
+     */
     private fun split(
         draft: WorkoutDraft,
         index: Int,
@@ -218,7 +257,7 @@ internal object LiveEdits {
         val exercises =
             buildList {
                 addAll(draft.exercises.take(index))
-                add(original.copy(sets = original.sets.filter { it.done }))
+                add(original.copy(sets = original.sets.filter { it.done }, superset = null))
                 add(moved)
                 addAll(draft.exercises.drop(index + 1))
             }
