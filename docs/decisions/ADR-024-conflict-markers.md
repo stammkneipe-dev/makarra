@@ -2,7 +2,7 @@
 
 ## Kontext
 
-PR #116 landete als `f147752` mit unaufgelösten Konfliktmarkern in `vitest.config.ts` und `test/env.d.ts`. PR #117 (`fix: conflict markers in test config`) hat sie entfernt. Der Check hat sie nicht gesehen: Oxlint und die Tests liefen gegen eine Datei, die syntaktisch schon vorher brach, aber niemand hat die Marker selbst verboten. Ein Force-Push hat sie auf `main` gebracht.
+PR #116 landete als `3408e22` mit unaufgelösten Konfliktmarkern in `vitest.config.ts` und `test/env.d.ts`. PR #117 (`fix: conflict markers in test config`) hat sie entfernt. Der Check hat sie nicht gesehen: Oxlint und die Tests liefen gegen eine Datei, die syntaktisch schon vorher brach, aber niemand hat die Marker selbst verboten. Ein Force-Push hat sie auf `main` gebracht.
 
 ## Entscheidung
 
