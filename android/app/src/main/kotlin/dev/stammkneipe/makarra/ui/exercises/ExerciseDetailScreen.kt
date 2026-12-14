@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -49,13 +51,19 @@ fun ExerciseDetailScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(shown?.displayName.orEmpty()) },
-                navigationIcon = { BackButton(onBack) },
-                actions = {
-                    if (shown?.isOwn == true) {
-                        TextButton(onClick = { onEdit(shown) }) { Text(stringResource(R.string.catalog_edit)) }
+                title = {
+                    FlowRow(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(shown?.displayName.orEmpty())
+                        if (shown?.isOwn == true) {
+                            TextButton(onClick = { onEdit(shown) }) { Text(stringResource(R.string.catalog_edit)) }
+                        }
                     }
                 },
+                navigationIcon = { BackButton(onBack) },
             )
         },
         containerColor = MaterialTheme.colorScheme.background,

@@ -53,13 +53,7 @@ private fun LazyListScope.weeksSection(state: KraftStatsState) {
                     DashCard { FailureText(weeks.failure) }
                 }
             }
-        is Load.Ready ->
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
-                    DashSectionTitle(stringResource(R.string.kraft_week_title))
-                    DashCard { WeekChart(weeks.value) }
-                }
-            }
+        is Load.Ready -> item { DashCard { WeekChart(weeks.value) } }
     }
 }
 

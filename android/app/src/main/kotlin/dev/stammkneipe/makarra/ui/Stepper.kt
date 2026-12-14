@@ -1,0 +1,60 @@
+package dev.stammkneipe.makarra.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import dev.stammkneipe.makarra.R
+
+/** Reserve both touch targets before wrapping the value. The caller owns units, limits and step size. */
+@Composable
+internal fun Stepper(
+    value: String,
+    labels: Pair<String, String>,
+    canDecrease: Boolean = true,
+    canIncrease: Boolean = true,
+    onStep: (Int) -> Unit,
+) {
+    Row(
+        Modifier
+            .width(IntrinsicSize.Max)
+            .background(dashColors().stepper, MaterialTheme.shapes.medium),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StepButton(R.drawable.ic_remove, labels.first, canDecrease) { onStep(-1) }
+        Text(
+            value,
+            Modifier.weight(1f).widthIn(min = Dash.section),
+            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+            textAlign = TextAlign.Center,
+        )
+        StepButton(R.drawable.ic_add, labels.second, canIncrease) { onStep(1) }
+    }
+}
+
+@Composable
+private fun StepButton(
+    icon: Int,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(Dash.touchTarget)) {
+        Icon(
+            painterResource(icon),
+            contentDescription = description,
+            tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+        )
+    }
+}

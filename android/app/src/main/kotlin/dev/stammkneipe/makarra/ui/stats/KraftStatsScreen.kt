@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.CircularProgressIndicator
@@ -82,7 +84,7 @@ fun KraftStatsScreen(
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
             contentPadding = PaddingValues(Dash.edge),
-            verticalArrangement = Arrangement.spacedBy(Dash.section),
+            verticalArrangement = Arrangement.spacedBy(Dash.gap),
         ) {
             section(R.string.stats_weeks_title, state.weeks) { weeks ->
                 item { DashCard { WeekChart(weeks) } }
@@ -143,13 +145,14 @@ fun WeekRing(response: WeeksResponse) {
     val done = current?.strengthSessions ?: 0
     val colors = dashColors()
     val summary = stringResource(R.string.stats_week_summary, done, response.target)
-    Row(
+    FlowRow(
         Modifier.fillMaxWidth().padding(vertical = Dash.row),
-        verticalAlignment = Alignment.CenterVertically,
+        itemVerticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dash.section),
+        verticalArrangement = Arrangement.spacedBy(Dash.pad),
     ) {
-        Box(Modifier.size(120.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(120.dp).semantics { contentDescription = summary }) {
+        Box(Modifier.sizeIn(minWidth = 120.dp, minHeight = 120.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.matchParentSize().semantics { contentDescription = summary }) {
                 val stroke = 10.dp.toPx()
                 drawCircle(
                     color = colors.hairline,
@@ -160,6 +163,8 @@ fun WeekRing(response: WeeksResponse) {
                 if (fraction > 0f) {
                     drawArc(
                         color = colors.kraft,
+                        topLeft = Offset((size.width - size.minDimension) / 2, (size.height - size.minDimension) / 2),
+                        size = Size(size.minDimension, size.minDimension),
                         startAngle = -90f,
                         sweepAngle = 360f * fraction,
                         useCenter = false,
@@ -169,17 +174,17 @@ fun WeekRing(response: WeeksResponse) {
             }
             Text(
                 stringResource(R.string.stats_week_fraction, done, response.target),
+                Modifier.padding(Dash.pad),
                 style = MaterialTheme.typography.headlineLarge,
-                maxLines = 1,
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(Dash.row)) {
-            Text(stringResource(R.string.kraft_week_title), style = MaterialTheme.typography.bodyMedium)
+            DashSectionTitle(stringResource(R.string.kraft_week_title))
             if (current?.metTarget == true) {
                 Text(
                     stringResource(R.string.kraft_week_goal_reached),
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.kraftInk,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
             current?.let { SecondaryCounts(it) }
@@ -235,7 +240,6 @@ fun WeekBars(response: WeeksResponse) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    maxLines = 1,
                 )
             }
         }

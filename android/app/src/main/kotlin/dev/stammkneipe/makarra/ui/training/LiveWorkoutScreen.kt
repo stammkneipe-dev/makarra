@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
@@ -55,6 +59,7 @@ import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.training.LiveScreenResumed
+import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashMuted
 import dev.stammkneipe.makarra.ui.ProminentButton
@@ -296,21 +301,19 @@ fun LiveWorkoutScreen(
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopAppBar(
-                title = { Text(draft.title) },
-                actions = {
-                    TextButton(
-                        onClick = { confirmDiscard = true },
-                        enabled = !finishing,
-                        modifier = Modifier.heightIn(min = TOUCH_TARGET),
-                    ) { Text(stringResource(R.string.training_discard)) }
-                    ProminentButton(
-                        onClick = actions::finish,
-                        enabled = !finishing,
-                        modifier = Modifier.heightIn(min = TOUCH_TARGET),
-                    ) { Text(stringResource(R.string.training_finish)) }
-                },
-            )
+            Surface {
+                FlowRow(
+                    Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+                        .padding(horizontal = EDGE, vertical = GAP),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(draft.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                    WorkoutActions(finishing, actions::finish) { confirmDiscard = true }
+                }
+            }
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
@@ -331,6 +334,26 @@ fun LiveWorkoutScreen(
         )
     }
     SwapDialog(swapping, draft, actions, sources) { swapping = null }
+}
+
+@Composable
+private fun WorkoutActions(
+    finishing: Boolean,
+    onFinish: () -> Unit,
+    onDiscard: () -> Unit,
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(GAP)) {
+        TextButton(
+            onClick = onDiscard,
+            enabled = !finishing,
+            modifier = Modifier.heightIn(min = TOUCH_TARGET),
+        ) { Text(stringResource(R.string.training_discard)) }
+        ProminentButton(
+            onClick = onFinish,
+            enabled = !finishing,
+            modifier = Modifier.heightIn(min = TOUCH_TARGET),
+        ) { Text(stringResource(R.string.training_finish)) }
+    }
 }
 
 /** The swap sheet of the exercise [swapping] names, if any. */
@@ -369,7 +392,7 @@ private fun ExerciseList(
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(EDGE),
-        verticalArrangement = Arrangement.spacedBy(GAP),
+        verticalArrangement = Arrangement.spacedBy(Dash.gap),
     ) {
         if (draft.exercises.isEmpty()) {
             item {

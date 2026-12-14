@@ -95,6 +95,8 @@
     <string name="training_set_toggle">%1$s done</string>
     <string name="training_set_done">Done</string>
     <string name="training_set_open">Open</string>
+    <string name="training_next_set">Up next</string>
+    <string name="training_superset">Superset %1$d</string>
     <string name="training_channel_workout">Workout in progress</string>
     <string name="training_channel_rest_end">Rest end</string>
     <string name="training_notification_title">Workout</string>

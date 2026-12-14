@@ -1,24 +1,32 @@
 package dev.stammkneipe.makarra.ui.training
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -34,6 +42,8 @@ import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.Plates
 import dev.stammkneipe.makarra.model.SetPath
 import dev.stammkneipe.makarra.model.WorkoutDraft
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.Stepper
 
 /**
  * One exercise of the live workout: its name with the ⋮ menu, and one row per set, warm-ups first as the
@@ -48,27 +58,43 @@ internal fun ExerciseCard(
     onSwap: (LocalId) -> Unit,
 ) {
     val exercise = draft.exercises[index]
+    val supersets = DefaultWatchFlow.blocks(draft.exercises).filter { it.size > 1 }
+    val groupIndex = supersets.indexOfFirst { index in it }
+    val choices = menuChoices(draft, index, inSuperset = groupIndex >= 0)
+    val next = DefaultWatchFlow.nextOpenSet(draft.exercises)
+    val colors = MaterialTheme.colorScheme
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(HAIRLINE, MaterialTheme.colorScheme.outlineVariant),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(HAIRLINE, colors.outlineVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Column(Modifier.padding(EDGE), verticalArrangement = Arrangement.spacedBy(GAP)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(exercise.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                ExerciseMenu(
-                    exercise.name,
-                    menuChoices(draft, index),
-                    MenuActions(
-                        linkNext = { actions.linkWithNext(exercise.id) },
-                        unlink = { actions.unlink(exercise.id) },
-                        suggestWarmups = { actions.suggestWarmups(exercise.id) },
-                        swap = { onSwap(exercise.id) },
-                    ),
-                )
+        Row(Modifier.padding(start = Dash.pad), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(vertical = Dash.row).semantics(mergeDescendants = true) { heading() }) {
+                if (choices.inSuperset) {
+                    Text(
+                        stringResource(R.string.training_superset, groupIndex + 1),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.tertiary,
+                    )
+                }
+                Text(exercise.name, style = MaterialTheme.typography.titleMedium)
             }
-            exercise.sets.forEachIndexed { setIndex, set ->
-                val label = DefaultWatchFlow.label(SetPath(index, setIndex), draft.exercises) ?: setLabel(exercise, set)
+            ExerciseMenu(
+                exercise.name,
+                choices,
+                MenuActions(
+                    linkNext = { actions.linkWithNext(exercise.id) },
+                    unlink = { actions.unlink(exercise.id) },
+                    suggestWarmups = { actions.suggestWarmups(exercise.id) },
+                    swap = { onSwap(exercise.id) },
+                ),
+            )
+        }
+        exercise.sets.forEachIndexed { setIndex, set ->
+            val path = SetPath(index, setIndex)
+            val label = DefaultWatchFlow.label(path, draft.exercises) ?: setLabel(exercise, set)
+            SetSurface(if (set.done) null else label, next == path) {
                 if (set.usesStopwatch) {
                     StopwatchRow(
                         label,
@@ -82,6 +108,39 @@ internal fun ExerciseCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SetSurface(
+    openLabel: String?,
+    next: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    HorizontalDivider(color = colors.outlineVariant)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(if (next) colors.primaryContainer else Color.Transparent)
+            .padding(start = Dash.pad),
+    ) {
+        if (openLabel != null) {
+            FlowRow(
+                Modifier.padding(top = Dash.row, end = Dash.pad),
+                horizontalArrangement = Arrangement.spacedBy(Dash.gap),
+            ) {
+                Text(openLabel, style = MaterialTheme.typography.labelLarge)
+                if (next) {
+                    Text(
+                        stringResource(R.string.training_next_set),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.primary,
+                    )
+                }
+            }
+        }
+        content()
     }
 }
 
@@ -102,14 +161,14 @@ internal data class MenuChoices(
 )
 
 /** Link is offered when a next exercise exists and is not already in the same superset; warm-ups for reps. */
-internal fun menuChoices(
+private fun menuChoices(
     draft: WorkoutDraft,
     index: Int,
+    inSuperset: Boolean,
 ): MenuChoices {
     val exercise = draft.exercises[index]
     val next = draft.exercises.getOrNull(index + 1)
     val joined = exercise.superset != null && next?.superset == exercise.superset
-    val inSuperset = DefaultWatchFlow.blocks(draft.exercises).any { it.size > 1 && index in it }
     return MenuChoices(
         canLinkNext = next != null && !joined,
         inSuperset = inSuperset,
@@ -143,19 +202,7 @@ private fun RepSetRow(
     val edit = { reps: Int, weight: Double? -> actions.edit(exercise.id, set.id, reps, weight) }
     // The label sits above the controls: beside them a narrow phone squeezes it to one letter per line.
     Column {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GAP)) {
-            Stepper(
-                value = stringResource(R.string.training_reps_value, set.reps),
-                enabled = !set.done,
-                labels = stringResource(R.string.training_reps_minus) to stringResource(R.string.training_reps_plus),
-            ) { step -> edit(set.reps + step, set.weightKg) }
-            Stepper(
-                value = weightText(set.weightKg),
-                enabled = !set.done,
-                labels =
-                    stringResource(R.string.training_weight_minus) to stringResource(R.string.training_weight_plus),
-            ) { step -> edit(set.reps, if (step > 0) heavier(set.weightKg) else lighter(set.weightKg)) }
+        SetControls(label, set, edit) {
             Spacer(Modifier.weight(1f))
             DoneButton(set.done, label) { actions.toggle(exercise.id, set.id) }
         }
@@ -167,36 +214,60 @@ private fun RepSetRow(
     }
 }
 
-/** − value +. [labels] are what TalkBack reads for minus and plus; [onStep] gets -1 or +1. */
+/** Reserve the trailing target before wrapping the pair of steppers, even at large font sizes. */
 @Composable
-private fun Stepper(
-    value: String,
-    enabled: Boolean,
-    labels: Pair<String, String>,
-    onStep: (Int) -> Unit,
+private fun SetControls(
+    label: String,
+    set: DraftSet,
+    edit: (Int, Double?) -> Unit,
+    trailing: @Composable RowScope.() -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        StepButton("−", labels.first, enabled) { onStep(-1) }
-        Text(value, style = MaterialTheme.typography.titleMedium)
-        StepButton("+", labels.second, enabled) { onStep(1) }
+    val reps = stringResource(R.string.training_reps_value, set.reps)
+    val weight = weightText(set.weightKg)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val controls = Modifier.widthIn(max = maxWidth - Dash.largeTarget)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (set.done) {
+                CompletedSet(label, reps, weight, controls)
+            } else {
+                FlowRow(
+                    controls.padding(vertical = Dash.row),
+                    horizontalArrangement = Arrangement.spacedBy(Dash.row),
+                    verticalArrangement = Arrangement.spacedBy(Dash.unit),
+                ) {
+                    Stepper(
+                        reps,
+                        stringResource(R.string.training_reps_minus) to stringResource(R.string.training_reps_plus),
+                    ) { step -> edit(set.reps + step, set.weightKg) }
+                    Stepper(
+                        weight,
+                        stringResource(R.string.training_weight_minus) to stringResource(R.string.training_weight_plus),
+                    ) { step -> edit(set.reps, if (step > 0) heavier(set.weightKg) else lighter(set.weightKg)) }
+                }
+            }
+            trailing()
+        }
     }
 }
 
 @Composable
-private fun StepButton(
-    symbol: String,
-    description: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
+private fun CompletedSet(
+    label: String,
+    reps: String,
+    weight: String,
+    modifier: Modifier,
 ) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier =
-            Modifier.sizeIn(minWidth = TOUCH_TARGET, minHeight = TOUCH_TARGET).semantics {
-                contentDescription = description
-            },
-    ) { Text(symbol, style = MaterialTheme.typography.titleMedium) }
+    FlowRow(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
+            Text(reps, style = MaterialTheme.typography.bodyLarge)
+            Text(weight, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
 }
 
 @Composable
@@ -207,16 +278,16 @@ private fun DoneButton(
 ) {
     val state = stringResource(if (done) R.string.training_set_done else R.string.training_set_open)
     val description = stringResource(R.string.training_set_toggle, label)
-    val modifier =
-        Modifier.sizeIn(minWidth = TOUCH_TARGET, minHeight = TOUCH_TARGET).semantics {
-            contentDescription = description
-            stateDescription = state
-        }
-    if (done) {
-        Button(onClick = onClick, modifier = modifier) { Text("✓") }
-    } else {
-        FilledTonalButton(onClick = onClick, modifier = modifier) { Text("✓") }
-    }
+    Checkbox(
+        checked = done,
+        onCheckedChange = { onClick() },
+        colors = CheckboxDefaults.colors(uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant),
+        modifier =
+            Modifier.size(Dash.largeTarget).semantics {
+                contentDescription = description
+                stateDescription = state
+            },
+    )
 }
 
 @Composable
