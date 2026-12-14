@@ -23,6 +23,7 @@ import dev.stammkneipe.makarra.data.MakarraDatabase
 import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.MakarraTheme
+import dev.stammkneipe.makarra.ui.training.ExerciseSources
 import dev.stammkneipe.makarra.ui.training.kraftTab
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
@@ -152,7 +153,13 @@ class PlanningExitTest {
 
     private fun show() {
         runBlocking { graph.session.restore() }
-        val kraft = kraftTab(graph.liveWorkout(), graph::today, graph::pickableExercises, graph.planning)
+        val kraft =
+            kraftTab(
+                graph.liveWorkout(),
+                graph::today,
+                ExerciseSources(graph::pickableExercises, graph::similarExercises),
+                graph.planning,
+            )
         compose.setContent {
             MakarraTheme {
                 val state by graph.session.state.collectAsStateWithLifecycle()
