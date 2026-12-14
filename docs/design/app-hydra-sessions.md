@@ -111,7 +111,21 @@ Wichtig: Die Consent-UI übernimmt die angeforderte Audience unverändert (`iden
 
 ### Lebensdauer, Rotation, Erneuerung
 
-Hydra läuft global mit Access 1h und Refresh 720h (30 Tage, gleitend) (`identity/config/hydra/hydra.yaml:65`). Die Apps bekommen ihre Lifespans per Client explizit gesetzt (`authorization_code_grant_access_token_lifespan`, Refresh-Lifespan in Hydra v26.2.0), damit eine spätere globale Änderung sie nicht still verschiebt. `makarra-web` und `stammkneipe-billing` bleiben bei der globalen 1h.
+Hydra läuft global mit Access 1h und Refresh 720h (30 Tage, gleitend) (`identity/config/hydra/hydra.yaml:65`). Die App-Clients bekommen ihre Lifespans explizit, damit eine spätere globale Änderung sie nicht still verschiebt. Hydra v26.2.0 liest die `authorization_code_grant_*`-Werte nur für den Code-Tausch; jeder Refresh liest `refresh_token_grant_*` und fällt sonst auf den globalen Wert zurück (`client/client.go` `GetEffectiveLifespan`, Fosite `flow_refresh.go`). Deshalb alle vier:
+
+| Client-Feld                                       | Wert   |
+| ------------------------------------------------- | ------ |
+| `authorization_code_grant_access_token_lifespan`  | `1h`   |
+| `authorization_code_grant_refresh_token_lifespan` | `720h` |
+| `refresh_token_grant_access_token_lifespan`       | `1h`   |
+| `refresh_token_grant_refresh_token_lifespan`      | `720h` |
+
+`makarra-web` und `stammkneipe-billing` bleiben bei den globalen Werten.
+
+**Client-Konfiguration lokal:** `identity/deploy/clients.sh` spricht heute nur per SSH mit dem Prod-Host (`clients.sh:11`, `:54-66`) und erzeugt für jeden Client ein Secret (`:64-72`). Zwei Änderungen im Identity-Repo:
+
+- `clients.sh --local` schickt dieselben JSON-Dateien aus `deploy/clients/` an den lokalen Admin `http://127.0.0.1:4445` (`compose.local.yaml:32`), ohne SSH, mit denselben Upsert-Regeln (`clients.sh:32-47`). Die lokalen Dateien ersetzen nur Issuer-abhängige Werte, nie Lifespans, Scopes oder Audience. Der Worker zeigt mit `.dev.vars` auf den lokalen Issuer `http://localhost:4455` (`config/hydra/hydra.local.yaml:6`).
+- Für Clients mit `token_endpoint_auth_method: none` erzeugt das Skript kein Secret, schreibt keine Secret-Datei und gibt keinen Hinweis auf ein Client-Secret aus.
 
 | Wert          | Entscheidung                                      | Begründung                                                                                |
 | ------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -169,7 +183,7 @@ Verglichen wird die `account_id`, nie `sub`: Nach Löschung und Neuanlage bleibt
 
 ```text
 StoredSession =
-  | Active   { v, access, refresh, accessExpiresAt, issuer, clientId, accountId? }
+  | Active   { v, access, refresh, accessExpiresAt, issuer, clientId, accountId?, retiring? }
   | Expired  { v, issuer, clientId, accountId? }   // reauthRequired, keine Tokens
   | Legacy   { token }                              // ft_/stk_, bis Q10
 ```
@@ -183,7 +197,7 @@ Der Übergang nach `Expired` schreibt das JSON neu, ohne Tokens. Ein Lesefehler 
   `LoginState.restore()` (`LoginState.swift:91`) und `APIToken` (`ios/Makarra/Models/APIToken.swift:9`) dürfen das Session-JSON nicht mehr als „kein Token" verwerfen: erst Session-JSON parsen, dann Legacy-`ft_`/`stk_` prüfen, Shape-Checks nur für eingefügte Tokens.
 - **Android:** `KeystoreTokenStore` speichert dasselbe versionierte JSON im bestehenden AES-GCM-File (`KeystoreTokenStore.kt:44`), Key-Alias bleibt. `Session.restore()` (`Session.kt:102`) muss zuerst Session-JSON lesen und nur bei Legacy-Werten `TokenShape.accept` anwenden. Heute löscht ein unbekannter Wert über `signOutAll()` auch Drafts, Mirror und Outbox (`Session.kt:59`); ein Upgrade darf so keine lokalen Daten verlieren. `TokenShape` prüft weiterhin nur eingefügte `ft_`/`stk_`-Werte (`android/app/src/main/kotlin/dev/stammkneipe/makarra/auth/TokenShape.kt:10`).
 - Der OkHttp-Token-Lambda liest pro Request (`android/core/network/src/main/kotlin/dev/stammkneipe/makarra/network/OkHttpMakarraApi.kt:361`, DI in `AppGraph.kt:102`), sieht aber nie einen Status. Der Refresh-Retry gehört deshalb in `OkHttpMakarraApi.call` (siehe [Android-Fehlerpfade](#android-fehlerpfade)).
-- Kein Store löscht auf einen `401` hin; ein endgültiges Sitzungsende schreibt `Expired` (siehe [Sitzungsende ohne Datenverlust](#sitzungsende-ohne-datenverlust)). Nur „Abmelden", Kontolöschung und ein Kontowechsel leeren Store und lokale Daten. Tokens werden nie geloggt; der Worker loggt nur Pfade (`src/identity-gate.ts:33`).
+- Kein Store löscht auf einen `401` hin; ein endgültiges Sitzungsende schreibt `Expired` (siehe [Sitzungsende ohne Datenverlust](#sitzungsende-ohne-datenverlust)). Nur „Abmelden", Kontolöschung und ein Kontowechsel leeren Store und lokale Daten. Tokens werden nie geloggt (Regeln: [Redaktion](#redaktion)).
 
 ### Android-Fehlerpfade
 
@@ -276,7 +290,7 @@ Regel: **Makarra-Konten entstehen nur im Worker-Login, mit denselben Prüfungen 
 Ablauf:
 
 1. Nach dem Code-Tausch ruft die App `GET /api/profile`. `403 no_account` → Android `SessionState.AccountMissing`, iOS `LoginState.State.accountMissing`. Das Session-JSON bleibt `Active`; lokale Daten bleiben.
-2. Die App öffnet im selben Login-Browser (`ASWebAuthenticationSession` nicht ephemeral, `AppLogin.swift:88`; Auth Tab teilt die Chrome-Cookies) `https://makarra.stammkneipe.dev/auth/oidc/ory/start?client=app_account`, Callback `https://makarra.stammkneipe.dev/auth/app/account-ready`. Die Ory-Session aus dem gerade beendeten Login macht den Schritt meist zu einem Tipp (in Phase 3 auf beiden Plattformen belegen).
+2. Die App öffnet im selben Login-Browser (`ASWebAuthenticationSession` nicht ephemeral, `AppLogin.swift:88`; Auth Tab teilt die Chrome-Cookies) `https://makarra.stammkneipe.dev/auth/oidc/ory/start?client=app_account`, Callback `https://makarra.stammkneipe.dev/auth/app/account-ready`. Die Ory-Session aus dem gerade beendeten Login macht den Schritt meist zu einem Tipp (K13).
 3. Der Worker führt den bestehenden Login unverändert aus (`completeCallback`, `src/routes/login-callback.ts:21-56`): Browserbindung über `stateBoundToBrowser` (`:33`), einmalige Transaktion (`:38`), verifiziertes ID-Token des vertraulichen `makarra-web`-Clients (`:43`, `src/oidc.ts:252`), dann `resolveUserIdentity` (`src/identity.ts:87-108`):
    - bekannte Identität → Konto;
    - `requireEmailVerified` und `email_verified !== true` → Abbruch `email_not_verified` (`src/identity.ts:97-101`; `email_verified` kommt nur aus der verifizierten Kratos-Adresse, `identity/ui/lib/consent.ts:25-34`);
@@ -317,11 +331,32 @@ Ehrliche Einschränkung: Die Signaturprüfung ist zustandslos, das `sub`-Mapping
 - Scopes: `openid` für den Login, `offline_access` für den Refresh-Token, `makarra.api` für die Ressource. Der Client-`scope`-String muss `makarra.api` enthalten; `strategies.scope: exact` heißt keine Hierarchie (`hydra.yaml:48`). Ein Scope für alle App-Routen reicht; feinere Scopes sind später.
 - Die Apps dürfen weder den `makarra-web`-Client noch ein Secret benutzen.
 
+### API-Keys ausstellen
+
+Regel: **Ein langlebiger `stk_`-Key entsteht nur nach einer frischen Anmeldung im Browser, nie mit einem App-JWT.** Ein App-JWT lebt eine Stunde; ein daraus ausgestellter Key würde diese Grenze aufheben.
+
+Heute stellen zwei Wege Keys aus, beide über `createApiToken` → `issueTalosKey` (`src/api-keys.ts:73-84`, `src/talos.ts:127-150`):
+
+| Weg                                                      | Heute                                              | Neu                                                                                    |
+| -------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Dashboard-Formular `POST /tokens`                        | Cookie-Session (`src/routes/token-forms.ts:27-46`) | Cookie-Session **und** frische Anmeldung (unten)                                       |
+| `POST /api/tokens` mit App-JWT                           | —                                                  | `403` `forbidden`, `details.reason: "fresh_login_required"`                            |
+| `POST /api/tokens` mit `ft_`/`stk_`                      | `requireUser` (`src/routes/api.ts:59-75`)          | unverändert: dokumentierter API-Vertrag, der Aufrufer hält schon einen langlebigen Key |
+| `GET /api/tokens`, `DELETE /api/tokens/{id}` mit App-JWT | —                                                  | erlaubt (Liste und Widerruf in den Apps, `OpenApiLockTest.kt:137-138`)                 |
+
+Dafür trägt `BearerAuth` die Zugangsart: `{ kind: "user", userId, via: "jwt" | "ft" | "stk" }` (`src/bearer.ts:10-13`), und `requireUser` setzt sie in den Kontext. Die Apps verlieren nichts: Beide öffnen zum Anlegen das Dashboard im Browser (`ios/Makarra/Features/Einstellungen/ApiTokensView.swift:26`, `android/…/ui/settings/SettingsRoute.kt:105`).
+
+**Frisch** heißt: Die Ory-Anmeldung dieser Browser-Session liegt höchstens 10 Minuten zurück, gemessen an `auth_time` aus dem ID-Token, nicht am Zeitpunkt des Worker-Logins.
+
+- `sessions` bekommt `authenticated_at` (ISO, nullable). `issueSession` (`src/auth.ts:208`) schreibt `auth_time` aus dem geprüften ID-Token; `IdentityClaims` (`src/oidc.ts:26-38`) liest `auth_time` als optionale Zahl. Fehlt sie, ist die Session nie frisch.
+- Ist die Session nicht frisch, leitet `POST /tokens` auf `/auth/oidc/ory/start?client=web&fresh=1` um. Der Start setzt im Authorize-Request `prompt=login` und `max_age=600` (`OidcClient.authorizationUrl`, `src/oidc.ts:187-202`) und merkt `max_age` in `login_transactions` (neue Spalte). Der Callback prüft mit `openid-client` `maxAge` (`authorizationCodeGrant`, `src/oidc.ts:205`), dass `auth_time` vorhanden und jünger als 600 Sekunden ist; sonst `/login?error=fresh_login_required`. Danach landet der Nutzer wieder im Dashboard und sendet das Formular erneut.
+- Identity-UI: Bei `prompt=login` oder `max_age` erzwingt die Login-Seite eine erneute Eingabe über Kratos `refresh=true` (`identity/ui/lib/ory.ts:89` reicht `refresh` schon durch). `auth_time` muss diese Eingabe abbilden, nicht nur den Zeitpunkt, zu dem Hydra den Login übernimmt; das belegt der Smoke K11, bevor der Worker-PR die Regel scharf schaltet.
+
 ## Widerruf und Abmelden
 
 Ein JWT ist bis `exp` nicht widerrufbar. Die Begrenzung ist die Access-TTL.
 
-- **App-Abmeldung (App besitzt es):** Refresh-Token bei `/oauth2/revoke` widerrufen (public client: `client_id` im Body, `token_endpoint_auth_method: none`; in Phase 1 gegen die Live-Instanz verifizieren), Access-Token lokal löschen, Session-JSON entfernen. Der Access-Token lebt höchstens bis `exp`. „Abmelden" beendet nicht die Ory-Anmeldung im Browser (`prefersEphemeralWebBrowserSession = false`, `AppLogin.swift:88`; Auth Tab teilt Chrome-Cookies); der nächste Login ist deshalb meist ein Tipp.
+- **App-Abmeldung (App besitzt es):** Refresh-Token bei `/oauth2/revoke` widerrufen (public client: `client_id` im Body, `token_endpoint_auth_method: none`; K3), Access-Token lokal löschen, Session-JSON entfernen. Der Access-Token lebt höchstens bis `exp`. „Abmelden" beendet nicht die Ory-Anmeldung im Browser (`prefersEphemeralWebBrowserSession = false`, `AppLogin.swift:88`; Auth Tab teilt Chrome-Cookies); der nächste Login ist deshalb meist ein Tipp.
 - **Worker-Widerruf (Worker besitzt es):** bei Kontolöschung und bei Sperre/Denylist widerruft der Worker über die Hydra-Admin-API die Consent-Sessions des Subjekts **je App-Client** (`DELETE …/sessions/consent?subject=<sub>&client=makarra-ios`, dann `client=makarra-android`). Kein Login-Session-Widerruf: Er widerruft keine Tokens und beendet die Kratos-Session nicht, würde aber das Subjekt aus jeder stammkneipe-App abmelden (Hydra v26.2.0 `RevokeSubjectLoginSession`, `persistence/sql/persister_consent.go`). Nie `all=true`: das träfe auch `makarra-web` und `stammkneipe-billing` (Hydra v26.2.0 `consent/handler.go`, `revokeOAuth2ConsentSessions`). Der Consent-Widerruf löscht die Refresh-Tokens des Clients, holt aber keine bereits ausgegebenen JWTs zurück; dafür sorgen `disabled_at`, `app_sessions_revoked_at` und die Kontogeneration im Verifier. Das Gate gibt nur `204` als Erfolg weiter; jede andere Antwort ist `unavailable` (Ablauf je Auslöser: [Kontolöschung](#kontolöschung), [Sperre](#sperre-alle-zugänge), „Alle App-Anmeldungen abmelden" unten).
 - **„Alle App-Anmeldungen abmelden" (Nutzer besitzt es):** Ersatz für den heutigen Einzelwiderruf eines Geräte-Tokens (`src/dashboard/tokens.ts:33-38`, `src/routes/token-forms.ts:49`), der für JWT-Sessions entfällt, weil sie in keiner Token-Liste stehen. Ablauf:
   1. Dashboard-Formular `POST /app-sessions/revoke`, gleiche Cookie-Session und gleicher Formularschutz wie die Token-Formulare (`src/routes/token-forms.ts`).
@@ -332,7 +367,44 @@ Ein JWT ist bis `exp` nicht widerrufbar. Die Begrenzung ist die Access-TTL.
 
   Umfang: alle App-Geräte eines Nutzers, nicht ein einzelnes Gerät; Web-Login und API-Keys bleiben. Der Knopf beendet App-Anmeldungen, nicht die Ory-Anmeldung: ein Gerät mit gültiger Kratos-Session kann sich danach mit einem Tipp neu anmelden. Einzelgeräte-Widerruf ist eine spätere Option (Hydra v26.2.0 widerruft auch je `consent_request_id`).
 
-- **Zugriffsweg für Hydra Admin:** Heute ist Hydra Admin (`:4445`) nirgends geroutet (`identity/compose.prod.yaml`; das Gate bedient nur Talos und Keto). Phase 1 legt im Identity-Repo einen engen Gate-Router an: `Host(gate.auth.stammkneipe.dev)`, `X-Identity-Gate`-Header, `identity-gate-mtls@file`, Pfad `/hydra-admin/oauth2/auth/sessions/consent` nur mit `DELETE`, per `ReplacePathRegex` auf `/admin/oauth2/auth/sessions/...` abgebildet, Service `identity-hydra:4445`. Der Worker nutzt die bestehende `IDENTITY_GATE`-mTLS-Bindung und `IDENTITY_GATE_SECRET`, kein neues Secret. Der Admin-Port bleibt sonst unerreichbar.
+- **Zugriffsweg für Hydra Admin:** siehe [Gate-Route für Hydra Admin](#gate-route-für-hydra-admin).
+
+### Gate-Route für Hydra Admin
+
+Heute ist Hydra Admin (`:4445`) nirgends geroutet; das Gate bedient nur Talos und Keto (`identity/compose.prod.yaml:66-100`). Hydra Admin hat keine eigene Authentifizierung, also ist die Traefik-Regel die ganze Berechtigung.
+
+Regel: **Das Gate erlaubt genau eine Operation: Consent-Widerruf eines Subjekts für einen Makarra-App-Client.** Sie widerruft Tokens (Hydra löscht Access- und Refresh-Zeilen der betroffenen Consents, `persistence/sql/persister_consent.go`), nicht nur Login-Sessions. Es gibt keine Login-Session-Route.
+
+Router `identity-gate-hydra` im Identity-Repo, Muster wie die bestehenden Gate-Router (`compose.prod.yaml:66-100`):
+
+```text
+Host(`gate.auth.stammkneipe.dev`)
+&& Header(`X-Identity-Gate`, `${GATE_SECRET}`)
+&& Method(`DELETE`)
+&& Path(`/admin/oauth2/auth/sessions/consent`)
+&& QueryRegexp(`client`, `^makarra-(ios|android)$`)
+&& QueryRegexp(`subject`, `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+```
+
+- `tls.options: identity-gate-mtls@file` und `middlewares: identity-gate-strip` (`compose.prod.yaml:72`), Service auf `identity-hydra:4445`. Fehlt eine der beiden Zeilen, darf der Deploy nicht durchlaufen; jeder Router auf dem Gate-Host braucht die mTLS-Option (`compose.prod.yaml:6`).
+- Pfad wörtlich, ohne `ReplacePathRegex`, wie bei Talos und Keto.
+- `client` ist Pflicht. Mit `client` lehnt Hydra v26.2.0 `all` und `consent_request_id` ab (`consent/handler.go`, Query-Formen `subject`+`client`, `subject`+`all`, `consent_request_id`); die Route lässt nur die erste zu.
+- Kein `GET`, `PUT`, `POST`, keine anderen Admin-Pfade.
+
+Worker-Seite (`src/hydra-admin.ts`, ruft `gateSend("DELETE", …)`, `src/identity-gate.ts:95-108`):
+
+- Genau zwei Query-Parameter, gebaut mit `URLSearchParams`: `subject` (per Zod als UUID geparst, aus `findOryIdentityId`, `src/db/ory-identity.ts:10-24`) und `client` aus einer festen Liste `makarra-ios`, `makarra-android` im Code.
+- Erfolg ist nur `204`. Traefik antwortet auf eine nicht passende Regel mit `404`; das ist ein Fehler, nie „nichts zu widerrufen".
+- `logPath` loggt Methode, Pfad ohne Query und Status (`src/identity-gate.ts:33-36`); das Subjekt erscheint nie im Log.
+
+Test-Double: `test/identity-gate.ts` spiegelt die Traefik-Regeln (`:49-59`) und bekommt dieselbe Regel plus einen Hydra-Double, der jeden Aufruf mit Pfad und Query protokolliert.
+
+Deploy-Probe neben den bestehenden Gate-Checks (`identity/deploy/deploy.sh:65-84`), Teil von K7:
+
+- neue Route ohne Client-Zertifikat → TLS-Fehler, kein HTTP-Status; `issuedApiKeys` ohne Zertifikat weiterhin TLS-Fehler;
+- mit Zertifikat und Header: `client=makarra-web`, `all=true`, fehlendes `subject`, Subjekt ohne UUID-Form, doppelter `client`-Schlüssel, zusätzliche Parameter, `GET` und Pfad `…/sessions/login` → `404` oder `400`, und ein vorher angelegter `makarra-web`-Consent des Test-Subjekts lebt danach noch.
+
+Lässt die eingesetzte Traefik-Version einen doppelten `client`-Schlüssel durch, geht die Route nicht live. Dann ersetzt sie ein eigener interner Endpunkt in `identity/ui` (`DELETE /internal/makarra/sessions/{subject}`, gleiche Host-, mTLS- und Header-Regel), der Hydra Admin serverseitig mit festem `client` zweimal ruft (`identity/ui/lib/ory.ts:46` hat den Admin-Client schon).
 
 ### Kontolöschung
 
@@ -384,12 +456,12 @@ Regel: **Ein gesperrtes Konto (`users.disabled_at` gesetzt) hat keinen gültigen
 
 Es ist das globale Gegenstück zu `users.app_sessions_revoked_at` (oben), nur für alle Nutzer. Der Nutzer-Stempel vergleicht mit `<=`, weil ein Token aus derselben Sekunde vor dem Widerruf ausgestellt sein kann; der globale Wert wird vor dem Deploy gesetzt, `<` reicht. Wirkung auf die Apps: Der erste `401` löst einen Refresh aus; der neue Token hat `iat >= APP_JWT_NOT_BEFORE` und läuft. Kein Nutzer verliert Daten, keiner muss sich neu anmelden, solange die Refresh-Familie lebt.
 
-| Lage                                      | Schritte                                                                                            | Wirkung auf Apps                         |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Access-Tokens dürfen nicht mehr gelten    | `APP_JWT_NOT_BEFORE=<jetzt>`, Deploy                                                                | ein Refresh je App                       |
-| zusätzlich Refresh-Tokens ungültig machen | wie oben, dann App-Clients per Hydra-Admin löschen und neu anlegen (Kaskade in Phase 1 belegen, K6) | einmal `reauthRequired`, Daten bleiben   |
-| Signierschlüssel ersetzen                 | neuen Access-Token-Key anlegen, alten löschen, Worker neu deployen (leert die Isolate-Caches)       | ein Refresh je App                       |
-| Verifier fehlerhaft                       | `APP_JWT_AUTH=off`                                                                                  | `503`, Apps wiederholen, keine Abmeldung |
+| Lage                                      | Schritte                                                                                      | Wirkung auf Apps                         |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Access-Tokens dürfen nicht mehr gelten    | `APP_JWT_NOT_BEFORE=<jetzt>`, Deploy                                                          | ein Refresh je App                       |
+| zusätzlich Refresh-Tokens ungültig machen | wie oben, dann App-Clients per Hydra-Admin löschen und neu anlegen (Kaskade: K6)              | einmal `reauthRequired`, Daten bleiben   |
+| Signierschlüssel ersetzen                 | neuen Access-Token-Key anlegen, alten löschen, Worker neu deployen (leert die Isolate-Caches) | ein Refresh je App                       |
+| Verifier fehlerhaft                       | `APP_JWT_AUTH=off`                                                                            | `503`, Apps wiederholen, keine Abmeldung |
 
 Jede dieser Aktionen ist eine Prod-Änderung und braucht Henrys Freigabe. Der Hebel wird nach dem Ereignis nicht zurückgesetzt; ein alter Wert schadet nicht, weil neue Tokens später ausgestellt sind.
 
@@ -401,11 +473,129 @@ Jede dieser Aktionen ist eine Prod-Änderung und braucht Henrys Freigabe. Der He
 - **Kein Handoff in neuen Builds.** Ein Build mit OAuth-Login enthält den Worker-Handoff nicht mehr: kein `client=ios|android`-Start, kein `makarra://auth/finish`-Filter, kein `POST /auth/app/exchange` als Rückfall. Scheitert der OAuth-Login, zeigt die App den Fehler und bietet erneut „Anmelden" an; sie fällt nie still auf einen anderen Login-Weg zurück. Eine Hydra-Fehlerseite statt eines Redirects (z. B. bei unbekanntem Client) sieht die App nur als geschlossenen Login (`LoginState.swift:131-133`, `.cancelled`); deshalb gibt es keinen Auslöser, an dem ein Rückfall sicher hängen könnte.
 - **Ausweg API-Key.** „Mit API-Token anmelden" bleibt in beiden Apps (`LoginState.signIn(pasted:)`, `LoginState.swift:109-123`; `Session.signInWithToken`, `Session.kt:120-130`). Ein eingefügter `ft_`/`stk_` wird als `Legacy` gespeichert und läuft über den bestehenden Bearer-Pfad. Er ist der dokumentierte Weg, wenn der Browser-Login nicht geht, und der Weg für Debug-Builds ohne Dev-Deployment.
 - **Alte App-Builds** nutzen weiter `client=ios|android`, Handoff und Exchange. Die Routen bleiben, bis eine Mindestversion erreicht ist. Die Mindestversion setzt der Client-Version-Gate durch (`426 client_outdated`, ADR-027, Branch `feat/client-version-gate`); er ist nicht Teil dieses Designs.
-- **Umfang der Migration:** Die Builds laufen in der Praxis nur bei TestFlight-Testern. Deshalb reicht eine kurze Umstellung: ein Tipp „Anmeldung erneuern" im neuen Build, eine kurze Frist, danach Abschaltung (Q10). Keine lange Koexistenz, kein Shadow-Modus.
-- **Rollback:** Flag `off`, alte Tokens unberührt.
+- **Umfang der Migration:** Die Builds laufen in der Praxis nur bei TestFlight-Testern. Deshalb reicht eine kurze Umstellung: ein Tipp „Anmeldung erneuern" im neuen Build ([Umstieg](#umstieg-bestehender-app-anmeldungen)), eine kurze Frist, danach Abschaltung ([Handoff-Abschaltung](#handoff-abschaltung-q10)). Keine lange Koexistenz, kein Shadow-Modus.
+- **Rollback:** `APP_JWT_AUTH=off`. JWT-förmige Bearer bekommen `503` und die Apps wiederholen ([JWKS](#jwks)); niemand wird abgemeldet, keine lokalen Daten gehen verloren. Legacy-Tokens bleiben unberührt.
 - **Daten:** Eine Migration ergänzt in `users` drei nullable Spalten: `disabled_at` (Sperre), `credentials_revoked_at` (letzter vollständiger Widerruf durch `disableUser()`) und `app_sessions_revoked_at` (INTEGER, Unix-Sekunden, „Alle App-Anmeldungen abmelden"). Eine zweite baut `login_transactions.client` und `pending_signups.client` mit `app_account` neu (Muster `migrations/0027_android_login_client.sql`). Keine neue Tabelle.
 - **OpenAPI:** `bearerAuth` beschreibt weiter den Header; `bearerFormat` wird `opaque or JWT`, kein neues Security-Schema.
 - **Reihenfolge:** Identity-Repo (Clients, Audience, Scopes, Consent, Lifespans), dann Worker-Verifier, dann Apps. Keine Prod-Änderung ohne Henrys Freigabe.
+
+### Umstieg bestehender App-Anmeldungen
+
+Regel: **Bestehende App-Anmeldungen wechseln nicht still, und ein Legacy-Token wird erst widerrufen, wenn die neue Session für dasselbe Konto gespeichert ist.** Ein stiller Wechsel geht nicht: Hydra v26.2.0 hat keinen Token-Exchange (RFC 8693), RFC 7523 liefert kein Refresh-Token, und ein Worker, der Logins selbst bestätigt, wäre Identity-Provider für alle Clients.
+
+Ablauf in einem neuen Build, der ein `Legacy`-Token gespeichert hat:
+
+1. Ein nicht blockierendes Banner „Anmeldung erneuern" startet den normalen OAuth-Flow. Die App läuft bis dahin mit dem Legacy-Token weiter.
+2. Nach dem Code-Tausch speichert die App `Active { …, retiring: <Legacy-Token> }`, ruft `GET /api/profile` und dann `POST /auth/app/retire`.
+3. Je nach Antwort:
+   - `204` → `retiring` entfernen. Fertig.
+   - `409` `conflict`, `details.reason: "other_account"` → die neue Session gehört einem anderen Konto. Die App widerruft das neue Refresh-Token (`/oauth2/revoke`), schreibt wieder `Legacy` und zeigt „Anderes Konto angemeldet". Nichts wird widerrufen, lokale Daten bleiben.
+   - `503`, Netzfehler → `retiring` bleibt, nächster Versuch beim nächsten Vordergrund. Die neue Session gilt schon.
+
+`POST /auth/app/retire` (neu, `src/routes/app-retire.ts`):
+
+- `Authorization: Bearer <App-JWT>`; nur `via: "jwt"` (siehe [API-Keys ausstellen](#api-keys-ausstellen)). Ein `ft_`/`stk_`-Bearer → `401`.
+- Body `{"legacy_token": "<ft_… oder stk_…>"}`, per Zod an der Grenze geprüft; der Wert wird nie geloggt und nie zurückgegeben. Antwort mit `Cache-Control: no-store`.
+- Auflösung des Legacy-Tokens über die bestehenden Wege (`findApiToken`, `src/db/users.ts:259`; `verifyTalosKey` über das Gate):
+
+| Legacy-Token                                                | Antwort | Wirkung                                                                          |
+| ----------------------------------------------------------- | ------- | -------------------------------------------------------------------------------- |
+| unbekannt, schon widerrufen                                 | `204`   | keine (Wiederholung ist sicher)                                                  |
+| gehört einem anderen Nutzer                                 | `409`   | keine                                                                            |
+| `ft_` mit `source='app'`, gleicher Nutzer                   | `204`   | `api_tokens.revoked_at = now`                                                    |
+| `ft_` mit `source='manual'` (Coach-Key)                     | `204`   | keine; der Key bleibt                                                            |
+| `stk_` mit Talos-Metadaten `source: "app"`, gleicher Nutzer | `204`   | `revokeTalosKey`, `talos_key_cache.revoked_at = now` (`src/db/talos-keys.ts:82`) |
+| `stk_` ohne diese Markierung                                | `204`   | keine; ein Coach-Key ist davon nicht zu unterscheiden                            |
+| Gate nicht erreichbar (nur `stk_`)                          | `503`   | keine                                                                            |
+
+Dafür liest `API_TOKEN_SELECT` zusätzlich `source` (`src/db/users.ts:43`), und der Handoff-Exchange markiert neue Android-Keys mit `metadata: { app: "makarra", name, source: "app" }` (`src/talos.ts:141`, `src/routes/app-login.ts:80`). Ältere, nicht markierte Android-Keys bleiben in der Token-Liste und lassen sich dort widerrufen; die [Handoff-Abschaltung](#handoff-abschaltung-q10) entscheidet über den Rest.
+
+Die Route kann nur widerrufen, braucht beide Zugänge desselben Kontos und ändert nichts am Gate.
+
+### Downgrade
+
+Ein Build vor diesem Design kennt das Session-JSON nicht. iOS behandelt es als „kein Token" und meldet ab, die Draft-Datei bleibt (`LoginState.swift:52`, `:91-94`). Android verwirft es über `TokenShape.accept` und ruft `signOutAll()`, das Drafts, Mirror und Outbox löscht (`Session.kt:100-106`, `:59-68`). Ein Downgrade ist nur für Tester möglich (TestFlight, interner Track); sie syncen vorher oder akzeptieren den Verlust. Die Regel „kein Upgrade löscht lokale Daten" gilt vorwärts, nicht rückwärts.
+
+### Handoff-Abschaltung (Q10)
+
+Regel: **Der Handoff geht aus, wenn alle bekannten Tester einen JWT-Build nutzen.** Mehr Nutzer gibt es nicht; eine Prozentschwelle wäre bei dieser Zahl Rauschen.
+
+Belege, alle drei nötig, Henry prüft:
+
+1. **Tester bestätigt:** Jeder bekannte Tester hat bestätigt, dass er einen JWT-Build installiert und sich neu angemeldet hat. Die Liste führt Henry außerhalb des Repos. Diese Bestätigung ist nötig, weil Builds vor dem Client-Version-Gate keinen `X-Makarra-Client`-Header senden und in den Logs nicht als alt erkennbar sind (ADR-027, Branch `feat/client-version-gate`).
+2. **Logs, 7 Tage:** Jede `client request`-Zeile (ADR-027) nennt einen JWT-Build oder neuer, und die [Auth-Telemetrie](#auth-telemetrie) zeigt kein `kind=ft_app` mehr.
+3. **D1:** `SELECT COUNT(*) FROM api_tokens WHERE source='app' AND revoked_at IS NULL AND last_used_at >= <jetzt − 14 Tage>` ist `0`.
+
+Abschaltung in drei Schritten, jeder ein eigener Deploy:
+
+1. **Mindestversion:** `CLIENT_VERSION_GATE` bekommt pro Plattform die erste JWT-Version als `minimum`. Ältere Builds mit Header bekommen `426 client_outdated` und zeigen „Bitte aktualisieren", ohne abzumelden oder Daten zu löschen (ADR-027).
+2. **Handoff zu:** `/auth/oidc/ory/start?client=ios|android` antwortet mit einer statischen Seite „Bitte App aktualisieren" statt eines Handoffs; `POST /auth/app/exchange` antwortet `410`. Damit entstehen keine neuen Legacy-Tokens mehr. Rückweg: vorherige Version deployen.
+3. **Restliche Legacy-Tokens widerrufen:** `api_tokens` mit `source='app'` und als `source: "app"` markierte Talos-Keys. Das ist ein Bulk-Widerruf in Prod und braucht Henrys ausdrückliche Freigabe. Schritt 2 muss davor live sein. Ein noch installierter alter Build meldet sich beim nächsten `401` ab: iOS behält die Draft-Datei, ein alter Android-Build löscht Drafts, Mirror und Outbox (heutiger Pfad, `Session.kt:155-168`). Deshalb erst nach Beleg 1 und nur für Tokens, die seit 14 Tagen niemand benutzt hat; aktive Legacy-Tokens schließen die Abschaltung aus (Beleg 3).
+
+## Betrieb
+
+### Auth-Telemetrie
+
+Regel: **Jede Bearer-Prüfung auf `/api/*` schreibt genau eine Zeile mit festen Feldern, ohne Token und ohne Personendaten.** Ohne diese Zeile ist die Umstellung blind: `bearerAuth` loggt heute nichts (`src/bearer.ts:77-101`). Logs sind an, Sampling 1 (`wrangler.jsonc:11-20`); nur `console.warn` und `console.error` sind erlaubt (`oxlint.config.ts:69`).
+
+Ein Modul `src/auth-telemetry.ts` mit einer Funktion `logBearer(event: BearerEvent)`; `requireUser` (`src/routes/training-support.ts:27-40`) ruft sie einmal pro Request. Ausgabe als eine Zeile `console.warn("auth bearer", JSON.stringify(event))`.
+
+| Feld      | Typ                                                                                                                                                                                           | Herkunft                                        |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `kind`    | `jwt` \| `ft_app` \| `ft_manual` \| `stk` \| `none` \| `malformed`                                                                                                                            | Präfix bzw. JWT-Form; `source` aus `api_tokens` |
+| `outcome` | `ok` \| `invalid_token` \| `app_sessions_revoked` \| `session_predates_account` \| `no_account` \| `account_disabled` \| `unavailable`                                                        | Ergebnis der Prüfung                            |
+| `reason`  | `JwtRejection`-Enum, z. B. `expired`, `signature`, `issuer`, `audience`, `scope`, `client`, `kid_unknown`, `kid_cooldown`, `jwks_unavailable`, `clock_ahead`, `format`, `too_large`, `config` | nur bei `invalid_token` und `unavailable`       |
+| `client`  | `makarra-ios` \| `makarra-android` \| `other`                                                                                                                                                 | `client_id` nach Prüfung gegen die Liste        |
+| `kid`     | `SafeKid` oder `"invalid"`                                                                                                                                                                    | Header-`kid`, siehe Redaktion                   |
+| `ms`      | Zahl                                                                                                                                                                                          | Dauer der Prüfung                               |
+
+`ok` wird nur für `kind=jwt` und `ft_app` geloggt, damit die Q10-Zahlen entstehen; andere Erfolge stehen ohnehin im Request-Log. Der JWKS-Abruf schreibt eine eigene Zeile `console.warn("auth jwks", JSON.stringify({ status, ms, keys }))` mit HTTP-Status oder `unreachable` und der Zahl der Schlüssel.
+
+Auswertung für den Rollout (Workers Logs, Query nach `auth bearer`):
+
+- Beta: `kid_unknown`, `kid_cooldown`, `jwks_unavailable`, `clock_ahead` und `config` bleiben bei null; die `invalid_token`-Rate von `kind=jwt` liegt nicht über der von `ft_app`.
+- Q10: Anteil `ft_app` an `jwt` + `ft_app` (siehe [Handoff-Abschaltung](#handoff-abschaltung-q10)).
+- Refresh-Fehler sieht der Worker nie (die Apps sprechen Hydra direkt). In der Beta prüft der Betrieb täglich die `4xx` auf `/oauth2/token` je `client_id` im Hydra-Log; ein Anstieg zeigt einen Fehler im Single-Flight.
+
+### Redaktion
+
+Regel: **Kein Token, kein Tokenteil und keine Kennung einer Person erscheint in einem Log, einer Antwort oder einem Fehlertext.** Das gilt für Worker, Apps und Identity-UI.
+
+Worker, durch Typen erzwungen:
+
+- `logBearer` nimmt nur `BearerEvent`; alle Felder sind Enums, Zahlen oder `SafeKid`. Ein `string` passt typseitig nicht hinein.
+- `SafeKid` ist ein Zod-Brand: `z.string().regex(/^[\w.:-]{1,64}$/u).brand<"SafeKid">()`; alles andere wird `"invalid"`.
+- Verboten in Logs: `Authorization`-Header, Token und Tokenteile (auch Header- oder Payload-Segmente), `sub`, `jti`, `email`, `consent_at`, Fehlerobjekte aus der Prüfung (eine Exception kann den Token im Text tragen; Gegenbeispiel `src/program-row-schemas.ts:24`), Query-Strings von Gate-Pfaden (`logPath`, `src/identity-gate.ts:33-36`), der Body von `POST /auth/app/retire`.
+- Antworten nennen nur `code`, `message` und `details.reason`, nie Claims.
+
+Apps:
+
+- Kein HTTP-Logging mit Headern oder Bodies, in keinem Build: kein `HttpLoggingInterceptor` über `BASIC`, kein Dump von `URLSession`-Anfragen, keine `print`/`os_log`/`Log.*` mit `Authorization`, Token-Antworten, `code`, `code_verifier` oder Session-JSON.
+- Das Session-JSON und das ausstehende Paar `(state, code_verifier)` liegen nur im Keychain bzw. im verschlüsselten Keystore-File, nie in `UserDefaults`, App-Group-Container, `SharedPreferences`, Room, Widget-, Watch- oder `savedInstanceState`-Daten.
+- Ein Debug-Build, der Nutzer-CAs vertraut (`android/app/src/debug/AndroidManifest.xml:4`, iOS `MAKARRA_LOOPBACK_HTTP` in `Info.plist`), zeigt nie auf Prod-Hydra mit einem echten Konto.
+
+Identity-UI: Die Fallback-Seite `/auth/app/oauth` des Workers und die Consent-UI geben weder `code` noch `state` aus.
+
+### Schlüsselrotation
+
+Regel: **Eine geplante Rotation meldet niemanden ab und kostet höchstens einen `503` pro Isolate.** Heute gibt es kein Runbook; das Identity-Repo rotiert nur Talos-JWKS, Client-Secrets und den Gate-Header, und der Restore-Check prüft nur, dass die Live-`kid`s wiederkommen (`identity/deploy/backup/restore-checks.sh:62-68`).
+
+**Access-Token-Schlüssel (`hydra.jwt.access-token`), geplant:**
+
+1. Auf dem Host einen neuen RS256-Schlüssel im Satz `hydra.jwt.access-token` über Hydra Admin anlegen (`POST /admin/keys/hydra.jwt.access-token`, `alg: RS256`, `use: sig`). Dass Hydra v26.2.0 ab dann mit dem neuesten Schlüssel signiert und die JWKS beide Schlüssel zeigt, belegt K5.
+2. Worker: nichts tun. Die neue `kid` löst den Refetch aus; ein Isolate im 30-Sekunden-Cooldown antwortet so lange `503`, nie `401` ([JWKS](#jwks)). Telemetrie: kurz `kid_cooldown`, dann nichts.
+3. Alten Schlüssel frühestens **1h + 60 s** nach Schritt 1 löschen (`DELETE /admin/keys/hydra.jwt.access-token/{kid}`): Bis dahin sind alle damit signierten Access-Tokens abgelaufen. Zu früh gelöscht kostet je App einen Refresh (`401` → Refresh → neuer Token), keine Abmeldung.
+4. Nach dem Löschen verschwindet die alte `kid` aus jedem Isolate-Cache spätestens mit dem nächsten erfolgreichen Abruf nach 5 Minuten TTL. Der 24h-Fallback gilt nur, solange die JWKS nicht erreichbar ist.
+
+**Access-Token-Schlüssel, kompromittiert:** neuen Schlüssel anlegen, alten sofort löschen, Worker neu deployen (leert die Isolate-Caches, auch den 24h-Fallback), `APP_JWT_NOT_BEFORE` auf den Zeitpunkt nach dem Löschen setzen ([Notfall](#notfall-alle-app-sessions-beenden)). Jede App refresht einmal; keine Abmeldung.
+
+**ID-Token-Schlüssel (`hydra.openid.id-token`):** betrifft nur den Web-Login des Workers (`openid-client`, `src/oidc.ts:252`) und andere Clients, nicht den App-Verifier. Getrennt rotieren, gleiche Wartezeit von 1h + 60 s.
+
+**`secrets.system`:** Refresh-Tokens sind opake HMAC-Werte über `secrets.system`, und Hydra verschlüsselt die privaten JWKs in der Datenbank damit. Eine JWK-Rotation lässt Sessions also intakt. `secrets.system` wird nur als `[neu, alt]` rotiert, das alte Secret bleibt mindestens 720h und so lange, bis die JWKs mit dem neuen Secret neu geschrieben sind. Ohne das alte Secret sind alle Refresh-Tokens aller Clients ungültig, `makarra-web` eingeschlossen, und die gespeicherten Schlüssel nicht mehr lesbar. Den genauen Ablauf in v26.2.0 belegt K12, bevor jemand rotiert.
+
+**Refresh-Ketten eines App-Clients beenden ohne Neuanlage:** `makarra.api` aus dem `scope` des Clients entfernen. Hydra prüft beim Refresh Scope und Audience gegen die aktuelle Allowlist (Fosite `flow_refresh.go`), jede Kette des Clients scheitert beim nächsten Refresh mit `invalid_grant`; die Apps gehen nach `reauthRequired`. Wieder hinzufügen stellt den Login wieder her, nicht die alten Ketten.
+
+Jede Rotation ist eine Prod-Änderung mit Henrys Freigabe.
 
 ## Keto-Rolle
 
@@ -419,7 +609,7 @@ Jede Garantie dieses Designs hat einen benannten Test. Ebene: **U** Unit, **I** 
 
 Voraussetzungen der Doubles: `test/oidc-provider.ts` signiert heute mit einem `KID` (`:118`) und bekommt einen zweiten Schlüssel, einen Abschalter für `/jwks` und einen Abrufzähler (Muster `test/identity-gate.ts:11-12`). `test/identity-gate.ts` (`:48-60`) bekommt die Hydra-Admin-Route und protokolliert Pfad und Query jedes Aufrufs.
 
-### Sitzungsende ohne Datenverlust (1.1)
+### Tests: Sitzungsende ohne Datenverlust
 
 | Garantie                                                             | Test                                                      | Ebene | Datei                                                          |
 | -------------------------------------------------------------------- | --------------------------------------------------------- | ----- | -------------------------------------------------------------- |
@@ -437,21 +627,27 @@ Voraussetzungen der Doubles: `test/oidc-provider.ts` signiert heute mit einem `K
 | iOS: Profilabruf speichert `account_id` neben der Draft-Datei        | `profileStoresAccountIdNextToTheDraft`                    | U     | `ios/MakarraTests/LoginStateTests.swift`                       |
 | Offline-Zeile überlebt Sitzungsende und Re-Login                     | `heldRowFlushesAfterRelogin`                              | E     | `android/app/src/androidTest/…/ReauthKeepsOutboxTest.kt` (neu) |
 
-### JWKS und `unavailable` (1.2)
+### Tests: JWKS, `unavailable` und Antworten des Verifiers
 
-| Garantie                                            | Test                                                                | Ebene | Datei                                                     |
-| --------------------------------------------------- | ------------------------------------------------------------------- | ----- | --------------------------------------------------------- |
-| `kid` fehlt im frischen Satz → `401`                | `it("answers 401 for a kid missing from a fresh JWKS")`             | I     | `test/app-jwt.spec.ts` (neu)                              |
-| `kid` unbekannt im Cooldown → `503`                 | `it("answers 503 for an unknown kid while the refetch cools down")` | I     | `test/app-jwt.spec.ts`                                    |
-| Refetch scheitert → `503` + `Retry-After`           | `it("answers 503 when the JWKS refetch fails")`                     | I     | `test/app-jwt.spec.ts`                                    |
-| Parallele unbekannte `kid` → ein Abruf              | `it("shares one JWKS fetch across parallel requests")`              | I     | `test/app-jwt.spec.ts`                                    |
-| Cache älter als 24h und JWKS weg → `503`            | `it("stops trusting a cached JWKS after 24 hours")`                 | I     | `test/app-jwt.spec.ts`                                    |
-| `iat`/`nbf` über Leeway in der Zukunft → `503`      | `it("answers 503 for a token issued in the future")`                | I     | `test/app-jwt.spec.ts`                                    |
-| JWT-Absage nur als `401`, nie `400`/`403`           | `it("rejects a bad JWT only with 401")`                             | I     | `test/app-jwt.spec.ts`                                    |
-| Android: `503` → `Retry` für jede Art, kein Refresh | `unavailableRetriesWithoutRefresh`                                  | U     | `android/core/network/src/test/…/OkHttpMakarraApiTest.kt` |
-| iOS: `503` behält die Session                       | `serviceUnavailableKeepsTheSession`                                 | U     | `ios/MakarraTests/LoginStateTests.swift`                  |
+| Garantie                                                                                                         | Test                                                                                         | Ebene | Datei                                                     |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----- | --------------------------------------------------------- |
+| `kid` fehlt im frischen Satz → `401`                                                                             | `it("answers 401 for a kid missing from a fresh JWKS")`                                      | I     | `test/app-jwt.spec.ts` (neu)                              |
+| `kid` unbekannt im Cooldown → `503`                                                                              | `it("answers 503 for an unknown kid while the refetch cools down")`                          | I     | `test/app-jwt.spec.ts`                                    |
+| Refetch scheitert → `503` + `Retry-After`                                                                        | `it("answers 503 when the JWKS refetch fails")`                                              | I     | `test/app-jwt.spec.ts`                                    |
+| Parallele unbekannte `kid` → ein Abruf                                                                           | `it("shares one JWKS fetch across parallel requests")`                                       | I     | `test/app-jwt.spec.ts`                                    |
+| Cache älter als 24h und JWKS weg → `503`                                                                         | `it("stops trusting a cached JWKS after 24 hours")`                                          | I     | `test/app-jwt.spec.ts`                                    |
+| `iat`/`nbf` über Leeway in der Zukunft → `503`                                                                   | `it("answers 503 for a token issued in the future")`                                         | I     | `test/app-jwt.spec.ts`                                    |
+| Ungültiger Token nur als `401` mit `WWW-Authenticate`, nie `400`; `403` nur für Kontofälle                       | `it("rejects a bad JWT only with 401 and invalid_token")`                                    | I     | `test/app-jwt.spec.ts`                                    |
+| Tokens beider `kid`s werden angenommen, Zuordnung nur über `kid`                                                 | `it("verifies tokens from either of two kids")`                                              | I     | `test/app-jwt.spec.ts`                                    |
+| Falscher `iss`, `aud` ohne `makarra-api`, `scp` ohne `makarra.api` → `401`; `scope`-String mit Leerzeichen passt | `it("checks issuer, audience and scope")`                                                    | I     | `test/app-jwt.spec.ts`                                    |
+| `exp`/`nbf` mit 59 s Abweichung angenommen, mit 61 s abgelehnt                                                   | `it("applies 60 seconds of leeway")`                                                         | I     | `test/app-jwt.spec.ts`                                    |
+| `APP_JWT_AUTH=off`: JWT-förmiger Bearer → `503`, Legacy unverändert                                              | `it("answers 503 for app tokens while the flag is off")`                                     | I     | `test/app-jwt.spec.ts`                                    |
+| JWT-förmiger Bearer fällt nie auf die API-Key-Prüfung zurück                                                     | `it("never looks up a JWT-shaped bearer as an api key")`                                     | I     | `test/app-jwt.spec.ts`                                    |
+| `ft_`, `stk_` und MCP-OAuth unverändert                                                                          | bestehende `test/auth.spec.ts`, `test/talos-keys.spec.ts`, `test/oauth.spec.ts` bleiben grün | I     | `test/`                                                   |
+| Android: `503` → `Retry` für jede Art, kein Refresh                                                              | `unavailableRetriesWithoutRefresh`                                                           | U     | `android/core/network/src/test/…/OkHttpMakarraApiTest.kt` |
+| iOS: `503` behält die Session                                                                                    | `serviceUnavailableKeepsTheSession`                                                          | U     | `ios/MakarraTests/LoginStateTests.swift`                  |
 
-### Notfall-Hebel (1.3)
+### Tests: Notfall-Hebel
 
 | Garantie                                                  | Test                                                         | Ebene | Datei                                                     |
 | --------------------------------------------------------- | ------------------------------------------------------------ | ----- | --------------------------------------------------------- |
@@ -460,7 +656,7 @@ Voraussetzungen der Doubles: `test/oidc-provider.ts` signiert heute mit einem `K
 | Unlesbarer Wert → `503`, nie still aus                    | `it("answers 503 for an unreadable APP_JWT_NOT_BEFORE")`     | I     | `test/app-jwt.spec.ts`                                    |
 | App übersteht den Hebel mit einem Refresh                 | `notBeforeRejectionRefreshesOnceAndSucceeds`                 | U     | `android/core/network/src/test/…/OkHttpMakarraApiTest.kt` |
 
-### App-Fehlerpfade (1.4)
+### Tests: App-Fehlerpfade
 
 | Garantie                                                                                     | Test                                             | Ebene | Datei                                                     |
 | -------------------------------------------------------------------------------------------- | ------------------------------------------------ | ----- | --------------------------------------------------------- |
@@ -483,7 +679,7 @@ Voraussetzungen der Doubles: `test/oidc-provider.ts` signiert heute mit einem `K
 | iOS: `handle(.unauthorized)` behält Draft und Stores                                         | `unauthorizedMarksReauthRequiredWithoutSignOut`  | U     | `ios/MakarraTests/LoginStateTests.swift`                  |
 | Strikte Rotation hält zwei echte parallele Requests aus                                      | K2 in `identity/scripts/smoke.sh`                | E     | Identity-Repo                                             |
 
-### „Alle App-Anmeldungen abmelden" (1.5)
+### Tests: „Alle App-Anmeldungen abmelden"
 
 | Garantie                                                        | Test                                                             | Ebene | Datei                                    |
 | --------------------------------------------------------------- | ---------------------------------------------------------------- | ----- | ---------------------------------------- |
@@ -492,10 +688,9 @@ Voraussetzungen der Doubles: `test/oidc-provider.ts` signiert heute mit einem `K
 | Formular braucht Cookie-Session und Formularschutz              | `it("refuses the revoke form without a session")`                | I     | `test/app-sessions-revoke.spec.ts`       |
 | `iat <= app_sessions_revoked_at` → `401` `app_sessions_revoked` | `it("rejects app tokens issued at or before the user's revoke")` | I     | `test/app-jwt.spec.ts`                   |
 | Neuer Token nach dem Stempel → angenommen                       | `it("accepts an app token issued after the user's revoke")`      | I     | `test/app-jwt.spec.ts`                   |
-| Kontolöschung und Sperre widerrufen je Client, nie `all=true`   | `it("revokes consent per app client on account deletion")`       | I     | `test/api-account.spec.ts`               |
 | `makarra-web`-Refresh überlebt den App-Widerruf                 | K4 in `identity/scripts/smoke.sh`                                | E     | Identity-Repo                            |
 
-### Redirect und Consent (2.1)
+### Tests: Redirect und Consent
 
 | Garantie                                                                                  | Test                                                                                                           | Ebene | Datei                                                                                |
 | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------ |
@@ -512,9 +707,9 @@ Voraussetzungen der Doubles: `test/oidc-provider.ts` signiert heute mit einem `K
 | Android: Callback-Paar überlebt Prozessende, wird bei `error` gelöscht                    | `pendingLoginSurvivesProcessDeathAndClearsOnError`                                                             | U     | `android/app/src/test/…/auth/SessionTest.kt`                                         |
 | Android: `RESULT_VERIFICATION_FAILED` ist ein Login-Fehler, kein Rückfall                 | `authTabVerificationFailureIsALoginError`                                                                      | U     | `android/app/src/test/…/auth/SessionTest.kt`                                         |
 | Authorize-URL ohne `openid`, mit `audience`, S256                                         | `authorizeUrlRequestsOnlyApiScopes`                                                                            | U     | `ios/MakarraTests/AppLoginTests.swift`, `android/app/src/test/…/auth/HandoffTest.kt` |
-| Gerät liefert die https-Redirect-URI an die App                                           | `appLinkOpensTheApp` (TestFlight- bzw. interner Build gegen Prod)                                              | E     | Phase-3-Checkliste                                                                   |
+| Gerät liefert die https-Redirect-URI an die App                                           | `appLinkOpensTheApp` (TestFlight- bzw. interner Build gegen Prod, Rollout-Schritt Prod-Smoke)                  | E     | Rollout-Checkliste                                                                   |
 
-### Client-Bindung (2.2)
+### Tests: Client-Bindung und Token-Format
 
 | Garantie                                                        | Test                                                        | Ebene | Datei                  |
 | --------------------------------------------------------------- | ----------------------------------------------------------- | ----- | ---------------------- |
@@ -528,7 +723,7 @@ Voraussetzungen der Doubles: `test/oidc-provider.ts` signiert heute mit einem `K
 | Gültiger App-JWT an `/mcp` → `401`                              | `it("does not open /mcp for app tokens")`                   | I     | `test/mcp.spec.ts`     |
 | Hydra-Token trägt `client_id`                                   | K1 in `identity/scripts/smoke.sh` (Schlüsselnamen ausgeben) | E     | Identity-Repo          |
 
-### Kein Handoff in neuen Builds (2.3)
+### Tests: Kein Handoff in neuen Builds
 
 | Garantie                                                    | Test                                                                               | Ebene | Datei                                                                 |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----- | --------------------------------------------------------------------- |
@@ -537,7 +732,7 @@ Voraussetzungen der Doubles: `test/oidc-provider.ts` signiert heute mit einem `K
 | Eingefügter `ft_`/`stk_` meldet an und wird `Legacy`        | `pastedKeyIsStoredAsLegacySession`                                                 | U     | `LoginStateTests.swift`, `android/app/src/test/…/auth/SessionTest.kt` |
 | Handoff-Routen für alte Builds unverändert                  | bestehende `test/app-login.spec.ts`, `test/app-login-android.spec.ts` bleiben grün | I     | `test/`                                                               |
 
-### Erste Anmeldung (3.1)
+### Tests: Erste Anmeldung
 
 | Garantie                                                                      | Test                                                                 | Ebene | Datei                                                                                          |
 | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----- | ---------------------------------------------------------------------------------------------- |
@@ -550,9 +745,9 @@ Voraussetzungen der Doubles: `test/oidc-provider.ts` signiert heute mit einem `K
 | iOS: `403 no_account` → `.accountMissing`, danach genau ein neuer Login       | `noAccountRunsTheAccountStepThenOneFreshLogin`                       | U     | `ios/MakarraTests/LoginStateTests.swift`                                                       |
 | Kein Kreis: zweites `no_account` zeigt die Meldung                            | `secondNoAccountStopsWithAMessage`                                   | U     | `LoginStateTests.swift`, `SessionTest.kt`                                                      |
 | `403` ohne Konto-`reason` bleibt `Forbidden` (Tier)                           | `tierForbiddenStaysForbidden`                                        | U     | `android/core/network/src/test/…/OkHttpMakarraApiTest.kt`                                      |
-| Kontoschritt ohne zweite Passwort-Eingabe                                     | Phase-3-Smoke auf iOS und Android                                    | E     | Phase-3-Checkliste                                                                             |
+| Kontoschritt ohne zweite Passwort-Eingabe                                     | K13 auf iOS-Simulator und Android-Emulator                           | E     | Identity-Repo                                                                                  |
 
-### Kontogeneration (3.2)
+### Tests: Kontogeneration
 
 | Garantie                                                       | Test                                                               | Ebene | Datei                             |
 | -------------------------------------------------------------- | ------------------------------------------------------------------ | ----- | --------------------------------- |
@@ -563,7 +758,7 @@ Voraussetzungen der Doubles: `test/oidc-provider.ts` signiert heute mit einem `K
 | `acceptConsent` setzt `access_token.consent_at`                | `consent.test.ts`: `accept stamps consent_at`                      | U     | `identity/ui/lib/consent.test.ts` |
 | `ext.consent_at` bleibt nach Refresh gleich                    | K9 in `identity/scripts/smoke.sh`                                  | E     | Identity-Repo                     |
 
-### Kontolöschung (3.3)
+### Tests: Kontolöschung
 
 | Garantie                                                   | Test                                                  | Ebene | Datei                                                                                                   |
 | ---------------------------------------------------------- | ----------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------- |
@@ -574,7 +769,7 @@ Voraussetzungen der Doubles: `test/oidc-provider.ts` signiert heute mit einem `K
 | Log enthält weder Subjekt noch Query                       | `it("logs the revoke path without its query")`        | I     | `test/identity-gate.spec.ts`                                                                            |
 | Apps: `503` beim Löschen meldet nicht ab                   | `failedAccountDeletionKeepsTheSession`                | U     | `android/app/src/test/…/ui/settings/SettingsViewModelTest.kt`, `ios/MakarraTests/LoginStateTests.swift` |
 
-### Sperre (3.4)
+### Tests: Sperre
 
 | Garantie                                                                                  | Test                                                                    | Ebene | Datei                                                                                      |
 | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------ |
@@ -592,41 +787,122 @@ Voraussetzungen der Doubles: `test/oidc-provider.ts` signiert heute mit einem `K
 | Keine `/api/*`-Route setzt oder löscht `disabled_at`                                      | `it("exposes no route that changes disabled_at")`                       | I     | `test/account-lock.spec.ts`                                                                |
 | Apps: `403 account_disabled` → Meldung, `Hold`, kein Wipe                                 | `disabledAccountHoldsRowsAndShowsTheMessage`                            | U     | `android/core/data/src/test/…/RowOutcomeTest.kt`, `ios/MakarraTests/LoginStateTests.swift` |
 
+### Tests: Gate-Route
+
+| Garantie                                                                             | Test                                                    | Ebene | Datei                            |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------- | ----- | -------------------------------- |
+| Worker sendet nur `DELETE …/sessions/consent?subject=<uuid>&client=<app>`            | `it("sends only the consent revoke shape to the gate")` | I     | `test/hydra-admin.spec.ts` (neu) |
+| Gate-Double lehnt `all`, fremden `client`, fehlendes `subject`, `GET`, Login-Pfad ab | `it("mirrors the Traefik rule for the Hydra route")`    | I     | `test/identity-gate.spec.ts`     |
+| Nur `204` ist Erfolg; `404` vom Gate ist ein Fehler                                  | `it("treats a gate 404 as unavailable")`                | I     | `test/hydra-admin.spec.ts`       |
+| Ein Subjekt ohne UUID-Form erreicht das Gate nie                                     | `it("refuses a subject that is not a uuid")`            | U     | `test/hydra-admin.spec.ts`       |
+| Prod-Route: mTLS, Header, Query-Regeln, doppelter Schlüssel, `makarra-web` bleibt    | K7 in `identity/deploy/deploy.sh`-Probe                 | E     | Identity-Repo                    |
+
+### Tests: API-Keys ausstellen
+
+| Garantie                                                                          | Test                                                     | Ebene | Datei                               |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------- | ----- | ----------------------------------- |
+| `POST /api/tokens` mit App-JWT → `403 fresh_login_required`, kein Talos-Aufruf    | `it("refuses to mint a key with an app token")`          | I     | `test/app-jwt.spec.ts`              |
+| `GET`/`DELETE /api/tokens` mit App-JWT erlaubt                                    | `it("lists and revokes keys with an app token")`         | I     | `test/app-jwt.spec.ts`              |
+| `POST /api/tokens` mit `ft_`/`stk_` unverändert                                   | bestehende `test/talos-keys.spec.ts` bleibt grün         | I     | `test/`                             |
+| Dashboard: Session älter als 10 min → Umleitung mit `prompt=login`, `max_age=600` | `it("asks for a fresh login before minting a key")`      | I     | `test/dashboard-token-form.spec.ts` |
+| Dashboard: frische Session stellt aus                                             | `it("mints a key after a fresh login")`                  | I     | `test/dashboard-token-form.spec.ts` |
+| Callback ohne `auth_time` oder zu alt → kein frischer Login                       | `it("refuses a fresh login without a recent auth_time")` | I     | `test/auth-ory.spec.ts`             |
+| `prompt=login` verlangt erneute Eingabe, `auth_time` folgt ihr                    | K11 in `identity/scripts/smoke.sh`                       | E     | Identity-Repo                       |
+
+### Tests: Umstieg und Abschaltung
+
+| Garantie                                                                                | Test                                             | Ebene | Datei                                                                                  |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------ | ----- | -------------------------------------------------------------------------------------- |
+| `retire`: gleicher Nutzer, `source='app'` → widerrufen                                  | `it("retires the app token of the same user")`   | I     | `test/app-retire.spec.ts` (neu)                                                        |
+| `retire`: anderer Nutzer → `409 other_account`, nichts widerrufen                       | `it("refuses to retire another user's token")`   | I     | `test/app-retire.spec.ts`                                                              |
+| `retire`: Coach-Key (`source='manual'`, unmarkierter `stk_`) bleibt                     | `it("never retires a coach key")`                | I     | `test/app-retire.spec.ts`                                                              |
+| `retire`: markierter Android-Key → Talos-Widerruf, Cache sofort zu                      | `it("retires a marked android key")`             | I     | `test/app-retire.spec.ts`                                                              |
+| `retire`: unbekannt oder schon widerrufen → `204`                                       | `it("is idempotent")`                            | I     | `test/app-retire.spec.ts`                                                              |
+| `retire` nur mit App-JWT, Legacy-Bearer → `401`                                         | `it("requires an app token")`                    | I     | `test/app-retire.spec.ts`                                                              |
+| `retire` loggt und echot den Legacy-Token nie                                           | `it("never logs or returns the legacy token")`   | I     | `test/app-retire.spec.ts`                                                              |
+| Handoff-Exchange markiert neue Android-Keys `source: "app"`                             | `it("marks exchanged android keys as app keys")` | I     | `test/app-login-android.spec.ts`                                                       |
+| App: Banner nur mit `Legacy`, Retire nach gespeicherter Session, Wiederholung bei `503` | `legacySessionOffersRenewalAndRetiresOnce`       | U     | `ios/MakarraTests/LoginStateTests.swift`, `android/app/src/test/…/auth/SessionTest.kt` |
+| App: `409` → neues Refresh-Token widerrufen, `Legacy` zurück                            | `otherAccountOnRetireRestoresTheLegacySession`   | U     | `LoginStateTests.swift`, `SessionTest.kt`                                              |
+| Handoff zu: Start zeigt Update-Seite, Exchange `410`                                    | `it("closes the handoff after the cutoff")`      | I     | `test/app-login.spec.ts`                                                               |
+
+### Tests: Betrieb
+
+| Garantie                                                                     | Test                                                                                                                      | Ebene | Datei                                                                                              |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----- | -------------------------------------------------------------------------------------------------- |
+| Jede Bearer-Prüfung schreibt genau eine `auth bearer`-Zeile mit den Feldern  | `it("logs one auth line per bearer check")`                                                                               | I     | `test/auth-telemetry.spec.ts` (neu)                                                                |
+| Keine Log-Zeile enthält Token, Tokenteil, `sub`, `jti` oder E-Mail           | `it("never logs token material or personal ids")` (prüft jede `console`-Ausgabe aller Verifier-Fälle gegen die Testwerte) | I     | `test/auth-telemetry.spec.ts`                                                                      |
+| Ein `kid` außerhalb des Musters wird `"invalid"`                             | `it("logs an unsafe kid as invalid")`                                                                                     | U     | `test/auth-telemetry.spec.ts`                                                                      |
+| `logBearer` nimmt typseitig keinen `string`                                  | `// @ts-expect-error` mit Begründung in `test/auth-telemetry.spec.ts`, geprüft vom Typecheck                              | U     | `test/auth-telemetry.spec.ts`                                                                      |
+| Apps loggen keine Token-Endpoint-Bodies und keine `Authorization`-Header     | `tokenEndpointCallsAreNeverLogged`                                                                                        | U     | `android/core/network/src/test/…/OkHttpMakarraApiTest.kt`, `ios/MakarraTests/APIClientTests.swift` |
+| Neue `kid` nach Rotation: Cooldown `503`, danach `200`, nie `401`            | `it("survives a key rotation without a 401")`                                                                             | I     | `test/app-jwt.spec.ts`                                                                             |
+| Alter Schlüssel gelöscht: Token mit alter `kid` → `401` nach frischem Abruf  | `it("rejects a removed kid after a fresh fetch")`                                                                         | I     | `test/app-jwt.spec.ts`                                                                             |
+| App-Clients haben alle vier Lifespans                                        | K10 in `identity/scripts/smoke.sh`                                                                                        | E     | Identity-Repo                                                                                      |
+| `clients.sh --local` legt dieselben Clients lokal an, ohne Secret für `none` | K0 (Vorbedingung des Smoke)                                                                                               | E     | Identity-Repo                                                                                      |
+
+### Smoke gegen lokales Hydra v26.2.0
+
+Jede Annahme dieses Designs über Hydra-Verhalten, die noch nicht belegt ist, steht hier. Der Smoke läuft gegen den lokalen Stack (`identity/compose.local.yaml`, Issuer `http://localhost:4455`, Admin `127.0.0.1:4445`) als Erweiterung von `identity/scripts/smoke.sh`, mit einem öffentlichen Testclient und einem Test-Subjekt. Er ist Bedingung für den Worker-PR mit `APP_JWT_AUTH=on`. Kein Schritt berührt Prod.
+
+| ID  | Prüft                                                                                                                                            | Erwartet                                                                                                             | Abhängig davon                                                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| K0  | `clients.sh --local` legt `makarra-ios`/`makarra-android` aus `deploy/clients/` an                                                               | beide Clients da, kein Secret, keine Secret-Datei                                                                    | alle weiteren Schritte                                                         |
+| K1  | Code-Flow mit PKCE, `audience=makarra-api`, Scope `offline_access makarra.api`; Payload-Schlüssel ausgeben (`jq keys`)                           | `aud` ∋ `makarra-api`, `scp` ∋ `makarra.api`, `client_id`, `nbf`, `kid` ∈ JWKS, `expires_in` = 3600, kein `id_token` | Verifier-Fixtures, [Claims](#claims)                                           |
+| K2  | Refresh-Token zweimal einlösen; zwei parallele Refreshes                                                                                         | zweites Einlösen `invalid_grant`, Nachfolger ebenfalls tot; parallel: genau einer gewinnt                            | [Lebensdauer](#lebensdauer-rotation-erneuerung)                                |
+| K3  | `/oauth2/revoke` mit nur `client_id` im Body                                                                                                     | Refresh-Token danach `invalid_grant`                                                                                 | App-Abmeldung                                                                  |
+| K4  | Consent-Widerruf `subject` + `client=makarra-ios`, vorher Consents für `makarra-ios` und `makarra-web`; auch für einen Client mit `skip_consent` | App-Refresh `invalid_grant`, `makarra-web`-Refresh lebt; `204` auch ohne passende Zeilen                             | [Gate-Route](#gate-route-für-hydra-admin), Löschung, Sperre                    |
+| K5  | neuer Schlüssel in `hydra.jwt.access-token`                                                                                                      | JWKS zeigt alten und neuen `kid`; der nächste Token trägt den neuen; nach Löschen des alten nur noch der neue        | [Schlüsselrotation](#schlüsselrotation)                                        |
+| K6  | App-Client löschen und neu anlegen                                                                                                               | alte Refresh-Tokens `invalid_grant` (Kaskade)                                                                        | [Notfall](#notfall-alle-app-sessions-beenden)                                  |
+| K7  | Gate-Route auf dem Prod-Host (Deploy-Probe, nicht lokal): ohne Zertifikat, falsche Query-Formen, doppelter `client`, Login-Pfad, `GET`           | TLS-Fehler bzw. `404`/`400`; `makarra-web`-Consent bleibt                                                            | [Gate-Route](#gate-route-für-hydra-admin)                                      |
+| K8  | Consent-UI für öffentlichen Client mit Nicht-https-Redirect und für die App-Clients                                                              | Bildschirm bzw. Skip wie in [Consent](#consent)                                                                      | Consent-Regel                                                                  |
+| K9  | `access_token.consent_at` im Consent setzen, dann Refresh                                                                                        | `ext.consent_at` unverändert im neuen Access-Token                                                                   | [Kontogeneration](#kontogeneration)                                            |
+| K10 | Client-JSON der App-Clients lesen                                                                                                                | eine https-Redirect-URI, `token_endpoint_auth_method: none`, alle vier Lifespans, Scope exakt                        | [Lebensdauer](#lebensdauer-rotation-erneuerung), [Redirect-URI](#redirect-uri) |
+| K11 | Authorize mit `prompt=login` und `max_age=600` bei bestehender Kratos-Session                                                                    | erneute Eingabe verlangt; `auth_time` im ID-Token = Zeitpunkt dieser Eingabe                                         | [API-Keys ausstellen](#api-keys-ausstellen)                                    |
+| K12 | `secrets.system` als `[neu, alt]` rotieren, Hydra neu starten, dann Refresh und JWKS                                                             | alte Refresh-Tokens laufen, JWKS unverändert lesbar; ohne `alt`: alles tot (Gegenprobe)                              | [Schlüsselrotation](#schlüsselrotation)                                        |
+| K13 | Re-Login nach App-Abmeldung bei bestehender Kratos-Session, im Simulator bzw. Emulator mit Auth Tab                                              | kein Passwort, ein Tipp; gleiches für den Kontoschritt `client=app_account`                                          | [Erste Anmeldung](#erste-anmeldung-aus-der-app), Umstieg                       |
+| K14 | Authorize mit unbekanntem `client_id` und mit falscher Redirect-URI                                                                              | Hydra zeigt seine Fehlerseite, kein Redirect zur App; die App sieht einen abgebrochenen Login                        | [Kein Handoff in neuen Builds](#koexistenz-und-migration)                      |
+
+Ergebnisse gehen als Kommentar in den Identity-PR; ein abweichendes Ergebnis ändert dieses Design vor dem Worker-PR.
+
 ## Risiken
 
-| Risiko                             | Wirkung                              | Gegenmaßnahme                                                                                   |
-| ---------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Audience/Scope falsch konfiguriert | Verifier lehnt jeden Token ab        | Phase-1-Smoke mit echtem Token: `aud`, `scp`, `nbf`, `kid`                                      |
-| Falscher Scope-Claim gelesen       | kein Token passt                     | `scp`-Liste lesen, `scope` defensiv akzeptieren                                                 |
-| Kein Widerruf bis `exp`            | gesperrtes Konto arbeitet weiter     | 1h-TTL, `disabled_at`, `app_sessions_revoked_at`, `APP_JWT_NOT_BEFORE`                          |
-| Sitzungsende löscht lokale Daten   | ungesyncte Trainings weg             | `reauthRequired`, `RowOutcome.Hold`; Wipe nur bei Abmelden, Löschung, Kontowechsel              |
-| Verifier kann gerade nicht prüfen  | Massen-Abmeldung                     | `unavailable` → `503`, Apps wiederholen; `401` nur für ungültige Tokens                         |
-| Gerät verloren                     | Session bleibt angemeldet            | „Alle App-Anmeldungen abmelden" im Dashboard                                                    |
-| Refresh-Token nach Löschung        | altes Gerät kommt ins neue Konto     | Hydra-Widerruf vor `deleteUser`, Kontogeneration (`consent_at` vs. `linked_at`), `account_id`   |
-| Erste Anmeldung aus der App        | Konto ohne Prüfungen angelegt        | Konto nur im Worker-Login, `403 no_account` → bestehender Login mit allen Prüfungen             |
-| Sperre nur für JWTs                | gesperrtes Konto arbeitet weiter     | `disableUser()` widerruft jede Zugangsart, Prüfung an jeder Nutzer-Auflösung                    |
-| Hydra-Admin-Route zu breit         | Admin-API exponiert                  | enge Gate-Route, nur `DELETE` auf zwei Session-Pfaden, mTLS + Header                            |
-| Refresh-Token-Diebstahl            | dauerhafter Zugriff                  | Rotation, Reuse Detection, Keychain/Keystore, kein Log                                          |
-| Doppelter Refresh (Race)           | Token-Familie widerrufen             | ein Refresher pro Prozess, `refresh(failedAccess)`; Folge ist ein Re-Login ohne Datenverlust    |
-| Offline-Regression                 | nach 1h keine API-Aufrufe ohne Netz  | Training läuft über die Outbox weiter; bei Reconnect refreshen und flushen; iOS ohne API-Outbox |
-| Uhrzeit auf dem Gerät              | falsches proaktives Refresh          | `401` als Wahrheit, `expiresAt` aus der Antwort                                                 |
-| D1-Mapping pro Request             | kein vollständig zustandsloser Pfad  | akzeptiert; eine PK-Lesung, kein Cache                                                          |
-| Redirect an falsche App            | Code landet nicht bei Makarra        | eine https-Redirect-URI, AASA/`assetlinks.json`, PKCE, `state`, Code 10 min                     |
-| Consent ohne Bildschirm            | Grant ohne sichtbaren Client-Namen   | Skip nur für vertrauliche Clients oder verifizierte https-Redirects                             |
-| Consent-Screen pro Login           | schlechte UX                         | `skip_consent` + `first_party`, `scopeText`                                                     |
-| Altes Keychain-/Keystore-Item      | Update meldet aus oder löscht Drafts | Session-JSON zuerst parsen, Legacy weiter lesen                                                 |
-| Per-Client-TTL falsch              | Apps laufen zu lange oder zu kurz    | Lifespan nur für die neuen Clients, `makarra-web` unberührt                                     |
+| Risiko                             | Wirkung                                | Gegenmaßnahme                                                                                    |
+| ---------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Audience/Scope falsch konfiguriert | Verifier lehnt jeden Token ab          | Smoke K1 mit echtem Token: `aud`, `scp`, `client_id`, `nbf`, `kid`                               |
+| Falscher Scope-Claim gelesen       | kein Token passt                       | `scp`-Liste lesen, `scope` defensiv akzeptieren                                                  |
+| Kein Widerruf bis `exp`            | gesperrtes Konto arbeitet weiter       | 1h-TTL, `disabled_at`, `app_sessions_revoked_at`, `APP_JWT_NOT_BEFORE`                           |
+| Sitzungsende löscht lokale Daten   | ungesyncte Trainings weg               | `reauthRequired`, `RowOutcome.Hold`; Wipe nur bei Abmelden, Löschung, Kontowechsel               |
+| Verifier kann gerade nicht prüfen  | Massen-Abmeldung                       | `unavailable` → `503`, Apps wiederholen; `401` nur für ungültige Tokens                          |
+| Gerät verloren                     | Session bleibt angemeldet              | „Alle App-Anmeldungen abmelden" im Dashboard                                                     |
+| Refresh-Token nach Löschung        | altes Gerät kommt ins neue Konto       | Hydra-Widerruf vor `deleteUser`, Kontogeneration (`consent_at` vs. `linked_at`), `account_id`    |
+| Erste Anmeldung aus der App        | Konto ohne Prüfungen angelegt          | Konto nur im Worker-Login, `403 no_account` → bestehender Login mit allen Prüfungen              |
+| Sperre nur für JWTs                | gesperrtes Konto arbeitet weiter       | `disableUser()` widerruft jede Zugangsart, Prüfung an jeder Nutzer-Auflösung                     |
+| Hydra-Admin-Route zu breit         | Admin-API exponiert                    | enge Gate-Route, nur `DELETE` auf zwei Session-Pfaden, mTLS + Header                             |
+| Refresh-Token-Diebstahl            | dauerhafter Zugriff                    | Rotation, Reuse Detection, Keychain/Keystore, kein Log                                           |
+| Doppelter Refresh (Race)           | Token-Familie widerrufen               | ein Refresher pro Prozess, `refresh(failedAccess)`; Folge ist ein Re-Login ohne Datenverlust     |
+| Offline-Regression                 | nach 1h keine API-Aufrufe ohne Netz    | Training läuft über die Outbox weiter; bei Reconnect refreshen und flushen; iOS ohne API-Outbox  |
+| Uhrzeit auf dem Gerät              | falsches proaktives Refresh            | `401` als Wahrheit, `expiresAt` aus der Antwort                                                  |
+| D1-Mapping pro Request             | kein vollständig zustandsloser Pfad    | akzeptiert; eine PK-Lesung, kein Cache                                                           |
+| Redirect an falsche App            | Code landet nicht bei Makarra          | eine https-Redirect-URI, AASA/`assetlinks.json`, PKCE, `state`, Code 10 min                      |
+| Consent ohne Bildschirm            | Grant ohne sichtbaren Client-Namen     | Skip nur für vertrauliche Clients oder verifizierte https-Redirects                              |
+| Consent-Screen pro Login           | schlechte UX                           | `skip_consent` + `first_party`, `scopeText`                                                      |
+| Altes Keychain-/Keystore-Item      | Update meldet aus oder löscht Drafts   | Session-JSON zuerst parsen, Legacy weiter lesen                                                  |
+| Per-Client-TTL falsch              | Apps laufen zu lange oder zu kurz      | alle vier Lifespans je App-Client (K10), `exp - iat`-Grenze im Verifier, `makarra-web` unberührt |
+| Gate-Route zu breit                | Widerruf trifft andere Clients         | Regel mit Methode, Pfad, `client`- und `subject`-Muster; Deploy-Probe K7                         |
+| Langlebiger Key aus kurzem Token   | Zugang überlebt die Session            | `POST /api/tokens` nicht mit App-JWT; Dashboard nur nach frischer Anmeldung                      |
+| Umstieg widerruft falschen Key     | Coach-Key oder fremdes Konto betroffen | `retire` nur für `source='app'` desselben Nutzers                                                |
+| Tokens im Log                      | Zugang aus Logdaten                    | `BearerEvent` nur aus Enums und `SafeKid`, Test über alle Verifier-Fälle                         |
+| Schlüsselrotation                  | Massen-`401`                           | Cooldown-`503`, alter Schlüssel erst nach 1h + 60 s weg, `secrets.system` nur `[neu, alt]`       |
 
 ## Phasenplan
 
 0. **Entscheidungen festhalten** (dieser Entwurf → ADR): die getroffenen Entscheidungen unten; offen bleibt nur Q10.
-1. **Identity-Repo** (eigener PR, außerhalb dieses Repos): öffentliche Clients `makarra-ios`/`makarra-android` mit `token_endpoint_auth_method: none`, einziger Redirect-URI `https://makarra.stammkneipe.dev/auth/app/oauth`, `audience`-Allowlist `makarra-api`, `scope` `offline_access makarra.api`, `skip_consent` + `first_party`, Consent-Regel in `isFirstParty` (nur vertraulich oder verifizierte https-Redirects), `scopeText` für `makarra.api`, kein Secret für `none`-Clients in `deploy/clients.sh`, Per-Client-Lifespans explizit (1h Access, 720h Refresh), enge Gate-Route für Hydra-Admin (nur Consent-Sessions, nur `DELETE`, nur App-Clients), `consent_at` in `acceptConsent`, AASA- und Asset-Links-Werte abgestimmt. Die globale JWT-Strategie bleibt unangetastet.
+1. **Identity-Repo** (eigener PR, außerhalb dieses Repos): öffentliche Clients `makarra-ios`/`makarra-android` mit `token_endpoint_auth_method: none`, einziger Redirect-URI `https://makarra.stammkneipe.dev/auth/app/oauth`, `audience`-Allowlist `makarra-api`, `scope` `offline_access makarra.api`, `skip_consent` + `first_party`, Consent-Regel in `isFirstParty` (nur vertraulich oder verifizierte https-Redirects), `scopeText` für `makarra.api`, kein Secret für `none`-Clients in `deploy/clients.sh`, alle vier Per-Client-Lifespans explizit (1h Access, 720h Refresh), `clients.sh --local`, enge Gate-Route für Hydra-Admin (nur Consent-Sessions, nur `DELETE`, nur App-Clients), `consent_at` in `acceptConsent`, AASA- und Asset-Links-Werte abgestimmt. Die globale JWT-Strategie bleibt unangetastet.
 2. **Worker-Verifier:** `src/jwks.ts`, `src/hydra-jwt.ts`, Einbau nur in `src/bearer.ts`, Flag `off`, Konfiguration durch `requireUser` (`src/routes/training-support.ts:30`). Migration `users.disabled_at` und `users.app_sessions_revoked_at`, Join in `findIdentity`, `APP_JWT_NOT_BEFORE`, `account_id` in `/api/profile`, Hydra-Widerruf je App-Client bei Löschung über das Gate, Dashboard-Formular „Alle App-Anmeldungen abmelden". Tests gegen den lokalen OIDC-Provider, der Access-Tokens mit `aud`, `scp`, `nbf` und zwei `kid`s signiert (`test/oidc-provider.ts`). `mise run check` grün.
-3. **Staging gegen echtes Hydra** (nach Freigabe): Phase-1-Smoke-Checkliste, kein Prod-Verhaltenswechsel.
+3. **Smoke gegen lokales Hydra v26.2.0:** K0–K14 aus [Smoke](#smoke-gegen-lokales-hydra-v2620) (K7 als Deploy-Probe des Identity-PRs). Prod gibt es nur in einer Umgebung (`wrangler.jsonc` ohne `env`); „Staging" heißt `wrangler dev` gegen den lokalen Stack, iOS-Simulator mit `MAKARRA_SERVER=loopback`, Android mit `-Pmakarra.baseUrl`.
 4. **iOS-Client:** Token-Endpoint, PKCE, Refresh-Actor im Besitz von `LoginState`, Refresh-Retry in `APIClient.send`, `APIError.reauthRequired`, Zustand `.reauthRequired`, Session-JSON im Keychain, `LoginState.restore()`/`APIToken`-Bypass, alter Token weiter lesbar. Unit-Tests mit Stub-Transport.
 5. **Android-Client:** dasselbe auf `Session`/`KeystoreTokenStore`, `restore()`-Shape-Gate, 401-Retry in `OkHttpMakarraApi.call`, `ApiFailure.ReauthRequired`, `RowOutcome.Hold`, `SessionState.ReauthRequired`, ein Refresher in `AppGraph`.
 6. **Rollout:** Identity-PR live, Worker mit `APP_JWT_AUTH=off` deployen, dann `on` (sicher ohne App-Release: kein heutiger Client sendet einen JWT-förmigen Bearer, `APIToken.swift:11`, `TokenShape.kt:16`), Prod-Smoke mit Testkonto, dann TestFlight bzw. interner Track. Neue Builds haben keinen Handoff; alte behalten ihn bis Q10.
-7. **Aufräumen:** Handoff für Apps nach Mindestversion entfernen; OpenAPI und `docs/ios/plan.md`/`docs/android/PLAN.md` nachziehen.
+7. **Aufräumen:** [Handoff-Abschaltung](#handoff-abschaltung-q10) in drei Deploys, danach Handoff-Code und Routen entfernen; OpenAPI und `docs/ios/plan.md`/`docs/android/PLAN.md` nachziehen.
 
 Jede Phase ist ein eigener PR. Dieser PR enthält nur das Design.
 
@@ -644,16 +920,40 @@ Aus den offenen Fragen des ersten Entwurfs, mit Evidenz:
 - **Hydra-Admin bei Löschung (Q8):** heute nicht über das Gate erreichbar (`identity/compose.prod.yaml`, nur Talos/Keto). Die App-Abmeldung nutzt den öffentlichen `/oauth2/revoke`; der Löschungs-Widerruf braucht die neue Gate-Route aus Phase 1.
 - **OAuth-Bibliothek (Q9):** handgeschrieben auf beiden Plattformen. iOS verbietet Drittpakete ohne ADR (`docs/decisions/ADR-003-ios-client.md`); Android bräuchte sonst eine Zeile in `docs/android/dependencies.md`. Custom Tab existiert, der Token-POST ist ein OkHttp-Formular, die Endpunkte stehen fest.
 
-## Offene Fragen
+- **Handoff-Abschaltung (Q10):** wenn alle bekannten Tester einen JWT-Build nutzen, belegt durch Tester-Bestätigung, `client request`-Logs (ADR-027) und null aktive `source='app'`-Tokens; dann Mindestversion, Handoff zu, Bulk-Widerruf mit Henrys Freigabe (siehe [Handoff-Abschaltung](#handoff-abschaltung-q10)).
+- **Umstieg (M3):** ein Tipp „Anmeldung erneuern", danach `POST /auth/app/retire`; kein stiller Wechsel (siehe [Umstieg](#umstieg-bestehender-app-anmeldungen)).
 
-1. **Handoff-Abschaltung (Q10):** ab welcher Mindestversion wird `client=ios|android` entfernt? Die JWT-Umstellung und die Abschaltung sind getrennte Schritte.
+## Offene Punkte
+
+Nur was eine Entscheidung von Henry oder einen Smoke-Lauf braucht.
+
+**Henry:**
+
+1. Identity-PR mit der neuen Gate-Route freigeben (Zugriffsänderung, `CODEOWNERS`).
+2. Liste der bekannten Tester führen und ihre Bestätigung einholen ([Handoff-Abschaltung](#handoff-abschaltung-q10), Beleg 1).
+3. Bulk-Widerruf der restlichen Legacy-App-Tokens nach der Abschaltung freigeben.
+4. Play-App-Signing-Fingerprint nachtragen, sobald die App über Play verteilt wird.
+5. Jede Prod-Änderung: `APP_JWT_AUTH=on`, `APP_JWT_NOT_BEFORE`, Schlüsselrotation, `disabled_at` setzen oder aufheben.
+
+**Smoke (lokales Hydra v26.2.0, vor dem Worker-PR mit `on`):**
+
+- K4 Client-Filter des Consent-Widerrufs, auch für `skip_consent`-Clients
+- K5 signiert Hydra nach dem Anlegen mit dem neuen Schlüssel
+- K6 Kaskade beim Löschen eines Clients
+- K9 `ext.consent_at` über Refreshes
+- K11 `auth_time` nach `prompt=login`
+- K12 `secrets.system`-Rotation
+- K13 Re-Login über die Kratos-Session ohne Passwort (beide Plattformen)
+- K14 Fehlerseite statt Redirect bei unbekanntem Client
+- K7 doppelter `client`-Schlüssel an der Traefik-Regel (Deploy-Probe); schlägt sie fehl, gilt der interne Endpunkt aus [Gate-Route](#gate-route-für-hydra-admin)
 
 ## Evidenz
 
-- Worker: `src/bearer.ts`, `src/auth.ts`, `src/oidc.ts`, `src/identity.ts`, `src/db/users.ts`, `src/db/account.ts`, `src/db/ory-identity.ts`, `src/db/talos-keys.ts`, `src/api-keys.ts`, `src/oauth.ts`, `src/http.ts`, `src/schemas.ts`, `src/scheduled.ts`, `src/routes/app-login.ts`, `src/routes/login-callback.ts`, `src/routes/login-finish.ts`, `src/routes/signup.ts`, `src/routes/connections.ts`, `src/routes/training-support.ts`, `src/routes/account.ts`, `src/worker.ts`, `src/identity-gate.ts`, `src/keto.ts`, `public/_headers`, `wrangler.jsonc`, `migrations/`
+- Worker: `src/bearer.ts`, `src/auth.ts`, `src/oidc.ts`, `src/identity.ts`, `src/db/users.ts`, `src/db/account.ts`, `src/db/ory-identity.ts`, `src/db/talos-keys.ts`, `src/api-keys.ts`, `src/oauth.ts`, `src/http.ts`, `src/schemas.ts`, `src/scheduled.ts`, `src/routes/app-login.ts`, `src/routes/login-callback.ts`, `src/routes/login-finish.ts`, `src/routes/signup.ts`, `src/routes/connections.ts`, `src/routes/token-forms.ts`, `src/routes/api.ts`, `src/routes/training-support.ts`, `src/routes/account.ts`, `src/talos.ts`, `src/db/handoffs.ts`, `src/worker.ts`, `src/identity-gate.ts`, `src/keto.ts`, `public/_headers`, `wrangler.jsonc`, `migrations/`
 - iOS: `ios/project.yml`, `ios/Makarra/Support/Makarra.entitlements`, `ios/Makarra/App/AppLogin.swift`, `ios/Makarra/App/LoginState.swift`, `ios/Makarra/Models/APIToken.swift`, `ios/Makarra/Models/ErrorBody.swift`, `ios/Makarra/Services/APIClient.swift`, `ios/Makarra/Services/TokenStore.swift`, `ios/Shared/AppIdentifiers.swift`, `docs/ios/plan.md` (Abschnitt 2)
 - Android: `android/app/src/main/kotlin/dev/stammkneipe/makarra/auth/*.kt`, `android/app/src/main/kotlin/dev/stammkneipe/makarra/AppGraph.kt`, `android/core/network/src/main/kotlin/dev/stammkneipe/makarra/network/OkHttpMakarraApi.kt`, `android/core/data/src/main/kotlin/dev/stammkneipe/makarra/data/KeystoreTokenStore.kt`, `docs/android/PLAN.md`
-- Identity-Repo: `identity/config/hydra/hydra.yaml`, `identity/deploy/clients/makarra-web.json`, `identity/ui/lib/consent.ts`, `identity/ui/app/consent/page.tsx`, `identity/compose.prod.yaml`
+- Identity-Repo: `identity/config/hydra/hydra.yaml`, `identity/config/hydra/hydra.local.yaml`, `identity/deploy/clients/makarra-web.json`, `identity/deploy/clients.sh`, `identity/deploy/deploy.sh`, `identity/deploy/backup/restore-checks.sh`, `identity/ui/lib/consent.ts`, `identity/ui/lib/ory.ts`, `identity/ui/app/consent/page.tsx`, `identity/compose.prod.yaml`, `identity/compose.local.yaml`
+- Client-Version-Gate: `docs/decisions/ADR-027-client-version-gate.md` auf Branch `feat/client-version-gate`
 - Entscheidungen: `docs/decisions/ADR-002-oidc-multi-user.md`, `ADR-003-ios-client.md`, `ADR-004-app-login.md`, `ADR-015-ory-identity.md`, `ADR-023-android-auth.md`
 - Tests: `test/oidc-provider.ts`, `test/auth.spec.ts`
 - Hydra v26.2.0 Quellcode (Fosite): `strategy_jwt.go`, `claims_jwt.go`, `audience_strategy.go`, `authorize_request_handler.go`, `flow_refresh.go`, `flow_authorize_code_token.go`, `handler.go`; Hydra: `oauth2/session.go`, `consent/handler.go`, `consent/strategy_default.go`, `persistence/sql/persister_consent.go`
