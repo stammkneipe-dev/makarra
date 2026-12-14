@@ -8,10 +8,11 @@ final class SetAdjusterTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(rest seconds: Int? = nil, large: Bool = false) -> XCUIApplication {
+    private func launch(rest seconds: Int? = nil, large: Bool = false, more: Int? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["MAKARRA_DEMO"] = "live"
         if let seconds { app.launchEnvironment["MAKARRA_DEMO_REST"] = String(seconds) }
+        if let more { app.launchEnvironment["MAKARRA_DEMO_EXERCISES"] = String(more) }
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launch()
@@ -125,6 +126,34 @@ final class SetAdjusterTests: XCTestCase {
         XCTAssertTrue(caption.exists)
         XCTAssertLessThanOrEqual(selected?.frame.maxY ?? .infinity, caption.frame.minY, "edited set under the adjuster")
         keepShot(app, name: "compact-controls-editor-ax")
+    }
+
+    /// #274: a weight edit on a set below the fold must not throw the workout back to the top
+    /// when the adjuster closes.
+    func testEditingBelowTheFoldKeepsTheListInPlace() {
+        let app = launch(more: 12)
+        let chips = app.buttons.matching(identifier: "Gewicht in Kilogramm")
+        // Übung 8 is far below the first screen; its sets weigh 45 kg.
+        let target = chips.matching(NSPredicate(format: "value == '45 kg'")).firstMatch
+        scroll(app, until: target)
+        guard target.isHittable else { return XCTFail("not reached: \(target)\n\(app.debugDescription)") }
+        target.tap()
+        XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 3))
+        app.buttons["1 Kilogramm mehr"].firstMatch.tap()
+        let edited = chips.matching(NSPredicate(format: "value == '46 kg'")).firstMatch
+        XCTAssertTrue(edited.waitForExistence(timeout: 3))
+        // Closing used to change the List's identity; the recreated List started at the top.
+        app.buttons["Schließen"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
+        XCTAssertTrue(edited.isHittable, "the edited set scrolled away\n\(app.debugDescription)")
+    }
+
+    /// Drags the list up until `element` exists on screen and can be tapped.
+    private func scroll(_ app: XCUIApplication, until element: XCUIElement, maxDrags: Int = 12) {
+        for _ in 0..<maxDrags where !(element.exists && element.isHittable) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
+        }
     }
 
     /// The rest ends under the open adjuster: its "Pause" goes once `restElapsed` ran, which

@@ -226,11 +226,9 @@ private struct TapToClose: ViewModifier {
     let close: () -> Void
 
     func body(content: Content) -> some View {
-        if active {
-            content.onTapGesture(perform: close)
-        } else {
-            content
-        }
+        // The gesture stays attached while inactive: adding or removing it changes the List's
+        // identity, and a recreated List starts again at the top (#274). A tap while closed does nothing.
+        content.onTapGesture { if active { close() } }
     }
 }
 
