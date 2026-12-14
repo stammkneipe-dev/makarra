@@ -10,4 +10,10 @@
 -keepclassmembers class **$$serializer {
     <init>(...);
 }
--keepattributes Signature, InnerClasses, EnclosingMethod, AnnotationDefault
+-keepclassmembers class *Companion {
+    <fields>;
+}
+-keepclasseswithmembers class * {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keepattributes Signature, InnerClasses, EnclosingMethod, AnnotationDefault, *Annotation*

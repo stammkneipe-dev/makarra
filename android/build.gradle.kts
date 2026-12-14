@@ -12,28 +12,29 @@ plugins {
 
 /**
  * One deterministic version for phone and wear (docs/android/release.md). No timestamps,
- * no git queries: the same inputs always produce the same versionName/versionCode, which
- * keeps release builds reproducible.
- *
- * - `-Pmakarra.versionName=0.2.1` (default `0.1.0`), a numeric `major.minor.patch` triple
- *   with an optional `-suffix` that does not take part in the code derivation.
- * - `-Pmakarra.versionCode=20201` overrides the derived code.
- * - Without an override the code is `major * 10000 + minor * 100 + patch`
- *   (`0.1.0` -> `100`, `0.2.1` -> `201`), so it grows monotonically with the name and
- *   minor/patch stay below 100. A name with three numeric parts always derives.
+ * no git queries, no properties: the two literals below are the single source, bumped
+ * together in the release commit (the `android-v*` tag must name `makarraVersionName`;
+ * the release workflow fails otherwise). F-Droid's checkupdates parses exactly these
+ * lines at tagged revisions (UpdateCheckData in the fdroiddata recipe), so keep the
+ * `val name = value` shape. The code must equal `major*10000 + minor*100 + patch`
+ * (`0.1.0` -> `100`, `0.2.1` -> `201`); the require below catches a mismatched bump.
+ * A `-suffix` name is pre-release only: it does not change the code, so never upload
+ * both `0.2.0-rc1` and `0.2.0` to a store.
  */
-val makarraVersionName: String = providers.gradleProperty("makarra.versionName").getOrElse("0.1.0")
+val makarraVersionName = "0.1.0"
+val makarraVersionCode = 100
+
 val versionNameParts =
     Regex("""^(\d+)\.(\d+)\.(\d+)(?:-.*)?$""").matchEntire(makarraVersionName)
         ?: throw GradleException(
-            "makarra.versionName must be major.minor.patch[-suffix], was '$makarraVersionName'",
+            "makarraVersionName must be major.minor.patch[-suffix], was '$makarraVersionName'",
         )
 val (versionMajor, versionMinor, versionPatch) = versionNameParts.destructured
 val derivedVersionCode =
     versionMajor.toInt() * 10_000 + versionMinor.toInt() * 100 + versionPatch.toInt()
-val makarraVersionCode: Int =
-    providers.gradleProperty("makarra.versionCode").orNull?.toIntOrNull() ?: derivedVersionCode
-require(makarraVersionCode > 0) { "makarra.versionCode must be positive, was $makarraVersionCode" }
+require(makarraVersionCode == derivedVersionCode) {
+    "makarraVersionCode $makarraVersionCode does not match derived $derivedVersionCode for '$makarraVersionName'"
+}
 
 extra["makarraVersionName"] = makarraVersionName
 extra["makarraVersionCode"] = makarraVersionCode

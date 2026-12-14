@@ -4,14 +4,21 @@
 # services, receivers, widgets) are kept by the rules AGP builds from the manifest.
 
 # kotlinx.serialization: the hand-written API client looks serializers up by type
-# (decodeFromString<T>), so generated @Serializable companions in the model module must survive.
+# (decodeFromString<T>), so generated @Serializable companions in the model module must
+# survive, including reflective serializer() lookups (upstream guidance).
 -keepclassmembers class dev.stammkneipe.makarra.model.** {
     @kotlinx.serialization.Serializable <fields>;
 }
 -keepclassmembers class **$$serializer {
     <init>(...);
 }
--keepattributes Signature, InnerClasses, EnclosingMethod, AnnotationDefault
+-keepclassmembers class *Companion {
+    <fields>;
+}
+-keepclasseswithmembers class * {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keepattributes Signature, InnerClasses, EnclosingMethod, AnnotationDefault, *Annotation*
 
 # Room: the generated database implementation is reached through Database.Builder.
 -keep class dev.stammkneipe.makarra.data.MakarraDatabase_Impl { *; }
