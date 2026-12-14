@@ -9,11 +9,13 @@ struct PlatesLine: View {
     let settings: PlateSettings
     /// Plate stack height; the set row uses the compact size, the adjuster the large one.
     var height: CGFloat = 18
+    /// Widest the drawn bar may grow; plates thin out past it instead of clipping the row.
+    var maxWidth: CGFloat = 120
 
     var body: some View {
         if let text = PlateHint.text(result) {
             HStack(alignment: .center, spacing: Theme.Space.unit) {
-                PlateBar(perSide: PlateHint.perSide(result), settings: settings, height: height)
+                PlateBar(perSide: PlateHint.perSide(result), settings: settings, height: height, maxWidth: maxWidth)
                 Text(verbatim: text.visible)
                     .typeRole(.caption)
                     .foregroundStyle(Color.inkSecondary)
@@ -24,30 +26,55 @@ struct PlatesLine: View {
     }
 }
 
-/// One side of the bar: a thin sleeve, then the plates from the inside out, largest
-/// first. Height scales with the plate; width is near-constant. Pure drawing, no
-/// animation on change (Reduce Motion safe by construction).
+/// A loaded barbell seen from the side: sleeve stubs at both ends, the shaft in the
+/// middle, and the plates mirrored — heaviest innermost, like a real loaded bar.
+/// Height scales with the plate; many small plates thin out to `maxWidth` instead of
+/// clipping narrow rows. Pure drawing, no animation on change (Reduce Motion safe).
 struct PlateBar: View {
     let perSide: [Double]
     let settings: PlateSettings
     let height: CGFloat
+    var maxWidth: CGFloat = 120
+
+    private var plateWidth: CGFloat {
+        let count = perSide.count * 2
+        guard count > 0 else { return height * 0.34 }
+        // Shaft + two stubs + the 1pt gaps between neighbours.
+        let fixed: CGFloat = 18 + 16 + CGFloat(count + 3)
+        return min(height * 0.34, max(2, (maxWidth - fixed) / CGFloat(count)))
+    }
 
     var body: some View {
         HStack(alignment: .center, spacing: 1) {
+            stub
+            ForEach(Array(perSide.reversed().enumerated()), id: \.offset) { _, plate in
+                plateView(plate)
+            }
             RoundedRectangle(cornerRadius: 1.5)
                 .fill(Color.stahl)
-                .frame(width: 10, height: max(3, height * 0.18))
+                .frame(width: 18, height: max(3, height * 0.22))
             ForEach(Array(perSide.enumerated()), id: \.offset) { _, plate in
-                RoundedRectangle(cornerRadius: 1.5)
-                    .fill(PlateStyle.color(for: plate, settings: settings))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 1.5)
-                            .strokeBorder(Color.inkTertiary, lineWidth: 1)
-                    }
-                    .frame(width: height * 0.34, height: height * PlateStyle.heightFraction(for: plate))
+                plateView(plate)
             }
+            stub
         }
         .accessibilityHidden(true)
+    }
+
+    private var stub: some View {
+        RoundedRectangle(cornerRadius: 1.5)
+            .fill(Color.stahl)
+            .frame(width: 8, height: max(3, height * 0.18))
+    }
+
+    private func plateView(_ plate: Double) -> some View {
+        RoundedRectangle(cornerRadius: 1.5)
+            .fill(PlateStyle.color(for: plate, settings: settings))
+            .overlay {
+                RoundedRectangle(cornerRadius: 1.5)
+                    .strokeBorder(Color.inkTertiary, lineWidth: 1)
+            }
+            .frame(width: plateWidth, height: height * PlateStyle.heightFraction(for: plate))
     }
 }
 

@@ -70,7 +70,7 @@ private fun PlatesForm(
     var current by androidx.compose.runtime.remember(profile) { mutableStateOf(profile.plateSettings()) }
     val barValue = stringResource(R.string.training_kg, kg(current.barKg))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PlateBar(current.enabledPlatesKg, current, height = 36.dp)
+        PlateBar(current.enabledPlatesKg, current, height = 36.dp, maxWidth = 220.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.settings_bar_weight),

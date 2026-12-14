@@ -29,8 +29,11 @@ import dev.stammkneipe.makarra.model.Plates
 import dev.stammkneipe.makarra.ui.Dark
 import dev.stammkneipe.makarra.ui.Light
 
+private const val SIDES = 2
+private const val EXTRA_SEGMENTS = 3
 private const val PLATE_WIDTH_FRACTION = 0.34f
 private const val SLEEVE_HEIGHT_FRACTION = 0.18f
+private const val SHAFT_HEIGHT_FRACTION = 0.22f
 private const val HEIGHT_25 = 1f
 private const val HEIGHT_20 = 0.88f
 private const val HEIGHT_15 = 0.74f
@@ -167,54 +170,90 @@ private fun spokenLoad(
 
 private fun signedKg(deltaKg: Double): String = if (deltaKg >= 0) "+${kg(deltaKg)}" else "−${kg(-deltaKg)}"
 
-/** One side of the bar: sleeve, then plates inside out, largest first (ADR-029). */
+/**
+ * A loaded barbell seen from the side: sleeve stubs at both ends, the shaft in the
+ * middle, plates mirrored — heaviest innermost (ADR-029). Many small plates thin
+ * out to [maxWidth] instead of clipping narrow rows.
+ */
 @Composable
 internal fun PlateBar(
     perSide: List<Double>,
     settings: PlateSettings,
     height: Dp = 20.dp,
+    maxWidth: Dp = 120.dp,
 ) {
     val dark = isSystemInDarkTheme()
     val sleeve = if (dark) Dark.stahl else Light.stahl
     val outline = if (dark) Dark.inkTertiary else Light.inkTertiary
-    val sleeveW = 10.dp
-    val plateW = height * PLATE_WIDTH_FRACTION
+    val stubW = 8.dp
+    val shaftW = 18.dp
     val gap = 1.dp
-    val width = sleeveW + (plateW + gap) * perSide.size
+    val count = perSide.size * SIDES
+    val fixed = shaftW + stubW * SIDES + gap * (count + EXTRA_SEGMENTS)
+    val plateW =
+        if (count == 0) {
+            height * PLATE_WIDTH_FRACTION
+        } else {
+            minOf(height * PLATE_WIDTH_FRACTION, maxOf(2.dp, (maxWidth - fixed) / count))
+        }
+    val width = fixed + plateW * count
     Canvas(
         Modifier
             .width(width)
             .height(height)
             .clearAndSetSemantics {},
     ) {
-        val sleeveH = maxOf(3.dp.toPx(), size.height * SLEEVE_HEIGHT_FRACTION)
-        drawRoundRect(
-            color = sleeve,
-            topLeft = Offset(0f, (size.height - sleeveH) / 2),
-            size = Size(sleeveW.toPx(), sleeveH),
-            cornerRadius = CornerRadius(1.5.dp.toPx()),
-        )
-        var x = sleeveW.toPx() + gap.toPx()
-        for (plate in perSide) {
+        fun segment(
+            atX: Float,
+            w: Dp,
+            heightFraction: Float,
+        ) {
+            val h = maxOf(3.dp.toPx(), size.height * heightFraction)
+            drawRoundRect(
+                color = sleeve,
+                topLeft = Offset(atX, (size.height - h) / 2),
+                size = Size(w.toPx(), h),
+                cornerRadius = CornerRadius(1.5.dp.toPx()),
+            )
+        }
+
+        fun plate(
+            plateKg: Double,
+            atX: Float,
+        ) {
             val w = plateW.toPx()
-            val h = size.height * plateHeightFraction(plate)
+            val h = size.height * plateHeightFraction(plateKg)
             val top = (size.height - h) / 2
             val radius = CornerRadius(1.5.dp.toPx())
             drawRoundRect(
-                color = plateCanvasColor(settings.colorKeyFor(plate), dark),
-                topLeft = Offset(x, top),
+                color = plateCanvasColor(settings.colorKeyFor(plateKg), dark),
+                topLeft = Offset(atX, top),
                 size = Size(w, h),
                 cornerRadius = radius,
             )
             drawRoundRect(
                 color = outline,
-                topLeft = Offset(x, top),
+                topLeft = Offset(atX, top),
                 size = Size(w, h),
                 cornerRadius = radius,
                 style = Stroke(1.dp.toPx()),
             )
-            x += w + gap.toPx()
         }
+
+        var x = 0f
+        segment(x, stubW, SLEEVE_HEIGHT_FRACTION)
+        x += (stubW + gap).toPx()
+        for (plateKg in perSide.asReversed()) {
+            plate(plateKg, x)
+            x += (plateW + gap).toPx()
+        }
+        segment(x, shaftW, SHAFT_HEIGHT_FRACTION)
+        x += (shaftW + gap).toPx()
+        for (plateKg in perSide) {
+            plate(plateKg, x)
+            x += (plateW + gap).toPx()
+        }
+        segment(x, stubW, SLEEVE_HEIGHT_FRACTION)
     }
 }
 

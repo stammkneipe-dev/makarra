@@ -170,7 +170,8 @@ struct SettingsView: View {
                 PlateBar(
                     perSide: PlateSettings.allPlates.filter(binding.wrappedValue.enabledPlatesKg.contains),
                     settings: binding.wrappedValue.settings,
-                    height: 36
+                    height: 36,
+                    maxWidth: 220
                 )
                 .accessibilityHidden(true)
                 ForEach(PlateSettings.allPlates, id: \.self) { plate in
