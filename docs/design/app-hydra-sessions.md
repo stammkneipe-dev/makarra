@@ -934,13 +934,13 @@ Nur was eine Entscheidung von Henry oder einen Smoke-Lauf braucht.
 
 **Henry:**
 
-1. Dieses Design freigeben, auch den Schnitt von `retire` und die Q10-Abschaltung per Stichtag.
+1. Erledigt (2026-12-14): Design freigegeben, auch der Schnitt von `retire` und die Q10-Abschaltung per Stichtag.
 2. Associated-Domains-Capability für `NFA76YYT27.dev.stammkneipe.makarra` im Apple-Developer-Konto einschalten und das Provisioning-Profil erneuern.
-3. Herkunft des Release-Fingerprints `4D:84:…:D2:9B` bestätigen (ADR-021-Schlüssel) und F-Droid auf die Release-Signatur umstellen.
+3. Erledigt: `4D:84:…:D2:9B` ist der Release-Keystore aus ADR-026 (GitHub-Secrets `MAKARRA_KEYSTORE_*`). F-Droid veröffentlicht mit dieser Signatur (reproduzierbarer Build, `AllowedAPKSigningKeys`).
 4. Alle Play-App-Signing-Fingerprints nachtragen, bevor sich die erste Play-Track-Installation anmeldet.
 5. Liste der bekannten Tester führen, Stichtag ankündigen, Bestätigungen einholen ([Handoff-Abschaltung](#handoff-abschaltung-q10)).
-6. Android-App-Keys (`stk_`) bleiben außerhalb des Bulk-Widerrufs; die Tester widerrufen sie in der Token-Liste. Bestätigen.
-7. Workers-Traces: anlassen mit der URL-Regel aus [Redaktion](#redaktion) oder ausschalten.
+6. Erledigt: Android-App-Keys (`stk_`) bleiben außerhalb des Bulk-Widerrufs; die Tester widerrufen sie in der Token-Liste.
+7. Erledigt: Workers-Traces bleiben an, mit der URL-Regel aus [Redaktion](#redaktion).
 
 **Smoke:** K0–K14 aus [Smoke](#smoke-gegen-hydra-v2620); bis zum Lauf ist jede dort genannte Annahme unbelegt. Ebenfalls offen: wie ein laufender Refresh gegen den Hydra-Widerruf auf der Datenbank des Identity-Hosts ausgeht (die Stempel-Regel deckt den Access-Token ab), und dass die Consent-UI `skip_consent` nur über `isFirstParty` liest (Identity-Repo nicht gelesen).
 
