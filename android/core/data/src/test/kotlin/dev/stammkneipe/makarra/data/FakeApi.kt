@@ -188,7 +188,9 @@ internal class FakeApi : MakarraApi {
         patch: ExercisePatch,
     ): Exercise = unexpected("updateExercise")
 
-    override suspend fun deletePlan(id: String) = unexpected("deletePlan")
+    override suspend fun deletePlan(id: String) {
+        write("deletePlan $id")
+    }
 
     override suspend fun createTemplate(body: TemplateWrite): Idempotent<Template> = unexpected("createTemplate")
 

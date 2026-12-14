@@ -38,6 +38,7 @@ class RowOutcomeTest {
             listOf(
                 OutboxKind.DeleteSession,
                 OutboxKind.DeleteBodyweight,
+                OutboxKind.DeletePlan,
                 OutboxKind.PatchPlan,
                 OutboxKind.PatchTemplate,
             )

@@ -50,12 +50,16 @@ class OutboxFlusherTest {
             enqueue("1", OutboxKind.CreateSession, CreateSessionPayload.serializer(), strength("app-1"))
             enqueue("2", OutboxKind.PatchPlan, PatchPlanPayload.serializer(), planDone)
             deleteSession("3", "s0")
+            enqueue("4", OutboxKind.DeletePlan, DeletePlanPayload.serializer(), DeletePlanPayload("p9"))
             api.strengthReply = { Idempotent(Rows.strength("s1", it.clientRequestId), replayed = false) }
             api.planStatusReply = { Rows.plan(it, PlanStatus.Done) }
 
             assertEquals(FlushResult.Done, flusher.flush())
 
-            assertEquals(listOf("createStrength app-1", "updatePlanStatus p1 Done s1", "deleteSession s0"), api.calls)
+            assertEquals(
+                listOf("createStrength app-1", "updatePlanStatus p1 Done s1", "deleteSession s0", "deletePlan p9"),
+                api.calls,
+            )
             assertEquals(emptyList(), outbox.pending())
         }
 

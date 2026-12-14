@@ -12,6 +12,7 @@ import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.MuscleVolume
 import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.training.MemoryDraftStore
+import dev.stammkneipe.makarra.training.MemoryOutbox
 import dev.stammkneipe.makarra.training.RecordingEffects
 import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.MakarraNav
@@ -20,6 +21,7 @@ import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.planning.PlanningFakeApi
 import dev.stammkneipe.makarra.ui.planning.PlanningFakeMirror
 import dev.stammkneipe.makarra.ui.planning.plan
+import dev.stammkneipe.makarra.ui.planning.planningQueue
 import dev.stammkneipe.makarra.ui.stats.MUSCLES_JSON
 import dev.stammkneipe.makarra.ui.stats.PROGRESSION_JSON
 import dev.stammkneipe.makarra.ui.stats.StatsDeps
@@ -64,7 +66,7 @@ class KraftOverviewTest {
     private val model =
         LiveWorkoutViewModel(MemoryDraftStore(), DefaultWorkoutReducer(), clock, RecordingEffects())
     private val planningDeps =
-        PlanningDeps(api, PlanningFakeMirror(api), clock, { "de" }) {}
+        PlanningDeps(api, PlanningFakeMirror(api), planningQueue(MemoryOutbox()) {}, clock, { "de" }) {}
     private val statsDeps = StatsDeps(api, onUnauthorized = {})
 
     @Before

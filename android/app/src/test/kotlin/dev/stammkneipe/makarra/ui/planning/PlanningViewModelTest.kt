@@ -1,12 +1,24 @@
 package dev.stammkneipe.makarra.ui.planning
 
+import dev.stammkneipe.makarra.data.DeletePlanPayload
+import dev.stammkneipe.makarra.data.DeleteSessionPayload
+import dev.stammkneipe.makarra.data.OutboxFlusher
+import dev.stammkneipe.makarra.data.PatchTemplatePayload
+import dev.stammkneipe.makarra.data.encodeOutboxPayload
 import dev.stammkneipe.makarra.model.ApiFailure
+import dev.stammkneipe.makarra.model.ErrorBody
+import dev.stammkneipe.makarra.model.ErrorCode
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.Idempotent
+import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.OutboxEntry
+import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.Template
+import dev.stammkneipe.makarra.model.TemplateWrite
+import dev.stammkneipe.makarra.training.MemoryOutbox
 import dev.stammkneipe.makarra.training.TestClock
 import dev.stammkneipe.makarra.training.exercise
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +55,7 @@ class PlanningViewModelTest {
         runTest {
             // 23:30 UTC on the 8th is already the 9th in Berlin.
             val clock = TestClock(Instant.parse("2026-12-08T23:30:00Z"))
-            val model = PlanListViewModel(api, PlanningFakeMirror(api), clock)
+            val model = PlanListViewModel(api, PlanningFakeMirror(api), planningQueue(MemoryOutbox()) {}, clock)
             api.plansReply = { listOf(plan("b", "2026-12-11"), plan("a", "2026-12-09", programRunId = "r1")) }
 
             model.load()
@@ -62,7 +74,7 @@ class PlanningViewModelTest {
     fun skipSendsSkippedAndDeleteCallsDeletePlan() =
         runTest {
             api.plansReply = { listOf(plan("p1", "2026-12-08"), plan("p2", "2026-12-09")) }
-            val model = PlanListViewModel(api, PlanningFakeMirror(api), TestClock())
+            val model = PlanListViewModel(api, PlanningFakeMirror(api), planningQueue(MemoryOutbox()) {}, TestClock())
             model.load()
 
             model.skip("p1")
@@ -79,7 +91,7 @@ class PlanningViewModelTest {
     fun pauseGoesThroughUpdateTemplate() =
         runTest {
             api.templatesReply = { listOf(template("t1", "Beine", weekdays = listOf(1, 4))) }
-            val model = PlanListViewModel(api, PlanningFakeMirror(api), TestClock())
+            val model = PlanListViewModel(api, PlanningFakeMirror(api), planningQueue(MemoryOutbox()) {}, TestClock())
             model.load()
             val routine = assertIs<Load.Ready<List<Template>>>(model.state.value.templates)
 
@@ -92,24 +104,101 @@ class PlanningViewModelTest {
         }
 
     @Test
-    fun aFailedSkipKeepsTheListAndShowsTheFailure() =
+    fun offlineSkipDeleteAndPauseAreQueuedShownAfterARestartAndReplayed() =
         runTest {
-            api.plansReply = { listOf(plan("p1", "2026-12-08")) }
+            api.plansReply = { listOf(plan("p1", "2026-12-08"), plan("p2", "2026-12-08")) }
+            api.templatesReply = { listOf(template("t1", "Beine", weekdays = listOf(1, 4))) }
+            val outbox = MemoryOutbox()
+            val offlineFailure = ApiFailure.Network(IOException("offline"))
             val failing =
                 object : MakarraApi by api {
                     override suspend fun updatePlanStatus(
                         id: String,
                         status: PlanStatus,
                         sessionId: String?,
-                    ) = throw ApiFailure.Network(IOException("offline"))
+                    ) = throw offlineFailure
+
+                    override suspend fun deletePlan(id: String) = throw offlineFailure
+
+                    override suspend fun updateTemplate(
+                        id: String,
+                        body: TemplateWrite,
+                    ) = throw offlineFailure
                 }
-            val offline = PlanListViewModel(failing, PlanningFakeMirror(failing), TestClock())
-            offline.load()
+            val mirror = PlanningFakeMirror(failing)
+            val model = PlanListViewModel(failing, mirror, planningQueue(outbox) {}, TestClock())
+            model.load()
+            val routine = assertIs<Load.Ready<List<Template>>>(model.state.value.templates).value.single()
 
-            offline.skip("p1")
+            model.skip("p1")
+            model.delete("p2")
+            model.setPaused(routine, paused = true)
 
-            assertIs<ApiFailure.Network>(offline.state.value.failure)
-            val plans = assertIs<Load.Ready<List<Plan>>>(offline.state.value.plans).value
+            assertNull(model.state.value.failure)
+            assertEquals(
+                listOf(OutboxKind.PatchPlan, OutboxKind.DeletePlan, OutboxKind.PatchTemplate),
+                outbox.entries.map { it.kind },
+            )
+            val plans = assertIs<Load.Ready<List<Plan>>>(model.state.value.plans).value
+            assertEquals(listOf("p1"), plans.map { it.id })
+            assertEquals(PlanStatus.Skipped, plans.single().status)
+            assertTrue(assertIs<Load.Ready<List<Template>>>(model.state.value.templates).value.single().paused)
+
+            // A restart reads the same durable queue over the offline mirror.
+            api.plansReply = { throw offlineFailure }
+            api.templatesReply = { throw offlineFailure }
+            val restarted = PlanListViewModel(failing, mirror, planningQueue(outbox) {}, TestClock())
+            restarted.load()
+
+            val restartedPlans = assertIs<Load.Ready<List<Plan>>>(restarted.state.value.plans).value
+            assertEquals(listOf("p1"), restartedPlans.map { it.id })
+            assertEquals(PlanStatus.Skipped, restartedPlans.single().status)
+            assertTrue(assertIs<Load.Ready<List<Template>>>(restarted.state.value.templates).value.single().paused)
+            assertEquals(3, outbox.entries.size)
+
+            // Reconnect: the next load flushes the queue, then reads the server's rows.
+            api.plansReply = { listOf(plan("p1", "2026-12-08", PlanStatus.Skipped)) }
+            api.templatesReply = { listOf(template("t1", "Beine", paused = true, weekdays = listOf(1, 4))) }
+            val online =
+                PlanListViewModel(
+                    api,
+                    mirror,
+                    planningQueue(outbox) { OutboxFlusher(outbox, api) {}.flush() },
+                    TestClock(),
+                )
+            online.load()
+
+            assertEquals(emptyList(), outbox.entries)
+            assertEquals(listOf("p1" to PlanStatus.Skipped), api.statusPatches)
+            assertTrue("deletePlan p2" in api.calls)
+            assertTrue(
+                api.updatedTemplates
+                    .single()
+                    .second.paused,
+            )
+        }
+
+    @Test
+    fun aRefusedSkipShowsTheFailureAndQueuesNothing() =
+        runTest {
+            api.plansReply = { listOf(plan("p1", "2026-12-08")) }
+            val outbox = MemoryOutbox()
+            val refusing =
+                object : MakarraApi by api {
+                    override suspend fun updatePlanStatus(
+                        id: String,
+                        status: PlanStatus,
+                        sessionId: String?,
+                    ) = throw conflict("Already done.", "conflict")
+                }
+            val model = PlanListViewModel(refusing, PlanningFakeMirror(refusing), planningQueue(outbox) {}, TestClock())
+            model.load()
+
+            model.skip("p1")
+
+            assertIs<ApiFailure.Conflict>(model.state.value.failure)
+            assertTrue(outbox.entries.isEmpty())
+            val plans = assertIs<Load.Ready<List<Plan>>>(model.state.value.plans).value
             assertEquals(PlanStatus.Planned, plans.single().status)
         }
 
@@ -150,7 +239,7 @@ class PlanningViewModelTest {
             editor.save()
 
             api.templatesReply = { listOf(template("t1", "Push")) }
-            val list = PlanListViewModel(api, PlanningFakeMirror(api), TestClock())
+            val list = PlanListViewModel(api, PlanningFakeMirror(api), planningQueue(MemoryOutbox()) {}, TestClock())
             list.load()
 
             val templates = assertIs<Load.Ready<List<Template>>>(list.state.value.templates)
@@ -253,7 +342,13 @@ class PlanningViewModelTest {
             mirror.templates = listOf(template("t1", "Beine"))
             api.plansReply = { throw ApiFailure.Network(IOException("offline")) }
             api.templatesReply = { throw ApiFailure.Unavailable(retryAfterSeconds = 30) }
-            val model = PlanListViewModel(api, mirror, TestClock(Instant.parse("2026-12-09T08:00:00Z")))
+            val model =
+                PlanListViewModel(
+                    api,
+                    mirror,
+                    planningQueue(MemoryOutbox()) {},
+                    TestClock(Instant.parse("2026-12-09T08:00:00Z")),
+                )
 
             model.load()
 
@@ -269,7 +364,13 @@ class PlanningViewModelTest {
         runTest {
             val mirror = PlanningFakeMirror(api)
             mirror.plans = listOf(plan("cached", "2026-12-09"))
-            val model = PlanListViewModel(api, mirror, TestClock(Instant.parse("2026-12-09T08:00:00Z")))
+            val model =
+                PlanListViewModel(
+                    api,
+                    mirror,
+                    planningQueue(MemoryOutbox()) {},
+                    TestClock(Instant.parse("2026-12-09T08:00:00Z")),
+                )
             var shownWhileLoading: Load<List<Plan>>? = null
             api.plansReply = {
                 shownWhileLoading = model.state.value.plans
@@ -288,7 +389,7 @@ class PlanningViewModelTest {
     fun aServerErrorThatIsNotOfflineIsShown() =
         runTest {
             api.plansReply = { throw conflict("Nope.", "other") }
-            val model = PlanListViewModel(api, PlanningFakeMirror(api), TestClock())
+            val model = PlanListViewModel(api, PlanningFakeMirror(api), planningQueue(MemoryOutbox()) {}, TestClock())
 
             model.load()
 
@@ -454,4 +555,185 @@ class PlanningViewModelTest {
         assertEquals(1, plan("p1", "2026-12-09").exerciseCountOrNull())
         assertNull(plan("p0", "2026-12-09").copy(exercises = emptyList()).exerciseCountOrNull())
     }
+
+    @Test
+    fun aNewerOnlinePauseIsNotRevertedByAnOlderQueuedSnapshot() =
+        runTest {
+            val outbox = MemoryOutbox()
+            val api = PlanningFakeApi()
+            var blocked = true
+            val gated =
+                object : MakarraApi by api {
+                    override suspend fun deleteSession(id: String) {
+                        if (blocked) throw ApiFailure.Network(IOException("offline"))
+                    }
+                }
+            var t1Paused = false
+            var t2Paused = false
+            api.templatesReply = {
+                listOf(
+                    template("t1", "Beine", paused = t1Paused, weekdays = listOf(1)),
+                    template("t2", "Push", paused = t2Paused, weekdays = listOf(2)),
+                )
+            }
+            api.updateTemplateReply = { id, write ->
+                when (id) {
+                    "t1" -> t1Paused = write.paused
+                    "t2" -> t2Paused = write.paused
+                }
+                template(id, write.title, paused = write.paused, weekdays = write.weekdays)
+            }
+            val flusher = OutboxFlusher(outbox, gated) {}
+            outbox.enqueue(
+                queued(
+                    "1",
+                    OutboxKind.DeleteSession,
+                    encodeOutboxPayload(DeleteSessionPayload.serializer(), DeleteSessionPayload("s0")),
+                    1,
+                ),
+            )
+            outbox.enqueue(queuedPause("2", template("t1", "Beine", weekdays = listOf(1)), 2))
+            outbox.enqueue(queuedPause("3", template("t2", "Push", weekdays = listOf(2)), 3))
+            val model =
+                PlanListViewModel(
+                    gated,
+                    PlanningFakeMirror(gated),
+                    planningQueue(outbox) { flusher.flush() },
+                    TestClock(),
+                )
+            model.load()
+            val shown =
+                assertIs<Load.Ready<List<Template>>>(model.state.value.templates)
+                    .value
+                    .first { it.id == "t1" }
+            assertTrue(shown.paused)
+
+            // The user resumes the routine online while the older pause snapshot is still queued.
+            model.setPaused(shown, paused = false)
+            assertFalse(t1Paused)
+
+            blocked = false
+            flusher.flush()
+            model.load()
+
+            val saved = assertIs<Load.Ready<List<Template>>>(model.state.value.templates).value
+            assertFalse(saved.first { it.id == "t1" }.paused, "the newer online resume must win")
+            assertTrue(saved.first { it.id == "t2" }.paused, "the unrelated queued pause stays")
+        }
+
+    @Test
+    fun aSuccessfulFlushDoesNotResurrectADeletedPlanWhenTheRefreshFails() =
+        runTest {
+            val outbox = MemoryOutbox()
+            val api = PlanningFakeApi()
+            api.plansReply = { throw ApiFailure.Network(IOException("offline")) }
+            val mirror =
+                PlanningFakeMirror(api).apply {
+                    plans = listOf(plan("p1", "2026-12-08"), plan("p2", "2026-12-08"))
+                }
+            outbox.enqueue(
+                queued(
+                    "1",
+                    OutboxKind.DeletePlan,
+                    encodeOutboxPayload(DeletePlanPayload.serializer(), DeletePlanPayload("p2")),
+                    1,
+                ),
+            )
+            val flusher = OutboxFlusher(outbox, api) {}
+            val model =
+                PlanListViewModel(api, mirror, planningQueue(outbox) { flusher.flush() }, TestClock())
+
+            model.load()
+
+            val plans = assertIs<Load.Ready<List<Plan>>>(model.state.value.plans).value
+            assertEquals(listOf("p1"), plans.map { it.id })
+        }
+
+    @Test
+    fun aParkedDeleteIsNotShownAsAppliedWhenTheRefreshFails() =
+        runTest {
+            val outbox = MemoryOutbox()
+            val api = PlanningFakeApi()
+            api.plansReply = { throw ApiFailure.Network(IOException("offline")) }
+            val mirror =
+                PlanningFakeMirror(api).apply {
+                    plans = listOf(plan("p1", "2026-12-08"), plan("p2", "2026-12-08"))
+                }
+            val refused =
+                object : MakarraApi by api {
+                    override suspend fun deletePlan(id: String) =
+                        throw ApiFailure.Forbidden(ErrorBody(ErrorCode.Forbidden, "nope", details = null))
+                }
+            outbox.enqueue(
+                queued(
+                    "1",
+                    OutboxKind.DeletePlan,
+                    encodeOutboxPayload(DeletePlanPayload.serializer(), DeletePlanPayload("p2")),
+                    1,
+                ),
+            )
+            val flusher = OutboxFlusher(outbox, refused) {}
+            val model =
+                PlanListViewModel(refused, mirror, planningQueue(outbox) { flusher.flush() }, TestClock())
+
+            model.load()
+
+            assertEquals(1, outbox.parked().size)
+            val plans = assertIs<Load.Ready<List<Plan>>>(model.state.value.plans).value
+            assertEquals(listOf("p1", "p2"), plans.map { it.id })
+        }
+
+    @Test
+    fun aStaleSkipDoesNotCancelAQueuedDelete() =
+        runTest {
+            val outbox = MemoryOutbox()
+            val api = PlanningFakeApi()
+            api.plansReply = { listOf(plan("p1", "2026-12-08")) }
+            val model =
+                PlanListViewModel(api, PlanningFakeMirror(api), planningQueue(outbox) {}, TestClock())
+            model.load()
+            outbox.enqueue(
+                queued(
+                    "1",
+                    OutboxKind.DeletePlan,
+                    encodeOutboxPayload(DeletePlanPayload.serializer(), DeletePlanPayload("p1")),
+                    1,
+                ),
+            )
+
+            model.skip("p1")
+
+            assertTrue(
+                outbox.pending().any { it.kind == OutboxKind.DeletePlan },
+                "a stale card's skip must not cancel the queued delete",
+            )
+        }
+
+    private fun queuedPause(
+        id: String,
+        template: Template,
+        seconds: Long,
+    ): OutboxEntry {
+        val write = template.toWrite().copy(paused = true)
+        val payload = PatchTemplatePayload.of(template.id, write)
+        return queued(
+            id,
+            OutboxKind.PatchTemplate,
+            encodeOutboxPayload(PatchTemplatePayload.serializer(), payload),
+            seconds,
+        )
+    }
+
+    private fun queued(
+        id: String,
+        kind: OutboxKind,
+        payloadJson: String,
+        seconds: Long,
+    ) = OutboxEntry(
+        LocalId(id),
+        kind,
+        payloadJson,
+        Instant.parse("2026-12-08T18:00:00Z").plusSeconds(seconds),
+        attempts = 0,
+    )
 }

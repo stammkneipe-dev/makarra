@@ -10,12 +10,20 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.data.MirrorRepository
+import dev.stammkneipe.makarra.data.encodeOutboxPayload
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.Outbox
+import dev.stammkneipe.makarra.model.OutboxEntry
+import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.Weekday
+import dev.stammkneipe.makarra.network.MakarraJson
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import java.time.Instant
 
 /** The mirrored lists planning reads offline (PLAN.md section 7, #217). The app hands in `MirrorRepository`. */
@@ -48,14 +56,54 @@ class MirrorPlanning(
     override suspend fun templates(): List<Template> = mirror.templates()
 }
 
-/** What the planning and program screens need from the app graph. [onUnauthorized] is the one sign-out. */
+/**
+ * The durable queue for planning writes: [outbox] keeps them across a restart, [flush] sends them when the
+ * server answers, and [exclusive] serializes a direct write with the flusher.
+ */
+class PlanningQueue(
+    val outbox: Outbox,
+    val flush: suspend () -> Unit,
+    val exclusive: suspend (suspend () -> Unit) -> Unit,
+)
+
+/**
+ * What the planning and program screens need from the app graph. [onUnauthorized] is the one sign-out.
+ */
 class PlanningDeps(
     val api: MakarraApi,
     val mirror: PlanningMirror,
+    val queue: PlanningQueue,
     val clock: () -> Instant,
     val locale: () -> String,
     val onUnauthorized: suspend () -> Unit,
 )
+
+/** Queues [payload] as [kind]; OutboxFlusher sends it once the server answers. */
+internal suspend fun <T> Outbox.queue(
+    kind: OutboxKind,
+    serializer: KSerializer<T>,
+    payload: T,
+    at: Instant,
+) = enqueue(
+    OutboxEntry(
+        id = LocalId.random(),
+        kind = kind,
+        payloadJson = encodeOutboxPayload(serializer, payload),
+        createdAt = at,
+        attempts = 0,
+    ),
+)
+
+/** The payload of a queued row, or null when an older app wrote a shape this build no longer reads. */
+internal fun <T> decodeOutboxPayload(
+    serializer: KSerializer<T>,
+    json: String,
+): T? =
+    try {
+        MakarraJson.decodeFromString(serializer, json)
+    } catch (ignored: SerializationException) {
+        null
+    }
 
 /** A failure that means "try again later": a screen keeps the mirror, the outbox may keep the write. */
 internal val ApiFailure.isOffline: Boolean

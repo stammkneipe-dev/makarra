@@ -64,6 +64,22 @@ internal abstract class OutboxDao {
     open suspend fun enqueue(row: OutboxRow) {
         if (replacePayload(row.id, row.kind, row.payloadJson) == 0) insert(row)
     }
+
+    /**
+     * One transaction: the rows matching [matches] are read, removed, and [replacement] is queued. A throw
+     * from [matches] rolls everything back, so no matched row is lost without its replacement.
+     */
+    @Transaction
+    open suspend fun supersede(
+        matches: (OutboxRow) -> Boolean,
+        replacement: OutboxRow,
+    ): Boolean {
+        val stale = pending().filter(matches)
+        if (stale.isEmpty()) return false
+        stale.forEach { remove(it.id) }
+        if (replacePayload(replacement.id, replacement.kind, replacement.payloadJson) == 0) insert(replacement)
+        return true
+    }
 }
 
 /**
@@ -101,6 +117,21 @@ class RoomOutbox(
         id: LocalId,
         reason: String,
     ) = dao.park(id.value, reason)
+
+    override suspend fun supersede(
+        matches: (OutboxEntry) -> Boolean,
+        replacement: OutboxEntry,
+    ): Boolean =
+        dao.supersede(
+            { row -> matches(entryOf(row)) },
+            OutboxRow(
+                id = replacement.id.value,
+                kind = replacement.kind.name,
+                payloadJson = replacement.payloadJson,
+                createdAt = replacement.createdAt.toEpochMilli(),
+                attempts = replacement.attempts,
+            ),
+        )
 
     override suspend fun parked(): List<ParkedEntry> =
         dao.parked().mapNotNull { row -> row.parkedReason?.let { ParkedEntry(entryOf(row), it) } }
