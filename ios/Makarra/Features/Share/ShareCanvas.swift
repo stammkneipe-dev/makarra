@@ -23,7 +23,6 @@ struct ShareCanvas: View {
     let background: ShareBackground
     let stats: WorkoutShareStats
     let options: ShareOptions
-    var marginRatio = ShareLayout.defaultMarginRatio
     /// The registered Gold pack font; nil draws Gold in Helvetica Neue.
     var goldFont: String?
     /// The still image freezes the sheen; the video's base frame has none and adds it per frame.
@@ -31,7 +30,7 @@ struct ShareCanvas: View {
 
     var body: some View {
         let size = options.format.size
-        let layout = ShareLayout(canvas: size, edge: options.edge, corner: options.corner, marginRatio: marginRatio)
+        let layout = ShareLayout(canvas: size, edge: options.edge, corner: options.corner)
         ZStack(alignment: .topLeading) {
             BackgroundLayer(background: background)
                 .frame(width: size.width, height: size.height)
@@ -41,13 +40,17 @@ struct ShareCanvas: View {
                 Scrim(edge: options.edge, tint: options.style == .gold ? .white : options.tint)
                     .frame(width: size.width, height: size.height)
             }
+            // Tall content truncates at the frame instead of spilling into the safe zones;
+            // the clip must precede the offset, or it clips in un-offset coordinates.
             if options.style == .gold {
                 GoldOverlay(stats: stats, exercise: options.chosenExercise, font: GoldFont(pack: goldFont), mode: goldMode, edge: options.edge)
                     .frame(width: layout.statsFrame.width, height: layout.statsFrame.height)
+                    .clipped()
                     .offset(x: layout.statsFrame.minX, y: layout.statsFrame.minY)
             } else {
                 StatsOverlay(style: options.style, stats: stats, tint: options.tint, exercise: options.chosenExercise)
                     .frame(width: layout.statsFrame.width, height: layout.statsFrame.height, alignment: options.edge == .top ? .top : .bottom)
+                    .clipped()
                     .offset(x: layout.statsFrame.minX, y: layout.statsFrame.minY)
             }
             BrandLockup(text: options.tint)

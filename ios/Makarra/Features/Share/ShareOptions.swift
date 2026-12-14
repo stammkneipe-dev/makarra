@@ -147,25 +147,40 @@ struct ShareOptions: Equatable, Sendable {
     var corner: LockupCorner { chosenCorner ?? .default(for: edge) }
 }
 
+/// Instagram story chrome (#294): the share of the canvas the story header, caption field and
+/// reply bar cover. Text and the lockup stay inside this rect on every variant and format; the
+/// photo stays full-bleed. Top is about 250 px at 1080x1920, bottom a little more.
+enum ShareSafeZone {
+    static let topFraction: CGFloat = 0.13
+    static let bottomFraction: CGFloat = 0.18
+    static let sideFraction: CGFloat = 0.05
+
+    static func rect(in canvas: CGSize) -> CGRect {
+        let side = (canvas.width * sideFraction).rounded()
+        let top = (canvas.height * topFraction).rounded()
+        let bottom = (canvas.height * bottomFraction).rounded()
+        return CGRect(
+            x: side, y: top,
+            width: canvas.width - 2 * side,
+            height: canvas.height - top - bottom
+        )
+    }
+}
+
 /// Where the stats block and the corner lockup sit on the canvas, in export points (= pixels).
-/// A lockup on the stats edge pushes the stats inward, so all four corners stay pickable and
-/// the two never overlap.
+/// Both frames lie inside `ShareSafeZone`; a lockup on the stats edge pushes the stats inward,
+/// so all four corners stay pickable and the two never overlap.
 struct ShareLayout: Equatable, Sendable {
     let canvas: CGSize
     let edge: OverlayEdge
     let corner: LockupCorner
-    /// The edge margin on all four sides, as a share of the canvas width.
-    var marginRatio: CGFloat = Self.defaultMarginRatio
-
-    static let defaultMarginRatio: CGFloat = 0.08
 
     static let wordSize: CGFloat = 40
     /// Room reserved for the lockup; "Makarra" at 40 pt plus the plate needs about 215 pt.
     static let lockupWidth: CGFloat = 320
     static let gap: CGFloat = 32
 
-    /// Keeps the lockup clear of Instagram's story chrome.
-    var margin: CGFloat { (canvas.width * marginRatio).rounded() }
+    var safeRect: CGRect { ShareSafeZone.rect(in: canvas) }
 
     /// The grey plate is 1.6 times the cap height of the wordmark; smaller, its texture and inner
     /// ring blur away.
@@ -177,17 +192,16 @@ struct ShareLayout: Equatable, Sendable {
 
     var lockupFrame: CGRect {
         let size = CGSize(width: Self.lockupWidth, height: Self.lockupHeight)
-        let x = corner.isLeading ? margin : canvas.width - margin - size.width
-        let y = corner.edge == .top ? margin : canvas.height - margin - size.height
+        let x = corner.isLeading ? safeRect.minX : safeRect.maxX - size.width
+        let y = corner.edge == .top ? safeRect.minY : safeRect.maxY - size.height
         return CGRect(origin: CGPoint(x: x, y: y), size: size)
     }
 
-    /// The stats grow from their edge up to the middle of the canvas, never past it.
+    /// The stats grow from their edge, at most half the canvas tall, inside the safe rect.
     var statsFrame: CGRect {
         let shift = corner.edge == edge ? Self.lockupHeight + Self.gap : 0
-        let inset = margin + shift
-        let height = canvas.height / 2 - inset
-        let y = edge == .top ? inset : canvas.height - inset - height
-        return CGRect(x: margin, y: y, width: canvas.width - 2 * margin, height: height)
+        let height = min(safeRect.height - shift, (canvas.height / 2).rounded())
+        let y = edge == .top ? safeRect.minY + shift : safeRect.maxY - shift - height
+        return CGRect(x: safeRect.minX, y: y, width: safeRect.width, height: max(0, height))
     }
 }

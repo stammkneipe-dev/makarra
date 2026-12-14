@@ -156,4 +156,75 @@ class ShareBitmapTest {
         val long = shareBitmap(session(), week, "Sehr langes Training ".repeat(6), java.util.Locale.GERMAN)
         assertTrue(long.height > short.height, "Long title height ${long.height}, short title height ${short.height}")
     }
+
+    @Test
+    fun safeZoneIsTheStoryChromeFractions() {
+        assertEquals(0.13f, ShareSafeZone.TOP_FRACTION)
+        assertEquals(0.18f, ShareSafeZone.BOTTOM_FRACTION)
+        assertEquals(0.05f, ShareSafeZone.SIDE_FRACTION)
+        val rect = ShareSafeZone.rect(1080, 1920)
+        assertTrue(kotlin.math.abs(rect.left - 54f) < 0.01f, "left=${rect.left}")
+        assertTrue(kotlin.math.abs(rect.top - 249.6f) < 0.01f, "top=${rect.top}")
+        assertTrue(kotlin.math.abs(rect.right - 1026f) < 0.01f, "right=${rect.right}")
+        assertTrue(kotlin.math.abs(rect.bottom - 1574.4f) < 0.01f, "bottom=${rect.bottom}")
+    }
+
+    private fun exercise(
+        id: String,
+        name: String,
+        position: Int,
+    ) = SessionExercise(
+        id = id,
+        exerciseId = id,
+        exerciseName = name,
+        exerciseNameDe = name,
+        exerciseDisplayName = name,
+        position = position,
+        notes = null,
+        superset = null,
+        warmupSets = emptyList(),
+        sets = emptyList(),
+    )
+
+    private fun assertInsideSafeZone(layout: ShareImageLayout) {
+        assertEquals(ShareSafeZone.rect(layout.canvasWidth, layout.canvasHeight).toString(), layout.safeRect.toString())
+        val frames =
+            listOfNotNull(layout.headingRect, layout.dateRect, layout.ringRect) + layout.exercises.map { it.rect }
+        frames.forEach { rect ->
+            val safe = layout.safeRect
+            assertTrue(rect.left >= safe.left - 0.01f, "left ${rect.left} < ${safe.left}: $rect")
+            assertTrue(rect.top >= safe.top - 0.01f, "top ${rect.top} < ${safe.top}: $rect")
+            assertTrue(rect.right <= safe.right + 0.01f, "right ${rect.right} > ${safe.right}: $rect")
+            assertTrue(rect.bottom <= safe.bottom + 0.01f, "bottom ${rect.bottom} > ${safe.bottom}: $rect")
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun everyFrameStaysInTheSafeZone() {
+        val many = session((0 until 30).map { exercise("e$it", "Übung $it", it) })
+        val layouts =
+            listOf(
+                shareLayout(session(), week, null, java.util.Locale.GERMAN),
+                shareLayout(session(), null, null, java.util.Locale.GERMAN),
+                shareLayout(session(emptyList()), week, null, java.util.Locale.GERMAN),
+                shareLayout(session(), week, "Sehr langes Training ".repeat(6), java.util.Locale.GERMAN),
+                shareLayout(many, week, null, java.util.Locale.GERMAN),
+                shareLayout(many, null, "Push", java.util.Locale.GERMAN),
+            )
+        layouts.forEach { assertInsideSafeZone(it) }
+        assertEquals(30, layouts[4].exercises.size)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aListPastTheHeightCapTruncatesInsideTheSafeZone() {
+        val many = session((0 until 100).map { exercise("e$it", "Übung $it", it) })
+
+        val layout = shareLayout(many, week, null, java.util.Locale.GERMAN)
+
+        assertEquals(8192, layout.canvasHeight)
+        assertTrue(layout.exercises.size < 100, "exercises=${layout.exercises.size}")
+        assertInsideSafeZone(layout)
+    }
 }

@@ -22,10 +22,9 @@ enum ShareExport {
         background: ShareBackground,
         stats: WorkoutShareStats,
         options: ShareOptions,
-        marginRatio: CGFloat = ShareLayout.defaultMarginRatio,
         goldFont: String? = nil
     ) -> SharedImage? {
-        let canvas = ShareCanvas(background: background, stats: stats, options: options, marginRatio: marginRatio, goldFont: goldFont)
+        let canvas = ShareCanvas(background: background, stats: stats, options: options, goldFont: goldFont)
         let renderer = ImageRenderer(content: canvas)
         renderer.scale = 1
         renderer.proposedSize = ProposedViewSize(options.format.size)

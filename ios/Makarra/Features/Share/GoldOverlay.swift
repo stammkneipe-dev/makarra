@@ -34,7 +34,7 @@ struct GoldOverlay: View {
         }
     }
 
-    /// The layout in its frame, kept clear of the story chrome: about 250 px from the edge on a story.
+    /// The layout in its frame; ShareCanvas puts that frame inside the safe zone (#294).
     private func layout(_ ink: GoldInk) -> some View {
         let lines = GoldLines(stats: stats, exercise: exercise)
         return GeometryReader { proxy in
@@ -43,7 +43,6 @@ struct GoldOverlay: View {
                 case .hairline: GoldHairlineLayout(lines: lines, font: font, ink: ink)
                 }
             }
-            .padding(edge == .top ? .top : .bottom, proxy.size.height * GoldSheen.edgeClearance)
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: edge == .top ? .top : .bottom)
         }
     }
@@ -74,8 +73,6 @@ enum GoldSheen {
     /// One slow sweep takes `sweep` seconds, then the text rests until the next `period` starts.
     static let sweep = 3.2
     static let period = 4.0
-    /// Space between the layout and its frame edge, as a share of the frame height.
-    static let edgeClearance: CGFloat = 0.2
 
     /// Opacity across the streak: faint, so it reads as light passing, not a flash.
     static let alphas: [Double] = [0, 0.1, 0.3, 0.1, 0]
