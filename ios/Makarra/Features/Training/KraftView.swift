@@ -204,6 +204,10 @@ private struct PlanCard: View {
             HStack {
                 Text(plan.title)
                     .typeRole(.sectionHead)
+                if let author = plan.createdByName {
+                    Text("von \(author)")
+                        .font(.subheadline)
+                }
                 Spacer()
                 switch plan.status {
                 case .done:

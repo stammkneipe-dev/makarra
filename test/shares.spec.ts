@@ -169,6 +169,42 @@ describe("ending a share", () => {
   });
 });
 
+describe("share rollback", () => {
+  it("preserves previously granted areas when an extension fails", async () => {
+    const { owner, viewer } = await sharedPair("extend-grant", ["training"]);
+    const { code } = await invite(owner, ["training", "bodyweight"]);
+    const failed = `"namespace":"MakarraBodyweight","object":"${owner.userId}"`;
+    await setGateDown(failed, true);
+
+    try {
+      expect((await accept(viewer, code)).status).toBe(503);
+      expect(await status(viewer, `/api/users/${owner.userId}/sessions`)).toBe(200);
+    } finally {
+      await setGateDown(failed, false);
+    }
+
+    expect((await accept(viewer, code)).status).toBe(200);
+  });
+
+  it("keeps a claim closed if rollback fails", async () => {
+    const owner = await shareUser("rollback-owner");
+    const viewer = await shareUser("rollback-viewer");
+    const { code } = await invite(owner, ["training", "bodyweight"]);
+    const failed = `"namespace":"MakarraBodyweight","object":"${owner.userId}"`;
+    const cleanup = `DELETE /admin/relation-tuples?namespace=MakarraTrainingLog&object=${owner.userId}`;
+    await Promise.all([setGateDown(failed, true), setGateDown(cleanup, true)]);
+
+    try {
+      expect((await accept(viewer, code)).status).toBe(503);
+    } finally {
+      await Promise.all([setGateDown(failed, false), setGateDown(cleanup, false)]);
+    }
+
+    expect((await accept(viewer, code)).status).toBe(404);
+    expect(await status(viewer, `/api/users/${owner.userId}/sessions`)).toBe(200);
+  });
+});
+
 describe("shares while keto is down", () => {
   it("answers 503 for shared data and keeps the user's own data", async () => {
     const { owner, viewer } = await sharedPair("share-keto-down", ["training"]);

@@ -130,6 +130,7 @@
     <string name="training_finish_failed">The workout could not be saved. It stays on this device.</string>
     <string name="training_plan_not_updated">Workout saved. The plan was not changed: %1$s</string>
     <string name="planning_title">Plans and templates</string>
+    <string name="planning_author">by %1$s</string>
     <string name="planning_week">This week</string>
     <string name="planning_templates">Templates and routines</string>
     <string name="planning_no_plans">Nothing is planned for the next seven days.</string>

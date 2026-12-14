@@ -87,7 +87,7 @@ function acceptRoutes(): Hono<TrainingEnv> {
 
     if (outcome.kind === "gone") return c.json(INVITATION_GONE, 404);
 
-    if (outcome.kind === "unavailable") return c.json(unavailableBody(), 503);
+    if (outcome.kind !== "accepted") return c.json(unavailableBody(), 503);
 
     return c.json(outcome.preview);
   });

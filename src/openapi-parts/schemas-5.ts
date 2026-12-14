@@ -187,6 +187,8 @@ export const schemas5 = {
       "updated_at",
     ],
     properties: {
+      created_by_user_id: { type: "string" },
+      created_by_name: { type: ["string", "null"] },
       id: {
         type: "string",
       },

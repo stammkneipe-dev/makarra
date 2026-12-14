@@ -1,10 +1,10 @@
-// Read-only sharing (#81): invite links, the share lists, and the owner's shared data. The shared
-// reads reuse the user's own GET operations, so their queries and bodies cannot drift apart.
+import { trainerPages } from "./paths-trainer";
 import { paths7 } from "./paths-7";
 import { paths8 } from "./paths-8";
 import { paths10 } from "./paths-10";
 import { paths11 } from "./paths-11";
 import { paths12 } from "./paths-12";
+import { paths13 } from "./paths-13";
 
 const bearer = [{ bearerAuth: [] }];
 
@@ -47,7 +47,7 @@ const resourceQuery = {
   name: "resource",
   in: "query",
   description: "Which area to end; without it both end.",
-  schema: { type: "string", enum: ["training", "bodyweight"] },
+  schema: { type: "string", enum: ["training", "bodyweight", "plans"] },
 };
 
 function endShare(summary: string) {
@@ -86,7 +86,131 @@ function sharedRead<Op extends { readonly summary: string; readonly responses: o
   };
 }
 
+const session = [{ cookieAuth: [] }];
+
+const sessionErrors = {
+  "401": UNAUTHORIZED,
+  "403": errorResponse("Same-origin Origin header required for writes"),
+  "404": GONE,
+};
+
+const selection = {
+  required: true,
+  content: { "application/json": { schema: { $ref: "#/components/schemas/RequestSelection" } } },
+};
+
+const done = { description: "Completed" };
+const plans = paths12["/api/plans"];
+const item = paths13["/api/plans/{id}"];
+
+const planErrors = {
+  "404": errorResponse("Not granted or not authored by caller"),
+  "503": UNAVAILABLE,
+};
+
 export const pathsShares = {
+  ...trainerPages,
+  "/api/shares/requests": {
+    get: {
+      summary: "Pending requests without codes",
+      security: session,
+      responses: { "200": jsonResponse("Links", "PendingRequests"), "401": UNAUTHORIZED },
+    },
+    post: {
+      summary: "Request access via a single-use link valid for seven days",
+      security: session,
+      requestBody: selection,
+      responses: {
+        ...sessionErrors,
+        "201": jsonResponse("Link shown once", "RequestLink"),
+        "400": errorResponse("Validation"),
+        "429": errorResponse("Rate limit"),
+      },
+    },
+  },
+  "/api/shares/requests/{code}": {
+    parameters: [codeParameter],
+    get: {
+      summary: "Preview trainer identity and requested areas",
+      security: session,
+      responses: {
+        "200": jsonResponse("Preview", "RequestPreview"),
+        "401": UNAUTHORIZED,
+        "404": GONE,
+      },
+    },
+  },
+  "/api/shares/requests/{code}/accept": {
+    parameters: [codeParameter],
+    post: {
+      summary: "Grant a nonempty subset of requested areas",
+      security: session,
+      requestBody: selection,
+      responses: {
+        ...sessionErrors,
+        "204": done,
+        "400": errorResponse("Validation"),
+        "503": UNAVAILABLE,
+      },
+    },
+  },
+  "/api/shares/requests/{code}/decline": {
+    parameters: [codeParameter],
+    post: {
+      summary: "Decline access",
+      security: session,
+      responses: { ...sessionErrors, "204": done },
+    },
+  },
+  "/api/shares/requests/pending/{id}": {
+    parameters: item.parameters,
+    delete: {
+      summary: "Withdraw own pending link by id",
+      security: session,
+      responses: { ...sessionErrors, "204": done },
+    },
+  },
+  "/api/users/{ownerId}/plans": {
+    parameters: [ownerParameter],
+    get: {
+      ...plans.get,
+      summary: "List only plans authored by this trainer",
+      responses: { ...plans.get.responses, ...planErrors },
+    },
+    post: {
+      ...plans.post,
+      summary: "Create a plan for an athlete using catalog exercises",
+      responses: { ...plans.post.responses, ...planErrors },
+    },
+  },
+  "/api/users/{ownerId}/plans/{id}": {
+    parameters: [ownerParameter, ...item.parameters],
+    patch: {
+      ...item.patch,
+      summary: "Change the date, title or notes of an open plan authored by this trainer",
+      requestBody: {
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                title: { type: "string", maxLength: 120 },
+                planned_on: { type: "string", format: "date" },
+                notes: { type: ["string", "null"] },
+              },
+            },
+          },
+        },
+      },
+      responses: { ...item.patch.responses, ...planErrors },
+    },
+    delete: {
+      ...item.delete,
+      summary: "Delete an open plan authored by this trainer",
+      responses: { ...item.delete.responses, ...planErrors },
+    },
+  },
   "/api/shares/invitations": {
     post: {
       summary: "Create an invite link for the training log and/or bodyweight. 7 days, single use.",

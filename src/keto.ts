@@ -11,12 +11,15 @@ import type { ShareResource } from "./share-types";
  */
 const NAMESPACES: Readonly<Record<ShareResource, string>> = {
   training: "MakarraTrainingLog",
+  plans: "MakarraPlans",
   bodyweight: "MakarraBodyweight",
 };
 
-export const SHARE_RESOURCES: readonly ShareResource[] = ["training", "bodyweight"];
+export const SHARE_RESOURCES: readonly ShareResource[] = ["training", "bodyweight", "plans"];
 
-const VIEWERS = "viewers";
+function relation(resource: ShareResource) {
+  return resource === "plans" ? "editors" : "viewers";
+}
 
 /** Shares per user and area stay small; one page covers them. */
 const PAGE_SIZE = "500";
@@ -40,7 +43,7 @@ function tupleQuery(tuple: Readonly<ShareTuple>): URLSearchParams {
   return new URLSearchParams({
     namespace: NAMESPACES[tuple.resource],
     object: tuple.ownerId,
-    relation: VIEWERS,
+    relation: relation(tuple.resource),
     subject_id: tuple.viewerId,
   });
 }
@@ -51,7 +54,7 @@ export async function mayView(
   tuple: Readonly<ShareTuple>,
 ): Promise<GateResult<boolean>> {
   const query = tupleQuery(tuple);
-  query.set("relation", "view");
+  query.set("relation", tuple.resource === "plans" ? "edit" : "view");
 
   const result = await gateJson(
     gate,
@@ -74,7 +77,7 @@ export function addViewer(
     JSON.stringify({
       namespace: NAMESPACES[tuple.resource],
       object: tuple.ownerId,
-      relation: VIEWERS,
+      relation: relation(tuple.resource),
       subject_id: tuple.viewerId,
     }),
   );
@@ -96,7 +99,7 @@ async function listTuples(
 ): Promise<GateResult<ShareTuple[]>> {
   const query = new URLSearchParams({
     namespace: NAMESPACES[resource],
-    relation: VIEWERS,
+    relation: relation(resource),
     [side]: userId,
     page_size: PAGE_SIZE,
   });
@@ -153,7 +156,7 @@ export async function forgetUserShares(gate: IdentityGate, userId: string): Prom
     for (const side of ["object", "subject_id"]) {
       const query = new URLSearchParams({
         namespace: NAMESPACES[resource],
-        relation: VIEWERS,
+        relation: relation(resource),
         [side]: userId,
       });
 

@@ -4,6 +4,7 @@ import { deleteSession } from "../db/users";
 import { loginRoutes } from "./login";
 import { callbackRoutes } from "./login-callback";
 import { shareAcceptRoutes } from "./share-accept";
+import { trainerRoutes } from "./trainer-pages";
 import { signupRoutes } from "./signup";
 import { tokenFormRoutes } from "./token-forms";
 
@@ -16,6 +17,7 @@ export function pageRoutes(): Hono<{ Bindings: Env }> {
   app.route("/", sessionRoutes());
   app.route("/", tokenFormRoutes());
   app.route("/", shareAcceptRoutes());
+  app.route("/", trainerRoutes());
 
   return app;
 }

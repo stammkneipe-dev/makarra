@@ -9,7 +9,8 @@ import {
 import type { GateResult, IdentityGate } from "./identity-gate";
 import { GATE_UNAVAILABLE } from "./identity-gate";
 import type { ShareTuple } from "./keto";
-import { addViewer, mayView, removeViewer, sharesOf } from "./keto";
+import { mayView, removeViewer, sharesOf, SHARE_RESOURCES } from "./keto";
+import { grantAreas } from "./share-grants";
 import type {
   ShareEntry,
   ShareInvitation,
@@ -26,7 +27,7 @@ import type {
 
 export const SHARE_ACCEPT_PATH = "/share/accept";
 
-const INVITATION_TTL_MS = 7 * 86_400_000;
+export const INVITATION_TTL_MS = 7 * 86_400_000;
 
 /** `denied` reads as 404 like any other user's data; `unavailable` as 503. */
 export type OwnerAccess = "allowed" | "denied" | "unavailable";
@@ -37,6 +38,7 @@ export type InvitationState =
 
 export type AcceptOutcome =
   | { readonly kind: "accepted"; readonly preview: ShareInvitationPreview }
+  | { readonly kind: "incomplete" }
   | { readonly kind: "gone" }
   | { readonly kind: "unavailable" };
 
@@ -86,8 +88,7 @@ export async function invitationState(
 }
 
 /**
- * Accepts once: the D1 claim makes the code single-use before Keto is written, and a failed Keto
- * write releases the claim so the link still works later. The owner cannot accept their own link.
+ * The D1 claim makes the code single-use before Keto is written. Only release after a clean rollback.
  */
 export async function acceptInvitation(
   db: Readonly<D1Database>,
@@ -105,17 +106,11 @@ export async function acceptInvitation(
 
   if (!claimed) return { kind: "gone" };
 
-  const writes = await Promise.all(
-    state.preview.resources.map((resource) =>
-      addViewer(gate, { resource, ownerId: state.preview.owner_id, viewerId }),
-    ),
-  );
+  const result = await grantAreas(gate, state.preview.owner_id, viewerId, state.preview.resources);
 
-  if (writes.some((write) => write.kind === "unavailable")) {
-    await releaseShareInvitation(db, codeHash);
+  if (result === "unavailable") await releaseShareInvitation(db, codeHash);
 
-    return GATE_UNAVAILABLE;
-  }
+  if (result !== "accepted") return { kind: result };
 
   return { kind: "accepted", preview: state.preview };
 }
@@ -203,7 +198,7 @@ export async function endShare(
   gate: IdentityGate,
   ownerId: string,
   viewerId: string,
-  resources: readonly ShareResource[],
+  resources: readonly ShareResource[] = SHARE_RESOURCES,
 ): Promise<GateResult<true>> {
   const deletes = await Promise.all(
     resources.map((resource) => removeViewer(gate, { resource, ownerId, viewerId })),

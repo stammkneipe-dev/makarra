@@ -118,6 +118,7 @@ struct Plan: Codable, Sendable, Equatable, Identifiable {
     /// Set on plans a Trainingsplan created. Plain optionals: a Worker before ADR-010 omits them.
     var programRunID: String? = nil
     var programSession: Int? = nil
+    var createdByName: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -132,6 +133,7 @@ struct Plan: Codable, Sendable, Equatable, Identifiable {
         case updatedAt = "updated_at"
         case programRunID = "program_run_id"
         case programSession = "program_session"
+        case createdByName = "created_by_name"
     }
 
     /// The notes to show. A plan a routine created carries the fixed German word "Routine"

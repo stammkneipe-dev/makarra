@@ -1,5 +1,5 @@
 import { exerciseInUse, exerciseNames, insertExercise, updateExercise } from "../db/exercises";
-import { exerciseInPlan } from "../db/plans";
+import { exerciseInPlan } from "../db/plan-exercises";
 import { exerciseInProgram } from "../db/programs";
 import { exerciseInTemplate } from "../db/templates";
 import type { MuscleChoice } from "../domain/own-exercise";

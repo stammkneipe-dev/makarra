@@ -130,6 +130,7 @@
     <string name="training_finish_failed">Não foi possível salvar o treino. Ele fica neste aparelho.</string>
     <string name="training_plan_not_updated">Treino salvo. O plano ficou inalterado: %1$s</string>
     <string name="planning_title">Planos e modelos</string>
+    <string name="planning_author">por %1$s</string>
     <string name="planning_week">Esta semana</string>
     <string name="planning_templates">Modelos e rotinas</string>
     <string name="planning_no_plans">Nada planejado para os próximos sete dias.</string>

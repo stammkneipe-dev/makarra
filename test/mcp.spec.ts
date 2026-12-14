@@ -20,6 +20,7 @@ const READ_TOOLS = [
   "get_bodyweight_trend",
   "get_muscle_volume",
   "list_plans",
+  "list_athletes",
   "list_templates",
   "list_programs",
   "get_program_progress",
