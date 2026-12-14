@@ -35,7 +35,7 @@ describe("request locale is required", () => {
   it("does not default a locale or pass a language literal", () => {
     expect(
       lineHits(env.TEST_SERVER_SOURCES, LOCALE_BYPASS),
-      'Pass the request locale: c.get(\'locale\') behind requireUser, ToolContext.locale in a tool, or requestLocale() where no user middleware ran. Do not default a Locale parameter and do not pass "en", "de", or "es".',
+      'Pass the request locale: c.get(\'locale\') behind requireUser, ToolContext.locale in a tool, or requestLocale() where no user middleware ran. Do not default a Locale parameter and do not pass a language literal ("en", "de", "es", "pt").',
     ).toEqual([]);
   });
 
@@ -49,7 +49,7 @@ describe("request locale is required", () => {
   it("shrunk: flags the German locale default committed in 2ebabb67", () => {
     expect(
       lineHits(env.TEST_LOCALE_HISTORY, LOCALE_BYPASS),
-      'Pass the request locale: c.get(\'locale\') behind requireUser, ToolContext.locale in a tool, or requestLocale() where no user middleware ran. Do not default a Locale parameter and do not pass "en", "de", or "es".',
+      'Pass the request locale: c.get(\'locale\') behind requireUser, ToolContext.locale in a tool, or requestLocale() where no user middleware ran. Do not default a Locale parameter and do not pass a language literal ("en", "de", "es", "pt").',
     ).toEqual([
       "src/db/programs.ts:127",
       "src/db/programs.ts:137",
