@@ -169,7 +169,15 @@ export const schemas2 = {
   },
   Profile: {
     type: "object",
-    required: ["display_name", "height_cm", "weekly_strength_target", "latest_bodyweight"],
+    required: [
+      "display_name",
+      "height_cm",
+      "weekly_strength_target",
+      "bar_weight_kg",
+      "enabled_plates_kg",
+      "plate_colors",
+      "latest_bodyweight",
+    ],
     properties: {
       display_name: {
         type: "string",
@@ -181,6 +189,27 @@ export const schemas2 = {
         type: "integer",
         minimum: 1,
         maximum: 14,
+      },
+      bar_weight_kg: {
+        type: "number",
+        minimum: 0,
+        maximum: 50,
+        description: "Bar weight in kg, 0 to 50 in 0.5 steps (ADR-029). Default 20.",
+      },
+      enabled_plates_kg: {
+        type: "array",
+        items: { type: "number", enum: [25, 20, 15, 10, 5, 2.5, 1.25] },
+        maxItems: 7,
+        description: "Plate denominations the user has, largest first (ADR-029). Default all.",
+      },
+      plate_colors: {
+        type: "object",
+        additionalProperties: {
+          type: "string",
+          enum: ["red", "blue", "yellow", "green", "white", "black", "silver", "orange", "purple"],
+        },
+        description:
+          'Color overrides by plate kg as string ("25", "2.5"); absent keys use the standard IWF/IPF color (ADR-029). Unknown keys are ignored.',
       },
       latest_bodyweight: {
         oneOf: [

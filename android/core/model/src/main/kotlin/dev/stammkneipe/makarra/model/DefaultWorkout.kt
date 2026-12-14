@@ -290,6 +290,7 @@ class DefaultWorkoutReducer(
                 notes = null,
                 sets = listOf(starter),
                 superset = null,
+                equipment = exercise.equipment,
             )
         return draft.copy(exercises = draft.exercises + added)
     }
@@ -475,6 +476,7 @@ private object PlanCopy {
             notes = exercise.notes,
             sets = sets,
             superset = exercise.superset,
+            equipment = exercise.exerciseEquipment,
         )
     }
 

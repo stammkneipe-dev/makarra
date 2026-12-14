@@ -11,6 +11,7 @@ internal fun catalogExercise(
     id: String = "bench",
     kind: ExerciseKind = ExerciseKind.Strength,
     measure: ExerciseMeasure = ExerciseMeasure.Reps,
+    equipment: ExerciseEquipment? = null,
 ) = Exercise(
     id = id,
     userId = null,
@@ -26,7 +27,7 @@ internal fun catalogExercise(
     imageCount = 0,
     createdAt = "2026-01-01T00:00:00Z",
     muscles = emptyList(),
-    equipment = null,
+    equipment = equipment,
     notes = null,
     archivedAt = null,
     measure = measure,

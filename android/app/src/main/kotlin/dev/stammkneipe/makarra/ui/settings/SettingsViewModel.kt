@@ -98,8 +98,11 @@ class SettingsViewModel(
     /** Sends only the fields that differ; a target outside 1…14 or an empty patch sends nothing. */
     suspend fun saveProfile(patch: ProfilePatch) {
         val target = patch.weeklyStrengthTarget
-        if (target != null && target !in WeeklyTarget.RANGE) return
-        if (patch == ProfilePatch()) return
+        val bar = patch.barWeightKg
+        val invalid =
+            (target != null && target !in WeeklyTarget.RANGE) ||
+                (bar != null && (bar !in PlateBarWeight.RANGE || !PlateBarWeight.isStep(bar)))
+        if (invalid || patch == ProfilePatch()) return
         when (val saved = signedIn(onSignedOut) { api.updateProfile(patch) }) {
             is Call.Ok -> {
                 local.reminder.rememberTarget(saved.value.weeklyStrengthTarget)
@@ -198,6 +201,23 @@ object WeeklyTarget {
         current: Int,
         delta: Int,
     ): Int = (current + delta).coerceIn(RANGE)
+}
+
+/** The bar weight the API accepts (ADR-029): 0–50 kg in 0.5 steps, default 20. */
+object PlateBarWeight {
+    const val MAX_KG = 50.0
+    const val STEP = 0.5
+    const val STEP_EPSILON = 1e-9
+
+    val RANGE = 0.0..MAX_KG
+
+    fun isStep(value: Double): Boolean = kotlin.math.abs(value * 2 - Math.round(value * 2)) < STEP_EPSILON
+
+    /** The stepper: one 0.5 step from [current], clamped to [RANGE]. */
+    fun step(
+        current: Double,
+        delta: Int,
+    ): Double = (current + delta * STEP).coerceIn(RANGE)
 }
 
 /** Only the fields that differ from [original]. Height text that is not a number leaves height out. */

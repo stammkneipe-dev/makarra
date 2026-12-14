@@ -1,0 +1,113 @@
+{
+  "vectors": [
+    {
+      "name": "exact-simple",
+      "targetKg": 100,
+      "barKg": 20,
+      "enabledPlates": [25, 20, 15, 10, 5, 2.5, 1.25],
+      "expected": { "kind": "exact", "perSide": [25, 15] }
+    },
+    {
+      "name": "exact-bar-only",
+      "targetKg": 20,
+      "barKg": 20,
+      "enabledPlates": [25, 20, 15, 10, 5, 2.5, 1.25],
+      "expected": { "kind": "exact", "perSide": [] }
+    },
+    {
+      "name": "exact-bar-only-no-plates",
+      "targetKg": 20,
+      "barKg": 20,
+      "enabledPlates": [],
+      "expected": { "kind": "exact", "perSide": [] }
+    },
+    {
+      "name": "below-bar",
+      "targetKg": 15,
+      "barKg": 20,
+      "enabledPlates": [25, 20, 15, 10, 5, 2.5, 1.25],
+      "expected": { "kind": "belowBar" }
+    },
+    {
+      "name": "zero",
+      "targetKg": 0,
+      "barKg": 20,
+      "enabledPlates": [25, 20, 15, 10, 5, 2.5, 1.25],
+      "expected": { "kind": "belowBar" }
+    },
+    {
+      "name": "no-plates",
+      "targetKg": 100,
+      "barKg": 20,
+      "enabledPlates": [],
+      "expected": { "kind": "noPlates" }
+    },
+    {
+      "name": "gym-without-15-and-25-exact",
+      "targetKg": 60,
+      "barKg": 20,
+      "enabledPlates": [20, 10, 5, 2.5, 1.25],
+      "expected": { "kind": "exact", "perSide": [20] }
+    },
+    {
+      "name": "nearest-tie-stays-below",
+      "targetKg": 80,
+      "barKg": 20,
+      "enabledPlates": [25, 10],
+      "expected": { "kind": "nearest", "perSide": [25], "loadKg": 70, "deltaKg": -10 }
+    },
+    {
+      "name": "nearest-above-with-smallest-plate",
+      "targetKg": 87.5,
+      "barKg": 20,
+      "enabledPlates": [20, 10, 5],
+      "expected": {
+        "kind": "nearest",
+        "perSide": [20, 10, 5],
+        "loadKg": 90,
+        "deltaKg": 2.5
+      }
+    },
+    {
+      "name": "float-0.1kg-above-bar",
+      "targetKg": 20.1,
+      "barKg": 20,
+      "enabledPlates": [25, 20, 15, 10, 5, 2.5, 1.25],
+      "expected": { "kind": "nearest", "perSide": [], "loadKg": 20, "deltaKg": -0.1 }
+    },
+    {
+      "name": "float-60.3",
+      "targetKg": 60.3,
+      "barKg": 20,
+      "enabledPlates": [25, 20, 15, 10, 5, 2.5, 1.25],
+      "expected": { "kind": "nearest", "perSide": [20], "loadKg": 60, "deltaKg": -0.3 }
+    },
+    {
+      "name": "only-smallest-plate",
+      "targetKg": 62.5,
+      "barKg": 20,
+      "enabledPlates": [1.25],
+      "expected": {
+        "kind": "exact",
+        "perSide": [
+          1.25, 1.25, 1.25, 1.25, 1.25, 1.25, 1.25, 1.25, 1.25, 1.25, 1.25, 1.25, 1.25, 1.25, 1.25,
+          1.25, 1.25
+        ]
+      }
+    },
+    {
+      "name": "women-bar-15",
+      "targetKg": 60,
+      "barKg": 15,
+      "enabledPlates": [25, 20, 15, 10, 5, 2.5, 1.25],
+      "expected": { "kind": "exact", "perSide": [20, 2.5] }
+    },
+    {
+      "name": "unsorted-duplicate-and-unknown-plates",
+      "targetKg": 50,
+      "barKg": 20,
+      "enabledPlates": [5, 999, 10, 5],
+      "expected": { "kind": "exact", "perSide": [10, 5] }
+    }
+  ]
+}

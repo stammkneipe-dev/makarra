@@ -84,6 +84,7 @@ struct SettingsView: View {
                 }
                 profileSection
                 trainingSection
+                platesSection
                 ReminderSection(app: app)
                 HealthSettingsSection(health: health)
                 AppIconSection(model: appIcon)
@@ -148,6 +149,94 @@ struct SettingsView: View {
             }
             .listRowBackground(Color.surface)
         }
+    }
+
+    /// Bar weight and the plates this gym has (ADR-029); saved with the profile, shown in the live workout.
+    @ViewBuilder
+    private var platesSection: some View {
+        if let binding = Binding($draft) {
+            Section {
+                VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                    Stepper(value: binding.barKg, in: PlateSettings.barRange, step: 0.5) {
+                        LabeledContent("Stangengewicht") {
+                            Text("\(WeightInput.text(for: binding.wrappedValue.barKg)) kg")
+                                .typeRole(.metric)
+                                .contentTransition(.numericText())
+                        }
+                    }
+                    .typeRole(.body)
+                    issue("bar_weight_kg")
+                }
+                PlateBar(
+                    perSide: PlateSettings.allPlates.filter(binding.wrappedValue.enabledPlatesKg.contains),
+                    settings: binding.wrappedValue.settings,
+                    height: 36,
+                    maxWidth: 220
+                )
+                .accessibilityHidden(true)
+                ForEach(PlateSettings.allPlates, id: \.self) { plate in
+                    HStack {
+                        Text("\(WeightInput.text(for: plate)) kg")
+                            .typeRole(.body)
+                        Spacer(minLength: Theme.Space.row)
+                        colorMenu(plate, binding)
+                        Toggle(
+                            "\(WeightInput.text(for: plate)) kg",
+                            isOn: Binding(
+                                get: { binding.wrappedValue.plateEnabled(plate) },
+                                set: { binding.wrappedValue.setPlate(plate, enabled: $0) }
+                            )
+                        )
+                        .labelsHidden()
+                        .accessibilityLabel("\(WeightInput.text(for: plate)) kg")
+                    }
+                }
+                Button { binding.wrappedValue.resetColors() } label: {
+                    Text("Standardfarben")
+                        .typeRole(.body)
+                }
+                Button {
+                    let current = binding.wrappedValue
+                    Task { await settings.saveProfile(current) }
+                } label: {
+                    Label(settings.profileSaved ? "Gespeichert" : "Speichern", systemImage: settings.profileSaved ? "checkmark" : "square.and.arrow.down")
+                }
+            } header: {
+                Text("Hantelscheiben")
+            } footer: {
+                Text("Nur Scheiben einschalten, die es in deinem Gym gibt. Die App zeigt sie im Training pro Seite an — auch offline, mit der zuletzt geladenen Einstellung.")
+                    .typeRole(.caption)
+                    .foregroundStyle(Color.inkTertiary)
+            }
+            .listRowBackground(Color.surface)
+        }
+    }
+
+    /// The fixed palette for one plate (ADR-029): swatch and name, never color-only.
+    private func colorMenu(_ plate: Double, _ binding: Binding<ProfileDraft>) -> some View {
+        let selected = binding.wrappedValue.colorKey(for: plate)
+        return Menu {
+            ForEach(PlateSettings.paletteKeys, id: \.self) { key in
+                Button { binding.wrappedValue.setColor(plate, key: key) } label: {
+                    Label {
+                        Text(verbatim: PlateColorName.name(forKey: key))
+                    } icon: {
+                        Image(systemName: binding.wrappedValue.colorKey(for: plate) == key ? "checkmark.circle.fill" : "circle.fill")
+                            .foregroundStyle(PlateStyle.color(forKey: key))
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: Theme.Space.unit) {
+                Circle()
+                    .fill(PlateStyle.color(forKey: selected))
+                    .frame(width: 18, height: 18)
+                    .overlay { Circle().strokeBorder(Color.inkTertiary, lineWidth: 1) }
+                Text(verbatim: PlateColorName.name(forKey: selected))
+                    .typeRole(.body)
+            }
+        }
+        .accessibilityLabel("\(WeightInput.text(for: plate)) kg, \(String(localized: "Farbe")) \(PlateColorName.name(forKey: selected))")
     }
 
     private func coachBotSection(_ tokens: [ApiTokenInfo]) -> some View {

@@ -43,6 +43,17 @@ internal object Light {
     val stahl = hex("#35698F")
     val stahlSoft = hex("#D8E5EF")
     val danger = hex("#B3261E")
+
+    // Plate palette (ADR-029), same hex as the iOS Colors assets.
+    val plateRed = hex("#D92323")
+    val plateBlue = hex("#1D5FD1")
+    val plateYellow = hex("#E3B505")
+    val plateGreen = hex("#1F9D4D")
+    val plateWhite = hex("#FFFFFF")
+    val plateBlack = hex("#1A1A1A")
+    val plateSilver = hex("#9AA0A6")
+    val plateOrange = hex("#E67E22")
+    val platePurple = hex("#7B3FD4")
 }
 
 internal object Dark {
@@ -66,6 +77,15 @@ internal object Dark {
     val stahl = hex("#7FB2D9")
     val stahlSoft = hex("#18283A")
     val danger = hex("#FF6B60")
+    val plateRed = hex("#FF5252")
+    val plateBlue = hex("#5B8DEF")
+    val plateYellow = hex("#FFD34D")
+    val plateGreen = hex("#3ECF6E")
+    val plateWhite = hex("#F5F5F0")
+    val plateBlack = hex("#2E2E2E")
+    val plateSilver = hex("#B8BDC4")
+    val plateOrange = hex("#FF9F45")
+    val platePurple = hex("#9D6BFF")
 }
 
 internal val LightColors: ColorScheme =

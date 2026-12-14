@@ -13,6 +13,8 @@ final class TrainingModel {
 
     private(set) var phase: Phase = .loading
     private(set) var draft: WorkoutDraft?
+    /// Bar and plates for the barbell hints (ADR-029); the last profile answer, so live shows offline.
+    private(set) var plateSettings = PlateSettingsStore.load()
     private(set) var finishing = false
     var finishError: APIError?
     /// The workout the last finish saved, until the Kraft tab's "Gespeichert" row is closed. It
@@ -134,6 +136,10 @@ final class TrainingModel {
             phase = .failed(.invalidRequest("no calendar date"))
             return
         }
+        if let profile = try? await app.send(.profile) {
+            plateSettings = profile.plateSettings
+            PlateSettingsStore.save(profile.plateSettings)
+        }
         do {
             let plans = try await app.send(.plans(from: today, to: end)).plans
             phase = .loaded(today: plans.filter { $0.plannedOn == today }, upcoming: plans.filter { $0.plannedOn > today })
@@ -162,7 +168,7 @@ final class TrainingModel {
         let sets = exercise.kind == .cardio ? [.cardioStarter()] : (0..<3).map { _ in
             timed ? .holdStarter(restSeconds: rest) : WorkoutDraft.DraftSet(id: UUID(), reps: 8, weightKg: nil, restSeconds: rest, done: false)
         }
-        current.exercises.append(.init(id: UUID(), exerciseID: exercise.id, name: exercise.displayName, notes: nil, sets: sets))
+        current.exercises.append(.init(id: UUID(), exerciseID: exercise.id, name: exercise.displayName, notes: nil, sets: sets, equipmentRaw: exercise.equipmentRaw))
         update(current)
         prefillWeights()
     }

@@ -28,3 +28,25 @@ Der Katalog hat 746 Übungen. Nutzer vermissen trotzdem Studiogeräte und Varian
 - Eine Migration mit `ADD COLUMN` und einem Backfill von `muscles` für bestehende eigene Kraftübungen (`chest`, `back`, `shoulders`, `core`).
 - Der Worker muss vor dem App-Build live sein, weil ein alter Worker die neuen Felder im Body ablehnt.
 - OpenAPI, ADR-008, `docs/agent-prompt.md`, `docs/coach-agent.md` und PLAN.md beschreiben das.
+
+## Addendum (2026-12-14, #275): Katalog bekommt `equipment`
+
+Die Entscheidung „Katalogzeilen behalten `NULL`" ist aufgehoben. Grund: Die Hantelscheiben-Anzeige (ADR-029) braucht das Gerät auch für Katalogübungen; nur eigene Übungen zu zeigen wäre für die meisten Kraftübungen nutzlos.
+
+Migration `0029_catalog_equipment.sql` füllt `equipment` der Katalogzeilen (`user_id IS NULL`) aus dem `equipment`-Feld desselben free-exercise-db-Snapshots, aus dem der Katalog geseedet wurde (`stammkneipe-dev/free-exercise-db @ fe40028d`, `dist/exercises.json`). Abbildung auf unsere acht Werte:
+
+| Snapshot | Unser Wert |
+| --- | --- |
+| `barbell` | `barbell` |
+| `dumbbell` | `dumbbell` |
+| `cable` | `cable` |
+| `machine` | `machine` |
+| `body only` | `bodyweight` |
+| `kettlebells` | `kettlebell` |
+| `bands` | `band` |
+| `other` | `other` |
+| `e-z curl bar`, `medicine ball`, `exercise ball`, `foam roll`, fehlt | `NULL` |
+
+Unbekannte Werte bleiben `NULL` statt geraten zu werden (eine EZ-Stange ist keine 20-kg-Langhantel). Nur Zeilen mit `equipment IS NULL` werden gesetzt; eigene Übungen bleiben unangetastet. Die Bike-Zeile (`bike`, handgeschrieben) und Katalogzeilen ohne Snapshot-Treffer behalten `NULL`.
+
+Folgen: Katalogübungen zeigen ihr Gerät jetzt in Listen (z. B. „Langhantel"); Sitzungs- und Planeinträge führen `exercise_equipment` (ADR-029) und damit auch für Katalog-Langhanteln. Ein Neu-Seed des Katalogs über `scripts/seed-exercises.mjs` erzeugt wieder `NULL`-Zeilen; der Backfill muss dann erneut laufen (die Abbildung oben ist die Quelle dafür). Archivieren bleibt eigenen Übungen vorbehalten (CHECK unverändert).

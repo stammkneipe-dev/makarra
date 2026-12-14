@@ -1,8 +1,10 @@
 package dev.stammkneipe.makarra.ui.settings
 
+import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.Profile
 
 /** What the settings screen can do; the route binds it to the ViewModel and the system intents. */
+@Suppress("TooManyFunctions") // One method per settings action; the route binds each to the ViewModel.
 interface SettingsActions {
     /** [original] is the profile the form started from, so only changed fields are sent. */
     fun saveProfile(
@@ -11,6 +13,9 @@ interface SettingsActions {
         heightText: String,
         target: Int,
     )
+
+    /** Bar weight, enabled plates, and color overrides (ADR-029). */
+    fun savePlates(settings: PlateSettings) = Unit
 
     fun warmups(on: Boolean)
 

@@ -1,11 +1,17 @@
 import { z } from "zod";
-import { EXERCISE_EQUIPMENT, MUSCLE_GROUPS } from "./domain/own-exercise";
+import { MUSCLE_GROUPS } from "./domain/own-exercise";
 import { musclesFromColumn } from "./muscle-schemas";
-import { exerciseIdSchema, kindSchema, measureSchema } from "./set-schemas";
+import {
+  exerciseEquipmentSchema,
+  exerciseIdSchema,
+  kindSchema,
+  measureSchema,
+} from "./set-schemas";
+
+export { exerciseEquipmentSchema };
 
 const exerciseNameSchema = z.string().trim().min(1).max(80);
 export const muscleGroupSchema = z.enum(MUSCLE_GROUPS);
-export const exerciseEquipmentSchema = z.enum(EXERCISE_EQUIPMENT);
 
 // The muscle id is checked by resolveMuscles through isMuscle, so MUSCLES keeps one owner.
 const musclesInputSchema = z

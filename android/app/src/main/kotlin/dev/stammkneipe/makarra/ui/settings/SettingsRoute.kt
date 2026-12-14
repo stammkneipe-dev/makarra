@@ -24,7 +24,9 @@ import dev.stammkneipe.makarra.health.HealthAccess
 import dev.stammkneipe.makarra.health.HealthConnect
 import dev.stammkneipe.makarra.health.HealthPermissions
 import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.Profile
+import dev.stammkneipe.makarra.model.ProfilePatch
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.exercises.CatalogEntry
 import dev.stammkneipe.makarra.ui.exercises.CatalogRoute
@@ -87,6 +89,18 @@ private fun SettingsRoute(
                 target: Int,
             ) {
                 scope.launch { model.saveProfile(profilePatch(original, displayName, heightText, target)) }
+            }
+
+            override fun savePlates(settings: PlateSettings) {
+                scope.launch {
+                    model.saveProfile(
+                        ProfilePatch(
+                            barWeightKg = settings.barKg,
+                            enabledPlatesKg = settings.enabledPlatesKg,
+                            plateColors = settings.plateColors,
+                        ),
+                    )
+                }
             }
 
             override fun warmups(on: Boolean) {

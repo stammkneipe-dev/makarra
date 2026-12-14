@@ -101,13 +101,13 @@ extension WorkoutDraft {
         }
         let moved = DraftExercise(
             id: UUID(), exerciseID: exercise.id, name: exercise.displayName, notes: original.notes,
-            sets: open, superset: original.superset,
+            sets: open, equipmentRaw: exercise.equipmentRaw, superset: original.superset,
             roundOffset: (original.roundOffset ?? 0) + original.sets.filter { $0.done && !$0.isWarmup }.count,
             replacesExerciseID: original.exerciseID
         )
         let done = DraftExercise(
             id: original.id, exerciseID: original.exerciseID, name: original.name,
-            notes: original.notes, sets: original.sets.filter(\.done), superset: nil,
+            notes: original.notes, sets: original.sets.filter(\.done), equipmentRaw: original.equipmentRaw, superset: nil,
             roundOffset: original.roundOffset, replacesExerciseID: original.replacesExerciseID
         )
         let first = groupStart(of: index)
@@ -142,7 +142,7 @@ extension WorkoutDraft {
         let done = exercises[target]
         exercises[target] = DraftExercise(
             id: done.id, exerciseID: done.exerciseID, name: done.name, notes: done.notes,
-            sets: done.sets + original.sets, superset: original.superset ?? done.superset,
+            sets: done.sets + original.sets, equipmentRaw: done.equipmentRaw, superset: original.superset ?? done.superset,
             roundOffset: nil, replacesExerciseID: nil
         )
         exercises.remove(at: index)
@@ -170,7 +170,7 @@ extension WorkoutDraft.DraftExercise {
     func replacing(with exercise: Exercise) -> Self {
         WorkoutDraft.DraftExercise(
             id: id, exerciseID: exercise.id, name: exercise.displayName, notes: notes,
-            sets: sets, superset: superset, roundOffset: roundOffset,
+            sets: sets, equipmentRaw: exercise.equipmentRaw, superset: superset, roundOffset: roundOffset,
             replacesExerciseID: replacesExerciseID == exercise.id ? nil : replacesExerciseID
         )
     }

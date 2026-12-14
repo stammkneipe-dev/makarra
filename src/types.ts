@@ -1,5 +1,11 @@
-import type { ExerciseMeasure, ExerciseSettings, LocalizedExercise } from "./exercise-types";
+import type {
+  ExerciseEquipment,
+  ExerciseMeasure,
+  ExerciseSettings,
+  LocalizedExercise,
+} from "./exercise-types";
 import type { E1rmEstimate } from "./muscle-types";
+import type { DateString, Profile } from "./profile-types";
 
 export type * from "./exercise-types";
 
@@ -11,7 +17,7 @@ export type * from "./code-types";
 
 export type * from "./error-types";
 
-export type DateString = string;
+export type * from "./profile-types";
 
 export type User = {
   id: string;
@@ -40,6 +46,8 @@ export type SessionExercise = {
   /** The name in the request's language (Accept-Language, ADR-019); falls back like display_name. */
   exercise_display_name: string;
   exercise_measure: ExerciseMeasure;
+  /** Equipment of the exercise (ADR-013 addendum). Barbell drives plate hints (ADR-029). */
+  exercise_equipment: ExerciseEquipment | null;
   position: number;
   notes: string | null;
   /** Same number as adjacent entries: one superset, in position order (ADR-012); null is none. */
@@ -88,13 +96,6 @@ export type Bodyweight = {
   weight_kg: number;
   notes: string | null;
   created_at: string;
-};
-
-export type Profile = {
-  display_name: string;
-  height_cm: number | null;
-  weekly_strength_target: number;
-  latest_bodyweight: { measured_on: DateString; weight_kg: number } | null;
 };
 
 /**
@@ -206,6 +207,8 @@ export type PlanExercise = {
   /** The name in the request's language (Accept-Language, ADR-019); falls back like display_name. */
   exercise_display_name: string;
   exercise_measure: ExerciseMeasure;
+  /** Equipment of the exercise (ADR-013 addendum). Barbell drives plate hints (ADR-029). */
+  exercise_equipment: ExerciseEquipment | null;
   position: number;
   notes: string | null;
   /** Same number as adjacent entries: one superset, in position order (ADR-012); null is none. */
