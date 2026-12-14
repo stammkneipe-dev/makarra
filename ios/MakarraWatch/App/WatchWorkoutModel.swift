@@ -35,6 +35,8 @@ final class WatchWorkoutModel {
     static let editDelay: Duration = .milliseconds(600)
     /// How long a tap may go unconfirmed before the watch says it is not connected.
     static let confirmTimeout: TimeInterval = 10
+    /// This watch build's version, stamped on every outbox batch for the phone's diagnostics.
+    static let appVersion: String? = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
 
     @ObservationIgnored private let channel: any WatchChannel
     @ObservationIgnored private let now: @Sendable () -> Date
@@ -155,7 +157,13 @@ final class WatchWorkoutModel {
 
     /// Sends every unconfirmed tap again, e.g. once the phone is reachable.
     func flush() {
-        guard !outbox.isEmpty, let data = WatchWire.encode(outbox) else { return }
+        guard !outbox.isEmpty else { return }
+        let stamped = outbox.map { command -> WatchCommand in
+            var command = command
+            command.appVersion = Self.appVersion
+            return command
+        }
+        guard let data = WatchWire.encode(stamped) else { return }
         channel.deliver(data)
     }
 

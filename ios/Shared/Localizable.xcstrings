@@ -1483,6 +1483,22 @@
     "5–6×" : {
       "shouldTranslate" : false
     },
+    "API-Schlüssel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API key"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de API"
+          }
+        }
+      }
+    },
     "API-Schlüssel · stk_v1_" : {
       "localizations" : {
         "en" : {
@@ -1863,6 +1879,22 @@
         }
       }
     },
+    "Anmeldung" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign-in"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicio de sesión"
+          }
+        }
+      }
+    },
     "Ansehen" : {
       "localizations" : {
         "en" : {
@@ -1891,6 +1923,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nombre visible"
+          }
+        }
+      }
+    },
+    "App" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
           }
         }
       }
@@ -1940,6 +1988,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Icono de la app sin cambios"
+          }
+        }
+      }
+    },
+    "App-Sitzung" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App session"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesión de la app"
           }
         }
       }
@@ -2260,6 +2324,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ejecución %@"
+          }
+        }
+      }
+    },
+    "Ausstehende Sendungen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pending sends"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envíos pendientes"
           }
         }
       }
@@ -3886,6 +3966,22 @@
         }
       }
     },
+    "Enthält kein Token, keine E-Mail und keine Nutzer-ID." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contains no token, email or user ID."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No contiene token, correo ni ID de usuario."
+          }
+        }
+      }
+    },
     "Erfahrung" : {
       "localizations" : {
         "en" : {
@@ -4560,6 +4656,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo es posible mientras no aparezca en ningún entrenamiento, plan, plantilla ni programa."
+          }
+        }
+      }
+    },
+    "Geparkte Sendungen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parked sends"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envíos aparcados"
           }
         }
       }
@@ -5482,6 +5594,38 @@
         }
       }
     },
+    "Kopieren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar"
+          }
+        }
+      }
+    },
+    "Kopiert" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiado"
+          }
+        }
+      }
+    },
     "Kraft" : {
       "localizations" : {
         "en" : {
@@ -5820,6 +5964,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Últimas 8 semanas"
+          }
+        }
+      }
+    },
+    "Letzte Synchronisierung" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last sync"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última sincronización"
           }
         }
       }
@@ -6561,6 +6721,22 @@
         }
       }
     },
+    "Nicht erreichbar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not reachable"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No alcanzable"
+          }
+        }
+      }
+    },
     "Nicht gefunden." : {
       "localizations" : {
         "en" : {
@@ -6669,6 +6845,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin conexión. Las series se enviarán después."
+          }
+        }
+      }
+    },
+    "Nicht verfügbar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not available"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No disponible"
           }
         }
       }
@@ -6909,6 +7101,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aún no hay ejercicios"
+          }
+        }
+      }
+    },
+    "Noch nie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca"
           }
         }
       }
@@ -8019,6 +8227,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plancha lateral"
+          }
+        }
+      }
+    },
+    "Server" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor"
           }
         }
       }
@@ -9249,6 +9473,22 @@
         }
       }
     },
+    "Unbekannt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconocido"
+          }
+        }
+      }
+    },
     "Unerwartete Antwort vom Server (HTTP %lld)." : {
       "localizations" : {
         "en" : {
@@ -9357,6 +9597,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conecta desde las páginas de Bici, Natación y Peso. Los datos que la app puede leer y escribir se definen en la app Salud, en Perfil → Apps."
+          }
+        }
+      }
+    },
+    "Verbunden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado"
           }
         }
       }
@@ -9629,6 +9885,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cuándo"
+          }
+        }
+      }
+    },
+    "Watch verbunden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch connected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reloj conectado"
+          }
+        }
+      }
+    },
+    "Watch-App" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch app"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App del reloj"
           }
         }
       }
@@ -10563,6 +10851,29 @@
         }
       }
     },
+    "diagnostics.device" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Gerät"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivo"
+          }
+        }
+      }
+    },
     "dienstags" : {
       "localizations" : {
         "en" : {
@@ -10847,6 +11158,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continuar"
+          }
+        }
+      }
+    },
+    "iOS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS"
           }
         }
       }
@@ -11502,6 +11829,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abre el entrenamiento"
+          }
+        }
+      }
+    },
+    "Über & Diagnose" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About & diagnostics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acerca de y diagnóstico"
           }
         }
       }

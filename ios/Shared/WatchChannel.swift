@@ -45,6 +45,17 @@ final class SystemWatchChannel: NSObject, WatchChannel {
     var onConnect: (@MainActor () -> Void)?
     private var session: WCSession?
 
+    #if os(iOS)
+    /// What the diagnostics section shows about the watch; all false until the session activates.
+    var watchSupported: Bool { WCSession.isSupported() }
+
+    var watchPaired: Bool { session?.isPaired ?? false }
+
+    var watchReachable: Bool { session?.isReachable ?? false }
+
+    var watchInstalled: Bool { session?.isWatchAppInstalled ?? false }
+    #endif
+
     /// A phone without a watch never gets past `isSupported` or `isPaired`: nothing changes there.
     func activate() {
         guard session == nil, WCSession.isSupported() else { return }

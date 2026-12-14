@@ -1,6 +1,7 @@
 package dev.stammkneipe.makarra.wear
 
 import android.content.Context
+import android.content.pm.PackageManager
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.wearable.PutDataMapRequest
@@ -165,15 +166,25 @@ class WatchOutbox(
             return WatchOutbox(store) { pending -> sync.submit(pending) }
         }
 
+        /** This wear build's version name, stamped on the wire so the phone can name it; never persisted. */
+        private fun wearVersion(context: Context): String? =
+            runCatching {
+                context.packageManager
+                    .getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+                    .versionName
+            }.getOrNull()
+
         private suspend fun syncOutbox(
             context: Context,
             commands: List<WatchCommand>,
         ) {
+            val version = wearVersion(context)
+            val stamped = commands.map { command -> command.copy(appVersion = version) }
             val request =
                 PutDataMapRequest
                     .create(WatchPaths.OUTBOX)
                     .apply {
-                        dataMap.putByteArray(PAYLOAD_KEY, WatchWire.encodeCommands(commands))
+                        dataMap.putByteArray(PAYLOAD_KEY, WatchWire.encodeCommands(stamped))
                         dataMap.putLong(KEY_UPDATED_AT, System.currentTimeMillis())
                     }.setUrgent()
             Wearable.getDataClient(context).putDataItem(request.asPutDataRequest()).awaitResult()

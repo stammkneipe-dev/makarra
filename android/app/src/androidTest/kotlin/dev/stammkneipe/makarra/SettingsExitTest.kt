@@ -36,6 +36,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 /**
@@ -153,6 +154,12 @@ class SettingsExitTest {
         shot("settings")
         scrollTo(text(R.string.settings_delete))
         shot("settings-bottom")
+
+        // "Über & Diagnose": present after a scroll; the server host shows, the token never does.
+        scrollTo(text(R.string.settings_diag_title))
+        waitFor("makarra.test")
+        assertFalse(shown(key))
+        shot("diagnostics")
 
         compose.onNodeWithText(text(R.string.settings_delete)).performClick()
         compose.onNodeWithText(text(R.string.settings_delete_email)).performTextInput("wrong@example.org")
