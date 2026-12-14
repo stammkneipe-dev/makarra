@@ -80,10 +80,12 @@
               "prompt": "Speichere Sitzposition 4 für meine Brustpresse."
             }
           ]
-        }
+        },
+        "commerce_description": "Makarra and its MCP integration are currently free. Any future optional subscriptions are intended only for extras, not gym or MCP features."
       },
       "publication": {
-        "release_notes": "Initial Makarra integration for ChatGPT."
+        "release_notes": "Initial Makarra integration for ChatGPT.",
+        "countries": []
       }
     }
   }
