@@ -37,6 +37,7 @@ import kotlin.test.assertTrue
 /** An [Outbox] in memory. */
 class MemoryOutbox : Outbox {
     val entries = mutableListOf<OutboxEntry>()
+    private val parkedEntries = mutableListOf<ParkedEntry>()
 
     override suspend fun enqueue(entry: OutboxEntry) {
         entries += entry
@@ -56,9 +57,24 @@ class MemoryOutbox : Outbox {
     override suspend fun park(
         id: LocalId,
         reason: String,
-    ) = Unit
+    ) {
+        val entry = entries.firstOrNull { it.id == id } ?: return
+        entries.remove(entry)
+        parkedEntries += ParkedEntry(entry, reason)
+    }
 
-    override suspend fun parked(): List<ParkedEntry> = emptyList()
+    override suspend fun parked(): List<ParkedEntry> = parkedEntries.toList()
+
+    override suspend fun supersede(
+        matches: (OutboxEntry) -> Boolean,
+        replacement: OutboxEntry,
+    ): Boolean {
+        val stale = entries.filter(matches)
+        if (stale.isEmpty()) return false
+        entries.removeAll(stale.toSet())
+        entries += replacement
+        return true
+    }
 }
 
 /**

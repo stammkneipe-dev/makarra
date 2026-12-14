@@ -66,7 +66,16 @@ fun NavGraphBuilder.planningRoutes(
     loadExercises: suspend () -> List<Exercise>,
 ) {
     composable(PlanningRoute.LIST) {
-        val model = viewModel { PlanListViewModel(deps.api, deps.mirror, deps.clock, deps.onUnauthorized) }
+        val model =
+            viewModel {
+                PlanListViewModel(
+                    deps.api,
+                    deps.mirror,
+                    deps.queue,
+                    deps.clock,
+                    deps.onUnauthorized,
+                )
+            }
         val state by model.state.collectAsStateWithLifecycle()
         // Back from the editor: the server's rows replace the list, so a replayed create shows once.
         LaunchedEffect(Unit) { model.load() }

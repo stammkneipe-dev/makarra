@@ -34,7 +34,13 @@ private const val HTTP_CONFLICT = 409
 
 /** Kinds whose 404 means the target is gone already, which is what the row wanted or no longer matters. */
 private val goneIsDone =
-    setOf(OutboxKind.DeleteSession, OutboxKind.DeleteBodyweight, OutboxKind.PatchPlan, OutboxKind.PatchTemplate)
+    setOf(
+        OutboxKind.DeleteSession,
+        OutboxKind.DeleteBodyweight,
+        OutboxKind.DeletePlan,
+        OutboxKind.PatchPlan,
+        OutboxKind.PatchTemplate,
+    )
 
 /** The one table of (kind, failure) to outcome (#210). Pure, so each cell is tested on its own. */
 fun outcomeOf(

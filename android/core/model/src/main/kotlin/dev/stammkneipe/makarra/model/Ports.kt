@@ -21,6 +21,7 @@ interface DraftStore {
 enum class OutboxKind {
     CreateSession,
     PatchPlan,
+    DeletePlan,
     CreateBodyweight,
     PatchBodyweight,
     DeleteBodyweight,
@@ -61,6 +62,15 @@ interface Outbox {
         id: LocalId,
         reason: String,
     )
+
+    /**
+     * In one transaction: removes every pending row [matches] and enqueues [replacement]. Returns whether
+     * any row matched. A process failure cannot leave the queue with the matches removed and no replacement.
+     */
+    suspend fun supersede(
+        matches: (OutboxEntry) -> Boolean,
+        replacement: OutboxEntry,
+    ): Boolean
 
     /** Parked rows, oldest first. */
     suspend fun parked(): List<ParkedEntry>

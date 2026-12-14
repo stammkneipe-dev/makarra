@@ -112,7 +112,9 @@ private fun kraftModels(
 ): KraftModels {
     val plansModel =
         planning?.let {
-            viewModel(key = "kraft-plans") { PlanListViewModel(it.api, it.mirror, it.clock, it.onUnauthorized) }
+            viewModel(key = "kraft-plans") {
+                PlanListViewModel(it.api, it.mirror, it.queue, it.clock, it.onUnauthorized)
+            }
         }
     val emptyPlans = remember { MutableStateFlow(PlanListState()) }
     val plansState by (plansModel?.state ?: emptyPlans).collectAsStateWithLifecycle()
