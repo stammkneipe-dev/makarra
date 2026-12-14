@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { ProfileSchema } from "./read-flow";
-import { failure, send, userToken } from "./training-flow";
+import { planBody, PlanSchema } from "./plan-flow";
+import { ExerciseSchema, failure, send, userToken } from "./training-flow";
 
 describe("plate settings on the profile (ADR-029)", () => {
   it("defaults to a 20 kg bar and every plate", async () => {
@@ -90,6 +91,33 @@ describe("plate settings validation", () => {
     expect(
       await failure(token, "PATCH", "/api/profile", JSON.stringify({ enabled_plates_kg: [7] })),
     ).toEqual({ status: 400, code: "validation" });
+  });
+});
+
+describe("catalog equipment from migration 0029", () => {
+  it("fills catalog equipment from the snapshot mapping", async () => {
+    const token = await userToken("catalog-equipment");
+
+    const bench = await send(token, "GET", "/api/exercises/barbell-bench-press-medium-grip");
+
+    expect(bench.status).toBe(200);
+    expect(ExerciseSchema.parse(await bench.json()).equipment).toBe("barbell");
+
+    const ball = await send(token, "GET", "/api/exercises/backward-medicine-ball-throw");
+
+    expect(ball.status).toBe(200);
+    expect(ExerciseSchema.parse(await ball.json()).equipment).toBeNull();
+  });
+
+  it("carries catalog barbell equipment into plan entries", async () => {
+    const token = await userToken("catalog-equipment-plan");
+
+    const created = await send(token, "POST", "/api/plans", planBody("2026-12-14"));
+
+    expect(created.status).toBe(201);
+    const plan = PlanSchema.parse(await created.json());
+
+    expect(plan.exercises[0]?.exercise_equipment).toBe("barbell");
   });
 });
 

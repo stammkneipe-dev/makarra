@@ -39,7 +39,8 @@ data class SessionExercise(
     @SerialName("warmup_sets") val warmupSets: List<SetEntry>,
     val sets: List<SetEntry>,
     /** Barbell drives plate hints (ADR-029).
-     *  Null on catalog rows and old servers. Last, so positional callers keep compiling. */
+     *  Null when the snapshot has none or on old servers.
+     *  Last, so positional callers keep compiling. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = UnknownEquipmentAsNull::class)
     @SerialName("exercise_equipment")

@@ -88,7 +88,6 @@ fun KraftScreen(
                 actions = ViewModelLiveActions(model),
                 sources = sources,
                 onAddExercise = onAddExercise,
-                modifier = modifier,
                 plates = plates,
             )
         }
@@ -266,6 +265,7 @@ private fun StartScreen(
 }
 
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
+@Suppress("LongParameterList") // State, actions, callbacks, plates (ADR-029), and swap sources (issue #276).
 @Composable
 fun LiveWorkoutScreen(
     state: LiveState.Active,

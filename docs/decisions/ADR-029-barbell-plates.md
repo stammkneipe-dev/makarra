@@ -4,7 +4,7 @@
 
 Bei Langhantelübungen muss der Nutzer selbst ausrechnen, welche Scheiben pro Seite auf die Stange kommen (#275). Die Scheibenbestände unterscheiden sich je nach Gym: Henrys Gym hat keine 15- und 25-kg-Scheiben. Die Einstellung (Stangengewicht, vorhandene Scheiben) muss pro Konto server-seitig liegen, damit iOS und Android dieselbe Anzeige zeigen, und offline verfügbar sein (die zuletzt geladene Einstellung genügt).
 
-Katalogzeilen haben `equipment = NULL` (ADR-013); nur eigene Übungen tragen ein Gerät. Einträge in Sitzungen und Plänen führen deshalb neu `exercise_equipment` mit (wie `exercise_measure`, ADR-016). Die Anzeige erscheint in v1 für Übungen mit `equipment = "barbell"`; eine Ableitung für den Katalog ist ein Folge-Schritt, keine Datenmigration jetzt.
+Einträge in Sitzungen und Plänen führen `exercise_equipment` mit (wie `exercise_measure`, ADR-016). Die Anzeige erscheint für Übungen mit `equipment = "barbell"`. Ursprünglich trugen nur eigene Übungen ein Gerät; mit dem Addendum zu ADR-013 (2026-12-14) füllt Migration `0029` auch die Katalogzeilen aus dem Seed-Snapshot, sodass Katalog-Langhanteln (z. B. Bankdrücken) Scheiben zeigen.
 
 ## Entscheidung
 
@@ -37,4 +37,4 @@ Pro Seite wird gierig von groß nach klein mit unbegrenzter Stückzahl zusammeng
 
 ## Folgen
 
-`mise run check` bleibt grün; alte App-Versionen lesen das Profil unverändert. Deploy braucht Migration `0028` vor dem Worker (Repo-Ablauf). Die Katalog-Lücke (`equipment` nur bei eigenen Übungen) bleibt sichtbar und ist als Folge-Issue zu entscheiden, nicht in diesem PR.
+`mise run check` bleibt grün; alte App-Versionen lesen das Profil unverändert. Deploy braucht Migration `0028` vor dem Worker (Repo-Ablauf). Die Katalog-Abdeckung kommt aus Migration `0029` (siehe Addendum zu ADR-013).

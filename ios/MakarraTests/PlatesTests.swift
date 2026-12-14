@@ -93,6 +93,19 @@ struct PlatesTests {
         #expect(profile.plateSettings.colorKey(for: 25) == "blue")
     }
 
+    /// Migration 0029: a catalog barbell exercise carries its equipment into the live draft.
+    @Test func catalogBarbellPlanDraftCarriesEquipment() throws {
+        let json = """
+        {"id":"p1","client_request_id":null,"planned_on":"2026-12-14","title":"Push","notes":null,"status":"planned","session_id":null,
+         "exercises":[{"id":"pe1","exercise_id":"barbell-bench-press-medium-grip","exercise_name":"Barbell Bench Press","exercise_name_de":"Bankdrücken","exercise_display_name":"Bankdrücken","exercise_measure":"reps","exercise_equipment":"barbell","position":1,"notes":null,"superset":null,"warmup_sets":[],"sets":[{"id":"ps1","set_number":1,"reps":8,"weight_kg":60,"rest_seconds":120,"duration_s":null,"distance_m":null,"level":null,"warmup":false}]}],
+         "created_at":"2026-12-14T00:00:00Z","updated_at":"2026-12-14T00:00:00Z","program_run_id":null,"program_session":null}
+        """
+        let plan = try MakarraJSON.decode(Plan.self, from: Data(json.utf8))
+        let day = try #require(CalendarDate("2026-12-14"))
+        let draft = WorkoutDraft.from(plan: plan, performedOn: day, clientRequestID: "req-1")
+        #expect(draft.exercises.first?.equipment == .barbell)
+    }
+
     @Test func plateColorFallbackAndReset() throws {
         var settings = PlateSettings(plateColors: ["25": "blue", "10": "pink", "7": "red"])
         #expect(settings.colorKey(for: 25) == "blue")

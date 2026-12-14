@@ -46,7 +46,7 @@ export type SessionExercise = {
   /** The name in the request's language (Accept-Language, ADR-019); falls back like display_name. */
   exercise_display_name: string;
   exercise_measure: ExerciseMeasure;
-  /** Equipment of the exercise (ADR-013); null on catalog rows. Barbell drives plate hints (ADR-029). */
+  /** Equipment of the exercise (ADR-013 addendum). Barbell drives plate hints (ADR-029). */
   exercise_equipment: ExerciseEquipment | null;
   position: number;
   notes: string | null;
@@ -207,7 +207,7 @@ export type PlanExercise = {
   /** The name in the request's language (Accept-Language, ADR-019); falls back like display_name. */
   exercise_display_name: string;
   exercise_measure: ExerciseMeasure;
-  /** Equipment of the exercise (ADR-013); null on catalog rows. Barbell drives plate hints (ADR-029). */
+  /** Equipment of the exercise (ADR-013 addendum). Barbell drives plate hints (ADR-029). */
   exercise_equipment: ExerciseEquipment | null;
   position: number;
   notes: string | null;

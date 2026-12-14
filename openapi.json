@@ -224,7 +224,7 @@
               "other",
               null
             ],
-            "description": "Own exercises only; null on catalog rows. New values may appear."
+            "description": "Equipment of the exercise (ADR-013 addendum); null when the snapshot has none. New values may appear."
           },
           "notes": {
             "type": ["string", "null"],
@@ -360,7 +360,7 @@
               "other",
               null
             ],
-            "description": "Equipment of the exercise; null on catalog rows and absent from older servers. Only own exercises carry a value."
+            "description": "Equipment of the exercise; null when the catalog snapshot has none and absent from older servers."
           },
           "position": {
             "type": "integer"
@@ -1214,7 +1214,7 @@
               "other",
               null
             ],
-            "description": "Equipment of the exercise; null on catalog rows and absent from older servers. Only own exercises carry a value."
+            "description": "Equipment of the exercise; null when the catalog snapshot has none and absent from older servers."
           },
           "position": {
             "type": "integer"
@@ -2092,7 +2092,7 @@
               "other",
               null
             ],
-            "description": "Own exercises only; null on catalog rows. New values may appear."
+            "description": "Equipment of the exercise (ADR-013 addendum); null when the snapshot has none. New values may appear."
           },
           "notes": {
             "type": ["string", "null"],

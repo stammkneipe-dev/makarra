@@ -41,7 +41,7 @@ export const exerciseEquipmentProperty = {
       null,
     ],
     description:
-      "Equipment of the exercise; null on catalog rows and absent from older servers. Only own exercises carry a value.",
+      "Equipment of the exercise; null when the catalog snapshot has none and absent from older servers.",
   },
 };
 

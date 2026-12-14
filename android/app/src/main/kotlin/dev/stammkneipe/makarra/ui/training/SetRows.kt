@@ -29,6 +29,7 @@ import dev.stammkneipe.makarra.model.DraftSet
 import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
+import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.Plates
 import dev.stammkneipe.makarra.model.SetPath

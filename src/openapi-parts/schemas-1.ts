@@ -124,7 +124,8 @@ export const schemas1 = {
 
           null,
         ],
-        description: "Own exercises only; null on catalog rows. New values may appear.",
+        description:
+          "Equipment of the exercise (ADR-013 addendum); null when the snapshot has none. New values may appear.",
       },
       notes: {
         type: ["string", "null"],

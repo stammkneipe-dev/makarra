@@ -32,6 +32,46 @@ class PlatesTest {
     }
 
     @Test
+    fun catalogBarbellPlanCarriesEquipmentToDraft() {
+        val exercise =
+            PlanExercise(
+                "pe1",
+                "barbell-bench-press-medium-grip",
+                "Barbell Bench Press",
+                null,
+                "Bankdrücken",
+                ExerciseMeasure.Reps,
+                1,
+                null,
+                null,
+                emptyList(),
+                listOf(PlanSet("ps1", 1, 8, 60.0, 120, null, null, null, false)),
+                ExerciseEquipment.Barbell,
+            )
+        val plan =
+            Plan(
+                "p1",
+                null,
+                CalendarDate("2026-12-14"),
+                "Push",
+                null,
+                PlanStatus.Planned,
+                null,
+                listOf(exercise),
+                "2026-12-14T00:00:00Z",
+                "2026-12-14T00:00:00Z",
+            )
+        val draft =
+            DefaultWorkoutReducer().fromPlan(
+                plan,
+                CalendarDate("2026-12-14"),
+                "req-1",
+                java.time.Instant.parse("2026-12-14T10:00:00Z"),
+            )
+        assertEquals(ExerciseEquipment.Barbell, draft.exercises.single().equipment)
+    }
+
+    @Test
     fun colorOverridesFallBackToStandard() {
         val settings = PlateSettings(plateColors = mapOf("25" to "blue", "10" to "pink", "7" to "red"))
         assertEquals(PlateColorKey.Blue, settings.colorKeyFor(25.0))
