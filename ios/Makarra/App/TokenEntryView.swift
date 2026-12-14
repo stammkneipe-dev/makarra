@@ -30,15 +30,22 @@ struct TokenEntryView: View {
                             if busy {
                                 ProgressView()
                             } else {
-                                Label("Anmelden oder registrieren", systemImage: "person.crop.circle.badge.checkmark")
+                                // Icon beside the title, never stacked: at accessibility sizes the
+                                // title wraps next to it instead of clipping under a tall icon column.
+                                HStack(spacing: Theme.Space.row) {
+                                    Image(systemName: "person.crop.circle.badge.checkmark")
+                                        .accessibilityHidden(true)
+                                    Text("Anmelden oder registrieren")
+                                        .multilineTextAlignment(.center)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             }
                         }
-                        // Icon and title centered together; a form row would give the Label an icon column.
-                        .labelStyle(.titleAndIcon)
                         .buttonSizing(.flexible)
                         .buttonStyle(.glassProminent)
                         .tint(Color.kraftFill)
                         .disabled(busy)
+                        .accessibilityLabel("Anmelden oder registrieren")
                         Text("Mit Apple, Google oder Passkey")
                             .typeRole(.subhead)
                             .foregroundStyle(Color.inkSecondary)
