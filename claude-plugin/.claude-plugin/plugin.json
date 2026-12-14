@@ -9,5 +9,10 @@
   "homepage": "https://makarra.stammkneipe.dev",
   "repository": "https://github.com/stammkneipe-dev/makarra",
   "license": "MIT",
-  "keywords": ["makarra", "training", "fitness", "workout", "mcp"]
+  "keywords": ["makarra", "training", "fitness", "workout", "mcp"],
+  "icon": "./assets/icon.png",
+  "documentationUrl": "https://makarra.stammkneipe.dev/mcp-setup",
+  "supportUrl": "https://privacy.stammkneipe.dev/makarra/support/",
+  "privacyPolicyUrl": "https://privacy.stammkneipe.dev/makarra/",
+  "termsOfServiceUrl": "https://privacy.stammkneipe.dev/nutzungsbedingungen/"
 }
