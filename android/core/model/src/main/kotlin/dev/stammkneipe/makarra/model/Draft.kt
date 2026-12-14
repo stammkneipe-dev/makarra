@@ -1,5 +1,7 @@
 package dev.stammkneipe.makarra.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -40,6 +42,8 @@ data class DraftExercise(
     val sets: List<DraftSet>,
     val superset: Int?,
     /** Barbell drives the plate hints (ADR-029); absent in drafts saved before it. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = UnknownEquipmentAsNull::class)
     val equipment: ExerciseEquipment? = null,
 )

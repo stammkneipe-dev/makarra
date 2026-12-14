@@ -211,12 +211,13 @@ object PlateBarWeight {
 
     val RANGE = 0.0..MAX_KG
 
-    fun isStep(value: Double): Boolean =
-        kotlin.math.abs(value * 2 - Math.round(value * 2)) < STEP_EPSILON
+    fun isStep(value: Double): Boolean = kotlin.math.abs(value * 2 - Math.round(value * 2)) < STEP_EPSILON
 
     /** The stepper: one 0.5 step from [current], clamped to [RANGE]. */
-    fun step(current: Double, delta: Int): Double =
-        (current + delta * STEP).coerceIn(RANGE)
+    fun step(
+        current: Double,
+        delta: Int,
+    ): Double = (current + delta * STEP).coerceIn(RANGE)
 }
 
 /** Only the fields that differ from [original]. Height text that is not a number leaves height out. */

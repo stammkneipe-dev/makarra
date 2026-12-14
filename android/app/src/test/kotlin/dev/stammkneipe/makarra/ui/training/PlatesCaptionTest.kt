@@ -1,15 +1,15 @@
 package dev.stammkneipe.makarra.ui.training
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.model.PlateColorKey
 import dev.stammkneipe.makarra.model.PlateSettings
@@ -29,7 +29,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.io.FileOutputStream
-import android.graphics.Bitmap
 
 /**
  * ADR-029: the barbell caption in the live row and the plates section in settings,
@@ -123,7 +122,10 @@ class PlatesCaptionTest {
         shoot("plates-settings-dark.png")
     }
 
-    private fun assertEqualsToken(expected: PlateColorKey, actual: PlateColorKey) {
+    private fun assertEqualsToken(
+        expected: PlateColorKey,
+        actual: PlateColorKey,
+    ) {
         org.junit.Assert.assertEquals(expected, actual)
         org.junit.Assert.assertEquals(Light.plateBlack, plateCanvasColor(actual, dark = false))
     }
@@ -138,7 +140,12 @@ class PlatesCaptionTest {
     }
 
     private object NoopSettingsActions : SettingsActions {
-        override fun saveProfile(original: Profile, displayName: String, heightText: String, target: Int) = Unit
+        override fun saveProfile(
+            original: Profile,
+            displayName: String,
+            heightText: String,
+            target: Int,
+        ) = Unit
 
         override fun warmups(on: Boolean) = Unit
 

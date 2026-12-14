@@ -13,8 +13,8 @@ import dev.stammkneipe.makarra.model.HealthRecorder
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.NewSet
 import dev.stammkneipe.makarra.model.NewStrengthSession
-import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.Plan
+import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.ReduceResult
 import dev.stammkneipe.makarra.model.SessionExercise
 import dev.stammkneipe.makarra.model.SetEntry

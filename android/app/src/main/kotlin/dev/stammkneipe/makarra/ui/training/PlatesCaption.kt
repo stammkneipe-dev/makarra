@@ -90,7 +90,10 @@ internal fun platePerSideOf(result: Plates.PerSide): List<Double> =
         Plates.PerSide.BelowBar, Plates.PerSide.NoPlates -> emptyList()
     }
 
-internal data class PlateCaptionText(val visible: String, val spoken: String)
+internal data class PlateCaptionText(
+    val visible: String,
+    val spoken: String,
+)
 
 /** The localized words of a caption, one bundle so the builder stays small. */
 internal data class PlateCaptionWords(
@@ -144,7 +147,10 @@ private fun listCaption(
 }
 
 /** "20, 10 und 2,5" — commas between, the and-word before the last. */
-private fun spokenList(perSide: List<Double>, andWord: String): String {
+private fun spokenList(
+    perSide: List<Double>,
+    andWord: String,
+): String {
     val values = perSide.map { kg(it) }
     if (values.size <= 1) return values.firstOrNull().orEmpty()
     return values.dropLast(1).joinToString(", ") + " $andWord " + values.last()
@@ -159,8 +165,7 @@ private fun spokenLoad(
     return "${words.next} ${kg(nearest.loadKg)} ${words.kilogram}, $word $delta ${words.kilogram}."
 }
 
-private fun signedKg(deltaKg: Double): String =
-    if (deltaKg >= 0) "+${kg(deltaKg)}" else "−${kg(-deltaKg)}"
+private fun signedKg(deltaKg: Double): String = if (deltaKg >= 0) "+${kg(deltaKg)}" else "−${kg(-deltaKg)}"
 
 /** One side of the bar: sleeve, then plates inside out, largest first (ADR-029). */
 @Composable
@@ -245,5 +250,7 @@ private val darkPlateColors: Map<PlateColorKey, Color> =
         PlateColorKey.Purple to Dark.platePurple,
     )
 
-internal fun plateCanvasColor(key: PlateColorKey, dark: Boolean): Color =
-    (if (dark) darkPlateColors else lightPlateColors).getValue(key)
+internal fun plateCanvasColor(
+    key: PlateColorKey,
+    dark: Boolean,
+): Color = (if (dark) darkPlateColors else lightPlateColors).getValue(key)

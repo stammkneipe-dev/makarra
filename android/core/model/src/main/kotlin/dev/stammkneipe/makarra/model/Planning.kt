@@ -1,5 +1,7 @@
 package dev.stammkneipe.makarra.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -29,7 +31,10 @@ data class PlanExercise(
     val superset: Int?,
     @SerialName("warmup_sets") val warmupSets: List<PlanSet>,
     val sets: List<PlanSet>,
-    /** Barbell drives the plate hints (ADR-029); null on catalog rows and old servers. Last, so positional callers keep compiling. */
+    /** Barbell drives plate hints (ADR-029).
+     *  Null on catalog rows and old servers. Last, so positional callers keep compiling. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = UnknownEquipmentAsNull::class)
     @SerialName("exercise_equipment")
     val exerciseEquipment: ExerciseEquipment? = null,
