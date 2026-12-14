@@ -25,9 +25,7 @@ import dev.stammkneipe.makarra.R
 internal fun ExerciseMenu(
     exerciseName: String,
     choices: MenuChoices,
-    onLinkNext: () -> Unit,
-    onUnlink: () -> Unit,
-    onSuggestWarmups: () -> Unit,
+    actions: MenuActions,
 ) {
     var open by remember { mutableStateOf(false) }
     val description = stringResource(R.string.training_menu_label, exerciseName)
@@ -47,19 +45,25 @@ internal fun ExerciseMenu(
             if (choices.canLinkNext) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.training_menu_link_next)) },
-                    onClick = { pick(onLinkNext) },
+                    onClick = { pick(actions.linkNext) },
                 )
             }
             if (choices.inSuperset) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.training_menu_unlink)) },
-                    onClick = { pick(onUnlink) },
+                    onClick = { pick(actions.unlink) },
+                )
+            }
+            if (choices.canSwap) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.training_menu_swap)) },
+                    onClick = { pick(actions.swap) },
                 )
             }
             if (choices.canSuggestWarmups) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.training_menu_suggest_warmups)) },
-                    onClick = { pick(onSuggestWarmups) },
+                    onClick = { pick(actions.suggestWarmups) },
                 )
             }
         }

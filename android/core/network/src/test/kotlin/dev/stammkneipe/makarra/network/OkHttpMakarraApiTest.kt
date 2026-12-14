@@ -86,6 +86,14 @@ class OkHttpMakarraApiTest {
     }
 
     @Test
+    fun similarExercisesReadsTheCatalogPath() {
+        server.enqueue(json(200, """{"suggestions":[${Fixtures.exercise("bench")}]}"""))
+        val suggestions = runBlocking { api.similarExercises("bench") }
+        assertEquals(listOf("bench"), suggestions.map { it.id })
+        assertEquals("/api/exercises/bench/similar", server.takeRequest().url.encodedPath)
+    }
+
+    @Test
     fun sessionListQuery() {
         server.enqueue(json(200, """{"sessions":[${Fixtures.bikeSession}]}"""))
         val sessions =

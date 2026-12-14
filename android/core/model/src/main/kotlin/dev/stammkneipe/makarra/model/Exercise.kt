@@ -56,6 +56,16 @@ data class Exercise(
 }
 
 /**
+ * `GET /api/exercises/{id}/similar` (issue #276). Each suggestion carries the exercise plus its
+ * rank fields (`shared_secondary`, `last_used_on`); the server already ordered them, and
+ * [MakarraJson] ignores the extras here.
+ */
+@Serializable
+data class ExerciseSuggestions(
+    val suggestions: List<Exercise>,
+)
+
+/**
  * The kind of an own exercise the app creates. Strength needs its primary muscle (ADR-011) and counts reps
  * or time (ADR-016); cardio has neither. Bike stays out: a bike exercise is a workout of its own.
  */

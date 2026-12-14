@@ -48,6 +48,8 @@ data class PatchPlanPayload(
     val planId: String,
     val status: PlanStatus,
     val sessionId: String?,
+    /** Exercises the workout swapped out (issue #276); empty on payloads queued before it. */
+    val swappedExerciseIds: List<String> = emptyList(),
 )
 
 /** [OutboxKind.DeletePlan]. */

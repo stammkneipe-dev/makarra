@@ -314,6 +314,12 @@ class AppGraph(
         return mirror.exercises()
     }
 
+    /**
+     * Ranked swap candidates from the server (issue #276), which owns the ranking. Offline the
+     * caller filters its mirror by primary muscle instead.
+     */
+    suspend fun similarExercises(id: String): List<Exercise> = session.authorized { api.similarExercises(id) }
+
     init {
         WorkoutStore.current = drafts
         WatchLinkStore.current = watchLink

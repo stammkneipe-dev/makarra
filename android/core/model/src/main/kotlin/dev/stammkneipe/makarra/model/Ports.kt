@@ -96,6 +96,12 @@ interface MakarraApi {
         includeArchived: Boolean = false,
     ): List<Exercise>
 
+    /**
+     * `GET /api/exercises/{id}/similar` (issue #276): ranked swap candidates from the server, which
+     * owns the ranking. The app falls back to its cached catalog when this fails offline.
+     */
+    suspend fun similarExercises(id: String): List<Exercise>
+
     suspend fun exercise(
         id: String,
         locale: String,
@@ -134,6 +140,7 @@ interface MakarraApi {
         id: String,
         status: PlanStatus,
         sessionId: String?,
+        swappedExerciseIds: List<String> = emptyList(),
     ): Plan
 
     suspend fun deletePlan(id: String)

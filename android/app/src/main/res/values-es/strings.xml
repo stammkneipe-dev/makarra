@@ -112,6 +112,11 @@
     <string name="training_menu_link_next">Unir con el siguiente ejercicio</string>
     <string name="training_menu_unlink">Deshacer superserie</string>
     <string name="training_menu_suggest_warmups">Sugerir calentamiento</string>
+    <string name="training_menu_swap">Cambiar ejercicio</string>
+    <string name="swap_title">Cambiar ejercicio</string>
+    <string name="swap_search">Buscar ejercicio</string>
+    <string name="swap_offline">Sin conexión: ejercicios con el mismo músculo principal del catálogo guardado.</string>
+    <string name="swap_empty">Ningún ejercicio similar. Busca en todo el catálogo.</string>
     <string name="training_notice_ok">OK</string>
     <string name="training_finish">Terminar</string>
     <string name="training_discard">Descartar</string>

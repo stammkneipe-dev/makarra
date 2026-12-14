@@ -1,0 +1,149 @@
+package dev.stammkneipe.makarra.ui.training
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
+import dev.stammkneipe.makarra.model.DraftExercise
+import dev.stammkneipe.makarra.model.DraftSet
+import dev.stammkneipe.makarra.model.ExerciseKind
+import dev.stammkneipe.makarra.model.ExerciseMeasure
+import dev.stammkneipe.makarra.model.HealthRecorder
+import dev.stammkneipe.makarra.model.LocalId
+import dev.stammkneipe.makarra.model.RestState
+import dev.stammkneipe.makarra.model.WorkoutDraft
+import dev.stammkneipe.makarra.training.exercise
+import dev.stammkneipe.makarra.ui.MakarraTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.Instant
+
+/** Issue #276: the swap sheet lists suggestions, searches the catalog, and hands the pick back. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "de-w411dp-h891dp")
+class SwapExerciseUiTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val reducer = DefaultWorkoutReducer()
+    private val clock: () -> Instant = { Instant.parse("2026-12-08T18:00:00Z") }
+    private val today = CalendarDate("2026-12-08")
+    private val bank = exercise("bank").copy(displayName = "Bankdrücken")
+    private val incline = exercise("incline").copy(displayName = "Schrägbank")
+    private val row = exercise("row").copy(displayName = "Kabelrudern")
+
+    private fun draftOfSets(): WorkoutDraft {
+        fun set(
+            id: String,
+            done: Boolean,
+        ) = DraftSet(LocalId(id), 8, 50.0, 90, done, null, false, null)
+        return WorkoutDraft(
+            clientRequestId = "app-test",
+            planId = null,
+            title = "Test",
+            performedOn = today,
+            exercises =
+                listOf(
+                    DraftExercise(
+                        LocalId("e1"),
+                        "bank",
+                        "Bankdrücken",
+                        ExerciseKind.Strength,
+                        ExerciseMeasure.Reps,
+                        null,
+                        listOf(set("s1", true), set("s2", false), set("s3", false)),
+                        1,
+                    ),
+                ),
+            rest = RestState.Idle,
+            startedAt = clock(),
+            recorder = HealthRecorder.Off,
+            stopwatch = null,
+        )
+    }
+
+    @Test
+    fun pickingASuggestionKeepsDoneSetsAndMovesTheOpenOnes() {
+        val draft = draftOfSets()
+        var swapped: WorkoutDraft? = null
+        compose.setContent {
+            MakarraTheme {
+                SwapExerciseContent(
+                    exercise = draft.exercises[0],
+                    onPick = { swapped = reducer.swapExercise(draft, draft.exercises[0].id, it) },
+                    loadExercises = { listOf(bank, incline, row) },
+                    loadSimilar = { listOf(incline) },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNode(hasText("Schrägbank") and hasClickAction()).performClick()
+        compose.waitForIdle()
+
+        val exercises = swapped?.exercises
+        val kept = exercises?.get(0)?.sets
+        val moved = exercises?.get(1)?.sets
+
+        assertEquals(2, exercises?.size)
+        assertEquals(listOf(true), kept?.map { it.done })
+        assertEquals(listOf(false, false), moved?.map { it.done })
+        assertEquals("incline", exercises?.get(1)?.exerciseId)
+    }
+
+    @Test
+    fun theMenuOffersSwap() {
+        var swapped = false
+        compose.setContent {
+            MakarraTheme {
+                ExerciseMenu(
+                    "Bankdrücken",
+                    MenuChoices(canLinkNext = true, inSuperset = false, canSuggestWarmups = true, canSwap = true),
+                    MenuActions(
+                        linkNext = {},
+                        unlink = {},
+                        suggestWarmups = {},
+                        swap = { swapped = true },
+                    ),
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("Aktionen für Bankdrücken").performClick()
+        compose.onNodeWithText("Übung tauschen").performClick()
+
+        org.junit.Assert.assertTrue(swapped)
+    }
+
+    @Test
+    fun searchingFallsBackToTheWholeCatalog() {
+        val draft = reducer.addExercise(reducer.free(today, "app-test", "Test", clock()), bank)
+        compose.setContent {
+            MakarraTheme {
+                SwapExerciseContent(
+                    exercise = draft.exercises[0],
+                    onPick = {},
+                    loadExercises = { listOf(bank, incline, row) },
+                    loadSimilar = { listOf(incline) },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Übung suchen").performTextInput("Rudern")
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Kabelrudern").assertIsDisplayed()
+        compose.onNodeWithText("Schrägbank").assertDoesNotExist()
+    }
+}

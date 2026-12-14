@@ -90,10 +90,11 @@ class FinishWorkout(
         ready: WorkoutEffect.ReadyToPost,
     ): FinishOutcome {
         val finishedAt = clock()
+        val swapped = draft.exercises.mapNotNull { it.replacesExerciseId }.distinct()
         val failure =
             try {
                 val session = api.createStrength(ready.body).value
-                draft.planId?.let { planId -> completePlan(planId, session.id) }
+                draft.planId?.let { planId -> completePlan(planId, session.id, swapped) }
             } catch (failed: ApiFailure) {
                 failed
             }
@@ -134,13 +135,14 @@ class FinishWorkout(
     private suspend fun completePlan(
         planId: String,
         sessionId: String,
+        swapped: List<String>,
     ): ApiFailure? =
         try {
-            api.updatePlanStatus(planId, PlanStatus.Done, sessionId)
+            api.updatePlanStatus(planId, PlanStatus.Done, sessionId, swapped)
             null
         } catch (failure: ApiFailure) {
             when (failure) {
-                is ApiFailure.Network, is ApiFailure.Unavailable -> queuePlan(planId, sessionId)
+                is ApiFailure.Network, is ApiFailure.Unavailable -> queuePlan(planId, sessionId, swapped)
                 is ApiFailure.Unauthorized -> Unit
                 else -> planNotice = failure.message
             }
@@ -150,8 +152,9 @@ class FinishWorkout(
     private suspend fun queuePlan(
         planId: String,
         sessionId: String,
+        swapped: List<String>,
     ) {
-        val payload = PatchPlanPayload(planId, PlanStatus.Done, sessionId)
+        val payload = PatchPlanPayload(planId, PlanStatus.Done, sessionId, swapped)
         outbox.enqueue(
             OutboxEntry(
                 id = LocalId.random(),

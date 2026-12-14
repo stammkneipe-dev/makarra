@@ -27,6 +27,15 @@ import dev.stammkneipe.makarra.ui.programs.programRoutes
 import dev.stammkneipe.makarra.ui.stats.StatsDeps
 import dev.stammkneipe.makarra.ui.stats.statsRoutes
 
+/**
+ * What the live workout reads: the cached catalog and the server's ranked swap suggestions.
+ * Tests and previews use the empty default.
+ */
+data class ExerciseSources(
+    val load: suspend () -> List<Exercise> = { emptyList() },
+    val similar: suspend (String) -> List<Exercise> = { emptyList() },
+)
+
 /** Routes inside the Kraft tab's graph. */
 object TrainingRoute {
     const val PICK = "training/pick"
@@ -40,7 +49,7 @@ object TrainingRoute {
 fun kraftTab(
     model: LiveWorkoutViewModel,
     today: () -> CalendarDate,
-    loadExercises: suspend () -> List<Exercise>,
+    sources: ExerciseSources,
     planning: PlanningDeps? = null,
     stats: StatsDeps? = null,
 ): TabContent {
@@ -51,6 +60,7 @@ fun kraftTab(
                 model,
                 today,
                 onAddExercise = { nav.navigate(TrainingRoute.PICK) },
+                sources = sources,
                 idle = { onStartFree ->
                     KraftOverview(nav, planning, stats, starter, onStartFree)
                 },
@@ -59,7 +69,7 @@ fun kraftTab(
         routes = { nav ->
             composable(TrainingRoute.PICK) {
                 PickExerciseScreen(
-                    load = loadExercises,
+                    load = sources.load,
                     onPick = { exercise ->
                         model.addExercise(exercise)
                         nav.popBackStack()
@@ -68,7 +78,7 @@ fun kraftTab(
                 )
             }
             planning?.let { deps ->
-                planningRoutes(nav, deps, starter, loadExercises)
+                planningRoutes(nav, deps, starter, sources.load)
                 programRoutes(nav, deps, starter)
             }
             stats?.let { statsRoutes(nav, it) }

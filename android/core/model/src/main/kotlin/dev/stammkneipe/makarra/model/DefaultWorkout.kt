@@ -312,6 +312,12 @@ class DefaultWorkoutReducer(
         setId: LocalId,
     ): WorkoutDraft = LiveEdits.toggleWarmup(draft, exerciseId, setId)
 
+    override fun swapExercise(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        exercise: Exercise,
+    ): WorkoutDraft = LiveEdits.swapExercise(draft, exerciseId, exercise, newId)
+
     /** Unchecking leaves rest and stopwatch alone, like iOS. An open stopwatch set is checked off by stopping it. */
     private fun toggle(
         draft: WorkoutDraft,

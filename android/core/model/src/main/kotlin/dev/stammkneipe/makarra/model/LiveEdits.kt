@@ -155,6 +155,83 @@ internal object LiveEdits {
             }
         }
 
+    /**
+     * Port of `WorkoutDraft.swapExercise` on iOS (issue #276). Done sets stay with the original entry;
+     * the open sets with their targets move to a new entry after it, keeping the superset number. A
+     * running stopwatch follows its set. The plan, template, or program is not touched.
+     */
+    fun swapExercise(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        exercise: Exercise,
+        newId: () -> LocalId,
+    ): WorkoutDraft {
+        val index = draft.exercises.indexOfFirst { it.id == exerciseId }
+        val original = draft.exercises.getOrNull(index)
+        return when {
+            original == null || original.exerciseId == exercise.id -> draft
+            original.sets.all { it.done } -> draft
+            original.sets.none { it.done } -> replacedInPlace(draft, index, original, exercise)
+            else -> split(draft, index, original, exercise, newId)
+        }
+    }
+
+    private fun replacedInPlace(
+        draft: WorkoutDraft,
+        index: Int,
+        original: DraftExercise,
+        exercise: Exercise,
+    ): WorkoutDraft {
+        val replaced =
+            original.copy(
+                exerciseId = exercise.id,
+                name = exercise.displayName,
+                kind = exercise.kind,
+                measure = exercise.measure,
+            )
+        return draft.copy(
+            exercises = draft.exercises.mapIndexed { i, entry -> if (i == index) replaced else entry },
+        )
+    }
+
+    /** Done sets stay with the original entry; the open ones move to a new entry after it. */
+    private fun split(
+        draft: WorkoutDraft,
+        index: Int,
+        original: DraftExercise,
+        exercise: Exercise,
+        newId: () -> LocalId,
+    ): WorkoutDraft {
+        val open = original.sets.filterNot { it.done }
+        val moved =
+            DraftExercise(
+                id = newId(),
+                exerciseId = exercise.id,
+                name = exercise.displayName,
+                kind = exercise.kind,
+                measure = exercise.measure,
+                notes = original.notes,
+                sets = open,
+                superset = original.superset,
+                replacesExerciseId = original.exerciseId,
+            )
+        val exercises =
+            buildList {
+                addAll(draft.exercises.take(index))
+                add(original.copy(sets = original.sets.filter { it.done }))
+                add(moved)
+                addAll(draft.exercises.drop(index + 1))
+            }
+        val stopwatch = draft.stopwatch
+        val followed =
+            if (stopwatch != null && open.any { it.id == stopwatch.setId }) {
+                stopwatch.copy(exerciseId = moved.id)
+            } else {
+                stopwatch
+            }
+        return draft.copy(exercises = exercises, stopwatch = followed)
+    }
+
     private fun WorkoutDraft.withNumbers(numbers: List<Int?>): WorkoutDraft =
         copy(exercises = exercises.mapIndexed { i, exercise -> exercise.copy(superset = numbers[i]) })
 
