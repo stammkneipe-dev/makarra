@@ -40,10 +40,14 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            switch session.state {
-            case .restoring: LaunchView()
-            case .signedOut: TokenEntryView(session: session)
-            case .signedIn, .offline: MainTabs(session: session, training: training)
+            if let update = session.updateRequired {
+                UpdateRequiredView(update: update)
+            } else {
+                switch session.state {
+                case .restoring: LaunchView()
+                case .signedOut: TokenEntryView(session: session)
+                case .signedIn, .offline: MainTabs(session: session, training: training)
+                }
             }
         }
         .task { await session.restore() }

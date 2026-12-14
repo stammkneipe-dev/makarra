@@ -48,7 +48,7 @@ fun outcomeOf(
     failure: ApiFailure,
 ): RowOutcome =
     when (failure) {
-        is ApiFailure.Network, is ApiFailure.Unavailable -> RowOutcome.Retry
+        is ApiFailure.Network, is ApiFailure.Unavailable, is ApiFailure.ClientOutdated -> RowOutcome.Retry
         is ApiFailure.Unauthorized -> RowOutcome.SignOut
         is ApiFailure.Validation -> RowOutcome.Drop
         is ApiFailure.NotFound -> if (kind in goneIsDone) RowOutcome.Drop else park(HTTP_NOT_FOUND, failure.body)

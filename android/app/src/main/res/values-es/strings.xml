@@ -347,4 +347,7 @@
     <string name="health_rationale_never">Sin pasos, sin sueño, sin ubicación, sin lectura en segundo plano. Sin anuncios, nada se vende. Puedes retirar el acceso en Health Connect cuando quieras.</string>
     <string name="health_rationale_policy">Abrir la política de privacidad</string>
     <string name="health_rationale_close">Cerrar</string>
+    <string name="update_required_title">Actualiza la app</string>
+    <string name="update_required_body">Esta versión de Makarra ya no es compatible. Tus datos y entradas sin enviar se conservan.</string>
+    <string name="update_required_action">Actualizar ahora</string>
 </resources>
