@@ -57,6 +57,8 @@ struct APIClientTests {
 
     @Test func dashboardPageIsNotTheLandingPage() {
         #expect(APIServer.production.pageURL(.dashboard)?.absoluteString == "https://makarra.stammkneipe.dev/dashboard")
+        #expect(APIServer.production.pageURL(.apiTokens)?.absoluteString == "https://makarra.stammkneipe.dev/dashboard#api-tokens")
+        #expect(APIServer.production.pageURL(.mcpSetup)?.absoluteString == "https://makarra.stammkneipe.dev/mcp-setup")
     }
 
     private func thrown<R>(_ client: APIClient, _ endpoint: Endpoint<R>) async -> APIError? {

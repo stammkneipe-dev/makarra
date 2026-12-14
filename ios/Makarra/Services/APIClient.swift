@@ -23,6 +23,7 @@ enum APIServer: Sendable, Equatable {
     func pageURL(_ page: WebPage) -> URL? {
         var components = originComponents
         components.path = page.path
+        components.fragment = page.fragment
         return components.url
     }
 
@@ -45,6 +46,8 @@ enum APIServer: Sendable, Equatable {
 enum WebPage: Equatable, Sendable {
     case login
     case dashboard
+    case apiTokens
+    case mcpSetup
     case export
     /// Starts the OIDC flow; the app opens it in `ASWebAuthenticationSession`, not Safari.
     case oidcStart(String)
@@ -52,10 +55,15 @@ enum WebPage: Equatable, Sendable {
     var path: String {
         switch self {
         case .login: "/login"
-        case .dashboard: "/dashboard"
+        case .dashboard, .apiTokens: "/dashboard"
+        case .mcpSetup: "/mcp-setup"
         case .export: "/export"
         case .oidcStart(let provider): "/auth/oidc/\(provider)/start"
         }
+    }
+
+    var fragment: String? {
+        if case .apiTokens = self { "api-tokens" } else { nil }
     }
 }
 

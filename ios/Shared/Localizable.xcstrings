@@ -1483,6 +1483,22 @@
     "5–6×" : {
       "shouldTranslate" : false
     },
+    "API-Schlüssel · stk_v1_" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API key · stk_v1_"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de API · stk_v1_"
+          }
+        }
+      }
+    },
     "API-Token" : {
       "localizations" : {
         "en" : {
@@ -1511,6 +1527,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancelar"
+          }
+        }
+      }
+    },
+    "Abgelaufen am %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expired on %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caducó el %@"
           }
         }
       }
@@ -1864,6 +1896,7 @@
       }
     },
     "App und Coach-Bot bekommen getrennte Tokens. Abmelden in der App betrifft den Bot nie." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2531,6 +2564,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pecho"
+          }
+        }
+      }
+    },
+    "Coach-/MCP-Schlüssel im Browser erstellen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a coach/MCP key in your browser"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear una clave para el coach/MCP en el navegador"
           }
         }
       }
@@ -4387,6 +4436,22 @@
         }
       }
     },
+    "Für die App brauchst du keinen API-Schlüssel. Schlüssel sind für Coach-Bots und MCP-Verbindungen gedacht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You do not need an API key to sign in to the app. Keys are for coach bots and MCP connections."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No necesitas una clave de API para entrar en la app. Las claves son para bots y conexiones MCP."
+          }
+        }
+      }
+    },
     "Für diesen Tag gibt es schon eine Wiegung." : {
       "localizations" : {
         "en" : {
@@ -4787,6 +4852,22 @@
         }
       }
     },
+    "Gültig bis %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valid until %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válida hasta el %@"
+          }
+        }
+      }
+    },
     "Hauptübung" : {
       "localizations" : {
         "en" : {
@@ -4885,6 +4966,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Valor máximo %1$@ con %2$@ series"
+          }
+        }
+      }
+    },
+    "Im Dashboard unter API-Token erstellen. Neue Schlüssel beginnen mit stk_v1_. Kopiere den Schlüssel direkt: Er wird nur einmal angezeigt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create it under API tokens in the dashboard. New keys start with stk_v1_. Copy the key immediately: it is shown only once."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créala en Tokens de API del panel. Las claves nuevas empiezan por stk_v1_. Copia la clave al crearla: solo se muestra una vez."
           }
         }
       }
@@ -6031,6 +6128,22 @@
         }
       }
     },
+    "MCP einrichten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up MCP"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurar MCP"
+          }
+        }
+      }
+    },
     "Mit API-Token anmelden" : {
       "localizations" : {
         "en" : {
@@ -6352,6 +6465,7 @@
       }
     },
     "Neuen Token im Browser anlegen" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6811,6 +6925,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo si la meta de fuerza de la semana sigue pendiente."
+          }
+        }
+      }
+    },
+    "Nutze einen eigenen Schlüssel pro Coach-Bot oder MCP-Verbindung. App und Bot haben getrennte Zugänge. Abmelden in der App betrifft den Bot nie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a separate key for each coach bot or MCP connection. The app and bot have separate access. Signing out of the app does not affect the bot."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa una clave distinta para cada bot o conexión MCP. La app y el bot tienen accesos separados. Cerrar sesión en la app no afecta al bot."
           }
         }
       }
@@ -11212,6 +11342,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "última %lld rep."
+          }
+        }
+      }
+    },
+    "Älterer Token · ft_" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legacy token · ft_"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token antiguo · ft_"
           }
         }
       }

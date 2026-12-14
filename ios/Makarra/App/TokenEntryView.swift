@@ -66,6 +66,10 @@ struct TokenEntryView: View {
                         .disabled(busy || pasted.isEmpty)
                     }
                     .typeRole(.body)
+                } footer: {
+                    Text("Für die App brauchst du keinen API-Schlüssel. Schlüssel sind für Coach-Bots und MCP-Verbindungen gedacht.")
+                        .typeRole(.caption)
+                        .foregroundStyle(Color.inkSecondary)
                 }
                 .listRowBackground(Color.surface)
             }

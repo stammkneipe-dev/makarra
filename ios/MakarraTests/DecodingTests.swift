@@ -185,6 +185,26 @@ struct DecodingTests {
         let created = try decode(ApiTokenCreated.self, Fixture.tokenCreated)
         #expect(created.info.name == "iPad")
         #expect(created.token.hasPrefix("ft_"))
+        #expect(created.info.kind == nil)
+        #expect(created.info.expiresAt == nil)
+        #expect(!created.info.isExpired(at: .distantFuture))
+    }
+
+    @Test func talosTokenPreservesItsKindAndExpiry() throws {
+        let json = #"{"id":"t-3","name":"MCP","created_at":"2026-12-01T00:00:00.000Z","last_used_at":null,"revoked_at":null,"kind":"talos","expires_at":"2027-12-01T00:00:00.000Z"}"#
+        let token = try decode(ApiTokenInfo.self, json)
+        #expect(token.kind == .talos)
+        let expiry = try #require(token.expiresAt)
+        #expect(!token.isExpired(at: token.createdAt))
+        #expect(token.isExpired(at: expiry))
+        #expect(token.isExpired(at: expiry.addingTimeInterval(1)))
+    }
+
+    @Test func newerTokenKindsDoNotBreakTheList() throws {
+        let json = #"{"tokens":[{"id":"t-4","name":"Future","created_at":"2026-12-01T00:00:00.000Z","last_used_at":null,"revoked_at":null,"kind":"future","expires_at":null}]}"#
+        let list = try decode(TokenList.self, json)
+        #expect(list.tokens.first?.kind == .unknown)
+        #expect(list.tokens.first?.expiresAt == nil)
     }
 
     @Test func weeksResponse() throws {
