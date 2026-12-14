@@ -73,3 +73,7 @@ mise run check
 ```
 
 Der Vertrag für die Umsetzung steht in [PLAN.md](PLAN.md), die Auth-Entscheidung in [docs/decisions/ADR-002-oidc-multi-user.md](docs/decisions/ADR-002-oidc-multi-user.md). Regeln für Agenten stehen in [AGENTS.md](AGENTS.md). Das Gate ist `mise run check`.
+
+## Lizenz
+
+Der Code steht unter der [MIT-Lizenz](LICENSE). Der Name „Makarra“, das Logo und die App-Icons sind davon ausgenommen. Wer den Code weiterverwendet, nennt sein Projekt anders und nutzt ein eigenes Logo.
