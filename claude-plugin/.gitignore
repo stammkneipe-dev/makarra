@@ -1,0 +1,4 @@
+# Local secrets and overrides stay out of the repo. Nothing else is ignored:
+# the plugin manifest, MCP config, skills and docs must always be committable.
+.dev.vars
+.env

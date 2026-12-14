@@ -1,0 +1,16 @@
+{
+  "name": "stammkneipe-dev",
+  "description": "Plugins by Stammkneipe — Makarra training logins for Claude Code.",
+  "owner": {
+    "name": "Henry Sachs",
+    "email": "support@stammkneipe.dev"
+  },
+  "plugins": [
+    {
+      "name": "makarra",
+      "source": "./claude-plugin",
+      "description": "Makarra training log: weekly stats, bodyweight and swim logging, plans, templates and programs via the Makarra MCP server.",
+      "version": "1.0.0"
+    }
+  ]
+}

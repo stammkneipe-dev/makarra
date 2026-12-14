@@ -1,0 +1,13 @@
+{
+  "name": "makarra",
+  "version": "1.0.0",
+  "description": "Makarra training log: weekly stats, bodyweight and swim logging, plans, templates and programs via the Makarra MCP server.",
+  "author": {
+    "name": "Henry Sachs",
+    "email": "support@stammkneipe.dev"
+  },
+  "homepage": "https://makarra.stammkneipe.dev",
+  "repository": "https://github.com/stammkneipe-dev/makarra",
+  "license": "MIT",
+  "keywords": ["makarra", "training", "fitness", "workout", "mcp"]
+}
