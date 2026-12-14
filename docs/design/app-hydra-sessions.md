@@ -877,7 +877,7 @@ Ergebnisse gehen als Kommentar in den Identity-PR; ein abweichendes Ergebnis än
 | Erste Anmeldung aus der App        | Konto ohne Prüfungen angelegt          | Konto nur im Worker-Login, `403 no_account` → bestehender Login mit allen Prüfungen              |
 | Sperre nur für JWTs                | gesperrtes Konto arbeitet weiter       | `disableUser()` widerruft jede Zugangsart, Prüfung an jeder Nutzer-Auflösung                     |
 | Hydra-Admin-Route zu breit         | Admin-API exponiert                    | enge Gate-Route, nur `DELETE` auf zwei Session-Pfaden, mTLS + Header                             |
-| Refresh-Token-Diebstahl            | dauerhafter Zugriff                    | Rotation, Reuse Detection, Keychain/Keystore, kein Log                                           |
+| Refresh-Token außerhalb der App    | dauerhafter Zugriff                    | Rotation, Reuse Detection, Keychain/Keystore, kein Log                                           |
 | Doppelter Refresh (Race)           | Token-Familie widerrufen               | ein Refresher pro Prozess, `refresh(failedAccess)`; Folge ist ein Re-Login ohne Datenverlust     |
 | Offline-Regression                 | nach 1h keine API-Aufrufe ohne Netz    | Training läuft über die Outbox weiter; bei Reconnect refreshen und flushen; iOS ohne API-Outbox  |
 | Uhrzeit auf dem Gerät              | falsches proaktives Refresh            | `401` als Wahrheit, `expiresAt` aus der Antwort                                                  |
