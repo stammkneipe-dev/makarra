@@ -153,6 +153,8 @@ final class LoginState {
             issued = try await client.send(endpoint)
         } catch {
             if case .unauthorized = error { return .rejected }
+            // A 426 is not "unreachable": it must open the blocking update screen (ADR-027).
+            if case .clientOutdated = error { handle(error) }
             return .unreachable
         }
         switch await signIn(pasted: issued.token) {

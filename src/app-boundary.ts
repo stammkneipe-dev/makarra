@@ -4,7 +4,7 @@ import {
   type ClientPlatform,
   evaluateClient,
   parseClientVersion,
-  parseVersionGate,
+  readVersionGate,
 } from "./domain/client-version";
 import { clientOutdatedBody, errorBody } from "./http";
 
@@ -33,6 +33,16 @@ function logClient(platform: ClientPlatform, version: string, build: string): vo
   console.warn("client request", platform, version, build);
 }
 
+/** One warning per distinct unusable config per isolate: visible to ops, no per-request spam. */
+const warnedGateConfigs = new Set<string>();
+
+function warnIgnoredGate(raw: string, ignored: readonly string[]): void {
+  if (ignored.length === 0 || warnedGateConfigs.has(raw)) return;
+
+  warnedGateConfigs.add(raw);
+  console.warn("client gate config ignored", ignored.join(","));
+}
+
 /**
  * Reads `X-Makarra-Client` at the boundary and refuses a build below its platform's minimum with
  * 426 and `client_outdated`. No header, an unparseable one, or no configured minimum passes: web,
@@ -47,7 +57,12 @@ export function clientVersionGate(): MiddlewareHandler<{ Bindings: ClientGateBin
 
     logClient(client.platform, client.version, client.build);
 
-    const verdict = evaluateClient(client, parseVersionGate(c.env.CLIENT_VERSION_GATE));
+    const rawGate = c.env.CLIENT_VERSION_GATE;
+    const config = readVersionGate(rawGate);
+
+    warnIgnoredGate(rawGate, config.ignored);
+
+    const verdict = evaluateClient(client, config.gate);
 
     if (verdict.kind === "outdated") {
       return Promise.resolve(

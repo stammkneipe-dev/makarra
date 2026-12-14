@@ -52,4 +52,8 @@ Bei `client_outdated` (oder HTTP 426) zeigt die App einen blockierenden "Bitte a
 
 ## Folgen
 
-Ohne gesetzte `CLIENT_VERSION_GATE`-Einträge ändert sich nichts; `mise run check` und die installierten Apps bleiben grün. Vor dem Entfernen des Legacy-Handoffs setzt der Betrieb pro Plattform eine `minimum` und optional einen Store-Link. Alte Builds, die `client_outdated` noch nicht kennen, sehen weiterhin einen generischen Fehler; der blockierende Bildschirm wirkt ab dem Build, der diesen Code kennt. Die Version, ab der ein Build zu alt ist, ist eine Betriebsentscheidung, keine des Codes.
+Ohne gesetzte `CLIENT_VERSION_GATE`-Einträge ändert sich nichts; `mise run check` und die installierten Apps bleiben grün. Vor dem Entfernen des Legacy-Handoffs setzt der Betrieb pro Plattform eine `minimum` und optional einen Store-Link.
+
+Builds von vor diesem PR senden keinen Header und werden deshalb nie abgewiesen: der Gate kann sie nicht zum Update auffordern. Für den #176-Schnitt heißt das, der Legacy-Handoff bleibt erreichbar, bis diese Tester von Hand aktualisiert haben, oder er wird abgeschaltet und sie melden sich nach dem Update neu an. Builds, die den Header senden, `client_outdated` aber noch nicht kennen, sehen einen generischen 426-Fehler; der blockierende Bildschirm wirkt ab dem Build, der diesen Code kennt.
+
+Die 426-Antwort steht als Code und Details im Error-Schema, nicht an jeder Operation in `openapi.json`; der Status gilt einheitlich für alle API-Routen. Die Version, ab der ein Build zu alt ist, ist eine Betriebsentscheidung, keine des Codes.

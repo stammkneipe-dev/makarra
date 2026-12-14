@@ -1,6 +1,8 @@
 import { Hono } from "hono";
+import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createApp } from "../src/app";
 import { clientVersionGate } from "../src/app-boundary";
 
 type GateEnv = { Bindings: { CLIENT_VERSION_GATE: string } };
@@ -86,5 +88,40 @@ describe("clientVersionGate refusing", () => {
     await probe(GATE, "android/0.1.0 (3)");
 
     expect(log).toHaveBeenCalledWith("client request", "android", "0.1.0", "3");
+  });
+});
+
+describe("clientVersionGate config warnings", () => {
+  it("warns once about an unusable config and still passes", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const raw = '{"ios":{"minimum":"not-a-version"}}';
+
+    expect((await probe(raw, "ios/0.0.1 (1)")).status).toBe(200);
+    expect((await probe(raw, "ios/0.0.1 (1)")).status).toBe(200);
+
+    expect(warn.mock.calls).toEqual([
+      ["client request", "ios", "0.0.1", "1"],
+      ["client gate config ignored", "ios"],
+      ["client request", "ios", "0.0.1", "1"],
+    ]);
+  });
+});
+
+describe("clientVersionGate in the real app", () => {
+  it("is mounted on createApp, so an outdated call is refused", async () => {
+    const gated = Object.assign({}, env, {
+      CLIENT_VERSION_GATE: '{"ios":{"minimum":"9.9.9"}}',
+    });
+
+    const app = createApp();
+
+    const outdated = await app.request(
+      "/api/health",
+      { headers: { "X-Makarra-Client": "ios/1.0 (1)" } },
+      gated,
+    );
+
+    expect(outdated.status).toBe(426);
+    expect((await app.request("/api/health", {}, gated)).status).toBe(200);
   });
 });
