@@ -37,6 +37,7 @@ import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import dev.stammkneipe.makarra.ui.TabContent
+import dev.stammkneipe.makarra.ui.UpdateRequiredScreen
 import dev.stammkneipe.makarra.ui.WidgetOpen
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.login.LoginScreen
@@ -89,21 +90,27 @@ class MakarraActivity : ComponentActivity() {
         setContent {
             MakarraTheme {
                 val state by session.state.collectAsStateWithLifecycle()
-                MakarraRoot(
-                    state,
-                    onBrowser = ::openLogin,
-                    onPaste = session::pasted,
-                    shell =
-                        ShellOptions(
-                            catalog = holder.graph.catalog,
-                            screens =
-                                mapOf(
-                                    AppDestination.Kraft to kraft,
-                                    AppDestination.Settings to settings,
-                                ) + tracking,
-                            widgetOpen = widgetOpen,
-                        ),
-                )
+                val update by holder.graph.updateRequired.collectAsStateWithLifecycle()
+                val outdated = update
+                if (outdated != null) {
+                    UpdateRequiredScreen(outdated) { store -> openStore(store) }
+                } else {
+                    MakarraRoot(
+                        state,
+                        onBrowser = ::openLogin,
+                        onPaste = session::pasted,
+                        shell =
+                            ShellOptions(
+                                catalog = holder.graph.catalog,
+                                screens =
+                                    mapOf(
+                                        AppDestination.Kraft to kraft,
+                                        AppDestination.Settings to settings,
+                                    ) + tracking,
+                                widgetOpen = widgetOpen,
+                            ),
+                    )
+                }
             }
         }
     }
@@ -160,6 +167,15 @@ class MakarraActivity : ComponentActivity() {
         } catch (ignored: ActivityNotFoundException) {
             // No browser can show the login; the paste fallback stays available.
             session.browserMissing()
+        }
+    }
+
+    /** Opens the update page from the 426 body, or the GitHub releases fallback (ADR-027). */
+    private fun openStore(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+        } catch (ignored: ActivityNotFoundException) {
+            // No browser: the blocking screen stays, the session and the outbox are untouched.
         }
     }
 }

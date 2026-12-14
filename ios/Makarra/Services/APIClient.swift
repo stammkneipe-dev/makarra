@@ -84,11 +84,14 @@ struct APIClient: Sendable {
     let server: APIServer
     private let transport: any HTTPTransport
     private let tokens: any TokenSource
+    /// The running app, or a fixed value in tests (ADR-027).
+    private let clientVersion: ClientVersion
 
-    init(server: APIServer = .production, transport: any HTTPTransport = URLSession.shared, tokens: any TokenSource = KeychainTokenStore()) {
+    init(server: APIServer = .production, transport: any HTTPTransport = URLSession.shared, tokens: any TokenSource = KeychainTokenStore(), clientVersion: ClientVersion = .current) {
         self.server = server
         self.transport = transport
         self.tokens = tokens
+        self.clientVersion = clientVersion
     }
 
     func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Response {
@@ -147,6 +150,8 @@ struct APIClient: Sendable {
         var request = URLRequest(url: url)
         request.httpMethod = endpoint.method.rawValue
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        // Which app and build called, so the Worker can refuse a version below its minimum (ADR-027).
+        request.setValue(clientVersion.headerValue, forHTTPHeaderField: "X-Makarra-Client")
         // Exercise names come back in the app's language (ADR-019); other routes ignore it.
         request.setValue(Self.acceptLanguage, forHTTPHeaderField: "Accept-Language")
         if let body = endpoint.body {

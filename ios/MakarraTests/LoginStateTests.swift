@@ -46,6 +46,15 @@ private final class Recorder: @unchecked Sendable {
     var authorization: String?
 }
 
+private struct StubAuthenticator: WebAuthenticator {
+    func authenticate(url: URL, callbackScheme: String) async throws -> URL {
+        guard let callback = URL(string: "makarra://auth/finish?code=handoff") else {
+            throw URLError(.badURL)
+        }
+        return callback
+    }
+}
+
 @MainActor
 private func makeSession(vault: MemoryVault, status: Int, body: String, recorder: Recorder = Recorder()) -> LoginState {
     LoginState(vault: vault) { tokens in
@@ -111,6 +120,26 @@ struct SessionTests {
         #expect(session.state == .signedOut)
         await session.restore()
         #expect(session.state == .signedOut)
+    }
+
+    @Test func browserExchangeClientOutdatedOpensTheUpdateScreen() async {
+        let body = #"{"error":{"code":"client_outdated","message":"Update.","details":{"store_url":"https://apps.example/ios"}}}"#
+        let session = makeSession(vault: MemoryVault(), status: 426, body: body)
+        _ = await session.signInWithBrowser(using: StubAuthenticator(), deviceName: "test")
+        #expect(session.updateRequired?.storeURL == URL(string: "https://apps.example/ios"))
+    }
+
+    @Test func clientOutdatedBlocksButKeepsTheTokenAndTheOutbox() async {
+        let vault = MemoryVault(validToken)
+        let session = makeSession(
+            vault: vault,
+            status: 426,
+            body: #"{"error":{"code":"client_outdated","message":"Update.","details":{"platform":"ios","minimum":"1.2","store_url":"https://apps.example/ios"}}}"#
+        )
+        await session.restore()
+        #expect(vault.stored == validToken)
+        #expect(session.state != .signedOut)
+        #expect(session.updateRequired?.storeURL == URL(string: "https://apps.example/ios"))
     }
 
     @Test func opensOfflineAndKeepsTheTokenWhenTheServerIsUnreachable() async {

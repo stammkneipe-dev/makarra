@@ -22,6 +22,27 @@ export function unavailableBody(): ErrorBody {
   };
 }
 
+/**
+ * 426: the app build is below its platform's minimum. The app shows a blocking update screen and
+ * keeps the session and the outbox, so an update continues where it stopped.
+ */
+export function clientOutdatedBody(
+  platform: string,
+  minimum: string,
+  storeUrl: string | undefined,
+): ErrorBody {
+  const details =
+    storeUrl === undefined ? { platform, minimum } : { platform, minimum, store_url: storeUrl };
+
+  return {
+    error: {
+      code: "client_outdated",
+      message: "This app version is no longer supported. Please update.",
+      details,
+    },
+  };
+}
+
 export function validationError(
   message: string,
   issues: readonly { readonly path: string; readonly message: string }[],

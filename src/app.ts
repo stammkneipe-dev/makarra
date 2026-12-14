@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { bodyLimited, unexpectedFailure } from "./app-boundary";
+import { bodyLimited, clientVersionGate, unexpectedFailure } from "./app-boundary";
 import { apiRoutes } from "./routes/api";
 import { appLoginRoutes } from "./routes/app-login";
 import { connectionRoutes } from "./routes/connections";
@@ -14,6 +14,7 @@ export function createApp(clock: Clock = Date.now): Hono<{ Bindings: Env }> {
 
   app.onError(unexpectedFailure);
   app.use(bodyLimited);
+  app.use(clientVersionGate());
 
   app.route("/", siteRoutes());
   app.route("/", pageRoutes());

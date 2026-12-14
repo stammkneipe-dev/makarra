@@ -15,9 +15,11 @@ class RowOutcomeTest {
 
     @Test
     fun connectivityAndServerErrorsRetryForEveryKind() {
+        val outdated = ErrorBody(ErrorCode.ClientOutdated, "Update.", details = null)
         OutboxKind.entries.forEach { kind ->
             assertEquals(RowOutcome.Retry, outcomeOf(kind, ApiFailure.Network(IOException("offline"))))
             assertEquals(RowOutcome.Retry, outcomeOf(kind, ApiFailure.Unavailable(retryAfterSeconds = null)))
+            assertEquals(RowOutcome.Retry, outcomeOf(kind, ApiFailure.ClientOutdated(outdated)))
             assertEquals(RowOutcome.Retry, outcomeOf(kind, ApiFailure.Http(500, null)))
             assertEquals(RowOutcome.Retry, outcomeOf(kind, ApiFailure.Http(502, null)))
         }

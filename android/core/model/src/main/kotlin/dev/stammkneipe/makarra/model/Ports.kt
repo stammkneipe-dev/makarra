@@ -287,6 +287,11 @@ sealed class ApiFailure(
         val retryAfterSeconds: Int?,
     ) : ApiFailure("unavailable")
 
+    /** 426: this build is below the platform's minimum. The session and the outbox stay (ADR-027). */
+    class ClientOutdated(
+        val body: ErrorBody,
+    ) : ApiFailure(body.message)
+
     class Http(
         val status: Int,
         val body: ErrorBody?,

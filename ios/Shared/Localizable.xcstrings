@@ -2520,6 +2520,38 @@
         }
       }
     },
+    "Bitte aktualisiere Makarra, um weiterzumachen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please update Makarra to continue."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiza Makarra para continuar."
+          }
+        }
+      }
+    },
+    "Bitte aktualisieren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please update"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiza la app"
+          }
+        }
+      }
+    },
     "Bitte melde dich zuerst in Makarra mit deinem Token an." : {
       "localizations" : {
         "en" : {
@@ -3130,6 +3162,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Martes"
+          }
+        }
+      }
+    },
+    "Diese Version von %@ wird nicht mehr unterstützt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version of %@ is no longer supported."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión de %@ ya no es compatible."
           }
         }
       }
@@ -5146,6 +5194,22 @@
         }
       }
     },
+    "Jetzt aktualisieren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar ahora"
+          }
+        }
+      }
+    },
     "Jetzt starten" : {
       "localizations" : {
         "en" : {
@@ -5968,6 +6032,22 @@
         }
       }
     },
+    "MCP einrichten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up MCP"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurar MCP"
+          }
+        }
+      }
+    },
     "Makarra liest Radfahrten und Schwimmen aus Apple Health, inklusive Schwimmdistanz, und speichert beendete Krafttrainings dort." : {
       "localizations" : {
         "en" : {
@@ -6124,22 +6204,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Minutos esta semana"
-          }
-        }
-      }
-    },
-    "MCP einrichten" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set up MCP"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configurar MCP"
           }
         }
       }

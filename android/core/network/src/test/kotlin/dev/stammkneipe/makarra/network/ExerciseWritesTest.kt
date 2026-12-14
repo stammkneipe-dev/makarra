@@ -29,7 +29,13 @@ class ExerciseWritesTest {
     @BeforeTest
     fun start() {
         server.start()
-        api = OkHttpMakarraApi(server.url("/").toString().trimEnd('/'), { "stk_v1_secret" }, { "de" })
+        api =
+            OkHttpMakarraApi(
+                server.url("/").toString().trimEnd('/'),
+                { "stk_v1_secret" },
+                { "de" },
+                ClientVersion.phone("0.1.0", "1"),
+            )
     }
 
     @AfterTest

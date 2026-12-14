@@ -347,4 +347,7 @@
     <string name="health_rationale_never">No steps, no sleep, no location, no background reading. No ads, nothing sold. You can revoke access in Health Connect at any time.</string>
     <string name="health_rationale_policy">Open the privacy policy</string>
     <string name="health_rationale_close">Close</string>
+    <string name="update_required_title">Please update</string>
+    <string name="update_required_body">This version of Makarra is no longer supported. Your data and unsent entries stay.</string>
+    <string name="update_required_action">Update now</string>
 </resources>
