@@ -120,6 +120,9 @@ Store metadata lives in `android/fastlane/metadata/android/<locale>/` (`title.tx
 Draft `fdroiddata/metadata/dev.stammkneipe.makarra.yml` (not submitted yet):
 
 ```yaml
+AntiFeatures:
+  TetheredNet:
+    en-US: Syncs with the developer's server (makarra.stammkneipe.dev); there is no option to use another instance.
 Categories:
   - Sports & Health
 License: MIT
