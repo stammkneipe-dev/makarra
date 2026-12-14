@@ -80,6 +80,10 @@ data class ErrorDetails(
     val id: String? = null,
     val reason: String? = null,
     val issues: List<FieldIssue> = emptyList(),
+    /** client_outdated: where to update, when the deployment configures a link (ADR-027). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("store_url")
+    val storeUrl: String? = null,
 )
 
 /** On the wire this sits under `error`: `{"error":{"code","message","details"}}`. See [ErrorBodySerializer]. */

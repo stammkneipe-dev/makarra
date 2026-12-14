@@ -36,7 +36,13 @@ class OkHttpMakarraApiTest {
     @BeforeTest
     fun start() {
         server.start()
-        api = OkHttpMakarraApi(server.url("/").toString().trimEnd('/'), { token }, { "es" })
+        api =
+            OkHttpMakarraApi(
+                server.url("/").toString().trimEnd('/'),
+                { token },
+                { "es" },
+                ClientVersion.phone("0.1.0", "1"),
+            )
     }
 
     @AfterTest
@@ -52,6 +58,7 @@ class OkHttpMakarraApiTest {
         assertEquals("/api/profile", request.url.encodedPath)
         assertEquals("Bearer stk_v1_secret", request.headers["Authorization"])
         assertEquals("es", request.headers["Accept-Language"])
+        assertEquals("android/0.1.0 (1)", request.headers["X-Makarra-Client"])
     }
 
     @Test
@@ -179,9 +186,35 @@ class OkHttpMakarraApiTest {
     }
 
     @Test
+    fun clientOutdatedCarriesTheBodyAndNotifies() {
+        var seen: ApiFailure.ClientOutdated? = null
+        api =
+            OkHttpMakarraApi(
+                server.url("/").toString().trimEnd('/'),
+                { token },
+                { "es" },
+                ClientVersion.phone("0.1.0", "1"),
+                { seen = it },
+            )
+        val store = "https://github.com/stammkneipe-dev/makarra/releases"
+        val details = """{"platform":"android","minimum":"0.2.0","store_url":"$store"}"""
+        server.enqueue(json(426, Fixtures.error("client_outdated", "Update.", details)))
+        val failure = assertFailsWith<ApiFailure.ClientOutdated> { runBlocking { api.profile() } }
+        assertEquals(ErrorCode.ClientOutdated, failure.body.code)
+        assertEquals(store, failure.body.details?.storeUrl)
+        assertEquals(failure, seen)
+    }
+
+    @Test
     fun aConnectionFailureIsNetwork() {
         val closed = ServerSocket(0).use { it.localPort }
-        val offline = OkHttpMakarraApi("http://127.0.0.1:$closed", { "stk_v1_secret" }, { "de" })
+        val offline =
+            OkHttpMakarraApi(
+                "http://127.0.0.1:$closed",
+                { "stk_v1_secret" },
+                { "de" },
+                ClientVersion.phone("0.1.0", "1"),
+            )
         assertFailsWith<ApiFailure.Network> { runBlocking { offline.profile() } }
     }
 

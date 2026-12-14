@@ -33,6 +33,7 @@ import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.TokenStore
 import dev.stammkneipe.makarra.model.WatchEnding
 import dev.stammkneipe.makarra.model.WorkoutReducer
+import dev.stammkneipe.makarra.network.ClientVersion
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
 import dev.stammkneipe.makarra.training.EffectHandler
 import dev.stammkneipe.makarra.training.FinishHealth
@@ -66,6 +67,7 @@ import dev.stammkneipe.makarra.wear.PhoneWatchLink
 import dev.stammkneipe.makarra.wear.WatchLinkStore
 import dev.stammkneipe.makarra.wear.defaultWatchTransport
 import dev.stammkneipe.makarra.widget.GlanceWidgetRefresher
+import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.OkHttpClient
 import java.time.Instant
 import java.util.Locale
@@ -99,8 +101,14 @@ class AppGraph(
     private val database = db
     private val language: suspend () -> String = { locale }
 
+    /** ADR-027: a 426 from any call blocks the UI; the token, the outbox, and drafts stay. */
+    val updateRequired = MutableStateFlow<ApiFailure.ClientOutdated?>(null)
+
+    private val clientVersion = ClientVersion.phone(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toString())
+    private val onOutdated: (ApiFailure.ClientOutdated) -> Unit = { updateRequired.value = it }
+
     /** The API with the stored token, read before every call. */
-    val api: MakarraApi = OkHttpMakarraApi(baseUrl, tokenStore::load, language, http)
+    val api: MakarraApi = OkHttpMakarraApi(baseUrl, tokenStore::load, language, clientVersion, onOutdated, http)
     val drafts: DraftStore = RoomDraftStore(database)
     val outbox: Outbox = RoomOutbox(database)
     val mirror = MirrorRepository(database, api, language)
@@ -123,7 +131,7 @@ class AppGraph(
         Session(
             tokens = tokenStore,
             api = api,
-            apiWith = { token -> OkHttpMakarraApi(baseUrl, { token }, language, http) },
+            apiWith = { token -> OkHttpMakarraApi(baseUrl, { token }, language, clientVersion, onOutdated, http) },
             signOutAll = signOut,
             deviceName = deviceName(Build.MODEL),
         )
