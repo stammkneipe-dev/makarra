@@ -124,10 +124,14 @@ AntiFeatures:
   TetheredNet:
     en-US: Syncs with the developer's server (makarra.stammkneipe.dev); there is no option to use another instance.
 Categories:
-  - Sports & Health
+  - Workout
 License: MIT
 AuthorName: Stammkneipe
+AuthorEmail: support@stammkneipe.dev
+WebSite: https://makarra.stammkneipe.dev/
 SourceCode: https://github.com/stammkneipe-dev/makarra
+IssueTracker: https://github.com/stammkneipe-dev/makarra/issues
+Changelog: https://github.com/stammkneipe-dev/makarra/releases
 RepoType: git
 Repo: https://github.com/stammkneipe-dev/makarra.git
 Binaries: https://github.com/stammkneipe-dev/makarra/releases/download/android-v%v/makarra-%v-foss.apk
