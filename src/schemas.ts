@@ -189,9 +189,7 @@ export const plateKgSchema = z.union([
 export const enabledPlatesSchema = z
   .array(plateKgSchema)
   .max(7)
-  .transform((values) =>
-    ALL_PLATES_KG.filter((plate) => values.some((value) => value === plate)),
-  );
+  .transform((values) => ALL_PLATES_KG.filter((plate) => values.some((value) => value === plate)));
 
 export const plateColorKeySchema = z.enum([
   "red",
