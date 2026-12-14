@@ -47,6 +47,10 @@ docs/android/      Android-Plan und Abhängigkeiten
 
 Für Screenshot-Aufgaben zuerst `docs/ios/screenshots.md` lesen. Watch-Marketingbilder über `ios/scripts/watch_screenshots.py` mit Demo-Snapshots und echten Views aufnehmen. Capture getrennt von Health-/Sync-Tests halten; keine Login-/Health-Schleifen für reine Bilder. Nur eigene Simulatoren nutzen, PNGs prüfen und aufräumen. Das Tool lädt nichts hoch und reicht nichts ein. Release-Aktionen brauchen Henrys Freigabe.
 
+## TestFlight
+
+Jeder Upload über `ios/scripts/testflight.sh` (weiter nur mit Henrys Freigabe) verteilt den Build danach über `ios/scripts/testflight_distribute.py` an die interne Gruppe UND die öffentliche externe Gruppe und reicht ihn zur Beta-App-Prüfung ein. Der reine Upload erreicht nur `Intern` (Gruppe mit Zugriff auf alle Builds); extern sichtbar wird der Build erst nach der Beta-Freigabe. Nach jedem Upload in App Store Connect beide Gruppen prüfen (intern: `Intern`, extern: `Öffentlich`, der Public-Link-Einstieg aus `src/dashboard/site.ts`). Die Verteilung ist idempotent und lässt sich ohne neuen Upload mit `--version`/`--build-number` wiederholen (`--dry-run` und `--list` ändern nichts).
+
 ## Android
 
 Der Vertrag steht in `docs/android/PLAN.md`. `cd android && ./gradlew check` ist das Gate der App, sobald die Module existieren. Heute reicht `./gradlew :core:model:check`. `mise.toml` und `.github/**` bleiben unangetastet, bis Henry das freigibt. Eine neue Android-Bibliothek braucht eine Zeile in `docs/android/dependencies.md` und im Version-Catalog. Sie gehört nicht in `docs/dependencies.md`. Signaturen in `android/core/model` nicht umbenennen.
