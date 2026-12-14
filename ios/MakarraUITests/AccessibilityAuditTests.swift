@@ -76,6 +76,33 @@ final class AccessibilityAuditTests: XCTestCase {
             openTab(app, "Einstellungen")
             XCTAssertTrue(app.staticTexts["Profil"].waitForExistence(timeout: 10))
             try audit(app, "Einstellungen", size)
+
+            // "Über & Diagnose" functionally: every row label scrolls by, "Kopieren" copies.
+            // No audit in the scrolled position: at every scroll offset tried, rows clipped
+            // under the navigation/tab bars fail contrast sampled against the blur, attributed
+            // to untouched rows too (Abmelden, app name), so it proves nothing about this
+            // section; the top-of-screen audit above covers the shared styles instead.
+            let header = app.staticTexts["Über & Diagnose"]
+            scroll(app, until: header)
+            XCTAssertTrue(header.exists)
+            for label in ["App", "Watch-App", "Watch verbunden", "Server", "Letzte Synchronisierung",
+                          "Ausstehende Sendungen", "Geparkte Sendungen", "Anmeldung", "iOS", "Gerät"] {
+                // A LabeledContent row is one StaticText ("App, 1.1 (1)"), not a label StaticText.
+                let row = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", label + ",")).firstMatch
+                scrollUntilExists(app, row)
+                XCTAssertTrue(row.exists, label)
+            }
+            let copy = app.buttons["settings.diagnostics.copy"]
+            scroll(app, until: copy)
+            XCTAssertTrue(copy.waitForExistence(timeout: 5))
+            copy.tap()
+            let copied = app.buttons.matching(NSPredicate(format: "label == 'Kopiert'")).firstMatch
+            XCTAssertTrue(copied.waitForExistence(timeout: 5))
+            // The copied text itself is asserted secret-free in MakarraTests/DiagnosticsTests:
+            // the test process cannot read the app's pasteboard on this iOS/simulator.
+            let footer = app.staticTexts["Enthält kein Token, keine E-Mail und keine Nutzer-ID."]
+            scroll(app, until: footer)
+            XCTAssertTrue(footer.exists)
         }
     }
 
@@ -120,6 +147,16 @@ final class AccessibilityAuditTests: XCTestCase {
         let tab = app.tabBars.buttons[title]
         XCTAssertTrue(tab.waitForExistence(timeout: 10))
         tab.tap()
+    }
+
+    /// Drags up until `element` is mounted. Unlike `scroll` it needs no hittability: a row
+    /// already half off the top edge never becomes hittable by dragging further up.
+    private func scrollUntilExists(_ app: XCUIApplication, _ element: XCUIElement) {
+        for _ in 0..<20 where !element.exists {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
+        }
+        usleep(300_000)
     }
 
     /// Drags from the middle of the screen, above the floating bar, until `element` can be tapped.

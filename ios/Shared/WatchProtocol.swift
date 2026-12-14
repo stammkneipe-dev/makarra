@@ -147,6 +147,9 @@ struct WatchCommand: Codable, Sendable, Equatable {
     let action: Action
     /// The tap on the watch. A replayed complete starts its rest from here, not from its arrival.
     var sentAt: Date? = nil
+    /// The sending watch's app version, so the phone can name it in its diagnostics; nil from an
+    /// older watch, and ignored by one.
+    var appVersion: String? = nil
 }
 
 /// The ids of recently applied commands, so a message that arrives twice (sendMessage and the

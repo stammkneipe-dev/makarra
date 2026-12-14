@@ -53,7 +53,8 @@ class PhoneWatchLink(
     private val drafts: DraftStore,
     private val reducer: WorkoutReducer,
     clock: () -> Instant,
-    private val transport: Transport = NoOpTransport,
+    /** Internal so the app graph can ask the transport for the diagnostics' watch presence. */
+    internal val transport: Transport = NoOpTransport,
     private val flow: WatchFlow = DefaultWatchFlow,
     runtime: WatchLinkRuntime = WatchLinkRuntime(),
 ) {
@@ -76,11 +77,22 @@ class PhoneWatchLink(
     internal val ackWindow = WatchAckWindow(runtime.ackScope) { expireAck(it) }
     private val commandLedger = WatchCommandLedger(clock)
 
+    /** The wear app version of the newest command batch; null until one arrived this process. */
+    @Volatile
+    var lastWatchVersion: String? = null
+        private set
+
     /** The Data Layer writes and wake-up messages. The production one comes from [defaultWatchTransport]. */
     interface Transport {
         suspend fun putSnapshot(bytes: ByteArray)
 
         suspend fun wake(path: String)
+
+        /**
+         * Whether a watch transport exists here at all and a watch node is connected right now,
+         * for the diagnostics. The default has neither (the foss flavor, tests, previews).
+         */
+        suspend fun presence(): WatchPresence = WatchPresence(supported = false, connected = false)
 
         /** The bytes of the `/makarra/heart-series` asset, or null when the watch has not written it. */
         suspend fun fetchHeartSeries(): ByteArray? = null
@@ -234,6 +246,12 @@ class PhoneWatchLink(
      * kept in the ledger as ignored: it neither crashes nor creates a draft.
      */
     suspend fun apply(commands: List<WatchCommand>) {
+        for (command in commands.asReversed()) {
+            if (command.appVersion != null) {
+                lastWatchVersion = command.appVersion
+                break
+            }
+        }
         var appliedDraft: WorkoutDraft? = null
         var changed = false
         applyLock.withLock {
@@ -280,6 +298,15 @@ class PhoneWatchLink(
         const val PAYLOAD_KEY = "payload"
     }
 }
+
+/**
+ * What the diagnostics shows about the watch: whether this build has a watch transport, and
+ * whether a watch is connected now.
+ */
+data class WatchPresence(
+    val supported: Boolean,
+    val connected: Boolean,
+)
 
 /**
  * The phone link's runtime seams (issue #169): the lock shared with the live-workout screen

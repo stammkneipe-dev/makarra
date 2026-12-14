@@ -61,10 +61,16 @@ final class LoginState {
         (try? vault.token()).flatMap { APIToken($0) } != nil
     }
 
+    /// The stored token's kind for the diagnostics; the value itself never leaves the vault read.
+    var signInKind: SignInKind {
+        SignInKind.from((try? vault.token()).flatMap { APIToken($0) })
+    }
+
     /// Every signed-in request goes through here, so any `401` ends the session in one place.
     func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Response {
         do {
             let response = try await client.send(endpoint)
+            SyncStamp.record()
             if state == .offline { Task { await reconnect() } }
             return response
         } catch {
@@ -169,7 +175,9 @@ final class LoginState {
 
     private func fetchProfile(using tokens: any TokenSource) async -> Result<Profile, PasteFailure> {
         do {
-            return .success(try await makeClient(tokens).send(.profile))
+            let profile = try await makeClient(tokens).send(.profile)
+            SyncStamp.record()
+            return .success(profile)
         } catch {
             if case .unauthorized = error { return .failure(.rejected) }
             return .failure(.unreachable)

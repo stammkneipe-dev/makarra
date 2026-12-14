@@ -89,6 +89,7 @@ struct SettingsView: View {
                 AppIconSection(model: appIcon)
                 accountSection
                 coachBotSection(account.tokens)
+                DiagnosticsSection(app: app)
                 Section {
                     Button("Abmelden") { settings.signOut() }
                 } footer: {

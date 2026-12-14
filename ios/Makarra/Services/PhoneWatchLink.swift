@@ -21,6 +21,8 @@ final class PhoneWatchLink: WatchMirror {
     private let notifier: any RestNotifier
     private let now: @Sendable () -> Date
     private var ledger = CommandLedger()
+    /// The watch version of the newest command batch; nil until a watch sent one this launch.
+    private(set) var lastWatchVersion: String?
     /// Nil until a model or the saved draft said what runs: pushing a guess would clear the watch.
     private var state: WatchContext?
     /// Repeated in every later context: the application context keeps only the newest one, and a
@@ -73,6 +75,7 @@ final class PhoneWatchLink: WatchMirror {
     /// the draft before its first suspension, so a batch arriving meanwhile cannot reorder them.
     func receive(_ data: Data) async {
         guard let commands = WatchWire.commands(from: data) else { return }
+        if let version = commands.compactMap(\.appVersion).last { lastWatchVersion = version }
         if state == nil, model() == nil { sync(store.load()) }
         for command in commands {
             // A finish needs the model; unconfirmed, the watch sends it again once one runs.
