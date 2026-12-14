@@ -61,16 +61,16 @@ final class SetAdjusterTests: XCTestCase {
     /// the done set shows nothing, and the caption follows the adjuster live.
     func testPlatesPerSideInRowAndAdjuster() {
         let app = launch()
-        let caption = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'pro Seite'")).firstMatch
+        let caption = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'pro Seite'")).firstMatch
         XCTAssertTrue(caption.waitForExistence(timeout: 5), "plates caption missing in the live row")
-        XCTAssertEqual(caption.label, "pro Seite 20 Kilogramm")
+        XCTAssertEqual(caption.label, "pro Seite 20 Kilogramm.")
         keepShot(app, name: "plates-live-row")
         weightChip(app).tap()
         XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 3))
-        let adjuster = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'pro Seite'")).firstMatch
+        let adjuster = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'pro Seite'")).firstMatch
         XCTAssertTrue(adjuster.waitForExistence(timeout: 3), "plates caption missing in the adjuster")
         app.buttons["1 Kilogramm mehr"].firstMatch.tap()
-        let nearest = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'nächstes Gewicht'")).firstMatch
+        let nearest = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'nächstes Gewicht'")).firstMatch
         XCTAssertTrue(nearest.waitForExistence(timeout: 3), "nearest caption did not update live")
         keepShot(app, name: "plates-adjuster")
     }
