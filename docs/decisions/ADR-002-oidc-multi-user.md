@@ -14,7 +14,7 @@ Voltonaut hat das Muster produktionserprobt: konfigurierte Provider-Liste, Autho
 - **Domain:** `makarra.stammkneipe.dev`, Custom Domain auf dem Worker (Zone `stammkneipe.dev`).
 - **API-Tokens pro Nutzer:** `ft_` + 32 Zufallsbytes base64url, wird genau einmal angezeigt, in D1 nur der SHA-256-Hash; anlegen und widerrufen über Dashboard-Formulare und über `/api/tokens`.
 - **Entfallen:** `DASHBOARD_PASSWORD`, globales `API_TOKEN`, Passwortformular. Tests fahren den echten OIDC-Flow gegen einen lokalen signierenden Testprovider (wie E5-06 im Voltonaut), kein `vi.mock`.
-- **Globaler Übungskatalog** aus [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Public Domain), gepinnt auf den Head-Commit `fe40028def68793fbd5c652402420a4c63d28a1e` von PR #26 (Fork `vikaskoppineedi`, Branch `add-videourl-to-source-files`), weil Upstream den PR noch nicht gemergt hat. Der PR ergänzt YouTube-`videoUrl` pro Übung; wir speichern nur die Links. Englische Namen zunächst. Muskelgruppe `legs` ergänzt. `ergometer` bleibt handgesetzte `bike`-Zeile.
+- **Globaler Übungskatalog** aus [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Public Domain), gepinnt auf den Head-Commit `fe40028def68793fbd5c652402420a4c63d28a1e` von PR #26 (Fork `vikaskoppineedi`, Branch `add-videourl-to-source-files`), weil Upstream den PR noch nicht gemergt hat. Das Seed-Skript liest den Commit aus unserem Fork `stammkneipe-dev/free-exercise-db` (Tag `makarra-seed-fe40028d`), damit der Stand erhalten bleibt, falls der Fork des PR-Autors verschwindet. Der PR ergänzt YouTube-`videoUrl` pro Übung; wir speichern nur die Links. Englische Namen zunächst. Muskelgruppe `legs` ergänzt. `ergometer` bleibt handgesetzte `bike`-Zeile.
 
 ## Abgelehnt
 

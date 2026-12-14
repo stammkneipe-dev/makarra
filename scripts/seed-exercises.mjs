@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { countsAsSecondary, MUSCLES, muscleOfSource } from "../src/domain/muscles.ts";
 
 const SNAPSHOT =
-  "https://raw.githubusercontent.com/vikaskoppineedi/free-exercise-db/" +
+  "https://raw.githubusercontent.com/stammkneipe-dev/free-exercise-db/" +
   "fe40028def68793fbd5c652402420a4c63d28a1e/dist/exercises.json";
 
 const CREATED_AT = "2026-12-01T00:00:00.000Z";
