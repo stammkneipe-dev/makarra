@@ -10,6 +10,8 @@ struct ErrorBody: Codable, Sendable, Equatable {
         case notFound = "not_found"
         case conflict
         case `internal`
+        /// 426: this build is below the platform's minimum (ADR-027). Update, keep the session.
+        case clientOutdated = "client_outdated"
     }
 
     struct Issue: Codable, Sendable, Equatable {
@@ -22,6 +24,13 @@ struct ErrorBody: Codable, Sendable, Equatable {
         let id: String?
         let reason: String?
         let issues: [Issue]?
+        /// client_outdated: where to update, when the deployment configures a link.
+        let storeURL: String?
+
+        enum CodingKeys: String, CodingKey {
+            case id, reason, issues
+            case storeURL = "store_url"
+        }
     }
 
     struct Payload: Codable, Sendable, Equatable {
@@ -47,6 +56,8 @@ enum APIError: Error, Sendable, Equatable {
     case conflict(message: String, id: String?)
     /// 500.
     case server(message: String)
+    /// 426: this build is below the platform's minimum (ADR-027). The session and the outbox stay.
+    case clientOutdated(message: String, storeURL: URL?)
     /// 429: too many attempts, for example failed codes. Retry later.
     case rateLimited
     /// A non-2xx response whose body is not an `ErrorBody`, for example a proxy's HTML page.
@@ -72,6 +83,11 @@ enum APIError: Error, Sendable, Equatable {
         case .notFound: self = .notFound(message: message, id: details?.id)
         case .conflict: self = .conflict(message: message, id: details?.id)
         case .internal: self = .server(message: message)
+        case .clientOutdated:
+            self = .clientOutdated(
+                message: message,
+                storeURL: details?.storeURL.flatMap { URL(string: $0) }
+            )
         }
     }
 }

@@ -113,6 +113,19 @@ struct SessionTests {
         #expect(session.state == .signedOut)
     }
 
+    @Test func clientOutdatedBlocksButKeepsTheTokenAndTheOutbox() async {
+        let vault = MemoryVault(validToken)
+        let session = makeSession(
+            vault: vault,
+            status: 426,
+            body: #"{"error":{"code":"client_outdated","message":"Update.","details":{"platform":"ios","minimum":"1.2","store_url":"https://apps.example/ios"}}}"#
+        )
+        await session.restore()
+        #expect(vault.stored == validToken)
+        #expect(session.state != .signedOut)
+        #expect(session.updateRequired?.storeURL == URL(string: "https://apps.example/ios"))
+    }
+
     @Test func opensOfflineAndKeepsTheTokenWhenTheServerIsUnreachable() async {
         let vault = MemoryVault(validToken)
         let session = makeSession(vault: vault, status: 503, body: #"{"error":{"code":"internal","message":"down"}}"#)

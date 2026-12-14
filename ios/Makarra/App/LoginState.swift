@@ -33,7 +33,16 @@ final class LoginState {
         case keychain
     }
 
+    /// What a 426 said: the server's message and, when configured, where to update.
+    struct UpdateRequired: Equatable, Sendable {
+        let message: String
+        let storeURL: URL?
+    }
+
     private(set) var state: State
+    /// Set by a 426 `client_outdated` (ADR-027): the root shows a blocking update screen. The
+    /// session, the outbox, and the draft stay untouched, so an update continues where it stopped.
+    private(set) var updateRequired: UpdateRequired?
     /// One catalog per sign-in, shared by every picker (ADR-013).
     let exerciseCatalog = ExerciseCatalogStore()
     /// Machine settings per exercise (#94), loaded as exercises appear.
@@ -162,9 +171,15 @@ final class LoginState {
         entitlements.reset()
     }
 
-    /// Any `401` from the API means the token was revoked or deleted.
+    /// Any `401` from the API means the token was revoked or deleted. A `426` blocks the UI but
+    /// keeps the session and everything unsent (ADR-027).
     func handle(_ error: APIError) {
-        if case .unauthorized = error { signOut() }
+        switch error {
+        case .unauthorized: signOut()
+        case .clientOutdated(let message, let storeURL):
+            updateRequired = UpdateRequired(message: message, storeURL: storeURL)
+        default: break
+        }
     }
 
     private func fetchProfile(using tokens: any TokenSource) async -> Result<Profile, PasteFailure> {
@@ -172,6 +187,7 @@ final class LoginState {
             return .success(try await makeClient(tokens).send(.profile))
         } catch {
             if case .unauthorized = error { return .failure(.rejected) }
+            if case .clientOutdated = error { handle(error) }
             return .failure(.unreachable)
         }
     }
