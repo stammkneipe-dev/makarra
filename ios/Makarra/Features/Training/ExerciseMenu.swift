@@ -27,6 +27,9 @@ struct ExerciseMenu: View {
 
     private var canSuggest: Bool { !WarmupRamp.sets(workingKg: draft.workingWeight(of: exercise)).isEmpty }
 
+    /// Nothing left to swap once every set is done (issue #276).
+    private var canSwap: Bool { exercise.sets.contains { !$0.done } }
+
     var body: some View {
         if exercise.isCardio {
             moveMenu
@@ -76,7 +79,9 @@ struct ExerciseMenu: View {
                 training.addWarmupSet(exerciseID: exercise.id)
             }
             Button("Pause ändern", systemImage: "timer") { editingRest = true }
-            Button("Übung tauschen", systemImage: "arrow.triangle.2.circlepath") { swapping = true }
+            if canSwap {
+                Button("Übung tauschen", systemImage: "arrow.triangle.2.circlepath") { swapping = true }
+            }
             if offersSettings {
                 Button("Einstellungen merken", systemImage: "slider.horizontal.3") { editingSettings = true }
             }
@@ -94,7 +99,9 @@ struct ExerciseMenu: View {
             Button("Satz hinzufügen") { training.addWorkSet(exerciseID: exercise.id) }
             Button("Aufwärmsatz hinzufügen") { training.addWarmupSet(exerciseID: exercise.id) }
             Button("Pause ändern") { editingRest = true }
-            Button("Übung tauschen") { swapping = true }
+            if canSwap {
+                Button("Übung tauschen") { swapping = true }
+            }
             if offersSettings {
                 Button("Einstellungen merken") { editingSettings = true }
             }

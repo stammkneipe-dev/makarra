@@ -77,18 +77,25 @@ extension WorkoutDraft {
         exercise.sets.first { !$0.done && !$0.isWarmup }?.restSeconds ?? exercise.sets.last?.restSeconds ?? WorkoutDraft.defaultRestSeconds
     }
 
-    /// Swaps the live exercise for a similar one (issue #276). Only this draft changes: with no set
-    /// done the entry is replaced in place; otherwise the done sets stay with the original entry and
-    /// the open sets with their targets move to a new entry right after it, same superset number.
-    /// A running stopwatch follows its set. False for an unknown id, the same exercise, or nothing open.
+    /// Swaps the live exercise for a similar one (issue #276). Only this draft changes and only
+    /// within the same `ExerciseMode`; bike never swaps. With no set done the entry is replaced in
+    /// place. Otherwise the done sets stay with the original entry, which leaves its superset (the
+    /// server allows four adjacent members), and the open sets move to a new entry that keeps the
+    /// number. A running stopwatch follows its set; swapping back merges and clears the marker.
     @discardableResult
     mutating func swapExercise(exerciseID: UUID, to exercise: Exercise) -> Bool {
         guard let index = exercises.firstIndex(where: { $0.id == exerciseID }),
-              exercises[index].exerciseID != exercise.id
+              exercises[index].exerciseID != exercise.id,
+              exercise.mode == exercises[index].mode,
+              exercise.mode != .bike,
+              exercises[index].sets.contains(where: { !$0.done })
         else { return false }
         let original = exercises[index]
+        if original.replacesExerciseID == exercise.id, index > 0, exercises[index - 1].exerciseID == exercise.id {
+            mergeBack(at: index)
+            return true
+        }
         let open = original.sets.filter { !$0.done }
-        guard !open.isEmpty else { return false }
         if original.sets.allSatisfy({ !$0.done }) {
             exercises[index] = original.replacing(with: exercise)
             return true
@@ -98,6 +105,7 @@ extension WorkoutDraft {
             sets: open, superset: original.superset, replacesExerciseID: original.exerciseID
         )
         exercises[index].sets = original.sets.filter(\.done)
+        exercises[index].superset = nil
         exercises.insert(moved, at: index + 1)
         if let running = stopwatch, open.contains(where: { $0.id == running.setID }) {
             stopwatch = Stopwatch(
@@ -106,6 +114,24 @@ extension WorkoutDraft {
             )
         }
         return true
+    }
+
+    /// Puts the open sets of the entry at `index` back into the entry before it, which keeps the
+    /// superset number, and drops the marker (issue #276).
+    private mutating func mergeBack(at index: Int) {
+        let original = exercises[index]
+        var previous = exercises[index - 1]
+        previous.sets += original.sets
+        previous.superset = original.superset ?? previous.superset
+        previous.replacesExerciseID = nil
+        exercises[index - 1] = previous
+        exercises.remove(at: index)
+        if let running = stopwatch, original.sets.contains(where: { $0.id == running.setID }) {
+            stopwatch = Stopwatch(
+                exerciseID: previous.id, setID: running.setID, startedAt: running.startedAt,
+                targetS: running.targetS, cued: running.cued
+            )
+        }
     }
 
     private static func warmup(_ step: WarmupRamp.Step) -> DraftSet {
@@ -119,10 +145,12 @@ extension WorkoutDraft.DraftExercise {
     var isTimed: Bool { sets.contains { $0.hold != nil } }
 
     /// The same entry under another exercise's identity, its sets and superset kept (issue #276).
+    /// The replaced marker goes when the entry returns to the exercise it replaced.
     func replacing(with exercise: Exercise) -> Self {
         WorkoutDraft.DraftExercise(
             id: id, exerciseID: exercise.id, name: exercise.displayName, notes: notes,
-            sets: sets, superset: superset, replacesExerciseID: replacesExerciseID
+            sets: sets, superset: superset,
+            replacesExerciseID: replacesExerciseID == exercise.id ? nil : replacesExerciseID
         )
     }
 
@@ -131,5 +159,32 @@ extension WorkoutDraft.DraftExercise {
         let group = sets.filter { $0.isWarmup == set.isWarmup }
         let number = (group.firstIndex { $0.id == set.id } ?? 0) + 1
         return set.isWarmup ? String(localized: "Aufwärmen \(number)") : String(localized: "Satz \(number)")
+    }
+}
+
+/// What a set of an exercise carries (issue #276). A swap only pairs the same mode, so the posted
+/// session stays valid: reps for a strength exercise, a hold for a time one, an interval for cardio.
+/// Bike is never a swap target: a bike exercise is a workout of its own.
+enum ExerciseMode: Equatable {
+    case reps
+    case time
+    case cardio
+    case bike
+}
+
+extension Exercise {
+    var mode: ExerciseMode {
+        if kind == .bike { return .bike }
+        if kind == .cardio { return .cardio }
+        return measure == .time ? .time : .reps
+    }
+}
+
+extension WorkoutDraft.DraftExercise {
+    /// The mode of the sets actually in the entry; a cardio set or a hold decides.
+    var mode: ExerciseMode {
+        if sets.contains(where: { $0.cardio != nil }) { return .cardio }
+        if sets.contains(where: { $0.hold != nil }) { return .time }
+        return .reps
     }
 }

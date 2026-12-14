@@ -17,16 +17,32 @@ final class ExerciseSwapTests: XCTestCase {
         return app
     }
 
-    func testSwapsAnExerciseFromTheMenu() {
-        let app = launch()
+    /// Opens the swap sheet of the live bench exercise.
+    private func openSwap(_ app: XCUIApplication) -> XCUIElement {
         let menu = app.buttons["Optionen für Bankdrücken"].firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
         menu.tap()
         let swap = app.buttons["Übung tauschen"].firstMatch
         XCTAssertTrue(swap.waitForExistence(timeout: 5))
         swap.tap()
+        return app.navigationBars["Übung tauschen"].firstMatch
+    }
 
-        let title = app.navigationBars["Übung tauschen"].firstMatch
+    /// Issue #276 review: the catalog is loaded for search even when the API answers.
+    func testSearchFindsTheWholeCatalog() {
+        let app = launch()
+        XCTAssertTrue(openSwap(app).waitForExistence(timeout: 5))
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("Rudern")
+
+        XCTAssertTrue(app.buttons["swap-exercise-bent-over-barbell-row"].waitForExistence(timeout: 5))
+    }
+
+    func testSwapsAnExerciseFromTheMenu() {
+        let app = launch()
+        let title = openSwap(app)
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         let suggestion = app.buttons["swap-exercise-incline-dumbbell-press"].firstMatch
         XCTAssertTrue(suggestion.waitForExistence(timeout: 5))

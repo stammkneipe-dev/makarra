@@ -32,7 +32,10 @@ struct SwapExerciseSheet: View {
                     Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() }
                 }
             }
-            .task { await load() }
+            .task {
+                await app.exerciseCatalog.load(using: app)
+                await load()
+            }
         }
     }
 
@@ -61,7 +64,7 @@ struct SwapExerciseSheet: View {
             }
         } else {
             Section("Ähnliche Übungen") {
-                ForEach(suggestions) { suggestion in
+                ForEach(suggestions.filter { $0.exercise.mode == exercise.mode }) { suggestion in
                     row(suggestion.exercise, shared: suggestion.sharedSecondary, lastUsedOn: suggestion.lastUsedOn)
                 }
             }
@@ -70,10 +73,15 @@ struct SwapExerciseSheet: View {
 
     private var searchSection: some View {
         Section("Katalog") {
-            ForEach(ExerciseSearch.filter(app.exerciseCatalog.attachable, query: query)) { candidate in
+            ForEach(ExerciseSearch.filter(compatible, query: query)) { candidate in
                 row(candidate, shared: nil, lastUsedOn: nil)
             }
         }
+    }
+
+    /// Only what a swap can take: not bike, same set mode as the live entry (issue #276).
+    private var compatible: [Exercise] {
+        app.exerciseCatalog.attachable.filter { $0.mode == exercise.mode && $0.mode != .bike }
     }
 
     private func row(_ candidate: Exercise, shared: Int?, lastUsedOn: CalendarDate?) -> some View {
@@ -113,8 +121,8 @@ struct SwapExerciseSheet: View {
 
         return app.exerciseCatalog.attachable.filter { candidate in
             candidate.id != current.id
-                && candidate.kind == current.kind
-                && candidate.measure == current.measure
+                && candidate.mode == current.mode
+                && candidate.mode != .bike
                 && !Set(candidate.muscles.elements.filter { $0.role == .primary }.map(\.muscle))
                 .isDisjoint(with: primary)
         }
@@ -127,7 +135,6 @@ struct SwapExerciseSheet: View {
             suggestions = list.suggestions
         } catch {
             offline = true
-            await app.exerciseCatalog.load(using: app)
         }
     }
 }

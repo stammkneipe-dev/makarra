@@ -180,7 +180,7 @@ private struct DemoAPI {
             return #"{"entries":[{"id":"bw-1","measured_on":"\#(day(-1))","weight_kg":84.2,"notes":null,"created_at":"\#(day(-1))T06:30:00.000Z"}]}"#
         case ["api", "bodyweight", "trend"]:
             return #"{"from":"\#(day(-182))","to":"\#(day(0))","points":[{"id":"bw-1","measured_on":"\#(day(-1))","weight_kg":84.2,"notes":null}],"latest":{"id":"bw-1","measured_on":"\#(day(-1))","weight_kg":84.2,"notes":null},"delta_kg":null,"window_delta_kg":0,"slope_kg_per_week":null}"#
-        case ["api", "exercises"]: return #"{"exercises":[\#(bench), \#(incline)]}"#
+        case ["api", "exercises"]: return #"{"exercises":[\#(bench), \#(incline), \#(row)]}"#
         case _ where segments.count == 4 && segments[0...1] == ["api", "exercises"] && segments[3] == "similar":
             return #"{"suggestions":[\#(inclineWithRank)]}"#
         case _ where segments.count == 4 && segments[0...1] == ["api", "exercises"] && segments[3] == "settings":
@@ -209,6 +209,10 @@ private struct DemoAPI {
 
     private var incline: String { #"""
     {"id":"incline-dumbbell-press","user_id":null,"name":"Incline Dumbbell Press","muscle_group":"chest","kind":"strength","video_url":null,"name_de":"Schrägbankdrücken","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-01-01T00:00:00.000Z","muscles":[{"muscle":"chest","role":"primary"},{"muscle":"shoulders","role":"secondary"}],"equipment":"dumbbell","notes":null,"archived_at":null,"measure":"reps","display_name":"Schrägbankdrücken","display_instructions":[]}
+    """# }
+
+    private var row: String { #"""
+    {"id":"bent-over-barbell-row","user_id":null,"name":"Bent Over Barbell Row","muscle_group":"back","kind":"strength","video_url":null,"name_de":"Rudern vorgebeugt","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-01-01T00:00:00.000Z","muscles":[{"muscle":"back","role":"primary"},{"muscle":"biceps","role":"secondary"}],"equipment":"barbell","notes":null,"archived_at":null,"measure":"reps","display_name":"Rudern vorgebeugt","display_instructions":[]}
     """# }
 
     /// The same exercise as the similar route returns it, with the rank fields the app reads.

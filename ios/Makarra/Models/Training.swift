@@ -44,7 +44,8 @@ struct CardioInterval: Codable, Sendable, Equatable {
 }
 
 /// `Exercise`. `userID` is nil for global catalog rows.
-struct Exercise: Codable, Sendable, Equatable, Identifiable {    let id: String
+struct Exercise: Codable, Sendable, Equatable, Identifiable {
+    let id: String
     @Nullable var userID: String?
     let name: String
     let muscleGroup: String

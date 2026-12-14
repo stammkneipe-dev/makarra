@@ -91,7 +91,7 @@ struct ExerciseSwapTests {
         #expect(current.exercises[0].id == entry.id)
         #expect(current.exercises[0].exerciseID == "old")
         #expect(current.exercises[0].sets.map(\.done) == [true])
-        #expect(current.exercises[0].superset == 1)
+        #expect(current.exercises[0].superset == nil)
         #expect(current.exercises[1].exerciseID == "other")
         #expect(current.exercises[1].sets == open)
         #expect(current.exercises[1].superset == 1)
@@ -109,11 +109,77 @@ struct ExerciseSwapTests {
 
         #expect(started)
 
-        let swapped = current.swapExercise(exerciseID: entry.id, to: catalogExercise())
+        let swapped = current.swapExercise(exerciseID: entry.id, to: catalogExercise(measure: .time))
 
         #expect(swapped)
         #expect(current.stopwatch?.exerciseID == current.exercises[1].id)
         #expect(current.stopwatch?.setID == watchSet.id)
+    }
+
+    @Test func aSwapAcrossSetModesIsRefused() throws {
+        var reps = try draft(sets: [liveSet(true), liveSet(false)])
+        let entry = reps.exercises[0]
+        let before = reps
+
+        let toTime = reps.swapExercise(exerciseID: entry.id, to: catalogExercise(measure: .time))
+        let toCardio = reps.swapExercise(exerciseID: entry.id, to: catalogExercise(kind: .cardio))
+        let toBike = reps.swapExercise(exerciseID: entry.id, to: catalogExercise(kind: .bike))
+
+        #expect(!toTime)
+        #expect(!toCardio)
+        #expect(!toBike)
+        #expect(reps == before)
+
+        var held = try draft(sets: [liveSet(true), liveSet(false, hold: 30)])
+        let heldEntry = held.exercises[0]
+        let toReps = held.swapExercise(exerciseID: heldEntry.id, to: catalogExercise())
+        let heldToTime = held.swapExercise(exerciseID: heldEntry.id, to: catalogExercise(measure: .time))
+
+        #expect(!toReps)
+        #expect(heldToTime)
+    }
+
+    @Test func aSplitSupersetMemberLeavesTheGroupAtFour() throws {
+        let date = try #require(CalendarDate("2026-12-02"))
+        let member = WorkoutDraft.DraftExercise(
+            id: UUID(), exerciseID: "old", name: "Bankdrücken", notes: nil,
+            sets: [liveSet(true), liveSet(false)], superset: 1
+        )
+        let others = (0..<3).map { _ in
+            WorkoutDraft.DraftExercise(
+                id: UUID(), exerciseID: "x", name: "X", notes: nil,
+                sets: [liveSet(false), liveSet(false)], superset: 1
+            )
+        }
+        var current = WorkoutDraft(
+            clientRequestID: "app-1", planID: "plan-1", title: "Oberkörper", performedOn: date,
+            exercises: [member] + others
+        )
+
+        let swapped = current.swapExercise(exerciseID: member.id, to: catalogExercise())
+
+        #expect(swapped)
+        #expect(current.exercises.count == 5)
+        #expect(current.exercises[0].superset == nil)
+        #expect(current.exercises.filter { $0.superset == 1 }.count == 4)
+    }
+
+    @Test func swappingBackMergesIntoTheOriginalAndClearsTheMarker() throws {
+        var current = try draft(superset: 1, sets: [liveSet(true), liveSet(false), liveSet(false)])
+        let entry = current.exercises[0]
+        let swapped = current.swapExercise(exerciseID: entry.id, to: catalogExercise())
+
+        #expect(swapped)
+
+        let movedID = current.exercises[1].id
+        let back = current.swapExercise(exerciseID: movedID, to: catalogExercise("old", "Bankdrücken"))
+
+        #expect(back)
+        #expect(current.exercises.count == 2)
+        #expect(current.exercises[0].exerciseID == "old")
+        #expect(current.exercises[0].replacesExerciseID == nil)
+        #expect(current.exercises[0].sets.count == 3)
+        #expect(current.exercises[0].superset == 1)
     }
 
     @Test func nothingOpenOrTheSameExerciseChangesNothing() throws {
