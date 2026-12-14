@@ -30,6 +30,15 @@
               "Nueva salida en bici en ${applicationName}"
             ]
           }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Registrar pedalada no ${applicationName}",
+              "Nova pedalada no ${applicationName}"
+            ]
+          }
         }
       }
     },
@@ -57,6 +66,14 @@
             "state" : "translated",
             "values" : [
               "Omitir descanso en ${applicationName}"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pular descanso no ${applicationName}"
             ]
           }
         }
@@ -91,6 +108,15 @@
               "Añadir natación a ${applicationName}"
             ]
           }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Registrar natação no ${applicationName}",
+              "Adicionar natação ao ${applicationName}"
+            ]
+          }
         }
       }
     },
@@ -123,6 +149,15 @@
               "${applicationName} iniciar entrenamiento"
             ]
           }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Iniciar treino no ${applicationName}",
+              "${applicationName} iniciar treino"
+            ]
+          }
         }
       }
     },
@@ -153,6 +188,15 @@
             "values" : [
               "Pesarme en ${applicationName}",
               "Registrar peso en ${applicationName}"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Registrar peso no ${applicationName}",
+              "Pesar no ${applicationName}"
             ]
           }
         }

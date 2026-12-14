@@ -22,6 +22,12 @@
             "state" : "translated",
             "value" : "Makarra"
           }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makarra"
+          }
         }
       }
     },
@@ -45,6 +51,12 @@
             "state" : "translated",
             "value" : "Lee el pulso y la energía activa durante el entrenamiento de fuerza."
           }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lê a frequência cardíaca e a energia ativa durante o treino de força."
+          }
         }
       }
     },
@@ -67,6 +79,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Guarda en Apple Health tu entrenamiento de fuerza, con pulso y energía activa."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva no Apple Health seu treino de força, com frequência cardíaca e energia ativa."
           }
         }
       }

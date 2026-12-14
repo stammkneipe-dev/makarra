@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Makarra</string>
+    <string name="wear_ongoing_channel">Treino</string>
+    <string name="wear_ongoing_text">Treino em andamento – encerre no celular</string>
+    <string name="wear_ended_channel">Treino encerrado</string>
+    <string name="wear_ended_title">Treino encerrado</string>
+    <string name="wear_ended_permission_lost">A gravação da frequência cardíaca foi encerrada. Seu treino continua no celular.</string>
+    <string name="wear_ended_taken_over">Outro app assumiu a gravação. Seu treino continua no celular.</string>
+    <string name="wear_start_on_phone">Iniciar treino no celular</string>
+    <string name="wear_done_finish_on_phone">Tudo feito – encerre no celular</string>
+    <string name="wear_saved">Salvo</string>
+    <string name="wear_discarded">Descartado</string>
+    <string name="wear_complete">Concluído</string>
+    <string name="wear_start">Iniciar</string>
+    <string name="wear_stop">Parar</string>
+    <string name="wear_skip_rest">Pular descanso</string>
+    <string name="wear_rest">Descanso</string>
+    <string name="wear_more_reps">Repetições +1</string>
+    <string name="wear_fewer_reps">Repetições −1</string>
+    <string name="wear_heart_rate">%1$d bpm</string>
+    <string name="wear_sets_done">%1$d/%2$d</string>
+    <string name="tile_label">Makarra</string>
+    <string name="tile_description">Treino em andamento ou meta da semana</string>
+    <string name="wear_tile_running">em andamento</string>
+    <string name="wear_tile_week_label">Força esta semana</string>
+</resources>
