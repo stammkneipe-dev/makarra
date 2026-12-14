@@ -236,14 +236,14 @@ Do not copy the iOS layout one to one. Use Material lists, top app bars, and she
 
 ## 12. Testing and verification
 
-| Layer                                  | Command                                      | What it proves                                                |
-| -------------------------------------- | -------------------------------------------- | ------------------------------------------------------------- |
-| Domain                                 | `./gradlew :core:model:check`                | Dates, set-kind, supersets, warm-up, reducer, flow. No device |
-| API                                    | `./gradlew :core:network:check`              | MockWebServer and the OpenAPI lock                            |
-| Room and token                         | `./gradlew :core:data:testDebugUnitTest`     | Robolectric, in-memory database, round-trip of a draft        |
-| UI                                     | `./gradlew :app:pixel6Api36DebugAndroidTest` | Managed device `pixel6Api36`, AOSP ATD, API 36                |
-| Wear unit                              | `./gradlew :wear:testDebugUnitTest`          | Protocol and reducer only. A paired watch is not in CI        |
-| Everything that does not need a device | `./gradlew check`                            | ktlint, detekt, unit tests, lint                              |
+| Layer                                  | Command                                          | What it proves                                                |
+| -------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------- |
+| Domain                                 | `./gradlew :core:model:check`                    | Dates, set-kind, supersets, warm-up, reducer, flow. No device |
+| API                                    | `./gradlew :core:network:check`                  | MockWebServer and the OpenAPI lock                            |
+| Room and token                         | `./gradlew :core:data:testDebugUnitTest`         | Robolectric, in-memory database, round-trip of a draft        |
+| UI                                     | `./gradlew :app:pixel6Api36PlayDebugAndroidTest` | Managed device `pixel6Api36`, AOSP ATD, API 36                |
+| Wear unit                              | `./gradlew :wear:testPlayDebugUnitTest`          | Protocol and reducer only. A paired watch is not in CI        |
+| Everything that does not need a device | `./gradlew check`                                | ktlint, detekt, unit tests, lint                              |
 
 `check` must not depend on an emulator. The managed-device task is the phase exit for UI work. If KVM is missing, say so and do not claim the UI was verified.
 
@@ -263,9 +263,9 @@ Managed devices stay out of that job until a runner with KVM is confirmed. Local
 
 ## 14. Release
 
-Henry confirmed this on 2026-12-06. He creates the Play listing and the upload key. Agents do not open Play Console or Google Cloud.
+Henry confirmed this on 2026-12-06. He creates the Play listing and the upload key. Agents do not open Play Console or Google Cloud. Channels, signing, versioning, and the release workflow are in [release.md](release.md); note AGP 9 removed embedded wear apps, so the wear module ships as its own play-only bundle instead of an embedded `wearApp`.
 
-- One listing, package `dev.stammkneipe.makarra` for phone and watch, Play App Signing. The wear module is embedded with `wearApp`. The upload key stays off CI and off agent machines.
+- One listing, package `dev.stammkneipe.makarra` for phone and watch, Play App Signing. AGP 9 removed `wearApp` embedding (Play no longer supports embedded wear apps), so the wear module ships as its own play-only bundle under the same package and key. The upload key stays off CI and off agent machines.
 - Tracks: internal, then closed, then production. No production upload is part of this plan.
 - Data safety: fitness and health data, account email, not sold, not used for ads. The answers must match Health Connect and the account delete call.
 - Health apps declaration: activity and fitness, plus nutrition and weight management for bodyweight. Explain each declared type. The privacy policy URL is `https://privacy.stammkneipe.dev/makarra/`, the same URL the rationale screen opens.
@@ -287,8 +287,8 @@ Henry decided these. They are not open.
 1. **API credential.** The worker performs OIDC and PKCE. The app receives an `stk_v1_` Talos key through the handoff and sends it as Bearer. Hydra JWTs are not sent to `/api`, because `src/bearer.ts` does not accept them. A later move of iOS and Android app sessions to short-lived Hydra access tokens with refresh is not part of this plan. `stk_` would remain the long-lived agent and MCP key.
 2. **`minSdk` 34.** Confirmed. Health Connect is part of the OS from Android 14, so the app does not ship the separate Health Connect package.
 3. **`client=android`.** Confirmed as its own backend pull request, [#173](https://github.com/henrysachs/makarra/issues/173). New migration, do not edit `migrations/0006_app_login.sql`, extend `loginClientSchema` and OpenAPI, and treat `android` like `ios` in `login-finish.ts`. The Android exchange returns the `stk_` key from decision 1. The iOS exchange keeps `mintApiToken()`.
-4. **GitHub Actions.** Confirmed for one workflow that only runs `./gradlew check`, [#174](https://github.com/henrysachs/makarra/issues/174). That is the only approved edit under `.github/**`. It is not in this pull request.
-5. **Play listing.** One listing, `applicationId` `dev.stammkneipe.makarra` for phone and watch, wear app embedded with `wearApp`, Play App Signing. The Data Layer requires the shared id and the same signing key. Henry creates the listing and the upload key.
+4. **GitHub Actions.** Confirmed for one workflow that only runs `./gradlew check`, [#174](https://github.com/henrysachs/makarra/issues/174). Superseded by ADR-026: the approved `.github/**` edits are that check job, the `foss-reproducible` job in `android.yml`, and the tag-triggered `android-release.yml`.
+5. **Play listing.** One listing, `applicationId` `dev.stammkneipe.makarra` for phone and watch, Play App Signing. AGP 9 removed `wearApp` embedding, so the wear module ships as its own play-only bundle (ADR-026), not embedded. The Data Layer requires the shared id and the same signing key. Henry creates the listing and the upload key.
 6. **Gold share.** Out of Android for now. Phase 10 is the static stats card. The Gold font and video stay on iOS.
 
 ## 17. Phases
@@ -315,7 +315,7 @@ Room schema, draft JSON, outbox, mirror replace, encrypted token file. Robolectr
 
 ### Phase 4 — Shell and login
 
-Exit: `./gradlew :app:pixel6Api36DebugAndroidTest` covers login paste against MockWebServer and an empty Kraft screen. `./gradlew :app:assembleDebug` succeeds.
+Exit: `./gradlew :app:pixel6Api36PlayDebugAndroidTest` covers login paste against MockWebServer and an empty Kraft screen. `./gradlew :app:assemblePlayDebug` succeeds.
 
 Theme, four destinations, German/English/Spanish strings, `AppGraph`, token store, Custom Tab client, 401.
 
@@ -337,7 +337,7 @@ Exit: JVM or Robolectric tests with a fake `HealthConnectClient` if the testing 
 
 ### Phase 9 — Wear
 
-Exit: `./gradlew :wear:testDebugUnitTest` for the outbox and snapshot. A manual note in the pull request if no watch image was booted. The phone applies a command once. The watch module has no `OkHttp` dependency.
+Exit: `./gradlew :wear:testPlayDebugUnitTest` for the outbox and snapshot. A manual note in the pull request if no watch image was booted. The phone applies a command once. The watch module has no `OkHttp` dependency.
 
 ### Phase 10 — Widgets and share
 

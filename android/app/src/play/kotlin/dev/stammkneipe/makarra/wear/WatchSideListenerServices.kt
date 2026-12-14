@@ -25,10 +25,17 @@ class WatchAckListenerService : WearableListenerService() {
     override fun onDataChanged(events: DataEventBuffer) {
         val payloads = payloads(events, WatchPaths.ACK)
         if (payloads.isEmpty()) return
+        deliver(payloads)
+    }
+
+    /** Settles each ack on this service's thread; a failed publish loses nothing durable. */
+    internal fun deliver(payloads: List<ByteArray>) {
         try {
             runBlocking {
                 for (payload in payloads) link().onAckBytes(payload)
             }
+        } catch (ignored: WatchTransportException) {
+            // PlayWearTransport wraps Data Layer failures in this type; same retry as below.
         } catch (ignored: ApiException) {
             // Data Layer write failed; the next snapshot publish carries the settled recorder.
         } catch (ignored: IllegalStateException) {
@@ -45,11 +52,11 @@ class WatchAckListenerService : WearableListenerService() {
 
     private fun createOwnLink(): PhoneWatchLink {
         val database = ownDatabase ?: MakarraDatabase.open(applicationContext).also { ownDatabase = it }
-        return PhoneWatchLink.create(
-            applicationContext,
+        return PhoneWatchLink(
             RoomDraftStore(database),
             DefaultWorkoutReducer(),
             Instant::now,
+            defaultWatchTransport(applicationContext),
         )
     }
 }
@@ -66,6 +73,8 @@ class WatchHeartListenerService : WearableListenerService() {
             runBlocking {
                 for (payload in payloads) link().onHeartBytes(payload)
             }
+        } catch (ignored: WatchTransportException) {
+            // PlayWearTransport wraps Data Layer failures in this type; same retry as below.
         } catch (ignored: ApiException) {
             // A lost heart side item loses one sample; the next one lands within seconds.
         } catch (ignored: IllegalStateException) {
@@ -82,11 +91,11 @@ class WatchHeartListenerService : WearableListenerService() {
 
     private fun createOwnLink(): PhoneWatchLink {
         val database = ownDatabase ?: MakarraDatabase.open(applicationContext).also { ownDatabase = it }
-        return PhoneWatchLink.create(
-            applicationContext,
+        return PhoneWatchLink(
             RoomDraftStore(database),
             DefaultWorkoutReducer(),
             Instant::now,
+            defaultWatchTransport(applicationContext),
         )
     }
 }

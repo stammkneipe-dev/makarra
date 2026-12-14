@@ -39,10 +39,17 @@ class WatchOutboxListenerService : WearableListenerService() {
                         ?.getByteArray(PhoneWatchLink.PAYLOAD_KEY)
                 }
         if (payloads.isEmpty()) return
+        deliver(payloads)
+    }
+
+    /** Applies each payload on this service's thread; a failed apply loses nothing durable. */
+    internal fun deliver(payloads: List<ByteArray>) {
         try {
             runBlocking {
                 for (payload in payloads) link().applyBytes(payload)
             }
+        } catch (ignored: WatchTransportException) {
+            // PlayWearTransport wraps Data Layer failures in this type; same retry as below.
         } catch (ignored: ApiException) {
             // Data Layer write failed; the watch resyncs its whole outbox on the next change.
         } catch (ignored: IllegalStateException) {
@@ -59,17 +66,11 @@ class WatchOutboxListenerService : WearableListenerService() {
 
     private fun createOwnLink(): PhoneWatchLink {
         val database = ownDatabase ?: MakarraDatabase.open(applicationContext).also { ownDatabase = it }
-        return PhoneWatchLink.create(
-            applicationContext,
+        return PhoneWatchLink(
             RoomDraftStore(database),
             DefaultWorkoutReducer(),
             Instant::now,
+            defaultWatchTransport(applicationContext),
         )
     }
-}
-
-/** The running app graph's [PhoneWatchLink], so the listener service applies on the same store. */
-object WatchLinkStore {
-    @Volatile
-    var current: PhoneWatchLink? = null
 }
