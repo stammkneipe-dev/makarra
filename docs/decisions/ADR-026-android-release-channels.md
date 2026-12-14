@@ -24,7 +24,7 @@ Die Android-App soll über drei Kanäle ausgeliefert werden: Google Play (späte
 
 ## Folgen
 
-- Neu ist nur `.github/workflows/android-release.yml` (Tag-Trigger `android-v*`, `contents: write` nur für die Release-Erstellung). Bestehende Workflows und `mise.toml` bleiben unberührt; ADR-020s Freigabe „genau ein Workflow" ist durch diese ADR ersetzt.
+- Neu ist `.github/workflows/android-release.yml` (Tag-Trigger `android-v*`, `contents: write` nur für die Release-Erstellung); `android.yml` bekommt zusätzlich den Job `foss-reproducible`. `check.yml` und `mise.toml` bleiben unberührt; ADR-020s Freigabe „genau ein Workflow" ist durch diese ADR ersetzt.
 - `check` fährt jetzt beide Flavors (Tests und Lint), wird also schwerer. Task-Namen tragen den Flavor, z. B. `testPlayDebugUnitTest`.
 - GitHub-Foss und F-Droid teilen unseren Key (reproduzierbarer Build, unser Signature-Key). Nur Play App Signing wird später einen eigenen Key haben; der Wechsel dorthin ist eine Neuinstallation.
 - Für die F-Droid-Einreichung fehlen noch die Lizenz-Entscheidung für das Repo (es hat keine `LICENSE`) und ein echtes App-Icon statt des System-Platzhalters; beides ist in `docs/android/release.md` als offen markiert.

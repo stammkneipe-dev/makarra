@@ -140,6 +140,7 @@ Builds:
     subdir: android
     gradle:
       - foss
+    output: app/build/outputs/apk/foss/release/app-foss-release-unsigned.apk
     scandelete:
       - android/app/build
 
@@ -150,7 +151,7 @@ CurrentVersion: 0.1.0
 CurrentVersionCode: 100
 ```
 
-Recipe notes, checked against the F-Droid Build Metadata Reference: `gradle: [foss]` builds only the foss flavor (`assembleFossRelease`) and finds its output in the flavored path — `yes` would build all flavors; there is no separate `build:` step (it would run in addition to Gradle, and `%%VERSIONNAME%%` is not a substitution F-Droid performs). The version literals need no substitution: they sit in `android/build.gradle.kts` at the tagged commit. With `UpdateCheckMode: Tags`, `AutoUpdateMode` is plain `Version` (the tag is used directly as the commit ref), and `UpdateCheckData` extracts versionCode and versionName from those literal lines instead of relying on defaults. The tag regex also keeps `-rc` pre-release tags out of auto-updates.
+Recipe notes, checked against the F-Droid Build Metadata Reference: `gradle: [foss]` builds only the foss flavor (`assembleFossRelease`) — `yes` would build all flavors. The explicit `output:` glob (relative to `subdir: android`) points fdroidserver at the flavored APK path `android/app/build/outputs/apk/foss/release/app-foss-release-unsigned.apk` that the build actually produces; without it, fdroidserver only searches `<subdir>/build/outputs/apk` and finds nothing, since the app module lives in `android/app`. There is no separate `build:` step (it would run in addition to Gradle, and `%%VERSIONNAME%%` is not a substitution F-Droid performs). The version literals need no substitution: they sit in `android/build.gradle.kts` at the tagged commit. With `UpdateCheckMode: Tags`, `AutoUpdateMode` is plain `Version` (the tag is used directly as the commit ref), and `UpdateCheckData` extracts versionCode and versionName from those literal lines instead of relying on defaults. The tag regex also keeps `-rc` pre-release tags out of auto-updates.
 
 Submission steps (when ready):
 
