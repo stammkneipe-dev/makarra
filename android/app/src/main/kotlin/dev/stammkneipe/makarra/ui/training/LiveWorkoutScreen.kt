@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,34 +66,32 @@ fun KraftScreen(
     model: LiveWorkoutViewModel,
     today: () -> CalendarDate,
     onAddExercise: () -> Unit,
-    modifier: Modifier = Modifier,
+    sources: ExerciseSources = ExerciseSources(),
     idle: @Composable (onStartFree: () -> Unit) -> Unit = {},
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val freeTitle = stringResource(R.string.training_free_title)
     when (val current = state) {
-        LiveState.Loading -> Box(modifier.fillMaxSize())
+        LiveState.Loading -> Box(Modifier.fillMaxSize())
         is LiveState.Idle ->
             StartScreen(
                 notice = current.notice,
                 onStart = { model.startFree(freeTitle, today()) },
                 onDismiss = model::dismissNotice,
-                modifier = modifier,
                 extra = idle,
             )
         is LiveState.Active ->
             LiveWorkoutScreen(
                 state = current,
                 actions = ViewModelLiveActions(model),
+                sources = sources,
                 onAddExercise = onAddExercise,
-                modifier = modifier,
             )
         is LiveState.Posted ->
             PostedScreen(
                 state = current,
                 onDismissShare = model::dismissShare,
                 onDismissNotice = model::dismissNotice,
-                modifier = modifier,
             )
     }
 }
@@ -104,11 +103,9 @@ private fun PostedScreen(
     state: LiveState.Posted,
     onDismissShare: () -> Unit,
     onDismissNotice: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     var showShare by rememberSaveable { mutableStateOf(false) }
     Scaffold(
-        modifier = modifier,
         topBar = { TopAppBar(title = { Text(state.title) }) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
@@ -175,6 +172,11 @@ interface LiveActions {
 
     fun suggestWarmups(exercise: LocalId)
 
+    fun swap(
+        exercise: LocalId,
+        replacement: Exercise,
+    )
+
     fun dismissNotice()
 
     fun finish()
@@ -216,6 +218,11 @@ class ViewModelLiveActions(
 
     override fun suggestWarmups(exercise: LocalId) = model.suggestWarmups(exercise)
 
+    override fun swap(
+        exercise: LocalId,
+        replacement: Exercise,
+    ) = model.swapExercise(exercise, replacement)
+
     override fun dismissNotice() = model.dismissNotice()
 
     override fun finish() = model.finish()
@@ -233,7 +240,6 @@ private fun StartScreen(
     notice: LiveNotice?,
     onStart: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier,
     extra: @Composable (onStartFree: () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
@@ -244,7 +250,6 @@ private fun StartScreen(
         if (granted) onStart() else ask.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
     Scaffold(
-        modifier = modifier,
         topBar = { TopAppBar(title = { Text(stringResource(R.string.destination_kraft)) }) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
@@ -262,11 +267,13 @@ fun LiveWorkoutScreen(
     actions: LiveActions,
     onAddExercise: () -> Unit,
     modifier: Modifier = Modifier,
+    sources: ExerciseSources = ExerciseSources(),
 ) {
     val draft = state.draft
     val finishing = state.finishing
     val notice = state.notice
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    var swapping by remember { mutableStateOf<LocalId?>(null) }
     // #214: the phone gong of a watch-recorded workout sounds only while this screen is resumed.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -305,7 +312,7 @@ fun LiveWorkoutScreen(
             val rest = draft.rest
             if (rest is RestState.Running) RestBanner(rest, onSkip = actions::skipRest)
             if (notice != null) NoticeBanner(notice, onDismiss = actions::dismissNotice)
-            ExerciseList(draft, actions, onAdd = onAddExercise)
+            ExerciseList(draft, actions, onAdd = onAddExercise, onSwap = { swapping = it })
         }
     }
     if (confirmDiscard) {
@@ -317,6 +324,32 @@ fun LiveWorkoutScreen(
             onCancel = { confirmDiscard = false },
         )
     }
+    SwapDialog(swapping, draft, actions, sources) { swapping = null }
+}
+
+/** The swap sheet of the exercise [swapping] names, if any. */
+@Composable
+private fun SwapDialog(
+    swapping: LocalId?,
+    draft: WorkoutDraft,
+    actions: LiveActions,
+    sources: ExerciseSources,
+    onClose: () -> Unit,
+) {
+    val swap = swapping?.let { id -> draft.exercises.firstOrNull { it.id == id } }
+
+    if (swap != null) {
+        SwapExerciseDialog(
+            exercise = swap,
+            onPick = { replacement ->
+                onClose()
+                actions.swap(swap.id, replacement)
+            },
+            onDismiss = onClose,
+            loadExercises = sources.load,
+            loadSimilar = sources.similar,
+        )
+    }
 }
 
 @Composable
@@ -324,6 +357,7 @@ private fun ExerciseList(
     draft: WorkoutDraft,
     actions: LiveActions,
     onAdd: () -> Unit,
+    onSwap: (LocalId) -> Unit,
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -342,7 +376,7 @@ private fun ExerciseList(
             }
         }
         itemsIndexed(draft.exercises, key = { _, exercise -> exercise.id.value }) { index, _ ->
-            ExerciseCard(index, draft, actions)
+            ExerciseCard(index, draft, actions, onSwap)
         }
         if (draft.exercises.isNotEmpty()) {
             item {

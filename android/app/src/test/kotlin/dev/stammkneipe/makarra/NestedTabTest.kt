@@ -27,6 +27,7 @@ import dev.stammkneipe.makarra.ui.WidgetOpen
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.exercises.CatalogFakeApi
 import dev.stammkneipe.makarra.ui.exercises.CatalogRoute
+import dev.stammkneipe.makarra.ui.training.ExerciseSources
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import dev.stammkneipe.makarra.ui.training.kraftTab
 import kotlinx.coroutines.runBlocking
@@ -102,7 +103,7 @@ class NestedTabTest {
     fun thePickerKeepsKraftSelected() {
         val model = LiveWorkoutViewModel(MemoryDraftStore(), DefaultWorkoutReducer(), TestClock())
         model.startFree("Freies Training", CalendarDate("2026-12-09"))
-        val kraft = kraftTab(model, { CalendarDate("2026-12-09") }, { emptyList() })
+        val kraft = kraftTab(model, { CalendarDate("2026-12-09") }, ExerciseSources())
         compose.setContent {
             MakarraTheme { MakarraNav(catalog = catalog, screens = mapOf(AppDestination.Kraft to kraft)) }
         }

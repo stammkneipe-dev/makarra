@@ -44,6 +44,7 @@ import dev.stammkneipe.makarra.ui.login.LoginScreen
 import dev.stammkneipe.makarra.ui.settings.settingsTab
 import dev.stammkneipe.makarra.ui.tracking.historyTab
 import dev.stammkneipe.makarra.ui.tracking.trackingTab
+import dev.stammkneipe.makarra.ui.training.ExerciseSources
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import dev.stammkneipe.makarra.ui.training.kraftTab
 
@@ -119,7 +120,7 @@ class MakarraActivity : ComponentActivity() {
         kraftTab(
             live,
             holder.graph::today,
-            holder.graph::pickableExercises,
+            ExerciseSources(holder.graph::pickableExercises, holder.graph::similarExercises),
             holder.graph.planning,
             holder.graph.stats,
         )

@@ -8,6 +8,7 @@ import {
   listPlans,
   updatePlan,
 } from "../db/plans";
+import type { Locale } from "../domain/locale";
 import { validationError } from "../http";
 import { planCreateSchema, planListQuerySchema, planPatchSchema } from "../plan-schemas";
 import { zodIssues } from "../schemas";
@@ -111,7 +112,7 @@ function planItemRoutes(clock: Clock): Hono<TrainingEnv> {
     await afterProgramPlan(
       c.env.DB,
       plan,
-      { status: "deleted", sessionId: null },
+      { status: "deleted", sessionId: null, swapped: [] },
       userId,
       clock,
       c.get("locale"),
@@ -121,6 +122,45 @@ function planItemRoutes(clock: Clock): Hono<TrainingEnv> {
   });
 
   return app;
+}
+
+/** The 400 for a session_id that is not the user's strength session, or undefined when it is fine. */
+async function refusedSession(
+  db: Readonly<D1Database>,
+  sessionId: string | null,
+  planSessionId: string | null,
+  userId: string,
+  locale: Locale,
+): Promise<ReturnType<typeof validationError> | undefined> {
+  if (sessionId === null || sessionId === planSessionId) return undefined;
+
+  const refused = await sessionRefusal(db, sessionId, userId, locale);
+
+  return refused === undefined
+    ? undefined
+    : validationError(refused, [{ path: "session_id", message: refused }]);
+}
+
+type PlanStatus = "planned" | "done" | "skipped";
+
+/** The stored fields a PATCH writes: omitted keys keep the plan's value, session_id is already resolved. */
+function patchFields(
+  plan: Readonly<{ planned_on: string; title: string; notes: string | null; status: PlanStatus }>,
+  patch: Readonly<{
+    planned_on?: string | undefined;
+    title?: string | undefined;
+    notes?: string | null | undefined;
+    status?: PlanStatus | undefined;
+  }>,
+  sessionId: string | null,
+) {
+  return {
+    planned_on: patch.planned_on ?? plan.planned_on,
+    title: patch.title ?? plan.title,
+    notes: patch.notes === undefined ? plan.notes : patch.notes,
+    status: patch.status ?? plan.status,
+    session_id: sessionId,
+  };
 }
 
 function planPatchRoutes(clock: Clock): Hono<TrainingEnv> {
@@ -141,30 +181,28 @@ function planPatchRoutes(clock: Clock): Hono<TrainingEnv> {
     const patch: PlanPatch = body.data;
     const sessionId = patch.session_id === undefined ? plan.session_id : patch.session_id;
 
-    const refused =
-      sessionId === null || sessionId === plan.session_id
-        ? undefined
-        : await sessionRefusal(c.env.DB, sessionId, userId, c.get("locale"));
-
-    if (refused !== undefined)
-      return c.json(validationError(refused, [{ path: "session_id", message: refused }]), 400);
-
-    const status = patch.status ?? plan.status;
-
-    await updatePlan(
+    const refused = await refusedSession(
       c.env.DB,
-      plan.id,
+      sessionId,
+      plan.session_id,
       userId,
-      {
-        planned_on: patch.planned_on ?? plan.planned_on,
-        title: patch.title ?? plan.title,
-        notes: patch.notes === undefined ? plan.notes : patch.notes,
-        status,
-        session_id: sessionId,
-      },
-      new Date().toISOString(),
+      c.get("locale"),
     );
-    await afterProgramPlan(c.env.DB, plan, { status, sessionId }, userId, clock, c.get("locale"));
+
+    if (refused !== undefined) return c.json(refused, 400);
+
+    const fields = patchFields(plan, patch, sessionId);
+
+    await updatePlan(c.env.DB, plan.id, userId, fields, new Date().toISOString());
+
+    await afterProgramPlan(
+      c.env.DB,
+      plan,
+      { status: fields.status, sessionId, swapped: patch.swapped_exercise_ids ?? [] },
+      userId,
+      clock,
+      c.get("locale"),
+    );
 
     return c.json(await findPlan(c.env.DB, plan.id, userId, c.get("locale")));
   });

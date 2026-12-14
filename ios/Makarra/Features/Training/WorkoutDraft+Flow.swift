@@ -7,7 +7,8 @@ extension WorkoutDraft {
             FlowExercise(
                 superset: exercise.superset,
                 strength: !exercise.isCardio,
-                sets: exercise.sets.map { FlowSet(done: $0.done, warmup: $0.isWarmup, cardio: $0.cardio != nil, restSeconds: $0.restSeconds) }
+                sets: exercise.sets.map { FlowSet(done: $0.done, warmup: $0.isWarmup, cardio: $0.cardio != nil, restSeconds: $0.restSeconds) },
+                roundOffset: exercise.roundOffset ?? 0
             )
         }
     }

@@ -561,6 +561,28 @@
       },
       "shouldTranslate" : false
     },
+    "%@ · %lld gemeinsame Muskeln" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld gemeinsame Muskeln"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld shared muscles"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld músculos en común"
+          }
+        }
+      }
+    },
     "%@ · Aufwärmen" : {
       "localizations" : {
         "en" : {
@@ -5402,6 +5424,22 @@
         }
       }
     },
+    "Katalog" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catalog"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catálogo"
+          }
+        }
+      }
+    },
     "Katalogübung nehmen" : {
       "localizations" : {
         "en" : {
@@ -5510,6 +5548,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin ejercicios"
+          }
+        }
+      }
+    },
+    "Keine ähnliche Übung" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No similar exercise"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún ejercicio similar"
           }
         }
       }
@@ -7345,6 +7399,22 @@
         }
       }
     },
+    "Offline: Übungen mit demselben Hauptmuskel aus dem gespeicherten Katalog." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline: exercises with the same primary muscle from the cached catalog."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión: ejercicios con el mismo músculo principal del catálogo guardado."
+          }
+        }
+      }
+    },
     "Ohne Plan starten" : {
       "localizations" : {
         "en" : {
@@ -8691,6 +8761,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nivel %lld"
+          }
+        }
+      }
+    },
+    "Such eine Übung im ganzen Katalog." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search the whole catalog for an exercise."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca un ejercicio en todo el catálogo."
           }
         }
       }
@@ -10695,6 +10781,28 @@
         }
       }
     },
+    "Zuletzt: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt: %1$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última vez: %@"
+          }
+        }
+      }
+    },
     "Zählt" : {
       "localizations" : {
         "en" : {
@@ -11737,6 +11845,22 @@
         }
       }
     },
+    "Ähnliche Übungen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Similar exercises"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejercicios similares"
+          }
+        }
+      }
+    },
     "Älterer Token · ft_" : {
       "localizations" : {
         "en" : {
@@ -11989,6 +12113,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Buscar ejercicio"
+          }
+        }
+      }
+    },
+    "Übung tauschen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swap exercise"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar ejercicio"
           }
         }
       }

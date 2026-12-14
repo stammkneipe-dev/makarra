@@ -269,6 +269,11 @@ private object NoOpLiveActions : LiveActions {
 
     override fun suggestWarmups(exercise: LocalId) = Unit
 
+    override fun swap(
+        exercise: LocalId,
+        replacement: Exercise,
+    ) = Unit
+
     override fun dismissNotice() = Unit
 
     override fun finish() = Unit
@@ -357,7 +362,7 @@ private fun LiveScene(rest: Boolean) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(draft.exercises.size, key = { index -> draft.exercises[index].id.value }) { index ->
-                    ExerciseCard(index, draft, NoOpLiveActions)
+                    ExerciseCard(index, draft, NoOpLiveActions, onSwap = {})
                 }
             }
         }

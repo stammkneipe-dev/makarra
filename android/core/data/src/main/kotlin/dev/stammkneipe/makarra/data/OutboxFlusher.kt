@@ -141,7 +141,7 @@ class OutboxFlusher(
             }
             OutboxKind.PatchPlan -> {
                 val payload = decode(PatchPlanPayload.serializer(), json)
-                api.updatePlanStatus(payload.planId, payload.status, payload.sessionId)
+                api.updatePlanStatus(payload.planId, payload.status, payload.sessionId, payload.swappedExerciseIds)
                 true
             }
             OutboxKind.DeletePlan -> {

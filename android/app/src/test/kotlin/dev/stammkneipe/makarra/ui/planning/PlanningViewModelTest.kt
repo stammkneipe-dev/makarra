@@ -116,6 +116,7 @@ class PlanningViewModelTest {
                         id: String,
                         status: PlanStatus,
                         sessionId: String?,
+                        swappedExerciseIds: List<String>,
                     ) = throw offlineFailure
 
                     override suspend fun deletePlan(id: String) = throw offlineFailure
@@ -189,6 +190,7 @@ class PlanningViewModelTest {
                         id: String,
                         status: PlanStatus,
                         sessionId: String?,
+                        swappedExerciseIds: List<String>,
                     ) = throw conflict("Already done.", "conflict")
                 }
             val model = PlanListViewModel(refusing, PlanningFakeMirror(refusing), planningQueue(outbox) {}, TestClock())

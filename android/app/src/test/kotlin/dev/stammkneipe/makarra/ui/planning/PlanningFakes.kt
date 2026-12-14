@@ -64,6 +64,7 @@ internal class PlanningFakeApi : MakarraApi by unexpected {
         id: String,
         status: PlanStatus,
         sessionId: String?,
+        swappedExerciseIds: List<String>,
     ): Plan {
         calls += "updatePlanStatus $id"
         statusPatches += id to status

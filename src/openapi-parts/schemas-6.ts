@@ -130,6 +130,13 @@ export const schemas6 = {
         type: ["string", "null"],
         description: "The user's own strength session that fulfilled this plan.",
       },
+      swapped_exercise_ids: {
+        type: "array",
+        maxItems: 30,
+        items: { type: "string" },
+        description:
+          "With status done (issue #276): exercises the workout swapped out. The program leaves their progression alone instead of counting a partial target as missed. Not stored.",
+      },
     },
   },
 };

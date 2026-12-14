@@ -12,6 +12,8 @@ struct FlowExercise: Equatable, Sendable {
     let superset: Int?
     let strength: Bool
     let sets: [FlowSet]
+    /// Work sets that left this entry in an earlier swap (issue #276); rounds count from it.
+    var roundOffset: Int = 0
 }
 
 struct SetPath: Equatable, Sendable {
@@ -66,19 +68,25 @@ enum WorkoutFlow {
     static func after(_ path: SetPath, in exercises: [FlowExercise]) -> AfterSet {
         let set = exercises[path.exercise].sets[path.set]
         guard !set.cardio, !set.warmup, let block = group(of: path.exercise, in: exercises),
-              let round = workSets(exercises[path.exercise]).firstIndex(of: path.set)
+              let round = roundOf(path, in: exercises)
         else { return .rest(seconds: set.restSeconds) }
         let open = block.contains { member in
             let work = workSets(exercises[member])
-            return round < work.count && !exercises[member].sets[work[round]].done
+            let index = round - exercises[member].roundOffset
+            return index >= 0 && index < work.count && !exercises[member].sets[work[index]].done
         }
         return open ? .next : .rest(seconds: set.restSeconds)
+    }
+
+    /// The superset round of a work set, counted from the entry's offset so a split stays aligned.
+    private static func roundOf(_ path: SetPath, in exercises: [FlowExercise]) -> Int? {
+        workSets(exercises[path.exercise]).firstIndex(of: path.set).map { $0 + exercises[path.exercise].roundOffset }
     }
 
     /// "A1", "B2" for work sets of superset members, nil for plain exercises and warm-ups.
     static func label(_ path: SetPath, in exercises: [FlowExercise]) -> String? {
         guard let letter = letter(of: path.exercise, in: exercises),
-              let round = workSets(exercises[path.exercise]).firstIndex(of: path.set)
+              let round = roundOf(path, in: exercises)
         else { return nil }
         return letter + String(round + 1)
     }
@@ -107,12 +115,13 @@ enum WorkoutFlow {
                 return SetPath(exercise: member, set: set)
             }
         }
-        let rounds = block.map { workSets(exercises[$0]).count }.max() ?? 0
+        let rounds = block.map { workSets(exercises[$0]).count + exercises[$0].roundOffset }.max() ?? 0
         for round in 0..<rounds {
             for member in block {
                 let work = workSets(exercises[member])
-                if round < work.count, !exercises[member].sets[work[round]].done {
-                    return SetPath(exercise: member, set: work[round])
+                let index = round - exercises[member].roundOffset
+                if index >= 0, index < work.count, !exercises[member].sets[work[index]].done {
+                    return SetPath(exercise: member, set: work[index])
                 }
             }
         }

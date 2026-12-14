@@ -139,6 +139,57 @@ describe("counting a session", () => {
   });
 });
 
+describe("swapping an exercise out", () => {
+  it("leaves a swapped-out exercise's progression alone", async () => {
+    const token = await userToken("pr-swap");
+
+    const run = await startRun(token, {
+      weekdays: MWF,
+      start_weights: [{ exercise_id: "barbell-squat", weight_kg: 60 }],
+    });
+
+    const [today] = await runPlans(token, run.id);
+
+    const session = await sendAt(
+      NOW,
+      token,
+      "POST",
+      "/api/sessions",
+      JSON.stringify({
+        type: "strength",
+        performed_on: "2026-12-02",
+        exercises: [{ exercise_id: "barbell-squat", sets: [{ reps: 5, weight_kg: 60 }] }],
+      }),
+    );
+
+    const sessionId = z.object({ id: z.string() }).parse(await session.json()).id;
+
+    const patch = await sendAt(
+      NOW,
+      token,
+      "PATCH",
+      "/api/plans/" + String(today?.id),
+      JSON.stringify({
+        status: "done",
+        session_id: sessionId,
+        swapped_exercise_ids: ["barbell-squat"],
+      }),
+    );
+
+    expect(patch.status).toBe(200);
+
+    const after = await readRun(token, run.id);
+
+    expect(after.sessions_done).toBe(1);
+    expect(after.exercises[0]).toMatchObject({
+      exercise_id: "barbell-squat",
+      weight_kg: 60,
+      last_lifted_kg: null,
+      fail_streak: 0,
+    });
+  });
+});
+
 describe("counting edge cases", () => {
   it("counts a PATCH body of an old app (status only) without progression", async () => {
     const token = await userToken("pr-old-app");

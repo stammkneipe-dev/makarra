@@ -30,6 +30,8 @@ final class TrainingModel {
     struct UnmarkedPlan: Equatable, Identifiable {
         let planID: String
         let sessionID: String
+        /// Exercises this workout swapped out (issue #276); empty keeps the request as before.
+        var swappedExerciseIDs: [String] = []
 
         var id: String { planID }
     }
@@ -195,6 +197,12 @@ final class TrainingModel {
         edit { $0.addWorkSet(exerciseID: exerciseID) }
     }
 
+    /// Swaps the exercise of the running workout for a similar one (issue #276). Only the draft
+    /// changes; the plan keeps its exercise and its progression.
+    func swapExercise(exerciseID: UUID, to exercise: Exercise) {
+        edit { $0.swapExercise(exerciseID: exerciseID, to: exercise) }
+    }
+
     func copyPrevious(exerciseID: UUID, setID: UUID) {
         edit { $0.copyPrevious(exerciseID: exerciseID, setID: setID) }
     }
@@ -358,7 +366,10 @@ final class TrainingModel {
             return
         }
         if let planID = current.planID {
-            let pending = UnmarkedPlan(planID: planID, sessionID: workout.id)
+            let swapped = current.exercises.compactMap(\.replacesExerciseID).reduce(into: [String]()) { unique, id in
+                if !unique.contains(id) { unique.append(id) }
+            }
+            let pending = UnmarkedPlan(planID: planID, sessionID: workout.id, swappedExerciseIDs: swapped)
             if await !markDone(pending) { unmarkedPlan = pending }
         }
         if current.recorder == .watch {
@@ -389,7 +400,7 @@ final class TrainingModel {
     private func markDone(_ pending: UnmarkedPlan) async -> Bool {
         do {
             _ = try await app.send(try encoded { () throws(UnencodableBody) in
-                try .completePlan(id: pending.planID, sessionID: pending.sessionID)
+                try .completePlan(id: pending.planID, sessionID: pending.sessionID, swappedExerciseIDs: pending.swappedExerciseIDs)
             })
             return true
         } catch {
