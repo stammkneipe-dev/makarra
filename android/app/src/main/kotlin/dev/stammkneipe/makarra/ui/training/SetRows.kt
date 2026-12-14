@@ -44,6 +44,7 @@ internal fun ExerciseCard(
     draft: WorkoutDraft,
     actions: LiveActions,
     plates: PlateSettings = PlateSettings(),
+    onSwap: (LocalId) -> Unit,
 ) {
     val exercise = draft.exercises[index]
     Card(
@@ -57,9 +58,12 @@ internal fun ExerciseCard(
                 ExerciseMenu(
                     exercise.name,
                     menuChoices(draft, index),
-                    onLinkNext = { actions.linkWithNext(exercise.id) },
-                    onUnlink = { actions.unlink(exercise.id) },
-                    onSuggestWarmups = { actions.suggestWarmups(exercise.id) },
+                    MenuActions(
+                        linkNext = { actions.linkWithNext(exercise.id) },
+                        unlink = { actions.unlink(exercise.id) },
+                        suggestWarmups = { actions.suggestWarmups(exercise.id) },
+                        swap = { onSwap(exercise.id) },
+                    ),
                 )
             }
             exercise.sets.forEachIndexed { setIndex, set ->
@@ -80,11 +84,20 @@ internal fun ExerciseCard(
     }
 }
 
+/** What the ⋮ menu can do for one exercise; the screen builds it from the draft and the model. */
+internal data class MenuActions(
+    val linkNext: () -> Unit,
+    val unlink: () -> Unit,
+    val suggestWarmups: () -> Unit,
+    val swap: () -> Unit,
+)
+
 /** What the menu of one exercise offers; the screen decides from the draft (issue #158). */
 internal data class MenuChoices(
     val canLinkNext: Boolean,
     val inSuperset: Boolean,
     val canSuggestWarmups: Boolean,
+    val canSwap: Boolean,
 )
 
 /** Link is offered when a next exercise exists and is not already in the same superset; warm-ups for reps. */
@@ -100,6 +113,10 @@ internal fun menuChoices(
         canLinkNext = next != null && !joined,
         inSuperset = inSuperset,
         canSuggestWarmups = exercise.kind == ExerciseKind.Strength && exercise.measure == ExerciseMeasure.Reps,
+        canSwap =
+            exercise.kind != ExerciseKind.Cardio &&
+                exercise.sets.none { it.cardio != null } &&
+                exercise.sets.any { !it.done },
     )
 }
 

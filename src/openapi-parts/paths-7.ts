@@ -1,4 +1,89 @@
 export const paths7 = {
+  "/api/exercises/{id}/similar": {
+    parameters: [
+      {
+        name: "id",
+        in: "path",
+        required: true,
+        schema: {
+          type: "string",
+        },
+      },
+    ],
+    get: {
+      summary: "Similar exercises to swap in",
+      description:
+        "Swap suggestions for a running workout: same primary muscle and the same set shape (reps, hold, or cardio), archived exercises and the exercise itself left out. More shared secondary muscles first, then exercises the user has trained, most recent first, then name. The app may filter its cached catalog by primary muscle when offline.",
+      security: [
+        {
+          bearerAuth: [],
+        },
+      ],
+      parameters: [
+        {
+          name: "limit",
+          in: "query",
+          schema: {
+            type: "integer",
+            minimum: 1,
+            maximum: 100,
+            default: 20,
+          },
+        },
+      ],
+      responses: {
+        "200": {
+          description: "Ranked suggestions",
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["suggestions"],
+                properties: {
+                  suggestions: {
+                    type: "array",
+                    items: {
+                      $ref: "#/components/schemas/ExerciseSuggestion",
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        "400": {
+          description: "Invalid query",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+        "401": {
+          description: "Unauthorized",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+        "404": {
+          description: "Missing exercise",
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Error",
+              },
+            },
+          },
+        },
+      },
+    },
+  },
   "/api/exercises/{id}/progression": {
     parameters: [
       {

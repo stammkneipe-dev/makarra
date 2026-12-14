@@ -151,10 +151,13 @@ struct PlanList: Codable, Sendable, Equatable {
 private struct PlanCompletion: Encodable {
     let status: PlanStatus
     let sessionID: String
+    /// Occupied only after a swap (issue #276); omitted keeps the old request shape.
+    let swappedExerciseIDs: [String]?
 
     enum CodingKeys: String, CodingKey {
         case status
         case sessionID = "session_id"
+        case swappedExerciseIDs = "swapped_exercise_ids"
     }
 }
 
@@ -174,8 +177,11 @@ private struct PlanSkip: Encodable {
 }
 
 extension Endpoint where Response == Plan {
-    static func completePlan(id: String, sessionID: String) throws(UnencodableBody) -> Self {
-        Endpoint(.patch, ["api", "plans", id], body: try MakarraJSON.encode(PlanCompletion(status: .done, sessionID: sessionID)))
+    static func completePlan(id: String, sessionID: String, swappedExerciseIDs: [String] = []) throws(UnencodableBody) -> Self {
+        let body = PlanCompletion(
+            status: .done, sessionID: sessionID, swappedExerciseIDs: swappedExerciseIDs.isEmpty ? nil : swappedExerciseIDs
+        )
+        return Endpoint(.patch, ["api", "plans", id], body: try MakarraJSON.encode(body))
     }
 
     static func skipPlan(id: String) throws(UnencodableBody) -> Self {

@@ -144,6 +144,29 @@ export const schemas1 = {
       },
     },
   },
+  ExerciseSuggestion: {
+    allOf: [
+      { $ref: "#/components/schemas/Exercise" },
+      {
+        type: "object",
+        required: ["shared_secondary", "last_used_on"],
+        properties: {
+          shared_secondary: {
+            type: "integer",
+            minimum: 0,
+            description:
+              "Secondary muscles this exercise shares with the current one; higher ranks first.",
+          },
+          last_used_on: {
+            type: ["string", "null"],
+            format: "date",
+            description:
+              "Day of the user's latest session with this exercise, null when never trained.",
+          },
+        },
+      },
+    ],
+  },
   Set: {
     type: "object",
     description:

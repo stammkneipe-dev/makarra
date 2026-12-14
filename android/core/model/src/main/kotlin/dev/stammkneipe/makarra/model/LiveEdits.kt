@@ -155,6 +155,137 @@ internal object LiveEdits {
             }
         }
 
+    /**
+     * Port of `WorkoutDraft.swapExercise` on iOS (issue #276). Only the same set mode swaps
+     * ([ExerciseMode]); bike never does. Done sets stay with the original entry; the open sets move
+     * to a new entry that keeps the superset number while the done part leaves the group. A running
+     * stopwatch follows its set, and swapping back merges into the original entry and clears the
+     * replaced marker. The plan, template, or program is not touched.
+     */
+    fun swapExercise(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        exercise: Exercise,
+        newId: () -> LocalId,
+    ): WorkoutDraft {
+        val index = draft.exercises.indexOfFirst { it.id == exerciseId }
+        val original = draft.exercises.getOrNull(index)
+        return when {
+            original == null || original.exerciseId == exercise.id -> draft
+            !exercise.canSwapWith(original) -> draft
+            original.sets.all { it.done } -> draft
+            original.replacesExerciseId == exercise.id ->
+                mergedBack(draft, index, original, exercise) ?: split(draft, index, original, exercise, newId)
+            original.sets.none { it.done } -> replacedInPlace(draft, index, original, exercise)
+            else -> split(draft, index, original, exercise, newId)
+        }
+    }
+
+    private fun replacedInPlace(
+        draft: WorkoutDraft,
+        index: Int,
+        original: DraftExercise,
+        exercise: Exercise,
+    ): WorkoutDraft {
+        val replaced =
+            original.copy(
+                exerciseId = exercise.id,
+                name = exercise.displayName,
+                kind = exercise.kind,
+                measure = exercise.measure,
+                replacesExerciseId = original.replacesExerciseId?.takeUnless { it == exercise.id },
+            )
+        return draft.copy(
+            exercises = draft.exercises.mapIndexed { i, entry -> if (i == index) replaced else entry },
+        )
+    }
+
+    /**
+     * Swaps a moved entry back to the exercise it replaced: its sets return to the done original at
+     * the group's front, which takes the superset number, and the marker goes away. Null when that
+     * entry is gone.
+     */
+    private fun mergedBack(
+        draft: WorkoutDraft,
+        index: Int,
+        original: DraftExercise,
+        exercise: Exercise,
+    ): WorkoutDraft? {
+        val target =
+            (0 until index).lastOrNull {
+                draft.exercises[it].exerciseId == exercise.id && draft.exercises[it].sets.all { set -> set.done }
+            } ?: return null
+        val done = draft.exercises[target]
+        val merged =
+            done.copy(
+                sets = done.sets + original.sets,
+                superset = original.superset ?: done.superset,
+                roundOffset = 0,
+                replacesExerciseId = null,
+            )
+        val exercises = draft.exercises.toMutableList()
+        exercises[target] = merged
+        exercises.removeAt(index)
+        val stopwatch = draft.stopwatch
+        val followed =
+            if (stopwatch != null && original.sets.any { it.id == stopwatch.setId }) {
+                stopwatch.copy(exerciseId = merged.id)
+            } else {
+                stopwatch
+            }
+        return draft.copy(exercises = exercises, stopwatch = followed)
+    }
+
+    /**
+     * Done sets move to the front of the superset run, plain, so the group stays contiguous and at
+     * most four members (the server's rule); the open ones take the swapped member's slot with the
+     * number.
+     */
+    private fun split(
+        draft: WorkoutDraft,
+        index: Int,
+        original: DraftExercise,
+        exercise: Exercise,
+        newId: () -> LocalId,
+    ): WorkoutDraft {
+        val open = original.sets.filterNot { it.done }
+        val moved =
+            DraftExercise(
+                id = newId(),
+                exerciseId = exercise.id,
+                name = exercise.displayName,
+                kind = exercise.kind,
+                measure = exercise.measure,
+                notes = original.notes,
+                sets = open,
+                superset = original.superset,
+                roundOffset = original.roundOffset + original.sets.count { it.done && !it.warmup },
+                replacesExerciseId = original.exerciseId,
+            )
+        val done =
+            original.copy(
+                sets = original.sets.filter { it.done },
+                superset = null,
+            )
+        val first = SupersetLinking.run(draft.exercises.map { it.superset }, index).first()
+        val exercises =
+            buildList {
+                addAll(draft.exercises.take(first))
+                add(done)
+                addAll(draft.exercises.subList(first, index))
+                add(moved)
+                addAll(draft.exercises.drop(index + 1))
+            }
+        val stopwatch = draft.stopwatch
+        val followed =
+            if (stopwatch != null && open.any { it.id == stopwatch.setId }) {
+                stopwatch.copy(exerciseId = moved.id)
+            } else {
+                stopwatch
+            }
+        return draft.copy(exercises = exercises, stopwatch = followed)
+    }
+
     private fun WorkoutDraft.withNumbers(numbers: List<Int?>): WorkoutDraft =
         copy(exercises = exercises.mapIndexed { i, exercise -> exercise.copy(superset = numbers[i]) })
 

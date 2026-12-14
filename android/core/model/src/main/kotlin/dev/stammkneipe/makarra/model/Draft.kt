@@ -46,6 +46,16 @@ data class DraftExercise(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = UnknownEquipmentAsNull::class)
     val equipment: ExerciseEquipment? = null,
+    /**
+     * Work sets that left this entry in an earlier swap (issue #276), so its rounds still line up
+     * with the superset partners. 0 on plain entries and old drafts.
+     */
+    val roundOffset: Int = 0,
+    /**
+     * Set on the entry that took over the open sets of another exercise (issue #276): the catalog id
+     * it replaced. Null on plain entries and on drafts saved before the field; the session logs both.
+     */
+    val replacesExerciseId: String? = null,
 )
 
 @Serializable
@@ -221,5 +231,17 @@ interface WorkoutReducer {
         draft: WorkoutDraft,
         exerciseId: LocalId,
         setId: LocalId,
+    ): WorkoutDraft
+
+    /**
+     * Swaps the live exercise for a similar one (issue #276). With no set done the entry is replaced
+     * in place; otherwise the done sets stay with the original and the open sets move to a new entry
+     * right after it, same superset number. A running stopwatch follows its set. Nothing outside the
+     * draft changes.
+     */
+    fun swapExercise(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        exercise: Exercise,
     ): WorkoutDraft
 }

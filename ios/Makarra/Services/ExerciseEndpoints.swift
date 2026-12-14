@@ -93,6 +93,14 @@ extension Endpoint where Response == ExerciseList {
     }
 }
 
+extension Endpoint where Response == ExerciseSuggestions {
+    /// Ranked swap suggestions for a live exercise (issue #276); the app filters its cached
+    /// catalog by primary muscle when this fails offline.
+    static func similarExercises(id: String) -> Self {
+        Endpoint(.get, ["api", "exercises", id, "similar"])
+    }
+}
+
 extension Endpoint where Response == Exercise {
     static func createExercise(_ draft: OwnExerciseDraft) throws(UnencodableBody) -> Self {
         Endpoint(.post, ["api", "exercises"], body: try MakarraJSON.encode(OwnExerciseBody(draft: draft, includesKind: true)))

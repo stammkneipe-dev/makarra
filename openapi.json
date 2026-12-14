@@ -242,6 +242,29 @@
           }
         }
       },
+      "ExerciseSuggestion": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Exercise"
+          },
+          {
+            "type": "object",
+            "required": ["shared_secondary", "last_used_on"],
+            "properties": {
+              "shared_secondary": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Secondary muscles this exercise shares with the current one; higher ranks first."
+              },
+              "last_used_on": {
+                "type": ["string", "null"],
+                "format": "date",
+                "description": "Day of the user's latest session with this exercise, null when never trained."
+              }
+            }
+          }
+        ]
+      },
       "Set": {
         "type": "object",
         "description": "On a cardio exercise a set is one interval: duration_s is set, reps is 1 and weight_kg 0. On a time exercise (measure time) duration_s is the time held, reps is 1, weight_kg optional (0 without).",
@@ -1407,6 +1430,14 @@
           "session_id": {
             "type": ["string", "null"],
             "description": "The user's own strength session that fulfilled this plan."
+          },
+          "swapped_exercise_ids": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "string"
+            },
+            "description": "With status done (issue #276): exercises the workout swapped out. The program leaves their progression alone instead of counting a partial target as missed. Not stored."
           }
         }
       },
@@ -4727,6 +4758,90 @@
           },
           "404": {
             "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exercises/{id}/similar": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Similar exercises to swap in",
+        "description": "Swap suggestions for a running workout: same primary muscle and the same set shape (reps, hold, or cardio), archived exercises and the exercise itself left out. More shared secondary muscles first, then exercises the user has trained, most recent first, then name. The app may filter its cached catalog by primary muscle when offline.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ranked suggestions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["suggestions"],
+                  "properties": {
+                    "suggestions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ExerciseSuggestion"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing exercise",
             "content": {
               "application/json": {
                 "schema": {

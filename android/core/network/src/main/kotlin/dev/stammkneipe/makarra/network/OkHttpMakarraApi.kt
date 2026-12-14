@@ -16,6 +16,7 @@ import dev.stammkneipe.makarra.model.ExerciseMeasure
 import dev.stammkneipe.makarra.model.ExercisePatch
 import dev.stammkneipe.makarra.model.ExerciseSetting
 import dev.stammkneipe.makarra.model.ExerciseSettings
+import dev.stammkneipe.makarra.model.ExerciseSuggestions
 import dev.stammkneipe.makarra.model.Idempotent
 import dev.stammkneipe.makarra.model.IssuedToken
 import dev.stammkneipe.makarra.model.MakarraApi
@@ -105,6 +106,11 @@ class OkHttpMakarraApi(
         }
     }
 
+    override suspend fun similarExercises(id: String): List<Exercise> =
+        call(Route("GET", path("api", "exercises", id, "similar"))) {
+            decode(ExerciseSuggestions.serializer(), it).suggestions
+        }
+
     override suspend fun exercise(
         id: String,
         locale: String,
@@ -172,11 +178,18 @@ class OkHttpMakarraApi(
         id: String,
         status: PlanStatus,
         sessionId: String?,
+        swappedExerciseIds: List<String>,
     ): Plan {
         val patch =
             buildJsonObject {
                 put("status", wireName(PlanStatus.serializer(), status))
                 if (sessionId != null) put("session_id", sessionId)
+                if (swappedExerciseIds.isNotEmpty()) {
+                    put(
+                        "swapped_exercise_ids",
+                        buildJsonArray { swappedExerciseIds.forEach { add(JsonPrimitive(it)) } },
+                    )
+                }
             }
         return call(Route("PATCH", path("api", "plans", id), body = patch)) { decode(Plan.serializer(), it) }
     }

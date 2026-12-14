@@ -71,6 +71,12 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
         var superset: Int?
 
         var equipment: ExerciseEquipment? { equipmentRaw.flatMap(ExerciseEquipment.init(rawValue:)) }
+        /// Work sets that left this entry in an earlier swap (issue #276), so its rounds still line
+        /// up with the superset partners. Optional, so older drafts load.
+        var roundOffset: Int? = nil
+        /// Set on the entry that took over the open sets of another exercise (issue #276): the
+        /// catalog id it replaced. Optional, so older drafts load; the session still logs both.
+        var replacesExerciseID: String? = nil
     }
 
     static let defaultRestSeconds = 120

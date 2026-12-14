@@ -126,7 +126,7 @@ class KraftOverviewTest {
                                 kraftTab(
                                     model,
                                     today = { CalendarDate("2026-12-08") },
-                                    loadExercises = { emptyList() },
+                                    sources = ExerciseSources(),
                                     planning = planningDeps,
                                     stats = statsDeps,
                                 ),

@@ -13,6 +13,7 @@ import {
 import { errorBody, validationError } from "../http";
 import { zodIssues } from "../schemas";
 import { exerciseSettingsRoutes } from "./exercise-settings";
+import { exerciseSimilarRoutes } from "./exercise-similar";
 import { createOwnExercise, exerciseUsed, patchOwnExercise } from "../services/own-exercises";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
@@ -24,6 +25,7 @@ export function exerciseRoutes(): Hono<TrainingEnv> {
 
   app.route("/", exerciseCollectionRoutes());
   app.route("/", exerciseItemRoutes());
+  app.route("/", exerciseSimilarRoutes());
   app.route("/", exerciseDeleteRoutes());
   app.route("/", exerciseSettingsRoutes());
 

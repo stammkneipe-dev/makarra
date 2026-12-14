@@ -1,7 +1,7 @@
 {
   "name": "makarra",
   "version": "1.0.0",
-  "description": "Makarra training log: weekly stats, bodyweight and swim logging, plans, templates and programs via the Makarra MCP server.",
+  "description": "Free fitness tracker for Claude Code: review workouts, log bodyweight and swims, and plan sessions in Makarra.",
   "author": {
     "name": "Henry Sachs",
     "email": "support@stammkneipe.dev"
@@ -9,5 +9,10 @@
   "homepage": "https://makarra.stammkneipe.dev",
   "repository": "https://github.com/stammkneipe-dev/makarra",
   "license": "MIT",
-  "keywords": ["makarra", "training", "fitness", "workout", "mcp"]
+  "keywords": ["makarra", "training", "fitness", "workout", "mcp"],
+  "icon": "./assets/icon.png",
+  "documentationUrl": "https://makarra.stammkneipe.dev/mcp-setup",
+  "supportUrl": "https://privacy.stammkneipe.dev/makarra/support/",
+  "privacyPolicyUrl": "https://privacy.stammkneipe.dev/makarra/",
+  "termsOfServiceUrl": "https://privacy.stammkneipe.dev/nutzungsbedingungen/"
 }

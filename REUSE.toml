@@ -14,11 +14,15 @@ SPDX-License-Identifier = "MIT"
 [[annotations]]
 path = [
   "brand/**",
+  "claude-plugin/assets/**",
+  "plugins/chatgpt/assets/**",
   "ios/**/*.png",
   "public/**/*.png",
   "public/**/*.ico",
   "public/**/*.jpg",
   "public/**/*.webp",
+  "docs/store/**",
+  "android/fastlane/**/images/**",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Henry Sachs"

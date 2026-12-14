@@ -114,6 +114,11 @@
     <string name="training_menu_link_next">Mit nächster Übung verbinden</string>
     <string name="training_menu_unlink">Supersatz auflösen</string>
     <string name="training_menu_suggest_warmups">Aufwärmen vorschlagen</string>
+    <string name="training_menu_swap">Übung tauschen</string>
+    <string name="swap_title">Übung tauschen</string>
+    <string name="swap_search">Übung suchen</string>
+    <string name="swap_offline">Offline: Übungen mit demselben Hauptmuskel aus dem gespeicherten Katalog.</string>
+    <string name="swap_empty">Keine ähnliche Übung. Such im ganzen Katalog.</string>
     <string name="training_notice_ok">OK</string>
     <string name="training_finish">Beenden</string>
     <string name="training_discard">Verwerfen</string>

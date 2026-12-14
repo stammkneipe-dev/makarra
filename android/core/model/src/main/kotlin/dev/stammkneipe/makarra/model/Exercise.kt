@@ -56,6 +56,49 @@ data class Exercise(
 }
 
 /**
+ * `GET /api/exercises/{id}/similar` (issue #276). Each suggestion carries the exercise plus its
+ * rank fields (`shared_secondary`, `last_used_on`); the server already ordered them, and
+ * [MakarraJson] ignores the extras here.
+ */
+@Serializable
+data class ExerciseSuggestions(
+    val suggestions: List<Exercise>,
+)
+
+/**
+ * What a set of an exercise carries (issue #276). A swap only pairs the same mode, so the posted
+ * session stays valid: reps for a strength exercise, a hold for a time one, an interval for cardio.
+ * [Bike] is never a swap target: a bike exercise is a workout of its own.
+ */
+enum class ExerciseMode {
+    Reps,
+    Time,
+    Cardio,
+    Bike,
+}
+
+fun Exercise.exerciseMode(): ExerciseMode =
+    when {
+        kind == ExerciseKind.Bike -> ExerciseMode.Bike
+        kind == ExerciseKind.Cardio -> ExerciseMode.Cardio
+        measure == ExerciseMeasure.Time -> ExerciseMode.Time
+        else -> ExerciseMode.Reps
+    }
+
+/** The mode of the sets actually in a draft entry; a cardio set or a hold decides. */
+fun DraftExercise.exerciseMode(): ExerciseMode =
+    when {
+        kind == ExerciseKind.Bike -> ExerciseMode.Bike
+        sets.any { it.cardio != null } -> ExerciseMode.Cardio
+        sets.any { it.holdSeconds != null } -> ExerciseMode.Time
+        else -> ExerciseMode.Reps
+    }
+
+/** True when [candidate] can take over sets from [original]: same mode, and never a bike. */
+fun Exercise.canSwapWith(original: DraftExercise): Boolean =
+    exerciseMode() == original.exerciseMode() && exerciseMode() != ExerciseMode.Bike
+
+/**
  * The kind of an own exercise the app creates. Strength needs its primary muscle (ADR-011) and counts reps
  * or time (ADR-016); cardio has neither. Bike stays out: a bike exercise is a workout of its own.
  */

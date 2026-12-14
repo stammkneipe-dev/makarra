@@ -49,6 +49,7 @@ internal class FakeApi : MakarraApi {
     var locales = mutableListOf<String>()
 
     var exercisesReply: () -> List<Exercise> = { unexpected("exercises") }
+    var similarExercisesReply: (String) -> List<Exercise> = { unexpected("similarExercises") }
     var sessionsReply: () -> List<Session> = { unexpected("sessions") }
     var plansReply: () -> List<Plan> = { unexpected("plans") }
     var templatesReply: () -> List<Template> = { unexpected("templates") }
@@ -82,6 +83,11 @@ internal class FakeApi : MakarraApi {
         record("exercises")
         locales += locale
         return exercisesReply()
+    }
+
+    override suspend fun similarExercises(id: String): List<Exercise> {
+        record("similarExercises $id")
+        return similarExercisesReply(id)
     }
 
     override suspend fun sessions(
@@ -138,6 +144,7 @@ internal class FakeApi : MakarraApi {
         id: String,
         status: PlanStatus,
         sessionId: String?,
+        swappedExerciseIds: List<String>,
     ): Plan {
         write("updatePlanStatus $id $status $sessionId")
         return planStatusReply(id)

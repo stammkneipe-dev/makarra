@@ -219,6 +219,12 @@ class LiveWorkoutViewModel(
         setId: LocalId,
     ) = edit { draft -> reducer.toggleWarmup(draft, exerciseId, setId) }
 
+    /** Replaces the exercise of this workout only (issue #276); the plan and its progression stay. */
+    fun swapExercise(
+        exerciseId: LocalId,
+        exercise: Exercise,
+    ) = edit { draft -> reducer.swapExercise(draft, exerciseId, exercise) }
+
     /**
      * Posts the workout (issue #159). Posted: the draft is gone, the service stops, the screen is idle.
      * Otherwise the draft stays and the screen says why.

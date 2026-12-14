@@ -1,6 +1,6 @@
 {
   "name": "stammkneipe-dev",
-  "description": "Plugins by Stammkneipe — Makarra training log for Claude Code.",
+  "description": "Plugins by Stammkneipe. Makarra is a free fitness tracker for Claude Code.",
   "owner": {
     "name": "Henry Sachs",
     "email": "support@stammkneipe.dev"
@@ -9,7 +9,7 @@
     {
       "name": "makarra",
       "source": "./claude-plugin",
-      "description": "Makarra training log: weekly stats, bodyweight and swim logging, plans, templates and programs via the Makarra MCP server.",
+      "description": "Free fitness tracker for Claude Code: review workouts, log bodyweight and swims, and plan sessions in Makarra.",
       "version": "1.0.0"
     }
   ]

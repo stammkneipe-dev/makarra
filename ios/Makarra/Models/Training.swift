@@ -105,6 +105,32 @@ struct Exercise: Codable, Sendable, Equatable, Identifiable {
     var measure: ExerciseMeasure { ExerciseMeasure(raw: measureRaw) }
 }
 
+/// One ranked swap candidate from `GET /api/exercises/:id/similar` (issue #276): an exercise plus
+/// how many secondary muscles it shares with the current one and when the user last trained it.
+struct ExerciseSuggestion: Decodable, Sendable, Equatable, Identifiable {
+    let exercise: Exercise
+    let sharedSecondary: Int
+    let lastUsedOn: CalendarDate?
+
+    var id: String { exercise.id }
+
+    private enum ExtraKeys: String, CodingKey {
+        case sharedSecondary = "shared_secondary"
+        case lastUsedOn = "last_used_on"
+    }
+
+    init(from decoder: any Decoder) throws {
+        exercise = try Exercise(from: decoder)
+        let extra = try decoder.container(keyedBy: ExtraKeys.self)
+        sharedSecondary = try extra.decode(Int.self, forKey: .sharedSecondary)
+        lastUsedOn = try extra.decodeIfPresent(CalendarDate.self, forKey: .lastUsedOn)
+    }
+}
+
+struct ExerciseSuggestions: Decodable, Sendable, Equatable {
+    let suggestions: [ExerciseSuggestion]
+}
+
 /// `Set`. Named `SetEntry` as in src/types.ts, because `Set` is the Swift collection. A set of a
 /// cardio exercise carries `durationS` and has reps 1 and weight 0; a strength set has no interval.
 struct SetEntry: Codable, Sendable, Equatable, Identifiable {
