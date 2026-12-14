@@ -6,12 +6,13 @@ private func catalogExercise(
     _ id: String = "other",
     _ name: String = "Schrägbank",
     kind: ExerciseKind = .strength,
-    measure: ExerciseMeasure = .reps
+    measure: ExerciseMeasure = .reps,
+    equipmentRaw: String? = nil
 ) -> Exercise {
     Exercise(
         id: id, userID: nil, name: name, muscleGroup: "chest", kind: kind, videoURL: nil, nameDE: nil,
         instructions: [], instructionsDE: [], imageCount: 0, createdAt: Date(timeIntervalSince1970: 0),
-        muscles: .absent, equipmentRaw: nil, notes: nil, archivedAt: nil, measureRaw: measure.rawValue,
+        muscles: .absent, equipmentRaw: equipmentRaw, notes: nil, archivedAt: nil, measureRaw: measure.rawValue,
         localizedName: nil, localizedInstructions: nil
     )
 }
@@ -22,7 +23,7 @@ private func liveSet(_ done: Bool, hold: Int? = nil) -> WorkoutDraft.DraftSet {
     )
 }
 
-private func draft(superset: Int? = nil, sets: [WorkoutDraft.DraftSet]) throws -> WorkoutDraft {
+private func draft(superset: Int? = nil, sets: [WorkoutDraft.DraftSet], equipmentRaw: String? = nil) throws -> WorkoutDraft {
     WorkoutDraft(
         clientRequestID: "app-1",
         planID: "plan-1",
@@ -31,7 +32,7 @@ private func draft(superset: Int? = nil, sets: [WorkoutDraft.DraftSet]) throws -
         exercises: [
             WorkoutDraft.DraftExercise(
                 id: UUID(), exerciseID: "old", name: "Bankdrücken", notes: "Sitz 4",
-                sets: sets, superset: superset
+                sets: sets, equipmentRaw: equipmentRaw, superset: superset
             ),
             WorkoutDraft.DraftExercise(
                 id: UUID(), exerciseID: "next", name: "Rudern", notes: nil,
@@ -261,6 +262,31 @@ struct ExerciseSwapTests {
         #expect(current.exercises[0].replacesExerciseID == nil)
         #expect(current.exercises[0].sets.count == 3)
         #expect(current.exercises[0].superset == 1)
+    }
+
+    /// ADR-029: the plate hint follows the swapped-to exercise, in place, split, and back.
+    @Test func equipmentFollowsEverySwapPath() throws {
+        let dumbbell = catalogExercise(equipmentRaw: "dumbbell")
+        let barbell = catalogExercise("old", "Bankdrücken", equipmentRaw: "barbell")
+
+        var inPlace = try draft(sets: [liveSet(false), liveSet(false)], equipmentRaw: "barbell")
+        let toDumbbell = inPlace.swapExercise(exerciseID: inPlace.exercises[0].id, to: dumbbell)
+        #expect(toDumbbell)
+        #expect(inPlace.exercises[0].equipment == .dumbbell)
+        let backToBarbell = inPlace.swapExercise(exerciseID: inPlace.exercises[0].id, to: barbell)
+        #expect(backToBarbell)
+        #expect(inPlace.exercises[0].equipment == .barbell)
+
+        var split = try draft(sets: [liveSet(true), liveSet(false)], equipmentRaw: "barbell")
+        let splitSwap = split.swapExercise(exerciseID: split.exercises[0].id, to: dumbbell)
+        #expect(splitSwap)
+        #expect(split.exercises[0].equipment == .barbell)
+        #expect(split.exercises[1].equipment == .dumbbell)
+
+        let mergedBack = split.swapExercise(exerciseID: split.exercises[1].id, to: barbell)
+        #expect(mergedBack)
+        #expect(split.exercises.count == 2)
+        #expect(split.exercises[0].equipment == .barbell)
     }
 
     @Test func nothingOpenOrTheSameExerciseChangesNothing() throws {
