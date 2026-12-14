@@ -12,5 +12,5 @@
   "repository": "https://github.com/stammkneipe-dev/makarra",
   "license": "MIT",
   "keywords": ["makarra", "training", "fitness", "workout", "bodyweight", "mcp"],
-  "logo": "ios/Makarra/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+  "logo": "brand/makarra-icon-1024.png"
 }

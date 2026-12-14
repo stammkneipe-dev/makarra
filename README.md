@@ -54,7 +54,7 @@ Das Plugin startet keinen lokalen Prozess. `mcp.json` zeigt auf den bestehenden 
 
 Ein API-Token aus dem Dashboard bleibt der Weg für Clients, die nur einen Bearer-Header können. Dieses Plugin benutzt ihn nicht.
 
-Komponenten: `.cursor-plugin/plugin.json` (Manifest), `mcp.json` (Server), `skills/makarra/SKILL.md` (wann der Agent welches Werkzeug nimmt). Das Logo ist das App-Icon `ios/Makarra/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png`.
+Komponenten: `.cursor-plugin/plugin.json` (Manifest), `mcp.json` (Server), `skills/makarra/SKILL.md` (wann der Agent welches Werkzeug nimmt). Das Logo ist `brand/makarra-icon-1024.png`.
 
 ### Einrichten und prüfen
 
