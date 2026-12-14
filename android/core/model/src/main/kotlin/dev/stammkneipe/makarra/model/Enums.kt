@@ -139,6 +139,10 @@ enum class ErrorCode {
 
     @SerialName("internal")
     Internal,
+
+    /** 426: this build is below the platform's minimum; update, keep the session (ADR-027). */
+    @SerialName("client_outdated")
+    ClientOutdated,
 }
 
 @Serializable

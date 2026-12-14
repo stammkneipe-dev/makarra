@@ -335,6 +335,27 @@
     <string name="settings_delete_text">Elimina tu cuenta de Makarra con todas las sesiones, pesajes, ejercicios, planes y tokens. Escribe el correo de la cuenta para confirmar.</string>
     <string name="settings_delete_email">Correo</string>
     <string name="settings_delete_confirm">Eliminar definitivamente</string>
+    <string name="settings_diag_title">Acerca de y diagnóstico</string>
+    <string name="settings_diag_app">App</string>
+    <string name="settings_diag_watch_app">App del reloj</string>
+    <string name="settings_diag_watch_connected">Reloj conectado</string>
+    <string name="settings_diag_server">Servidor</string>
+    <string name="settings_diag_last_sync">Última sincronización</string>
+    <string name="settings_diag_pending">Envíos pendientes</string>
+    <string name="settings_diag_parked">Envíos aparcados</string>
+    <string name="settings_diag_sign_in">Inicio de sesión</string>
+    <string name="settings_diag_os">Android</string>
+    <string name="settings_diag_device">Dispositivo</string>
+    <string name="settings_diag_copy">Copiar</string>
+    <string name="settings_diag_copied">Copiado</string>
+    <string name="settings_diag_unknown">Desconocido</string>
+    <string name="settings_diag_unavailable">No disponible</string>
+    <string name="settings_diag_never">Nunca</string>
+    <string name="settings_diag_connected">Conectado</string>
+    <string name="settings_diag_not_reachable">No alcanzable</string>
+    <string name="settings_diag_app_session">Sesión de la app</string>
+    <string name="settings_diag_api_key">Clave de API</string>
+    <string name="settings_diag_footer">No contiene token, correo ni ID de usuario.</string>
     <string name="health_title">Health Connect</string>
     <string name="health_unavailable">Health Connect no está disponible en este dispositivo.</string>
     <string name="health_not_connected">Sin conectar. Los entrenamientos y pesajes se quedan en Makarra.</string>
@@ -347,4 +368,7 @@
     <string name="health_rationale_never">Sin pasos, sin sueño, sin ubicación, sin lectura en segundo plano. Sin anuncios, nada se vende. Puedes retirar el acceso en Health Connect cuando quieras.</string>
     <string name="health_rationale_policy">Abrir la política de privacidad</string>
     <string name="health_rationale_close">Cerrar</string>
+    <string name="update_required_title">Actualiza la app</string>
+    <string name="update_required_body">Esta versión de Makarra ya no es compatible. Tus datos y entradas sin enviar se conservan.</string>
+    <string name="update_required_action">Actualizar ahora</string>
 </resources>

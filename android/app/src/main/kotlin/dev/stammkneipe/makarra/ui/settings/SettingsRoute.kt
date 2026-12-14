@@ -41,6 +41,8 @@ class SettingsDeps(
     val onSignedOut: suspend () -> Unit,
     /** #166: Health Connect availability and grants, read when the tab opens and after the sheet. */
     val health: suspend () -> HealthAccess = { HealthAccess.Unavailable },
+    /** "Über & Diagnose": the snapshot the app graph builds from BuildConfig, the token kind and the outbox. */
+    val diagnostics: suspend () -> DiagnosticsSnapshot? = { null },
 )
 
 /**
@@ -55,7 +57,10 @@ private fun SettingsRoute(
     deps: SettingsDeps,
     catalog: @Composable () -> Unit,
 ) {
-    val model = viewModel { SettingsViewModel(deps.api, deps.onSignedOut, deps.profiles, deps.local) }
+    val model =
+        viewModel {
+            SettingsViewModel(deps.api, deps.onSignedOut, deps.profiles, deps.local, diagnostics = deps.diagnostics)
+        }
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

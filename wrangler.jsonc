@@ -45,6 +45,9 @@
     "OIDC_PROVIDER_ALIASES": "access=ory",
     // OAuth issuer for MCP clients; the MCP resource is this origin plus /mcp (ADR-008).
     "OAUTH_ISSUER": "https://makarra.stammkneipe.dev",
+    // Minimum app version per platform from X-Makarra-Client (ADR-027). {} enforces nothing, so
+    // installed apps keep working; set e.g. {"ios":{"minimum":"1.2","store":"https://…"}}.
+    "CLIENT_VERSION_GATE": "{}",
   },
   "secrets": {
     "required": ["OIDC_ORY_CLIENT_SECRET", "IDENTITY_GATE_SECRET"],

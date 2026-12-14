@@ -1483,6 +1483,38 @@
     "5–6×" : {
       "shouldTranslate" : false
     },
+    "API-Schlüssel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API key"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de API"
+          }
+        }
+      }
+    },
+    "API-Schlüssel · stk_v1_" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API key · stk_v1_"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de API · stk_v1_"
+          }
+        }
+      }
+    },
     "API-Token" : {
       "localizations" : {
         "en" : {
@@ -1511,6 +1543,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancelar"
+          }
+        }
+      }
+    },
+    "Abgelaufen am %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expired on %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caducó el %@"
           }
         }
       }
@@ -1831,6 +1879,22 @@
         }
       }
     },
+    "Anmeldung" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign-in"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicio de sesión"
+          }
+        }
+      }
+    },
     "Ansehen" : {
       "localizations" : {
         "en" : {
@@ -1863,7 +1927,24 @@
         }
       }
     },
+    "App" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        }
+      }
+    },
     "App und Coach-Bot bekommen getrennte Tokens. Abmelden in der App betrifft den Bot nie." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1907,6 +1988,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Icono de la app sin cambios"
+          }
+        }
+      }
+    },
+    "App-Sitzung" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App session"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesión de la app"
           }
         }
       }
@@ -2231,6 +2328,22 @@
         }
       }
     },
+    "Ausstehende Sendungen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pending sends"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envíos pendientes"
+          }
+        }
+      }
+    },
     "Automatisch" : {
       "localizations" : {
         "en" : {
@@ -2487,6 +2600,38 @@
         }
       }
     },
+    "Bitte aktualisiere Makarra, um weiterzumachen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please update Makarra to continue."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiza Makarra para continuar."
+          }
+        }
+      }
+    },
+    "Bitte aktualisieren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please update"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiza la app"
+          }
+        }
+      }
+    },
     "Bitte melde dich zuerst in Makarra mit deinem Token an." : {
       "localizations" : {
         "en" : {
@@ -2531,6 +2676,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pecho"
+          }
+        }
+      }
+    },
+    "Coach-/MCP-Schlüssel im Browser erstellen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a coach/MCP key in your browser"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear una clave para el coach/MCP en el navegador"
           }
         }
       }
@@ -3081,6 +3242,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Martes"
+          }
+        }
+      }
+    },
+    "Diese Version von %@ wird nicht mehr unterstützt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version of %@ is no longer supported."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión de %@ ya no es compatible."
           }
         }
       }
@@ -3789,6 +3966,22 @@
         }
       }
     },
+    "Enthält kein Token, keine E-Mail und keine Nutzer-ID." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contains no token, email or user ID."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No contiene token, correo ni ID de usuario."
+          }
+        }
+      }
+    },
     "Erfahrung" : {
       "localizations" : {
         "en" : {
@@ -4387,6 +4580,22 @@
         }
       }
     },
+    "Für die App brauchst du keinen API-Schlüssel. Schlüssel sind für Coach-Bots und MCP-Verbindungen gedacht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You do not need an API key to sign in to the app. Keys are for coach bots and MCP connections."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No necesitas una clave de API para entrar en la app. Las claves son para bots y conexiones MCP."
+          }
+        }
+      }
+    },
     "Für diesen Tag gibt es schon eine Wiegung." : {
       "localizations" : {
         "en" : {
@@ -4447,6 +4656,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo es posible mientras no aparezca en ningún entrenamiento, plan, plantilla ni programa."
+          }
+        }
+      }
+    },
+    "Geparkte Sendungen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parked sends"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envíos aparcados"
           }
         }
       }
@@ -4787,6 +5012,22 @@
         }
       }
     },
+    "Gültig bis %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valid until %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válida hasta el %@"
+          }
+        }
+      }
+    },
     "Hauptübung" : {
       "localizations" : {
         "en" : {
@@ -4885,6 +5126,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Valor máximo %1$@ con %2$@ series"
+          }
+        }
+      }
+    },
+    "Im Dashboard unter API-Token erstellen. Neue Schlüssel beginnen mit stk_v1_. Kopiere den Schlüssel direkt: Er wird nur einmal angezeigt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create it under API tokens in the dashboard. New keys start with stk_v1_. Copy the key immediately: it is shown only once."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créala en Tokens de API del panel. Las claves nuevas empiezan por stk_v1_. Copia la clave al crearla: solo se muestra una vez."
           }
         }
       }
@@ -5045,6 +5302,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cada nombre solo una vez."
+          }
+        }
+      }
+    },
+    "Jetzt aktualisieren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar ahora"
           }
         }
       }
@@ -5317,6 +5590,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gestionar cuenta"
+          }
+        }
+      }
+    },
+    "Kopieren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar"
+          }
+        }
+      }
+    },
+    "Kopiert" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiado"
           }
         }
       }
@@ -5663,6 +5968,22 @@
         }
       }
     },
+    "Letzte Synchronisierung" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last sync"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última sincronización"
+          }
+        }
+      }
+    },
     "Letzte Sätze wiederholen" : {
       "localizations" : {
         "en" : {
@@ -5867,6 +6188,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elimina tu cuenta de Makarra de inmediato. Tu inicio de sesión de stammkneipe.dev se administra en auth.stammkneipe.dev/settings. Si lo quieres, lo eliminamos también; escribe a %@."
+          }
+        }
+      }
+    },
+    "MCP einrichten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up MCP"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurar MCP"
           }
         }
       }
@@ -6352,6 +6689,7 @@
       }
     },
     "Neuen Token im Browser anlegen" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6379,6 +6717,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nuevo récord"
+          }
+        }
+      }
+    },
+    "Nicht erreichbar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not reachable"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No alcanzable"
           }
         }
       }
@@ -6491,6 +6845,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sin conexión. Las series se enviarán después."
+          }
+        }
+      }
+    },
+    "Nicht verfügbar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not available"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No disponible"
           }
         }
       }
@@ -6735,6 +7105,22 @@
         }
       }
     },
+    "Noch nie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca"
+          }
+        }
+      }
+    },
     "Notiz" : {
       "localizations" : {
         "en" : {
@@ -6811,6 +7197,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo si la meta de fuerza de la semana sigue pendiente."
+          }
+        }
+      }
+    },
+    "Nutze einen eigenen Schlüssel pro Coach-Bot oder MCP-Verbindung. App und Bot haben getrennte Zugänge. Abmelden in der App betrifft den Bot nie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a separate key for each coach bot or MCP connection. The app and bot have separate access. Signing out of the app does not affect the bot."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa una clave distinta para cada bot o conexión MCP. La app y el bot tienen accesos separados. Cerrar sesión en la app no afecta al bot."
           }
         }
       }
@@ -7825,6 +8227,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plancha lateral"
+          }
+        }
+      }
+    },
+    "Server" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor"
           }
         }
       }
@@ -9055,6 +9473,22 @@
         }
       }
     },
+    "Unbekannt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconocido"
+          }
+        }
+      }
+    },
     "Unerwartete Antwort vom Server (HTTP %lld)." : {
       "localizations" : {
         "en" : {
@@ -9163,6 +9597,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conecta desde las páginas de Bici, Natación y Peso. Los datos que la app puede leer y escribir se definen en la app Salud, en Perfil → Apps."
+          }
+        }
+      }
+    },
+    "Verbunden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado"
           }
         }
       }
@@ -9435,6 +9885,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cuándo"
+          }
+        }
+      }
+    },
+    "Watch verbunden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch connected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reloj conectado"
+          }
+        }
+      }
+    },
+    "Watch-App" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch app"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App del reloj"
           }
         }
       }
@@ -10369,6 +10851,29 @@
         }
       }
     },
+    "diagnostics.device" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Gerät"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivo"
+          }
+        }
+      }
+    },
     "dienstags" : {
       "localizations" : {
         "en" : {
@@ -10653,6 +11158,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continuar"
+          }
+        }
+      }
+    },
+    "iOS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS"
           }
         }
       }
@@ -11216,6 +11737,22 @@
         }
       }
     },
+    "Älterer Token · ft_" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legacy token · ft_"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token antiguo · ft_"
+          }
+        }
+      }
+    },
     "Öffne Makarra" : {
       "localizations" : {
         "en" : {
@@ -11292,6 +11829,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abre el entrenamiento"
+          }
+        }
+      }
+    },
+    "Über & Diagnose" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About & diagnostics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acerca de y diagnóstico"
           }
         }
       }

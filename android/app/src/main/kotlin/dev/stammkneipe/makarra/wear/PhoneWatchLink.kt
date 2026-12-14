@@ -1,13 +1,5 @@
 package dev.stammkneipe.makarra.wear
 
-import android.content.Context
-import android.net.Uri
-import com.google.android.gms.common.api.ApiException
-import com.google.android.gms.tasks.Task
-import com.google.android.gms.wearable.DataMap
-import com.google.android.gms.wearable.PutDataMapRequest
-import com.google.android.gms.wearable.Wearable
-import com.google.android.gms.wearable.WearableStatusCodes
 import dev.stammkneipe.makarra.model.DefaultWatchFlow
 import dev.stammkneipe.makarra.model.DraftStore
 import dev.stammkneipe.makarra.model.HealthRecorder
@@ -36,17 +28,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import java.time.Instant
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
+
+/** A Data Layer write failed (the play flavor wraps its client errors in this type). */
+class WatchTransportException(
+    cause: Throwable,
+) : RuntimeException(cause)
 
 /**
  * The phone end of the watch data layer (issue #168, ADR-021). [publish] writes the
  * `WatchContext` to `/makarra/snapshot`; [apply] replays the watch's outbox onto the draft,
  * once per command id, in list order, at each tap's `sentAt`, and answers with a fresh
  * snapshot whose `applied` confirms what landed. A message only wakes the peer; the data
- * item is the channel. Without a [Transport] nothing is sent: use [create].
+ * item is the channel. Without a [Transport] nothing is sent: the `foss` flavor's
+ * [defaultWatchTransport] is a no-op, the `play` flavor's uses Play Services.
  *
  * The recorder negotiation (issue #169): [publish] asks the watch to record by showing
  * `recorder = Watch` for a `Phone` draft; [onAck] then confirms the draft as `Watch` (and reports
@@ -58,7 +53,8 @@ class PhoneWatchLink(
     private val drafts: DraftStore,
     private val reducer: WorkoutReducer,
     clock: () -> Instant,
-    private val transport: Transport = NoOpTransport,
+    /** Internal so the app graph can ask the transport for the diagnostics' watch presence. */
+    internal val transport: Transport = NoOpTransport,
     private val flow: WatchFlow = DefaultWatchFlow,
     runtime: WatchLinkRuntime = WatchLinkRuntime(),
 ) {
@@ -81,11 +77,22 @@ class PhoneWatchLink(
     internal val ackWindow = WatchAckWindow(runtime.ackScope) { expireAck(it) }
     private val commandLedger = WatchCommandLedger(clock)
 
-    /** The Data Layer writes and wake-up messages. The production one is [WearTransport]. */
+    /** The wear app version of the newest command batch; null until one arrived this process. */
+    @Volatile
+    var lastWatchVersion: String? = null
+        private set
+
+    /** The Data Layer writes and wake-up messages. The production one comes from [defaultWatchTransport]. */
     interface Transport {
         suspend fun putSnapshot(bytes: ByteArray)
 
         suspend fun wake(path: String)
+
+        /**
+         * Whether a watch transport exists here at all and a watch node is connected right now,
+         * for the diagnostics. The default has neither (the foss flavor, tests, previews).
+         */
+        suspend fun presence(): WatchPresence = WatchPresence(supported = false, connected = false)
 
         /** The bytes of the `/makarra/heart-series` asset, or null when the watch has not written it. */
         suspend fun fetchHeartSeries(): ByteArray? = null
@@ -99,79 +106,6 @@ class PhoneWatchLink(
         override suspend fun putSnapshot(bytes: ByteArray) = Unit
 
         override suspend fun wake(path: String) = Unit
-    }
-
-    /** The Data Layer over Play Services, on the phone's application context. */
-    class WearTransport(
-        context: Context,
-    ) : Transport {
-        private val appContext = context.applicationContext
-
-        override suspend fun putSnapshot(bytes: ByteArray) {
-            val request =
-                PutDataMapRequest
-                    .create(WatchPaths.SNAPSHOT)
-                    .apply {
-                        dataMap.putByteArray(PAYLOAD_KEY, bytes)
-                        dataMap.putLong(KEY_UPDATED_AT, System.currentTimeMillis())
-                    }.setUrgent()
-            Wearable.getDataClient(appContext).putDataItem(request.asPutDataRequest()).awaitResult()
-        }
-
-        override suspend fun wake(path: String) {
-            val nodes = Wearable.getNodeClient(appContext).connectedNodes.awaitResult()
-            for (node in nodes) {
-                try {
-                    Wearable
-                        .getMessageClient(appContext)
-                        .sendMessage(node.id, path, ByteArray(0))
-                        .awaitResult()
-                } catch (failure: ApiException) {
-                    // No connected peer loses nothing: the data item above is the channel.
-                    if (failure.statusCode != WearableStatusCodes.TARGET_NODE_NOT_CONNECTED) throw failure
-                }
-            }
-        }
-
-        override suspend fun putWeek(bytes: ByteArray) {
-            val request =
-                PutDataMapRequest
-                    .create(WatchPaths.WEEK)
-                    .apply {
-                        dataMap.putByteArray(PAYLOAD_KEY, bytes)
-                        dataMap.putLong(KEY_UPDATED_AT, System.currentTimeMillis())
-                    }.setUrgent()
-            Wearable.getDataClient(appContext).putDataItem(request.asPutDataRequest()).awaitResult()
-        }
-
-        override suspend fun fetchHeartSeries(): ByteArray? =
-            try {
-                val uri = Uri.parse("wear://" + WatchPaths.HEART_SERIES)
-                val item = Wearable.getDataClient(appContext).getDataItem(uri).awaitResult()
-                val data = item.data?.takeIf { it.isNotEmpty() }
-                val asset = data?.let { DataMap.fromByteArray(it).getAsset(WatchPaths.ASSET_KEY) }
-                if (asset == null) {
-                    null
-                } else {
-                    val response = Wearable.getDataClient(appContext).getFdForAsset(asset).awaitResult()
-                    withContext(Dispatchers.IO) {
-                        try {
-                            response.inputStream.readBytes()
-                        } finally {
-                            response.release()
-                        }
-                    }
-                }
-            } catch (ignored: ApiException) {
-                null
-            } catch (ignored: IllegalStateException) {
-                // Play Services unavailable; the finish writes the session without heart rate.
-                null
-            }
-
-        private companion object {
-            const val KEY_UPDATED_AT = "updated_at"
-        }
     }
 
     // The ack window, the heart series, and the applied-command ledger live in their own
@@ -312,6 +246,12 @@ class PhoneWatchLink(
      * kept in the ledger as ignored: it neither crashes nor creates a draft.
      */
     suspend fun apply(commands: List<WatchCommand>) {
+        for (command in commands.asReversed()) {
+            if (command.appVersion != null) {
+                lastWatchVersion = command.appVersion
+                break
+            }
+        }
         var appliedDraft: WorkoutDraft? = null
         var changed = false
         applyLock.withLock {
@@ -356,16 +296,17 @@ class PhoneWatchLink(
     companion object {
         /** The data-map key both writers put the JSON payload under and both listeners read. */
         const val PAYLOAD_KEY = "payload"
-
-        /** The phone link on the real Data Layer clients of [context]. */
-        fun create(
-            context: Context,
-            drafts: DraftStore,
-            reducer: WorkoutReducer,
-            clock: () -> Instant,
-        ): PhoneWatchLink = PhoneWatchLink(drafts, reducer, clock, WearTransport(context))
     }
 }
+
+/**
+ * What the diagnostics shows about the watch: whether this build has a watch transport, and
+ * whether a watch is connected now.
+ */
+data class WatchPresence(
+    val supported: Boolean,
+    val connected: Boolean,
+)
 
 /**
  * The phone link's runtime seams (issue #169): the lock shared with the live-workout screen
@@ -601,7 +542,7 @@ internal class WeekPublisher(
             transport.wake(WatchPaths.WEEK)
         } catch (failure: CancellationException) {
             throw failure
-        } catch (ignored: ApiException) {
+        } catch (ignored: WatchTransportException) {
             // No connected watch; the stats refresh itself already landed.
         } catch (ignored: IllegalStateException) {
             // Play Services unavailable on this device; the tile keeps its last week.
@@ -619,13 +560,8 @@ private fun WatchCommand.toWorkoutCommand(): WorkoutCommand =
         WatchCommand.Action.SkipRest -> WorkoutCommand.SkipRest
     }
 
-/** Awaits a Play Services [Task]; cancellation stops waiting but cannot cancel the task. */
-private suspend fun <T> Task<T>.awaitResult(): T =
-    kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
-        addOnSuccessListener { result ->
-            if (continuation.isActive) continuation.resume(result)
-        }
-        addOnFailureListener { failure ->
-            if (continuation.isActive) continuation.resumeWithException(failure)
-        }
-    }
+/** The running app graph's [PhoneWatchLink], so the listener service applies on the same store. */
+object WatchLinkStore {
+    @Volatile
+    var current: PhoneWatchLink? = null
+}

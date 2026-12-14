@@ -82,6 +82,8 @@ class OkHttpMakarraApi(
     private val baseUrl: String,
     private val token: suspend () -> String?,
     private val locale: suspend () -> String,
+    private val clientVersion: ClientVersion,
+    private val onOutdated: (ApiFailure.ClientOutdated) -> Unit = {},
     private val client: OkHttpClient = OkHttpClient(),
 ) : MakarraApi {
     private val base: HttpUrl = baseUrl.toHttpUrl()
@@ -373,13 +375,16 @@ class OkHttpMakarraApi(
                 .url(url)
                 .header("Accept", JSON)
                 .header("Accept-Language", language)
+                .header(CLIENT_HEADER, clientVersion.header)
                 .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
                 .method(route.method, body?.toRequestBody(JSON_TYPE))
                 .build()
         val reply = send(request)
         val empty = route.notFoundIsEmpty && reply.status == HTTP_NOT_FOUND
         if (reply.status in HTTP_OK_RANGE || empty) return read(reply)
-        throw failure(reply.status, errorBody(reply.body), reply.retryAfter)
+        val failure = failure(reply.status, errorBody(reply.body), reply.retryAfter)
+        if (failure is ApiFailure.ClientOutdated) onOutdated(failure)
+        throw failure
     }
 
     /** Runs the blocking OkHttp call on [Dispatchers.IO]. A transport failure is [ApiFailure.Network]. */
@@ -415,6 +420,7 @@ class OkHttpMakarraApi(
             HTTP_FORBIDDEN -> error?.takeIf { it.code == ErrorCode.Forbidden }?.let(ApiFailure::Forbidden)
             HTTP_NOT_FOUND -> error?.let(ApiFailure::NotFound)
             HTTP_CONFLICT -> error?.let(ApiFailure::Conflict)
+            HTTP_UPGRADE_REQUIRED -> error?.let(ApiFailure::ClientOutdated)
             else -> null
         } ?: ApiFailure.Http(status, error)
 
@@ -502,6 +508,7 @@ class OkHttpMakarraApi(
         const val JSON = "application/json"
         val JSON_TYPE = "$JSON; charset=utf-8".toMediaType()
         const val REPLAY_HEADER = "X-Idempotent-Replay"
+        const val CLIENT_HEADER = "X-Makarra-Client"
         val SESSIONS = listOf("api", "sessions")
         val HTTP_OK_RANGE = 200..299
         const val HTTP_NO_CONTENT = 204
@@ -510,6 +517,7 @@ class OkHttpMakarraApi(
         const val HTTP_FORBIDDEN = 403
         const val HTTP_NOT_FOUND = 404
         const val HTTP_CONFLICT = 409
+        const val HTTP_UPGRADE_REQUIRED = 426
         const val HTTP_UNAVAILABLE = 503
     }
 }

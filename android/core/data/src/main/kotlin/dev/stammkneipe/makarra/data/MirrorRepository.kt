@@ -24,6 +24,8 @@ import kotlinx.serialization.SerializationException
 class MirrorRepository(
     db: MakarraDatabase,
     private val api: MakarraApi,
+    /** Called after a refresh landed: the diagnostics' last-sync stamp. */
+    private val onSynced: () -> Unit = {},
     private val locale: suspend () -> String,
 ) {
     private val exerciseRows = db.exercises()
@@ -38,6 +40,7 @@ class MirrorRepository(
         exerciseRows.replace(
             exercises.mapIndexed { i, row -> ExerciseRow(row.id, i, encode(Exercise.serializer(), row)) },
         )
+        onSynced()
     }
 
     /** The newest [SESSION_PAGE] sessions of every type, swim included. Older pages are not mirrored. */
@@ -46,6 +49,7 @@ class MirrorRepository(
         sessionRows.replace(
             sessions.mapIndexed { i, row -> SessionRow(row.id, i, encode(Session.serializer(), row)) },
         )
+        onSynced()
     }
 
     suspend fun refreshPlans(
@@ -54,6 +58,7 @@ class MirrorRepository(
     ) {
         val plans = api.plans(from, to)
         planRows.replace(plans.mapIndexed { i, row -> PlanRow(row.id, i, encode(Plan.serializer(), row)) })
+        onSynced()
     }
 
     suspend fun refreshTemplates() {
@@ -61,11 +66,13 @@ class MirrorRepository(
         templateRows.replace(
             templates.mapIndexed { i, row -> TemplateRow(row.id, i, encode(Template.serializer(), row)) },
         )
+        onSynced()
     }
 
     suspend fun refreshProfile() {
         val profile = api.profile()
         profileRow.put(ProfileRow(PROFILE_ROW_ID, encode(Profile.serializer(), profile)))
+        onSynced()
     }
 
     suspend fun refreshBodyweight() {
@@ -73,6 +80,7 @@ class MirrorRepository(
         bodyweightRows.replace(
             entries.mapIndexed { i, row -> BodyweightRow(row.id, i, encode(Bodyweight.serializer(), row)) },
         )
+        onSynced()
     }
 
     suspend fun exercises(): List<Exercise> = exerciseRows.rows().decodeAll(Exercise.serializer())

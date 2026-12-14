@@ -12,6 +12,7 @@ import dev.stammkneipe.makarra.training.TrainingPrefs
 import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.signedIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,6 +44,8 @@ data class SettingsState(
     val profileSaved: Boolean = false,
     val redeemed: CodeRedemption? = null,
     val failure: ApiFailure? = null,
+    /** "Über & Diagnose" (#diagnostics); null until the provider answered or in previews and tests. */
+    val diagnostics: DiagnosticsSnapshot? = null,
 )
 
 /**
@@ -54,6 +57,8 @@ class SettingsViewModel(
     private val onSignedOut: suspend () -> Unit,
     private val profiles: ProfileMirror,
     private val local: SettingsLocal,
+    /** The "Über & Diagnose" snapshot, read on every [load]; null keeps the section hidden. */
+    private val diagnostics: suspend () -> DiagnosticsSnapshot? = { null },
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(SettingsState())
     val state: StateFlow<SettingsState> = mutableState.asStateFlow()
@@ -64,8 +69,18 @@ class SettingsViewModel(
         profile?.let { local.reminder.rememberTarget(it.weeklyStrengthTarget) }
         val tokens = signedIn(onSignedOut) { api.tokens() }
         val tier = tier(api, onSignedOut)
+        // A failed diagnostics read hides its section; the rest of the screen still loads.
+        val diagnostics =
+            try {
+                diagnostics()
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (ignored: Exception) {
+                null
+            }
         mutableState.update {
             it.copy(
+                diagnostics = diagnostics,
                 profile =
                     when {
                         profile != null -> Load.Ready(profile)

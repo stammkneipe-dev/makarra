@@ -57,6 +57,8 @@ struct APIClientTests {
 
     @Test func dashboardPageIsNotTheLandingPage() {
         #expect(APIServer.production.pageURL(.dashboard)?.absoluteString == "https://makarra.stammkneipe.dev/dashboard")
+        #expect(APIServer.production.pageURL(.apiTokens)?.absoluteString == "https://makarra.stammkneipe.dev/dashboard#api-tokens")
+        #expect(APIServer.production.pageURL(.mcpSetup)?.absoluteString == "https://makarra.stammkneipe.dev/mcp-setup")
     }
 
     private func thrown<R>(_ client: APIClient, _ endpoint: Endpoint<R>) async -> APIError? {
@@ -91,6 +93,25 @@ struct APIClientTests {
         let request = try api.makeRequest(Endpoint<Deleted>.deleteSession(id: "../tokens/x?y"))
         #expect(request.url?.absoluteString == "https://makarra.stammkneipe.dev/api/sessions/..%2Ftokens%2Fx%3Fy")
         #expect(request.httpMethod == "DELETE")
+    }
+
+    @Test func sendsTheClientVersionHeader() throws {
+        let api = APIClient(
+            transport: StubTransport(.http(status: 200, body: Fixture.health)),
+            tokens: FixedToken(value: nil),
+            clientVersion: ClientVersion(platform: "ios", version: "1.1", build: "7")
+        )
+        let request = try api.makeRequest(Endpoint<Health>.health)
+        #expect(request.value(forHTTPHeaderField: "X-Makarra-Client") == "ios/1.1 (7)")
+    }
+
+    @Test func clientOutdatedCarriesTheStoreLink() async {
+        let body = #"{"error":{"code":"client_outdated","message":"Update.","details":{"platform":"ios","minimum":"1.2","store_url":"https://apps.example/ios"}}}"#
+        let (api, _) = client(.http(status: 426, body: body))
+        #expect(
+            await thrown(api, .health)
+                == .clientOutdated(message: "Update.", storeURL: URL(string: "https://apps.example/ios"))
+        )
     }
 
     @Test func healthNeedsNoToken() async throws {
@@ -183,7 +204,7 @@ struct APIClientTests {
             let mapped = APIError(body)
             switch (code, mapped) {
             case (.unauthorized, .unauthorized), (.forbidden, .forbidden), (.validation, .validation), (.notFound, .notFound),
-                 (.conflict, .conflict), (.internal, .server):
+                 (.conflict, .conflict), (.internal, .server), (.clientOutdated, .clientOutdated):
                 break
             default:
                 Issue.record("\(code) mapped to \(mapped)")

@@ -34,6 +34,8 @@ sealed interface FlushResult {
 class OutboxFlusher(
     private val outbox: Outbox,
     private val api: MakarraApi,
+    /** Called when the server took a row (sent, dropped or parked): the diagnostics' last-sync stamp. */
+    private val onSynced: () -> Unit = {},
     private val onUnauthorized: suspend () -> Unit,
 ) {
     /** One flush at a time: two screens flushing together must not send the same row twice. */
@@ -63,7 +65,10 @@ class OutboxFlusher(
      */
     private suspend fun attempt(entry: OutboxEntry): ApiFailure? =
         try {
-            if (send(entry)) outbox.remove(entry.id)
+            if (send(entry)) {
+                outbox.remove(entry.id)
+                onSynced()
+            }
             null
         } catch (failure: ApiFailure) {
             failure
@@ -87,10 +92,12 @@ class OutboxFlusher(
             }
             RowOutcome.Drop -> {
                 outbox.remove(entry.id)
+                onSynced()
                 null
             }
             is RowOutcome.Park -> {
                 outbox.park(entry.id, outcome.reason)
+                onSynced()
                 null
             }
             // A PatchBodyweight row never maps to Rewrite, so this recurses at most once.

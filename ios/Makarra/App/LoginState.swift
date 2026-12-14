@@ -33,7 +33,16 @@ final class LoginState {
         case keychain
     }
 
+    /// What a 426 said: the server's message and, when configured, where to update.
+    struct UpdateRequired: Equatable, Sendable {
+        let message: String
+        let storeURL: URL?
+    }
+
     private(set) var state: State
+    /// Set by a 426 `client_outdated` (ADR-027): the root shows a blocking update screen. The
+    /// session, the outbox, and the draft stay untouched, so an update continues where it stopped.
+    private(set) var updateRequired: UpdateRequired?
     /// One catalog per sign-in, shared by every picker (ADR-013).
     let exerciseCatalog = ExerciseCatalogStore()
     /// Machine settings per exercise (#94), loaded as exercises appear.
@@ -61,10 +70,16 @@ final class LoginState {
         (try? vault.token()).flatMap { APIToken($0) } != nil
     }
 
+    /// The stored token's kind for the diagnostics; the value itself never leaves the vault read.
+    var signInKind: SignInKind {
+        SignInKind.from((try? vault.token()).flatMap { APIToken($0) })
+    }
+
     /// Every signed-in request goes through here, so any `401` ends the session in one place.
     func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Response {
         do {
             let response = try await client.send(endpoint)
+            SyncStamp.record()
             if state == .offline { Task { await reconnect() } }
             return response
         } catch {
@@ -144,6 +159,8 @@ final class LoginState {
             issued = try await client.send(endpoint)
         } catch {
             if case .unauthorized = error { return .rejected }
+            // A 426 is not "unreachable": it must open the blocking update screen (ADR-027).
+            if case .clientOutdated = error { handle(error) }
             return .unreachable
         }
         switch await signIn(pasted: issued.token) {
@@ -162,16 +179,25 @@ final class LoginState {
         entitlements.reset()
     }
 
-    /// Any `401` from the API means the token was revoked or deleted.
+    /// Any `401` from the API means the token was revoked or deleted. A `426` blocks the UI but
+    /// keeps the session and everything unsent (ADR-027).
     func handle(_ error: APIError) {
-        if case .unauthorized = error { signOut() }
+        switch error {
+        case .unauthorized: signOut()
+        case .clientOutdated(let message, let storeURL):
+            updateRequired = UpdateRequired(message: message, storeURL: storeURL)
+        default: break
+        }
     }
 
     private func fetchProfile(using tokens: any TokenSource) async -> Result<Profile, PasteFailure> {
         do {
-            return .success(try await makeClient(tokens).send(.profile))
+            let profile = try await makeClient(tokens).send(.profile)
+            SyncStamp.record()
+            return .success(profile)
         } catch {
             if case .unauthorized = error { return .failure(.rejected) }
+            if case .clientOutdated = error { handle(error) }
             return .failure(.unreachable)
         }
     }

@@ -33,7 +33,7 @@ describe("rejected Apple capabilities", () => {
     ).toEqual([]);
   });
 
-  it("shrunk: flags the UIBackgroundModes key committed before 0f5d52e", () => {
+  it("shrunk: flags the UIBackgroundModes key committed before d86d71f", () => {
     expect(
       hits([
         {

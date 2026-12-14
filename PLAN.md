@@ -104,7 +104,7 @@ Access JWT-only protection (no Worker-side validation). Rejected: tests must be 
 
 ## Seed data
 
-The global exercise catalog is seeded from [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain, pinned to PR #26 head commit `fe40028def68793fbd5c652402420a4c63d28a1e` (fork `vikaskoppineedi/free-exercise-db`, branch `add-videourl-to-source-files`) because upstream has not merged it. The PR adds a YouTube `videoUrl` to every exercise.
+The global exercise catalog is seeded from [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain, pinned to PR #26 head commit `fe40028def68793fbd5c652402420a4c63d28a1e` (fork `vikaskoppineedi/free-exercise-db`, branch `add-videourl-to-source-files`) because upstream has not merged it. The seed script reads it from our fork `stammkneipe-dev/free-exercise-db` (tag `makarra-seed-fe40028d`), so the snapshot survives if the PR author's fork disappears. The PR adds a YouTube `videoUrl` to every exercise.
 
 The importer (`scripts/seed-exercises.mjs`, phase 4) reads the pinned `dist/exercises.json` once and emits SQL. It keeps:
 

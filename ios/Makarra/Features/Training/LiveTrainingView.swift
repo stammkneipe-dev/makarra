@@ -13,6 +13,7 @@ struct LiveTrainingView: View {
     /// The value that flies between its chip and the adjuster.
     @Namespace private var valueMorph
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if let draft = training.draft {
@@ -53,10 +54,14 @@ struct LiveTrainingView: View {
                 // own buttons still win.
                 .modifier(TapToClose(active: adjusting != nil) { $adjusting.select(nil, reduceMotion: reduceMotion) })
                 // The adjuster is taller than the bars it replaces: the bottom inset grows with it, and
-                // the set being edited scrolls up out from under it, in the same spring.
+                // the set being edited scrolls up out from under it, in the same spring. At accessibility
+                // sizes it covers much of the screen, so the set goes to the top where it cannot hide
+                // under the adjuster; the List ignores its inset when deciding whether to scroll (#274).
                 .onChange(of: adjusting) { old, new in
                     guard old == nil, let new else { return }
-                    withAnimation(Theme.Motion.adjuster(reduceMotion: reduceMotion)) { rows.scrollTo(new.setID) }
+                    withAnimation(Theme.Motion.adjuster(reduceMotion: reduceMotion)) {
+                        rows.scrollTo(new.setID, anchor: dynamicTypeSize.isAccessibilitySize ? .top : nil)
+                    }
                 }
                 .scrollEdgeEffectStyle(.soft, for: .bottom)
                 .scrollContentBackground(.hidden)
@@ -226,11 +231,10 @@ private struct TapToClose: ViewModifier {
     let close: () -> Void
 
     func body(content: Content) -> some View {
-        if active {
-            content.onTapGesture(perform: close)
-        } else {
-            content
-        }
+        // The gesture stays attached while inactive: adding or removing it changes the List's
+        // identity, and a recreated List starts again at the top (#274). While closed it is
+        // masked off, so it neither acts nor shows up in the accessibility tree.
+        content.gesture(TapGesture().onEnded(close), including: active ? .all : .none)
     }
 }
 

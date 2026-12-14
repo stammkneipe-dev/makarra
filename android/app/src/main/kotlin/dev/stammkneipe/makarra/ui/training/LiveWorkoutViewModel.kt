@@ -2,7 +2,6 @@ package dev.stammkneipe.makarra.ui.training
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.android.gms.common.api.ApiException
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultWarmupRules
@@ -32,6 +31,7 @@ import dev.stammkneipe.makarra.training.EffectHandler
 import dev.stammkneipe.makarra.training.FinishOutcome
 import dev.stammkneipe.makarra.training.Finisher
 import dev.stammkneipe.makarra.training.TrainingPrefs
+import dev.stammkneipe.makarra.wear.WatchTransportException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -362,7 +362,7 @@ class LiveWorkoutViewModel(
             onEnded(ending)
         } catch (failure: CancellationException) {
             throw failure
-        } catch (ignored: ApiException) {
+        } catch (ignored: WatchTransportException) {
             // No connected watch; the workout itself is already finished or discarded.
         } catch (ignored: IllegalStateException) {
             // Play Services unavailable on this device.
@@ -375,8 +375,8 @@ class LiveWorkoutViewModel(
             onDraftChanged(draft)
         } catch (failure: CancellationException) {
             throw failure
-        } catch (ignored: ApiException) {
-            // No connected watch or Play Services hiccup; the draft itself is already saved.
+        } catch (ignored: WatchTransportException) {
+            // No connected watch or Data Layer hiccup; the draft itself is already saved.
         } catch (ignored: IllegalStateException) {
             // Play Services unavailable on this device; the workout continues without the watch.
         }

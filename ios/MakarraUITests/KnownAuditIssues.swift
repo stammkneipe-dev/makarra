@@ -98,6 +98,9 @@ enum KnownAuditIssues {
         // testLargeRestCountdownStaysInsideItsTile proves AX growth and containment; scope to its ID.
         "Kraft live|65536|workout.rest-countdown",
         "Kraft live AX XXXL|65536|workout.rest-countdown",
+        // #259: the API-key explanation in the token section's footer; a system .caption fails
+        // the same probe, so this is the audit's known misread of footer text, not a fixed font.
+        "Login|65536|Für die App brauchst du keinen API-Schlüssel. Schlüssel sind für Coach-Bots und MCP-Verbindungen gedacht.",
         "Tracking Gewicht|65536|+0,0 kg im Fenster",
         "Tracking Gewicht|65536|84,2 kg",
         "Tracking Gewicht|65536|Gestern",

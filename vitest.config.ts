@@ -172,8 +172,8 @@ function serverSources(dir: string, prefix: string): readonly RouteSource[] {
   return sources;
 }
 
-// e143c147 is main when listPrograms still defaulted to German, against ADR-019's English fallback.
-const LOCALE_BYPASS_COMMIT = "e143c1475a527c3e1bbbaadfd9f73e1866d99fea";
+// 2ebabb67 is main when listPrograms still defaulted to German, against ADR-019's English fallback.
+const LOCALE_BYPASS_COMMIT = "2ebabb677bf644104ff27d2de64e4d6629166a93";
 
 function localeBypassHistory(): readonly RouteSource[] {
   const file = "src/db/programs.ts";

@@ -33,6 +33,7 @@ import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.TokenStore
 import dev.stammkneipe.makarra.model.WatchEnding
 import dev.stammkneipe.makarra.model.WorkoutReducer
+import dev.stammkneipe.makarra.network.ClientVersion
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
 import dev.stammkneipe.makarra.training.EffectHandler
 import dev.stammkneipe.makarra.training.FinishHealth
@@ -51,11 +52,15 @@ import dev.stammkneipe.makarra.ui.planning.MirrorPlanning
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.planning.PlanningQueue
 import dev.stammkneipe.makarra.ui.planning.signedIn
+import dev.stammkneipe.makarra.ui.settings.DiagnosticsSnapshot
+import dev.stammkneipe.makarra.ui.settings.LastSyncStore
 import dev.stammkneipe.makarra.ui.settings.ProfileMirror
 import dev.stammkneipe.makarra.ui.settings.SettingsDeps
 import dev.stammkneipe.makarra.ui.settings.SettingsLocal
 import dev.stammkneipe.makarra.ui.settings.SystemWeeklyReminder
 import dev.stammkneipe.makarra.ui.settings.WeeklyReminder
+import dev.stammkneipe.makarra.ui.settings.diagnosticsHost
+import dev.stammkneipe.makarra.ui.settings.signInKindFor
 import dev.stammkneipe.makarra.ui.stats.StatsDeps
 import dev.stammkneipe.makarra.ui.tracking.MirrorTracking
 import dev.stammkneipe.makarra.ui.tracking.TrackerPage
@@ -64,7 +69,9 @@ import dev.stammkneipe.makarra.ui.tracking.TrackingImport
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import dev.stammkneipe.makarra.wear.PhoneWatchLink
 import dev.stammkneipe.makarra.wear.WatchLinkStore
+import dev.stammkneipe.makarra.wear.defaultWatchTransport
 import dev.stammkneipe.makarra.widget.GlanceWidgetRefresher
+import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.OkHttpClient
 import java.time.Instant
 import java.util.Locale
@@ -98,11 +105,20 @@ class AppGraph(
     private val database = db
     private val language: suspend () -> String = { locale }
 
+    /** ADR-027: a 426 from any call blocks the UI; the token, the outbox, and drafts stay. */
+    val updateRequired = MutableStateFlow<ApiFailure.ClientOutdated?>(null)
+
+    private val clientVersion = ClientVersion.phone(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toString())
+    private val onOutdated: (ApiFailure.ClientOutdated) -> Unit = { updateRequired.value = it }
+
+    /** The diagnostics' last-sync stamp, written by the mirror and the outbox flusher on success. */
+    val lastSyncStore = LastSyncStore(context.applicationContext)
+
     /** The API with the stored token, read before every call. */
-    val api: MakarraApi = OkHttpMakarraApi(baseUrl, tokenStore::load, language, http)
+    val api: MakarraApi = OkHttpMakarraApi(baseUrl, tokenStore::load, language, clientVersion, onOutdated, http)
     val drafts: DraftStore = RoomDraftStore(database)
     val outbox: Outbox = RoomOutbox(database)
-    val mirror = MirrorRepository(database, api, language)
+    val mirror = MirrorRepository(database, api, onSynced = { lastSyncStore.record() }, locale = language)
     val reducer: WorkoutReducer = DefaultWorkoutReducer()
 
     /** #171: the widgets read only a snapshot file; this writes it after a stats or weight refresh. */
@@ -122,7 +138,7 @@ class AppGraph(
         Session(
             tokens = tokenStore,
             api = api,
-            apiWith = { token -> OkHttpMakarraApi(baseUrl, { token }, language, http) },
+            apiWith = { token -> OkHttpMakarraApi(baseUrl, { token }, language, clientVersion, onOutdated, http) },
             signOutAll = signOut,
             deviceName = deviceName(Build.MODEL),
         )
@@ -131,7 +147,7 @@ class AppGraph(
     val catalog = CatalogDeps(mirror, api) { session.signOut() }
 
     /** A 401 while flushing signs out through [session], like any other signed-in call. */
-    val flusher = OutboxFlusher(outbox, api) { session.signOut() }
+    val flusher = OutboxFlusher(outbox, api, onSynced = { lastSyncStore.record() }) { session.signOut() }
 
     /** #160, #161, #217: plans and templates read the mirror; offline writes queue in the outbox. */
     val planning =
@@ -153,7 +169,7 @@ class AppGraph(
      * commands through it (registered in [WatchLinkStore] below), and the live-workout view model
      * publishes every draft change through it.
      */
-    val watchLink: PhoneWatchLink = PhoneWatchLink.create(appContext, drafts, reducer, clock)
+    val watchLink: PhoneWatchLink = PhoneWatchLink(drafts, reducer, clock, defaultWatchTransport(appContext))
 
     /** #166 and #167: Health Connect; on a device without it every call is a no-op. */
     val healthConnect = HealthConnect(appContext)
@@ -215,6 +231,26 @@ class AppGraph(
             local = SettingsLocal(trainingPrefs, reminder),
             onSignedOut = { session.signOut() },
             health = healthConnect::access,
+            diagnostics = {
+                val presence = watchLink.transport.presence()
+                DiagnosticsSnapshot(
+                    appVersion = clientVersion.versionName,
+                    appBuild = clientVersion.build.toIntOrNull() ?: 0,
+                    watchVersion = watchLink.lastWatchVersion,
+                    watchSupported = presence.supported,
+                    watchConnected = presence.connected,
+                    serverHost = diagnosticsHost(baseUrl),
+                    lastSuccessfulSync = lastSyncStore.last(),
+                    pendingOutboxCount = outbox.pending().size,
+                    parkedOutboxCount = outbox.parked().size,
+                    signInKind = signInKindFor(tokenStore.load()),
+                    osVersion = "${Build.VERSION.RELEASE ?: "?"} (API ${Build.VERSION.SDK_INT})",
+                    deviceModel =
+                        listOf(Build.MANUFACTURER, Build.MODEL)
+                            .mapNotNull { part -> part?.takeIf(String::isNotBlank) }
+                            .joinToString(" "),
+                )
+            },
         )
 
     /**
