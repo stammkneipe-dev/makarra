@@ -76,6 +76,7 @@ cd android
 2. Make sure all four signing secrets exist (see Signing): the workflow refuses to publish anything unsigned.
 3. Add the fastlane changelog for the new versionCode: `android/fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt` (100 for `0.1.0`).
 4. Tag and push: `git tag android-v1.4.2 && git push origin android-v1.4.2`.
+5. After the workflow publishes the release, verify the Obtainium filters (see below): `python3 android/scripts/obtainium_links.py --check` must match exactly one asset per config. If `android/scripts/obtainium_links.py` changed, run its unit tests too.
 
 `.github/workflows/android-release.yml` then verifies the foss graph, builds the signed `foss` and `play` APKs plus both play AABs, and creates the GitHub Release with assets:
 
@@ -87,7 +88,34 @@ The AABs (`makarra-<version>-play.aab`, `makarra-<version>-wear-play.aab`) are k
 
 ### Obtainium setup
 
-Add the app in Obtainium from this GitHub repo (`stammkneipe-dev/makarra`), source = GitHub Releases, then set the asset filter ("Filter APKs by" / include filter) to exactly one channel:
+One tap: the README badges ("Obtainium – mit Watch" = play, "Obtainium – ohne Google" = foss) are one-tap install links — no URL or regex typing. Both configs share the package ID `dev.stammkneipe.makarra`, so a device can hold only one of them. The play config adds the Wear companion (Play Services); the foss config has neither Google services nor a watch link.
+
+The links come from `android/scripts/obtainium_links.py` (stdlib only), the single source of truth for both configs: names, badge labels, `about` texts and the `apkFilterRegEx` values. Never edit the encoded URLs by hand — regenerate instead:
+
+```bash
+python3 android/scripts/obtainium_links.py            # redirect + bare obtainium:// links
+python3 android/scripts/obtainium_links.py --badges   # README badge lines, in CONFIGS order
+python3 android/scripts/obtainium_links.py --json     # decoded configs (manual setup, PRs)
+```
+
+The configs are minimal, per the Obtainium directory's CONTRIBUTING rule: the top level is `id`/`url`/`author`/`name`/`additionalSettings`, and inside `additionalSettings` only `apkFilterRegEx` and `about` are set — everything else stays at Obtainium's defaults. The unit test pins every emitted key against the known-valid key sets of a real-world export, so an unknown key fails loudly:
+
+```bash
+python3 -m unittest discover -s android/scripts -p 'test_obtainium_links.py'
+```
+
+The test is not wired into `mise run check` or the Gradle `check` (both gates stay as they are); run it as part of the release checklist (step 5 above) whenever the script changes.
+
+After each release, verify every `apkFilterRegEx` still matches exactly one asset of the new release (non-zero exit otherwise):
+
+```bash
+python3 android/scripts/obtainium_links.py --check                       # latest release
+python3 android/scripts/obtainium_links.py --check --tag android-v1.4.2  # pinned tag
+```
+
+The badge links go through the redirect page at `apps.obtainium.imranr.dev/redirect?r=obtainium://app/...`, which per their BADGING notes loads Plausible analytics and AdSense and only then forwards to Obtainium (or shows a "get Obtainium" prompt when the app is missing). The bare `obtainium://app/...` links in the script's default output skip that hop — prefer them anywhere the redirect page is not acceptable.
+
+Manual fallback (no tap): add the app in Obtainium from this GitHub repo (`stammkneipe-dev/makarra`), source = GitHub Releases, then set the asset filter ("Filter APKs by" / include filter) to exactly one channel:
 
 - foss channel: `makarra-[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?-foss\.apk$`
 - play channel: `makarra-[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?-play\.apk$`
@@ -95,6 +123,10 @@ Add the app in Obtainium from this GitHub repo (`stammkneipe-dev/makarra`), sour
 The optional suffix group covers pre-release tags such as `android-v0.2.0-rc1` (asset `makarra-0.2.0-rc1-foss.apk`).
 
 Without a filter Obtainium may pick either APK; the names are distinct precisely so the filter is a one-line regex. The `foss` APK is the one to publish in instructions for de-googled devices.
+
+#### Later: Obtainium directory
+
+Not eligible yet: the directory at `apps.obtainium.imranr.dev` requires at least 35 GitHub stars and a repository age of at least 4 months. This repo was created 2026-11-26 and is below both bars today, so the earliest possible submission is 2027-03-26 — and only if it has 35+ stars by then. When eligible, the entry goes to `public/data/apps/complex/dev.stammkneipe.makarra.json` in that repo: a `configs` array with the two variants (`altLabel` per variant), generated with their `scripts/generate_from_url.py` from our redirect links. Nothing is submitted from here; this is a note for later.
 
 ## F-Droid
 
@@ -120,11 +152,18 @@ Store metadata lives in `android/fastlane/metadata/android/<locale>/` (`title.tx
 Draft `fdroiddata/metadata/dev.stammkneipe.makarra.yml` (not submitted yet):
 
 ```yaml
+AntiFeatures:
+  TetheredNet:
+    en-US: Syncs with the developer's server (makarra.stammkneipe.dev); there is no option to use another instance.
 Categories:
-  - Sports & Health
+  - Workout
 License: MIT
 AuthorName: Stammkneipe
+AuthorEmail: support@stammkneipe.dev
+WebSite: https://makarra.stammkneipe.dev/
 SourceCode: https://github.com/stammkneipe-dev/makarra
+IssueTracker: https://github.com/stammkneipe-dev/makarra/issues
+Changelog: https://github.com/stammkneipe-dev/makarra/releases
 RepoType: git
 Repo: https://github.com/stammkneipe-dev/makarra.git
 Binaries: https://github.com/stammkneipe-dev/makarra/releases/download/android-v%v/makarra-%v-foss.apk
@@ -134,15 +173,14 @@ Builds:
   - versionName: 0.1.0
     versionCode: 100
     # fdroiddata requires the full commit hash here, not the tag name.
-    # Pinned to the commit that introduced the 0.1.0/100 literals; replace with the
-    # full hash of the android-v0.1.0 tag commit when tagging.
-    commit: 5ccd15bf8482f32605249fc764b9b30c45805e28
+    # Full hash of the android-v0.1.0 tag commit.
+    commit: 7b858ec19ceecc6392bc3b5ab84bdd7d96eeb54b
     subdir: android
     gradle:
       - foss
     output: app/build/outputs/apk/foss/release/app-foss-release-unsigned.apk
-    scandelete:
-      - android/app/build
+    scanignore:
+      - android/wear
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^android-v[0-9]+\.[0-9]+\.[0-9]+$
@@ -151,7 +189,7 @@ CurrentVersion: 0.1.0
 CurrentVersionCode: 100
 ```
 
-Recipe notes, checked against the F-Droid Build Metadata Reference: `gradle: [foss]` builds only the foss flavor (`assembleFossRelease`) — `yes` would build all flavors. The explicit `output:` glob (relative to `subdir: android`) points fdroidserver at the flavored APK path `android/app/build/outputs/apk/foss/release/app-foss-release-unsigned.apk` that the build actually produces; without it, fdroidserver only searches `<subdir>/build/outputs/apk` and finds nothing, since the app module lives in `android/app`. There is no separate `build:` step (it would run in addition to Gradle, and `%%VERSIONNAME%%` is not a substitution F-Droid performs). The version literals need no substitution: they sit in `android/build.gradle.kts` at the tagged commit. With `UpdateCheckMode: Tags`, `AutoUpdateMode` is plain `Version` (the tag is used directly as the commit ref), and `UpdateCheckData` extracts versionCode and versionName from those literal lines instead of relying on defaults. The tag regex also keeps `-rc` pre-release tags out of auto-updates.
+Recipe notes, checked against the F-Droid Build Metadata Reference: `gradle: [foss]` builds only the foss flavor (`assembleFossRelease`) — `yes` would build all flavors. The explicit `output:` glob (relative to `subdir: android`) points fdroidserver at the flavored APK path `android/app/build/outputs/apk/foss/release/app-foss-release-unsigned.apk` that the build actually produces; without it, fdroidserver only searches `<subdir>/build/outputs/apk` and finds nothing, since the app module lives in `android/app`. There is no separate `build:` step (it would run in addition to Gradle, and `%%VERSIONNAME%%` is not a substitution F-Droid performs). The version literals need no substitution: they sit in `android/build.gradle.kts` at the tagged commit. With `UpdateCheckMode: Tags`, `AutoUpdateMode` is plain `Version` (the tag is used directly as the commit ref), and `UpdateCheckData` extracts versionCode and versionName from those literal lines instead of relying on defaults. The tag regex also keeps `-rc` pre-release tags out of auto-updates. `scanignore: [android/wear]` only silences the source scanner: with the entry removed, `fdroid scanner` reports exactly one problem, `libs.play.services.wearable` in `android/wear/build.gradle.kts`; `android/app/build.gradle.kts`, the version catalog and `src/play/` are not flagged. The wear module is play-only and the foss APK contains no Play Services at all (`:app:verifyFossNoGms`), and there is no `scandelete` entry because the checkout is already clean. Verified against the `android-v0.1.0` tag: `fdroid lint`, `rewritemeta`, `checkupdates`, and a local `fdroid build -l` whose unsigned rebuild matched the release APK through apksigcopier and carried the allowed signer.
 
 Submission steps (when ready):
 

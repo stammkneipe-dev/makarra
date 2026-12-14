@@ -1,3 +1,4 @@
+import { pluginPromptFindings } from "../plugin-prompts.ts";
 import { scanConflictMarkers } from "./lib/conflict-markers.ts";
 import { checkDependencyRegister } from "./lib/dependencies.ts";
 import { checkLintConfigs } from "./lib/lint-configs.ts";
@@ -32,6 +33,7 @@ export function runGuard(root: string = process.cwd()): readonly string[] {
     ...checkTypeScriptConfigs(root),
     ...checkLintConfigs(root),
     ...checkDependencyRegister(root),
+    ...pluginPromptFindings(root),
   ];
 
   const diffBase = process.env["GUARD_DIFF_BASE"];

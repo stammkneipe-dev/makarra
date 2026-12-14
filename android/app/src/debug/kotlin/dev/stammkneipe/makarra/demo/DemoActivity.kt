@@ -1,0 +1,638 @@
+package dev.stammkneipe.makarra.demo
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.ApiTokenInfo
+import dev.stammkneipe.makarra.model.BikeSession
+import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.DraftExercise
+import dev.stammkneipe.makarra.model.DraftSet
+import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.ExerciseKind
+import dev.stammkneipe.makarra.model.ExerciseMeasure
+import dev.stammkneipe.makarra.model.ExerciseProgress
+import dev.stammkneipe.makarra.model.HealthRecorder
+import dev.stammkneipe.makarra.model.LiftSummary
+import dev.stammkneipe.makarra.model.LocalId
+import dev.stammkneipe.makarra.model.Muscle
+import dev.stammkneipe.makarra.model.MuscleSummary
+import dev.stammkneipe.makarra.model.Plan
+import dev.stammkneipe.makarra.model.PlanExercise
+import dev.stammkneipe.makarra.model.PlanSet
+import dev.stammkneipe.makarra.model.PlanStatus
+import dev.stammkneipe.makarra.model.Profile
+import dev.stammkneipe.makarra.model.Progression
+import dev.stammkneipe.makarra.model.RestState
+import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.SessionExercise
+import dev.stammkneipe.makarra.model.SetEntry
+import dev.stammkneipe.makarra.model.StrengthSession
+import dev.stammkneipe.makarra.model.Template
+import dev.stammkneipe.makarra.model.TemplateExercise
+import dev.stammkneipe.makarra.model.TemplateSet
+import dev.stammkneipe.makarra.model.TemplateWeights
+import dev.stammkneipe.makarra.model.WeekStat
+import dev.stammkneipe.makarra.model.WeeksResponse
+import dev.stammkneipe.makarra.model.WorkoutDraft
+import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.MakarraTheme
+import dev.stammkneipe.makarra.ui.ProminentButton
+import dev.stammkneipe.makarra.ui.planning.Load
+import dev.stammkneipe.makarra.ui.planning.PlanListActions
+import dev.stammkneipe.makarra.ui.planning.PlanListScreen
+import dev.stammkneipe.makarra.ui.planning.PlanListState
+import dev.stammkneipe.makarra.ui.settings.SettingsActions
+import dev.stammkneipe.makarra.ui.settings.SettingsScreen
+import dev.stammkneipe.makarra.ui.settings.SettingsState
+import dev.stammkneipe.makarra.ui.stats.KraftStatsScreen
+import dev.stammkneipe.makarra.ui.stats.KraftStatsState
+import dev.stammkneipe.makarra.ui.stats.WeekChart
+import dev.stammkneipe.makarra.ui.tracking.HistoryActions
+import dev.stammkneipe.makarra.ui.tracking.HistoryScreen
+import dev.stammkneipe.makarra.ui.tracking.HistoryState
+import dev.stammkneipe.makarra.ui.training.ExerciseCard
+import dev.stammkneipe.makarra.ui.training.LiveActions
+import dev.stammkneipe.makarra.ui.training.RestBanner
+import java.time.Instant
+import java.util.Locale
+
+/**
+ * Debug-only store-screenshot scene host (`src/debug`, never in release builds).
+ *
+ * Launch with extras mirroring the iOS `MAKARRA_DEMO` modes:
+ * `scene` = overview|live|adjust|stats|plan|history|settings, `dark` = true|false.
+ * Every scene renders the real production composables with seeded fake state:
+ * no network, no account, no token store, no persistence. Exercise and plan
+ * names are data, so they follow the app locale instead of a string resource.
+ */
+class DemoActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val scene = intent.getStringExtra(EXTRA_SCENE) ?: SCENE_OVERVIEW
+        val dark = intent.getBooleanExtra(EXTRA_DARK, false)
+        setContent {
+            MakarraTheme(darkTheme = dark) {
+                when (scene) {
+                    SCENE_LIVE -> LiveScene(rest = true)
+                    SCENE_ADJUST -> LiveScene(rest = false)
+                    SCENE_STATS -> StatsScene()
+                    SCENE_PLAN -> PlanScene()
+                    SCENE_HISTORY -> HistoryScene()
+                    SCENE_SETTINGS -> SettingsScene()
+                    else -> OverviewScene()
+                }
+            }
+        }
+    }
+
+    companion object {
+        const val EXTRA_SCENE = "dev.stammkneipe.makarra.demo.SCENE"
+        const val EXTRA_DARK = "dev.stammkneipe.makarra.demo.DARK"
+        const val SCENE_OVERVIEW = "overview"
+        const val SCENE_LIVE = "live"
+        const val SCENE_ADJUST = "adjust"
+        const val SCENE_STATS = "stats"
+        const val SCENE_PLAN = "plan"
+        const val SCENE_HISTORY = "history"
+        const val SCENE_SETTINGS = "settings"
+    }
+}
+
+/** Fake-data names follow the locale; all UI chrome stays string resources. */
+private val demoEn: Boolean
+    get() = Locale.getDefault().language == "en"
+
+private fun benchName() = if (demoEn) "Bench press" else "Bankdrücken"
+
+private fun squatName() = if (demoEn) "Squat" else "Kniebeuge"
+
+private fun upperBodyName() = if (demoEn) "Upper body A" else "Oberkörper A"
+
+private fun legsName() = if (demoEn) "Legs B" else "Beine B"
+
+private fun demoWeeks(): WeeksResponse =
+    WeeksResponse(
+        target = 3,
+        weeks =
+            listOf(
+                "2026-10-26" to 2,
+                "2026-11-02" to 3,
+                "2026-11-09" to 2,
+                "2026-11-16" to 3,
+                "2026-11-23" to 3,
+                "2026-11-30" to 2,
+                "2026-12-07" to 3,
+                "2026-12-14" to 2,
+            ).map { (start, strength) ->
+                WeekStat(
+                    weekStart = CalendarDate(start),
+                    weekEnd = CalendarDate(start),
+                    strengthSessions = strength,
+                    bikeSessions = 0,
+                    swimSessions = 0,
+                    swimMinutes = 0,
+                    swimDistanceM = 0,
+                    metTarget = strength >= 3,
+                )
+            },
+    )
+
+private fun progression(
+    id: String,
+    name: String,
+    nameDe: String,
+    weightKg: Double,
+    reps: Int,
+    nextKg: Double,
+): ExerciseProgress =
+    ExerciseProgress(
+        exerciseId = id,
+        exerciseName = name,
+        exerciseNameDe = nameDe,
+        exerciseDisplayName = if (demoEn) name else nameDe,
+        muscleGroup = "chest",
+        lastPerformedOn = CalendarDate("2026-12-08"),
+        lastBest = LiftSummary(weightKg = weightKg, reps = reps, durationS = null),
+        firstBestInWindow = null,
+        sessionsInWindow = 6,
+        suggestion = Progression.AddWeight(weightKg = nextKg, reps = reps, sets = 3),
+        lastE1rmKg = weightKg * 1.17,
+    )
+
+private fun statsState(): KraftStatsState =
+    KraftStatsState(
+        weeks = Load.Ready(demoWeeks()),
+        progression =
+            Load.Ready(
+                listOf(
+                    progression("bench", "Bench press", "Bankdrücken", 80.0, 5, 82.5),
+                    progression("squat", "Squat", "Kniebeuge", 100.0, 5, 102.5),
+                    progression("row", "Barbell row", "Langhantelrudern", 70.0, 8, 72.5),
+                ),
+            ),
+        muscles =
+            Load.Ready(
+                listOf(
+                    MuscleSummary(Muscle.Chest, 9.5, 8.0, 7),
+                    MuscleSummary(Muscle.Back, 11.0, 9.0, 7),
+                    MuscleSummary(Muscle.Quads, 7.0, 7.5, 7),
+                ),
+            ),
+    )
+
+@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
+@Composable
+private fun OverviewScene() {
+    Scaffold(
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.destination_kraft)) }) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
+        LazyColumn(
+            Modifier.padding(padding).fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            item {
+                DashCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            stringResource(R.string.planning_today),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(upperBodyName(), style = MaterialTheme.typography.titleLarge)
+                        DashMutedText(stringResource(R.string.planning_exercise_count, 5))
+                        ProminentButton(onClick = {}, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.planning_start))
+                        }
+                    }
+                }
+            }
+            item { DashCard { WeekChart(demoWeeks()) } }
+        }
+    }
+}
+
+@Composable
+private fun DashMutedText(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+private object NoOpLiveActions : LiveActions {
+    override fun toggle(
+        exercise: LocalId,
+        set: LocalId,
+    ) = Unit
+
+    override fun edit(
+        exercise: LocalId,
+        set: LocalId,
+        reps: Int,
+        weightKg: Double?,
+    ) = Unit
+
+    override fun add(exercise: Exercise) = Unit
+
+    override fun skipRest() = Unit
+
+    override fun startStopwatch(
+        exercise: LocalId,
+        set: LocalId,
+    ) = Unit
+
+    override fun completeStopwatch() = Unit
+
+    override fun linkWithNext(exercise: LocalId) = Unit
+
+    override fun unlink(exercise: LocalId) = Unit
+
+    override fun suggestWarmups(exercise: LocalId) = Unit
+
+    override fun swap(
+        exercise: LocalId,
+        replacement: Exercise,
+    ) = Unit
+
+    override fun dismissNotice() = Unit
+
+    override fun finish() = Unit
+
+    override fun discard() = Unit
+}
+
+private fun set(
+    id: String,
+    reps: Int,
+    weightKg: Double?,
+    done: Boolean,
+    warmup: Boolean = false,
+): DraftSet =
+    DraftSet(
+        id = LocalId(id),
+        reps = reps,
+        weightKg = weightKg,
+        restSeconds = 90,
+        done = done,
+        cardio = null,
+        warmup = warmup,
+        holdSeconds = null,
+    )
+
+private fun demoDraft(withRest: Boolean): WorkoutDraft {
+    val bench =
+        DraftExercise(
+            id = LocalId("ex-bench"),
+            exerciseId = "bench-press",
+            name = benchName(),
+            kind = ExerciseKind.Strength,
+            measure = ExerciseMeasure.Reps,
+            notes = null,
+            sets =
+                listOf(
+                    set("s1", 5, 60.0, done = true, warmup = true),
+                    set("s2", 5, 80.0, done = true),
+                    set("s3", 5, 80.0, done = false),
+                    set("s4", 4, 80.0, done = false),
+                ),
+            superset = null,
+        )
+    val squat =
+        DraftExercise(
+            id = LocalId("ex-squat"),
+            exerciseId = "squat",
+            name = squatName(),
+            kind = ExerciseKind.Strength,
+            measure = ExerciseMeasure.Reps,
+            notes = null,
+            sets = listOf(set("s5", 5, 100.0, done = false), set("s6", 5, 100.0, done = false)),
+            superset = null,
+        )
+    return WorkoutDraft(
+        clientRequestId = "demo-request",
+        planId = null,
+        title = upperBodyName(),
+        performedOn = CalendarDate("2026-12-14"),
+        exercises = listOf(bench, squat),
+        rest =
+            if (withRest) {
+                RestState.Running(endsAt = Instant.now().plusSeconds(75), totalSeconds = 90)
+            } else {
+                RestState.Idle
+            },
+        startedAt = Instant.now().minusSeconds(600),
+        recorder = HealthRecorder.Off,
+        stopwatch = null,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
+@Composable
+private fun LiveScene(rest: Boolean) {
+    val draft = demoDraft(rest)
+    Scaffold(
+        topBar = { TopAppBar(title = { Text(draft.title) }) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            (draft.rest as? RestState.Running)?.let { RestBanner(it, onSkip = {}) }
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(draft.exercises.size, key = { index -> draft.exercises[index].id.value }) { index ->
+                    ExerciseCard(index, draft, NoOpLiveActions, onSwap = {})
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatsScene() {
+    KraftStatsScreen(statsState(), onOpen = {}, onBack = {})
+}
+
+private fun planSet(
+    id: String,
+    setNumber: Int,
+    reps: Int,
+    weightKg: Double?,
+    warmup: Boolean = false,
+) = PlanSet(
+    id = id,
+    setNumber = setNumber,
+    reps = reps,
+    weightKg = weightKg,
+    restSeconds = 90,
+    durationS = null,
+    distanceM = null,
+    level = null,
+    warmup = warmup,
+)
+
+private fun planExercise(
+    id: String,
+    name: String,
+    nameDe: String,
+    sets: Int,
+): PlanExercise =
+    PlanExercise(
+        id = id,
+        exerciseId = id,
+        exerciseName = name,
+        exerciseNameDe = nameDe,
+        exerciseDisplayName = if (demoEn) name else nameDe,
+        position = 1,
+        notes = null,
+        superset = null,
+        warmupSets = listOf(planSet("$id-w1", 1, 8, 40.0, warmup = true)),
+        sets = (1..sets).map { planSet("$id-s$it", it, 5, 80.0) },
+    )
+
+private fun demoPlan(): Plan =
+    Plan(
+        id = "demo-plan",
+        clientRequestId = null,
+        plannedOn = CalendarDate("2026-12-14"),
+        title = upperBodyName(),
+        notes = null,
+        status = PlanStatus.Planned,
+        sessionId = null,
+        exercises =
+            listOf(
+                planExercise("bench-press", "Bench press", "Bankdrücken", 3),
+                planExercise("squat", "Squat", "Kniebeuge", 3),
+            ),
+        createdAt = "2026-12-14T08:00:00Z",
+        updatedAt = "2026-12-14T08:00:00Z",
+    )
+
+private fun demoTemplate(): Template =
+    Template(
+        id = "demo-template",
+        clientRequestId = null,
+        title = legsName(),
+        notes = null,
+        weekdays = listOf(2, 5),
+        weights = TemplateWeights.Progressive,
+        paused = false,
+        exercises =
+            listOf(
+                TemplateExercise(
+                    id = "tpl-squat",
+                    exerciseId = "squat",
+                    exerciseName = "Squat",
+                    exerciseNameDe = "Kniebeuge",
+                    exerciseDisplayName = if (demoEn) "Squat" else "Kniebeuge",
+                    position = 1,
+                    notes = null,
+                    superset = null,
+                    warmupSets = emptyList(),
+                    sets =
+                        listOf(
+                            TemplateSet(
+                                id = "tpl-squat-s1",
+                                setNumber = 1,
+                                reps = 5,
+                                weightKg = 100.0,
+                                restSeconds = 120,
+                                durationS = null,
+                                distanceM = null,
+                                level = null,
+                                warmup = false,
+                            ),
+                        ),
+                ),
+            ),
+        createdAt = "2026-12-01T08:00:00Z",
+        updatedAt = "2026-12-01T08:00:00Z",
+    )
+
+private object NoOpPlanActions : PlanListActions {
+    override fun start(plan: Plan) = Unit
+
+    override fun skip(plan: Plan) = Unit
+
+    override fun delete(plan: Plan) = Unit
+
+    override fun newTemplate() = Unit
+
+    override fun editTemplate(template: Template) = Unit
+
+    override fun pause(
+        template: Template,
+        paused: Boolean,
+    ) = Unit
+
+    override fun dismissFailure() = Unit
+}
+
+@Composable
+private fun PlanScene() {
+    val today = CalendarDate("2026-12-14")
+    PlanListScreen(
+        state =
+            PlanListState(
+                today = today,
+                plans = Load.Ready(listOf(demoPlan())),
+                templates = Load.Ready(listOf(demoTemplate())),
+            ),
+        actions = NoOpPlanActions,
+        onBack = {},
+    )
+}
+
+private fun strengthSession(
+    id: String,
+    on: String,
+    title: String,
+): Session {
+    val name = if (demoEn) "Bench press" else "Bankdrücken"
+    return Session.Strength(
+        StrengthSession(
+            id = id,
+            performedOn = CalendarDate(on),
+            notes = null,
+            exercises =
+                listOf(
+                    SessionExercise(
+                        id = "$id-ex1",
+                        exerciseId = "bench-press",
+                        exerciseName = "Bench press",
+                        exerciseNameDe = "Bankdrücken",
+                        exerciseDisplayName = name,
+                        position = 1,
+                        notes = null,
+                        superset = null,
+                        warmupSets = emptyList(),
+                        sets =
+                            listOf(
+                                SetEntry("$id-s1", 1, 5, 80.0, null, null, null, false),
+                                SetEntry("$id-s2", 2, 5, 80.0, null, null, null, false),
+                            ),
+                    ),
+                ),
+            createdAt = "2026-12-14T08:00:00Z",
+            updatedAt = "2026-12-14T08:00:00Z",
+        ),
+    )
+}
+
+private object NoOpHistoryActions : HistoryActions {
+    override fun select(filter: dev.stammkneipe.makarra.model.WorkoutType?) = Unit
+
+    override fun open(session: Session) = Unit
+
+    override fun delete(session: Session) = Unit
+
+    override fun dismissFailure() = Unit
+}
+
+@Composable
+private fun HistoryScene() {
+    HistoryScreen(
+        state =
+            HistoryState(
+                sessions =
+                    Load.Ready(
+                        listOf(
+                            strengthSession("hist-1", "2026-12-14", upperBodyName()),
+                            strengthSession("hist-2", "2026-12-11", legsName()),
+                            Session.Bike(
+                                BikeSession(
+                                    id = "hist-3",
+                                    performedOn = CalendarDate("2026-12-09"),
+                                    notes = null,
+                                    durationMin = 45,
+                                    distanceKm = 18.5,
+                                    kcal = 420,
+                                    createdAt = "2026-12-09T08:00:00Z",
+                                    updatedAt = "2026-12-09T08:00:00Z",
+                                ),
+                            ),
+                        ),
+                    ),
+            ),
+        actions = NoOpHistoryActions,
+    )
+}
+
+private object NoOpSettingsActions : SettingsActions {
+    override fun saveProfile(
+        original: Profile,
+        displayName: String,
+        heightText: String,
+        target: Int,
+    ) = Unit
+
+    override fun warmups(on: Boolean) = Unit
+
+    override fun reminder(on: Boolean) = Unit
+
+    override fun revoke(id: String) = Unit
+
+    override fun createToken() = Unit
+
+    override fun export() = Unit
+
+    override fun redeem(code: String) = Unit
+
+    override fun delete() = Unit
+
+    override fun dismiss() = Unit
+}
+
+@Composable
+private fun SettingsScene() {
+    SettingsScreen(
+        state =
+            SettingsState(
+                profile =
+                    Load.Ready(
+                        Profile(
+                            displayName = "Demo",
+                            heightCm = 182,
+                            weeklyStrengthTarget = 3,
+                            latestBodyweight = null,
+                        ),
+                    ),
+                tokens =
+                    Load.Ready(
+                        listOf(
+                            ApiTokenInfo(
+                                id = "demo-token",
+                                name = if (demoEn) "Coach bot" else "Coach-Bot",
+                                createdAt = "2026-12-01T08:00:00Z",
+                                lastUsedAt = null,
+                                revokedAt = null,
+                            ),
+                        ),
+                    ),
+                suggestWarmups = true,
+                reminder = true,
+            ),
+        actions = NoOpSettingsActions,
+    )
+}

@@ -5,9 +5,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
+import { pluginPromptFindings } from "../plugin-prompts.ts";
 import { conflictMarkerLines, scanConflictMarkers, scanEscapeHatches } from "./main.ts";
 
 await import("./boundary-tests.ts");
+
+await test("plugin prompts match scripts/plugin-prompts.ts", () => {
+  assert.deepEqual(pluginPromptFindings(process.cwd()), []);
+});
 
 const markerWidth = 7;
 const opening = "<".repeat(markerWidth) + " HEAD";

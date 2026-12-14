@@ -1,25 +1,45 @@
 ---
 name: wochenauswertung
-description: Wertet Trainingswoche(n) aus Makarra aus — Sitzungen, Zielerreichung, Körpergewicht, Fortschritt. Nur lesen, keine Daten ändern. Nutzen bei Fragen wie „Wie war meine Woche?", „Habe ich mein Ziel erreicht?" oder „Leg mit den Makarra-Werkzeugen meine Trainingsstatistik dieser Woche vor."
+description: 'Review a Makarra training week: sessions, the weekly strength target, muscle volume, and progress. Use for "Wie war meine Woche?", "Did I hit my target?", or "Show this week''s training stats". Read only.'
 ---
 
-# Wochenauswertung (nur lesen)
+# Weekly review
 
-Nur Lese-Werkzeuge aufrufen. Keine Schreib-Werkzeuge in dieser Skill verwenden.
+Makarra is a free fitness tracker for the signed-in user: strength workouts, bike rides,
+swims, bodyweight, plans, templates, and programs. Answer in the user's language. Report
+only numbers a tool returned. Dates are YYYY-MM-DD in Europe/Berlin; say which calendar
+date you resolved "today" to. Weights are kg, heights cm, swim time is minutes, and other
+durations are seconds.
 
-## Vorgehen
+A 401 or an `unauthorized` result means the OAuth connection dropped. Tell the user to
+reconnect Makarra. Do not ask for a token in the chat. `unavailable` means try again
+shortly; the login is not the problem.
 
-1. `get_week_stats` mit passendem Zeitraum (z. B. `weeks: 1` für die aktuelle Woche, `weeks: 8` für einen längeren Blick). Antwort enthält Sitzungen pro ISO-Woche (Montag–Sonntag, Europe/Berlin) und ob das Wochenziel erreicht wurde.
-2. Bei Bedarf ergänzen:
-   - `get_bodyweight_trend` — Körpergewicht der letzten Wochen mit Veränderung und Trend (kg/Woche). Nur nennen, wenn der Nutzer Gewicht wissen will.
-   - `list_sessions` — einzelne Sitzungen (`limit` 1–100, `type` optional `strength`/`bike`/`swim`, paginieren mit `before`). Über MCP werden Schwimmeinheiten immer mitgeliefert (das Werkzeug erzwingt `include: "swim"`).
-   - `list_plans` mit `from`/`to` — geplante, erledigte oder übersprungene Einheiten im Zeitraum.
-   - `get_program_progress` — falls ein Programm läuft: Fortschritt und nächstes Training.
-   - `get_progression`, `get_muscle_volume`, `get_personal_best`, `get_exercise_progression` — nur auf konkrete Nachfrage zu Verlauf, Muskelvolumen oder Bestleistung.
-3. Antwort auf Deutsch, kurz: Sitzungen diese Woche, Ziel erreicht ja/nein, auffällige Punkte (z. B. Plan erledigt/übersprungen), keine erfundenen Zahlen. Nur Werte nennen, die ein Werkzeug zurückgegeben hat.
+Never invent ids. Exercise ids come from `search_exercises`. Other ids come from the
+matching list tool.
 
-## Grenzen
+No tool logs or deletes a finished strength session, its sets, or a weigh-in. Say so and
+point to the Makarra app. `get_exercise_settings` is read-only; the app stores machine
+settings.
 
-- Diese Skill ändert nichts. Zum Loggen von Körpergewicht oder Schwimmen die Skill `koerpergewicht-schwimmen-loggen` nutzen, für Pläne und Programme `plan-und-programm-erstellen`.
-- Ein Krafttraining kann per MCP gar nicht eingetragen werden — es gibt kein Werkzeug dafür. Wer eine Einheit nachtragen will, muss das in der Makarra-App tun.
-- `owner` nur setzen, wenn der Nutzer ausdrücklich das geteilte Log einer anderen Person auswerten will und die Werkzeugantwort das hergibt.
+This skill only reads. Do not call a write tool.
+
+1. Call `get_week_stats` for the span they asked about (`weeks` is 1–52, default 8). Weeks
+   are ISO weeks, Monday–Sunday, Europe/Berlin. The result says how many weeks met the
+   strength-session target.
+2. Add a tool only when the question needs it:
+   - `get_muscle_volume` for sets per muscle this week versus the recent average.
+   - `list_sessions`, then `get_session`, for one workout. `type` is strength, bike, or swim.
+     Page with `before` set to the oldest `performed_on` already seen.
+   - `get_profile` for the weekly target, height, and latest weigh-in.
+   - `get_bodyweight_trend` only if they asked about weight (`weeks` 1–104, default 26).
+   - `list_plans` with inclusive `from` and `to`, and `get_program_progress`, for what was
+     planned or which program is running (`run` is null when none is).
+   - `get_progression`, `get_exercise_progression`, or `get_personal_best` for one lift.
+     Pass the id from `search_exercises`.
+3. Set `owner` only when they explicitly want a log someone shared with them.
+
+Zero sessions is a real result. Say that, rather than filling the gap.
+
+Reply with the sessions in the week they asked about, whether the target was met, and one
+or two notable points from the tool results.
