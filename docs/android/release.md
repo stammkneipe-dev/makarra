@@ -120,11 +120,18 @@ Store metadata lives in `android/fastlane/metadata/android/<locale>/` (`title.tx
 Draft `fdroiddata/metadata/dev.stammkneipe.makarra.yml` (not submitted yet):
 
 ```yaml
+AntiFeatures:
+  TetheredNet:
+    en-US: Syncs with the developer's server (makarra.stammkneipe.dev); there is no option to use another instance.
 Categories:
-  - Sports & Health
+  - Workout
 License: MIT
 AuthorName: Stammkneipe
+AuthorEmail: support@stammkneipe.dev
+WebSite: https://makarra.stammkneipe.dev/
 SourceCode: https://github.com/stammkneipe-dev/makarra
+IssueTracker: https://github.com/stammkneipe-dev/makarra/issues
+Changelog: https://github.com/stammkneipe-dev/makarra/releases
 RepoType: git
 Repo: https://github.com/stammkneipe-dev/makarra.git
 Binaries: https://github.com/stammkneipe-dev/makarra/releases/download/android-v%v/makarra-%v-foss.apk
@@ -134,15 +141,14 @@ Builds:
   - versionName: 0.1.0
     versionCode: 100
     # fdroiddata requires the full commit hash here, not the tag name.
-    # Pinned to the commit that introduced the 0.1.0/100 literals; replace with the
-    # full hash of the android-v0.1.0 tag commit when tagging.
-    commit: 5ccd15bf8482f32605249fc764b9b30c45805e28
+    # Full hash of the android-v0.1.0 tag commit.
+    commit: 7b858ec19ceecc6392bc3b5ab84bdd7d96eeb54b
     subdir: android
     gradle:
       - foss
     output: app/build/outputs/apk/foss/release/app-foss-release-unsigned.apk
-    scandelete:
-      - android/app/build
+    scanignore:
+      - android/wear
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^android-v[0-9]+\.[0-9]+\.[0-9]+$
@@ -151,7 +157,7 @@ CurrentVersion: 0.1.0
 CurrentVersionCode: 100
 ```
 
-Recipe notes, checked against the F-Droid Build Metadata Reference: `gradle: [foss]` builds only the foss flavor (`assembleFossRelease`) — `yes` would build all flavors. The explicit `output:` glob (relative to `subdir: android`) points fdroidserver at the flavored APK path `android/app/build/outputs/apk/foss/release/app-foss-release-unsigned.apk` that the build actually produces; without it, fdroidserver only searches `<subdir>/build/outputs/apk` and finds nothing, since the app module lives in `android/app`. There is no separate `build:` step (it would run in addition to Gradle, and `%%VERSIONNAME%%` is not a substitution F-Droid performs). The version literals need no substitution: they sit in `android/build.gradle.kts` at the tagged commit. With `UpdateCheckMode: Tags`, `AutoUpdateMode` is plain `Version` (the tag is used directly as the commit ref), and `UpdateCheckData` extracts versionCode and versionName from those literal lines instead of relying on defaults. The tag regex also keeps `-rc` pre-release tags out of auto-updates.
+Recipe notes, checked against the F-Droid Build Metadata Reference: `gradle: [foss]` builds only the foss flavor (`assembleFossRelease`) — `yes` would build all flavors. The explicit `output:` glob (relative to `subdir: android`) points fdroidserver at the flavored APK path `android/app/build/outputs/apk/foss/release/app-foss-release-unsigned.apk` that the build actually produces; without it, fdroidserver only searches `<subdir>/build/outputs/apk` and finds nothing, since the app module lives in `android/app`. There is no separate `build:` step (it would run in addition to Gradle, and `%%VERSIONNAME%%` is not a substitution F-Droid performs). The version literals need no substitution: they sit in `android/build.gradle.kts` at the tagged commit. With `UpdateCheckMode: Tags`, `AutoUpdateMode` is plain `Version` (the tag is used directly as the commit ref), and `UpdateCheckData` extracts versionCode and versionName from those literal lines instead of relying on defaults. The tag regex also keeps `-rc` pre-release tags out of auto-updates. `scanignore: [android/wear]` only silences the source scanner: with the entry removed, `fdroid scanner` reports exactly one problem, `libs.play.services.wearable` in `android/wear/build.gradle.kts`; `android/app/build.gradle.kts`, the version catalog and `src/play/` are not flagged. The wear module is play-only and the foss APK contains no Play Services at all (`:app:verifyFossNoGms`), and there is no `scandelete` entry because the checkout is already clean. Verified against the `android-v0.1.0` tag: `fdroid lint`, `rewritemeta`, `checkupdates`, and a local `fdroid build -l` whose unsigned rebuild matched the release APK through apksigcopier and carried the allowed signer.
 
 Submission steps (when ready):
 
