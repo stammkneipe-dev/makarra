@@ -202,11 +202,16 @@ export type Advance = {
   readonly volume_kg: number;
 };
 
-/** Counts one session as sessions_done + 1 and moves every exercise through its rule. */
+/**
+ * Counts one session as sessions_done + 1 and moves every exercise through its rule. An exercise in
+ * `abandoned` (swapped out of the workout, issue #276) counts as absent: its partial sets neither
+ * meet nor miss the target, so the program keeps its weight and fail streak.
+ */
 export function advanceRun(
   run: Readonly<RunCopy & { readonly sessions_done: number; readonly progressive: boolean }>,
   exercises: readonly Readonly<RunExerciseState>[],
   logged: readonly LoggedExercise[],
+  abandoned: readonly string[] = [],
 ): Advance {
   const number = run.sessions_done + 1;
   const deload = isDeload(run, number);
@@ -216,9 +221,11 @@ export function advanceRun(
       .filter((entry) => entry.exercise_id === state.exercise_id)
       .flatMap((entry) => entry.sets);
 
+    const result = abandoned.includes(state.exercise_id) ? "absent" : outcome(state, sets);
+
     return progressed(
       state,
-      outcome(state, sets),
+      result,
       { progressive: run.progressive, deload, heaviestKg: heaviest(sets) },
       sets,
     );

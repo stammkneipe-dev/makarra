@@ -12,6 +12,8 @@ export type PlanEvent = {
   readonly runId: string;
   readonly status: "planned" | "done" | "skipped" | "deleted";
   readonly sessionId: string | null;
+  /** Exercises this workout swapped out (issue #276): their progression stays where it is. */
+  readonly swapped: readonly string[];
   readonly today: string;
   readonly nowIso: string;
   readonly locale: Locale;
@@ -51,7 +53,7 @@ async function countPlan(db: Readonly<D1Database>, event: Readonly<PlanEvent>): 
 
   const { run } = loaded;
   const { logged, performedOn } = await loggedOf(db, event.sessionId, event.userId, event.locale);
-  const advance = advanceRun(run, loaded.exercises, logged);
+  const advance = advanceRun(run, loaded.exercises, logged, event.swapped);
   const day = performedOn ?? event.today;
 
   const finish = advance.completed ? [dropOpenPlansStatement(db, run.id, "0000-00-00")] : [];

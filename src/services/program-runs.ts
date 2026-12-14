@@ -118,7 +118,11 @@ function runStart(
 export async function afterProgramPlan(
   db: Readonly<D1Database>,
   plan: { readonly id: string; readonly program_run_id: string | null },
-  change: { readonly status: PlanEvent["status"]; readonly sessionId: string | null },
+  change: {
+    readonly status: PlanEvent["status"];
+    readonly sessionId: string | null;
+    readonly swapped?: readonly string[] | undefined;
+  },
   userId: string,
   clock: Clock,
   locale: Locale,
@@ -133,6 +137,7 @@ export async function afterProgramPlan(
     runId: plan.program_run_id,
     status: change.status,
     sessionId: change.sessionId,
+    swapped: change.swapped ?? [],
     today: berlinToday(now),
     nowIso: new Date(now).toISOString(),
     locale,

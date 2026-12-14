@@ -53,6 +53,11 @@ export const planPatchSchema = z.strictObject({
   notes: notesSchema.optional(),
   status: planStatusSchema.optional(),
   session_id: z.string().min(1).max(80).nullable().optional(),
+  /**
+   * With status done: the exercises this workout swapped out (issue #276). The program leaves
+   * their progression alone instead of counting a partial target as missed. Not stored.
+   */
+  swapped_exercise_ids: z.array(z.string().min(1).max(80)).max(30).readonly().optional(),
 });
 
 export const planListQuerySchema = z.object({

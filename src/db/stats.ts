@@ -1,8 +1,14 @@
 import type { z } from "zod";
-import { dayCountRowSchema, historyEntryRowSchema, setSnapshotRowSchema } from "../schemas";
+import {
+  dayCountRowSchema,
+  exerciseUseRowSchema,
+  historyEntryRowSchema,
+  setSnapshotRowSchema,
+} from "../schemas";
 import { setRowSchema } from "../set-schemas";
 import { splitSets } from "../domain/warmups";
 import type { DayCount } from "../domain/weeks";
+import type { ExerciseUse } from "../domain/similar-exercises";
 import type { DateString, HistoryEntry, SetEntry, SetSnapshot } from "../types";
 import { SET_COLUMNS, toSetEntry } from "./session-entries";
 import { bestEstimate, repSets } from "../domain/one-rep-max";
@@ -126,6 +132,30 @@ export async function exerciseHistory(
       e1rm: bestEstimate(repSets(split.sets)),
     });
   });
+}
+
+/**
+ * The day of the user's latest session with each exercise, for the swap ranking (issue #276). An
+ * exercise never trained is absent; every session type counts, since cardio history is history too.
+ */
+export async function exerciseLastUsed(
+  db: Readonly<D1Database>,
+  userId: string,
+): Promise<ExerciseUse[]> {
+  const result = await db
+    .prepare(
+      "SELECT se.exercise_id, MAX(sd.performed_on) AS last_used_on FROM session_exercises se" +
+        " JOIN sessions_data sd ON sd.id = se.session_id" +
+        " WHERE sd.user_id = ?1 GROUP BY se.exercise_id",
+    )
+    .bind(userId)
+    .all();
+
+  const uses: ExerciseUse[] = [];
+
+  for (const raw of result.results) uses.push(exerciseUseRowSchema.parse(raw));
+
+  return uses;
 }
 
 /**

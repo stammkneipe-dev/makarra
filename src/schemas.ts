@@ -224,6 +224,11 @@ export const historyEntryRowSchema = z.object({
   performed_on: z.string(),
 });
 
+export const exerciseUseRowSchema = z.object({
+  exercise_id: z.string(),
+  last_used_on: z.string(),
+});
+
 export const dayCountRowSchema = z.object({
   performed_on: z.string(),
   type: sessionTypeSchema,
