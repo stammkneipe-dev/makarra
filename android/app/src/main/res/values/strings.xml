@@ -370,4 +370,7 @@
     <string name="health_rationale_never">Keine Schritte, kein Schlaf, kein Standort, kein Lesen im Hintergrund. Keine Werbung, kein Verkauf. Du kannst die Rechte jederzeit in Health Connect entziehen.</string>
     <string name="health_rationale_policy">Datenschutzerklärung öffnen</string>
     <string name="health_rationale_close">Schließen</string>
+    <string name="update_required_title">Bitte aktualisieren</string>
+    <string name="update_required_body">Diese Version von Makarra wird nicht mehr unterstützt. Deine Daten und ungesendeten Einträge bleiben erhalten.</string>
+    <string name="update_required_action">Jetzt aktualisieren</string>
 </resources>

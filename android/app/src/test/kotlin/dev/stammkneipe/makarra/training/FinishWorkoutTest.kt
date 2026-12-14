@@ -16,6 +16,7 @@ import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.WATCH_RECORD_VERSION
 import dev.stammkneipe.makarra.model.WorkoutCommand
 import dev.stammkneipe.makarra.model.WorkoutDraft
+import dev.stammkneipe.makarra.network.ClientVersion
 import dev.stammkneipe.makarra.network.MakarraJson
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
 import kotlinx.coroutines.test.runTest
@@ -99,7 +100,14 @@ class FinishWorkoutTest {
                 .retryOnConnectionFailure(false)
                 .readTimeout(2, TimeUnit.SECONDS)
                 .build()
-        val api = OkHttpMakarraApi(server.url("/").toString().trimEnd('/'), { "stk_test" }, { "de" }, http)
+        val api =
+            OkHttpMakarraApi(
+                server.url("/").toString().trimEnd('/'),
+                { "stk_test" },
+                { "de" },
+                ClientVersion.phone("0.1.0", "1"),
+                client = http,
+            )
         finish = FinishWorkout(store, reducer, api, outbox, clock)
     }
 
@@ -316,7 +324,8 @@ class FinishWorkoutTest {
                         server.url("/").toString().trimEnd('/'),
                         { "stk_test" },
                         { "de" },
-                        OkHttpClient(),
+                        ClientVersion.phone("0.1.0", "1"),
+                        client = OkHttpClient(),
                     ),
                     outbox,
                     clock,

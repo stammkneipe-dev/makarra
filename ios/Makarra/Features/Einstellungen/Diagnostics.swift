@@ -163,11 +163,11 @@ extension APIServer {
 enum DiagnosticsBuilder {
     @MainActor
     static func make(app: LoginState) -> DiagnosticsSnapshot {
-        let info = Bundle.main.infoDictionary
+        let client = ClientVersion.current
         let channel = SystemWatchChannel.shared
         return DiagnosticsSnapshot(
-            appVersion: info?["CFBundleShortVersionString"] as? String ?? "?",
-            appBuild: info?["CFBundleVersion"] as? String ?? "?",
+            appVersion: client.version,
+            appBuild: client.build,
             watchVersion: PhoneWatchLink.shared.lastWatchVersion,
             watchSupported: channel.watchSupported,
             watchReachable: channel.watchReachable,

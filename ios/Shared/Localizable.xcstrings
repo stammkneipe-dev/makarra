@@ -2600,6 +2600,38 @@
         }
       }
     },
+    "Bitte aktualisiere Makarra, um weiterzumachen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please update Makarra to continue."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiza Makarra para continuar."
+          }
+        }
+      }
+    },
+    "Bitte aktualisieren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please update"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiza la app"
+          }
+        }
+      }
+    },
     "Bitte melde dich zuerst in Makarra mit deinem Token an." : {
       "localizations" : {
         "en" : {
@@ -3210,6 +3242,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Martes"
+          }
+        }
+      }
+    },
+    "Diese Version von %@ wird nicht mehr unterstützt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version of %@ is no longer supported."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión de %@ ya no es compatible."
           }
         }
       }
@@ -5254,6 +5302,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cada nombre solo una vez."
+          }
+        }
+      }
+    },
+    "Jetzt aktualisieren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar ahora"
           }
         }
       }

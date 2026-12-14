@@ -10,6 +10,7 @@ import dev.stammkneipe.makarra.model.Bodyweight
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.NewBodyweight
 import dev.stammkneipe.makarra.model.OutboxKind
+import dev.stammkneipe.makarra.network.ClientVersion
 import dev.stammkneipe.makarra.network.MakarraJson
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
 import dev.stammkneipe.makarra.training.MemoryOutbox
@@ -229,7 +230,14 @@ class WeightOverHttpTest {
     @Before
     fun start() {
         server.start()
-        api = OkHttpMakarraApi(server.url("/").toString().trimEnd('/'), { "stk_test" }, { "de" }, OkHttpClient())
+        api =
+            OkHttpMakarraApi(
+                server.url("/").toString().trimEnd('/'),
+                { "stk_test" },
+                { "de" },
+                ClientVersion.phone("0.1.0", "1"),
+                client = OkHttpClient(),
+            )
     }
 
     @After
