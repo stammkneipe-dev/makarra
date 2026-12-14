@@ -5,6 +5,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +28,7 @@ import dev.stammkneipe.makarra.model.PlateColorKey
 import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.Plates
 import dev.stammkneipe.makarra.ui.Dark
+import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.Light
 
 private const val SIDES = 2
@@ -75,7 +77,10 @@ internal fun PlatesCaption(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(GAP),
-        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = caption.spoken },
+        modifier =
+            Modifier
+                .padding(end = Dash.pad, bottom = Dash.row)
+                .semantics(mergeDescendants = true) { contentDescription = caption.spoken },
     ) {
         PlateBar(platePerSideOf(result), settings, height)
         Text(

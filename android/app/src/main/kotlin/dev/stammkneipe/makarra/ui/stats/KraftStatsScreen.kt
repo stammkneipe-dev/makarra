@@ -184,7 +184,7 @@ fun WeekRing(response: WeeksResponse) {
                 Text(
                     stringResource(R.string.kraft_week_goal_reached),
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.kraftInk,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
             current?.let { SecondaryCounts(it) }

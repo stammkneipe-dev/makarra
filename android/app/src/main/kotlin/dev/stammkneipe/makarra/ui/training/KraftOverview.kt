@@ -22,6 +22,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -150,7 +153,9 @@ private fun LazyListScope.planningSection(
 ) {
     item {
         DashCard {
-            DashNavRow(stringResource(R.string.planning_title)) { nav.navigate(PlanningRoute.LIST) }
+            DashNavRow(stringResource(R.string.planning_title), modifier = Modifier.semantics { heading() }) {
+                nav.navigate(PlanningRoute.LIST)
+            }
         }
     }
     if (hasTodayPlans) {
@@ -223,6 +228,8 @@ private fun TodayPlanCard(
                 notes,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         ProminentButton(
@@ -240,7 +247,7 @@ private fun LazyListScope.programSection(
     item {
         DashCard {
             val supporting = runTitle?.takeIf { runStatus == ProgramRunStatus.Active }
-            DashNavRow(stringResource(R.string.programs_title), supporting) {
+            DashNavRow(stringResource(R.string.programs_title), supporting, Modifier.semantics { heading() }) {
                 nav.navigate(ProgramRoute.LIST)
             }
         }

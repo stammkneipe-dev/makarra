@@ -58,7 +58,9 @@ internal fun ExerciseCard(
     onSwap: (LocalId) -> Unit,
 ) {
     val exercise = draft.exercises[index]
-    val choices = menuChoices(draft, index)
+    val supersets = DefaultWatchFlow.blocks(draft.exercises).filter { it.size > 1 }
+    val groupIndex = supersets.indexOfFirst { index in it }
+    val choices = menuChoices(draft, index, inSuperset = groupIndex >= 0)
     val next = DefaultWatchFlow.nextOpenSet(draft.exercises)
     val colors = MaterialTheme.colorScheme
     Card(
@@ -68,10 +70,10 @@ internal fun ExerciseCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(Modifier.padding(start = Dash.pad), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(vertical = Dash.row).semantics { heading() }) {
-                exercise.superset?.takeIf { choices.inSuperset }?.let { group ->
+            Column(Modifier.weight(1f).padding(vertical = Dash.row).semantics(mergeDescendants = true) { heading() }) {
+                if (choices.inSuperset) {
                     Text(
-                        stringResource(R.string.training_superset, group),
+                        stringResource(R.string.training_superset, groupIndex + 1),
                         style = MaterialTheme.typography.labelLarge,
                         color = colors.tertiary,
                     )
@@ -159,14 +161,14 @@ internal data class MenuChoices(
 )
 
 /** Link is offered when a next exercise exists and is not already in the same superset; warm-ups for reps. */
-internal fun menuChoices(
+private fun menuChoices(
     draft: WorkoutDraft,
     index: Int,
+    inSuperset: Boolean,
 ): MenuChoices {
     val exercise = draft.exercises[index]
     val next = draft.exercises.getOrNull(index + 1)
     val joined = exercise.superset != null && next?.superset == exercise.superset
-    val inSuperset = DefaultWatchFlow.blocks(draft.exercises).any { it.size > 1 && index in it }
     return MenuChoices(
         canLinkNext = next != null && !joined,
         inSuperset = inSuperset,

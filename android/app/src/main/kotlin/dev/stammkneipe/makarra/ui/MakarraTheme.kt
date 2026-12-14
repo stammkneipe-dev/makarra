@@ -29,6 +29,7 @@ private fun hex(rgb: String): Color = Color(OPAQUE or rgb.removePrefix("#").toLo
 internal object Light {
     val paper = hex("#F4EFE6")
     val surface = hex("#FBF8F2")
+    val stepper = hex("#EFE9DE")
     val ink = hex("#1F1B16")
     val inkSecondary = hex("#5E574D")
     val inkTertiary = hex("#706859")
@@ -63,6 +64,7 @@ internal object Light {
 internal object Dark {
     val paper = hex("#121212")
     val surface = hex("#1C1C1C")
+    val stepper = hex("#292826")
     val ink = hex("#EDEAE4")
     val inkSecondary = hex("#A8A39B")
     val inkTertiary = hex("#8A847B")
@@ -117,7 +119,7 @@ internal val LightColors: ColorScheme =
         surfaceContainerLow = Light.surface,
         surfaceContainer = Light.surface,
         surfaceContainerHigh = Light.surface,
-        surfaceContainerHighest = hex("#EFE9DE"),
+        surfaceContainerHighest = Light.surface,
         outline = Light.inkTertiary,
         outlineVariant = Light.hairline,
         error = Light.danger,
@@ -149,7 +151,7 @@ internal val DarkColors: ColorScheme =
         surfaceContainerLow = Dark.surface,
         surfaceContainer = Dark.surface,
         surfaceContainerHigh = Dark.surface,
-        surfaceContainerHighest = hex("#292826"),
+        surfaceContainerHighest = Dark.surface,
         outline = Dark.inkTertiary,
         outlineVariant = Dark.hairline,
         error = Dark.danger,

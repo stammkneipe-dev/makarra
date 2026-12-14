@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -37,6 +40,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
@@ -110,14 +116,34 @@ private fun FilterChips(
     selected: WorkoutType?,
     onSelect: (WorkoutType?) -> Unit,
 ) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
+    FlowRow(
+        Modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(Dash.row),
+        verticalArrangement = Arrangement.spacedBy(Dash.row),
+    ) {
         filters.forEach { (type, label) ->
+            val active = type == selected
             FilterChip(
-                selected = type == selected,
+                selected = active,
                 onClick = { onSelect(type) },
                 label = { Text(stringResource(label)) },
-                leadingIcon = if (type == selected) ({ Text("✓") }) else null,
-                modifier = Modifier.heightIn(min = Dash.touchTarget),
+                leadingIcon =
+                    if (active) {
+                        {
+                            Icon(
+                                painterResource(R.drawable.ic_check),
+                                contentDescription = null,
+                                modifier = Modifier.size(FilterChipDefaults.IconSize),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                modifier =
+                    Modifier.heightIn(min = Dash.touchTarget).semantics {
+                        role = Role.RadioButton
+                        this.selected = active
+                    },
             )
         }
     }

@@ -29,7 +29,7 @@ internal fun Stepper(
     Row(
         Modifier
             .width(IntrinsicSize.Max)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.medium),
+            .background(dashColors().stepper, MaterialTheme.shapes.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StepButton(R.drawable.ic_remove, labels.first, canDecrease) { onStep(-1) }

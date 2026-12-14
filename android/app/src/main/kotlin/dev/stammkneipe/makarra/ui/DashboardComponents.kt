@@ -42,34 +42,34 @@ object Dash {
     val chipRadius = RoundedCornerShape(8.dp)
 }
 
-/** Accent/accent-ink/hairline tokens the Material color scheme does not carry. */
+/** Dashboard and control colors provided alongside the Material color scheme. */
 internal class DashColors(
     val kraft: Color,
-    val kraftInk: Color,
     val kraftFill: Color,
     val hairline: Color,
     val radSoft: Color,
     val wasserSoft: Color,
+    val stepper: Color,
 )
 
 internal val LightDashColors =
     DashColors(
         Light.kraft,
-        Light.kraftInk,
         Light.kraftFill,
         Light.hairline,
         Light.radSoft,
         Light.wasserSoft,
+        Light.stepper,
     )
 
 internal val DarkDashColors =
     DashColors(
         Dark.kraft,
-        Dark.kraftInk,
         Dark.kraftFill,
         Dark.hairline,
         Dark.radSoft,
         Dark.wasserSoft,
+        Dark.stepper,
     )
 
 /** Provided by [MakarraTheme] from its own dark-theme argument, so forced themes stay consistent. */
@@ -159,10 +159,11 @@ fun DashMetric(
 fun DashNavRow(
     title: String,
     supporting: String? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .heightIn(min = Dash.touchTarget)
             .clickable(role = Role.Button) { onClick() }
