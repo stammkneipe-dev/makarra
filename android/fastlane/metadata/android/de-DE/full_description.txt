@@ -1,0 +1,13 @@
+Makarra ist dein Trainingslogbuch für Krafttraining.
+
+- Live-Workout: Sätze abhaken, Pausen-Timer, Stoppuhr für Halte- und Cardio-Sätze, Supersätze und Aufwärm-Sätze.
+- Offline weiter trainieren: Entwürfe und fertige Einträge liegen lokal und werden synchronisiert, sobald der Server erreichbar ist.
+- Pläne, Vorlagen und Programme mit Fortschrittsregeln auf dem Server.
+- Verlauf und Statistik: Wochen, Bestleistungen, Progression und Muskelvolumen.
+- Bike, Schwimmen und Körpergewicht mit Verlauf und Trend.
+- Optional: Health Connect auf dem Handy verknüpfen. Eigene Einheiten werden geschrieben, fremde Fahrten, Schwimm-Einheiten und Wiegungen importiert. Keine Hintergrund- oder Verlaufsauswertung.
+- Widget für die Woche und das Gewicht. Statische Share-Karte nach dem Training.
+
+Dafür brauchst du ein Makarra-Konto (Anmeldung im Browser, danach bleibt die App angemeldet) und einen API-Token aus dem Dashboard. Wochenziel, Bestleistungen und Progression rechnet der Server; die App zeigt nur an.
+
+Die foss-Version kommt ohne Google-Dienste aus und läuft auch ohne Play Store. Die Wear-OS-Begleitung (Herzfrequenz auf der Uhr) gibt es nur in der Play-Version.

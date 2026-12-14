@@ -1,0 +1,1 @@
+First release: live workout with rest timer, catalog, plans and programs, history, bike/swim/weight, Health Connect sync, widgets, and share card.
