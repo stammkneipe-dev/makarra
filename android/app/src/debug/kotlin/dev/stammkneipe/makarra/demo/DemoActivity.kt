@@ -28,6 +28,7 @@ import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DraftExercise
 import dev.stammkneipe.makarra.model.DraftSet
 import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
 import dev.stammkneipe.makarra.model.ExerciseProgress
@@ -316,6 +317,7 @@ private fun demoDraft(withRest: Boolean): WorkoutDraft {
                     set("s4", 4, 80.0, done = false),
                 ),
             superset = null,
+            equipment = ExerciseEquipment.Barbell,
         )
     val squat =
         DraftExercise(
@@ -327,6 +329,7 @@ private fun demoDraft(withRest: Boolean): WorkoutDraft {
             notes = null,
             sets = listOf(set("s5", 5, 100.0, done = false), set("s6", 5, 100.0, done = false)),
             superset = null,
+            equipment = ExerciseEquipment.Barbell,
         )
     return WorkoutDraft(
         clientRequestId = "demo-request",
@@ -612,7 +615,7 @@ private fun SettingsScene() {
                 profile =
                     Load.Ready(
                         Profile(
-                            displayName = "Demo",
+                            displayName = "Alex",
                             heightCm = 182,
                             weeklyStrengthTarget = 3,
                             latestBodyweight = null,

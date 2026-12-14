@@ -18,6 +18,7 @@ import dev.stammkneipe.makarra.training.TrainingNotifications
 import dev.stammkneipe.makarra.training.WorkoutService
 import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.MakarraTheme
+import dev.stammkneipe.makarra.ui.training.ExerciseSources
 import dev.stammkneipe.makarra.ui.training.kraftTab
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
@@ -105,7 +106,12 @@ class LiveWorkoutExitTest {
             Manifest.permission.POST_NOTIFICATIONS,
         )
         runBlocking { graph.session.restore() }
-        val kraft = kraftTab(graph.liveWorkout(), graph::today, graph::pickableExercises)
+        val kraft =
+            kraftTab(
+                graph.liveWorkout(),
+                graph::today,
+                ExerciseSources(graph::pickableExercises, graph::similarExercises),
+            )
         compose.setContent {
             MakarraTheme {
                 val state by graph.session.state.collectAsStateWithLifecycle()
