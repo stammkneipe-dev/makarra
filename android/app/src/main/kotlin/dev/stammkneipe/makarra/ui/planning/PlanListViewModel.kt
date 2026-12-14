@@ -2,11 +2,18 @@ package dev.stammkneipe.makarra.ui.planning
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.stammkneipe.makarra.data.DeletePlanPayload
+import dev.stammkneipe.makarra.data.PatchPlanPayload
+import dev.stammkneipe.makarra.data.PatchTemplatePayload
+import dev.stammkneipe.makarra.data.encodeOutboxPayload
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
-import dev.stammkneipe.makarra.model.CalendarRules
 import dev.stammkneipe.makarra.model.DefaultCalendarRules
+import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.Outbox
+import dev.stammkneipe.makarra.model.OutboxEntry
+import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.Template
@@ -67,21 +74,37 @@ interface PlanListActions {
 class PlanListViewModel(
     private val api: MakarraApi,
     private val mirror: PlanningMirror,
+    private val queue: PlanningQueue,
     private val clock: () -> Instant,
     private val onUnauthorized: suspend () -> Unit = {},
-    private val calendar: CalendarRules = DefaultCalendarRules,
 ) : ViewModel() {
+    private val outbox = queue.outbox
     private val mutableState = MutableStateFlow(PlanListState())
     val state: StateFlow<PlanListState> = mutableState.asStateFlow()
 
     suspend fun load() {
-        val today = calendar.berlinToday(clock())
-        val last = calendar.addDays(today, DAYS_AHEAD)
+        // A successful flush removes rows the mirror below may not know about yet; keep them for an
+        // offline refresh, or the old mirror would show a deleted plan or an old status again.
+        val beforeFlush = outbox.pending()
+        // Queued skip, delete, and pause go first, so the server's rows below already have them.
+        queue.flush()
+        // A row the server refused for good is parked, not applied: an offline refresh must not show
+        // its rejected pause or deletion as if it had succeeded.
+        val parked = outbox.parked().map { it.entry.id }.toSet()
+        val offlineOverlay = beforeFlush.filterNot { it.id in parked }
+        val today = DefaultCalendarRules.berlinToday(clock())
+        val last = DefaultCalendarRules.addDays(today, DAYS_AHEAD)
         showMirror(today, last)
         val plans = signedIn(onUnauthorized) { mirror.refreshPlans(today, last) }
         val templates = signedIn(onUnauthorized) { mirror.refreshTemplates() }
-        val shownPlans = plans.orMirror { mirroredPlans(today, last) }
-        val shownTemplates = templates.orMirror { mirror.templates() }
+        val shownPlans =
+            plans
+                .orMirror { mirroredPlans(today, last) }
+                .withQueuedPlans(if (plans.offline) offlineOverlay else emptyList())
+        val shownTemplates =
+            templates
+                .orMirror { mirror.templates() }
+                .withQueuedTemplates(if (templates.offline) offlineOverlay else emptyList())
         mutableState.update {
             it.copy(
                 today = today,
@@ -92,34 +115,100 @@ class PlanListViewModel(
         }
     }
 
-    /** Patches the plan to `skipped`; the row shows the server's answer. */
+    /** Patches the plan to `skipped`; offline the PATCH is queued and the card shows the new status. */
     fun skip(planId: String) =
-        write({ api.updatePlanStatus(planId, PlanStatus.Skipped, null) }) { state, plan ->
+        write(
+            call = {
+                val saved = api.updatePlanStatus(planId, PlanStatus.Skipped, null)
+                val payload = PatchPlanPayload(planId, PlanStatus.Skipped, null)
+                supersedePlan(
+                    outbox,
+                    clock(),
+                    planId,
+                    OutboxKind.PatchPlan,
+                    encodeOutboxPayload(PatchPlanPayload.serializer(), payload),
+                )
+                saved
+            },
+            enqueue = {
+                val payload = PatchPlanPayload(planId, PlanStatus.Skipped, null)
+                outbox.queue(OutboxKind.PatchPlan, PatchPlanPayload.serializer(), payload, clock())
+            },
+            queued = { state ->
+                state.copy(
+                    plans =
+                        state.plans.map { list ->
+                            list.map { if (it.id == planId) it.copy(status = PlanStatus.Skipped) else it }
+                        },
+                )
+            },
+        ) { state, plan ->
             state.copy(plans = state.plans.map { list -> list.map { if (it.id == plan.id) plan else it } })
         }
 
+    /** Deletes the plan; offline the DELETE is queued and the card leaves the list. */
     fun delete(planId: String) =
-        write({ api.deletePlan(planId) }) { state, _ ->
-            state.copy(plans = state.plans.map { list -> list.filterNot { it.id == planId } })
-        }
+        write(
+            call = {
+                api.deletePlan(planId)
+                val payload = DeletePlanPayload(planId)
+                supersedePlan(
+                    outbox,
+                    clock(),
+                    planId,
+                    OutboxKind.DeletePlan,
+                    encodeOutboxPayload(DeletePlanPayload.serializer(), payload),
+                )
+            },
+            enqueue = {
+                outbox.queue(OutboxKind.DeletePlan, DeletePlanPayload.serializer(), DeletePlanPayload(planId), clock())
+            },
+            queued = { state -> state.hidePlan(planId) },
+            apply = { state, _ -> state.hidePlan(planId) },
+        )
 
-    /** Pause or resume a routine through `updateTemplate`; the server stops planning new days while paused. */
+    /** Pause or resume a routine through `updateTemplate`; offline the PATCH is queued and the switch moves. */
     fun setPaused(
         template: Template,
         paused: Boolean,
-    ) = write({ api.updateTemplate(template.id, template.toWrite().copy(paused = paused)) }) { state, saved ->
+    ) = write(
+        call = {
+            val saved = api.updateTemplate(template.id, template.toWrite().copy(paused = paused))
+            supersedeTemplate(outbox, clock(), saved)
+            saved
+        },
+        enqueue = {
+            val payload = PatchTemplatePayload.of(template.id, template.toWrite().copy(paused = paused))
+            outbox.queue(OutboxKind.PatchTemplate, PatchTemplatePayload.serializer(), payload, clock())
+        },
+        queued = { state ->
+            state.copy(
+                templates =
+                    state.templates.map { list ->
+                        list.map { if (it.id == template.id) it.copy(paused = paused) else it }
+                    },
+            )
+        },
+    ) { state, saved ->
         state.copy(templates = state.templates.map { list -> list.map { if (it.id == saved.id) saved else it } })
     }
 
     fun dismissFailure() = mutableState.update { it.copy(failure = null) }
+
+    private suspend fun Load<List<Plan>>.withQueuedPlans(extra: List<OutboxEntry>): Load<List<Plan>> =
+        if (this is Load.Ready) Load.Ready(queuedPlans(value, extra.ifEmpty { outbox.pending() })) else this
+
+    private suspend fun Load<List<Template>>.withQueuedTemplates(extra: List<OutboxEntry>): Load<List<Template>> =
+        if (this is Load.Ready) Load.Ready(queuedTemplates(value, extra.ifEmpty { outbox.pending() })) else this
 
     /** The mirror before the server answers; an empty mirror keeps the spinner, it may be a first start. */
     private suspend fun showMirror(
         today: CalendarDate,
         last: CalendarDate,
     ) {
-        val plans = mirroredPlans(today, last)
-        val templates = mirror.templates()
+        val pending = outbox.pending()
+        val plans = queuedPlans(mirroredPlans(today, last), pending)
+        val templates = queuedTemplates(mirror.templates(), pending)
         mutableState.update {
             it.copy(
                 today = today,
@@ -135,14 +224,28 @@ class PlanListViewModel(
         last: CalendarDate,
     ): List<Plan> = mirror.plans().filter { it.plannedOn.iso in today.iso..last.iso }.sortedBy { it.plannedOn.iso }
 
+    /**
+     * One write: the server's answer when it reaches it, else the failure. Offline (network or 503) the same
+     * write is queued in the outbox and [queued] shows it; any other failure is shown and changes nothing.
+     */
     private fun <T> write(
         call: suspend () -> T,
+        enqueue: suspend () -> Unit,
+        queued: (PlanListState) -> PlanListState,
         apply: (PlanListState, T) -> PlanListState,
     ) {
         viewModelScope.launch {
-            when (val result = signedIn(onUnauthorized, call)) {
-                is Call.Ok -> mutableState.update { apply(it, result.value).copy(failure = null) }
-                is Call.Err -> mutableState.update { it.copy(failure = result.failure) }
+            queue.exclusive {
+                when (val result = signedIn(onUnauthorized, call)) {
+                    is Call.Ok -> mutableState.update { apply(it, result.value).copy(failure = null) }
+                    is Call.Err ->
+                        if (result.failure.isOffline) {
+                            enqueue()
+                            mutableState.update { queued(it).copy(failure = null) }
+                        } else {
+                            mutableState.update { it.copy(failure = result.failure) }
+                        }
+                }
             }
         }
     }
@@ -155,6 +258,99 @@ private suspend fun <T> Call<Unit>.orMirror(read: suspend () -> T): Load<T> =
         is Call.Err -> if (failure.isOffline) Load.Ready(read()) else Load.Failed(failure)
     }
 
+/**
+ * What the outbox still owes for plans, over the server or mirror rows: a queued delete hides the plan,
+ * a queued status patch wins over the stored status. Oldest first, so the last queued patch wins.
+ */
+private fun queuedPlans(
+    plans: List<Plan>,
+    pending: List<OutboxEntry>,
+): List<Plan> {
+    val deleted =
+        pending
+            .filter { it.kind == OutboxKind.DeletePlan }
+            .mapNotNull { decodeOutboxPayload(DeletePlanPayload.serializer(), it.payloadJson)?.planId }
+            .toSet()
+    val patches =
+        pending
+            .filter { it.kind == OutboxKind.PatchPlan }
+            .mapNotNull { decodeOutboxPayload(PatchPlanPayload.serializer(), it.payloadJson) }
+            .associateBy { it.planId }
+    return plans.mapNotNull { plan ->
+        if (plan.id in deleted) {
+            null
+        } else {
+            patches[plan.id]?.let { plan.copy(status = it.status, sessionId = it.sessionId) } ?: plan
+        }
+    }
+}
+
+/** A queued routine pause wins over the stored `paused`, the last queued PATCH first. */
+private fun queuedTemplates(
+    templates: List<Template>,
+    pending: List<OutboxEntry>,
+): List<Template> {
+    val paused =
+        pending
+            .filter { it.kind == OutboxKind.PatchTemplate }
+            .mapNotNull { decodeOutboxPayload(PatchTemplatePayload.serializer(), it.payloadJson) }
+            .associate { it.id to it.paused }
+    return templates.map { template -> paused[template.id]?.let { template.copy(paused = it) } ?: template }
+}
+
+/**
+ * A direct online write is newer than anything queued for the same target. A delete supersedes every older
+ * plan intent; any other write only supersedes its own kind, so a queued delete survives a stale card's skip
+ * (there is no explicit undo). Superseding is one Room transaction and queues the authoritative value once,
+ * so an in-flight stale row cannot win the replay.
+ */
+private suspend fun supersedePlan(
+    outbox: Outbox,
+    at: Instant,
+    planId: String,
+    kind: OutboxKind,
+    payloadJson: String,
+) {
+    val kinds =
+        when (kind) {
+            OutboxKind.DeletePlan -> setOf(OutboxKind.PatchPlan, OutboxKind.DeletePlan)
+            else -> setOf(kind)
+        }
+    val replacement = OutboxEntry(LocalId.random(), kind, payloadJson, at, attempts = 0)
+    outbox.supersede({ entry -> entry.kind in kinds && entry.planTarget() == planId }, replacement)
+}
+
+private fun OutboxEntry.planTarget(): String? =
+    when (kind) {
+        OutboxKind.PatchPlan -> decodeOutboxPayload(PatchPlanPayload.serializer(), payloadJson)?.planId
+        OutboxKind.DeletePlan -> decodeOutboxPayload(DeletePlanPayload.serializer(), payloadJson)?.planId
+        else -> null
+    }
+
+/** The same supersede rule for a routine; the queued snapshot is the full template write. */
+private suspend fun supersedeTemplate(
+    outbox: Outbox,
+    at: Instant,
+    saved: Template,
+) {
+    val payload = PatchTemplatePayload.of(saved.id, saved.toWrite())
+    val replacement =
+        OutboxEntry(
+            LocalId.random(),
+            OutboxKind.PatchTemplate,
+            encodeOutboxPayload(PatchTemplatePayload.serializer(), payload),
+            at,
+            attempts = 0,
+        )
+    outbox.supersede(
+        { entry ->
+            entry.kind == OutboxKind.PatchTemplate &&
+                decodeOutboxPayload(PatchTemplatePayload.serializer(), entry.payloadJson)?.id == saved.id
+        },
+        replacement,
+    )
+}
+
 private val Call<Unit>.offline: Boolean
     get() = this is Call.Err && failure.isOffline
 
@@ -163,3 +359,8 @@ private fun <T> Load<T>.map(change: (T) -> T): Load<T> =
         is Load.Ready -> Load.Ready(change(value))
         else -> this
     }
+
+private fun PlanListState.hidePlan(id: String): PlanListState {
+    val hidden = plans.map { list -> list.filterNot { it.id == id } }
+    return copy(plans = hidden)
+}

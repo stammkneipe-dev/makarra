@@ -1,91 +1,47 @@
-# Run a bounded Watch capture
+# Bounded Watch process coordination
 
-Do not use the retained `watch-run.py` or `watch-locales-run.py` for another retry.
-Those scripts ignore failed partners, reset long timeouts, and leave child commands alive.
-`watch_capture.py` replaces their host-side coordination, not the missing Watch UI tests.
-It does not fix or establish a production WatchConnectivity defect.
+For marketing images, use [the screenshot guide](../../docs/ios/screenshots.md) and `watch_screenshots.py`. It renders the real views with demo snapshots, without accounts or Health. Do not rebuild paired UI tests to capture static images.
 
-## Verify the coordinator offline
+`watch_capture.py` is a host-side process coordinator for real integration work. It does not verify WatchConnectivity by itself and does not contain a phone/Watch UI-test target.
 
-Run these commands from the repository root:
+## Offline verification
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 -W error::ResourceWarning ios/scripts/watch_capture_test.py -v
 mise run check
 ```
 
-The Python tests execute real subprocesses, including an exited parent with a live child.
-They do not access simulators, accounts, or Xcode.
-Tests use the system temporary directory by default.
-Set `MAKARRA_WATCH_CAPTURE_TEST_TMPDIR` to select an existing temporary directory.
+Tests run actual subprocesses, including an exited parent with a live child. They use the system temporary directory by default. Set `MAKARRA_WATCH_CAPTURE_TEST_TMPDIR` to an existing temporary directory when required.
 
-## Prepare one live proof
+## Paired XCTest startup
 
-1. Restore the temporary phone and Watch UI-test sources before another live attempt.
-2. Configure those tests to use the unique directory in `MAKARRA_WATCH_CAPTURE_STAGE`.
-   `xcodebuild` does not automatically forward host environment variables into XCTest apps.
-   Pass the directory through your test-runner configuration and confirm both tests use it.
-   Do not reuse a fixed locale directory or accept markers from an earlier run.
-3. Build the test bundles as a separate bounded step, only if necessary.
-   If the build cannot fit a 120-second command budget, report the blocker.
-4. Use only a simulator pair you own. Keep the demo account signed in.
-   Do not uninstall apps to reset credentials. Keychain values can survive uninstall.
-5. Complete Watch Health authorization in the foreground.
-   Assert that the actual authorization sheet is absent and the expected set screen is visible.
-   A matching "Erledigt" label alone does not prove that the sheet closed.
-6. Limit every UI wait to three seconds. Keep one continuous Watch process for all screens.
-   Do not relaunch the Watch app for the final screenshot.
-7. Make the phone test discard the unsaved capture workout.
-   Require `phone-set1-ok.txt` and `phone-discarded.txt` before declaring success.
+Build, install and boot the owned simulator pair before starting the proof. Do not place those operations inside the short tick/acknowledgement deadline.
 
-The surviving de-DE stage contains `phone-live.txt`, `phone-ready.txt`, `phone-reps.txt`, and `sheet.txt`.
-Those files do not prove the Health sheet closed or that the capture workout was discarded.
-The exact Health selector and the removed tests remain the blocker.
+Start both XCTest runners concurrently with `CaptureCoordinator.start`. `capture_pair` and the generic CLI start the Watch worker after the phone-ready marker; that sequence is unsuitable for slow XCTest bootstrap. It previously left about4seconds for Watch startup. Keep those helpers for short workers whose delayed startup is intentional.
 
-## Run the pair
-
-After those prerequisites pass, set `WATCH_CAPTURE_WORK`, `WATCH_CAPTURE_ARTIFACTS`,
-`WATCH_PHONE_TEST_COMMAND`, and `WATCH_TEST_COMMAND` to the owned paths and prebuilt test commands.
-Each command string is parsed into arguments. No shell evaluates the string.
-Both tests must use the stage directory described above.
-
-```sh
-python3 ios/scripts/watch_capture.py \
-  --work "$WATCH_CAPTURE_WORK" \
-  --artifacts "$WATCH_CAPTURE_ARTIFACTS" \
-  --seconds 120 \
-  --phone-command "$WATCH_PHONE_TEST_COMMAND" \
-  --watch-command "$WATCH_TEST_COMMAND" \
-  --required-marker phone-set1-ok.txt \
-  --required-marker phone-discarded.txt \
-  --cleanup-command "xcrun simctl pbcopy $WATCH_CAPTURE_PHONE" \
-  --cleanup-command "xcrun simctl shutdown $WATCH_CAPTURE_PHONE" \
-  --cleanup-command "xcrun simctl shutdown $WATCH_CAPTURE_WATCH"
+```python
+with CaptureCoordinator(work, artifacts, seconds=120) as capture:
+    capture.start("phone", phone_command)
+    capture.start("watch", watch_command)
+    capture.wait_marker("phone-runner-ready.txt")
+    capture.wait_marker("watch-runner-ready.txt")
+    capture.wait_marker("phone-ready.txt")
+    capture.wait_marker("watch-set-ready.txt")
+    capture.marker("proof-go.txt").write_text("go")
+    capture.wait_all()
+    capture.require_markers(["phone-set1-ok.txt", "phone-discarded.txt"])
 ```
 
-Set `WATCH_CAPTURE_PHONE` and `WATCH_CAPTURE_WATCH` to UUIDs of the owned simulator pair.
-The clipboard cleanup receives EOF on stdin and clears the phone clipboard.
-Register required setup commands with repeated `--setup-command` arguments.
-A failed setup command prevents phone and Watch tests from starting.
-Keep credentials in memory or the environment. Never put credentials in commands or logs.
+Workers mark runner readiness before app launch, prepare their UI concurrently and wait for `proof-go.txt` before the set tick. Set explicit startup/preparation cutoffs within the overall deadline. The short proof window cannot extend the120-second command budget.
 
-The coordinator prints `CAPTURE_STAGE` before setup and retains logs in that new directory.
-It starts the Watch test only after `phone-ready.txt` appears.
-Both workers must exit zero and all required markers must exist for `CAPTURE_PASS`.
-The coordinator does not export, replace, or upload screenshot assets.
-No command here submits a release or changes production data.
+`xcodebuild` does not automatically forward host environment variables into XCTest apps. Forward the unique stage directory through the test-runner configuration and assert it arrived. Never reuse markers from a previous run.
 
-## Stop within the proof budget
+## Failure and cleanup
 
-The single monotonic deadline covers setup and both workers.
-Up to five seconds of the 120-second budget are reserved for cleanup.
-Every exit path attempts to stop owned process groups, reap direct children, and close logs.
-The coordinator signals groups even after their parent exits.
-Cleanup commands share the remaining deadline. Cleanup failures produce a nonzero result.
-SIGINT and SIGTERM trigger cleanup. SIGKILL cannot run cleanup.
-Children that deliberately leave their process group are outside this ownership model.
+Each worker must signal failure and cooperate with unsaved-workout discard. Save direct Watch PNGs/hierarchies before the failure marker: XCTest result packaging can continue long after a failed test. After discard, abort both owned process groups rather than waiting for packaging until timeout.
 
-Limit live work to two small reproductions and 120 seconds total.
-If the Health state cannot be asserted, stop before launching another capture.
-The next proof is one locale, one foreground Watch launch, one set tick, phone acknowledgement,
-and unsaved-workout discard. Do not start a locale loop before that proof passes.
+The coordinator observes nonzero exits, uses one monotonic deadline and reserves cleanup time. Its context manager signals owned process groups, including descendants of an exited leader, reaps direct children and closes logs. Registered cleanup commands share the remaining deadline; failures return nonzero. SIGINT/SIGTERM trigger cleanup, SIGKILL cannot. Children deliberately leaving their group are outside this ownership model.
+
+Register shutdown/clipboard cleanup only for resources owned by this run. Keep secrets in memory, not commands, files, screenshots or logs. Uninstalling does not reliably clear keychain state.
+
+For Health selectors and the observed write/read flow, read the screenshot guide's real-sync section. Assert that authorization closed and the actual set screen is visible. A matching “Erledigt” label alone is not proof. Keep individual UI waits at most3seconds and diagnostic work to two small reproductions. Do not call a selector failure a production sync defect.

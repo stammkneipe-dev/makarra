@@ -9,6 +9,7 @@ import dev.stammkneipe.makarra.model.Idempotent
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.NewProgramRun
 import dev.stammkneipe.makarra.model.NextProgramWorkout
+import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanExercise
 import dev.stammkneipe.makarra.model.PlanSet
@@ -159,6 +160,16 @@ internal fun conflict(
     reason: String,
     id: String? = null,
 ) = ApiFailure.Conflict(ErrorBody(ErrorCode.Conflict, message, ErrorDetails(id = id, reason = reason)))
+
+/**
+ * A [PlanningQueue] for tests. [exclusive] is the no-op unless a test passes the real flusher lock;
+ * [flush] stays last so a trailing lambda keeps meaning the flush.
+ */
+internal fun planningQueue(
+    outbox: Outbox,
+    exclusive: suspend (suspend () -> Unit) -> Unit = { it() },
+    flush: suspend () -> Unit = {},
+) = PlanningQueue(outbox, flush, exclusive)
 
 internal fun plan(
     id: String,

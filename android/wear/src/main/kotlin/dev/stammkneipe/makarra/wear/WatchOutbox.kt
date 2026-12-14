@@ -14,6 +14,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.SerializationException
@@ -123,12 +124,22 @@ class WatchOutbox(
         const val PAYLOAD_KEY = "payload"
         private const val KEY_UPDATED_AT = "updated_at"
 
+        @Volatile
+        private var shared: WatchOutbox? = null
+        private val sharedLock = Any()
+
         /**
          * The watch's outbox: persisted in SharedPreferences and synced to `/makarra/outbox`
-         * on every change, followed by an empty wake-up message to a connected phone.
+         * on every change, followed by an empty wake-up message to a connected phone. The
+         * process shares one instance (#169): the UI enqueues, the listener drops applied ids,
+         * and two in-memory copies would overwrite each other's syncs.
          */
-        fun create(context: Context): WatchOutbox {
-            val appContext = context.applicationContext
+        fun create(context: Context): WatchOutbox =
+            shared ?: synchronized(sharedLock) {
+                shared ?: build(context.applicationContext).also { shared = it }
+            }
+
+        private fun build(appContext: Context): WatchOutbox {
             val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val store =
                 object : Store {
@@ -188,11 +199,17 @@ class WatchOutbox(
 
 /**
  * The newest phone snapshot in this process (issue #168). The listener service writes it, the
- * watch UI (#169) reads it; process-local on purpose, the next snapshot write replaces it.
+ * watch UI and workout service (#169) collect it; process-local on purpose, the next snapshot
+ * write replaces it.
  */
 object WatchContextStore {
-    @Volatile
-    var latest: WatchContext? = null
+    val contextFlow = MutableStateFlow<WatchContext?>(null)
+
+    var latest: WatchContext?
+        get() = contextFlow.value
+        set(value) {
+            contextFlow.value = value
+        }
 }
 
 /**

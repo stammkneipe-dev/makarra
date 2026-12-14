@@ -31,9 +31,11 @@ import dev.stammkneipe.makarra.model.HealthSink
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.TokenStore
+import dev.stammkneipe.makarra.model.WatchEnding
 import dev.stammkneipe.makarra.model.WorkoutReducer
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
 import dev.stammkneipe.makarra.training.EffectHandler
+import dev.stammkneipe.makarra.training.FinishHealth
 import dev.stammkneipe.makarra.training.FinishWorkout
 import dev.stammkneipe.makarra.training.Finisher
 import dev.stammkneipe.makarra.training.RestAlarm
@@ -47,6 +49,7 @@ import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.MirrorPlanning
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
+import dev.stammkneipe.makarra.ui.planning.PlanningQueue
 import dev.stammkneipe.makarra.ui.planning.signedIn
 import dev.stammkneipe.makarra.ui.settings.ProfileMirror
 import dev.stammkneipe.makarra.ui.settings.SettingsDeps
@@ -127,11 +130,18 @@ class AppGraph(
     /** #154: the catalog screens; a 401 signs out through [session]. */
     val catalog = CatalogDeps(mirror, api) { session.signOut() }
 
-    /** #160, #161, #217: plans and templates read the mirror, programs the server; a 401 signs out. */
-    val planning = PlanningDeps(api, MirrorPlanning(mirror), { clock() }, { locale }) { session.signOut() }
-
     /** A 401 while flushing signs out through [session], like any other signed-in call. */
     val flusher = OutboxFlusher(outbox, api) { session.signOut() }
+
+    /** #160, #161, #217: plans and templates read the mirror; offline writes queue in the outbox. */
+    val planning =
+        PlanningDeps(
+            api = api,
+            mirror = MirrorPlanning(mirror),
+            queue = PlanningQueue(outbox, { flusher.flush() }, { block -> flusher.exclusive(block) }),
+            clock = { clock() },
+            locale = { locale },
+        ) { session.signOut() }
 
     /** The wall clock of the live workout; tests build the ViewModel with their own. */
     val clock: () -> Instant = Instant::now
@@ -181,7 +191,18 @@ class AppGraph(
 
     /** #164 and #165: stats and settings; a 401 or a deleted account signs out through [session]. */
     val reminder: WeeklyReminder = SystemWeeklyReminder(appContext)
-    val stats = StatsDeps(api, { session.signOut() }, reminder::rememberWeeks, widgets)
+
+    /** #164/#165 stats, plus #170: a fresh week also lands on the watch tile (the week publisher never throws). */
+    val stats =
+        StatsDeps(
+            api,
+            { session.signOut() },
+            onWeeks = { response ->
+                reminder.rememberWeeks(response)
+                watchLink.weekPublisher.publish(response)
+            },
+            widgets,
+        )
     val settings =
         SettingsDeps(
             api = api,
@@ -196,9 +217,28 @@ class AppGraph(
             health = healthConnect::access,
         )
 
-    /** Finish posts, then flushes the outbox (PLAN.md section 7). A 401 signs out like any signed-in call. */
+    /**
+     * Finish posts, then flushes the outbox (PLAN.md section 7). A 401 signs out like any signed-in call.
+     * #169: a watch-recorded finish publishes `Saved` first (the watch then sends its heart series),
+     * and writes Health Connect at the watch version with that series.
+     */
     val finisher: Finisher =
-        SignedInFinisher(FinishWorkout(drafts, reducer, api, outbox, clock, health), session, flusher)
+        SignedInFinisher(
+            FinishWorkout(
+                drafts,
+                reducer,
+                api,
+                outbox,
+                clock,
+                FinishHealth(
+                    health,
+                    heartSeries = { draft -> watchLink.seriesAtFinish(draft.clientRequestId) },
+                    beforeHealth = { draft -> watchLink.publishEnded(WatchEnding.Saved(clock())) },
+                ),
+            ),
+            session,
+            flusher,
+        )
 
     fun liveWorkout(): LiveWorkoutViewModel {
         val effects = workoutEffects
@@ -210,7 +250,11 @@ class AppGraph(
             trainingPrefs,
             finisher,
             onDraftChanged = watchLink::publish,
+            onEnded = watchLink::publishEnded,
+            lock = watchLink.applyLock,
         ).also { model ->
+            // #253: a draft the watch applied (or the ack settled) refreshes this screen in place.
+            watchLink.onDraftApplied = model::refreshFromWatch
             // #172: the week of the posted session for the share card; unreadable means no ring.
             model.loadWeek = { date ->
                 when (val weeks = signedIn({ session.signOut() }) { api.weeks() }) {

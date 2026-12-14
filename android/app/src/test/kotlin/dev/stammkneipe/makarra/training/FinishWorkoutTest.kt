@@ -4,12 +4,16 @@ import dev.stammkneipe.makarra.data.PatchPlanPayload
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
+import dev.stammkneipe.makarra.model.HealthRecorder
+import dev.stammkneipe.makarra.model.HealthSink
+import dev.stammkneipe.makarra.model.HeartSample
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.OutboxEntry
 import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.model.ParkedEntry
 import dev.stammkneipe.makarra.model.PlanStatus
+import dev.stammkneipe.makarra.model.WATCH_RECORD_VERSION
 import dev.stammkneipe.makarra.model.WorkoutCommand
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.network.MakarraJson
@@ -22,6 +26,7 @@ import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -32,6 +37,7 @@ import kotlin.test.assertTrue
 /** An [Outbox] in memory. */
 class MemoryOutbox : Outbox {
     val entries = mutableListOf<OutboxEntry>()
+    private val parkedEntries = mutableListOf<ParkedEntry>()
 
     override suspend fun enqueue(entry: OutboxEntry) {
         entries += entry
@@ -51,9 +57,24 @@ class MemoryOutbox : Outbox {
     override suspend fun park(
         id: LocalId,
         reason: String,
-    ) = Unit
+    ) {
+        val entry = entries.firstOrNull { it.id == id } ?: return
+        entries.remove(entry)
+        parkedEntries += ParkedEntry(entry, reason)
+    }
 
-    override suspend fun parked(): List<ParkedEntry> = emptyList()
+    override suspend fun parked(): List<ParkedEntry> = parkedEntries.toList()
+
+    override suspend fun supersede(
+        matches: (OutboxEntry) -> Boolean,
+        replacement: OutboxEntry,
+    ): Boolean {
+        val stale = entries.filter(matches)
+        if (stale.isEmpty()) return false
+        entries.removeAll(stale.toSet())
+        entries += replacement
+        return true
+    }
 }
 
 /**
@@ -221,6 +242,99 @@ class FinishWorkoutTest {
             assertEquals(emptyList(), outbox.entries)
             assertEquals("Plan is already done.", finish.takePlanNotice())
             assertNull(finish.takePlanNotice())
+        }
+
+    /** Records each strength write in [events] so order against the Saved publish is visible (#169). */
+    private class RecordingHealth(
+        private val events: MutableList<String>,
+    ) : HealthSink {
+        var heartRate: List<HeartSample> = emptyList()
+        var version: Long? = null
+        var clientRequestId: String? = null
+
+        override suspend fun writeStrength(
+            clientRequestId: String,
+            start: Instant,
+            end: Instant,
+            title: String,
+            heartRate: List<HeartSample>,
+            version: Long,
+        ) {
+            events += "health"
+            this.clientRequestId = clientRequestId
+            this.heartRate = heartRate
+            this.version = version
+        }
+
+        override suspend fun writeStrength(
+            clientRequestId: String,
+            start: Instant,
+            end: Instant,
+            title: String,
+            heartRate: List<HeartSample>,
+        ) = writeStrength(clientRequestId, start, end, title, heartRate, 1L)
+
+        override suspend fun writeBike(
+            clientRequestId: String,
+            start: Instant,
+            end: Instant,
+            distanceKm: Double?,
+            kcal: Int?,
+        ) = Unit
+
+        override suspend fun writeSwim(
+            clientRequestId: String,
+            start: Instant,
+            end: Instant,
+            distanceM: Int?,
+            poolLengthM: Int?,
+            kcal: Int?,
+        ) = Unit
+
+        override suspend fun writeWeight(
+            clientRequestId: String,
+            measuredOn: CalendarDate,
+            weightKg: Double,
+        ) = Unit
+    }
+
+    @Test
+    fun aWatchWorkoutPublishesSavedThenWritesHealthWithItsSeriesAtVersionTwo() =
+        runTest {
+            val events = mutableListOf<String>()
+            val health = RecordingHealth(events)
+            val samples =
+                listOf(
+                    HeartSample(clock.now.plusSeconds(5), 110),
+                    HeartSample(clock.now.plusSeconds(30), 121),
+                )
+            val watchFinish =
+                FinishWorkout(
+                    store,
+                    reducer,
+                    OkHttpMakarraApi(
+                        server.url("/").toString().trimEnd('/'),
+                        { "stk_test" },
+                        { "de" },
+                        OkHttpClient(),
+                    ),
+                    outbox,
+                    clock,
+                    FinishHealth(
+                        health,
+                        heartSeries = { samples },
+                        beforeHealth = { events += "saved" },
+                    ),
+                )
+            store.draft = doneDraft().copy(recorder = HealthRecorder.Watch)
+            reply(201, SESSION)
+
+            assertEquals(FinishOutcome.Posted, watchFinish.finish())
+
+            assertEquals(listOf("saved", "health"), events)
+            assertEquals(samples, health.heartRate)
+            assertEquals(WATCH_RECORD_VERSION, health.version)
+            assertEquals("app-fixed", health.clientRequestId)
         }
 
     @Test

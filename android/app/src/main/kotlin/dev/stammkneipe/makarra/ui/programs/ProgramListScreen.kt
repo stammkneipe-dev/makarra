@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.model.ProgramRun
+import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
@@ -111,7 +112,7 @@ private fun RunCard(
                 },
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Button(
+            ProminentButton(
                 onClick = onToday,
                 enabled = next != null && !fetching,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),

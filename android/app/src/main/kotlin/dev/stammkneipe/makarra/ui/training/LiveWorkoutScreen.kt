@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -30,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,6 +41,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ApiFailure
@@ -49,6 +52,10 @@ import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.WorkoutDraft
+import dev.stammkneipe.makarra.training.LiveScreenResumed
+import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.DashMuted
+import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.share.ShareCard
 import dev.stammkneipe.makarra.ui.share.ShareCardPreview
 
@@ -59,7 +66,7 @@ fun KraftScreen(
     today: () -> CalendarDate,
     onAddExercise: () -> Unit,
     modifier: Modifier = Modifier,
-    idle: @Composable () -> Unit = {},
+    idle: @Composable (onStartFree: () -> Unit) -> Unit = {},
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val freeTitle = stringResource(R.string.training_free_title)
@@ -117,7 +124,7 @@ private fun PostedScreen(
                 ShareCardPreview(state.session, state.week, state.title)
             }
             Spacer(Modifier.height(GAP))
-            Button(
+            ProminentButton(
                 onClick = { showShare = true },
                 modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
             ) { Text(stringResource(R.string.share_share)) }
@@ -185,7 +192,7 @@ private fun StartScreen(
     onStart: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier,
-    extra: @Composable () -> Unit,
+    extra: @Composable (onStartFree: () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onStart() }
@@ -201,21 +208,7 @@ private fun StartScreen(
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (notice != null) NoticeBanner(notice, onDismiss)
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(EDGE),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Button(onClick = start, modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET)) {
-                    Text(stringResource(R.string.training_start))
-                }
-                Spacer(Modifier.height(GAP))
-                extra()
-            }
+            Box(Modifier.weight(1f).fillMaxWidth()) { extra(start) }
         }
     }
 }
@@ -232,6 +225,19 @@ fun LiveWorkoutScreen(
     val finishing = state.finishing
     val notice = state.notice
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    // #214: the phone gong of a watch-recorded workout sounds only while this screen is resumed.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                LiveScreenResumed.set(event == Lifecycle.Event.ON_RESUME)
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            LiveScreenResumed.set(false)
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -243,7 +249,7 @@ fun LiveWorkoutScreen(
                         enabled = !finishing,
                         modifier = Modifier.heightIn(min = TOUCH_TARGET),
                     ) { Text(stringResource(R.string.training_discard)) }
-                    Button(
+                    ProminentButton(
                         onClick = actions::finish,
                         enabled = !finishing,
                         modifier = Modifier.heightIn(min = TOUCH_TARGET),
@@ -282,14 +288,27 @@ private fun ExerciseList(
         contentPadding = PaddingValues(EDGE),
         verticalArrangement = Arrangement.spacedBy(GAP),
     ) {
+        if (draft.exercises.isEmpty()) {
+            item {
+                DashCard {
+                    DashMuted(stringResource(R.string.training_no_exercises))
+                    ProminentButton(
+                        onClick = onAdd,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
+                    ) { Text(stringResource(R.string.training_add_exercise)) }
+                }
+            }
+        }
         itemsIndexed(draft.exercises, key = { _, exercise -> exercise.id.value }) { index, _ ->
             ExerciseCard(index, draft, actions)
         }
-        item {
-            OutlinedButton(
-                onClick = onAdd,
-                modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
-            ) { Text(stringResource(R.string.training_add_exercise)) }
+        if (draft.exercises.isNotEmpty()) {
+            item {
+                OutlinedButton(
+                    onClick = onAdd,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
+                ) { Text(stringResource(R.string.training_add_exercise)) }
+            }
         }
     }
 }

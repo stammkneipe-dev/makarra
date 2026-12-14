@@ -6579,6 +6579,17 @@
         }
       }
     },
+    "/mcp-setup": {
+      "get": {
+        "summary": "German MCP setup guide",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Public HTML. No account or token data."
+          }
+        }
+      }
+    },
     "/datenschutz": {
       "get": {
         "summary": "Privacy policy on privacy.stammkneipe.dev",

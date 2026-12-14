@@ -15,6 +15,7 @@ export const paths17 = {
     "Public HTML. A signed-in visitor also gets a link to /dashboard.",
   ),
   "/impressum": publicDocument("Impressum", "Public HTML"),
+  "/mcp-setup": publicDocument("German MCP setup guide", "Public HTML. No account or token data."),
   "/datenschutz": offHostRedirect("Privacy policy on privacy.stammkneipe.dev"),
   "/support": offHostRedirect("Support page on privacy.stammkneipe.dev"),
   "/robots.txt": publicDocument("Crawler rules", "Plain text"),

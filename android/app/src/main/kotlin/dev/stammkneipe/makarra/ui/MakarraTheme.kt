@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 
 private const val HEX_RADIX = 16
@@ -26,11 +27,19 @@ internal object Light {
     val surface = hex("#FBF8F2")
     val ink = hex("#1F1B16")
     val inkSecondary = hex("#5E574D")
-    val inkTertiary = hex("#8E867A")
+    val inkTertiary = hex("#706859")
+    val hairline = hex("#DDD5C8")
     val kraft = hex("#D9481C")
+    val kraftInk = hex("#B03A17")
+    val kraftFill = hex("#C4411A")
     val kraftSoft = hex("#F7DDD2")
     val rad = hex("#4E7D1A")
+    val radInk = hex("#457016")
+    val radFill = hex("#4E7D1A")
     val radSoft = hex("#E1EDCF")
+    val wasser = hex("#0B6F6E")
+    val wasserSoft = hex("#D3EDEA")
+    val wasserFill = hex("#0B6F6E")
     val stahl = hex("#35698F")
     val stahlSoft = hex("#D8E5EF")
     val danger = hex("#B3261E")
@@ -41,11 +50,19 @@ internal object Dark {
     val surface = hex("#1C1C1C")
     val ink = hex("#EDEAE4")
     val inkSecondary = hex("#A8A39B")
-    val inkTertiary = hex("#6F6A63")
+    val inkTertiary = hex("#8A847B")
+    val hairline = hex("#2E2E2E")
     val kraft = hex("#FF6A3D")
+    val kraftInk = hex("#FF6A3D")
+    val kraftFill = hex("#C4411A")
     val kraftSoft = hex("#3A1E14")
     val rad = hex("#C6F03C")
+    val radInk = hex("#C6F03C")
+    val radFill = hex("#2F4D24")
     val radSoft = hex("#2A3312")
+    val wasser = hex("#4FD8D0")
+    val wasserSoft = hex("#12302E")
+    val wasserFill = hex("#1D4F4C")
     val stahl = hex("#7FB2D9")
     val stahlSoft = hex("#18283A")
     val danger = hex("#FF6B60")
@@ -53,7 +70,7 @@ internal object Dark {
 
 internal val LightColors: ColorScheme =
     lightColorScheme(
-        primary = Light.kraft,
+        primary = Light.kraftInk,
         onPrimary = Color.White,
         primaryContainer = Light.kraftSoft,
         onPrimaryContainer = Light.ink,
@@ -78,14 +95,14 @@ internal val LightColors: ColorScheme =
         surfaceContainerHigh = Light.surface,
         surfaceContainerHighest = Light.surface,
         outline = Light.inkTertiary,
-        outlineVariant = Light.inkTertiary,
+        outlineVariant = Light.hairline,
         error = Light.danger,
         onError = Color.White,
     )
 
 internal val DarkColors: ColorScheme =
     darkColorScheme(
-        primary = Dark.kraft,
+        primary = Dark.kraftInk,
         onPrimary = Dark.paper,
         primaryContainer = Dark.kraftSoft,
         onPrimaryContainer = Dark.ink,
@@ -110,7 +127,7 @@ internal val DarkColors: ColorScheme =
         surfaceContainerHigh = Dark.surface,
         surfaceContainerHighest = Dark.surface,
         outline = Dark.inkTertiary,
-        outlineVariant = Dark.inkTertiary,
+        outlineVariant = Dark.hairline,
         error = Dark.danger,
         onError = Dark.paper,
     )
@@ -124,5 +141,9 @@ fun MakarraTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(colorScheme = if (darkTheme) DarkColors else LightColors, content = content)
+    CompositionLocalProvider(
+        LocalDashColors provides if (darkTheme) DarkDashColors else LightDashColors,
+    ) {
+        MaterialTheme(colorScheme = if (darkTheme) DarkColors else LightColors, content = content)
+    }
 }

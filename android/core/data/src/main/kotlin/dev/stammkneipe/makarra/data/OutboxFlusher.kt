@@ -6,6 +6,8 @@ import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.OutboxEntry
 import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.network.MakarraJson
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 
@@ -34,10 +36,20 @@ class OutboxFlusher(
     private val api: MakarraApi,
     private val onUnauthorized: suspend () -> Unit,
 ) {
-    suspend fun flush(): FlushResult {
-        val stopped = outbox.pending().firstNotNullOfOrNull { entry -> deliver(entry) }
-        return stopped ?: FlushResult.Done
-    }
+    /** One flush at a time: two screens flushing together must not send the same row twice. */
+    private val mutex = Mutex()
+
+    /**
+     * Runs [block] under the same lock as [flush]. A direct write and its supersede use this so an
+     * in-flight older send cannot land between them; the lock never spans a recursive flush.
+     */
+    suspend fun <T> exclusive(block: suspend () -> T): T = mutex.withLock { block() }
+
+    suspend fun flush(): FlushResult =
+        exclusive {
+            val stopped = outbox.pending().firstNotNullOfOrNull { entry -> deliver(entry) }
+            stopped ?: FlushResult.Done
+        }
 
     /** Sends [entry] and settles a failure. Null goes on to the next row. */
     private suspend fun deliver(entry: OutboxEntry): FlushResult.Stopped? {
@@ -123,6 +135,10 @@ class OutboxFlusher(
             OutboxKind.PatchPlan -> {
                 val payload = decode(PatchPlanPayload.serializer(), json)
                 api.updatePlanStatus(payload.planId, payload.status, payload.sessionId)
+                true
+            }
+            OutboxKind.DeletePlan -> {
+                api.deletePlan(decode(DeletePlanPayload.serializer(), json).planId)
                 true
             }
             OutboxKind.CreateBodyweight -> {

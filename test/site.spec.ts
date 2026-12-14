@@ -120,6 +120,7 @@ describe("crawler files", () => {
     expect((await response.text()).match(/<loc>[^<]+<\/loc>/gu)).toEqual([
       "<loc>https://makarra.stammkneipe.dev/</loc>",
       "<loc>https://makarra.stammkneipe.dev/impressum</loc>",
+      "<loc>https://makarra.stammkneipe.dev/mcp-setup</loc>",
     ]);
   });
 });
