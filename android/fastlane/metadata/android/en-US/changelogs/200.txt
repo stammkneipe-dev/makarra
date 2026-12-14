@@ -1,0 +1,1 @@
+New live workout design with larger controls and clear set completion. Barbell plates shown on every set, configurable by bar and plates. Swap an exercise mid-workout. Share images now fit Instagram Stories. Proper app icon. Sign in with an e-mail code or Codeberg too.
