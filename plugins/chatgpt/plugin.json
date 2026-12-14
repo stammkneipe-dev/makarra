@@ -1,0 +1,90 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "makarra",
+  "version": "0.1.0",
+  "description": "Review training, track bodyweight and swimming, and plan workouts with Makarra.",
+  "author": {
+    "name": "stammkneipe-dev"
+  },
+  "homepage": "https://makarra.stammkneipe.dev/",
+  "repository": "https://github.com/stammkneipe-dev/makarra",
+  "license": "MIT",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Makarra",
+        "shortDescription": "Training log and planning",
+        "longDescription": "Connect your Makarra account to review logged workouts, track progress, log bodyweight and swimming, and create workout plans and programs. Strength sessions are recorded in the Makarra app.",
+        "developerName": "Stammkneipe.dev",
+        "category": "Other",
+        "defaultPrompt": [
+          "Fasse meine Trainingswoche zusammen.",
+          "Zeige meinen Körpergewichtsverlauf.",
+          "Plane mein nächstes Krafttraining."
+        ],
+        "websiteURL": "https://makarra.stammkneipe.dev/",
+        "supportURL": "https://privacy.stammkneipe.dev/makarra/support/",
+        "privacyPolicyURL": "https://privacy.stammkneipe.dev/makarra/",
+        "termsOfServiceURL": "https://privacy.stammkneipe.dev/nutzungsbedingungen/"
+      },
+      "review": {
+        "prompts": [
+          "Fasse meine Trainingswoche zusammen.",
+          "Zeige meinen Körpergewichtsverlauf.",
+          "Plane mein nächstes Krafttraining."
+        ],
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Weekly review",
+              "prompt": "Fasse meine Trainingswoche zusammen.",
+              "tools_triggered": "get_week_stats, get_muscle_volume",
+              "expected_behavior": "Report actual week statistics and volume from the test account."
+            },
+            {
+              "description": "Weight trend",
+              "prompt": "Wie hat sich mein Gewicht entwickelt?",
+              "tools_triggered": "get_bodyweight_trend",
+              "expected_behavior": "Report returned trend without inventing measurements."
+            },
+            {
+              "description": "Weight logging",
+              "prompt": "Trage 80 kg für den 2026-12-01 ein.",
+              "tools_triggered": "log_bodyweight",
+              "expected_behavior": "Ask for confirmation first; after approval write weight_kg 80 and measured_on 2026-12-01."
+            },
+            {
+              "description": "Exercise progression",
+              "prompt": "Wie soll ich mich beim Bankdrücken steigern?",
+              "tools_triggered": "search_exercises, get_exercise_progression",
+              "expected_behavior": "Resolve exercise ID and report actual suggestion."
+            },
+            {
+              "description": "Planning",
+              "prompt": "Plane Bankdrücken für den 2026-12-15.",
+              "tools_triggered": "search_exercises, create_plan",
+              "expected_behavior": "Clarify sets and reps if needed, resolve ID and confirm before creating."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Unsupported strength logging; no write tool.",
+              "prompt": "Logge mein absolviertes Krafttraining."
+            },
+            {
+              "description": "Unsupported session deletion; never call delete_plan.",
+              "prompt": "Lösche mein absolviertes Training."
+            },
+            {
+              "description": "Unsupported machine settings write; no mutation.",
+              "prompt": "Speichere Sitzposition 4 für meine Brustpresse."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Initial Makarra integration for ChatGPT."
+      }
+    }
+  }
+}
