@@ -196,10 +196,10 @@ export const enabledPlatesSchema = z
 
 export const barWeightSchema = z
   .number()
-  .min(5)
-  .max(30)
-  .refine((value) => Math.round(value * 100) % 125 === 0, {
-    message: "bar_weight_kg must be a multiple of 1.25",
+  .min(0)
+  .max(50)
+  .refine((value) => Math.round(value * 100) % 50 === 0, {
+    message: "bar_weight_kg must be a multiple of 0.5",
   });
 
 export const profilePatchSchema = z.strictObject({

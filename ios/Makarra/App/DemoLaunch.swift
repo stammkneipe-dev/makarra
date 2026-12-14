@@ -60,7 +60,7 @@ enum DemoLaunch: String {
             .init(id: UUID(), reps: 8, weightKg: 60, restSeconds: 120, done: true),
             .init(id: UUID(), reps: 8, weightKg: 60, restSeconds: 120, done: false),
             .init(id: UUID(), reps: 8, weightKg: 60, restSeconds: 120, done: false),
-        ])
+        ], equipmentRaw: "barbell")
         let row = WorkoutDraft.DraftExercise(id: UUID(), exerciseID: "bent-over-barbell-row", name: "Rudern vorgebeugt", notes: nil, sets: [
             .init(id: UUID(), reps: 10, weightKg: 50, restSeconds: 90, done: false),
             .init(id: UUID(), reps: 10, weightKg: nil, restSeconds: 90, done: false),

@@ -57,10 +57,10 @@ describe("plate settings on the profile (ADR-029)", () => {
     expect(ProfileSchema.parse(await patched.json())).toMatchObject({ enabled_plates_kg: [] });
   });
 
-  it("rejects a bar outside 5 to 30 kg or off the 1.25 step", async () => {
+  it("rejects a bar outside 0 to 50 kg or off the 0.5 step", async () => {
     const token = await userToken("plates-bar-invalid");
 
-    for (const bar of [4, 31, 7]) {
+    for (const bar of [-5, 51, 20.3]) {
       expect(
         await failure(
           token,

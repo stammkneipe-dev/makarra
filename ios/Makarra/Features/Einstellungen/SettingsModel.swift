@@ -44,7 +44,9 @@ final class SettingsModel {
         async let tokens = result(.tokens)
         let loaded = await (profile, export, tokens)
         do {
-            phase = .loaded(Account(profile: try loaded.0.get(), email: try loaded.1.get().user.email, tokens: try loaded.2.get().tokens))
+            let profile = try loaded.0.get()
+            PlateSettingsStore.save(profile.plateSettings)
+            phase = .loaded(Account(profile: profile, email: try loaded.1.get().user.email, tokens: try loaded.2.get().tokens))
         } catch {
             if account == nil { phase = .failed(error) } else { actionError = error }
         }
@@ -69,6 +71,7 @@ final class SettingsModel {
         }
         do {
             let profile = try await app.send(endpoint)
+            PlateSettingsStore.save(profile.plateSettings)
             profileIssues = [:]
             profileSaved = true
             if var account { account.profile = profile; phase = .loaded(account) }
@@ -126,11 +129,28 @@ struct ProfileDraft: Sendable, Equatable {
     var displayName: String
     var heightText: String
     var weeklyStrengthTarget: Int
+    var barKg: Double
+    var enabledPlatesKg: [Double]
 
     init(_ profile: Profile) {
         displayName = profile.displayName
         heightText = profile.heightCm.map(String.init) ?? ""
         weeklyStrengthTarget = profile.weeklyStrengthTarget
+        barKg = profile.plateSettings.barKg
+        enabledPlatesKg = profile.plateSettings.enabledPlatesKg
+    }
+
+    func plateEnabled(_ plate: Double) -> Bool { enabledPlatesKg.contains(plate) }
+
+    mutating func setPlate(_ plate: Double, enabled: Bool) {
+        if enabled {
+            if !enabledPlatesKg.contains(plate) {
+                enabledPlatesKg.append(plate)
+                enabledPlatesKg.sort(by: >)
+            }
+        } else {
+            enabledPlatesKg.removeAll { $0 == plate }
+        }
     }
 
     enum Parsed: Sendable, Equatable {
@@ -157,7 +177,13 @@ struct ProfileDraft: Sendable, Equatable {
         if !Self.targetRange.contains(weeklyStrengthTarget) {
             issues["weekly_strength_target"] = String(localized: "1 bis 14.")
         }
+        if !PlateSettings.barRange.contains(barKg) || abs(barKg * 2 - (barKg * 2).rounded()) > 0.000_001 {
+            issues["bar_weight_kg"] = String(localized: "0 bis 50 kg in 0,5er-Schritten.")
+        }
         guard issues.isEmpty else { return .invalid(issues) }
-        return .valid(ProfileUpdate(displayName: name, heightCm: height, weeklyStrengthTarget: weeklyStrengthTarget))
+        return .valid(ProfileUpdate(
+            displayName: name, heightCm: height, weeklyStrengthTarget: weeklyStrengthTarget,
+            barWeightKg: barKg, enabledPlatesKg: PlateSettings.allPlates.filter(enabledPlatesKg.contains)
+        ))
     }
 }

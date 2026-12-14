@@ -191,9 +191,9 @@ export const schemas2 = {
       },
       bar_weight_kg: {
         type: "number",
-        minimum: 5,
-        maximum: 30,
-        description: "Bar weight in kg, a multiple of 1.25 (ADR-029). Default 20.",
+        minimum: 0,
+        maximum: 50,
+        description: "Bar weight in kg, 0 to 50 in 0.5 steps (ADR-029). Default 20.",
       },
       enabled_plates_kg: {
         type: "array",

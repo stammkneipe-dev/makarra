@@ -84,6 +84,7 @@ struct SettingsView: View {
                 }
                 profileSection
                 trainingSection
+                platesSection
                 ReminderSection(app: app)
                 HealthSettingsSection(health: health)
                 AppIconSection(model: appIcon)
@@ -145,6 +146,49 @@ struct SettingsView: View {
                 } label: {
                     Label(settings.profileSaved ? "Gespeichert" : "Speichern", systemImage: settings.profileSaved ? "checkmark" : "square.and.arrow.down")
                 }
+            }
+            .listRowBackground(Color.surface)
+        }
+    }
+
+    /// Bar weight and the plates this gym has (ADR-029); saved with the profile, shown in the live workout.
+    @ViewBuilder
+    private var platesSection: some View {
+        if let binding = Binding($draft) {
+            Section {
+                VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                    Stepper(value: binding.barKg, in: PlateSettings.barRange, step: 0.5) {
+                        LabeledContent("Stangengewicht") {
+                            Text("\(WeightInput.text(for: binding.wrappedValue.barKg)) kg")
+                                .typeRole(.metric)
+                                .contentTransition(.numericText())
+                        }
+                    }
+                    .typeRole(.body)
+                    issue("bar_weight_kg")
+                }
+                ForEach(PlateSettings.allPlates, id: \.self) { plate in
+                    Toggle(
+                        "\(WeightInput.text(for: plate)) kg",
+                        isOn: Binding(
+                            get: { binding.wrappedValue.plateEnabled(plate) },
+                            set: { binding.wrappedValue.setPlate(plate, enabled: $0) }
+                        )
+                    )
+                    .typeRole(.body)
+                }
+                Button {
+                    let current = binding.wrappedValue
+                    Task { await settings.saveProfile(current) }
+                } label: {
+                    Label(settings.profileSaved ? "Gespeichert" : "Speichern", systemImage: settings.profileSaved ? "checkmark" : "square.and.arrow.down")
+                }
+            } header: {
+                Text("Hantelscheiben")
+            } footer: {
+                Text("Nur Scheiben einschalten, die es in deinem Gym gibt. Die App zeigt sie im Training pro Seite an — auch offline, mit der zuletzt geladenen Einstellung.")
+                    .typeRole(.caption)
+                    .foregroundStyle(Color.inkTertiary)
             }
             .listRowBackground(Color.surface)
         }

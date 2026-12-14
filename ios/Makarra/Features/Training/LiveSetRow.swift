@@ -19,7 +19,24 @@ struct SetRow: View {
         training.draft?.canCopyPrevious(exerciseID: exerciseID, setID: set.id) == true
     }
 
+    /// The barbell hint for this set's weight (ADR-029); warm-ups count like work sets,
+    /// done sets show nothing (#275).
+    private var platesLine: some View {
+        Group {
+            if let weightKg = set.weightKg, !set.done, isBarbell {
+                PlatesLine(
+                    result: platesPerSide(targetKg: weightKg, barKg: training.plateSettings.barKg, enabledPlates: training.plateSettings.enabledPlatesKg)
+                )
+            }
+        }
+    }
+
+    private var isBarbell: Bool {
+        training.draft?.exercises.first { $0.id == exerciseID }?.equipment == .barbell
+    }
+
     var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.unit) {
         Group {
             // At accessibility sizes the chips share a second line (#141, #238); beside the label
             // they would break per letter.
@@ -48,6 +65,8 @@ struct SetRow: View {
                     checkButton
                 }
             }
+        }
+        platesLine
         }
         .listRowInsets(.vertical, Theme.Space.unit / 2)
         .swipeActions(edge: .leading) { roleButton }
