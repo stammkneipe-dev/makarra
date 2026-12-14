@@ -238,13 +238,22 @@ def find_build(client, app_id, args):
             raise SystemExit("testflight_distribute.py: --version/--build-number or --latest required")
         params["filter[preReleaseVersion.version]"] = marketing
         params["filter[version]"] = args.build_number
-    _, payload = client.request("GET", "/builds", params)
-    builds = [annotate_marketing(b, payload.get("included")) for b in payload.get("data") or []]
+    # A fresh upload takes minutes to show up in /builds; wait for it within the same timeout
+    # as processing. --latest and --dry-run look once.
+    wait = not args.latest and not args.dry_run
+    deadline = time.time() + args.timeout_minutes * 60
+    while True:
+        _, payload = client.request("GET", "/builds", params)
+        builds = [annotate_marketing(b, payload.get("included")) for b in payload.get("data") or []]
+        if builds or not wait or time.time() >= deadline:
+            break
+        print(f"  build {args.build_number} not listed yet; waiting {args.poll_seconds}s ...")
+        time.sleep(args.poll_seconds)
     for build in builds:
         if marketing and not build.get("_marketing"):
             build["_marketing"] = marketing
     if not builds:
-        raise SystemExit("testflight_distribute.py: build not found (yet); was the upload processed?")
+        raise SystemExit("testflight_distribute.py: build not found; was the upload processed?")
     return builds[0], builds
 
 
