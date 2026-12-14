@@ -43,7 +43,7 @@ export type Exercise = {
   created_at: string;
   /** Empty for custom, cardio and bike exercises (ADR-011). */
   muscles: readonly ExerciseMuscle[];
-  /** Own exercises only; null on catalog rows. */
+  /** Null when the snapshot has no usable equipment (ADR-013 addendum). */
   equipment: ExerciseEquipment | null;
   notes: string | null;
   /** Set: hidden from lists, still valid by id in sessions, plans, templates, and programs. */

@@ -379,4 +379,25 @@
     <string name="update_required_title">Actualiza la app</string>
     <string name="update_required_body">Esta versión de Makarra ya no es compatible. Tus datos y entradas sin enviar se conservan.</string>
     <string name="update_required_action">Actualizar ahora</string>
+    <string name="settings_plates_title">Discos de la barra</string>
+    <string name="settings_bar_weight">Peso de la barra</string>
+    <string name="settings_plates_hint">Activa solo los discos que haya en tu gimnasio. La app los muestra por lado en tu entrenamiento, también sin conexión, con el último ajuste cargado.</string>
+    <string name="settings_standard_colors">Colores estándar</string>
+    <string name="settings_plate_color_for">%1$s kg, color %2$s</string>
+    <string name="plate_color_red">Rojo</string>
+    <string name="plate_color_blue">Azul</string>
+    <string name="plate_color_yellow">Amarillo</string>
+    <string name="plate_color_green">Verde</string>
+    <string name="plate_color_white">Blanco</string>
+    <string name="plate_color_black">Negro</string>
+    <string name="plate_color_silver">Plateado</string>
+    <string name="plate_color_orange">Naranja</string>
+    <string name="plate_color_purple">Morado</string>
+    <string name="plates_per_side">por lado</string>
+    <string name="plates_and">y</string>
+    <string name="plates_only_bar">solo barra</string>
+    <string name="plates_next_weight">carga más cercana</string>
+    <string name="plates_plus">más</string>
+    <string name="plates_minus">menos</string>
+    <string name="plates_kilogram">kilogramos</string>
 </resources>

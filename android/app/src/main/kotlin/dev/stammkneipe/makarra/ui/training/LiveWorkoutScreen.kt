@@ -55,6 +55,7 @@ import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.LocalId
+import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.training.LiveScreenResumed
@@ -85,13 +86,16 @@ fun KraftScreen(
                 onDismiss = model::dismissNotice,
                 extra = idle,
             )
-        is LiveState.Active ->
+        is LiveState.Active -> {
+            val plates by model.plateSettings.collectAsStateWithLifecycle()
             LiveWorkoutScreen(
                 state = current,
                 actions = ViewModelLiveActions(model),
                 sources = sources,
                 onAddExercise = onAddExercise,
+                plates = plates,
             )
+        }
         is LiveState.Posted ->
             PostedScreen(
                 state = current,
@@ -266,12 +270,14 @@ private fun StartScreen(
 }
 
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
+@Suppress("LongParameterList") // State, actions, callbacks, plates (ADR-029), and swap sources (issue #276).
 @Composable
 fun LiveWorkoutScreen(
     state: LiveState.Active,
     actions: LiveActions,
     onAddExercise: () -> Unit,
     modifier: Modifier = Modifier,
+    plates: PlateSettings = PlateSettings(),
     sources: ExerciseSources = ExerciseSources(),
 ) {
     val draft = state.draft
@@ -315,7 +321,7 @@ fun LiveWorkoutScreen(
             val rest = draft.rest
             if (rest is RestState.Running) RestBanner(rest, onSkip = actions::skipRest)
             if (notice != null) NoticeBanner(notice, onDismiss = actions::dismissNotice)
-            ExerciseList(draft, actions, onAdd = onAddExercise, onSwap = { swapping = it })
+            ExerciseList(draft, actions, onAdd = onAddExercise, plates = plates, onSwap = { swapping = it })
         }
     }
     if (confirmDiscard) {
@@ -380,6 +386,7 @@ private fun ExerciseList(
     draft: WorkoutDraft,
     actions: LiveActions,
     onAdd: () -> Unit,
+    plates: PlateSettings = PlateSettings(),
     onSwap: (LocalId) -> Unit,
 ) {
     LazyColumn(
@@ -399,7 +406,7 @@ private fun ExerciseList(
             }
         }
         itemsIndexed(draft.exercises, key = { _, exercise -> exercise.id.value }) { index, _ ->
-            ExerciseCard(index, draft, actions, onSwap)
+            ExerciseCard(index, draft, actions, plates, onSwap)
         }
         if (draft.exercises.isNotEmpty()) {
             item {

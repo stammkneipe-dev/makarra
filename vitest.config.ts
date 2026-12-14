@@ -208,6 +208,26 @@ function swiftSources(dir: string, prefix: string): readonly SwiftSource[] {
   return out;
 }
 
+/** The test-only bindings: files and route sources read on the Node side. */
+function testFileBindings(
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- The migrations binding is typed mutable by cloudflare:test; this helper only hands it through.
+  migrations: readonly Readonly<Awaited<ReturnType<typeof readD1Migrations>>[number]>[],
+) {
+  return {
+    TEST_MIGRATIONS: migrations,
+    TEST_OPENAPI_JSON: readFileSync("openapi.json", "utf8"),
+    TEST_PLATES_VECTORS: readFileSync("data/plates-vectors.json", "utf8"),
+    TEST_ROUTE_SOURCES: routeSources(),
+    TEST_SERVER_SOURCES: serverSources("src", "src"),
+    TEST_LOCALE_HISTORY: localeBypassHistory(),
+    TEST_COACH_DOC: readFileSync("docs/coach-agent.md", "utf8"),
+    TEST_IOS_SWIFT_SOURCES: swiftSources("ios/Makarra", "ios/Makarra"),
+    TEST_IOS_CAPABILITY_SOURCES: capabilitySources("ios", "ios"),
+    ...OIDC_BINDINGS,
+    IDENTITY_GATE_SECRET,
+  };
+}
+
 export default defineConfig(async () => {
   // Read the D1 migrations on the Node side and hand them to the Workers pool
   // as a test-only binding; test code cannot import the Node-side plugin entry.
@@ -228,18 +248,7 @@ export default defineConfig(async () => {
       cloudflareTest({
         wrangler: { configPath: await testWranglerConfig() },
         miniflare: {
-          bindings: {
-            TEST_MIGRATIONS: migrations,
-            TEST_OPENAPI_JSON: readFileSync("openapi.json", "utf8"),
-            TEST_ROUTE_SOURCES: routeSources(),
-            TEST_SERVER_SOURCES: serverSources("src", "src"),
-            TEST_LOCALE_HISTORY: localeBypassHistory(),
-            TEST_COACH_DOC: readFileSync("docs/coach-agent.md", "utf8"),
-            TEST_IOS_SWIFT_SOURCES: swiftSources("ios/Makarra", "ios/Makarra"),
-            TEST_IOS_CAPABILITY_SOURCES: capabilitySources("ios", "ios"),
-            ...OIDC_BINDINGS,
-            IDENTITY_GATE_SECRET,
-          },
+          bindings: testFileBindings(migrations),
           serviceBindings: {
             IDENTITY_GATE: { name: "identity-gate", entrypoint: "IdentityGateDouble" },
             BILLING: { name: "billing", entrypoint: "BillingDouble" },

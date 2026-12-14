@@ -30,6 +30,18 @@ export const PlanSchema = z.strictObject({
       exercise_name_de: z.string().nullable(),
       exercise_display_name: z.string(),
       exercise_measure: z.enum(["reps", "time"]),
+      exercise_equipment: z
+        .enum([
+          "barbell",
+          "dumbbell",
+          "kettlebell",
+          "cable",
+          "machine",
+          "bodyweight",
+          "band",
+          "other",
+        ])
+        .nullable(),
       position: z.number(),
       notes: z.string().nullable(),
       superset: z.number().nullable(),

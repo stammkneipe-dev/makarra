@@ -62,6 +62,7 @@ struct SetAdjuster: View {
             VStack(spacing: Theme.Space.cardGap) {
                 header(caption)
                 stepRow(set)
+                platesLine(exercise, set)
                 if !set.done { completionButton(caption) }
             }
             .padding(Theme.Space.cardPad)
@@ -166,6 +167,20 @@ struct SetAdjuster: View {
             } else {
                 Color.clear.frame(width: 44, height: 44)
             }
+        }
+    }
+
+    /// The plates for the weight being edited (ADR-029): updates with every step, so the
+    /// bar can be loaded straight from here.
+    @ViewBuilder
+    private func platesLine(_ exercise: WorkoutDraft.DraftExercise, _ set: WorkoutDraft.DraftSet) -> some View {
+        if current.field == .weight, exercise.equipment == .barbell, let weightKg = set.weightKg {
+            PlatesLine(
+                result: platesPerSide(targetKg: weightKg, barKg: training.plateSettings.barKg, enabledPlates: training.plateSettings.enabledPlatesKg),
+                settings: training.plateSettings,
+                height: 34,
+                maxWidth: 260
+            )
         }
     }
 

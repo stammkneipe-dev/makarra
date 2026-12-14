@@ -2,6 +2,7 @@ import {
   exerciseDisplayNameProperty,
   exerciseDisplayProperties,
   exerciseDisplayRequired,
+  exerciseEquipmentProperty,
 } from "./exercise-locale";
 
 export const schemas1 = {
@@ -123,7 +124,8 @@ export const schemas1 = {
 
           null,
         ],
-        description: "Own exercises only; null on catalog rows. New values may appear.",
+        description:
+          "Equipment of the exercise (ADR-013 addendum); null when the snapshot has none. New values may appear.",
       },
       notes: {
         type: ["string", "null"],
@@ -222,6 +224,7 @@ export const schemas1 = {
       "exercise_name_de",
       "exercise_display_name",
       "exercise_measure",
+      "exercise_equipment",
       "position",
       "notes",
       "superset",
@@ -240,6 +243,7 @@ export const schemas1 = {
         description:
           "measure of the exercise: time means duration_s of a strength set is the hold in seconds. New values may appear; treat unknown as reps.",
       },
+      ...exerciseEquipmentProperty,
       position: {
         type: "integer",
       },

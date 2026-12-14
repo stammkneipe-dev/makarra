@@ -34,9 +34,12 @@ import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.DefaultWatchFlow
 import dev.stammkneipe.makarra.model.DraftExercise
 import dev.stammkneipe.makarra.model.DraftSet
+import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
 import dev.stammkneipe.makarra.model.LocalId
+import dev.stammkneipe.makarra.model.PlateSettings
+import dev.stammkneipe.makarra.model.Plates
 import dev.stammkneipe.makarra.model.SetPath
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.ui.Dash
@@ -51,6 +54,7 @@ internal fun ExerciseCard(
     index: Int,
     draft: WorkoutDraft,
     actions: LiveActions,
+    plates: PlateSettings = PlateSettings(),
     onSwap: (LocalId) -> Unit,
 ) {
     val exercise = draft.exercises[index]
@@ -98,7 +102,7 @@ internal fun ExerciseCard(
                         onStop = actions::completeStopwatch,
                     )
                 } else {
-                    RepSetRow(label, set, exercise.id, actions)
+                    RepSetRow(label, set, actions, exercise, plates)
                 }
             }
         }
@@ -189,15 +193,21 @@ private fun setLabel(
 private fun RepSetRow(
     label: String,
     set: DraftSet,
-    exerciseId: LocalId,
     actions: LiveActions,
+    exercise: DraftExercise,
+    plates: PlateSettings,
 ) {
-    val edit = { reps: Int, weight: Double? -> actions.edit(exerciseId, set.id, reps, weight) }
+    val edit = { reps: Int, weight: Double? -> actions.edit(exercise.id, set.id, reps, weight) }
     // The label sits above the controls: beside them a narrow phone squeezes it to one letter per line.
     Column {
         SetControls(label, set, edit) {
             Spacer(Modifier.weight(1f))
-            DoneButton(set.done, label) { actions.toggle(exerciseId, set.id) }
+            DoneButton(set.done, label) { actions.toggle(exercise.id, set.id) }
+        }
+        // The barbell plates follow the stepper live (ADR-029); done sets show nothing.
+        val weightKg = set.weightKg
+        if (!set.done && exercise.equipment == ExerciseEquipment.Barbell && weightKg != null) {
+            PlatesCaption(Plates.perSide(weightKg, plates.barKg, plates.enabledPlatesKg), plates)
         }
     }
 }

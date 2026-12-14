@@ -54,6 +54,8 @@ struct PlanExercise: Codable, Sendable, Equatable, Identifiable {
     let sets: [PlanSet]
     /// A plain optional: a Worker before ADR-016 does not send it.
     let exerciseMeasureRaw: String?
+    /// A plain optional: a Worker before ADR-029 does not send it; nil on catalog rows.
+    let exerciseEquipmentRaw: String?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -67,12 +69,16 @@ struct PlanExercise: Codable, Sendable, Equatable, Identifiable {
         case warmupSets = "warmup_sets"
         case sets
         case exerciseMeasureRaw = "exercise_measure"
+        case exerciseEquipmentRaw = "exercise_equipment"
     }
 
     var displayName: String { ExerciseName.shown(display: exerciseDisplayName, german: exerciseNameDE, english: exerciseName) }
 
     /// A time exercise: `durationS` of each set is the target hold (ADR-016).
     var isTimed: Bool { ExerciseMeasure(raw: exerciseMeasureRaw) == .time }
+
+    /// Barbell plate hints apply only to a barbell exercise (ADR-029).
+    var equipment: ExerciseEquipment? { exerciseEquipmentRaw.flatMap(ExerciseEquipment.init(rawValue:)) }
 
     /// "3 × 8 · 60 kg" when every set matches, otherwise just the set count. A cardio warm-up
     /// reads "5:00 · Stufe 3", intervals "4 × 1:00", holds "3 × 30 s".

@@ -31,7 +31,8 @@ export const paths2 = {
       },
     },
     patch: {
-      summary: "Update display_name, height_cm, or weekly_strength_target",
+      summary:
+        "Update display_name, height_cm, weekly_strength_target, bar_weight_kg, or enabled_plates_kg",
       security: [
         {
           bearerAuth: [],
@@ -57,6 +58,37 @@ export const paths2 = {
                   type: "integer",
                   minimum: 1,
                   maximum: 14,
+                },
+                bar_weight_kg: {
+                  type: "number",
+                  minimum: 0,
+                  maximum: 50,
+                  description: "Bar weight in kg, 0 to 50 in 0.5 steps (ADR-029).",
+                },
+                enabled_plates_kg: {
+                  type: "array",
+                  items: { type: "number", enum: [25, 20, 15, 10, 5, 2.5, 1.25] },
+                  maxItems: 7,
+                  description: "Plate denominations the user has (ADR-029). Empty means none.",
+                },
+                plate_colors: {
+                  type: "object",
+                  additionalProperties: {
+                    type: "string",
+                    enum: [
+                      "red",
+                      "blue",
+                      "yellow",
+                      "green",
+                      "white",
+                      "black",
+                      "silver",
+                      "orange",
+                      "purple",
+                    ],
+                  },
+                  description:
+                    "Color overrides by plate kg as string; absent keys use the standard color. Unknown keys are ignored (ADR-029).",
                 },
               },
             },

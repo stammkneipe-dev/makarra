@@ -141,6 +141,8 @@ targets:
     platform: iOS
     sources:
       - path: MakarraTests
+      # ADR-029: the shared plate vectors, read by PlatesTests (same file as TS/Kotlin).
+      - path: ../data/plates-vectors.json
     dependencies:
       - target: Makarra
     settings:

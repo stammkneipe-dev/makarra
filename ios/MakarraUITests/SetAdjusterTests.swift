@@ -57,6 +57,24 @@ final class SetAdjusterTests: XCTestCase {
         XCTAssertTrue(app.buttons["Satz 3 erledigt"].firstMatch.waitForExistence(timeout: 3), "the check needed a second tap")
     }
 
+    /// ADR-029: the open barbell sets show their plates per side under the weight;
+    /// the done set shows nothing, and the caption follows the adjuster live.
+    func testPlatesPerSideInRowAndAdjuster() {
+        let app = launch()
+        let caption = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'pro Seite'")).firstMatch
+        XCTAssertTrue(caption.waitForExistence(timeout: 5), "plates caption missing in the live row")
+        XCTAssertEqual(caption.label, "pro Seite 20 Kilogramm.")
+        keepShot(app, name: "plates-live-row")
+        weightChip(app).tap()
+        XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 3))
+        let adjuster = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'pro Seite'")).firstMatch
+        XCTAssertTrue(adjuster.waitForExistence(timeout: 3), "plates caption missing in the adjuster")
+        app.buttons["1 Kilogramm mehr"].firstMatch.tap()
+        let nearest = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'nächstes Gewicht'")).firstMatch
+        XCTAssertTrue(nearest.waitForExistence(timeout: 3), "nearest caption did not update live")
+        keepShot(app, name: "plates-adjuster")
+    }
+
     func testClosesOnATapInTheList() {
         let app = launch()
         weightChip(app).tap()
@@ -71,8 +89,9 @@ final class SetAdjusterTests: XCTestCase {
         XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 3))
         let close = app.buttons["Schließen"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 3))
-        XCTAssertGreaterThanOrEqual(close.frame.width, 44)
-        XCTAssertGreaterThanOrEqual(close.frame.height, 44)
+        // The 44pt frame lands a sub-pixel under 44 on fractional layouts (y = 509.67).
+        XCTAssertGreaterThanOrEqual(close.frame.width, 43.99)
+        XCTAssertGreaterThanOrEqual(close.frame.height, 43.99)
         keepShot(app, name: "compact-controls-editor")
         close.tap()
         XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
@@ -151,15 +170,31 @@ final class SetAdjusterTests: XCTestCase {
         // Übung 8 is far below the first screen; its sets weigh 45 kg.
         let target = chips.matching(NSPredicate(format: "value == '45 kg'")).firstMatch
         scroll(app, until: target)
-        guard target.isHittable else { return XCTFail("not reached: \(target)\n\(app.debugDescription)") }
+        // The taller barbell rows (ADR-029) can leave the chip under the floating bar,
+        // where a tap lands on the bar; one short drag clears it (bar top ~728).
+        if target.frame.midY > 690 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        }
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: target)
+        XCTAssertEqual(XCTWaiter().wait(for: [hittable], timeout: 3), .completed, "not reached: \(target.debugDescription)")
         target.tap()
         XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 3))
-        app.buttons["1 Kilogramm mehr"].firstMatch.tap()
+        let plus = app.buttons["1 Kilogramm mehr"].firstMatch
+        let plusReady = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: plus)
+        XCTAssertEqual(XCTWaiter().wait(for: [plusReady], timeout: 3), .completed)
+        plus.tap()
         let edited = chips.matching(NSPredicate(format: "value == '46 kg'")).firstMatch
         XCTAssertTrue(edited.waitForExistence(timeout: 3))
         // Closing used to change the List's identity; the recreated List started at the top.
         app.buttons["Schließen"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
+        // The plate caption (ADR-029) makes the rows above taller, so the edited chip can
+        // sit just under the floating bar after closing; one swipe clears it. From the top
+        // (the #274 bug) one swipe would not reach Übung 8 at all.
+        if !edited.isHittable {
+            app.swipeUp()
+        }
         XCTAssertTrue(edited.isHittable, "the edited set scrolled away\n\(app.debugDescription)")
     }
 

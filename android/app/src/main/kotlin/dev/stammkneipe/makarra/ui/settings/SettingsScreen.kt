@@ -1,5 +1,6 @@
 package dev.stammkneipe.makarra.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -124,6 +125,7 @@ private fun SettingsList(
                 }
             }
         }
+        item { PlatesSettingsItem(state, actions) }
         item { catalog() }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
