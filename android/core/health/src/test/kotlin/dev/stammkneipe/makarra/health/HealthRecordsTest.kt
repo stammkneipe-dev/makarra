@@ -23,7 +23,7 @@ class HealthRecordsTest {
     fun strengthWithTwoHeartSamplesIsOneSessionAndOneHeartRateRecordWithTheSameClientRecordId() {
         val heart = listOf(HeartSample(start.plusSeconds(60), 110), HeartSample(start.plusSeconds(120), 130))
 
-        val records = HealthRecords.strength("app-1", start, end, "Push", heart)
+        val records = HealthRecords.strength(HealthWindow("app-1", start, end), "Push", heart)
 
         assertEquals(2, records.size)
         val session = assertIs<ExerciseSessionRecord>(records[0])
@@ -39,17 +39,30 @@ class HealthRecordsTest {
         }
     }
 
+    /** #169, ADR-021: a watch-recorded write carries version 2, so it replaces a platform record. */
+    @Test
+    fun strengthAtTheWatchVersionStampsBothRecordsWithIt() {
+        val heart = listOf(HeartSample(start.plusSeconds(60), 110))
+
+        val records = HealthRecords.strength(HealthWindow("app-1", start, end), "Push", heart, version = 2L)
+
+        records.forEach {
+            assertEquals("app-1", it.metadata.clientRecordId)
+            assertEquals(2L, it.metadata.clientRecordVersion)
+        }
+    }
+
     @Test
     fun strengthWithoutHeartSamplesIsOnlyTheSession() {
-        val records = HealthRecords.strength("app-1", start, end, "Push", emptyList())
+        val records = HealthRecords.strength(HealthWindow("app-1", start, end), "Push", emptyList())
 
         assertIs<ExerciseSessionRecord>(records.single())
     }
 
     @Test
     fun anEmptyOrBackwardWindowWritesNothing() {
-        assertEquals(emptyList(), HealthRecords.strength("a", end, start, "x", emptyList()))
-        assertEquals(emptyList(), HealthRecords.strength("a", start, start, "x", emptyList()))
+        assertEquals(emptyList(), HealthRecords.strength(HealthWindow("a", end, start), "x", emptyList()))
+        assertEquals(emptyList(), HealthRecords.strength(HealthWindow("a", start, start), "x", emptyList()))
         assertEquals(emptyList(), HealthRecords.bike(HealthWindow("a", end, start), 10.0, 100))
         assertEquals(emptyList(), HealthRecords.swim(HealthWindow("a", end, start), 1000, 25, 100))
     }

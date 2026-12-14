@@ -27,7 +27,17 @@ class HealthConnectSink(
         end: Instant,
         title: String,
         heartRate: List<HeartSample>,
-    ) = write(HealthRecords.strength(clientRequestId, start, end, title, heartRate))
+    ) = write(HealthRecords.strength(HealthWindow(clientRequestId, start, end), title, heartRate))
+
+    /** The watch's version (ADR-021) replaces any record the watch platform inserted for this id. */
+    override suspend fun writeStrength(
+        clientRequestId: String,
+        start: Instant,
+        end: Instant,
+        title: String,
+        heartRate: List<HeartSample>,
+        version: Long,
+    ) = write(HealthRecords.strength(HealthWindow(clientRequestId, start, end), title, heartRate, version))
 
     override suspend fun writeBike(
         clientRequestId: String,

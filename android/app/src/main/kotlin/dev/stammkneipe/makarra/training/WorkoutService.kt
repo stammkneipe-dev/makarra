@@ -63,7 +63,9 @@ class WorkoutService : Service() {
             return
         }
         promote(draft)
-        watchCue(RestAlarm.cueAt(draft))
+        // The exact alarm follows cueAt (null for a watch-recorded workout); this in-process watch
+        // exists so the phone gong can still sound while the live screen is resumed (#214).
+        watchCue(RestAlarm.cueAtAnyRecorder(draft), draft)
     }
 
     /** False when Android refuses a foreground start, e.g. a sticky restart from the background. */
@@ -81,14 +83,21 @@ class WorkoutService : Service() {
             false
         }
 
-    private fun watchCue(at: Instant?) {
+    private fun watchCue(
+        at: Instant?,
+        draft: WorkoutDraft,
+    ) {
         cueJob?.cancel()
         if (at == null) return
         cueJob =
             scope.launch {
                 delay(Duration.between(Instant.now(), at).toMillis().coerceAtLeast(0))
                 RestAlarm(this@WorkoutService).cancel()
-                if (RestCue.claim(at.toEpochMilli())) playOnce()
+                val mayPlay =
+                    RestAlarm.shouldPlayPhoneCue(draft, LiveScreenResumed.isResumed())
+                if (RestCue.claim(at.toEpochMilli()) && mayPlay) {
+                    playOnce()
+                }
                 lock.withLock { redraw() }
             }
     }

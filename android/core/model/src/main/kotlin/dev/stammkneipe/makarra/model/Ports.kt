@@ -288,6 +288,16 @@ sealed class ApiFailure(
     ) : ApiFailure(failure.message ?: "network", failure)
 }
 
+/** Health Connect `clientRecordVersion` of a strength write the phone recorded itself (ADR-022). */
+const val PHONE_RECORD_VERSION = 1L
+
+/**
+ * Health Connect `clientRecordVersion` of a write for a watch-recorded workout (ADR-021): higher
+ * than the phone's, so it replaces any record the watch platform inserted under the same
+ * `clientRecordId` instead of sitting beside it.
+ */
+const val WATCH_RECORD_VERSION = 2L
+
 interface HealthSink {
     suspend fun writeStrength(
         clientRequestId: String,
@@ -296,6 +306,18 @@ interface HealthSink {
         title: String,
         heartRate: List<HeartSample>,
     )
+
+    /** A strength write at an explicit record [version]; the default delegates at [PHONE_RECORD_VERSION]. */
+    suspend fun writeStrength(
+        clientRequestId: String,
+        start: Instant,
+        end: Instant,
+        title: String,
+        heartRate: List<HeartSample>,
+        version: Long,
+    ) {
+        writeStrength(clientRequestId, start, end, title, heartRate)
+    }
 
     suspend fun writeBike(
         clientRequestId: String,

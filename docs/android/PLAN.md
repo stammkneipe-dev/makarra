@@ -398,9 +398,9 @@ Tick the box in the pull request that finishes the item. Order and dependencies 
 
 ### Phase 9
 
-- [ ] Phone and watch data layer. [#168](https://github.com/henrysachs/makarra/issues/168)
-- [ ] Wear workout, heart rate, ongoing activity. [#169](https://github.com/henrysachs/makarra/issues/169)
-- [ ] Wear tile. [#170](https://github.com/henrysachs/makarra/issues/170)
+- [x] Phone and watch data layer. [#168](https://github.com/henrysachs/makarra/issues/168)
+- [x] Wear workout, heart rate, ongoing activity. [#169](https://github.com/henrysachs/makarra/issues/169)
+- [x] Wear tile. [#170](https://github.com/henrysachs/makarra/issues/170)
 
 ### Phase 10
 
