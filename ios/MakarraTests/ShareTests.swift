@@ -194,6 +194,7 @@ struct ShareTests {
             }
         let variants: [(String, ShareOptions)] = [
             ("story-bottom", ShareOptions(style: style)),
+            ("story-top", ShareOptions(style: style, edge: .top)),
             ("feed-top-black", ShareOptions(style: style, format: .feed, tint: .black, edge: .top)),
             ("story-sameedge", ShareOptions(style: style, edge: .bottom, chosenCorner: .bottomLeading)),
         ]
@@ -217,47 +218,53 @@ struct ShareTests {
         #expect(options.corner == .topTrailing)
     }
 
-    @Test(arguments: ShareFormat.allCases, [(CGFloat(0.05), CGFloat(54)), (0.08, 86), (0.10, 108)])
-    func lockupNeverOverlapsTheStatsAndKeepsTheMargin(format: ShareFormat, margin: (ratio: CGFloat, points: CGFloat)) {
-        let canvas = CGRect(origin: .zero, size: format.size)
+    @Test(arguments: ShareFormat.allCases)
+    func everyFrameStaysInTheSafeZoneAndLockupNeverOverlapsTheStats(format: ShareFormat) {
         for edge in OverlayEdge.allCases {
             for corner in LockupCorner.allCases {
-                let layout = ShareLayout(canvas: format.size, edge: edge, corner: corner, marginRatio: margin.ratio)
-                let label = "\(format) \(margin.ratio) \(edge) \(corner)"
+                let layout = ShareLayout(canvas: format.size, edge: edge, corner: corner)
+                let label = "\(format) \(edge) \(corner)"
+                #expect(layout.safeRect == ShareSafeZone.rect(in: format.size), "\(label)")
+                #expect(layout.safeRect.contains(layout.lockupFrame), "\(label)")
+                #expect(layout.safeRect.contains(layout.statsFrame), "\(label)")
                 #expect(!layout.lockupFrame.intersects(layout.statsFrame), "\(label)")
-                #expect(layout.margin == margin.points, "\(label)")
-                #expect(canvas.insetBy(dx: layout.margin, dy: layout.margin).contains(layout.lockupFrame), "\(label)")
-                #expect(canvas.insetBy(dx: layout.margin, dy: layout.margin).contains(layout.statsFrame), "\(label)")
                 #expect(layout.statsFrame.height > 300, "\(label)")
             }
         }
     }
 
-    @Test func defaultMarginIsEightPercent() {
-        #expect(ShareLayout(canvas: ShareFormat.story.size, edge: .bottom, corner: .topLeading).margin == 86)
+    @Test func safeZoneCoversTheStoryChrome() {
+        #expect(ShareSafeZone.topFraction == 0.13)
+        #expect(ShareSafeZone.bottomFraction == 0.18)
+        #expect(ShareSafeZone.sideFraction == 0.05)
+        #expect(ShareSafeZone.rect(in: ShareFormat.story.size) == CGRect(x: 54, y: 250, width: 972, height: 1324))
+        #expect(ShareSafeZone.rect(in: ShareFormat.feed.size) == CGRect(x: 54, y: 176, width: 972, height: 931))
     }
 
-    /// Story and feed, Minimal and Übungen, at 5, 8 and 10 % margin over a photo. With
-    /// `TEST_RUNNER_SHARE_MARGIN_DIR` and `TEST_RUNNER_SHARE_SAMPLE_PHOTO` set, the images are written
-    /// there as `{story,feed}-{minimal,uebungen}-{5,8,10}.png` for review; nothing is committed.
-    @Test(arguments: [0.05, 0.08, 0.10])
+    /// A long list keeps the existing caps (top 3, records prefix 3 in the view) and its frame
+    /// stays in the safe zone on every edge and corner; rendering it truncates inside the frame.
+    @Test(arguments: ShareFormat.allCases)
     @MainActor
-    func marginVariantsRender(ratio: CGFloat) throws {
-        let env = ProcessInfo.processInfo.environment
-        let stats = WorkoutShareStats(workout: try strength(workoutJSON), durationSeconds: 2_880)
-        let photo = env["SHARE_SAMPLE_PHOTO"].flatMap { UIImage(contentsOfFile: $0) }
-            ?? UIGraphicsImageRenderer(size: CGSize(width: 400, height: 600)).image { context in
-                UIColor.lightGray.setFill()
-                context.fill(CGRect(x: 0, y: 0, width: 400, height: 600))
+    func longListStaysInTheSafeZone(format: ShareFormat) throws {
+        let many = (0 ..< 12).map {
+            exerciseJSON("e\($0)", "ex\($0)", "Übung \($0)", position: $0, sets: [setJSON("s\($0)", 1, reps: 10, kg: 20)])
+        }
+        var stats = WorkoutShareStats(workout: try strength(strengthJSON("w-long", on: "2026-12-02", exercises: many)), durationSeconds: 3_600)
+        stats.records = stats.exercises.map { WorkoutShareStats.Record(id: $0.id, name: $0.name, set: $0.best, previous: $0.best) }
+        #expect(stats.records.count == 12)
+        #expect(stats.top.count == ShareStats.topLimit)
+        for edge in OverlayEdge.allCases {
+            for corner in LockupCorner.allCases {
+                let layout = ShareLayout(canvas: format.size, edge: edge, corner: corner)
+                let label = "\(format) \(edge) \(corner)"
+                #expect(layout.safeRect.contains(layout.statsFrame), "\(label)")
+                #expect(layout.safeRect.contains(layout.lockupFrame), "\(label)")
             }
-        for format in ShareFormat.allCases {
-            for (style, name) in [(ShareStyle.minimal, "minimal"), (.exercises, "uebungen")] {
-                let options = ShareOptions(style: style, format: format, edge: .bottom, chosenCorner: .topLeading)
-                let image = try #require(ShareExport.render(background: .photo(photo), stats: stats, options: options, marginRatio: ratio))
-                #expect(image.size == format.size)
-                if let dir = env["SHARE_MARGIN_DIR"] {
-                    try image.png.write(to: URL(filePath: dir).appending(path: "\(format.rawValue)-\(name)-\(Int((ratio * 100).rounded())).png"))
-                }
+            for style in [ShareStyle.exercises, .record] {
+                var options = ShareOptions(style: style, format: format)
+                options.edge = edge
+                let image = try #require(ShareExport.render(background: .dark, stats: stats, options: options))
+                #expect(image.size == format.size, "\(format) \(edge) \(style)")
             }
         }
     }
