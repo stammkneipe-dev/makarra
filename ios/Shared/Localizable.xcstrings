@@ -5,7 +5,6 @@
       "shouldTranslate" : false
     },
     "${kg} kg eintragen" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -22,7 +21,6 @@
       }
     },
     "${tracker} eintragen" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
