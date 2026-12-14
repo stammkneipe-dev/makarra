@@ -67,6 +67,9 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
         var sets: [DraftSet]
         /// Same number as the neighbors: one superset (ADR-012). Optional, so older drafts load.
         var superset: Int?
+        /// Set on the entry that took over the open sets of another exercise (issue #276): the
+        /// catalog id it replaced. Optional, so older drafts load; the session still logs both.
+        var replacesExerciseID: String? = nil
     }
 
     static let defaultRestSeconds = 120

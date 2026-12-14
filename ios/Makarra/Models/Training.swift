@@ -44,8 +44,7 @@ struct CardioInterval: Codable, Sendable, Equatable {
 }
 
 /// `Exercise`. `userID` is nil for global catalog rows.
-struct Exercise: Codable, Sendable, Equatable, Identifiable {
-    let id: String
+struct Exercise: Codable, Sendable, Equatable, Identifiable {    let id: String
     @Nullable var userID: String?
     let name: String
     let muscleGroup: String
@@ -103,6 +102,32 @@ struct Exercise: Codable, Sendable, Equatable, Identifiable {
     var equipment: ExerciseEquipment? { equipmentRaw.flatMap(ExerciseEquipment.init(rawValue:)) }
     var primaryMuscle: Muscle? { muscles.elements.first { $0.role == .primary }?.muscle }
     var measure: ExerciseMeasure { ExerciseMeasure(raw: measureRaw) }
+}
+
+/// One ranked swap candidate from `GET /api/exercises/:id/similar` (issue #276): an exercise plus
+/// how many secondary muscles it shares with the current one and when the user last trained it.
+struct ExerciseSuggestion: Decodable, Sendable, Equatable, Identifiable {
+    let exercise: Exercise
+    let sharedSecondary: Int
+    let lastUsedOn: CalendarDate?
+
+    var id: String { exercise.id }
+
+    private enum ExtraKeys: String, CodingKey {
+        case sharedSecondary = "shared_secondary"
+        case lastUsedOn = "last_used_on"
+    }
+
+    init(from decoder: any Decoder) throws {
+        exercise = try Exercise(from: decoder)
+        let extra = try decoder.container(keyedBy: ExtraKeys.self)
+        sharedSecondary = try extra.decode(Int.self, forKey: .sharedSecondary)
+        lastUsedOn = try extra.decodeIfPresent(CalendarDate.self, forKey: .lastUsedOn)
+    }
+}
+
+struct ExerciseSuggestions: Decodable, Sendable, Equatable {
+    let suggestions: [ExerciseSuggestion]
 }
 
 /// `Set`. Named `SetEntry` as in src/types.ts, because `Set` is the Swift collection. A set of a

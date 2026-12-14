@@ -180,7 +180,9 @@ private struct DemoAPI {
             return #"{"entries":[{"id":"bw-1","measured_on":"\#(day(-1))","weight_kg":84.2,"notes":null,"created_at":"\#(day(-1))T06:30:00.000Z"}]}"#
         case ["api", "bodyweight", "trend"]:
             return #"{"from":"\#(day(-182))","to":"\#(day(0))","points":[{"id":"bw-1","measured_on":"\#(day(-1))","weight_kg":84.2,"notes":null}],"latest":{"id":"bw-1","measured_on":"\#(day(-1))","weight_kg":84.2,"notes":null},"delta_kg":null,"window_delta_kg":0,"slope_kg_per_week":null}"#
-        case ["api", "exercises"]: return #"{"exercises":[]}"#
+        case ["api", "exercises"]: return #"{"exercises":[\#(bench), \#(incline)]}"#
+        case _ where segments.count == 4 && segments[0...1] == ["api", "exercises"] && segments[3] == "similar":
+            return #"{"suggestions":[\#(inclineWithRank)]}"#
         case _ where segments.count == 4 && segments[0...1] == ["api", "exercises"] && segments[3] == "settings":
             return #"{"exercise_id":"\#(segments[2])","settings":[]}"#
         case _ where segments.count == 4 && segments[0...1] == ["api", "exercises"] && segments[3] == "progression":
@@ -199,6 +201,21 @@ private struct DemoAPI {
        "sets":[{"id":"x1","set_number":1,"reps":8,"weight_kg":60,"duration_s":null,"distance_m":null,"level":null},{"id":"x2","set_number":2,"reps":8,"weight_kg":60,"duration_s":null,"distance_m":null,"level":null}]}],
      "created_at":"\#(day)T18:00:00.000Z","updated_at":"\#(day)T18:00:00.000Z"}
     """# }
+
+    /// The live workout's bench and a similar press for the swap sheet (issue #276).
+    private var bench: String { #"""
+    {"id":"barbell-bench-press-medium-grip","user_id":null,"name":"Barbell Bench Press","muscle_group":"chest","kind":"strength","video_url":null,"name_de":"Bankdrücken","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-01-01T00:00:00.000Z","muscles":[{"muscle":"chest","role":"primary"},{"muscle":"triceps","role":"secondary"}],"equipment":"barbell","notes":null,"archived_at":null,"measure":"reps","display_name":"Bankdrücken","display_instructions":[]}
+    """# }
+
+    private var incline: String { #"""
+    {"id":"incline-dumbbell-press","user_id":null,"name":"Incline Dumbbell Press","muscle_group":"chest","kind":"strength","video_url":null,"name_de":"Schrägbankdrücken","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-01-01T00:00:00.000Z","muscles":[{"muscle":"chest","role":"primary"},{"muscle":"shoulders","role":"secondary"}],"equipment":"dumbbell","notes":null,"archived_at":null,"measure":"reps","display_name":"Schrägbankdrücken","display_instructions":[]}
+    """# }
+
+    /// The same exercise as the similar route returns it, with the rank fields the app reads.
+    private var inclineWithRank: String {
+        let exercise = incline.trimmingCharacters(in: .whitespacesAndNewlines)
+        return String(exercise.dropLast()) + #","shared_secondary":1,"last_used_on":"\#(day(-1))"}"#
+    }
 
     /// The plan the strength session finished, with Rudern left out, so the detail shows "nicht gemacht" (#228).
     private func plan(_ day: String) -> String { #"""

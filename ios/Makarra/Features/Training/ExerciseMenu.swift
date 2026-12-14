@@ -7,6 +7,7 @@ struct ExerciseMenu: View {
     let exercise: WorkoutDraft.DraftExercise
     @State private var editingRest = false
     @State private var editingSettings = false
+    @State private var swapping = false
 
     /// With settings stored, the line under the name opens the editor instead (#94).
     private var offersSettings: Bool { training.app.machineSettings.settings(for: exercise.exerciseID).isEmpty }
@@ -75,6 +76,7 @@ struct ExerciseMenu: View {
                 training.addWarmupSet(exerciseID: exercise.id)
             }
             Button("Pause ändern", systemImage: "timer") { editingRest = true }
+            Button("Übung tauschen", systemImage: "arrow.triangle.2.circlepath") { swapping = true }
             if offersSettings {
                 Button("Einstellungen merken", systemImage: "slider.horizontal.3") { editingSettings = true }
             }
@@ -92,6 +94,7 @@ struct ExerciseMenu: View {
             Button("Satz hinzufügen") { training.addWorkSet(exerciseID: exercise.id) }
             Button("Aufwärmsatz hinzufügen") { training.addWarmupSet(exerciseID: exercise.id) }
             Button("Pause ändern") { editingRest = true }
+            Button("Übung tauschen") { swapping = true }
             if offersSettings {
                 Button("Einstellungen merken") { editingSettings = true }
             }
@@ -108,6 +111,11 @@ struct ExerciseMenu: View {
         }
         .sheet(isPresented: $editingSettings) {
             MachineSettingsEditor(app: training.app, exerciseID: exercise.exerciseID, name: exercise.name)
+        }
+        .sheet(isPresented: $swapping) {
+            SwapExerciseSheet(app: training.app, exercise: exercise) { candidate in
+                training.swapExercise(exerciseID: exercise.id, to: candidate)
+            }
         }
     }
 }

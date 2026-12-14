@@ -77,6 +77,37 @@ extension WorkoutDraft {
         exercise.sets.first { !$0.done && !$0.isWarmup }?.restSeconds ?? exercise.sets.last?.restSeconds ?? WorkoutDraft.defaultRestSeconds
     }
 
+    /// Swaps the live exercise for a similar one (issue #276). Only this draft changes: with no set
+    /// done the entry is replaced in place; otherwise the done sets stay with the original entry and
+    /// the open sets with their targets move to a new entry right after it, same superset number.
+    /// A running stopwatch follows its set. False for an unknown id, the same exercise, or nothing open.
+    @discardableResult
+    mutating func swapExercise(exerciseID: UUID, to exercise: Exercise) -> Bool {
+        guard let index = exercises.firstIndex(where: { $0.id == exerciseID }),
+              exercises[index].exerciseID != exercise.id
+        else { return false }
+        let original = exercises[index]
+        let open = original.sets.filter { !$0.done }
+        guard !open.isEmpty else { return false }
+        if original.sets.allSatisfy({ !$0.done }) {
+            exercises[index] = original.replacing(with: exercise)
+            return true
+        }
+        let moved = DraftExercise(
+            id: UUID(), exerciseID: exercise.id, name: exercise.displayName, notes: original.notes,
+            sets: open, superset: original.superset, replacesExerciseID: original.exerciseID
+        )
+        exercises[index].sets = original.sets.filter(\.done)
+        exercises.insert(moved, at: index + 1)
+        if let running = stopwatch, open.contains(where: { $0.id == running.setID }) {
+            stopwatch = Stopwatch(
+                exerciseID: moved.id, setID: running.setID, startedAt: running.startedAt,
+                targetS: running.targetS, cued: running.cued
+            )
+        }
+        return true
+    }
+
     private static func warmup(_ step: WarmupRamp.Step) -> DraftSet {
         DraftSet(id: UUID(), reps: step.reps, weightKg: step.weightKg, restSeconds: WarmupRamp.restSeconds, done: false, warmup: true)
     }
@@ -86,6 +117,14 @@ extension WorkoutDraft.DraftExercise {
     var isCardio: Bool { sets.contains { $0.cardio != nil } }
     /// A time exercise (ADR-016): its sets hold seconds.
     var isTimed: Bool { sets.contains { $0.hold != nil } }
+
+    /// The same entry under another exercise's identity, its sets and superset kept (issue #276).
+    func replacing(with exercise: Exercise) -> Self {
+        WorkoutDraft.DraftExercise(
+            id: id, exerciseID: exercise.id, name: exercise.displayName, notes: notes,
+            sets: sets, superset: superset, replacesExerciseID: replacesExerciseID
+        )
+    }
 
     /// "Aufwärmen 1" for a warm-up, "Satz 1" for the first work set, both counted by position.
     func label(of set: WorkoutDraft.DraftSet) -> String {
