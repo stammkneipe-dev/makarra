@@ -119,7 +119,7 @@ struct DiagnosticsLabels: Sendable, Equatable {
             parked: String(localized: "Geparkte Sendungen"),
             signIn: String(localized: "Anmeldung"),
             os: String(localized: "iOS"),
-            device: String(localized: "Gerät"),
+            device: String(localized: "diagnostics.device", defaultValue: "Gerät"),
             copy: String(localized: "Kopieren"),
             copied: String(localized: "Kopiert"),
             unknown: String(localized: "Unbekannt"),

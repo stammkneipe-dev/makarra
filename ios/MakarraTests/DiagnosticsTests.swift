@@ -87,6 +87,30 @@ struct DiagnosticsTests {
         #expect(snapshot(signInKind: .apiKey).summary(labels: labels).contains("API key"))
     }
 
+    /// The pre-`appVersion` shape of a watch command, as an older watch sends it.
+    private struct LegacyWatchCommand: Codable {
+        let id: UUID
+        let action: WatchCommand.Action
+        let sentAt: Date?
+        private enum CodingKeys: String, CodingKey { case id, action, sentAt }
+    }
+
+    @Test func watchCommandDecodesAcrossVersions() throws {
+        let id = UUID()
+        let sentAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let legacy = LegacyWatchCommand(id: id, action: .skipRest, sentAt: sentAt)
+        let oldBytes = try #require(WatchWire.encode([legacy]))
+        let decodedOld = try #require(WatchWire.commands(from: oldBytes))
+        #expect(decodedOld.first?.appVersion == nil)
+        #expect(decodedOld.first?.id == id)
+
+        let current = WatchCommand(id: id, action: .skipRest, sentAt: sentAt, appVersion: "1.1.0")
+        let newBytes = try #require(WatchWire.encode([current]))
+        let decodedLegacy = try JSONDecoder().decode([LegacyWatchCommand].self, from: newBytes)
+        #expect(decodedLegacy.first?.id == id)
+        #expect(decodedLegacy.first?.action == .skipRest)
+    }
+
     @Test func serverHostIsHostOnly() {
         #expect(APIServer.production.diagnosticsHost == "makarra.stammkneipe.dev")
         #expect(!APIServer.production.diagnosticsHost.contains("/"))
