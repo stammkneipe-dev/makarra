@@ -68,9 +68,15 @@ describe("request locale", () => {
     expect(acceptedLocale("")).toBeUndefined();
   });
 
+  it("accepts Portuguese, which falls back to the English catalog names", () => {
+    expect(acceptedLocale("pt-BR,pt;q=0.9,en;q=0.8")).toBe("pt");
+    expect(acceptedLocale("pt-PT")).toBe("pt");
+  });
+
   it("lets ?locale= win and falls back to English", () => {
     expect(requestLocale("de", "es")).toBe("de");
     expect(requestLocale("xx", "es-ES")).toBe("es");
+    expect(requestLocale("pt", "en")).toBe("pt");
     expect(requestLocale("", "")).toBe("en");
   });
 });
@@ -123,6 +129,22 @@ describe("catalog display_name", () => {
 
     expect(exercise.display_name).toBe("Sentadilla con barra");
     expect(exercise.display_instructions).toEqual(["Stand under the bar.", "Squat down."]);
+  });
+});
+
+describe("catalog display_name in Portuguese", () => {
+  it("answers with the English name and steps until the catalog has pt rows", async () => {
+    const token = await userToken("display-pt");
+
+    await seedSquat();
+
+    const header = await exerciseAs(token, "/api/exercises/" + SQUAT, "pt-BR,pt;q=0.9");
+    const query = await exerciseAs(token, "/api/exercises/" + SQUAT + "?locale=pt");
+
+    for (const exercise of [header, query]) {
+      expect(exercise.display_name).toBe("Barbell Squat");
+      expect(exercise.display_instructions).toEqual(["Stand under the bar.", "Squat down."]);
+    }
   });
 });
 

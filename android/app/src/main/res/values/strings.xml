@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Source language German (PLAN.md section 11). values-en and values-es ship every key. -->
+<!-- Source language German (PLAN.md section 11). values-en, values-es and values-pt ship every key. -->
 <resources>
     <string name="app_name" translatable="false">Makarra</string>
     <string name="destination_kraft">Kraft</string>

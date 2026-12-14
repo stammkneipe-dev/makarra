@@ -2,10 +2,11 @@ import Foundation
 import Testing
 @testable import Makarra
 
-/// Issue #52: every catalog key has English and Spanish. Keys still waiting for a translator are
-/// listed in ios/i18n-pending.json; scripts/i18n-import.mjs removes them as translations arrive, and
-/// a new key outside that list fails here until it is translated (or exported again).
-@Suite("String Catalogs: de, en, es")
+/// Issue #52: every catalog key has English, Spanish and Portuguese. Keys still waiting for a
+/// translator are listed in ios/i18n-pending.json; scripts/i18n-import.mjs removes them as
+/// translations arrive, and a new key outside that list fails here until it is translated (or
+/// exported again).
+@Suite("String Catalogs: de, en, es, pt")
 struct LocalizationTests {
     static let catalogs = [
         "Shared/Localizable.xcstrings",
@@ -13,7 +14,7 @@ struct LocalizationTests {
         "Makarra/Support/InfoPlist.xcstrings",
         "MakarraWatch/Support/InfoPlist.xcstrings",
     ]
-    static let languages = ["en", "es"]
+    static let languages = ["en", "es", "pt"]
 
     private static let ios = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
 
@@ -54,7 +55,7 @@ struct LocalizationTests {
     }
 
     @Test(arguments: catalogs)
-    func everyKeyHasEnglishAndSpanish(catalog: String) throws {
+    func everyKeyHasEveryLanguage(catalog: String) throws {
         let pending = try Self.pending(catalog)
         for (key, entry) in try Self.strings(catalog) where entry["shouldTranslate"] as? Bool != false {
             for language in Self.languages where !Self.translated(entry, language) {

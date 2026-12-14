@@ -7,7 +7,7 @@ options:
   createIntermediateGroups: true
   # Issue #52: German is the source language. XcodeGen has no knownRegions key; it reads the
   # regions from the locales inside the string catalogs, so CFBundleDisplayName in
-  # InfoPlist.xcstrings carries en and es even before any other key is translated.
+  # InfoPlist.xcstrings carries en, es and pt even before any other key is translated.
   developmentLanguage: de
 settings:
   base:

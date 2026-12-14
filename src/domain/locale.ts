@@ -1,12 +1,17 @@
 /**
- * The languages the catalog speaks (ADR-019). English lives in exercises.name, German in name_de,
- * every other one in exercise_translations.
+ * The languages the API accepts for display names (ADR-019). English lives in exercises.name,
+ * German in name_de, every other one in exercise_translations; a language without rows falls
+ * back to the English name.
  */
-export const LOCALES = ["en", "de", "es"] as const;
+export const LOCALES = ["en", "de", "es", "pt"] as const;
 
 export type Locale = (typeof LOCALES)[number];
 
-/** The languages stored in exercise_translations; migration 0021 allows exactly these. */
+/**
+ * The languages that may have rows in exercise_translations. Migration 0021's CHECK still allows
+ * only 'es'; Portuguese (pt) has no catalog rows yet, so a pt request reads none and falls back to
+ * the English name (ADR-019, follow-up: data/exercises.pt.json + a migration widening the CHECK).
+ */
 export type TranslatedLocale = Exclude<Locale, "en" | "de">;
 
 function supported(tag: string): Locale | undefined {

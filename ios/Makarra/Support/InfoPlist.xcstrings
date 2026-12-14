@@ -22,6 +22,12 @@
             "state" : "translated",
             "value" : "Makarra"
           }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makarra"
+          }
         }
       }
     },
@@ -44,6 +50,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Makarra usa la cámara para tomar una foto después del entrenamiento. La foto se queda en tu iPhone."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Makarra usa a câmera para tirar uma foto depois do treino. A foto fica no seu iPhone."
           }
         }
       }
@@ -68,6 +80,12 @@
             "state" : "translated",
             "value" : "Lee entrenamientos de ciclismo y natación, la distancia de natación y tu peso corporal de Apple Health para el registro de entrenamientos."
           }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lê treinos de pedalada e natação, a distância nadada e seu peso corporal do Apple Health para o registro de treinos."
+          }
         }
       }
     },
@@ -91,6 +109,12 @@
             "state" : "translated",
             "value" : "Escribe en Apple Health los entrenamientos de fuerza terminados y los pesajes de la app."
           }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grava no Apple Health os treinos de força concluídos e as pesagens feitas no app."
+          }
         }
       }
     },
@@ -113,6 +137,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Makarra guarda la imagen de tu entrenamiento en Fotos. Makarra no lee tu biblioteca."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Makarra salva a imagem do seu treino em Fotos. O Makarra não lê sua galeria."
           }
         }
       }
