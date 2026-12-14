@@ -6,13 +6,14 @@ import SwiftUI
 /// decoration only — never color-only: the kg text and the spoken label carry it.
 struct PlatesLine: View {
     let result: PlatesPerSide
+    let settings: PlateSettings
     /// Plate stack height; the set row uses the compact size, the adjuster the large one.
     var height: CGFloat = 18
 
     var body: some View {
         if let text = PlateHint.text(result) {
             HStack(alignment: .center, spacing: Theme.Space.unit) {
-                PlateBar(perSide: PlateHint.perSide(result), height: height)
+                PlateBar(perSide: PlateHint.perSide(result), settings: settings, height: height)
                 Text(verbatim: text.visible)
                     .typeRole(.caption)
                     .foregroundStyle(Color.inkSecondary)
@@ -28,6 +29,7 @@ struct PlatesLine: View {
 /// animation on change (Reduce Motion safe by construction).
 struct PlateBar: View {
     let perSide: [Double]
+    let settings: PlateSettings
     let height: CGFloat
 
     var body: some View {
@@ -37,7 +39,7 @@ struct PlateBar: View {
                 .frame(width: 10, height: max(3, height * 0.18))
             ForEach(Array(perSide.enumerated()), id: \.offset) { _, plate in
                 RoundedRectangle(cornerRadius: 1.5)
-                    .fill(PlateStyle.color(for: plate))
+                    .fill(PlateStyle.color(for: plate, settings: settings))
                     .overlay {
                         RoundedRectangle(cornerRadius: 1.5)
                             .strokeBorder(Color.inkTertiary, lineWidth: 1)
@@ -49,17 +51,41 @@ struct PlateBar: View {
     }
 }
 
-/// IWF/IPF competition plate colors (ADR-029), tokens in Shared/Colors.xcassets.
+/// The fixed plate palette (ADR-029), tokens in Shared/Colors.xcassets; the
+/// standard mapping is IWF/IPF (25/2.5 red, 20 blue, 15 yellow, 10 green, 5 white, 1.25 silver).
+/// The palette names in the settings UI (ADR-029); swatches never stand alone.
+enum PlateColorName {
+    static func name(forKey key: String) -> String {
+        switch key {
+        case "blue": return String(localized: "Blau")
+        case "yellow": return String(localized: "Gelb")
+        case "green": return String(localized: "Grün")
+        case "white": return String(localized: "Weiß")
+        case "black": return String(localized: "Schwarz")
+        case "silver": return String(localized: "Silber")
+        case "orange": return String(localized: "Orange")
+        case "purple": return String(localized: "Lila")
+        default: return String(localized: "Rot")
+        }
+    }
+}
+
 enum PlateStyle {
-    static func color(for plateKg: Double) -> Color {
-        switch plateKg {
-        case 25: return .plate25
-        case 20: return .plate20
-        case 15: return .plate15
-        case 10: return .plate10
-        case 5: return .plate5
-        case 2.5: return .plate2P5
-        default: return .plate1P25
+    static func color(for plateKg: Double, settings: PlateSettings) -> Color {
+        color(forKey: settings.colorKey(for: plateKg))
+    }
+
+    static func color(forKey key: String) -> Color {
+        switch key {
+        case "blue": return .plateBlue
+        case "yellow": return .plateYellow
+        case "green": return .plateGreen
+        case "white": return .plateWhite
+        case "black": return .plateBlack
+        case "silver": return .plateSilver
+        case "orange": return .plateOrange
+        case "purple": return .platePurple
+        default: return .plateRed
         }
     }
 

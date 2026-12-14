@@ -39,14 +39,40 @@ func platesPerSide(targetKg: Double, barKg: Double, enabledPlates: [Double]) -> 
     return .nearest(perSide: chosen, loadKg: loadG / 1000, deltaKg: (loadG - Double(targetG)) / 1000)
 }
 
-/// The user's bar and plates (ADR-029), from `Profile`; the defaults match the server's.
+/// The user's bar, plates, and colors (ADR-029), from `Profile`; defaults match the server's.
 struct PlateSettings: Codable, Sendable, Equatable {
     var barKg: Double = 20
     var enabledPlatesKg: [Double] = PlateSettings.allPlates
+    /// Overrides by denomination key ("25", "2.5"); absent means the standard color.
+    var plateColors: [String: String] = [:]
 
     static let allPlates: [Double] = [25, 20, 15, 10, 5, 2.5, 1.25]
+    /// The fixed palette (ADR-029): keys as the server sends them, names in the settings UI.
+    static let paletteKeys = ["red", "blue", "yellow", "green", "white", "black", "silver", "orange", "purple"]
     static let defaultSettings = PlateSettings()
     static let barRange: ClosedRange<Double> = 0...50
+
+    static func denomKey(_ plateKg: Double) -> String {
+        plateKg.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(plateKg)) : "\(plateKg)"
+    }
+
+    /// IWF/IPF standard key for a plate.
+    static func standardColorKey(_ plateKg: Double) -> String {
+        switch plateKg {
+        case 25, 2.5: return "red"
+        case 20: return "blue"
+        case 15: return "yellow"
+        case 10: return "green"
+        case 5: return "white"
+        default: return "silver"
+        }
+    }
+
+    /// The chosen color key; an unknown key from a newer client falls back to standard.
+    func colorKey(for plateKg: Double) -> String {
+        let chosen = plateColors[Self.denomKey(plateKg)] ?? ""
+        return Self.paletteKeys.contains(chosen) ? chosen : Self.standardColorKey(plateKg)
+    }
 
     /// One 0.5 kg step on the bar stepper; the API rejects anything else.
     static func steppedBar(_ barKg: Double, by steps: Int) -> Double {

@@ -288,6 +288,7 @@ class AppGraph(
             onDraftChanged = watchLink::publish,
             onEnded = watchLink::publishEnded,
             lock = watchLink.applyLock,
+            plates = { mirror.profile()?.plateSettings() ?: dev.stammkneipe.makarra.model.PlateSettings() },
         ).also { model ->
             // #253: a draft the watch applied (or the ack settled) refreshes this screen in place.
             watchLink.onDraftApplied = model::refreshFromWatch

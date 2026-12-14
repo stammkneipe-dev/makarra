@@ -167,15 +167,32 @@ struct SettingsView: View {
                     .typeRole(.body)
                     issue("bar_weight_kg")
                 }
+                PlateBar(
+                    perSide: PlateSettings.allPlates.filter(binding.wrappedValue.enabledPlatesKg.contains),
+                    settings: binding.wrappedValue.settings,
+                    height: 36
+                )
+                .accessibilityHidden(true)
                 ForEach(PlateSettings.allPlates, id: \.self) { plate in
-                    Toggle(
-                        "\(WeightInput.text(for: plate)) kg",
-                        isOn: Binding(
-                            get: { binding.wrappedValue.plateEnabled(plate) },
-                            set: { binding.wrappedValue.setPlate(plate, enabled: $0) }
+                    HStack {
+                        Text("\(WeightInput.text(for: plate)) kg")
+                            .typeRole(.body)
+                        Spacer(minLength: Theme.Space.row)
+                        colorMenu(plate, binding)
+                        Toggle(
+                            "\(WeightInput.text(for: plate)) kg",
+                            isOn: Binding(
+                                get: { binding.wrappedValue.plateEnabled(plate) },
+                                set: { binding.wrappedValue.setPlate(plate, enabled: $0) }
+                            )
                         )
-                    )
-                    .typeRole(.body)
+                        .labelsHidden()
+                        .accessibilityLabel("\(WeightInput.text(for: plate)) kg")
+                    }
+                }
+                Button { binding.wrappedValue.resetColors() } label: {
+                    Text("Standardfarben")
+                        .typeRole(.body)
                 }
                 Button {
                     let current = binding.wrappedValue
@@ -192,6 +209,33 @@ struct SettingsView: View {
             }
             .listRowBackground(Color.surface)
         }
+    }
+
+    /// The fixed palette for one plate (ADR-029): swatch and name, never color-only.
+    private func colorMenu(_ plate: Double, _ binding: Binding<ProfileDraft>) -> some View {
+        let selected = binding.wrappedValue.colorKey(for: plate)
+        return Menu {
+            ForEach(PlateSettings.paletteKeys, id: \.self) { key in
+                Button { binding.wrappedValue.setColor(plate, key: key) } label: {
+                    Label {
+                        Text(verbatim: PlateColorName.name(forKey: key))
+                    } icon: {
+                        Image(systemName: binding.wrappedValue.colorKey(for: plate) == key ? "checkmark.circle.fill" : "circle.fill")
+                            .foregroundStyle(PlateStyle.color(forKey: key))
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: Theme.Space.unit) {
+                Circle()
+                    .fill(PlateStyle.color(forKey: selected))
+                    .frame(width: 18, height: 18)
+                    .overlay { Circle().strokeBorder(Color.inkTertiary, lineWidth: 1) }
+                Text(verbatim: PlateColorName.name(forKey: selected))
+                    .typeRole(.body)
+            }
+        }
+        .accessibilityLabel("\(WeightInput.text(for: plate)) kg, \(String(localized: "Farbe")) \(PlateColorName.name(forKey: selected))")
     }
 
     private func coachBotSection(_ tokens: [ApiTokenInfo]) -> some View {

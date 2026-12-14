@@ -23,7 +23,13 @@ data class Profile(
     @SerialName("height_cm") val heightCm: Int?,
     @SerialName("weekly_strength_target") val weeklyStrengthTarget: Int,
     @SerialName("latest_bodyweight") val latestBodyweight: LatestBodyweight?,
-)
+    /** Defaults keep a Worker from before ADR-029 (no keys) decoding. */
+    @SerialName("bar_weight_kg") val barWeightKg: Double = 20.0,
+    @SerialName("enabled_plates_kg") val enabledPlatesKg: List<Double> = Plates.ALL_PLATES,
+    @SerialName("plate_colors") val plateColors: Map<String, String> = emptyMap(),
+) {
+    fun plateSettings(): PlateSettings = PlateSettings(barWeightKg, enabledPlatesKg, plateColors)
+}
 
 /** `PATCH /api/profile`. A null field is left out of the body, so it stays on the server. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -34,6 +40,11 @@ data class ProfilePatch(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("weekly_strength_target")
     val weeklyStrengthTarget: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("bar_weight_kg") val barWeightKg: Double? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("enabled_plates_kg")
+    val enabledPlatesKg: List<Double>? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("plate_colors") val plateColors: Map<String, String>? = null,
 )
 
 @Serializable

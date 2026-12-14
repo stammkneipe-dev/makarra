@@ -13,6 +13,7 @@ import dev.stammkneipe.makarra.model.HealthRecorder
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.NewSet
 import dev.stammkneipe.makarra.model.NewStrengthSession
+import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.ReduceResult
 import dev.stammkneipe.makarra.model.SessionExercise
@@ -114,15 +115,23 @@ class LiveWorkoutViewModel(
     // #253: one lock for this screen's changes and the watch link's applies, so a watch tap and a
     // phone tap cannot overwrite each other in the store. The app graph passes the link's lock.
     private val lock: Mutex = Mutex(),
+    // ADR-029: the last mirrored profile's plate settings, read once at start; offline the
+    // mirror answers from its last stored profile. Tests and previews keep the defaults.
+    private val plates: suspend () -> PlateSettings = { PlateSettings() },
 ) : ViewModel() {
     /** The week of a just-posted session for the share card (#172); the app graph sets it. */
     internal var loadWeek: suspend (CalendarDate) -> WeekStat? = { null }
     private val mutableState = MutableStateFlow<LiveState>(LiveState.Loading)
     val state: StateFlow<LiveState> = mutableState
 
+    /** Bar and plates for the barbell hints (ADR-029); defaults until the mirror answers. */
+    private val mutablePlates = MutableStateFlow(PlateSettings())
+    val plateSettings: StateFlow<PlateSettings> = mutablePlates
+
     private val warmups: WarmupRules = DefaultWarmupRules
 
     init {
+        viewModelScope.launch { mutablePlates.value = plates() }
         viewModelScope.launch {
             lock.withLock {
                 val draft = stored()

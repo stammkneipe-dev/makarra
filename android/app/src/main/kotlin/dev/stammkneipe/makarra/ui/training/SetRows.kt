@@ -26,9 +26,12 @@ import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.DefaultWatchFlow
 import dev.stammkneipe.makarra.model.DraftExercise
 import dev.stammkneipe.makarra.model.DraftSet
+import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
 import dev.stammkneipe.makarra.model.LocalId
+import dev.stammkneipe.makarra.model.PlateSettings
+import dev.stammkneipe.makarra.model.Plates
 import dev.stammkneipe.makarra.model.SetPath
 import dev.stammkneipe.makarra.model.WorkoutDraft
 
@@ -41,6 +44,7 @@ internal fun ExerciseCard(
     index: Int,
     draft: WorkoutDraft,
     actions: LiveActions,
+    plates: PlateSettings = PlateSettings(),
 ) {
     val exercise = draft.exercises[index]
     Card(
@@ -70,7 +74,7 @@ internal fun ExerciseCard(
                         onStop = actions::completeStopwatch,
                     )
                 } else {
-                    RepSetRow(label, set, exercise.id, actions)
+                    RepSetRow(label, set, exercise.id, actions, exercise, plates)
                 }
             }
         }
@@ -117,6 +121,8 @@ private fun RepSetRow(
     set: DraftSet,
     exerciseId: LocalId,
     actions: LiveActions,
+    exercise: DraftExercise,
+    plates: PlateSettings,
 ) {
     val edit = { reps: Int, weight: Double? -> actions.edit(exerciseId, set.id, reps, weight) }
     // The label sits above the controls: beside them a narrow phone squeezes it to one letter per line.
@@ -136,6 +142,11 @@ private fun RepSetRow(
             ) { step -> edit(set.reps, if (step > 0) heavier(set.weightKg) else lighter(set.weightKg)) }
             Spacer(Modifier.weight(1f))
             DoneButton(set.done, label) { actions.toggle(exerciseId, set.id) }
+        }
+        // The barbell plates follow the stepper live (ADR-029); done sets show nothing.
+        val weightKg = set.weightKg
+        if (!set.done && exercise.equipment == ExerciseEquipment.Barbell && weightKg != null) {
+            PlatesCaption(Plates.perSide(weightKg, plates.barKg, plates.enabledPlatesKg), plates)
         }
     }
 }

@@ -86,9 +86,26 @@ struct PlatesTests {
     }
 
     @Test func profileWithPlatesKeys() throws {
-        let json = #"{"display_name":"A","height_cm":null,"weekly_strength_target":3,"bar_weight_kg":15,"enabled_plates_kg":[20,10],"latest_bodyweight":null}"#
+        let json = #"{"display_name":"A","height_cm":null,"weekly_strength_target":3,"bar_weight_kg":15,"enabled_plates_kg":[20,10],"plate_colors":{"25":"blue"},"latest_bodyweight":null}"#
         let profile = try MakarraJSON.decode(Profile.self, from: Data(json.utf8))
         #expect(profile.plateSettings.barKg == 15)
         #expect(profile.plateSettings.enabledPlatesKg == [20, 10])
+        #expect(profile.plateSettings.colorKey(for: 25) == "blue")
+    }
+
+    @Test func plateColorFallbackAndReset() throws {
+        var settings = PlateSettings(plateColors: ["25": "blue", "10": "pink", "7": "red"])
+        #expect(settings.colorKey(for: 25) == "blue")
+        #expect(settings.colorKey(for: 10) == "green")
+        #expect(settings.colorKey(for: 2.5) == "red")
+        #expect(settings.colorKey(for: 1.25) == "silver")
+
+        let json = #"{"display_name":"A","height_cm":null,"weekly_strength_target":3,"plate_colors":{"25":"blue"},"latest_bodyweight":null}"#
+        let profile = try MakarraJSON.decode(Profile.self, from: Data(json.utf8))
+        var draft = ProfileDraft(profile)
+        draft.resetColors()
+        #expect(draft.plateColors.isEmpty)
+        settings.plateColors = draft.plateColors
+        #expect(settings.colorKey(for: 25) == "red")
     }
 }

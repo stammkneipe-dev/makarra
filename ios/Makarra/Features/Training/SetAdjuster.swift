@@ -177,6 +177,7 @@ struct SetAdjuster: View {
         if current.field == .weight, exercise.equipment == .barbell, let weightKg = set.weightKg {
             PlatesLine(
                 result: platesPerSide(targetKg: weightKg, barKg: training.plateSettings.barKg, enabledPlates: training.plateSettings.enabledPlatesKg),
+                settings: training.plateSettings,
                 height: 34
             )
         }

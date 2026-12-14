@@ -38,6 +38,10 @@ data class SessionExercise(
     val superset: Int?,
     @SerialName("warmup_sets") val warmupSets: List<SetEntry>,
     val sets: List<SetEntry>,
+    /** Barbell drives the plate hints (ADR-029); null on catalog rows and old servers. Last, so positional callers keep compiling. */
+    @Serializable(with = UnknownEquipmentAsNull::class)
+    @SerialName("exercise_equipment")
+    val exerciseEquipment: ExerciseEquipment? = null,
 )
 
 /** `client_request_id` is not required in OpenAPI: absent decodes as null. */

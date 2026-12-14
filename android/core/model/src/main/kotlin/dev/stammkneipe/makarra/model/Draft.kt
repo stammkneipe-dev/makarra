@@ -39,6 +39,9 @@ data class DraftExercise(
     val notes: String?,
     val sets: List<DraftSet>,
     val superset: Int?,
+    /** Barbell drives the plate hints (ADR-029); absent in drafts saved before it. */
+    @Serializable(with = UnknownEquipmentAsNull::class)
+    val equipment: ExerciseEquipment? = null,
 )
 
 @Serializable

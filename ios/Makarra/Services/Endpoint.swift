@@ -179,6 +179,7 @@ struct ProfileUpdate: Encodable, Sendable, Equatable {
     /// Nil from callers that do not touch the plate settings (ADR-029); then the keys stay out.
     var barWeightKg: Double? = nil
     var enabledPlatesKg: [Double]? = nil
+    var plateColors: [String: String]? = nil
 
     enum CodingKeys: String, CodingKey {
         case displayName = "display_name"
@@ -186,6 +187,7 @@ struct ProfileUpdate: Encodable, Sendable, Equatable {
         case weeklyStrengthTarget = "weekly_strength_target"
         case barWeightKg = "bar_weight_kg"
         case enabledPlatesKg = "enabled_plates_kg"
+        case plateColors = "plate_colors"
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -195,6 +197,7 @@ struct ProfileUpdate: Encodable, Sendable, Equatable {
         try container.encode(weeklyStrengthTarget, forKey: .weeklyStrengthTarget)
         if let barWeightKg { try container.encode(barWeightKg, forKey: .barWeightKg) }
         if let enabledPlatesKg { try container.encode(enabledPlatesKg, forKey: .enabledPlatesKg) }
+        if let plateColors { try container.encode(plateColors, forKey: .plateColors) }
     }
 }
 

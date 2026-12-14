@@ -29,6 +29,10 @@ data class PlanExercise(
     val superset: Int?,
     @SerialName("warmup_sets") val warmupSets: List<PlanSet>,
     val sets: List<PlanSet>,
+    /** Barbell drives the plate hints (ADR-029); null on catalog rows and old servers. Last, so positional callers keep compiling. */
+    @Serializable(with = UnknownEquipmentAsNull::class)
+    @SerialName("exercise_equipment")
+    val exerciseEquipment: ExerciseEquipment? = null,
 )
 
 @Serializable

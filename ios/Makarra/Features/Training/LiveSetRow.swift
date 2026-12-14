@@ -25,7 +25,8 @@ struct SetRow: View {
         Group {
             if let weightKg = set.weightKg, !set.done, isBarbell {
                 PlatesLine(
-                    result: platesPerSide(targetKg: weightKg, barKg: training.plateSettings.barKg, enabledPlates: training.plateSettings.enabledPlatesKg)
+                    result: platesPerSide(targetKg: weightKg, barKg: training.plateSettings.barKg, enabledPlates: training.plateSettings.enabledPlatesKg),
+                    settings: training.plateSettings
                 )
             }
         }

@@ -35,6 +35,7 @@ struct Profile: Codable, Sendable, Equatable {
     /// Plain optionals: a Worker before ADR-029 does not send these keys.
     let barWeightKg: Double?
     let enabledPlatesKg: [Double]?
+    let plateColors: [String: String]?
     @Nullable var latestBodyweight: LatestBodyweight?
 
     enum CodingKeys: String, CodingKey {
@@ -43,12 +44,17 @@ struct Profile: Codable, Sendable, Equatable {
         case weeklyStrengthTarget = "weekly_strength_target"
         case barWeightKg = "bar_weight_kg"
         case enabledPlatesKg = "enabled_plates_kg"
+        case plateColors = "plate_colors"
         case latestBodyweight = "latest_bodyweight"
     }
 
     /// The barbell settings with the server defaults for a Worker that predates them (ADR-029).
     var plateSettings: PlateSettings {
-        PlateSettings(barKg: barWeightKg ?? 20, enabledPlatesKg: enabledPlatesKg ?? PlateSettings.allPlates)
+        PlateSettings(
+            barKg: barWeightKg ?? 20,
+            enabledPlatesKg: enabledPlatesKg ?? PlateSettings.allPlates,
+            plateColors: plateColors ?? [:]
+        )
     }
 }
 

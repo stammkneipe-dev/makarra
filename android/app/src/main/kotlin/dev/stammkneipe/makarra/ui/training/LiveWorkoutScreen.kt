@@ -50,6 +50,7 @@ import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.LocalId
+import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.training.LiveScreenResumed
@@ -80,13 +81,16 @@ fun KraftScreen(
                 modifier = modifier,
                 extra = idle,
             )
-        is LiveState.Active ->
+        is LiveState.Active -> {
+            val plates by model.plateSettings.collectAsStateWithLifecycle()
             LiveWorkoutScreen(
                 state = current,
                 actions = LiveActions(model),
                 onAddExercise = onAddExercise,
                 modifier = modifier,
+                plates = plates,
             )
+        }
         is LiveState.Posted ->
             PostedScreen(
                 state = current,
@@ -220,6 +224,7 @@ fun LiveWorkoutScreen(
     actions: LiveActions,
     onAddExercise: () -> Unit,
     modifier: Modifier = Modifier,
+    plates: PlateSettings = PlateSettings(),
 ) {
     val draft = state.draft
     val finishing = state.finishing
@@ -263,7 +268,7 @@ fun LiveWorkoutScreen(
             val rest = draft.rest
             if (rest is RestState.Running) RestBanner(rest, onSkip = actions::skipRest)
             if (notice != null) NoticeBanner(notice, onDismiss = actions::dismissNotice)
-            ExerciseList(draft, actions, onAdd = onAddExercise)
+            ExerciseList(draft, actions, onAdd = onAddExercise, plates = plates)
         }
     }
     if (confirmDiscard) {
@@ -282,6 +287,7 @@ private fun ExerciseList(
     draft: WorkoutDraft,
     actions: LiveActions,
     onAdd: () -> Unit,
+    plates: PlateSettings = PlateSettings(),
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -300,7 +306,7 @@ private fun ExerciseList(
             }
         }
         itemsIndexed(draft.exercises, key = { _, exercise -> exercise.id.value }) { index, _ ->
-            ExerciseCard(index, draft, actions)
+            ExerciseCard(index, draft, actions, plates)
         }
         if (draft.exercises.isNotEmpty()) {
             item {

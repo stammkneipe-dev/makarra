@@ -131,6 +131,7 @@ struct ProfileDraft: Sendable, Equatable {
     var weeklyStrengthTarget: Int
     var barKg: Double
     var enabledPlatesKg: [Double]
+    var plateColors: [String: String]
 
     init(_ profile: Profile) {
         displayName = profile.displayName
@@ -138,6 +139,28 @@ struct ProfileDraft: Sendable, Equatable {
         weeklyStrengthTarget = profile.weeklyStrengthTarget
         barKg = profile.plateSettings.barKg
         enabledPlatesKg = profile.plateSettings.enabledPlatesKg
+        plateColors = profile.plateSettings.plateColors
+    }
+
+    func colorKey(for plate: Double) -> String {
+        PlateSettings(barKg: barKg, enabledPlatesKg: enabledPlatesKg, plateColors: plateColors).colorKey(for: plate)
+    }
+
+    mutating func setColor(_ plate: Double, key: String?) {
+        let denom = PlateSettings.denomKey(plate)
+        if let key {
+            plateColors[denom] = key
+        } else {
+            plateColors.removeValue(forKey: denom)
+        }
+    }
+
+    mutating func resetColors() {
+        plateColors = [:]
+    }
+
+    var settings: PlateSettings {
+        PlateSettings(barKg: barKg, enabledPlatesKg: enabledPlatesKg, plateColors: plateColors)
     }
 
     func plateEnabled(_ plate: Double) -> Bool { enabledPlatesKg.contains(plate) }
@@ -183,7 +206,8 @@ struct ProfileDraft: Sendable, Equatable {
         guard issues.isEmpty else { return .invalid(issues) }
         return .valid(ProfileUpdate(
             displayName: name, heightCm: height, weeklyStrengthTarget: weeklyStrengthTarget,
-            barWeightKg: barKg, enabledPlatesKg: PlateSettings.allPlates.filter(enabledPlatesKg.contains)
+            barWeightKg: barKg, enabledPlatesKg: PlateSettings.allPlates.filter(enabledPlatesKg.contains),
+            plateColors: plateColors.filter { PlateSettings.paletteKeys.contains($0.value) }
         ))
     }
 }
