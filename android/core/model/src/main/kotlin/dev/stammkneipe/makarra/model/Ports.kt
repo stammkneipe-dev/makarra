@@ -423,3 +423,28 @@ sealed class HealthReadFailure(
         failure: Throwable,
     ) : HealthReadFailure(failure.message ?: "health connect", failure)
 }
+
+/**
+ * Body measurements (#287). Kept apart from [MakarraApi] so the tracking screen's fakes implement
+ * only what they use, and the weight API stays the one the outbox knows.
+ */
+interface MeasurementApi {
+    suspend fun measurements(
+        kind: String? = null,
+        limit: Int? = null,
+    ): List<Measurement>
+
+    suspend fun createMeasurement(body: NewMeasurement): Measurement
+
+    suspend fun updateMeasurement(
+        id: String,
+        body: NewMeasurement,
+    ): Measurement
+
+    suspend fun deleteMeasurement(id: String)
+
+    suspend fun measurementTrend(
+        kind: String,
+        weeks: Int,
+    ): MeasurementTrend
+}

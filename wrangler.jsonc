@@ -82,6 +82,12 @@
       "binding": "PREMIUM_ASSETS",
       "bucket_name": "stammkneipe-premium-assets",
     },
+    // Private progress photos (#287). Only the Worker reads it, through authenticated routes;
+    // never a public bucket or custom domain. Create it before deploying this change.
+    {
+      "binding": "PROGRESS_PHOTOS",
+      "bucket_name": "makarra-progress-photos",
+    },
   ],
   // Dynamic client registration (POST /oauth/register) per client IP: 10 a minute (ADR-008, #132).
   "ratelimits": [
