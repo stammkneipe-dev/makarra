@@ -162,20 +162,28 @@ final class AccessibilityAuditTests: XCTestCase {
     /// Drags from the middle of the screen, above the floating bar, until `element` can be tapped.
     private func scroll(_ app: XCUIApplication, until element: XCUIElement) {
         for _ in 0..<20 where !(element.exists && element.isHittable) {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
+            drag(app, from: 0.5, to: 0.2)
         }
         // Hittable can mean a sliver above the floating bar, and a tap while the list still glides
         // only stops it: one more drag, then wait for the list to settle.
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
+        drag(app, from: 0.5, to: 0.2)
         var frame = element.frame
         for _ in 0..<10 {
             usleep(300_000)
             if element.frame == frame { break }
             frame = element.frame
         }
+        // That extra drag can push a row past the top edge on a long list, and dragging up never
+        // brings it back: drag down while it sits above the screen.
+        for _ in 0..<5 where element.exists && !element.isHittable && element.frame.minY < 60 {
+            drag(app, from: 0.3, to: 0.6)
+        }
         XCTAssertTrue(element.isHittable, "not reached: \(element)\n\(app.debugDescription)")
+    }
+
+    private func drag(_ app: XCUIApplication, from: CGFloat, to: CGFloat) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+        start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
     }
 
     /// Fails on every issue `KnownAuditIssues` does not list, with the element's frame and the key

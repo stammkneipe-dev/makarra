@@ -16,6 +16,26 @@ enum HealthScope: String, CaseIterable, Sendable {
     static let swimAnchorKey = "health.workouts.swimAnchor"
 }
 
+/// What iOS reports about this app's permission to *write* one scope. Read access is never
+/// reported: a denied read just returns nothing, so the app cannot know it.
+enum HealthWriteStatus: Sendable, Equatable {
+    /// The user has not decided on this type yet; the next `requestAccess` shows the sheet.
+    case notAsked
+    /// The user allowed writing this type.
+    case allowed
+    /// The user denied writing this type. Only the Health app can change it.
+    case denied
+
+    init(_ status: HKAuthorizationStatus) {
+        switch status {
+        case .sharingAuthorized: self = .allowed
+        case .sharingDenied: self = .denied
+        case .notDetermined: self = .notAsked
+        @unknown default: self = .notAsked
+        }
+    }
+}
+
 /// Where a swim took place, from `HKMetadataKeySwimmingLocationType`.
 enum SwimLocation: Sendable, Equatable {
     case pool
@@ -63,6 +83,8 @@ struct HealthBatch<Item: Sendable>: Sendable {
 protocol HealthStore: Sendable {
     var isAvailable: Bool { get }
     func requestAccess(_ scope: HealthScope) async -> Bool
+    /// Write access as iOS reports it; reading is never reported.
+    func writeStatus(_ scope: HealthScope) -> HealthWriteStatus
     func rides(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthRide>
     func swims(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthSwim>
     func weights(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthWeight>
@@ -89,6 +111,18 @@ struct SystemHealthStore: HealthStore {
         } catch {
             return false
         }
+    }
+
+    /// The share types of `requestAccess` are the ones this reports on: strength workouts and
+    /// body mass. iOS shows its sheet only for types not decided yet, so `.denied` stays until the
+    /// user changes it in the Health app.
+    func writeStatus(_ scope: HealthScope) -> HealthWriteStatus {
+        guard isAvailable else { return .notAsked }
+        let type: HKObjectType = switch scope {
+        case .workouts: HKObjectType.workoutType()
+        case .bodyMass: HKQuantityType(.bodyMass)
+        }
+        return HealthWriteStatus(store.authorizationStatus(for: type))
     }
 
     func rides(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthRide> {
