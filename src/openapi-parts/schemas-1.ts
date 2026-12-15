@@ -181,6 +181,9 @@ export const schemas1 = {
       "distance_m",
       "level",
       "warmup",
+      "set_type",
+      "rpe",
+      "rir",
     ],
     properties: {
       id: {
@@ -212,6 +215,23 @@ export const schemas1 = {
         type: "boolean",
         description:
           "True for a warm-up strength set. Warm-ups sit in warmup_sets; no statistic counts them.",
+      },
+      set_type: {
+        type: "string",
+        enum: ["normal", "drop", "failure", "rest_pause"],
+        description: "How the set was performed. New values may appear; treat unknown as normal.",
+      },
+      rpe: {
+        type: ["number", "null"],
+        minimum: 1,
+        maximum: 10,
+        description: "Rate of perceived exertion, 1 to 10 in half steps; null when not recorded.",
+      },
+      rir: {
+        type: ["integer", "null"],
+        minimum: 0,
+        maximum: 10,
+        description: "Reps in reserve, 0 to 10; null when not recorded.",
       },
     },
   },

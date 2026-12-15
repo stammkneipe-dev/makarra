@@ -35,6 +35,9 @@ function mergeSet(set: Readonly<SetEntry>, sent: Readonly<SetPatch>, kind: SetKi
     duration_s: patch.duration_s ?? set.duration_s,
     distance_m: patch.distance_m === undefined ? set.distance_m : patch.distance_m,
     level: patch.level === undefined ? set.level : patch.level,
+    set_type: patch.set_type ?? set.set_type,
+    rpe: patch.rpe === undefined ? set.rpe : patch.rpe,
+    rir: patch.rir === undefined ? set.rir : patch.rir,
   };
 }
 

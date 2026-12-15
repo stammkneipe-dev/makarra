@@ -23,3 +23,13 @@ export type Profile = {
   plate_colors: Readonly<Partial<Record<string, PlateColorKey>>>;
   latest_bodyweight: { measured_on: DateString; weight_kg: number } | null;
 };
+
+export type Identity = { issuer: string; subject: string; email: string | null };
+
+export type Bodyweight = {
+  id: string;
+  measured_on: DateString;
+  weight_kg: number;
+  notes: string | null;
+  created_at: string;
+};
