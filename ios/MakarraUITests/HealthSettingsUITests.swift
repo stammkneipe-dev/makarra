@@ -11,13 +11,16 @@ final class HealthSettingsUITests: XCTestCase {
             openTab(app, "Einstellungen")
             // In list order, so each scroll only goes forward; a lazy list may drop rows above.
             let status = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Schreiben:'")).firstMatch
+            // One row per type: title and write status, the connection state once.
+            let workouts = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH 'Trainings, Schreiben:'")).firstMatch
             let rows: [(String, XCUIElement)] = [
                 ("section header", app.staticTexts["Apple Health"]),
+                ("workouts row", workouts),
                 // The status lines always say what they are: write access, the only thing iOS reports.
                 ("write status", status),
                 ("ask again", app.buttons["Zugriff erneut anfragen"]),
-                ("change in Health", app.buttons["In Health ändern"]),
-                ("step path", app.staticTexts["Health → Teilen → Apps → Makarra"]),
+                ("step path", app.staticTexts["Health-App öffnen → Teilen → Apps → Makarra"]),
             ]
             for (name, element) in rows {
                 scroll(app, until: element)

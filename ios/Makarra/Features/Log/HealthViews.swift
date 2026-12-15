@@ -83,7 +83,6 @@ enum HealthWriteCopy {
 /// stop, and where to change a decision the app cannot.
 struct HealthSettingsSection: View {
     let health: HealthSync
-    @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var revision = 0
     @State private var asking = false
@@ -94,7 +93,7 @@ struct HealthSettingsSection: View {
                 Text("Makarra schreibt Krafttrainings und Wiegungen nach Apple Health und liest Radfahrten, Schwimmen und Körpergewicht.")
                     .typeRole(.subhead)
                     .foregroundStyle(Color.inkSecondary)
-                row(String(localized: "Fahrten, Schwimmen und Krafttrainings"), scope: .workouts)
+                row(String(localized: "Trainings"), scope: .workouts)
                 row(String(localized: "Körpergewicht"), scope: .bodyMass)
                 Button {
                     asking = true
@@ -107,14 +106,7 @@ struct HealthSettingsSection: View {
                     Label("Zugriff erneut anfragen", systemImage: "arrow.clockwise")
                 }
                 .disabled(asking)
-                Button {
-                    // x-apple-health:// opens the Health app (checked on the simulator). iOS has no
-                    // documented URL for a permission screen, so the steps below say where to tap.
-                    if let url = URL(string: "x-apple-health://") { openURL(url) }
-                } label: {
-                    Label("In Health ändern", systemImage: "heart.text.square")
-                }
-                Text("Health → Teilen → Apps → Makarra")
+                Text("Health-App öffnen → Teilen → Apps → Makarra")
                     .typeRole(.caption)
                     .foregroundStyle(Color.inkSecondary)
             } else {
@@ -137,9 +129,12 @@ struct HealthSettingsSection: View {
         }
     }
 
+    @ViewBuilder
     private func row(_ title: String, scope: HealthScope) -> some View {
-        LabeledContent {
-            if health.isConnected(scope) {
+        let connected = health.isConnected(scope)
+        let status = HealthWriteCopy.line(health.writeStatus(scope))
+        let base = LabeledContent {
+            if connected {
                 Button("Trennen", role: .destructive) {
                     health.disconnect(scope)
                     revision += 1
@@ -151,11 +146,24 @@ struct HealthSettingsSection: View {
         } label: {
             VStack(alignment: .leading, spacing: Theme.Space.unit) {
                 Text(title)
-                Text(HealthWriteCopy.line(health.writeStatus(scope)))
+                Text(status)
                     .typeRole(.footnote)
                     .foregroundStyle(Color.inkSecondary)
             }
         }
         .typeRole(.body)
+
+        if connected {
+            // "Trennen" stays its own button, with the row's texts beside it.
+            base
+        } else {
+            // One VoiceOver element: title, write status and connection state once each. The
+            // trailing text stays visible, but is not read a second time as its own element.
+            base
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(
+                    Text(verbatim: "\(title), \(status), \(String(localized: "Nicht verbunden"))")
+                )
+        }
     }
 }

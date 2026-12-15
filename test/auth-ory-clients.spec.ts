@@ -104,7 +104,7 @@ describe("login page", () => {
 
     expect(page).toContain("Anmelden oder registrieren");
     expect(page).not.toContain("Mit stammkneipe-Konto anmelden");
-    expect(page).toContain("Apple, Google oder Passkey");
+    expect(page).toContain("Apple, Google, Codeberg oder E-Mail-Code");
     expect(page).not.toContain("/auth/oidc/access/start");
   });
 

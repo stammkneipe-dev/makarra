@@ -35,7 +35,7 @@
     "OIDC_ORY_CLIENT_ID": "makarra-web",
     "OIDC_ORY_REDIRECT_URI": "https://makarra.stammkneipe.dev/auth/oidc/ory/callback",
     "OIDC_ORY_DISPLAY_NAME": "stammkneipe-Konto",
-    "OIDC_ORY_HINT": "Apple, Google oder Passkey",
+    "OIDC_ORY_HINT": "Apple, Google, Codeberg oder E-Mail-Code",
     "OIDC_ORY_REQUIRE_EMAIL_VERIFIED": "true",
     "OIDC_ORY_ID_TOKEN_ALG": "RS256",
     // Takeover of the stored Access identities by verified mailbox on a first Ory login. Needs only
