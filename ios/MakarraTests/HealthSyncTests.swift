@@ -1,4 +1,5 @@
 import Foundation
+import HealthKit
 import SwiftUI
 import Testing
 @testable import Makarra
@@ -23,10 +24,17 @@ private final class FakeHealth: HealthStore, @unchecked Sendable {
     var strength: [(Date, Date)] = []
     var syncIdentifiers: [String] = []
     var weights: [Double] = []
+    var asked: [HealthScope] = []
+    var status: HealthWriteStatus = .notAsked
     private var served = 0
 
     var isAvailable: Bool { true }
-    func requestAccess(_ scope: HealthScope) async -> Bool { true }
+    func requestAccess(_ scope: HealthScope) async -> Bool {
+        asked.append(scope)
+        return true
+    }
+
+    func writeStatus(_ scope: HealthScope) -> HealthWriteStatus { status }
 
     func rides(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthRide> {
         anchorsSeen.append(anchor)
@@ -398,6 +406,49 @@ struct HealthSwimImportTests {
         try await sync.importSwims()
         sync.disconnect(.workouts)
         #expect(defaults.data(forKey: HealthScope.swimAnchorKey) == nil)
+    }
+}
+
+@Suite("Apple Health access")
+struct HealthAccessTests {
+    /// iOS reports write access only; the three answers map one to one, and nothing claims read.
+    @Test func mapsWhatIOSReportsAboutWriting() {
+        #expect(HealthWriteStatus(HKAuthorizationStatus.notDetermined) == .notAsked)
+        #expect(HealthWriteStatus(HKAuthorizationStatus.sharingDenied) == .denied)
+        #expect(HealthWriteStatus(HKAuthorizationStatus.sharingAuthorized) == .allowed)
+    }
+
+    @Test func theLineAlwaysSaysWriting() {
+        #expect(HealthWriteCopy.line(.allowed) == "Schreiben: Erlaubt")
+        #expect(HealthWriteCopy.line(.denied) == "Schreiben: Nicht erlaubt")
+        #expect(HealthWriteCopy.line(.notAsked) == "Schreiben: Noch nicht gefragt")
+    }
+
+    /// Asking again asks both scopes and marks neither connected: the sheet may not even show.
+    @MainActor
+    @Test func askingAgainAsksBothScopesAndConnectsNothing() async throws {
+        let health = FakeHealth()
+        let suite = "health-ask-again"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let login = LoginState(vault: MemoryVault()) { tokens in APIClient(transport: BodyTransport([]), tokens: tokens) }
+        let sync = HealthSync(app: login, store: health, defaults: defaults, now: { connectedAt })
+        await sync.requestAccessAgain()
+        #expect(health.asked == [.workouts, .bodyMass])
+        #expect(defaults.object(forKey: HealthScope.workouts.connectedKey) == nil)
+        #expect(defaults.object(forKey: HealthScope.bodyMass.connectedKey) == nil)
+    }
+
+    @MainActor
+    @Test func theStatusComesFromTheStore() throws {
+        let health = FakeHealth()
+        health.status = .denied
+        let suite = "health-status"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let login = LoginState(vault: MemoryVault()) { tokens in APIClient(transport: BodyTransport([]), tokens: tokens) }
+        let sync = HealthSync(app: login, store: health, defaults: defaults, now: { connectedAt })
+        #expect(sync.writeStatus(.workouts) == .denied)
     }
 }
 

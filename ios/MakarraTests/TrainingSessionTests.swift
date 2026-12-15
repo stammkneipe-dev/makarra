@@ -78,6 +78,7 @@ private final class StrengthHealth: HealthStore, @unchecked Sendable {
     var syncIdentifiers: [String] = []
     var isAvailable: Bool { true }
     func requestAccess(_ scope: HealthScope) async -> Bool { true }
+    func writeStatus(_ scope: HealthScope) -> HealthWriteStatus { .notAsked }
     func rides(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthRide> { HealthBatch(items: [], anchor: Data()) }
     func swims(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthSwim> { HealthBatch(items: [], anchor: Data()) }
     func weights(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthWeight> { HealthBatch(items: [], anchor: Data()) }

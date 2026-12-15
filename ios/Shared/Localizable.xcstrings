@@ -7008,7 +7008,30 @@
         }
       }
     },
+    "Health → Teilen → Apps → Makarra" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health → Sharing → Apps → Makarra"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salud → Compartir → Apps → Makarra"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saúde → Compartilhar → Apps → Makarra"
+          }
+        }
+      }
+    },
     "Health-App öffnen" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7186,6 +7209,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salvar em Fotos"
+          }
+        }
+      }
+    },
+    "In Health ändern" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change in Health"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar en Salud"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar em Saúde"
           }
         }
       }
@@ -8732,6 +8777,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O Makarra lê seu peso corporal do Apple Health, por exemplo da balança, e salva as pesagens feitas no app lá."
+          }
+        }
+      }
+    },
+    "Makarra schreibt Krafttrainings und Wiegungen nach Apple Health und liest Radfahrten, Schwimmen und Körpergewicht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makarra writes strength workouts and weigh-ins to Apple Health and reads rides, swims and body weight."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makarra escribe entrenamientos de fuerza y pesajes en Apple Health y lee salidas en bici, natación y peso corporal."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Makarra grava treinos de força e pesagens no Apple Health e lê pedaladas, natação e peso corporal."
           }
         }
       }
@@ -11327,6 +11394,72 @@
         }
       }
     },
+    "Schreiben: Erlaubt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing: Allowed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escritura: Permitida"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escrita: Permitida"
+          }
+        }
+      }
+    },
+    "Schreiben: Nicht erlaubt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing: Not allowed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escritura: No permitida"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escrita: Não permitida"
+          }
+        }
+      }
+    },
+    "Schreiben: Noch nicht gefragt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing: Not asked yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escritura: Aún no solicitada"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escrita: Ainda não solicitada"
+          }
+        }
+      }
+    },
     "Schritt %lld: %@" : {
       "localizations" : {
         "de" : {
@@ -13478,6 +13611,7 @@
       }
     },
     "Verbinden auf den Seiten Rad, Schwimmen und Gewicht. Welche Daten die App lesen und schreiben darf, regelst du in der Health-App unter Profil → Apps." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -13495,6 +13629,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conecte nas páginas Bicicleta, Natação e Peso. Quais dados o app pode ler e escrever você define no app Saúde, em Perfil → Apps."
+          }
+        }
+      }
+    },
+    "Verbinden auf den Seiten Rad, Schwimmen und Gewicht. Welche Daten die App lesen und schreiben darf, regelst du in der Health-App." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect on the Bike, Swimming and Weight pages. You set which data the app can read and write in the Health app."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta desde las páginas de Bici, Natación y Peso. Los datos que la app puede leer y escribir se definen en la app Salud."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecte nas páginas Bicicleta, Natação e Peso. Quais dados o app pode ler e escrever você define no app Saúde."
           }
         }
       }
@@ -14969,6 +15125,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tentativas demais. Tente novamente mais tarde."
+          }
+        }
+      }
+    },
+    "Zugriff erneut anfragen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request access again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitar acceso de nuevo"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitar acesso novamente"
           }
         }
       }

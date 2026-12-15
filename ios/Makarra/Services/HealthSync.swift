@@ -50,6 +50,20 @@ final class HealthSync {
         return true
     }
 
+    /// Asks Health for both scopes again. iOS shows its sheet only for types the user has not
+    /// decided yet, so after an allow or deny this returns without any UI; the Health app is the
+    /// only place to change a decision. Nothing is marked connected here.
+    func requestAccessAgain() async {
+        guard store.isAvailable else { return }
+        _ = await store.requestAccess(.workouts)
+        _ = await store.requestAccess(.bodyMass)
+    }
+
+    /// What iOS reports about writing one scope, for the Apple Health section.
+    func writeStatus(_ scope: HealthScope) -> HealthWriteStatus {
+        store.writeStatus(scope)
+    }
+
     /// Stops syncing. Data already imported stays in the log.
     func disconnect(_ scope: HealthScope) {
         defaults.removeObject(forKey: scope.connectedKey)
