@@ -14,6 +14,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -161,13 +162,13 @@ class WatchOutboxTest {
             val gate = CompletableDeferred<Unit>()
             var first = true
             val sync =
-                ConflatedSync(CoroutineScope(coroutineContext + SupervisorJob())) { commands ->
+                ConflatedSync(CoroutineScope(coroutineContext + SupervisorJob()), sync = { commands ->
                     synced.add(commands.map { it.id })
                     if (first) {
                         first = false
                         gate.await()
                     }
-                }
+                })
 
             sync.submit(listOf(command("c1")))
             runCurrent()
@@ -187,5 +188,60 @@ class WatchOutboxTest {
         outbox.enqueue(command("c1"))
         outbox.pending().toMutableList().clear()
         assertEquals(listOf("c1"), outbox.pending().map { it.id })
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class) // advanceTimeBy is still marked experimental.
+    @Test
+    fun failedSyncRetriesItselfWithBackoff() =
+        runTest {
+            val synced = mutableListOf<List<String>>()
+            var attempts = 0
+            val sync =
+                ConflatedSync(CoroutineScope(coroutineContext + SupervisorJob()), sync = { commands ->
+                    attempts++
+                    if (attempts == 1) error("Play Services unavailable")
+                    synced.add(commands.map { it.id })
+                })
+
+            sync.submit(listOf(command("c1")))
+            runCurrent()
+            // The failed list is kept and waits for its own retry, not the next change.
+            assertEquals(emptyList<List<String>>(), synced)
+
+            advanceTimeBy(ConflatedSync.RETRY_BASE_MILLIS)
+            runCurrent()
+
+            assertEquals(listOf(listOf("c1")), synced)
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class) // advanceTimeBy is still marked experimental.
+    @Test
+    fun aNewerListReplacesTheRetriedOne() =
+        runTest {
+            val synced = mutableListOf<List<String>>()
+            var attempts = 0
+            val sync =
+                ConflatedSync(CoroutineScope(coroutineContext + SupervisorJob()), sync = { commands ->
+                    attempts++
+                    if (attempts == 1) error("offline")
+                    synced.add(commands.map { it.id })
+                })
+
+            sync.submit(listOf(command("c1")))
+            runCurrent()
+            sync.submit(listOf(command("c1"), command("c2")))
+            advanceTimeBy(ConflatedSync.RETRY_BASE_MILLIS)
+            runCurrent()
+
+            // The retry publishes the newest list once; the failed one does not follow it.
+            assertEquals(listOf(listOf("c1", "c2")), synced)
+        }
+
+    @Test
+    fun retryBackoffDoublesAndIsCapped() {
+        assertEquals(
+            listOf(1_000L, 2_000L, 4_000L, 8_000L, 60_000L),
+            listOf(1, 2, 3, 4, 8).map(ConflatedSync::retryDelayMillis),
+        )
     }
 }

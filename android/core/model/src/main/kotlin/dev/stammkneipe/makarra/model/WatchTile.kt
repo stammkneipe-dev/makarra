@@ -1,7 +1,5 @@
 package dev.stammkneipe.makarra.model
 
-import kotlinx.serialization.json.Json
-
 /**
  * How many of a stored week's sessions to show once Berlin has moved on.
  *
@@ -122,15 +120,9 @@ object TileUpdateThrottle {
     }
 }
 
-/** The `/makarra/week` JSON codec (issue #170), beside the snapshot/outbox codec in [WatchWire]. */
+/** The `/makarra/week` JSON codec (issue #170), on the one codec of [WatchWire]. */
 object WatchWeekWire {
-    private val json =
-        Json {
-            ignoreUnknownKeys = true
-            encodeDefaults = true
-        }
+    fun encode(week: WatchWeek): ByteArray = WatchWire.json.encodeToString(week).encodeToByteArray()
 
-    fun encode(week: WatchWeek): ByteArray = json.encodeToString(week).encodeToByteArray()
-
-    fun decode(bytes: ByteArray): WatchWeek = json.decodeFromString(bytes.decodeToString())
+    fun decode(bytes: ByteArray): WatchWeek = WatchWire.json.decodeFromString(bytes.decodeToString())
 }
