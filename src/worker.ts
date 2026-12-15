@@ -1,6 +1,7 @@
 import type { OAuthResourceTokenValidation } from "@cloudflare/workers-oauth-provider";
 import { OAuthResourceServer } from "@cloudflare/workers-oauth-provider";
 import { createApp } from "./app";
+import { MAX_BODY_BYTES } from "./app-boundary";
 import { requestLocale } from "./domain/locale";
 import { apiKeyAuth } from "./bearer";
 import { identityGate } from "./identity-gate";
@@ -22,6 +23,11 @@ const AUTHORIZATION_SERVER_PATHS: ReadonlySet<string> = new Set([
 ]);
 
 const RESOURCE_METADATA_PREFIX = "/.well-known/oauth-protected-resource";
+
+/** Paths served outside the Hono app whose handlers read the body themselves. */
+const LIMITED_BODY_PATHS: ReadonlySet<string> = new Set([TOKEN_PATH, REGISTER_PATH]);
+
+const BODY_TOO_LARGE = "Request body is too large.";
 
 type Validation = OAuthResourceTokenValidation<GrantProps> | null;
 
@@ -70,38 +76,109 @@ function mcpResourceServer(issuer: string): OAuthResourceServer<Env, GrantProps>
       fetch: (request, env, context) => {
         const url = new URL(request.url);
 
-        return mcpResponse(request, {
-          db: env.DB,
-          userId: context.props.userId,
-          clock: Date.now,
-          gate: identityGate(env),
-          locale: requestLocale(
-            url.searchParams.get("locale") ?? undefined,
-            request.headers.get("Accept-Language") ?? undefined,
-          ),
-        });
+        return mcpResponse(
+          request,
+          {
+            db: env.DB,
+            userId: context.props.userId,
+            clock: Date.now,
+            gate: identityGate(env),
+            locale: requestLocale(
+              url.searchParams.get("locale") ?? undefined,
+              request.headers.get("Accept-Language") ?? undefined,
+            ),
+          },
+          MAX_BODY_BYTES,
+        );
       },
     },
   });
 }
 
 /**
+ * Buffers a body up to MAX_BODY_BYTES so the OAuth library parses a bounded request. A declared
+ * Content-Length over the limit is refused unread; otherwise the read stops one byte past it.
+ * Undefined means the caller answers 413.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the runtime hands serve a mutable Request; this helper only reads it.
+async function limitedBody(request: Request): Promise<Request | undefined> {
+  const declared = request.headers.get("content-length");
+
+  if (declared !== null && Number(declared) > MAX_BODY_BYTES) return undefined;
+
+  if (request.body === null) return request;
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+
+  for (;;) {
+    // oxlint-disable-next-line no-await-in-loop -- a stream is read one chunk at a time.
+    const result = await reader.read();
+
+    if (result.done) break;
+
+    // oxlint-disable-next-line typescript/no-unsafe-assignment -- Request.body is ReadableStream<any> in the Worker types; a body stream yields Uint8Array chunks.
+    const value: Uint8Array = result.value;
+
+    size += value.byteLength;
+
+    if (size > MAX_BODY_BYTES) {
+      // oxlint-disable-next-line no-await-in-loop -- cancel before returning so the rest is not read.
+      await reader.cancel();
+
+      return undefined;
+    }
+
+    chunks.push(value);
+  }
+
+  const body = new Uint8Array(size);
+  let offset = 0;
+
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return new Request(request, { body, method: request.method });
+}
+
+/** OAuth error shape, so a client's token or registration error handling decodes it. */
+function bodyTooLarge(): Response {
+  return Response.json(
+    { error: "invalid_request", error_description: BODY_TOO_LARGE },
+    { status: 413, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+/**
  * Routes a request: /mcp and its RFC 9728 metadata to the resource server, the token, registration,
  * and RFC 8414 metadata endpoints to the authorization server, everything else to the Hono app.
  */
-// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the ExportedHandler contract fixes the runtime's mutable Request, Env, and ExecutionContext types.
-export function serve(request: Request, env: Env, context: ExecutionContext): Promise<Response> {
+export async function serve(
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the ExportedHandler contract fixes the runtime's mutable Request type.
+  request: Request,
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Env is the runtime's mutable binding type.
+  env: Env,
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- ExecutionContext is the runtime's mutable type.
+  context: ExecutionContext,
+): Promise<Response> {
   const { pathname } = new URL(request.url);
 
-  if (pathname === MCP_PATH || pathname.startsWith(RESOURCE_METADATA_PREFIX))
-    return mcpResourceServer(env.OAUTH_ISSUER).fetch(request, env, context);
+  const checked = LIMITED_BODY_PATHS.has(pathname) ? await limitedBody(request) : request;
 
-  if (pathname === REGISTER_PATH) return register(request, env, context);
+  if (checked === undefined) return bodyTooLarge();
+
+  if (pathname === MCP_PATH || pathname.startsWith(RESOURCE_METADATA_PREFIX))
+    return mcpResourceServer(env.OAUTH_ISSUER).fetch(checked, env, context);
+
+  if (pathname === REGISTER_PATH) return register(checked, env, context);
 
   if (AUTHORIZATION_SERVER_PATHS.has(pathname))
-    return authorizationServer(env.OAUTH_ISSUER).fetch(request, env, context);
+    return authorizationServer(env.OAUTH_ISSUER).fetch(checked, env, context);
 
-  return Promise.resolve(createApp().fetch(request, env, context));
+  return createApp().fetch(checked, env, context);
 }
 
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the library's fetch takes the runtime's mutable Request, Env, and ExecutionContext types.

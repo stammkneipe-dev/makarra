@@ -70,12 +70,19 @@ export function mcpServer(context: ToolContext): McpServer {
  */
 const ALLOWED_ORIGIN_HOSTS = ["makarra.stammkneipe.dev", "localhost", "127.0.0.1", "[::1]"];
 
-/** Serves one Streamable HTTP request for an authenticated user. */
-// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the SDK handler takes the runtime's mutable Request.
-export function mcpResponse(request: Request, context: ToolContext): Promise<Response> {
+/** Serves one Streamable HTTP request for an authenticated user, with a bounded request body. */
+export function mcpResponse(
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the SDK handler takes the runtime's mutable Request.
+  request: Request,
+  context: ToolContext,
+  maxBodyBytes: number,
+): Promise<Response> {
   const refused = originValidationResponse(request, ALLOWED_ORIGIN_HOSTS);
 
   if (refused !== undefined) return Promise.resolve(refused);
 
-  return createMcpHandler(() => mcpServer(context)).fetch(request);
+  // Same ceiling as the Hono app: a POST body over it is answered 413 before anything is parsed.
+  return createMcpHandler(() => mcpServer(context), {
+    maxRequestBodySize: maxBodyBytes,
+  }).fetch(request);
 }
