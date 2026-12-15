@@ -42,43 +42,85 @@ class WatchTileTest {
     fun aWorkoutSnapshotWinsOverTheWeek() {
         assertEquals(
             TilePresentation.Workout("Push"),
-            WatchTileRules.present(workoutContext(), WatchWeek(2, 3)),
+            present(workoutContext(), WatchWeek(2, 3)),
         )
     }
 
     @Test
     fun idleWithAWeekShowsTheWeekCount() {
-        assertEquals(TilePresentation.Week(2, 3), WatchTileRules.present(WatchContext.Idle, WatchWeek(2, 3)))
-        assertEquals(TilePresentation.Week(2, 3), WatchTileRules.present(null, WatchWeek(2, 3)))
+        assertEquals(TilePresentation.Week(2, 3), present(WatchContext.Idle, WatchWeek(2, 3)))
+        assertEquals(TilePresentation.Week(2, 3), present(null, WatchWeek(2, 3)))
         assertEquals(
             TilePresentation.Week(0, 3),
-            WatchTileRules.present(WatchContext.Ended(WatchEnding.Saved(at)), WatchWeek(0, 3)),
+            present(WatchContext.Ended(WatchEnding.Saved(at)), WatchWeek(0, 3)),
         )
+        assertEquals("2/3", TilePresentation.Week(2, 3).countLabel)
     }
 
     @Test
     fun missingOrInvalidWeekShowsOnlyTheAppName() {
-        assertEquals(TilePresentation.AppName, WatchTileRules.present(WatchContext.Idle, null))
-        assertEquals(TilePresentation.AppName, WatchTileRules.present(null, null))
-        assertEquals(TilePresentation.AppName, WatchTileRules.present(WatchContext.Idle, WatchWeek(2, 0)))
-        assertEquals(TilePresentation.AppName, WatchTileRules.present(WatchContext.Idle, WatchWeek(-1, 3)))
+        assertEquals(TilePresentation.AppName, present(WatchContext.Idle, null))
+        assertEquals(TilePresentation.AppName, present(null, null))
+        assertEquals(TilePresentation.AppName, present(WatchContext.Idle, WatchWeek(2, 0)))
+        assertEquals(TilePresentation.AppName, present(WatchContext.Idle, WatchWeek(-1, 3)))
         // Fifteen is beyond the server's target range: not a week this phone could have sent.
-        assertEquals(TilePresentation.AppName, WatchTileRules.present(WatchContext.Idle, WatchWeek(2, 15)))
+        assertEquals(TilePresentation.AppName, present(WatchContext.Idle, WatchWeek(2, 15)))
+    }
+
+    @Test
+    fun lastMondayShowsZeroOnThisMondayAndSundayKeepsTheCount() {
+        val lastMonday = CalendarDate("2026-12-07")
+        val sunday = CalendarDate("2026-12-13")
+        val thisMonday = CalendarDate("2026-12-14")
+        val week = WatchWeek(2, 3, lastMonday)
+
+        assertEquals(2, WeekDisplay.displayedSessions(2, lastMonday, sunday))
+        assertEquals(0, WeekDisplay.displayedSessions(2, lastMonday, thisMonday))
+        assertEquals(TilePresentation.Week(0, 3), present(WatchContext.Idle, week, thisMonday))
+        assertEquals("0/3", TilePresentation.Week(0, 3).countLabel)
+    }
+
+    @Test
+    fun theSameMondayKeepsTheCount() {
+        val monday = CalendarDate("2026-12-14")
+        val wednesday = CalendarDate("2026-12-16")
+
+        assertEquals(2, WeekDisplay.displayedSessions(2, monday, wednesday))
+        assertEquals(TilePresentation.Week(2, 3), present(null, WatchWeek(2, 3, monday), wednesday))
+    }
+
+    @Test
+    fun aMissingOrUnreadableStartKeepsTheCount() {
+        val today = CalendarDate("2026-12-16")
+
+        assertEquals(2, WeekDisplay.displayedSessions(2, null, today))
+        assertEquals(2, WeekDisplay.displayedSessions(2, CalendarDate("not-a-date"), today))
+        assertEquals(TilePresentation.Week(2, 3), present(WatchContext.Idle, WatchWeek(2, 3), today))
     }
 
     @Test
     fun weekFromTakesTheLastWeekTheServerSent() {
         val response = WeeksResponse(target = 3, weeks = listOf(weekStat(1), weekStat(2)))
-        assertEquals(WatchWeek(2, 3), WatchTileRules.weekFrom(response))
+        assertEquals(WatchWeek(2, 3, CalendarDate("2026-12-14")), WatchTileRules.weekFrom(response))
         assertNull(WatchTileRules.weekFrom(WeeksResponse(target = 3, weeks = emptyList())))
     }
 
     @Test
     fun weekWireRoundTrips() {
-        val week = WatchWeek(strengthSessions = 2, target = 3)
+        val week = WatchWeek(strengthSessions = 2, target = 3, weekStart = CalendarDate("2026-12-14"))
         assertEquals(week, WatchWeekWire.decode(WatchWeekWire.encode(week)))
+        assertEquals(WatchWeek(2, 3), WatchWeekWire.decode(WatchWeekWire.encode(WatchWeek(2, 3))))
+        // A payload from before weekStart existed still decodes; the tile keeps that count.
+        val legacy = """{"strengthSessions":2,"target":3}""".encodeToByteArray()
+        assertEquals(WatchWeek(2, 3), WatchWeekWire.decode(legacy))
         assertEquals("/makarra/week", WatchPaths.WEEK)
     }
+
+    private fun present(
+        context: WatchContext?,
+        week: WatchWeek?,
+        today: CalendarDate = CalendarDate("2026-12-14"),
+    ): TilePresentation = WatchTileRules.present(context, week, today)
 
     @Test
     fun firstUpdateIsDueAndInsideOneMinuteIsNot() {

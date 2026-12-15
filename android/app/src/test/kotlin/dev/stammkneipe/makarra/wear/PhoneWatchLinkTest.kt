@@ -309,7 +309,10 @@ class PhoneWatchLinkTest {
 
             phone.weekPublisher.publish(response)
 
-            assertEquals(listOf(WatchWeek(2, 3)), transport.weeks.map(WatchWeekWire::decode))
+            assertEquals(
+                listOf(WatchWeek(2, 3, CalendarDate("2026-12-14"))),
+                transport.weeks.map(WatchWeekWire::decode),
+            )
             assertEquals(listOf(WatchPaths.WEEK), transport.wakes)
         }
 

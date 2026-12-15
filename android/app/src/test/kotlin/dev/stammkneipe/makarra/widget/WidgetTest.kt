@@ -82,6 +82,18 @@ class WidgetSnapshotStoreTest {
 
             assertEquals(WidgetSnapshot(1, 2, null, null), store.read())
         }
+
+    @Test
+    fun weekStartRoundTripsAndABadStartIsMissing() =
+        runTest {
+            store.write(WidgetSnapshot(2, 3, null, null, "2026-12-07"))
+
+            assertEquals(WidgetSnapshot(2, 3, null, null, "2026-12-07"), store.read())
+
+            file.writeText("""{"strength_sessions":1,"target":2,"week_start":"monday"}""")
+
+            assertEquals(WidgetSnapshot(1, 2, null, null), store.read())
+        }
 }
 
 /** The merge into the snapshot and the package rule that keeps the token out of the widget. */
@@ -91,7 +103,7 @@ class WidgetSnapshotMappingTest {
         val response = WeeksResponse(target = 3, weeks = listOf(week(1), week(2)))
         val current = WidgetSnapshot(0, 0, 82.4, -0.2)
 
-        assertEquals(WidgetSnapshot(2, 3, 82.4, -0.2), WidgetSnapshots.week(response, current))
+        assertEquals(WidgetSnapshot(2, 3, 82.4, -0.2, "2026-12-07"), WidgetSnapshots.week(response, current))
     }
 
     @Test
@@ -113,6 +125,14 @@ class WidgetSnapshotMappingTest {
         val trend = trend(latest = null, deltaKg = null)
 
         assertEquals(WidgetSnapshot(2, 3, null, null), WidgetSnapshots.weight(trend, WidgetSnapshot(2, 3, 82.4, -0.3)))
+    }
+
+    @Test
+    fun aWeightRefreshKeepsTheWeekStart() {
+        val trend = trend(latest = TrendPoint("w1", CalendarDate("2026-12-08"), 82.4, null), deltaKg = -0.3)
+        val current = WidgetSnapshot(2, 3, null, null, "2026-12-07")
+
+        assertEquals(WidgetSnapshot(2, 3, 82.4, -0.3, "2026-12-07"), WidgetSnapshots.weight(trend, current))
     }
 
     @Test

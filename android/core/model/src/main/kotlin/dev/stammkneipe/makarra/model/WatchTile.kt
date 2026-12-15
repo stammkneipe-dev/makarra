@@ -2,6 +2,37 @@ package dev.stammkneipe.makarra.model
 
 import kotlinx.serialization.json.Json
 
+/**
+ * How many of a stored week's sessions to show once Berlin has moved on.
+ *
+ * The home widget and the watch tile keep the last published count until the next refresh.
+ * iOS already drops that count when the stored Monday is not this Berlin Monday
+ * (`WidgetSnapshot.Week.current`). A missing or unreadable start keeps the stored count:
+ * files written before the Monday was stored have nothing to compare.
+ */
+object WeekDisplay {
+    fun displayedSessions(
+        strengthSessions: Int,
+        weekStart: CalendarDate?,
+        today: CalendarDate,
+        rules: CalendarRules = DefaultCalendarRules,
+    ): Int {
+        val storedMonday =
+            if (weekStart == null) {
+                null
+            } else {
+                try {
+                    rules.isoWeekStart(weekStart)
+                } catch (ignored: IllegalArgumentException) {
+                    // A corrupt start must not blank the tile; the next refresh replaces the file.
+                    null
+                }
+            }
+        val sameWeek = storedMonday != null && storedMonday.iso == rules.isoWeekStart(today).iso
+        return if (storedMonday == null || sameWeek) strengthSessions else 0
+    }
+}
+
 /** What the one tile shows (issue #170): the running workout, the week count, or only the app name. */
 sealed interface TilePresentation {
     /** A workout is open on the phone: its [title] is running; a tap opens the watch workout. */
@@ -13,7 +44,11 @@ sealed interface TilePresentation {
     data class Week(
         val strengthSessions: Int,
         val target: Int,
-    ) : TilePresentation
+    ) : TilePresentation {
+        /** The tile's main line. The layout prints this instead of formatting the count itself. */
+        val countLabel: String
+            get() = strengthSessions.toString() + "/" + target.toString()
+    }
 
     /** Nothing to show (no workout, no week data yet): the app name alone, never a fake 0/0. */
     data object AppName : TilePresentation
@@ -32,23 +67,33 @@ object WatchTileRules {
     /** The current week of a stats refresh: the last one the server sent, like the stats screen. */
     fun weekFrom(response: WeeksResponse): WatchWeek? =
         response.weeks.lastOrNull()?.let { week ->
-            WatchWeek(strengthSessions = week.strengthSessions, target = response.target)
+            WatchWeek(
+                strengthSessions = week.strengthSessions,
+                target = response.target,
+                weekStart = week.weekStart,
+            )
         }
 
     /** True when [week] can be shown: a sane count against a sane target. */
     fun isValid(week: WatchWeek): Boolean = week.strengthSessions >= 0 && week.target in MIN_TARGET..MAX_TARGET
 
     /**
-     * The tile for [context] and the week's data: a workout snapshot wins (title shown, tap opens
-     * the workout), otherwise the week, otherwise the app name alone.
+     * The tile for [context] and the week's data on [today] (a Berlin calendar date): a workout
+     * snapshot wins (title shown, tap opens the workout), otherwise the week rolled to [today],
+     * otherwise the app name alone.
      */
     fun present(
         context: WatchContext?,
         week: WatchWeek?,
+        today: CalendarDate,
     ): TilePresentation =
         when {
             context is WatchContext.Workout -> TilePresentation.Workout(context.snapshot.title)
-            week != null && isValid(week) -> TilePresentation.Week(week.strengthSessions, week.target)
+            week != null && isValid(week) ->
+                TilePresentation.Week(
+                    WeekDisplay.displayedSessions(week.strengthSessions, week.weekStart, today),
+                    week.target,
+                )
             else -> TilePresentation.AppName
         }
 }
