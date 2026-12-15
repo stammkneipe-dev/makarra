@@ -202,9 +202,10 @@ internal object LiveEdits {
     }
 
     /**
-     * Swaps a moved entry back to the exercise it replaced: its sets return to the done original at
-     * the group's front, which takes the superset number, and the marker goes away. Null when that
-     * entry is gone.
+     * Swaps a moved entry back to the exercise it replaced: its sets return to the done original,
+     * done sets in front, and the merged entry takes the moved entry's slot in the group, so the
+     * original round order comes back (issue #298). The marker goes away. Null when that entry is
+     * gone.
      */
     private fun mergedBack(
         draft: WorkoutDraft,
@@ -222,12 +223,12 @@ internal object LiveEdits {
                 sets = done.sets + original.sets,
                 superset = original.superset ?: done.superset,
                 equipment = exercise.equipment,
-                roundOffset = 0,
+                roundOffset = done.roundOffset,
                 replacesExerciseId = null,
             )
         val exercises = draft.exercises.toMutableList()
-        exercises[target] = merged
-        exercises.removeAt(index)
+        exercises.removeAt(target)
+        exercises[index - 1] = merged
         val stopwatch = draft.stopwatch
         val followed =
             if (stopwatch != null && original.sets.any { it.id == stopwatch.setId }) {
