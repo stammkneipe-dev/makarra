@@ -6,6 +6,7 @@ declare global {
       TEST_MIGRATIONS: D1Migration[];
       TEST_OPENAPI_JSON: string;
       TEST_PLATES_VECTORS: string;
+      TEST_CALCULATOR_VECTORS: string;
       TEST_ROUTE_SOURCES: readonly { readonly file: string; readonly source: string }[];
       TEST_SERVER_SOURCES: readonly { readonly file: string; readonly source: string }[];
       TEST_LOCALE_HISTORY: readonly { readonly file: string; readonly source: string }[];
