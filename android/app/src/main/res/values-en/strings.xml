@@ -15,7 +15,7 @@
     <string name="login_title">Sign in</string>
     <string name="login_intro">One account for all stammkneipe.dev apps. After that the app stays signed in.</string>
     <string name="login_browser">Sign in or sign up</string>
-    <string name="login_providers">With Apple, Google or passkey</string>
+    <string name="login_providers">With Apple, Google, Codeberg or e-mail code</string>
     <string name="login_token_section">Sign in with API token</string>
     <string name="login_token_label">API token</string>
     <string name="login_token_submit">Check token</string>

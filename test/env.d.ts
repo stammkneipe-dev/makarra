@@ -14,6 +14,8 @@ declare global {
       TEST_IOS_CAPABILITY_SOURCES: readonly { readonly file: string; readonly source: string }[];
       TEST_KOTLIN_SOURCES: readonly { readonly file: string; readonly source: string }[];
       TEST_KOTLIN_BANG_HISTORY: readonly { readonly file: string; readonly source: string }[];
+      TEST_KOTLIN_MAIN_SOURCES: readonly { readonly file: string; readonly source: string }[];
+      TEST_WEEK_DISPLAY_HISTORY: readonly { readonly file: string; readonly source: string }[];
     }
   }
 }

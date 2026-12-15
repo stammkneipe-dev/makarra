@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import { kotlinMainSources, weekDisplayHistory } from "./vitest.week-display.ts";
 import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
 import { defineConfig } from "vitest/config";
 import { experimental_readRawConfig } from "wrangler";
@@ -226,6 +227,8 @@ function testFileBindings(
     TEST_IOS_CAPABILITY_SOURCES: capabilitySources("ios", "ios"),
     TEST_KOTLIN_SOURCES: kotlinSources("android", "android"),
     TEST_KOTLIN_BANG_HISTORY: kotlinBangHistory(),
+    TEST_KOTLIN_MAIN_SOURCES: kotlinMainSources("android", "android"),
+    TEST_WEEK_DISPLAY_HISTORY: weekDisplayHistory(),
     ...OIDC_BINDINGS,
     IDENTITY_GATE_SECRET,
   };

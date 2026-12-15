@@ -6,7 +6,8 @@ struct ProgramCompletionView: View {
     let programs: ProgramModel
     let planning: PlanningModel
     let run: ProgramRun
-    @Binding var route: ProgramRoute?
+    /// Opens a plan's detail on the Kraft tab's path.
+    let openProgram: (String) -> Void
     @State private var repeating: ProgramStartDraft?
     @State private var shown = false
 
@@ -70,7 +71,7 @@ struct ProgramCompletionView: View {
         .buttonStyle(.glassProminent)
         .tint(Color.kraftFill)
         if let next = programs.program(id: run.programID)?.nextProgramID {
-            Button { route = ProgramRoute(id: next) } label: {
+            Button { openProgram(next) } label: {
                 Label("Nächster Plan", systemImage: "arrow.right")
             }
             .labelStyle(.titleAndIcon)

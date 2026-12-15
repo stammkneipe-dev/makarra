@@ -85,11 +85,15 @@ data class HeartSeries(
  * Phone to watch (issue #170): the current Berlin week's strength count against its target, as the
  * server's stats refresh computed it. Published on `/makarra/week` when stats refresh; the watch
  * tile only reads it — it never asks the API itself.
+ *
+ * [weekStart] is the Monday that count belongs to. Null on a payload written before the Monday
+ * was stored: the tile keeps the stored count until the next refresh.
  */
 @Serializable
 data class WatchWeek(
     val strengthSessions: Int,
     val target: Int,
+    val weekStart: CalendarDate? = null,
 )
 
 /**

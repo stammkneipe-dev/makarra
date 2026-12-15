@@ -46,7 +46,7 @@ struct TokenEntryView: View {
                         .tint(Color.kraftFill)
                         .disabled(busy)
                         .accessibilityLabel("Anmelden oder registrieren")
-                        Text("Mit Apple, Google oder Passkey")
+                        Text("Mit Apple, Google, Codeberg oder E-Mail-Code")
                             .typeRole(.subhead)
                             .foregroundStyle(Color.inkSecondary)
                     }

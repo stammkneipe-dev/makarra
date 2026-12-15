@@ -41,12 +41,15 @@ internal object WidgetSnapshots {
     fun week(
         response: WeeksResponse,
         current: WidgetSnapshot?,
-    ): WidgetSnapshot =
-        (current ?: EMPTY).copy(
+    ): WidgetSnapshot {
+        val currentWeek = response.weeks.lastOrNull()
+        return (current ?: EMPTY).copy(
             // The current week is the last one the server sent, like the stats screen.
-            strengthSessions = response.weeks.lastOrNull()?.strengthSessions ?: 0,
+            strengthSessions = currentWeek?.strengthSessions ?: 0,
             target = response.target,
+            weekStart = currentWeek?.weekStart?.iso,
         )
+    }
 
     fun weight(
         trend: TrendResponse,
