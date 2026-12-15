@@ -5,7 +5,7 @@ import SwiftUI
 struct SwapExerciseSheet: View {
     let app: LoginState
     let exercise: WorkoutDraft.DraftExercise
-    let pick: (Exercise) -> Void
+    let pick: (any ExerciseRow) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var suggestions: [ExerciseSuggestion] = []
@@ -80,11 +80,11 @@ struct SwapExerciseSheet: View {
     }
 
     /// Only what a swap can take: not bike, same set mode as the live entry (issue #276).
-    private var compatible: [Exercise] {
+    private var compatible: [ExerciseSummary] {
         app.exerciseCatalog.attachable.filter { $0.mode == exercise.mode && $0.mode != .bike }
     }
 
-    private func row(_ candidate: Exercise, shared: Int?, lastUsedOn: CalendarDate?) -> some View {
+    private func row<Row: ExerciseRow>(_ candidate: Row, shared: Int?, lastUsedOn: CalendarDate?) -> some View {
         Button {
             pick(candidate)
             dismiss()
@@ -108,14 +108,14 @@ struct SwapExerciseSheet: View {
         .accessibilityIdentifier("swap-exercise-\(candidate.id)")
     }
 
-    private func caption(_ candidate: Exercise, shared: Int?) -> String {
+    private func caption<Row: ExerciseRow>(_ candidate: Row, shared: Int?) -> String {
         let base = ExerciseCaption.text(candidate)
 
         return shared.map { String(localized: "\(base) · \($0) gemeinsame Muskeln") } ?? base
     }
 
     /// Same primary muscle and kind from the cached catalog; the domain ranking lives on the server.
-    private var offlineExercises: [Exercise] {
+    private var offlineExercises: [ExerciseSummary] {
         guard let current = app.exerciseCatalog.exercise(id: exercise.exerciseID) else { return [] }
         let primary = Set(current.muscles.elements.filter { $0.role == .primary }.map(\.muscle))
 

@@ -4,7 +4,7 @@ import SwiftUI
 /// workout and the editor.
 struct ExercisePicker: View {
     let app: LoginState
-    let pick: (Exercise) -> Void
+    let pick: (ExerciseSummary) -> Void
     @State private var query = ""
     @State private var howTo: ExerciseRef?
     @State private var creating: NewOwnName?
@@ -49,7 +49,7 @@ struct ExercisePicker: View {
         }
     }
 
-    private func row(_ exercise: Exercise) -> some View {
+    private func row(_ exercise: ExerciseSummary) -> some View {
         HStack {
             Button {
                 pick(exercise)
@@ -76,7 +76,7 @@ struct ExercisePicker: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityValue(exercise.isOwn ? Text(String(localized: "Eigene Übung")) : Text(""))
-            if exercise.imageCount > 0 || !exercise.instructionsDE.isEmpty || exercise.notes != nil {
+            if exercise.hasHowTo {
                 ExerciseInfoButton(exerciseID: exercise.id, name: exercise.displayName) { howTo = $0 }
             }
         }
@@ -95,7 +95,7 @@ struct ExercisePicker: View {
         }
     }
 
-    private var filtered: [Exercise] {
+    private var filtered: [ExerciseSummary] {
         ExerciseSearch.filter(catalog.attachable, query: query)
     }
 

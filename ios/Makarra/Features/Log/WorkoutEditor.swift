@@ -128,7 +128,7 @@ final class WorkoutEditor {
     }
 
     /// Adds the exercise with one set to fill in: bodyweight for strength, five minutes for cardio.
-    func addExercise(_ exercise: Exercise) async {
+    func addExercise<Row: ExerciseRow>(_ exercise: Row) async {
         let set: NewSet = if exercise.kind == .cardio {
             .cardio(.starter)
         } else if exercise.measure == .time {

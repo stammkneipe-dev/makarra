@@ -83,7 +83,7 @@ extension WorkoutDraft {
     /// server allows four adjacent members), and the open sets move to a new entry that keeps the
     /// number. A running stopwatch follows its set; swapping back merges and clears the marker.
     @discardableResult
-    mutating func swapExercise(exerciseID: UUID, to exercise: Exercise) -> Bool {
+    mutating func swapExercise<Row: ExerciseRow>(exerciseID: UUID, to exercise: Row) -> Bool {
         guard let index = exercises.firstIndex(where: { $0.id == exerciseID }),
               exercises[index].exerciseID != exercise.id,
               exercise.mode == exercises[index].mode,
@@ -167,7 +167,7 @@ extension WorkoutDraft.DraftExercise {
 
     /// The same entry under another exercise's identity, its sets and superset kept (issue #276).
     /// The replaced marker goes when the entry returns to the exercise it replaced.
-    func replacing(with exercise: Exercise) -> Self {
+    func replacing<Row: ExerciseRow>(with exercise: Row) -> Self {
         WorkoutDraft.DraftExercise(
             id: id, exerciseID: exercise.id, name: exercise.displayName, notes: notes,
             sets: sets, equipmentRaw: exercise.equipmentRaw, superset: superset, roundOffset: roundOffset,
@@ -193,7 +193,7 @@ enum ExerciseMode: Equatable {
     case bike
 }
 
-extension Exercise {
+extension ExerciseRow {
     var mode: ExerciseMode {
         if kind == .bike { return .bike }
         if kind == .cardio { return .cardio }
