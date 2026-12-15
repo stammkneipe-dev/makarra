@@ -33,7 +33,8 @@ This skill only reads. Do not call a write tool.
 2. Add a tool only when the question needs it:
    - `get_muscle_volume` for sets per muscle this week versus the recent average.
    - `list_sessions`, then `get_session`, for one workout. `type` is strength, bike, or swim.
-     Page with `before` set to the oldest `performed_on` already seen.
+     Page with `before` set to the oldest `performed_on` already seen. The list is a
+     summary; `get_session` has the sets. Pass `detail` true only when you need every set.
    - `get_profile` for the weekly target, height, and latest weigh-in.
    - `get_bodyweight_trend` only if they asked about weight (`weeks` 1–104, default 26).
    - `list_plans` with inclusive `from` and `to`, and `get_program_progress`, for what was
