@@ -1,12 +1,17 @@
 import { findProfile, updateProfile } from "../db/account";
 import { insertBodyweight } from "../db/bodyweight";
-import { findSession, findSessionByRequest, insertSession } from "../db/sessions";
 import { swimPace } from "../domain/swim";
 import { dateTaken } from "../services/bodyweight";
-import { bodyweightCreateSchema, profilePatchSchema, swimCreateSchema } from "../schemas";
+import { logSession } from "../services/sessions";
+import {
+  bodyweightCreateSchema,
+  profilePatchSchema,
+  strengthCreateSchema,
+  swimCreateSchema,
+} from "../schemas";
 import type { Bodyweight } from "../types";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
-import { toolError, toolResult, WRITE } from "./tool-kit";
+import { plural, toolError, toolResult, WRITE } from "./tool-kit";
 
 function logBodyweightTool(registry: ToolRegistry, context: ToolContext): void {
   registry.add({
@@ -78,36 +83,67 @@ function logSwimTool(registry: ToolRegistry, context: ToolContext): void {
     annotations: WRITE,
     input: swimCreateSchema,
     run: async (input) => {
-      const requestId = input.client_request_id;
+      const logged = await logSession(
+        context.db,
+        { ...input, type: "swim" },
+        context.userId,
+        context.locale,
+      );
 
-      const replay =
-        requestId === undefined
-          ? undefined
-          : await findSessionByRequest(context.db, requestId, context.userId, context.locale);
+      if (!logged.ok) return toolError(logged.body.error.code, logged.body.error.message);
 
-      if (replay !== undefined) return toolResult("Swim already logged.", { ...replay });
+      if (logged.replay) return toolResult("Swim already logged.", { ...logged.session });
 
-      const id = crypto.randomUUID();
-
-      await insertSession(context.db, {
-        id,
-        userId: context.userId,
-        clientRequestId: requestId ?? null,
-        performedOn: input.performed_on,
-        notes: input.notes ?? null,
-        nowIso: new Date().toISOString(),
-        type: "swim",
-        durationMin: input.duration_min,
-        distanceM: input.distance_m ?? null,
-        poolLengthM: input.pool_length_m ?? null,
-        kcal: input.kcal ?? null,
-      });
-
-      const session = await findSession(context.db, id, context.userId, context.locale);
       const pace = swimPace(input.duration_min, input.distance_m ?? null);
       const tail = pace === null ? "." : ", " + pace + " /100 m.";
 
-      return toolResult("Logged a swim on " + input.performed_on + tail, { ...session });
+      return toolResult("Logged a swim on " + input.performed_on + tail, { ...logged.session });
+    },
+  });
+}
+
+function logStrengthTool(registry: ToolRegistry, context: ToolContext): void {
+  registry.add({
+    name: "log_strength_session",
+    title: "Log a strength workout",
+    description:
+      "Records a finished strength workout: performed_on YYYY-MM-DD (Europe/Berlin) and exercises, " +
+      "each with an exercise_id from search_exercises, sets, optional warmup_sets, notes, and " +
+      "superset. A strength set has reps and weight_kg; a time exercise such as a plank has " +
+      "duration_s; a cardio exercise has duration_s with optional distance_m and level. Optional " +
+      "notes and client_request_id; repeat the id to make a retry safe. Optional plan_id marks " +
+      "that plan done and advances its program run; without it the session is free-standing. No " +
+      "tool deletes a session; remove a wrong one in the app.",
+    annotations: WRITE,
+    input: strengthCreateSchema,
+    run: async (input) => {
+      const { plan_id: planId, ...strength } = input;
+
+      const logged = await logSession(
+        context.db,
+        { ...strength, type: "strength" },
+        context.userId,
+        context.locale,
+        planId === undefined ? undefined : { planId, clock: context.clock },
+      );
+
+      if (!logged.ok) return toolError(logged.body.error.code, logged.body.error.message);
+
+      if (logged.replay)
+        return toolResult("Strength session already logged.", { ...logged.session });
+
+      const exercises = logged.session.type === "strength" ? logged.session.exercises.length : 0;
+      const done = planId === undefined ? "" : " Plan " + planId + " is done.";
+
+      return toolResult(
+        "Logged a strength session on " +
+          logged.session.performed_on +
+          " with " +
+          plural(exercises, "exercise", "exercises") +
+          "." +
+          done,
+        { ...logged.session },
+      );
     },
   });
 }
@@ -116,4 +152,5 @@ export const writeTools: readonly ToolRegistration[] = [
   logBodyweightTool,
   updateProfileTool,
   logSwimTool,
+  logStrengthTool,
 ];
