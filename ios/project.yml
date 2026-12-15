@@ -143,6 +143,8 @@ targets:
       - path: MakarraTests
       # ADR-029: the shared plate vectors, read by PlatesTests (same file as TS/Kotlin).
       - path: ../data/plates-vectors.json
+      # Issue #290: the shared calculator vectors, read by CalculatorsTests (same file as TS/Kotlin).
+      - path: ../data/calculators-vectors.json
     dependencies:
       - target: Makarra
     settings:

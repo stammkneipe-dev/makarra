@@ -111,6 +111,19 @@ export const swimCreateSchema = z.strictObject({
   kcal: kcalSchema,
 });
 
+/** The MCP log_strength_session body: a strength session without its type tag, plus its plan. */
+export const strengthCreateSchema = z.strictObject({
+  ...sessionCreateCommon,
+  exercises: z.array(entryCreateSchema).max(50).default([]).readonly(),
+  plan_id: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .optional()
+    .describe("Marks that plan done and advances its program run"),
+});
+
 export const sessionListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   type: sessionTypeSchema.optional(),

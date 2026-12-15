@@ -33,3 +33,5 @@ export type Bodyweight = {
   notes: string | null;
   created_at: string;
 };
+
+export type * from "./gym-types";

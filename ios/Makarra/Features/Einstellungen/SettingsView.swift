@@ -9,6 +9,8 @@ struct SettingsView: View {
     @State private var confirmingDelete = false
     @State private var deleteEmail = ""
     @State private var redeemingCode = false
+    @State private var exportFile: SharedExport?
+    @State private var exporting = false
     @Environment(\.openURL) private var openURL
     @AppStorage(RestPreference.key) private var restSeconds = RestPreference.defaultSeconds
     @AppStorage(RestCuePreference.gongKey) private var restGong = RestCuePreference.defaultOn
@@ -32,7 +34,10 @@ struct SettingsView: View {
                 .scrollContentBackground(.hidden)
                 .background(Color.paper)
                 .navigationTitle(AppTab.einstellungen.title)
-                .task { await settings.load() }
+                .task {
+                    await settings.load()
+                    await app.gymStore.load(using: app)
+                }
                 .refreshable { await settings.load() }
                 .onChange(of: settings.account?.profile) { _, profile in
                     if let profile { draft = ProfileDraft(profile) }
@@ -43,6 +48,7 @@ struct SettingsView: View {
                     Text(error.userMessage)
                 }
                 .sheet(isPresented: $redeemingCode) { CodeRedeemSheet(app: app) }
+                .sheet(item: $exportFile) { SharedExportSheet(export: $0) }
                 .alert("Konto löschen", isPresented: $confirmingDelete) {
                     TextField("E-Mail", text: $deleteEmail)
                         .textContentType(.emailAddress)
@@ -85,6 +91,7 @@ struct SettingsView: View {
                 profileSection
                 trainingSection
                 platesSection
+                gymsSection
                 ReminderSection(app: app)
                 HealthSettingsSection(health: health)
                 AppIconSection(model: appIcon)
@@ -212,6 +219,25 @@ struct SettingsView: View {
         }
     }
 
+    /// The gyms and home locations, with the active one's equipment for the pickers (#291).
+    private var gymsSection: some View {
+        Section {
+            NavigationLink {
+                GymsView(app: app)
+            } label: {
+                LabeledContent("Gyms", value: app.gymStore.active?.name ?? String(localized: "Keins"))
+            }
+            .typeRole(.body)
+        } header: {
+            Text("Geräte")
+        } footer: {
+            Text("Das aktive Gym bevorzugt seine Geräte in der Übungsauswahl und bei Tauschvorschlägen.")
+                .typeRole(.caption)
+                .foregroundStyle(Color.inkTertiary)
+        }
+        .listRowBackground(Color.surface)
+    }
+
     /// The fixed palette for one plate (ADR-029): swatch and name, never color-only.
     private func colorMenu(_ plate: Double, _ binding: Binding<ProfileDraft>) -> some View {
         let selected = binding.wrappedValue.colorKey(for: plate)
@@ -295,10 +321,21 @@ struct SettingsView: View {
                 Label("Code einlösen", systemImage: "ticket")
             }
             Button {
-                if let url = server.pageURL(.export) { openURL(url) }
+                exporting = true
+                Task {
+                    exportFile = await settings.export()
+                    exporting = false
+                }
             } label: {
-                Label("Daten exportieren", systemImage: "square.and.arrow.up")
+                HStack {
+                    Label("Daten exportieren", systemImage: "square.and.arrow.up")
+                    if exporting {
+                        Spacer()
+                        ProgressView()
+                    }
+                }
             }
+            .disabled(exporting)
             VStack(alignment: .leading, spacing: Theme.Space.unit) {
                 Button(role: .destructive) {
                     deleteEmail = ""
@@ -328,5 +365,26 @@ struct SettingsView: View {
                 .typeRole(.footnote)
                 .foregroundStyle(Color.danger)
         }
+    }
+}
+
+/// The export ready to leave the app: In Dateien sichern, AirDrop and Mail from one share sheet.
+private struct SharedExportSheet: View {
+    let export: SharedExport
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: Theme.Space.section) {
+            Text(export.name)
+                .typeRole(.body)
+                .foregroundStyle(Color.inkSecondary)
+            ShareLink(item: export, preview: SharePreview(export.name, image: Image(systemName: "doc.text"))) {
+                Label("Teilen", systemImage: "square.and.arrow.up")
+            }
+            .buttonStyle(.glass)
+            Button("Fertig") { dismiss() }
+        }
+        .padding(Theme.Space.section)
+        .presentationDetents([.height(220)])
     }
 }

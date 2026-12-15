@@ -45,23 +45,53 @@ final class LoginState {
     private(set) var updateRequired: UpdateRequired?
     /// One catalog per sign-in, shared by every picker (ADR-013).
     let exerciseCatalog = ExerciseCatalogStore()
+    /// Gym profiles and the active equipment (#291), shared by Einstellungen and the pickers.
+    let gymStore = GymStore()
     /// Machine settings per exercise (#94), loaded as exercises appear.
     let machineSettings = MachineSettingsStore()
     /// Gold overlay access (ADR-018), from a verified proof in memory only.
     let entitlements = EntitlementStore()
+    /// Last successful read responses, per user (issue #203). The app passes an `OfflineCache`;
+    /// the no-op default keeps one-shot intents and tests free of shared disk state.
+    private let cache: any ResponseCache
+    /// When the screen last showed cached data instead of a live answer; nil once a request succeeds.
+    private(set) var cachedAt: Date?
+    /// The cached profile while the server is unreachable, so the weekly target survives a launch.
+    private(set) var cachedProfile: Profile?
     private let vault: any TokenVault
     private let makeClient: @Sendable (any TokenSource) -> APIClient
 
     init(
         vault: any TokenVault = KeychainTokenStore(),
+        cache: any ResponseCache = NoResponseCache(),
         makeClient: @escaping @Sendable (any TokenSource) -> APIClient = { APIClient(server: .configured, tokens: $0) }
     ) {
         self.vault = vault
+        self.cache = cache
         self.makeClient = makeClient
         state = (try? vault.token()).flatMap { APIToken($0) } != nil ? .restoring : .signedOut
     }
 
     var client: APIClient { makeClient(vault) }
+
+    /// The profile on screen: the live one, or the cached one while offline.
+    var profile: Profile? {
+        switch state {
+        case .signedIn(let profile): profile
+        case .offline: cachedProfile
+        case .restoring, .signedOut: nil
+        }
+    }
+
+    /// What the offline banner says; nil when everything on screen is live.
+    var offlineNotice: String? {
+        if let cachedAt {
+            let date = cachedAt.formatted(date: .abbreviated, time: .shortened)
+            return String(localized: "Offline – letzter Stand: \(date)")
+        }
+        if state == .offline { return String(localized: "Offline") }
+        return nil
+    }
 
     var server: APIServer { client.server }
 
@@ -75,13 +105,33 @@ final class LoginState {
         SignInKind.from((try? vault.token()).flatMap { APIToken($0) })
     }
 
-    /// Every signed-in request goes through here, so any `401` ends the session in one place.
+    /// Every signed-in request goes through here, so any `401` ends the session in one place. A
+    /// transport failure first answers from the offline cache; only a miss reports the error.
     func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Response {
         do {
-            let response = try await client.send(endpoint)
+            let (response, data) = try await client.sendWithData(endpoint)
             SyncStamp.record()
+            saveToCache(endpoint, data: data)
+            cachedAt = nil
             if state == .offline { Task { await reconnect() } }
             return response
+        } catch {
+            if case .transport = error, let cached = cachedResponse(endpoint) {
+                cachedAt = cached.savedAt
+                return cached.value
+            }
+            handle(error)
+            throw error
+        }
+    }
+
+    /// Like `send`, for a body the app keeps as received, such as the export document.
+    func sendData<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Data {
+        do {
+            let data = try await client.sendData(endpoint)
+            SyncStamp.record()
+            if state == .offline { Task { await reconnect() } }
+            return data
         } catch {
             handle(error)
             throw error
@@ -108,15 +158,20 @@ final class LoginState {
             return
         }
         switch await fetchProfile(using: vault) {
-        case .success(let profile): state = .signedIn(profile)
+        case .success(let profile):
+            signedIn(profile)
         case .failure(.rejected): signOut()
-        case .failure: state = .offline
+        case .failure:
+            // A running session that loses the network keeps the profile it already has.
+            if case .signedIn(let profile) = state { cachedProfile = profile }
+            state = .offline
+            if cachedProfile == nil { loadCachedProfile() }
         }
     }
 
     /// Retries the profile check while `offline`, for example when the app becomes active again.
     func reconnect() async {
-        guard state == .offline else { return }
+        guard state == .offline || cachedAt != nil else { return }
         await restore()
     }
 
@@ -130,7 +185,7 @@ final class LoginState {
             } catch {
                 return .keychain
             }
-            state = .signedIn(profile)
+            signedIn(profile)
             return nil
         case .failure(let failure):
             return failure
@@ -173,8 +228,13 @@ final class LoginState {
 
     func signOut() {
         try? vault.delete()
+        // Nothing cached survives a sign-out: the next account starts clean (issue #203).
+        cache.removeAll()
+        cachedAt = nil
+        cachedProfile = nil
         state = .signedOut
         exerciseCatalog.reset()
+        gymStore.reset()
         machineSettings.reset()
         entitlements.reset()
     }
@@ -192,14 +252,86 @@ final class LoginState {
 
     private func fetchProfile(using tokens: any TokenSource) async -> Result<Profile, PasteFailure> {
         do {
-            let profile = try await makeClient(tokens).send(.profile)
+            let (profile, data) = try await makeClient(tokens).sendWithData(.profile)
             SyncStamp.record()
+            if let token = try? tokens.token() {
+                cache.save(data, for: Self.cacheKey(.profile), scope: OfflineCache.scope(for: token))
+            }
             return .success(profile)
         } catch {
             if case .unauthorized = error { return .failure(.rejected) }
             if case .clientOutdated = error { handle(error) }
             return .failure(.unreachable)
         }
+    }
+
+    /// A sign-in that reached the server: the profile is live, and another account's cache goes.
+    private func signedIn(_ profile: Profile) {
+        state = .signedIn(profile)
+        cachedProfile = nil
+        cachedAt = nil
+        if let scope = cacheScope { cache.keepOnly(scope: scope) }
+    }
+
+    /// The last profile, for a launch that cannot reach the server. Undecodable bytes (an older
+    /// schema, a partial write) are dropped instead of shown.
+    private func loadCachedProfile() {
+        cachedProfile = nil
+        cachedAt = nil
+        guard let scope = cacheScope,
+              let entry = cache.load(for: Self.cacheKey(.profile), scope: scope)
+        else { return }
+        do {
+            cachedProfile = try MakarraJSON.decode(Profile.self, from: entry.data)
+            cachedAt = entry.savedAt
+        } catch {
+            cache.remove(for: Self.cacheKey(.profile), scope: scope)
+        }
+    }
+
+    private var cacheScope: String? {
+        guard let token = try? vault.token() else { return nil }
+        return OfflineCache.scope(for: token)
+    }
+
+    /// Writes a successful read. Writes, errors, and the two bulk account routes stay out of the
+    /// cache: the export is the whole account and the token list is not needed offline.
+    private func saveToCache<Response>(_ endpoint: Endpoint<Response>, data: Data) {
+        guard endpoint.method == .get, endpoint.requiresToken, Self.isCacheable(endpoint.path),
+              let scope = cacheScope
+        else { return }
+        cache.save(data, for: Self.cacheKey(endpoint), scope: scope)
+    }
+
+    private func cachedResponse<Response>(_ endpoint: Endpoint<Response>) -> (value: Response, savedAt: Date)? {
+        guard endpoint.method == .get, endpoint.requiresToken, Self.isCacheable(endpoint.path),
+              let scope = cacheScope,
+              let entry = cache.load(for: Self.cacheKey(endpoint), scope: scope)
+        else { return nil }
+        do {
+            return (try MakarraJSON.decode(Response.self, from: entry.data), entry.savedAt)
+        } catch {
+            cache.remove(for: Self.cacheKey(endpoint), scope: scope)
+            return nil
+        }
+    }
+
+    static func isCacheable(_ path: [String]) -> Bool {
+        let route = path.joined(separator: "/")
+        return route != "api/export" && route != "api/tokens"
+    }
+
+    /// One entry per read route. `from`/`to` are a rolling week window, so their values are left
+    /// out: tomorrow's request still finds the week that was loaded today.
+    static func cacheKey<Response>(_ endpoint: Endpoint<Response>) -> String {
+        let query = endpoint.query.map { item in
+            switch item.name {
+            case "from", "to": "\(item.name)=*"
+            default: "\(item.name)=\(item.value ?? "")"
+            }
+        }.joined(separator: "&")
+        let path = endpoint.path.joined(separator: "/")
+        return query.isEmpty ? "GET \(path)" : "GET \(path)?\(query)"
     }
 }
 

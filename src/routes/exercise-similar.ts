@@ -5,30 +5,38 @@ import { exerciseLastUsed } from "../db/stats";
 import type { SimilarExercise } from "../domain/similar-exercises";
 import { similarExercises } from "../domain/similar-exercises";
 import { validationError } from "../http";
+import { availableEquipment } from "../services/gyms";
 import { listQuerySchema, zodIssues } from "../schemas";
 import type { LocalizedExercise } from "../exercise-types";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
 
 /** The rank fields by exercise id; the localized rows keep their order from `ranked`. */
-function metaOf(
-  ranked: readonly Readonly<SimilarExercise>[],
-): ReadonlyMap<
+function metaOf(ranked: readonly Readonly<SimilarExercise>[]): ReadonlyMap<
   string,
-  { readonly shared_secondary: number; readonly last_used_on: string | null }
+  {
+    readonly shared_secondary: number;
+    readonly last_used_on: string | null;
+    readonly equipment_available: boolean;
+  }
 > {
   const meta = new Map<
     string,
-    { readonly shared_secondary: number; readonly last_used_on: string | null }
+    {
+      readonly shared_secondary: number;
+      readonly last_used_on: string | null;
+      readonly equipment_available: boolean;
+    }
   >();
 
   for (const entry of ranked) {
     const {
       exercise: { id },
+      available,
       ...rest
     } = entry;
 
-    meta.set(id, rest);
+    meta.set(id, { ...rest, equipment_available: available });
   }
 
   return meta;
@@ -59,6 +67,7 @@ export function exerciseSimilarRoutes(): Hono<TrainingEnv> {
       exercise,
       catalog,
       await exerciseLastUsed(c.env.DB, userId),
+      await availableEquipment(c.env.DB, userId),
     ).slice(0, query.data.limit);
 
     const localized = await localizedExercises(

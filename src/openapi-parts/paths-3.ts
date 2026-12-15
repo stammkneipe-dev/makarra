@@ -54,6 +54,9 @@ export const paths3 = {
   "/export": {
     get: {
       summary: "Account export as a JSON download (browser session); the app opens it in Safari",
+      description:
+        "Deprecated: the app moves to GET /api/export with its bearer token. Kept until no installed build opens this page.",
+      deprecated: true,
       security: [
         {
           cookieAuth: [],
@@ -176,6 +179,78 @@ export const paths3 = {
               },
             },
           },
+        },
+      },
+    },
+  },
+  "/import": {
+    get: {
+      summary: "German workout import form (browser session)",
+      description:
+        "Upload a Hevy, Strong, or FitNotes CSV export. The file stays in the user's account and no third-party service is called.",
+      security: [
+        {
+          cookieAuth: [],
+        },
+      ],
+      responses: {
+        "200": {
+          description: "HTML upload form",
+        },
+        "302": {
+          description: "Redirect to /login without a valid session",
+        },
+      },
+    },
+  },
+  "/import/preview": {
+    post: {
+      summary: "Parse an uploaded CSV and show the review with the exercise mapping",
+      description:
+        "multipart/form-data with file, or urlencoded csv text, and an optional source (hevy, strong, fitnotes). Same-origin Origin header required. Body at most 1 MB.",
+      security: [
+        {
+          cookieAuth: [],
+        },
+      ],
+      responses: {
+        "200": {
+          description: "HTML review page with unmatched exercise names",
+        },
+        "400": {
+          description: "No CSV, an unknown format, or an unreadable file",
+        },
+        "403": {
+          description: "Missing or foreign Origin header",
+        },
+        "413": {
+          description: "File above 1 MB",
+        },
+      },
+    },
+  },
+  "/import/commit": {
+    post: {
+      summary: "Write the reviewed workouts and skip every one already imported",
+      description:
+        "Form fields batch and action=import|cancel, plus map:<source name> for each unmatched name. Same-origin Origin header required. Importing the same file twice adds nothing.",
+      security: [
+        {
+          cookieAuth: [],
+        },
+      ],
+      responses: {
+        "200": {
+          description: "HTML result with imported and skipped counts",
+        },
+        "302": {
+          description: "Redirect to /import after cancel, or to /login without a session",
+        },
+        "400": {
+          description: "Expired batch or a chosen name the catalog does not know",
+        },
+        "403": {
+          description: "Missing or foreign Origin header",
         },
       },
     },

@@ -150,7 +150,7 @@ export const schemas1 = {
       { $ref: "#/components/schemas/Exercise" },
       {
         type: "object",
-        required: ["shared_secondary", "last_used_on"],
+        required: ["shared_secondary", "last_used_on", "equipment_available"],
         properties: {
           shared_secondary: {
             type: "integer",
@@ -163,6 +163,11 @@ export const schemas1 = {
             format: "date",
             description:
               "Day of the user's latest session with this exercise, null when never trained.",
+          },
+          equipment_available: {
+            type: "boolean",
+            description:
+              "Whether the active gym has this exercise's equipment. False candidates still appear, ranked after the available ones; true when no gym or no equipment is saved.",
           },
         },
       },

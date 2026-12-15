@@ -35,16 +35,23 @@ import kotlinx.coroutines.launch
 /** Where a new API token is minted: the web dashboard, never the app (#165). */
 const val DASHBOARD_URL = "https://makarra.stammkneipe.dev/dashboard"
 
+/** Optional parts the settings tab reads: Health Connect availability and "Über & Diagnose". */
+class SettingsExtras(
+    /** #166: Health Connect availability and grants, read when the tab opens and after the sheet. */
+    val health: suspend () -> HealthAccess = { HealthAccess.Unavailable },
+    /** "Über & Diagnose": the snapshot the app graph builds from BuildConfig, the token kind and the outbox. */
+    val diagnostics: suspend () -> DiagnosticsSnapshot? = { null },
+)
+
 /** What the settings tab needs from the app graph. [onSignedOut] is the one sign-out of PLAN.md section 10. */
 class SettingsDeps(
     val api: MakarraApi,
     val profiles: ProfileMirror,
     val local: SettingsLocal,
     val onSignedOut: suspend () -> Unit,
-    /** #166: Health Connect availability and grants, read when the tab opens and after the sheet. */
-    val health: suspend () -> HealthAccess = { HealthAccess.Unavailable },
-    /** "Über & Diagnose": the snapshot the app graph builds from BuildConfig, the token kind and the outbox. */
-    val diagnostics: suspend () -> DiagnosticsSnapshot? = { null },
+    /** #291: gym profiles, shared with the pickers through `LocalGymEquipment`. */
+    val gyms: GymStore,
+    val extras: SettingsExtras = SettingsExtras(),
 )
 
 /**
@@ -61,7 +68,13 @@ private fun SettingsRoute(
 ) {
     val model =
         viewModel {
-            SettingsViewModel(deps.api, deps.onSignedOut, deps.profiles, deps.local, diagnostics = deps.diagnostics)
+            SettingsViewModel(
+                deps.api,
+                deps.onSignedOut,
+                deps.profiles,
+                deps.local,
+                diagnostics = deps.extras.diagnostics,
+            )
         }
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -76,9 +89,9 @@ private fun SettingsRoute(
     var health by remember { mutableStateOf<HealthAccess?>(null) }
     val healthSheet =
         rememberLauncherForActivityResult(HealthConnect.permissionContract()) {
-            scope.launch { health = deps.health() }
+            scope.launch { health = deps.extras.health() }
         }
-    LaunchedEffect(Unit) { health = deps.health() }
+    LaunchedEffect(Unit) { health = deps.extras.health() }
     LaunchedEffect(Unit) { model.load() }
     val actions =
         object : SettingsActions {
@@ -138,7 +151,12 @@ private fun SettingsRoute(
 
             override fun dismiss() = model.dismiss()
         }
-    SettingsScreen(state = state, actions = actions, catalog = catalog, health = health)
+    SettingsScreen(
+        state = state,
+        actions = actions,
+        catalog = catalog,
+        services = SettingsServices(health = health, gyms = deps.gyms),
+    )
     if (deleting) {
         DeleteAccountDialog(
             onConfirm = { email ->

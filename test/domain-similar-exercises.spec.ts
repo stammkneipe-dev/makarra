@@ -115,6 +115,35 @@ describe("similarExercises ranking", () => {
   });
 });
 
+describe("similarExercises equipment", () => {
+  it("puts what the active gym can do first, then ranks as before", () => {
+    const catalog = [
+      exercise("bar", "Barbell Press", [{ muscle: "chest", role: "primary" }], {
+        equipment: "barbell",
+      }),
+      exercise("bell", "Dumbbell Press", [{ muscle: "chest", role: "primary" }], {
+        equipment: "dumbbell",
+      }),
+      exercise("push", "Push-up", [{ muscle: "chest", role: "primary" }], {
+        equipment: "bodyweight",
+      }),
+    ];
+
+    const ranked = similarExercises(BENCH, catalog, [], ["dumbbell"]);
+
+    // The barbell press shares a secondary muscle but is not available; bodyweight always is.
+    expect(ranked.map((entry) => entry.exercise.id)).toEqual(["bell", "push", "bar"]);
+    expect(ranked.map((entry) => entry.available)).toEqual([true, true, false]);
+
+    // Without an active gym equipment nothing is ranked down.
+    expect(similarExercises(BENCH, catalog, []).map((entry) => entry.available)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
+});
+
 describe("similarExercises ties", () => {
   it("breaks a full tie by name and id", () => {
     const catalog = [

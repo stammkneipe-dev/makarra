@@ -7,6 +7,7 @@ struct TrackingView: View {
     @State private var adding: Tracker?
     // Owned here, so switching pages keeps what each one loaded.
     @State private var weight: WeightModel
+    @State private var measurements: MeasurementModel
     @State private var rides: WorkoutHistory
     @State private var swims: WorkoutHistory
     private let health: HealthSync
@@ -18,6 +19,7 @@ struct TrackingView: View {
         let health = HealthSync(app: app)
         self.health = health
         _weight = State(initialValue: WeightModel(app: app, health: health))
+        _measurements = State(initialValue: MeasurementModel(app: app))
         _rides = State(initialValue: WorkoutHistory(app: app, scope: .bike))
         _swims = State(initialValue: WorkoutHistory(app: app, scope: .swim))
     }
@@ -63,6 +65,7 @@ struct TrackingView: View {
     private var page: some View {
         switch tracker {
         case .weight: WeightTrackerPage(weight: weight, adding: addingBinding(.weight))
+        case .measurements: MeasurementTrackerPage(measurements: measurements, adding: addingBinding(.measurements))
         case .bike: BikeTrackerPage(history: rides, health: health, app: app, adding: addingBinding(.bike))
         case .swim: SwimTrackerPage(history: swims, health: health, app: app, adding: addingBinding(.swim))
         }

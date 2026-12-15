@@ -10,10 +10,10 @@ struct MakarraApp: App {
     init() {
         #if DEBUG
         let demo = DemoLaunch.current
-        let session = demo?.login() ?? LoginState()
+        let session = demo?.login() ?? LoginState(cache: OfflineCache())
         let training = demo?.training(app: session) ?? TrainingModel(app: session)
         #else
-        let session = LoginState()
+        let session = LoginState(cache: OfflineCache())
         let training = TrainingModel(app: session)
         #endif
         _session = State(initialValue: session)

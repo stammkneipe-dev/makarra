@@ -13,7 +13,7 @@ export const paths7 = {
     get: {
       summary: "Similar exercises to swap in",
       description:
-        "Swap suggestions for a running workout: same primary muscle and the same set shape (reps, hold, or cardio), archived exercises and the exercise itself left out. More shared secondary muscles first, then exercises the user has trained, most recent first, then name. The app may filter its cached catalog by primary muscle when offline.",
+        "Swap suggestions for a running workout: same primary muscle and the same set shape (reps, hold, or cardio), archived exercises and the exercise itself left out. Exercises whose equipment the active gym has come first (#291), then more shared secondary muscles, then exercises the user has trained, most recent first, then name. The app may filter its cached catalog by primary muscle when offline.",
       security: [
         {
           bearerAuth: [],

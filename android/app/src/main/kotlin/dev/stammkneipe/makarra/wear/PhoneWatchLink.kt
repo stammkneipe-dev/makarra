@@ -292,11 +292,6 @@ class PhoneWatchLink(
 
     /** The remembered ids, oldest first; more than the ledger cap drops the oldest. */
     fun appliedIds(): List<String> = commandLedger.ids()
-
-    companion object {
-        /** The data-map key both writers put the JSON payload under and both listeners read. */
-        const val PAYLOAD_KEY = "payload"
-    }
 }
 
 /**

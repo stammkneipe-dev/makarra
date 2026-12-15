@@ -294,30 +294,32 @@ internal fun WeekMetrics(
         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(Dash.gap)) {
             when (thisWeek.firstOrNull()) {
                 is Session.Bike -> {
+                    val rides = thisWeek.filterIsInstance<Session.Bike>()
                     DashMetric(
-                        value = thisWeek.size.toString(),
+                        value = rides.size.toString(),
                         label = stringResource(R.string.tracking_week_rides),
                         modifier = Modifier.weight(1f),
                     )
                     DashMetric(
-                        value = thisWeek.sumOf { (it as Session.Bike).session.durationMin }.toString(),
+                        value = rides.sumOf { it.session.durationMin }.toString(),
                         label = stringResource(R.string.tracking_week_minutes),
                         modifier = Modifier.weight(1f),
                     )
                 }
                 is Session.Swim -> {
+                    val swims = thisWeek.filterIsInstance<Session.Swim>()
                     DashMetric(
-                        value = thisWeek.size.toString(),
+                        value = swims.size.toString(),
                         label = stringResource(R.string.tracking_week_swims),
                         modifier = Modifier.weight(1f),
                     )
                     DashMetric(
-                        value = thisWeek.sumOf { (it as Session.Swim).session.durationMin }.toString(),
+                        value = swims.sumOf { it.session.durationMin }.toString(),
                         label = stringResource(R.string.tracking_week_minutes_short),
                         modifier = Modifier.weight(1f),
                     )
                     DashMetric(
-                        value = thisWeek.sumOf { (it as Session.Swim).session.distanceM ?: 0 }.toString(),
+                        value = swims.sumOf { it.session.distanceM ?: 0 }.toString(),
                         label = stringResource(R.string.tracking_week_meters),
                         modifier = Modifier.weight(1f),
                     )

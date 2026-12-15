@@ -113,6 +113,9 @@ class WatchTileTest {
         // A payload from before weekStart existed still decodes; the tile keeps that count.
         val legacy = """{"strengthSessions":2,"target":3}""".encodeToByteArray()
         assertEquals(WatchWeek(2, 3), WatchWeekWire.decode(legacy))
+        // An unknown key from a newer peer is ignored, like every other Data Layer item.
+        val newer = """{"strengthSessions":2,"target":3,"extra":1}""".encodeToByteArray()
+        assertEquals(WatchWeek(2, 3), WatchWeekWire.decode(newer))
         assertEquals("/makarra/week", WatchPaths.WEEK)
     }
 

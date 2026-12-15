@@ -1,0 +1,226 @@
+{
+  "vectors": [
+    {
+      "name": "male-average",
+      "inputs": {
+        "sex": "male",
+        "ageYears": 30,
+        "bodyWeightKg": 80,
+        "heightCm": 180,
+        "liftKg": 100
+      },
+      "expected": {
+        "kind": "ok",
+        "bmi": 24.69,
+        "bodyFatPercent": 20.33,
+        "ffmi": 19.67,
+        "normalizedFfmi": 19.67,
+        "wilks": 68.27,
+        "dots": 68.95
+      }
+    },
+    {
+      "name": "female-average",
+      "inputs": {
+        "sex": "female",
+        "ageYears": 28,
+        "bodyWeightKg": 60,
+        "heightCm": 165,
+        "liftKg": 60
+      },
+      "expected": {
+        "kind": "ok",
+        "bmi": 22.04,
+        "bodyFatPercent": 27.49,
+        "ffmi": 15.98,
+        "normalizedFfmi": 16.9,
+        "wilks": 66.89,
+        "dots": 66.51
+      }
+    },
+    {
+      "name": "male-light",
+      "inputs": {
+        "sex": "male",
+        "ageYears": 22,
+        "bodyWeightKg": 55,
+        "heightCm": 170,
+        "liftKg": 40
+      },
+      "expected": {
+        "kind": "ok",
+        "bmi": 19.03,
+        "bodyFatPercent": 11.7,
+        "ffmi": 16.8,
+        "normalizedFfmi": 17.41,
+        "wilks": 37.07,
+        "dots": 36.38
+      }
+    },
+    {
+      "name": "female-heavy",
+      "inputs": {
+        "sex": "female",
+        "ageYears": 45,
+        "bodyWeightKg": 90,
+        "heightCm": 170,
+        "liftKg": 120
+      },
+      "expected": {
+        "kind": "ok",
+        "bmi": 31.14,
+        "bodyFatPercent": 42.32,
+        "ffmi": 17.96,
+        "normalizedFfmi": 18.57,
+        "wilks": 103.69,
+        "dots": 106.98
+      }
+    },
+    {
+      "name": "male-clamped-bodyweight",
+      "inputs": {
+        "sex": "male",
+        "ageYears": 40,
+        "bodyWeightKg": 230,
+        "heightCm": 190,
+        "liftKg": 300
+      },
+      "expected": {
+        "kind": "ok",
+        "bmi": 63.71,
+        "bodyFatPercent": 60,
+        "ffmi": 25.48,
+        "normalizedFfmi": 24.87,
+        "wilks": 159.45,
+        "dots": 148.69
+      }
+    },
+    {
+      "name": "female-clamped-bodyweight",
+      "inputs": {
+        "sex": "female",
+        "ageYears": 40,
+        "bodyWeightKg": 160,
+        "heightCm": 160,
+        "liftKg": 150
+      },
+      "expected": {
+        "kind": "ok",
+        "bmi": 62.5,
+        "bodyFatPercent": 60,
+        "ffmi": 25,
+        "normalizedFfmi": 26.22,
+        "wilks": 115.22,
+        "dots": 115.61
+      }
+    },
+    {
+      "name": "female-light-below-dots-floor",
+      "inputs": {
+        "sex": "female",
+        "ageYears": 25,
+        "bodyWeightKg": 35,
+        "heightCm": 160,
+        "liftKg": 30
+      },
+      "expected": {
+        "kind": "ok",
+        "bmi": 13.67,
+        "bodyFatPercent": 16.76,
+        "ffmi": 11.38,
+        "normalizedFfmi": 12.6,
+        "wilks": 47.76,
+        "dots": 44.54
+      }
+    },
+    {
+      "name": "body-fat-clamp-high",
+      "inputs": {
+        "sex": "male",
+        "ageYears": 50,
+        "bodyWeightKg": 200,
+        "heightCm": 150,
+        "liftKg": 100
+      },
+      "expected": {
+        "kind": "ok",
+        "bmi": 88.89,
+        "bodyFatPercent": 60,
+        "ffmi": 35.56,
+        "normalizedFfmi": 37.39,
+        "wilks": 53.16,
+        "dots": 50.03
+      }
+    },
+    {
+      "name": "invalid-height-low",
+      "inputs": {
+        "sex": "male",
+        "ageYears": 30,
+        "bodyWeightKg": 80,
+        "heightCm": 90,
+        "liftKg": 100
+      },
+      "expected": {
+        "kind": "invalid",
+        "fields": ["heightCm"]
+      }
+    },
+    {
+      "name": "invalid-age",
+      "inputs": {
+        "sex": "male",
+        "ageYears": 13,
+        "bodyWeightKg": 80,
+        "heightCm": 180,
+        "liftKg": 100
+      },
+      "expected": {
+        "kind": "invalid",
+        "fields": ["ageYears"]
+      }
+    },
+    {
+      "name": "invalid-lift",
+      "inputs": {
+        "sex": "male",
+        "ageYears": 30,
+        "bodyWeightKg": 80,
+        "heightCm": 180,
+        "liftKg": 0
+      },
+      "expected": {
+        "kind": "invalid",
+        "fields": ["liftKg"]
+      }
+    },
+    {
+      "name": "invalid-weight",
+      "inputs": {
+        "sex": "male",
+        "ageYears": 30,
+        "bodyWeightKg": 25,
+        "heightCm": 180,
+        "liftKg": 100
+      },
+      "expected": {
+        "kind": "invalid",
+        "fields": ["bodyWeightKg"]
+      }
+    },
+    {
+      "name": "invalid-all",
+      "inputs": {
+        "sex": "male",
+        "ageYears": 13,
+        "bodyWeightKg": 25,
+        "heightCm": 300,
+        "liftKg": 700
+      },
+      "expected": {
+        "kind": "invalid",
+        "fields": ["bodyWeightKg", "heightCm", "ageYears", "liftKg"]
+      }
+    }
+  ]
+}

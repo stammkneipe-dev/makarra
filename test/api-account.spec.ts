@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { rowCount } from "./auth-flow";
@@ -6,9 +7,11 @@ import {
   BodyweightSchema,
   ConflictSchema,
   ExportSchema,
+  measure,
   weighIn,
 } from "./read-flow";
 import { createTemplate } from "./template-flow";
+import { uploadPhoto } from "./photo-flow";
 import {
   createBike,
   createExercise,
@@ -31,6 +34,8 @@ const OWNED_ROWS = [
   "SELECT count(*) AS n FROM exercises WHERE user_id = ?1",
   "SELECT count(*) AS n FROM sessions_data WHERE user_id = ?1",
   "SELECT count(*) AS n FROM bodyweight WHERE user_id = ?1",
+  "SELECT count(*) AS n FROM measurements WHERE user_id = ?1",
+  "SELECT count(*) AS n FROM progress_photos WHERE user_id = ?1",
   "SELECT count(*) AS n FROM plans WHERE user_id = ?1",
   "SELECT count(*) AS n FROM templates WHERE user_id = ?1",
   "SELECT count(*) AS n FROM programs WHERE user_id = ?1",
@@ -128,8 +133,12 @@ describe("export", () => {
     const ride = await createBike(tokenA, "2026-11-11");
     const exercise = await createExercise(tokenA);
     const weight = await weighIn(tokenA, "2026-11-10", 80);
+    const waist = await measure(tokenA, "2026-11-10", "waist", 84);
+    const photo = await uploadPhoto(tokenA, "2026-11-10", "front");
     const foreign = await createStrength(tokenB, "2026-11-10");
     const foreignWeight = await weighIn(tokenB, "2026-11-10", 70);
+    const foreignWaist = await measure(tokenB, "2026-11-10", "waist", 90);
+    const foreignPhoto = await uploadPhoto(tokenB, "2026-11-10", "front");
     await createExercise(tokenB);
 
     const document = await exportOf(tokenA);
@@ -140,11 +149,15 @@ describe("export", () => {
       { id: ride.id, type: "bike" },
     ]);
     expect(document.bodyweight.map((entry) => entry.id)).toEqual([weight.id]);
+    expect(document.measurements.map((entry) => entry.id)).toEqual([waist.id]);
+    expect(document.progress_photos.map((entry) => entry.id)).toEqual([photo.id]);
     expect(document.exercises.map((own) => own.id)).toEqual([exercise.id]);
 
     const text = JSON.stringify(document);
     expect(text).not.toContain(foreign.id);
     expect(text).not.toContain(foreignWeight.id);
+    expect(text).not.toContain(foreignWaist.id);
+    expect(text).not.toContain(foreignPhoto.id);
     expect(text).not.toContain("ex-doc-b");
   });
 });
@@ -165,6 +178,8 @@ describe("account delete", () => {
     const strength = await createStrength(token, "2026-11-12");
     await createExercise(token);
     await weighIn(token, "2026-11-12", 80);
+    await measure(token, "2026-11-12", "waist", 80);
+    await uploadPhoto(token, "2026-11-12", "front");
     await createTemplate(token, { weekdays: [4] });
     const seat = JSON.stringify({ settings: [{ label: "Sitz", value: "4" }] });
     expect((await send(token, "PUT", "/api/exercises/barbell-squat/settings", seat)).status).toBe(
@@ -180,6 +195,9 @@ describe("account delete", () => {
 
     const remaining = await Promise.all(OWNED_ROWS.map((sql) => rowCount(sql, userId)));
     expect(remaining).toEqual(OWNED_ROWS.map(() => 0));
+
+    const objects = await env.PROGRESS_PHOTOS.list({ prefix: "progress-photos/" + userId + "/" });
+    expect(objects.objects).toEqual([]);
 
     const entries = "SELECT count(*) AS n FROM session_exercises WHERE session_id = ?1";
     expect(await rowCount(entries, strength.id)).toBe(0);
