@@ -17428,6 +17428,292 @@
           }
         }
       }
+    },
+    "Gyms": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gyms"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gimnasios"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Academias"
+          }
+        }
+      }
+    },
+    "Gym hinzufügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add gym"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir gimnasio"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar academia"
+          }
+        }
+      }
+    },
+    "Neues Gym": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New gym"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuevo gimnasio"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nova academia"
+          }
+        }
+      }
+    },
+    "Gym bearbeiten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit gym"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar gimnasio"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar academia"
+          }
+        }
+      }
+    },
+    "Gym löschen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete gym?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar gimnasio?"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excluir academia?"
+          }
+        }
+      }
+    },
+    "Die Übungen bleiben; nur dieses Gym und seine Geräteliste verschwinden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The exercises stay; only this gym and its equipment list disappear."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los ejercicios permanecen; solo desaparecen este gimnasio y su lista de equipamiento."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os exercícios permanecem; só esta academia e a sua lista de equipamento desaparecem."
+          }
+        }
+      }
+    },
+    "Keine Geräte gespeichert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No equipment saved"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin equipamiento guardado"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum equipamento guardado"
+          }
+        }
+      }
+    },
+    "Das aktive Gym bestimmt, welche Geräte die Übungsauswahl und die Tauschvorschläge bevorzugen. Übungen ohne passendes Gerät bleiben sichtbar, nur weiter unten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The active gym decides which equipment the exercise picker and swap suggestions prefer. Exercises without matching equipment stay visible, just further down."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El gimnasio activo decide qué equipamiento prefieren el selector de ejercicios y las sugerencias de cambio. Los ejercicios sin equipamiento compatible siguen visibles, solo más abajo."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A academia ativa decide que equipamento o seletor de exercícios e as sugestões de troca preferem. Exercícios sem equipamento compatível continuam visíveis, apenas mais abaixo."
+          }
+        }
+      }
+    },
+    "Das aktive Gym bevorzugt seine Geräte in der Übungsauswahl und bei Tauschvorschlägen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The active gym prefers its equipment in the exercise picker and swap suggestions."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El gimnasio activo prefiere su equipamiento en el selector de ejercicios y en las sugerencias de cambio."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A academia ativa prefere o seu equipamento no seletor de exercícios e nas sugestões de troca."
+          }
+        }
+      }
+    },
+    "Gerät nicht im Gym": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equipment not at this gym"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equipamiento no disponible en este gimnasio"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equipamento indisponível nesta academia"
+          }
+        }
+      }
+    },
+    "Gym oder Zuhause": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gym or home"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gimnasio o casa"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Academia ou casa"
+          }
+        }
+      }
+    },
+    "Nur Geräte einschalten, die es dort gibt. Ohne Auswahl wird nichts bevorzugt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only switch on equipment that is there. With no selection nothing is preferred."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa solo el equipamiento que hay allí. Sin selección no se prefiere nada."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ative apenas o equipamento que existe lá. Sem seleção nada é preferido."
+          }
+        }
+      }
+    },
+    "Noch kein Gym gespeichert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No gym saved yet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay gimnasio guardado."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda não há academia guardada."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
