@@ -9,8 +9,13 @@ import dev.stammkneipe.makarra.model.ErrorCode
 import dev.stammkneipe.makarra.model.ErrorDetails
 import dev.stammkneipe.makarra.model.Idempotent
 import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.Measurement
+import dev.stammkneipe.makarra.model.MeasurementApi
+import dev.stammkneipe.makarra.model.MeasurementTrend
+import dev.stammkneipe.makarra.model.MeasurementTrendPoint
 import dev.stammkneipe.makarra.model.NewBikeSession
 import dev.stammkneipe.makarra.model.NewBodyweight
+import dev.stammkneipe.makarra.model.NewMeasurement
 import dev.stammkneipe.makarra.model.NewSwimSession
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.SwimSession
@@ -132,8 +137,75 @@ internal class MemoryMirror(
     override suspend fun bodyweight(): List<Bodyweight> = bodyweight
 }
 
+/** The measurement routes of the Maße page, recorded in [calls]; every reply is replaceable. */
+internal class FakeMeasurementApi : MeasurementApi {
+    val calls = mutableListOf<String>()
+    val created = mutableListOf<NewMeasurement>()
+    val patched = mutableListOf<Pair<String, NewMeasurement>>()
+
+    var entriesReply: () -> List<Measurement> = { emptyList() }
+    var createReply: (NewMeasurement) -> Measurement = { newMeasurement("m-new", it) }
+    var updateReply: (String, NewMeasurement) -> Measurement = { id, body -> newMeasurement(id, body) }
+    var trendReply: (String) -> MeasurementTrend = { measurementTrend(it) }
+    var deleteReply: (String) -> Unit = {}
+
+    override suspend fun measurements(
+        kind: String?,
+        limit: Int?,
+    ): List<Measurement> {
+        calls += "measurements kind=$kind limit=$limit"
+        return entriesReply()
+    }
+
+    override suspend fun createMeasurement(body: NewMeasurement): Measurement {
+        calls += "createMeasurement"
+        created += body
+        return createReply(body)
+    }
+
+    override suspend fun updateMeasurement(
+        id: String,
+        body: NewMeasurement,
+    ): Measurement {
+        calls += "updateMeasurement $id"
+        patched += id to body
+        return updateReply(id, body)
+    }
+
+    override suspend fun deleteMeasurement(id: String) {
+        calls += "deleteMeasurement $id"
+        deleteReply(id)
+    }
+
+    override suspend fun measurementTrend(
+        kind: String,
+        weeks: Int,
+    ): MeasurementTrend {
+        calls += "measurementTrend $kind $weeks"
+        return trendReply(kind)
+    }
+}
+
+internal fun newMeasurement(
+    id: String,
+    body: NewMeasurement,
+) = Measurement(id, body.measuredOn, body.kind, body.valueCm, body.notes, STAMP)
+
+internal fun measurementTrend(kind: String) =
+    MeasurementTrend(
+        kind = kind,
+        from = CalendarDate("2026-06-09"),
+        to = CalendarDate("2026-12-08"),
+        points = listOf(MeasurementTrendPoint("m1", CalendarDate("2026-12-01"), 84.5, null)),
+        latest = MeasurementTrendPoint("m1", CalendarDate("2026-12-01"), 84.5, null),
+        deltaCm = -0.5,
+        windowDeltaCm = -1.5,
+        slopeCmPerWeek = -1.026,
+    )
+
 internal class Harness {
     val api = TrackingFakeApi()
+    val measurements = FakeMeasurementApi()
     val mirror = MemoryMirror(api)
     val outbox = MemoryOutbox()
     val clock = TestClock()

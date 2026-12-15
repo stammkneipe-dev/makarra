@@ -24,9 +24,13 @@ import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.DraftExercise
 import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.MuscleRole
 import dev.stammkneipe.makarra.model.canSwapWith
+import dev.stammkneipe.makarra.model.isAvailableAt
+import dev.stammkneipe.makarra.model.rankedAt
+import dev.stammkneipe.makarra.ui.exercises.LocalGymEquipment
 import dev.stammkneipe.makarra.ui.exercises.label
 
 /**
@@ -83,12 +87,15 @@ internal fun SwapExerciseContent(
     val current = catalog.firstOrNull { it.id == exercise.exerciseId }
     val fallback = remember(catalog, current) { samePrimary(catalog, current) }
     val compatible = catalog.filter { it.archivedAt == null && it.canSwapWith(exercise) }
+    val equipment = LocalGymEquipment.current
     val shown =
-        if (query.isBlank()) {
-            (suggestions ?: fallback).filter { it.canSwapWith(exercise) }
-        } else {
-            compatible.filter { it.displayName.contains(query.trim(), ignoreCase = true) }
-        }
+        (
+            if (query.isBlank()) {
+                (suggestions ?: fallback).filter { it.canSwapWith(exercise) }
+            } else {
+                compatible.filter { it.displayName.contains(query.trim(), ignoreCase = true) }
+            }
+        ).rankedAt(equipment)
     Column {
         OutlinedTextField(
             value = query,
@@ -106,7 +113,7 @@ internal fun SwapExerciseContent(
             Text(stringResource(R.string.swap_empty), style = MaterialTheme.typography.bodyMedium)
         }
         LazyColumn(Modifier.heightIn(max = 360.dp)) {
-            items(shown, key = { it.id }) { candidate -> CandidateRow(candidate, onPick) }
+            items(shown, key = { it.id }) { candidate -> CandidateRow(candidate, equipment, onPick) }
         }
     }
 }
@@ -114,16 +121,19 @@ internal fun SwapExerciseContent(
 @Composable
 private fun CandidateRow(
     candidate: Exercise,
+    equipment: List<ExerciseEquipment>?,
     onPick: (Exercise) -> Unit,
 ) {
     val caption = candidate.caption()
+    val unavailable = if (candidate.isAvailableAt(equipment)) null else stringResource(R.string.catalog_unavailable)
+    val full = listOfNotNull(caption, unavailable).joinToString(" · ")
     TextButton(
         onClick = { onPick(candidate) },
-        modifier = Modifier.semantics { contentDescription = candidate.displayName + ", " + caption },
+        modifier = Modifier.semantics { contentDescription = candidate.displayName + ", " + full },
     ) {
         Column {
             Text(candidate.displayName, style = MaterialTheme.typography.bodyLarge)
-            Text(caption, style = MaterialTheme.typography.bodySmall)
+            Text(full, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

@@ -18,16 +18,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.ExerciseEquipment
+import dev.stammkneipe.makarra.model.isAvailableAt
+import dev.stammkneipe.makarra.model.rankedAt
+
+/** The active gym's equipment (#291); null means no preference. Provided once at the app root. */
+val LocalGymEquipment = staticCompositionLocalOf<List<ExerciseEquipment>?> { null }
 
 /**
  * The reusable exercise picker: a search field over [Exercise.displayName] and the matching rows. Archived own
  * exercises are left out; nothing else is. A caller that must not offer bike filters [exercises] itself.
+ * Exercises the active gym has no equipment for stay listed, marked, and after the available ones.
  */
 @Composable
 fun ExercisePicker(
@@ -36,10 +44,11 @@ fun ExercisePicker(
     modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val offered = remember(exercises) { pickable(exercises) }
+    val equipment = LocalGymEquipment.current
+    val offered = remember(exercises, equipment) { pickable(exercises).rankedAt(equipment) }
     Column(modifier) {
         ExerciseSearchField(query, onQuery = { query = it })
-        ExerciseRows(filterExercises(offered, query), onPick, Modifier.weight(1f))
+        ExerciseRows(filterExercises(offered, query), onPick, Modifier.weight(1f), equipment)
     }
 }
 
@@ -62,6 +71,7 @@ internal fun ExerciseRows(
     exercises: List<Exercise>,
     onPick: (Exercise) -> Unit,
     modifier: Modifier = Modifier,
+    equipment: List<ExerciseEquipment>? = null,
 ) {
     if (exercises.isEmpty()) {
         Text(
@@ -74,7 +84,7 @@ internal fun ExerciseRows(
     }
     LazyColumn(modifier) {
         items(exercises, key = Exercise::id) { exercise ->
-            ExerciseRow(exercise, onClick = { onPick(exercise) })
+            ExerciseRow(exercise, equipment, onClick = { onPick(exercise) })
             HorizontalDivider()
         }
     }
@@ -83,15 +93,16 @@ internal fun ExerciseRows(
 @Composable
 private fun ExerciseRow(
     exercise: Exercise,
+    equipment: List<ExerciseEquipment>?,
     onClick: () -> Unit,
 ) {
+    val own = if (exercise.isOwn) stringResource(R.string.catalog_own_badge) else null
+    val unavailable = if (exercise.isAvailableAt(equipment)) null else stringResource(R.string.catalog_unavailable)
     ListItem(
         headlineContent = { Text(exercise.displayName) },
         supportingContent =
-            if (exercise.isOwn) {
-                { Text(stringResource(R.string.catalog_own_badge)) }
-            } else {
-                null
+            (listOfNotNull(own, unavailable).takeIf { it.isNotEmpty() })?.let { labels ->
+                { Text(labels.joinToString(" · ")) }
             },
         modifier =
             Modifier

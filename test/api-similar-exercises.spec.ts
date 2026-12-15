@@ -5,6 +5,7 @@ import { ExerciseSchema, failure, send, userToken } from "./training-flow";
 const SuggestionSchema = ExerciseSchema.extend({
   shared_secondary: z.number().int().min(0),
   last_used_on: z.string().nullable(),
+  equipment_available: z.boolean(),
 });
 
 const SuggestionsSchema = z.strictObject({ suggestions: z.array(SuggestionSchema) });
@@ -27,6 +28,15 @@ type ExerciseBody = {
   readonly name: string;
   readonly muscles: readonly MuscleEntry[];
   readonly measure?: "reps" | "time";
+  readonly equipment?:
+    | "barbell"
+    | "dumbbell"
+    | "kettlebell"
+    | "cable"
+    | "machine"
+    | "bodyweight"
+    | "band"
+    | "other";
 };
 
 async function ownExercise(token: string, body: ExerciseBody): Promise<string> {
@@ -145,6 +155,64 @@ describe("similar exercises api", () => {
       "2026-11-01",
       null,
     ]);
+  });
+});
+
+describe("similar exercises equipment", () => {
+  it("puts the active gym's equipment first and flags the rest", async () => {
+    const token = await userToken("similar-gym");
+    const current = await ownExercise(token, { name: "Bankdrücken", muscles: CHEST });
+
+    const bar = await ownExercise(token, {
+      name: "A Langhantel",
+      muscles: CHEST,
+      equipment: "barbell",
+    });
+
+    const bell = await ownExercise(token, {
+      name: "Z Kurzhantel",
+      muscles: CHEST,
+      equipment: "dumbbell",
+    });
+
+    const gym = await send(
+      token,
+      "POST",
+      "/api/gyms",
+      JSON.stringify({ name: "Home", equipment: ["dumbbell"] }),
+    );
+
+    expect(gym.status).toBe(201);
+
+    const ranked = ownOnly(await suggestions(token, current, "?limit=100"));
+
+    // Without the gym the barbell would come first by name; only availability moves it back.
+    expect(ids(ranked).slice(0, 2)).toEqual([bell, bar]);
+    expect(ranked.map((entry) => entry.equipment_available).slice(0, 2)).toEqual([true, false]);
+  });
+});
+
+describe("similar exercises without a gym", () => {
+  it("ranks nothing down without an active gym", async () => {
+    const token = await userToken("similar-no-gym");
+    const current = await ownExercise(token, { name: "Bankdrücken", muscles: CHEST });
+
+    const bar = await ownExercise(token, {
+      name: "A Langhantel",
+      muscles: CHEST,
+      equipment: "barbell",
+    });
+
+    const bell = await ownExercise(token, {
+      name: "Z Kurzhantel",
+      muscles: CHEST,
+      equipment: "dumbbell",
+    });
+
+    const ranked = ownOnly(await suggestions(token, current, "?limit=100"));
+
+    expect(ids(ranked).slice(0, 2)).toEqual([bar, bell]);
+    expect(ranked.map((entry) => entry.equipment_available).slice(0, 2)).toEqual([true, true]);
   });
 });
 

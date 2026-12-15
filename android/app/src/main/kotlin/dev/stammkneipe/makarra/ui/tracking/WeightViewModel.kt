@@ -12,6 +12,7 @@ import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.NewBodyweight
 import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.model.TrendResponse
+import dev.stammkneipe.makarra.model.WeightText
 import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.isOffline
@@ -243,7 +244,4 @@ private fun holderOf(failure: ApiFailure): String? =
     }
 
 /** `82.5` or `80`, the way the field shows a stored weight. */
-internal fun kgText(weightKg: Double): String {
-    val whole = weightKg % 1.0 == 0.0
-    return if (whole) weightKg.toLong().toString() else weightKg.toString()
-}
+internal fun kgText(weightKg: Double): String = WeightText.exact(weightKg)

@@ -104,7 +104,7 @@ class TrackingExitTest {
         runBlocking { graph.session.restore() }
         val screens =
             mapOf(
-                AppDestination.Tracking to trackingTab(graph.tracking),
+                AppDestination.Tracking to trackingTab(graph.tracking, graph.api),
                 AppDestination.History to historyTab(graph.tracking),
             )
         compose.setContent {

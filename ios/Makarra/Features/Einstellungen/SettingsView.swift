@@ -34,7 +34,10 @@ struct SettingsView: View {
                 .scrollContentBackground(.hidden)
                 .background(Color.paper)
                 .navigationTitle(AppTab.einstellungen.title)
-                .task { await settings.load() }
+                .task {
+                    await settings.load()
+                    await app.gymStore.load(using: app)
+                }
                 .refreshable { await settings.load() }
                 .onChange(of: settings.account?.profile) { _, profile in
                     if let profile { draft = ProfileDraft(profile) }
@@ -88,6 +91,7 @@ struct SettingsView: View {
                 profileSection
                 trainingSection
                 platesSection
+                gymsSection
                 ReminderSection(app: app)
                 HealthSettingsSection(health: health)
                 AppIconSection(model: appIcon)
@@ -213,6 +217,25 @@ struct SettingsView: View {
             }
             .listRowBackground(Color.surface)
         }
+    }
+
+    /// The gyms and home locations, with the active one's equipment for the pickers (#291).
+    private var gymsSection: some View {
+        Section {
+            NavigationLink {
+                GymsView(app: app)
+            } label: {
+                LabeledContent("Gyms", value: app.gymStore.active?.name ?? String(localized: "Keins"))
+            }
+            .typeRole(.body)
+        } header: {
+            Text("Geräte")
+        } footer: {
+            Text("Das aktive Gym bevorzugt seine Geräte in der Übungsauswahl und bei Tauschvorschlägen.")
+                .typeRole(.caption)
+                .foregroundStyle(Color.inkTertiary)
+        }
+        .listRowBackground(Color.surface)
     }
 
     /// The fixed palette for one plate (ADR-029): swatch and name, never color-only.

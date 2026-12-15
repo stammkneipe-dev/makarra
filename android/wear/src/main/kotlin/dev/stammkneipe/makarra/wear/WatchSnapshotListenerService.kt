@@ -25,7 +25,7 @@ class WatchSnapshotListenerService : WearableListenerService() {
                 .mapNotNull { event ->
                     event.dataItem.data
                         ?.let { DataMap.fromByteArray(it) }
-                        ?.getByteArray(WatchOutbox.PAYLOAD_KEY)
+                        ?.getByteArray(WatchPaths.PAYLOAD_KEY)
                 }
         payloads.forEach { outbox.applySnapshotBytes(it) }
         // #170: a workout starting or ending changes what the tile shows (gated to one a minute).

@@ -64,4 +64,22 @@ class ExerciseSwapFlowTest {
             }
         }
     }
+
+    /** Issue #298: swapping a member back restores its slot, so rounds and rest are the original ones. */
+    @Test
+    fun swappingBackRestoresThePositionInTheGroup() {
+        for (size in 3..4) {
+            for (member in listOf(0, 1, size - 1)) {
+                val before = roundOne(size)
+                val swapped = reducer.swapExercise(before, before.exercises[member].id, target)
+                val moved = swapped.exercises.first { it.replacesExerciseId == before.exercises[member].exerciseId }
+                val back = reducer.swapExercise(swapped, moved.id, catalogExercise(id = "ex"))
+                val why = "size $size member $member"
+
+                assertEquals(before.exercises.map { it.id }, back.exercises.map { it.id }, why)
+                assertEquals(size, back.exercises.count { it.superset == 1 }, why)
+                assertEquals(steps(before), steps(back), why)
+            }
+        }
+    }
 }

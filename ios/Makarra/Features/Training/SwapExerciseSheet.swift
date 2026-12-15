@@ -34,6 +34,7 @@ struct SwapExerciseSheet: View {
             }
             .task {
                 await app.exerciseCatalog.load(using: app)
+                await app.gymStore.load(using: app)
                 await load()
             }
         }
@@ -73,7 +74,12 @@ struct SwapExerciseSheet: View {
 
     private var searchSection: some View {
         Section("Katalog") {
-            ForEach(ExerciseSearch.filter(compatible, query: query)) { candidate in
+            ForEach(
+                GymAvailability.ranked(
+                    ExerciseSearch.filter(compatible, query: query),
+                    equipment: app.gymStore.activeEquipment
+                )
+            ) { candidate in
                 row(candidate, shared: nil, lastUsedOn: nil)
             }
         }
@@ -109,9 +115,15 @@ struct SwapExerciseSheet: View {
     }
 
     private func caption(_ candidate: Exercise, shared: Int?) -> String {
-        let base = ExerciseCaption.text(candidate)
+        var parts = [ExerciseCaption.text(candidate)]
 
-        return shared.map { String(localized: "\(base) · \($0) gemeinsame Muskeln") } ?? base
+        if let shared { parts.append(String(localized: "\(shared) gemeinsame Muskeln")) }
+
+        if !GymAvailability.isAvailable(candidate, equipment: app.gymStore.activeEquipment) {
+            parts.append(String(localized: "Gerät nicht im Gym"))
+        }
+
+        return parts.joined(separator: " · ")
     }
 
     /// Same primary muscle and kind from the cached catalog; the domain ranking lives on the server.

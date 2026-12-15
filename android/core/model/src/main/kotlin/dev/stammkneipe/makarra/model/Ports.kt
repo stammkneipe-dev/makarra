@@ -102,6 +102,21 @@ interface MakarraApi {
      */
     suspend fun similarExercises(id: String): List<Exercise>
 
+    /** Gym profiles and the one active choice (#291); the picker and swaps prefer its equipment. */
+    suspend fun gyms(): List<Gym>
+
+    suspend fun createGym(body: GymWrite): Gym
+
+    suspend fun updateGym(
+        id: String,
+        body: GymWrite,
+    ): Gym
+
+    suspend fun deleteGym(id: String)
+
+    /** `PUT /api/gyms/{id}/active`: clears the old active gym on the server. */
+    suspend fun activateGym(id: String): Gym
+
     suspend fun exercise(
         id: String,
         locale: String,
@@ -422,4 +437,29 @@ sealed class HealthReadFailure(
     class Unreadable(
         failure: Throwable,
     ) : HealthReadFailure(failure.message ?: "health connect", failure)
+}
+
+/**
+ * Body measurements (#287). Kept apart from [MakarraApi] so the tracking screen's fakes implement
+ * only what they use, and the weight API stays the one the outbox knows.
+ */
+interface MeasurementApi {
+    suspend fun measurements(
+        kind: String? = null,
+        limit: Int? = null,
+    ): List<Measurement>
+
+    suspend fun createMeasurement(body: NewMeasurement): Measurement
+
+    suspend fun updateMeasurement(
+        id: String,
+        body: NewMeasurement,
+    ): Measurement
+
+    suspend fun deleteMeasurement(id: String)
+
+    suspend fun measurementTrend(
+        kind: String,
+        weeks: Int,
+    ): MeasurementTrend
 }

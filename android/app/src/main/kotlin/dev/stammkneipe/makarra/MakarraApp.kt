@@ -18,6 +18,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -40,6 +42,7 @@ import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.UpdateRequiredScreen
 import dev.stammkneipe.makarra.ui.WidgetOpen
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
+import dev.stammkneipe.makarra.ui.exercises.LocalGymEquipment
 import dev.stammkneipe.makarra.ui.login.LoginScreen
 import dev.stammkneipe.makarra.ui.settings.settingsTab
 import dev.stammkneipe.makarra.ui.tracking.historyTab
@@ -92,25 +95,41 @@ class MakarraActivity : ComponentActivity() {
             MakarraTheme {
                 val state by session.state.collectAsStateWithLifecycle()
                 val update by holder.graph.updateRequired.collectAsStateWithLifecycle()
+                val gymsFlow = holder.graph.gyms.gyms
+                val gyms by gymsFlow.collectAsStateWithLifecycle()
+                val equipment =
+                    gyms
+                        .firstOrNull { it.active }
+                        ?.equipment
+                        ?.takeIf { it.isNotEmpty() }
+                LaunchedEffect(state) {
+                    when (state) {
+                        is SessionState.SignedIn -> holder.graph.gyms.load(force = true)
+                        is SessionState.SignedOut -> holder.graph.gyms.clear()
+                        else -> Unit
+                    }
+                }
                 val outdated = update
-                if (outdated != null) {
-                    UpdateRequiredScreen(outdated) { store -> openStore(store) }
-                } else {
-                    MakarraRoot(
-                        state,
-                        onBrowser = ::openLogin,
-                        onPaste = session::pasted,
-                        shell =
-                            ShellOptions(
-                                catalog = holder.graph.catalog,
-                                screens =
-                                    mapOf(
-                                        AppDestination.Kraft to kraft,
-                                        AppDestination.Settings to settings,
-                                    ) + tracking,
-                                widgetOpen = widgetOpen,
-                            ),
-                    )
+                CompositionLocalProvider(LocalGymEquipment provides equipment) {
+                    if (outdated != null) {
+                        UpdateRequiredScreen(outdated) { store -> openStore(store) }
+                    } else {
+                        MakarraRoot(
+                            state,
+                            onBrowser = ::openLogin,
+                            onPaste = session::pasted,
+                            shell =
+                                ShellOptions(
+                                    catalog = holder.graph.catalog,
+                                    screens =
+                                        mapOf(
+                                            AppDestination.Kraft to kraft,
+                                            AppDestination.Settings to settings,
+                                        ) + tracking,
+                                    widgetOpen = widgetOpen,
+                                ),
+                        )
+                    }
                 }
             }
         }
@@ -130,7 +149,7 @@ class MakarraActivity : ComponentActivity() {
     private val tracking by lazy {
         mapOf(
             AppDestination.Tracking to
-                trackingTab(holder.graph.tracking, holder.graph.healthImport, holder.graph.widgets),
+                trackingTab(holder.graph.tracking, holder.graph.api, holder.graph.healthImport, holder.graph.widgets),
             AppDestination.History to historyTab(holder.graph.tracking),
         )
     }

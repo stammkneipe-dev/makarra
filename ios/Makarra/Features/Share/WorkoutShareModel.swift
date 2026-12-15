@@ -36,7 +36,7 @@ final class WorkoutShareModel {
     }
 
     private var target: Int? {
-        if case .signedIn(let profile) = app.state { profile.weeklyStrengthTarget } else { nil }
+        app.profile?.weeklyStrengthTarget
     }
 
     private func loadHistories(_ ids: [String]) async -> [String: ExerciseHistory] {

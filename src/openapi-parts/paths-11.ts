@@ -1,4 +1,9 @@
+import { measurementPaths } from "./paths-measurements";
+import { photoPaths } from "./paths-photos";
+
 export const paths11 = {
+  ...measurementPaths,
+  ...photoPaths,
   "/api/bodyweight/trend": {
     get: {
       summary: "Bodyweight window, delta, and slope",

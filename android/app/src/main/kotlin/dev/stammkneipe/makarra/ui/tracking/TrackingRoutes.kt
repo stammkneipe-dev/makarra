@@ -38,9 +38,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import dev.stammkneipe.makarra.R
-import dev.stammkneipe.makarra.model.Bodyweight
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultCalendarRules
+import dev.stammkneipe.makarra.model.MeasurementApi
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.model.WorkoutType
@@ -70,6 +70,7 @@ enum class TrackerPage(
     val title: Int,
 ) {
     Weight(R.string.tracking_page_weight),
+    Measurements(R.string.tracking_page_measurements),
     Bike(R.string.tracking_page_bike),
     Swim(R.string.tracking_page_swim),
 }
@@ -80,12 +81,13 @@ enum class TrackerPage(
  */
 fun trackingTab(
     deps: TrackingDeps,
+    measurements: MeasurementApi,
     import: TrackingImport = TrackingImport.None,
     widgets: WidgetRefresher = WidgetRefresher.None,
 ): TabContent {
     val refresh: suspend () -> Unit = { deps.mirror.refreshSessions() }
     return TabContent(
-        start = { nav -> TrackingStart(nav, deps, import, widgets) },
+        start = { nav -> TrackingStart(nav, deps, measurements, import, widgets) },
         routes = { nav ->
             composable(TrackingRoute.BIKE_NEW) {
                 val model = viewModel { BikeViewModel(deps.api, deps.today(), refresh, deps.onUnauthorized) }
@@ -163,12 +165,18 @@ private fun sessionActions(
 private fun TrackingStart(
     nav: NavHostController,
     deps: TrackingDeps,
+    measurementsApi: MeasurementApi,
     import: TrackingImport,
     widgets: WidgetRefresher,
 ) {
     var page by rememberSaveable { mutableStateOf(TrackerPage.Weight) }
     val weight = viewModel(key = "weight") { WeightViewModel(deps, widgets) }
     val weightState by weight.state.collectAsStateWithLifecycle()
+    val measurements =
+        viewModel(key = "measurements") {
+            MeasurementViewModel(measurementsApi, deps::today, deps.onUnauthorized)
+        }
+    val measurementState by measurements.state.collectAsStateWithLifecycle()
     val rides = viewModel(key = "rides") { HistoryViewModel(deps, WorkoutType.Bike) }
     val swims = viewModel(key = "swims") { HistoryViewModel(deps, WorkoutType.Swim) }
     val ridesState by rides.state.collectAsStateWithLifecycle()
@@ -181,23 +189,19 @@ private fun TrackingStart(
             signedIn(deps.onUnauthorized) { import.run(page) }
             when (page) {
                 TrackerPage.Weight -> weight.load()
+                TrackerPage.Measurements -> measurements.load()
                 TrackerPage.Bike -> rides.load()
                 TrackerPage.Swim -> swims.load()
             }
         }
     }
-    val sheet = weightState.sheet
-    if (sheet != null) {
-        BackHandler(onBack = weight::closeSheet)
-        WeightSheet(sheet, deps.today(), weight::change, weight::submit, weight::closeSheet)
-        return
-    }
+    if (trackingSheets(weight, weightState, measurements, measurementState, deps.today())) return
     val weekStart = DefaultCalendarRules.isoWeekStart(deps.today())
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.destination_tracking)) },
-                actions = { TrackingAddButton(page, weight, nav) },
+                actions = { TrackingAddButton(page, weight, measurements, nav) },
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -210,6 +214,8 @@ private fun TrackingStart(
             item { PagePicker(page) { page = it } }
             when (page) {
                 TrackerPage.Weight -> weightPage(weightState, weightActions(weight))
+                TrackerPage.Measurements ->
+                    measurementPage(measurementState, measurementActions(measurements))
                 TrackerPage.Bike -> sessionPage(ridesState, weekStart, sessionActions(rides) {})
                 TrackerPage.Swim -> sessionPage(swimsState, weekStart, sessionActions(swims) {})
             }
@@ -217,16 +223,37 @@ private fun TrackingStart(
     }
 }
 
-private fun weightActions(model: WeightViewModel) =
-    object : WeightActions {
-        override fun add() = model.open(null)
-
-        override fun edit(entry: Bodyweight) = model.open(entry)
-
-        override fun delete(entry: Bodyweight) = model.startDelete(entry.id)
-
-        override fun dismissFailure() = model.dismissFailure()
+/** One open sheet at a time; true when it took the screen. */
+@Composable
+private fun trackingSheets(
+    weight: WeightViewModel,
+    weightState: WeightState,
+    measurements: MeasurementViewModel,
+    measurementState: MeasurementState,
+    today: CalendarDate,
+): Boolean {
+    val weightSheet = weightState.sheet
+    val measurementSheet = measurementState.sheet
+    return when {
+        weightSheet != null -> {
+            BackHandler(onBack = weight::closeSheet)
+            WeightSheet(weightSheet, today, weight::change, weight::submit, weight::closeSheet)
+            true
+        }
+        measurementSheet != null -> {
+            BackHandler(onBack = measurements::closeSheet)
+            MeasurementSheet(
+                measurementSheet,
+                today,
+                measurements::change,
+                measurements::submit,
+                measurements::closeSheet,
+            )
+            true
+        }
+        else -> false
     }
+}
 
 @Composable
 private fun PagePicker(
@@ -244,7 +271,9 @@ private fun PagePicker(
                     SegmentedButtonDefaults.colors(
                         activeContainerColor =
                             when (page) {
-                                TrackerPage.Weight -> MaterialTheme.colorScheme.tertiaryContainer
+                                TrackerPage.Weight,
+                                TrackerPage.Measurements,
+                                -> MaterialTheme.colorScheme.tertiaryContainer
                                 TrackerPage.Bike -> dashColors().radSoft
                                 TrackerPage.Swim -> dashColors().wasserSoft
                             },
@@ -260,12 +289,14 @@ private fun PagePicker(
 private fun TrackingAddButton(
     page: TrackerPage,
     weight: WeightViewModel,
+    measurements: MeasurementViewModel,
     nav: NavHostController,
 ) {
     IconButton(
         onClick = {
             when (page) {
                 TrackerPage.Weight -> weight.open(null)
+                TrackerPage.Measurements -> measurements.open(null)
                 TrackerPage.Bike -> nav.navigate(TrackingRoute.BIKE_NEW)
                 TrackerPage.Swim -> nav.navigate(TrackingRoute.SWIM_NEW)
             }
