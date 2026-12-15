@@ -20,11 +20,16 @@ import dev.stammkneipe.makarra.model.ExerciseSuggestions
 import dev.stammkneipe.makarra.model.Idempotent
 import dev.stammkneipe.makarra.model.IssuedToken
 import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.Measurement
+import dev.stammkneipe.makarra.model.MeasurementApi
+import dev.stammkneipe.makarra.model.MeasurementList
+import dev.stammkneipe.makarra.model.MeasurementTrend
 import dev.stammkneipe.makarra.model.Muscle
 import dev.stammkneipe.makarra.model.MuscleRole
 import dev.stammkneipe.makarra.model.MuscleVolume
 import dev.stammkneipe.makarra.model.NewBikeSession
 import dev.stammkneipe.makarra.model.NewBodyweight
+import dev.stammkneipe.makarra.model.NewMeasurement
 import dev.stammkneipe.makarra.model.NewProgramRun
 import dev.stammkneipe.makarra.model.NewStrengthSession
 import dev.stammkneipe.makarra.model.NewSwimSession
@@ -86,7 +91,8 @@ class OkHttpMakarraApi(
     private val clientVersion: ClientVersion,
     private val onOutdated: (ApiFailure.ClientOutdated) -> Unit = {},
     private val client: OkHttpClient = OkHttpClient(),
-) : MakarraApi {
+) : MakarraApi,
+    MeasurementApi {
     private val base: HttpUrl = baseUrl.toHttpUrl()
 
     override suspend fun profile(): Profile = get(Profile.serializer(), "api", "profile")
@@ -284,6 +290,43 @@ class OkHttpMakarraApi(
     override suspend fun trend(weeks: Int): TrendResponse =
         call(Route("GET", path("api", "bodyweight", "trend"), listOf("weeks" to weeks.toString()))) {
             decode(TrendResponse.serializer(), it)
+        }
+
+    override suspend fun measurements(
+        kind: String?,
+        limit: Int?,
+    ): List<Measurement> {
+        val query =
+            buildList {
+                if (kind != null) add("kind" to kind)
+                if (limit != null) add("limit" to limit.toString())
+            }
+        return call(Route("GET", path("api", "measurements"), query)) {
+            decode(MeasurementList.serializer(), it).entries
+        }
+    }
+
+    override suspend fun createMeasurement(body: NewMeasurement): Measurement =
+        call(Route("POST", path("api", "measurements"), body = encode(NewMeasurement.serializer(), body))) {
+            decode(Measurement.serializer(), it)
+        }
+
+    override suspend fun updateMeasurement(
+        id: String,
+        body: NewMeasurement,
+    ): Measurement =
+        call(Route("PATCH", path("api", "measurements", id), body = encode(NewMeasurement.serializer(), body))) {
+            decode(Measurement.serializer(), it)
+        }
+
+    override suspend fun deleteMeasurement(id: String) = delete("api", "measurements", id)
+
+    override suspend fun measurementTrend(
+        kind: String,
+        weeks: Int,
+    ): MeasurementTrend =
+        call(Route("GET", path("api", "measurements", "trend"), listOf("kind" to kind, "weeks" to weeks.toString()))) {
+            decode(MeasurementTrend.serializer(), it)
         }
 
     override suspend fun weeks(): WeeksResponse = get(WeeksResponse.serializer(), "api", "stats", "weeks")
