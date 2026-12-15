@@ -15,6 +15,13 @@ export const exerciseIdSchema = z.string().trim().min(1).max(80);
 /** Same number on adjacent strength entries: one superset (ADR-012). */
 export const supersetSchema = z.number().int().min(1).max(15);
 
+/** Set types (issue #288); a new value is additive, old apps read unknown ones as normal. */
+export const SET_TYPES = ["normal", "drop", "failure", "rest_pause"] as const;
+
+export const setTypeSchema = z.enum(SET_TYPES);
+export const rpeSchema = z.number().min(1).max(10).multipleOf(0.5);
+export const rirSchema = z.number().int().min(0).max(10);
+
 /**
  * A set inside an array. Which fields it needs depends on the exercise kind; src/domain/set-kind.ts
  * checks that after the lookup. It has no warmup key: the array (sets or warmup_sets) decides the role.
@@ -25,6 +32,11 @@ export const setBodySchema = z.strictObject({
   duration_s: durationSchema.optional(),
   distance_m: distanceSchema.nullable().optional(),
   level: levelSchema.nullable().optional(),
+  /** Omitted is `normal`; null is not a set type. */
+  set_type: setTypeSchema.optional(),
+  /** null clears a recorded rating on PATCH. */
+  rpe: rpeSchema.nullable().optional(),
+  rir: rirSchema.nullable().optional(),
 });
 
 /** POST /api/session-exercises/:id/sets; warmup true appends a warm-up set. */
@@ -80,6 +92,9 @@ export const setRowSchema = z.object({
   distance_m: z.number().nullable(),
   level: z.number().nullable(),
   warmup: z.number().transform((value) => value === 1),
+  set_type: setTypeSchema,
+  rpe: z.number().nullable(),
+  rir: z.number().nullable(),
 });
 
 export const setKindRowSchema = z.object({ kind: kindSchema, measure: measureSchema });

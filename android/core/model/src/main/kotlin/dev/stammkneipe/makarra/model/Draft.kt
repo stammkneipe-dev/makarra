@@ -23,9 +23,17 @@ data class DraftSet(
     val cardio: CardioInterval?,
     val warmup: Boolean,
     val holdSeconds: Int?,
+    /** Set type and effort rating (issue #288); defaults keep drafts saved before them readable. */
+    val setType: SetType = SetType.Normal,
+    val rpe: Double? = null,
+    val rir: Int? = null,
 ) {
     val usesStopwatch: Boolean
         get() = holdSeconds != null || cardio != null
+
+    /** A set type other than normal or any rating (issue #288): the option icon highlights. */
+    val hasEffort: Boolean
+        get() = setType != SetType.Normal || rpe != null || rir != null
 
     val targetSeconds: Int?
         get() = holdSeconds ?: cardio?.durationS
@@ -116,6 +124,15 @@ sealed interface WorkoutCommand {
         val setId: LocalId,
         val reps: Int,
         val weightKg: Double?,
+    ) : WorkoutCommand
+
+    /** Set type, RPE and RIR of an open set (issue #288); the row sends all three it shows. */
+    data class EditSetEffort(
+        val exerciseId: LocalId,
+        val setId: LocalId,
+        val setType: SetType,
+        val rpe: Double?,
+        val rir: Int?,
     ) : WorkoutCommand
 
     data class StartStopwatch(

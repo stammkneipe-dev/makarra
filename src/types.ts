@@ -5,7 +5,7 @@ import type {
   LocalizedExercise,
 } from "./exercise-types";
 import type { E1rmEstimate } from "./muscle-types";
-import type { DateString, Profile } from "./profile-types";
+import type { Bodyweight, DateString, Identity, Profile } from "./profile-types";
 
 export type * from "./exercise-types";
 
@@ -25,6 +25,9 @@ export type User = {
   created_at: string;
 };
 
+/** How a work set was performed (#288); new values may appear, read unknown as normal. */
+export type SetType = "normal" | "drop" | "failure" | "rest_pause";
+
 /** A cardio set is one interval: duration_s is set, reps is 1 and weight_kg 0. Strength sets leave the interval fields null. */
 export type SetEntry = {
   id: string;
@@ -36,6 +39,12 @@ export type SetEntry = {
   level: number | null;
   /** True for a warm-up strength set; it sits in warmup_sets and no statistic reads it. */
   warmup: boolean;
+  /** Set type of the work; `normal` for every set an old app logs. */
+  set_type: SetType;
+  /** Rate of perceived exertion, 1 to 10 in half steps; null when not recorded. */
+  rpe: number | null;
+  /** Reps in reserve, 0 to 10; null when not recorded. */
+  rir: number | null;
 };
 
 export type SessionExercise = {
@@ -89,14 +98,6 @@ export type SwimSession = SessionBase & {
 };
 
 export type Session = StrengthSession | BikeSession | SwimSession;
-
-export type Bodyweight = {
-  id: string;
-  measured_on: DateString;
-  weight_kg: number;
-  notes: string | null;
-  created_at: string;
-};
 
 /**
  * `talos` keys (`stk_`, one year) live in Ory Talos and their id is the Talos key id; `legacy`
@@ -182,8 +183,6 @@ export type HistoryEntry = {
 };
 
 export type ExerciseHistory = { exercise: LocalizedExercise; entries: HistoryEntry[] };
-
-export type Identity = { issuer: string; subject: string; email: string | null };
 
 export type PlanStatus = "planned" | "done" | "skipped";
 

@@ -319,6 +319,25 @@ final class TrainingModel {
         update(current)
     }
 
+    /// Set type, RPE or RIR of a set (issue #288); a nil rating clears it, normal is no set type.
+    func setSetType(_ type: SetType, exerciseID: UUID, setID: UUID) {
+        editSet(exerciseID: exerciseID, setID: setID) { $0.setType = type == .normal ? nil : type }
+    }
+
+    func setRPE(_ rpe: Double?, exerciseID: UUID, setID: UUID) {
+        editSet(exerciseID: exerciseID, setID: setID) { $0.rpe = rpe }
+    }
+
+    func setRIR(_ rir: Int?, exerciseID: UUID, setID: UUID) {
+        editSet(exerciseID: exerciseID, setID: setID) { $0.rir = rir }
+    }
+
+    private func editSet(exerciseID: UUID, setID: UUID, _ change: (inout WorkoutDraft.DraftSet) -> Void) {
+        guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
+        change(&current.exercises[path.exercise].sets[path.set])
+        update(current)
+    }
+
     /// Changes the duration or level of a cardio set; a strength set is left alone.
     func setInterval(_ interval: CardioInterval, exerciseID: UUID, setID: UUID) {
         guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID),

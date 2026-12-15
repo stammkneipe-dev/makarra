@@ -5,6 +5,7 @@ import type { LoggedSet } from "../domain/set-kind";
 import { splitSets } from "../domain/warmups";
 import type { SessionExercise, SetEntry } from "../types";
 import { displayNameColumn, displayNameJoin } from "./exercise-display";
+import { SET_COLUMNS, toSetEntry } from "./set-row";
 
 export type NewSet = LoggedSet;
 
@@ -30,9 +31,6 @@ export const OWNED_ENTRY_IDS =
   "SELECT se.id FROM session_exercises se JOIN sessions_data sd ON sd.id = se.session_id" +
   " WHERE sd.user_id = ?2";
 
-export const SET_COLUMNS =
-  "id, session_exercise_id, set_number, reps, weight_kg, duration_s, distance_m, level, warmup";
-
 /** Bumps updated_at of the session that owns the entry bound to ?1, so an edited child shows as an edited session. */
 export function touchByEntry(
   db: Readonly<D1Database>,
@@ -47,19 +45,6 @@ export function touchByEntry(
     .bind(entryId, nowIso);
 }
 
-export function toSetEntry(row: Readonly<z.infer<typeof setRowSchema>>): SetEntry {
-  return {
-    id: row.id,
-    set_number: row.set_number,
-    reps: row.reps,
-    weight_kg: row.weight_kg,
-    duration_s: row.duration_s,
-    distance_m: row.distance_m,
-    level: row.level,
-    warmup: row.warmup,
-  };
-}
-
 /** Set numbers run from 1: warm-ups first, then work sets. */
 export function setStatements(
   db: Readonly<D1Database>,
@@ -68,7 +53,11 @@ export function setStatements(
 ): D1PreparedStatement[] {
   return [...entry.warmup_sets, ...entry.sets].map((set, index) =>
     db
-      .prepare("INSERT INTO sets (" + SET_COLUMNS + ") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)")
+      .prepare(
+        "INSERT INTO sets (" +
+          SET_COLUMNS +
+          ") VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+      )
       .bind(
         crypto.randomUUID(),
         entryId,
@@ -79,6 +68,9 @@ export function setStatements(
         set.distance_m,
         set.level,
         set.warmup ? 1 : 0,
+        set.set_type,
+        set.rpe,
+        set.rir,
       ),
   );
 }
@@ -147,7 +139,8 @@ export async function loadEntries(
     db
       .prepare(
         "SELECT s.id, s.session_exercise_id, s.set_number, s.reps, s.weight_kg, s.duration_s," +
-          " s.distance_m, s.level, s.warmup FROM sets s JOIN session_exercises se ON se.id = s.session_exercise_id" +
+          " s.distance_m, s.level, s.warmup, s.set_type, s.rpe, s.rir FROM sets s" +
+          " JOIN session_exercises se ON se.id = s.session_exercise_id" +
           " WHERE se.session_id IN (SELECT value FROM json_each(?1)) ORDER BY s.set_number",
       )
       .bind(ids)
