@@ -13,6 +13,9 @@ enum DemoLaunch: String {
     case empty
     /// Signed in with a workout running: one set done, the rest counting down.
     case live
+    /// Signed in with two Trainingspläne to choose from, so a UI test can prove each row opens
+    /// its own detail.
+    case programs
 
     static var current: DemoLaunch? {
         ProcessInfo.processInfo.environment["MAKARRA_DEMO"].flatMap(DemoLaunch.init(rawValue:))
@@ -34,7 +37,7 @@ enum DemoLaunch: String {
     func login() -> LoginState {
         let vault = DemoVault(token: self == .signedOut ? nil : "ft_" + String(repeating: "A", count: 43))
         return LoginState(vault: vault) { tokens in
-            APIClient(transport: DemoTransport(), tokens: tokens)
+            APIClient(transport: DemoTransport(demo: self), tokens: tokens)
         }
     }
 
@@ -138,10 +141,12 @@ private struct NoWatch: WatchMirror, WatchWorkoutStarter {
 /// Read routes answer with fixed bodies; anything else is a `404`, which the screens show as they
 /// would for a Worker without that route.
 private struct DemoTransport: HTTPTransport {
+    let demo: DemoLaunch
+
     func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
         let url = request.url ?? URL(fileURLWithPath: "/")
         let type = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "type" }?.value
-        let body = request.httpMethod == "GET" ? DemoAPI(now: Date()).body(path: url.path(), type: type) : nil
+        let body = request.httpMethod == "GET" ? DemoAPI(now: Date(), demo: demo).body(path: url.path(), type: type) : nil
         let response = HTTPURLResponse(url: url, statusCode: body == nil ? 404 : 200, httpVersion: nil, headerFields: nil)
         return (Data((body ?? DemoAPI.notFound).utf8), response ?? URLResponse())
     }
@@ -152,6 +157,7 @@ private struct DemoAPI {
     static let notFound = #"{"error":{"code":"not_found","message":"Not in the demo."}}"#
 
     let now: Date
+    let demo: DemoLaunch
 
     private func day(_ offset: Int) -> String {
         CalendarDate.today(now: now)?.adding(days: offset)?.description ?? "2026-12-01"
@@ -168,7 +174,10 @@ private struct DemoAPI {
             return #"{"tokens":[{"id":"t-1","name":"iPhone","created_at":"2026-11-30T20:00:00.000Z","last_used_at":"2026-12-08T07:00:00.000Z","revoked_at":null}]}"#
         case ["api", "plans"]: return #"{"plans":[\#(plan(day(-1)))]}"#
         case ["api", "templates"]: return #"{"templates":[]}"#
-        case ["api", "programs"]: return #"{"programs":[]}"#
+        case ["api", "programs"]:
+            return demo == .programs
+                ? #"{"programs":[\#(program(id: "program-ganzkoerper", title: "Ganzkörper", workout: "Ganzkörper A")),\#(program(id: "program-oberkoerper", title: "Oberkörper", workout: "Oberkörper B"))]}"#
+                : #"{"programs":[]}"#
         case ["api", "program-runs", "current"]: return #"{"run":null}"#
         case ["api", "program-runs"]: return #"{"runs":[]}"#
         case ["api", "entitlement"]: return #"{"tier":"none"}"#
@@ -194,6 +203,16 @@ private struct DemoAPI {
             return nil
         }
     }
+
+    /// One Trainingsplan with a single workout, titled by the caller so a test can tell two apart.
+    private func program(id: String, title: String, workout: String) -> String { #"""
+    {"id":"\#(id)","builtin":true,"client_request_id":null,"title":"\#(title)","description":"Drei Einheiten die Woche.","display_title":"\#(title)","display_description":"Drei Einheiten die Woche.",
+     "experience":"beginner","equipment":"gym","sessions_per_week":3,"weeks":8,"deload_week":null,"deload_load_percent":70,"next_program_id":null,
+     "workouts":[{"id":"\#(id)-w1","position":1,"title":"\#(workout)","display_title":"\#(workout)","exercises":[
+       {"id":"\#(id)-e1","exercise_id":"barbell-bench-press-medium-grip","exercise_name":"Barbell Bench Press","exercise_name_de":"Bankdrücken","exercise_display_name":"Bankdrücken","position":1,
+        "sets":3,"reps":8,"rest_seconds":120,"duration_s":null,"distance_m":null,"level":null,"main":true,"progression":{"kind":"linear","increment_kg":2.5,"deload_after":3,"deload_percent":10},"notes":null}]}],
+     "created_at":"2026-01-01T00:00:00.000Z","updated_at":"2026-01-01T00:00:00.000Z"}
+    """# }
 
     private func strength(_ day: String) -> String { #"""
     {"id":"s-1","client_request_id":null,"performed_on":"\#(day)","type":"strength","notes":"Oberkörper A",

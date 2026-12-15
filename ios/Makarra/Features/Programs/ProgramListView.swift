@@ -4,18 +4,16 @@ import SwiftUI
 struct ProgramListView: View {
     let programs: ProgramModel
     let planning: PlanningModel
+    /// Opens a plan's detail on the tab's path, for the one the composer just created.
+    let openProgram: (String) -> Void
     @State private var doomed: Program?
     @State private var composing = false
-    @State private var path: ProgramRoute?
 
     var body: some View {
         content
             .scrollContentBackground(.hidden)
             .background(Color.paper)
             .navigationTitle("Trainingspläne")
-            .navigationDestination(for: ProgramRoute.self) { route in
-                ProgramDetailLoader(programs: programs, planning: planning, id: route.id)
-            }
             .confirmationDialog("Plan löschen?", item: $doomed, titleVisibility: .visible) { program in
                 Button("Löschen", role: .destructive) { Task { await programs.delete(program) } }
             } message: { program in
@@ -24,9 +22,8 @@ struct ProgramListView: View {
             .logErrorAlert(programs.error) { programs.clearError() }
             .refreshable { await programs.load() }
             .sheet(isPresented: $composing) {
-                ProgramComposer(programs: programs, planning: planning) { path = ProgramRoute(id: $0.id) }
+                ProgramComposer(programs: programs, planning: planning) { openProgram($0.id) }
             }
-            .navigationDestination(item: $path) { ProgramDetailLoader(programs: programs, planning: planning, id: $0.id) }
     }
 
     @ViewBuilder

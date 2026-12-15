@@ -2,8 +2,7 @@ import SwiftUI
 
 /// For someone who never ran a plan: three questions or the whole list.
 struct ProgramWelcomeCard: View {
-    let programs: ProgramModel
-    let planning: PlanningModel
+    @Binding var path: NavigationPath
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.row) {
@@ -12,9 +11,9 @@ struct ProgramWelcomeCard: View {
             Text("Ein Trainingsplan gibt dir für einige Wochen vor, was als Nächstes dran ist, und steigert die Gewichte.")
                 .typeRole(.subhead)
                 .foregroundStyle(Color.inkSecondary)
-            NavigationLink {
-                ProgramOnboarding(programs: programs, planning: planning)
-            } label: {
+            // Buttons, not two NavigationLinks: a List row activates only one link, so the tap
+            // opened the second one and the first page stayed underneath.
+            Button { path.append(ProgramsEntry.onboarding) } label: {
                 Label("Drei Fragen", systemImage: "questionmark.bubble")
                     .foregroundStyle(.white)
             }
@@ -22,9 +21,7 @@ struct ProgramWelcomeCard: View {
             .buttonSizing(.flexible)
             .buttonStyle(.glassProminent)
             .tint(Color.kraftFill)
-            NavigationLink {
-                ProgramListView(programs: programs, planning: planning)
-            } label: {
+            Button { path.append(ProgramsEntry.list) } label: {
                 Label("Alle Pläne", systemImage: "list.bullet")
             }
             .labelStyle(.titleAndIcon)
@@ -95,8 +92,5 @@ struct ProgramOnboarding: View {
         .scrollContentBackground(.hidden)
         .background(Color.paper)
         .navigationTitle("Trainingsplan finden")
-        .navigationDestination(for: ProgramRoute.self) { route in
-            ProgramDetailLoader(programs: programs, planning: planning, id: route.id)
-        }
     }
 }
