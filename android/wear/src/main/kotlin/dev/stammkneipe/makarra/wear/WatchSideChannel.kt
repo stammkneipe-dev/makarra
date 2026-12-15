@@ -23,64 +23,94 @@ interface WatchSidePort {
 
 /**
  * The side items over the Data Layer (issue #169). Ack and heart are small data items like the
- * outbox; the series goes as an asset on `/makarra/heart-series`, never inside the snapshot. Each
- * write is followed by an empty wake-up message, like the outbox sync.
+ * outbox, and both are followed by an empty wake-up message (#333): the listener service may only
+ * be started by it. The series goes as an asset on `/makarra/heart-series`, never inside the
+ * snapshot; the phone reads it at finish, so it wakes nobody.
+ *
+ * The Data Layer effects are constructor parameters so a unit test can see which path woke.
  */
-class WearWatchSideChannel(
-    context: Context,
+class WearWatchSideChannel private constructor(
+    private val writeData: suspend (path: String, bytes: ByteArray) -> Unit,
+    private val wakePeer: suspend (path: String) -> Unit,
+    private val writeSeries: suspend (series: HeartSeries) -> Unit,
 ) : WatchSidePort {
-    private val appContext = context.applicationContext
+    constructor(context: Context) : this(
+        writeData = { path, bytes -> putData(context.applicationContext, path, bytes) },
+        wakePeer = { path -> wake(context.applicationContext, path) },
+        writeSeries = { series -> putSeries(context.applicationContext, series) },
+    )
+
+    /** Test seam: the small-item effects without Play Services. */
+    internal constructor(
+        writeData: suspend (path: String, bytes: ByteArray) -> Unit,
+        wakePeer: suspend (path: String) -> Unit,
+    ) : this(writeData, wakePeer, writeSeries = {})
 
     override suspend fun ack(ack: WatchAck) {
-        put(WatchPaths.ACK, WatchWire.encodeAck(ack))
-        wake(WatchPaths.ACK)
+        writeData(WatchPaths.ACK, WatchWire.encodeAck(ack))
+        wakePeer(WatchPaths.ACK)
     }
 
     override suspend fun heart(sample: HeartSample) {
-        put(WatchPaths.HEART, WatchWire.encodeHeart(sample))
+        writeData(WatchPaths.HEART, WatchWire.encodeHeart(sample))
+        wakePeer(WatchPaths.HEART)
     }
 
     override suspend fun heartSeries(series: HeartSeries) {
-        val request =
-            PutDataMapRequest
-                .create(WatchPaths.HEART_SERIES)
-                .apply {
-                    dataMap.putAsset(WatchPaths.ASSET_KEY, Asset.createFromBytes(WatchWire.encodeHeartSeries(series)))
-                    dataMap.putLong(KEY_UPDATED_AT, System.currentTimeMillis())
-                }.setUrgent()
-        Wearable.getDataClient(appContext).putDataItem(request.asPutDataRequest()).awaitResult()
-    }
-
-    private suspend fun put(
-        path: String,
-        bytes: ByteArray,
-    ) {
-        val request =
-            PutDataMapRequest
-                .create(path)
-                .apply {
-                    dataMap.putByteArray(WatchPaths.PAYLOAD_KEY, bytes)
-                    dataMap.putLong(KEY_UPDATED_AT, System.currentTimeMillis())
-                }.setUrgent()
-        Wearable.getDataClient(appContext).putDataItem(request.asPutDataRequest()).awaitResult()
-    }
-
-    private suspend fun wake(path: String) {
-        val nodes = Wearable.getNodeClient(appContext).connectedNodes.awaitResult()
-        for (node in nodes) {
-            try {
-                Wearable
-                    .getMessageClient(appContext)
-                    .sendMessage(node.id, path, ByteArray(0))
-                    .awaitResult()
-            } catch (failure: ApiException) {
-                // No connected peer loses nothing: the data item above is the channel.
-                if (failure.statusCode != WearableStatusCodes.TARGET_NODE_NOT_CONNECTED) throw failure
-            }
-        }
+        writeSeries(series)
     }
 
     private companion object {
         const val KEY_UPDATED_AT = "updated_at"
+
+        suspend fun putData(
+            context: Context,
+            path: String,
+            bytes: ByteArray,
+        ) {
+            val request =
+                PutDataMapRequest
+                    .create(path)
+                    .apply {
+                        dataMap.putByteArray(WatchPaths.PAYLOAD_KEY, bytes)
+                        dataMap.putLong(KEY_UPDATED_AT, System.currentTimeMillis())
+                    }.setUrgent()
+            Wearable.getDataClient(context).putDataItem(request.asPutDataRequest()).awaitResult()
+        }
+
+        suspend fun putSeries(
+            context: Context,
+            series: HeartSeries,
+        ) {
+            val request =
+                PutDataMapRequest
+                    .create(WatchPaths.HEART_SERIES)
+                    .apply {
+                        dataMap.putAsset(
+                            WatchPaths.ASSET_KEY,
+                            Asset.createFromBytes(WatchWire.encodeHeartSeries(series)),
+                        )
+                        dataMap.putLong(KEY_UPDATED_AT, System.currentTimeMillis())
+                    }.setUrgent()
+            Wearable.getDataClient(context).putDataItem(request.asPutDataRequest()).awaitResult()
+        }
+
+        suspend fun wake(
+            context: Context,
+            path: String,
+        ) {
+            val nodes = Wearable.getNodeClient(context).connectedNodes.awaitResult()
+            for (node in nodes) {
+                try {
+                    Wearable
+                        .getMessageClient(context)
+                        .sendMessage(node.id, path, ByteArray(0))
+                        .awaitResult()
+                } catch (failure: ApiException) {
+                    // No connected peer loses nothing: the data item above is the channel.
+                    if (failure.statusCode != WearableStatusCodes.TARGET_NODE_NOT_CONNECTED) throw failure
+                }
+            }
+        }
     }
 }
