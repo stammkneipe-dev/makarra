@@ -4,6 +4,7 @@ import SwiftUI
 /// The raw values are kept in scene storage and in intents, so they never change.
 enum Tracker: String, CaseIterable, Identifiable, Sendable {
     case weight
+    case measurements
     case bike
     case swim
 
@@ -13,6 +14,7 @@ enum Tracker: String, CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .weight: String(localized: "Gewicht")
+        case .measurements: String(localized: "Maße")
         case .bike: String(localized: "Rad")
         case .swim: String(localized: "Schwimmen")
         }
@@ -21,6 +23,7 @@ enum Tracker: String, CaseIterable, Identifiable, Sendable {
     var symbol: String {
         switch self {
         case .weight: "scalemass"
+        case .measurements: "ruler"
         case .bike: "bicycle"
         case .swim: "figure.pool.swim"
         }
@@ -29,6 +32,7 @@ enum Tracker: String, CaseIterable, Identifiable, Sendable {
     var tint: Color {
         switch self {
         case .weight: .stahl
+        case .measurements: .stahl
         case .bike: .rad
         case .swim: .wasser
         }
@@ -39,6 +43,7 @@ enum Tracker: String, CaseIterable, Identifiable, Sendable {
     var fill: Color {
         switch self {
         case .weight: .stahl
+        case .measurements: .stahl
         case .bike: .radFill
         case .swim: .wasserFill
         }
@@ -48,6 +53,7 @@ enum Tracker: String, CaseIterable, Identifiable, Sendable {
     var addLabel: String {
         switch self {
         case .weight: String(localized: "Wiegen")
+        case .measurements: String(localized: "Maß eintragen")
         case .bike: String(localized: "Neue Fahrt")
         case .swim: String(localized: "Schwimmen eintragen")
         }
