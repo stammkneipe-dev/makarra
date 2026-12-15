@@ -1,10 +1,13 @@
 import { Hono } from "hono";
+import type { Context } from "hono";
 import { sessionUser } from "../auth";
 import type { Visitor } from "../dashboard/chrome";
 import { landingPage } from "../dashboard/landing";
 import { impressumPage, robotsTxt, sitemapXml } from "../dashboard/legal";
+import { notFoundPage } from "../dashboard/not-found";
 import { PRIVACY_URL, SUPPORT_URL } from "../dashboard/site";
 import { mcpSetupPage } from "../dashboard/mcp-setup";
+import { errorBody } from "../http";
 
 /** Public documents: browsers and shared caches may keep them for an hour. */
 export const PUBLIC_CACHE = "public, max-age=3600";
@@ -66,4 +69,22 @@ export function siteRoutes(): Hono<{ Bindings: Env }> {
   );
 
   return app;
+}
+
+/**
+ * The last route: one canonical address per page (a trailing slash is a 301 to the path without
+ * it), then a JSON 404 for the API and a German HTML 404 page for everything else.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
+export function siteFallback(c: Context<{ Bindings: Env }>): Response {
+  const url = new URL(c.req.url);
+  const isRead = c.req.method === "GET" || c.req.method === "HEAD";
+
+  if (isRead && url.pathname !== "/" && url.pathname.endsWith("/"))
+    return c.redirect(url.pathname.replace(/\/+$/u, "") + url.search, 301);
+
+  if (url.pathname.startsWith("/api/"))
+    return c.json(errorBody("not_found", "No such route."), 404);
+
+  return c.html(notFoundPage(), 404);
 }

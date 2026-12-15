@@ -247,7 +247,7 @@ Do not copy the iOS layout one to one. Use Material lists, top app bars, and she
 
 `check` must not depend on an emulator. The managed-device task is the phase exit for UI work. If KVM is missing, say so and do not claim the UI was verified.
 
-A suppression (`@Suppress`, detekt, ktlint, Android lint) is allowed only with a reason on the same line or the line above. `!!` is not allowed. `as` needs a `// SAFETY:` comment that says why the cast cannot fail. `runBlocking` is allowed in tests only. `:core:model` sources must not contain the substrings `android.`, `androidx.`, or `okhttp3.`. A test or a Gradle task enforces that.
+A suppression (`@Suppress`, detekt, ktlint, Android lint) is allowed only with a reason on the same line or the line above. `!!` is not allowed. `as` needs a `// SAFETY:` comment that says why the cast cannot fail. `runBlocking` is allowed only in the three `WearableListenerService` receive paths (their `onDataChanged` is not a coroutine and the work must finish before the process may die) and in tests; a guard test enforces it. `:core:model` sources must not contain the substrings `android.`, `androidx.`, or `okhttp3.`. A test or a Gradle task enforces that.
 
 ## 13. CI
 

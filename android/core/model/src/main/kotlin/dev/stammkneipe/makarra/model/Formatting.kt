@@ -1,0 +1,30 @@
+package dev.stammkneipe.makarra.model
+
+import java.util.Locale
+
+/** How a weight in kg is written: one rule for the phone and the watch (#332). */
+object WeightText {
+    /** The display form: `82.5` or `80`, at most one decimal. */
+    fun display(weightKg: Double): String {
+        if (weightKg % 1.0 == 0.0) return weightKg.toLong().toString()
+        return String.format(Locale.ROOT, "%.1f", weightKg)
+    }
+
+    /** The exact stored value for an editable field: `82.25` stays `82.25`, so a save keeps it. */
+    fun exact(weightKg: Double): String {
+        if (weightKg % 1.0 == 0.0) return weightKg.toLong().toString()
+        return weightKg.toString()
+    }
+}
+
+/** Durations as `m:ss`, hours folded into minutes: one rule for the phone and the watch (#332). */
+object ClockText {
+    private const val SECONDS_PER_MINUTE = 60
+
+    /** [seconds] as `m:ss`; a negative value counts as zero (the watch's rest clock can go below). */
+    fun mmss(seconds: Long): String {
+        val clamped = seconds.coerceAtLeast(0)
+        val rest = clamped % SECONDS_PER_MINUTE
+        return "${clamped / SECONDS_PER_MINUTE}:${rest.toString().padStart(2, '0')}"
+    }
+}

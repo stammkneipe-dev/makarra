@@ -9,11 +9,10 @@ import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableStatusCodes
 import dev.stammkneipe.makarra.model.WatchPaths
+import dev.stammkneipe.makarra.model.awaitCallback
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 /** The production [PhoneWatchLink.Transport] of the `play` flavor: the Data Layer over Play Services. */
 fun defaultWatchTransport(context: Context): PhoneWatchLink.Transport = PlayWearTransport(context)
@@ -34,7 +33,7 @@ class PlayWearTransport(
             PutDataMapRequest
                 .create(WatchPaths.SNAPSHOT)
                 .apply {
-                    dataMap.putByteArray(PhoneWatchLink.PAYLOAD_KEY, bytes)
+                    dataMap.putByteArray(WatchPaths.PAYLOAD_KEY, bytes)
                     dataMap.putLong(KEY_UPDATED_AT, System.currentTimeMillis())
                 }.setUrgent()
         try {
@@ -79,7 +78,7 @@ class PlayWearTransport(
             PutDataMapRequest
                 .create(WatchPaths.WEEK)
                 .apply {
-                    dataMap.putByteArray(PhoneWatchLink.PAYLOAD_KEY, bytes)
+                    dataMap.putByteArray(WatchPaths.PAYLOAD_KEY, bytes)
                     dataMap.putLong(KEY_UPDATED_AT, System.currentTimeMillis())
                 }.setUrgent()
         try {
@@ -119,13 +118,9 @@ class PlayWearTransport(
     }
 }
 
-/** Awaits a Play Services [Task]; cancellation stops waiting but cannot cancel the task. */
+/** Awaits a Play Services [Task] through the shared [awaitCallback]; cancellation stops waiting. */
 private suspend fun <T> Task<T>.awaitResult(): T =
-    kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
-        addOnSuccessListener { result ->
-            if (continuation.isActive) continuation.resume(result)
-        }
-        addOnFailureListener { failure ->
-            if (continuation.isActive) continuation.resumeWithException(failure)
-        }
+    awaitCallback { onResult, onFailure ->
+        addOnSuccessListener(onResult)
+        addOnFailureListener(onFailure)
     }

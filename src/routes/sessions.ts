@@ -1,15 +1,7 @@
 import { Hono } from "hono";
 import type { z } from "zod";
-import type { NewSession, NewSessionBase, SessionMetadata } from "../db/sessions";
-import {
-  deleteSession,
-  findSession,
-  findSessionByRequest,
-  insertSession,
-  listSessions,
-  updateSession,
-} from "../db/sessions";
-import { checkEntries, loggedSet } from "../domain/set-kind";
+import type { SessionMetadata } from "../db/sessions";
+import { deleteSession, findSession, listSessions, updateSession } from "../db/sessions";
 import { validationError } from "../http";
 import {
   sessionCreateSchema,
@@ -17,10 +9,11 @@ import {
   sessionPatchSchema,
   zodIssues,
 } from "../schemas";
-import type { BikeSession, ErrorBody, StrengthSession, SwimSession } from "../types";
+import { logSession } from "../services/sessions";
+import type { BikeSession, StrengthSession, SwimSession } from "../types";
 import { checkedOrder } from "./session-order";
 import type { TrainingEnv } from "./training-support";
-import { entryKinds, notFound } from "./training-support";
+import { notFound } from "./training-support";
 
 type SessionCreate = z.infer<typeof sessionCreateSchema>;
 
@@ -34,68 +27,6 @@ export function sessionRoutes(): Hono<TrainingEnv> {
   app.route("/", sessionPatchRoutes());
 
   return app;
-}
-
-type SessionBody = Readonly<SessionCreate>;
-
-type PreparedSession = { readonly ok: true; readonly session: NewSession } | Refused;
-
-type Refused = { readonly ok: false; readonly status: 400 | 404 | 409; readonly body: ErrorBody };
-
-function sessionBase(body: SessionBody, userId: string): NewSessionBase {
-  return {
-    id: crypto.randomUUID(),
-    userId,
-    clientRequestId: body.client_request_id ?? null,
-    performedOn: body.performed_on,
-    notes: body.notes ?? null,
-    nowIso: new Date().toISOString(),
-  };
-}
-
-/** Bike and swim take their own fields; a strength session checks its exercises and sets. */
-async function prepareSession(
-  db: Readonly<D1Database>,
-  body: SessionBody,
-  userId: string,
-): Promise<PreparedSession> {
-  const base = sessionBase(body, userId);
-
-  if (body.type === "bike")
-    return {
-      ok: true,
-      session: {
-        ...base,
-        type: "bike",
-        durationMin: body.duration_min,
-        distanceKm: body.distance_km ?? null,
-        kcal: body.kcal ?? null,
-      },
-    };
-
-  if (body.type === "swim")
-    return {
-      ok: true,
-      session: {
-        ...base,
-        type: "swim",
-        durationMin: body.duration_min,
-        distanceM: body.distance_m ?? null,
-        poolLengthM: body.pool_length_m ?? null,
-        kcal: body.kcal ?? null,
-      },
-    };
-
-  const kinds = await entryKinds(db, body.exercises, userId);
-
-  if (!kinds.ok) return { ok: false, ...kinds.refusal };
-
-  const checked = checkEntries(kinds.entries, loggedSet);
-
-  if (!checked.ok)
-    return { ok: false, status: 400, body: validationError("Invalid session.", [checked.issue]) };
-
-  return { ok: true, session: { ...base, type: "strength", exercises: checked.value } };
 }
 
 function metadataOf(
@@ -180,26 +111,13 @@ function sessionCollectionRoutes(): Hono<TrainingEnv> {
     if (!body.success)
       return c.json(validationError("Invalid session.", zodIssues(body.error.issues)), 400);
 
-    const requestId = body.data.client_request_id;
+    const logged = await logSession(c.env.DB, body.data, userId, c.get("locale"));
 
-    const replay =
-      requestId === undefined
-        ? undefined
-        : await findSessionByRequest(c.env.DB, requestId, userId, c.get("locale"));
+    if (!logged.ok) return c.json(logged.body, logged.status);
 
-    if (replay !== undefined) {
-      c.header("X-Idempotent-Replay", "true");
+    if (logged.replay) c.header("X-Idempotent-Replay", "true");
 
-      return c.json(replay, 200);
-    }
-
-    const prepared = await prepareSession(c.env.DB, body.data, userId);
-
-    if (!prepared.ok) return c.json(prepared.body, prepared.status);
-
-    await insertSession(c.env.DB, prepared.session);
-
-    return c.json(await findSession(c.env.DB, prepared.session.id, userId, c.get("locale")), 201);
+    return c.json(logged.session, logged.replay ? 200 : 201);
   });
 
   return app;

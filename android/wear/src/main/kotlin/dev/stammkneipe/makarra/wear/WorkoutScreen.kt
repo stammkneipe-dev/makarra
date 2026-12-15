@@ -25,9 +25,11 @@ import androidx.wear.compose.foundation.LocalAmbientModeManager
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
+import dev.stammkneipe.makarra.model.ClockText
 import dev.stammkneipe.makarra.model.SetTarget
 import dev.stammkneipe.makarra.model.WatchCommand
 import dev.stammkneipe.makarra.model.WatchNextSet
+import dev.stammkneipe.makarra.model.WeightText
 import dev.stammkneipe.makarra.model.playing
 import kotlinx.coroutines.delay
 import java.time.Duration
@@ -221,15 +223,9 @@ private fun setLine(next: WatchNextSet): String {
     return "${next.label} · $work"
 }
 
-private fun trimWeight(weightKg: Double): String =
-    if (weightKg == weightKg.toLong().toDouble()) weightKg.toLong().toString() else weightKg.toString()
+private fun trimWeight(weightKg: Double): String = WeightText.display(weightKg)
 
 /** Seconds as `m:ss`, the stopwatch and rest clock of the watch. */
-private fun clock(seconds: Long): String {
-    val clamped = seconds.coerceAtLeast(0)
-    val rest = clamped % SECONDS_PER_MINUTE
-    return "${clamped / SECONDS_PER_MINUTE}:${rest.toString().padStart(2, '0')}"
-}
+private fun clock(seconds: Long): String = ClockText.mmss(seconds)
 
 private const val TICK_MILLIS = 1000L
-private const val SECONDS_PER_MINUTE = 60L

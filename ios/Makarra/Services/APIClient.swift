@@ -95,6 +95,12 @@ struct APIClient: Sendable {
     }
 
     func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Response {
+        try await sendWithData(endpoint).value
+    }
+
+    /// The decoded response and its bytes. `LoginState` keeps the bytes as the offline cache of a
+    /// successful read; everything else uses `send`.
+    func sendWithData<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> (value: Response, data: Data) {
         let request = try makeRequest(endpoint)
 
         let data: Data
@@ -123,7 +129,7 @@ struct APIClient: Sendable {
         }
 
         do {
-            return try MakarraJSON.decode(Response.self, from: data)
+            return (try MakarraJSON.decode(Response.self, from: data), data)
         } catch {
             throw .malformedResponse(error)
         }
