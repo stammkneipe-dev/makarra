@@ -18,8 +18,8 @@ function logBodyweightTool(registry: ToolRegistry, context: ToolContext): void {
     name: "log_bodyweight",
     title: "Log bodyweight",
     description:
-      "Records one weigh-in: weight_kg in kg (30 to 300), measured_on YYYY-MM-DD (Europe/Berlin). " +
-      "One per day; a taken day is refused with the existing entry's id.",
+      "Records one weigh-in: weight_kg and measured_on. One per day; a taken day is refused " +
+      "with the existing entry's id.",
     annotations: WRITE,
     input: bodyweightCreateSchema,
     run: async (input) => {
@@ -76,10 +76,8 @@ function logSwimTool(registry: ToolRegistry, context: ToolContext): void {
     name: "log_swim",
     title: "Log a swim",
     description:
-      "Records one swim session: duration_min (1 to 600), optional distance_m in whole meters, " +
-      "pool_length_m (whole meters, 10 to 100; 25 or 50 are the usual pools; null or omitted in " +
-      "open water), kcal (0 to 10000), notes, performed_on YYYY-MM-DD (Europe/Berlin). Repeat " +
-      "client_request_id to make a retry safe.",
+      "Records one swim: duration_min, optional distance_m, pool_length_m (null in open water), " +
+      "kcal, notes, performed_on. Repeat client_request_id to retry safely.",
     annotations: WRITE,
     input: swimCreateSchema,
     run: async (input) => {
@@ -107,13 +105,10 @@ function logStrengthTool(registry: ToolRegistry, context: ToolContext): void {
     name: "log_strength_session",
     title: "Log a strength workout",
     description:
-      "Records a finished strength workout: performed_on YYYY-MM-DD (Europe/Berlin) and exercises, " +
-      "each with an exercise_id from search_exercises, sets, optional warmup_sets, notes, and " +
-      "superset. A strength set has reps and weight_kg; a time exercise such as a plank has " +
-      "duration_s; a cardio exercise has duration_s with optional distance_m and level. Optional " +
-      "notes and client_request_id; repeat the id to make a retry safe. Optional plan_id marks " +
-      "that plan done and advances its program run; without it the session is free-standing. No " +
-      "tool deletes a session; remove a wrong one in the app.",
+      "Records a finished strength workout: performed_on and exercises, each with an exercise_id " +
+      "from search_exercises, sets, optional warmup_sets, notes, and superset. Strength sets have " +
+      "reps and weight_kg, time sets duration_s, cardio duration_s with optional distance_m and " +
+      "level. Optional plan_id marks that plan done. Repeat client_request_id to retry safely.",
     annotations: WRITE,
     input: strengthCreateSchema,
     run: async (input) => {

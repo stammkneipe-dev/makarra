@@ -12,9 +12,7 @@ export const ownerInput = z
   .min(1)
   .max(80)
   .optional()
-  .describe(
-    "User id of someone who shares this area with the user (incoming in GET /api/shares); omit for own data",
-  );
+  .describe("User id from list_athletes for data they shared; omit for own data");
 
 export type DataOwner =
   | { readonly ok: true; readonly userId: string }
