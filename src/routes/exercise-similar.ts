@@ -4,8 +4,10 @@ import { findExercise, listExercises } from "../db/exercises";
 import { exerciseLastUsed } from "../db/stats";
 import type { SimilarExercise } from "../domain/similar-exercises";
 import { similarExercises } from "../domain/similar-exercises";
+import type { SessionProposalEntry } from "../domain/session-proposal";
+import { proposeSession, tappedMuscles } from "../domain/session-proposal";
 import { validationError } from "../http";
-import { listQuerySchema, zodIssues } from "../schemas";
+import { listQuerySchema, sessionProposalQuerySchema, zodIssues } from "../schemas";
 import type { LocalizedExercise } from "../exercise-types";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
@@ -34,11 +36,21 @@ function metaOf(
   return meta;
 }
 
+/** Catalog rankings shared by the swap sheet and the session builder. */
+export function exerciseSimilarRoutes(): Hono<TrainingEnv> {
+  const app = new Hono<TrainingEnv>();
+
+  app.route("/", similarRoutes());
+  app.route("/", sessionProposalRoutes());
+
+  return app;
+}
+
 /**
  * GET /api/exercises/:id/similar (issue #276): the ranked swap candidates. The ranking is the pure
  * `similarExercises`; this route only loads catalog and history and localizes the names (ADR-019).
  */
-export function exerciseSimilarRoutes(): Hono<TrainingEnv> {
+function similarRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
@@ -74,6 +86,59 @@ export function exerciseSimilarRoutes(): Hono<TrainingEnv> {
         const extra = meta.get(entry.id);
 
         return extra === undefined ? [] : [{ ...entry, ...extra }];
+      }),
+    });
+  });
+
+  return app;
+}
+
+/**
+ * GET /api/session-proposal (issue #285): the exercises for a session built by tapping muscles.
+ * The ranking is the pure `proposeSession`; this route only loads catalog and history and
+ * localizes the names (ADR-019). Unknown muscle ids are skipped, so an app newer than the Worker
+ * still gets a proposal for the muscles both know.
+ */
+function sessionProposalRoutes(): Hono<TrainingEnv> {
+  const app = new Hono<TrainingEnv>();
+
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
+  app.get("/api/session-proposal", async (c) => {
+    const userId = c.get("userId");
+    const muscles = tappedMuscles(c.req.queries("muscles") ?? []);
+
+    if (muscles.length === 0) return c.json(validationError("Pick at least one muscle.", []), 400);
+
+    const query = sessionProposalQuerySchema.safeParse(c.req.query());
+
+    if (!query.success)
+      return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
+
+    const ranked = proposeSession(
+      muscles,
+      await listExercises(c.env.DB, userId, "active"),
+      await exerciseLastUsed(c.env.DB, userId),
+      query.data.limit,
+    );
+
+    const localized = await localizedExercises(
+      c.env.DB,
+      ranked.map((entry: Readonly<SessionProposalEntry>) => entry.exercise),
+      c.get("locale"),
+    );
+
+    const meta = new Map(
+      ranked.map((entry) => [
+        entry.exercise.id,
+        { matched_muscles: entry.matched_muscles, last_used_on: entry.last_used_on },
+      ]),
+    );
+
+    return c.json({
+      proposal: localized.flatMap((entry: Readonly<LocalizedExercise>) => {
+        const extra = meta.get(entry.id);
+
+        return extra === undefined ? [] : [{ exercise: entry, ...extra }];
       }),
     });
   });
