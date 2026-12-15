@@ -401,4 +401,17 @@
     <string name="plates_plus">plus</string>
     <string name="plates_minus">minus</string>
     <string name="plates_kilogram">kilograms</string>
+    <string name="catalog_unavailable">Equipment not at this gym</string>
+    <string name="settings_gyms">Gyms</string>
+    <string name="settings_gyms_hint">The active gym prefers its equipment in the exercise picker and swap suggestions.</string>
+    <string name="gym_none">No gym saved yet.</string>
+    <string name="gym_no_equipment">No equipment saved</string>
+    <string name="gym_add">Add gym</string>
+    <string name="gym_edit">Edit</string>
+    <string name="gym_edit_title">Edit gym</string>
+    <string name="gym_new">New gym</string>
+    <string name="gym_name">Name</string>
+    <string name="gym_name_hint">Gym or home</string>
+    <string name="gym_equipment">Equipment</string>
+    <string name="gym_delete">Delete</string>
 </resources>

@@ -17,6 +17,9 @@ import dev.stammkneipe.makarra.model.ExercisePatch
 import dev.stammkneipe.makarra.model.ExerciseSetting
 import dev.stammkneipe.makarra.model.ExerciseSettings
 import dev.stammkneipe.makarra.model.ExerciseSuggestions
+import dev.stammkneipe.makarra.model.Gym
+import dev.stammkneipe.makarra.model.GymList
+import dev.stammkneipe.makarra.model.GymWrite
 import dev.stammkneipe.makarra.model.Idempotent
 import dev.stammkneipe.makarra.model.IssuedToken
 import dev.stammkneipe.makarra.model.MakarraApi
@@ -109,6 +112,31 @@ class OkHttpMakarraApi(
     override suspend fun similarExercises(id: String): List<Exercise> =
         call(Route("GET", path("api", "exercises", id, "similar"))) {
             decode(ExerciseSuggestions.serializer(), it).suggestions
+        }
+
+    override suspend fun gyms(): List<Gym> =
+        call(Route("GET", path("api", "gyms"))) {
+            decode(GymList.serializer(), it).gyms
+        }
+
+    override suspend fun createGym(body: GymWrite): Gym =
+        call(Route("POST", path("api", "gyms"), body = encode(GymWrite.serializer(), body))) {
+            decode(Gym.serializer(), it)
+        }
+
+    override suspend fun updateGym(
+        id: String,
+        body: GymWrite,
+    ): Gym =
+        call(Route("PATCH", path("api", "gyms", id), body = encode(GymWrite.serializer(), body))) {
+            decode(Gym.serializer(), it)
+        }
+
+    override suspend fun deleteGym(id: String) = delete("api", "gyms", id)
+
+    override suspend fun activateGym(id: String): Gym =
+        call(Route("PUT", path("api", "gyms", id, "active"))) {
+            decode(Gym.serializer(), it)
         }
 
     override suspend fun exercise(
