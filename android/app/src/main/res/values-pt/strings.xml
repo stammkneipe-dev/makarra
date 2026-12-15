@@ -401,4 +401,15 @@
     <string name="plates_plus">mais</string>
     <string name="plates_minus">menos</string>
     <string name="plates_kilogram">quilogramas</string>
+    <string name="training_set_options">Opções da série</string>
+    <string name="training_set_type_normal">Normal</string>
+    <string name="training_set_type_drop">Drop</string>
+    <string name="training_set_type_failure">Falha</string>
+    <string name="training_set_type_rest_pause">Rest-pause</string>
+    <string name="training_rpe_value">RPE %1$s</string>
+    <string name="training_rir_value">RIR %1$s</string>
+    <string name="training_rpe_minus">RPE mais baixo</string>
+    <string name="training_rpe_plus">RPE mais alto</string>
+    <string name="training_rir_minus">RIR mais baixo</string>
+    <string name="training_rir_plus">RIR mais alto</string>
 </resources>
