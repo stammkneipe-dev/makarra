@@ -57,6 +57,19 @@ Der Vertrag steht in `docs/android/PLAN.md`. `cd android && ./gradlew check` ist
 
 dependency-cruiser erzwingt die Grenzen. Namen der Regeln: `domain-pure`, `db-not-http`, `dashboard-not-storage`, `mcp-not-routes`, `services-not-http`, `no-circular`, `no-orphans`, `not-to-dev-dep`, `not-to-unresolvable`.
 
+## Parallele Agenten und Worktrees
+
+Wenn mehrere Agenten gleichzeitig am Repo arbeiten (eigener Branch, eigener Worktree von `origin/main`):
+
+- **Vor dem PR `git merge origin/main`** (kein Rebase, kein Force-Push) und Konflikte selbst lösen. So kommen Konflikte nicht erst beim Mergen ans Licht.
+- **Nummern prüfen:** Migrationen und ADRs vor dem Commit gegen `ls migrations | tail -3` und `ls docs/decisions | tail -3` abgleichen; doppelte Nummern umbenennen (Migrationen nur, solange sie nirgends angewendet sind). Je Migration eine Nummer, keine Lücke nötig, aber nie doppelt.
+- **`ios/Shared/Localizable.xcstrings` nie textuell mergen.** Bei Konflikt die Datei aus `main` nehmen und die neuen Schlüssel per JSON-Schlüssel-Merge oder über `strings-sync` ergänzen. Android-Strings in `values/`, `values-en/`, `values-es/` und `values-pt/` zusammenführen. Jede neue Zeichenkette in allen vier Sprachen `de`, `en`, `es`, `pt`.
+- **`strings-sync.sh --check` braucht einen Build** (`.stringsdata`); ohne ihn ist der Exit 1 kein Inhaltsfehler.
+- **Eigene Build-Verzeichnisse:** DerivedData, `.xcresult` und Emulator-Snapshots unter `build/` im eigenen Worktree; nach Abschluss löschen. Eigene Simulatoren/Emulatoren benennen, höchstens einen gleichzeitig booten, am Ende herunterfahren und löschen. Nie Prozesse, Simulatoren oder Worktrees anderer Agenten beenden oder löschen.
+- **Festplatte im Blick behalten:** `df -h`. Eine volle Platte korrumpiert Gradle-/KSP-Caches und bricht `xcodebuild` ab. Bei unerklärlichen Buildfehlern zuerst Platz prüfen und nur eigene Caches entfernen. Die Plattform-Gates (iOS/Android) laufen nicht im `check`-Job der CI, sondern müssen lokal laufen und im PR mit Ergebnis stehen.
+- **Jede Runde eine kurze Statusdatei schreiben**, nie still stoppen. Blocker konkret nennen. Am Ende kleiner Bericht: PR-Link, gelaufene Checks, offene Punkte.
+- **Agenten mergen nicht.** Der Koordinator prüft exakten Head, CI und bei Auth, Rechten und Datenzugriff ein Review und merged.
+
 ## Architektur, kurz
 
 1. Ein Besitzer pro Fakt. Sätze liegen in D1. Wochen, Bestleistungen, Progression und der Gewichtstrend sind reine Funktionen in `src/domain`.
