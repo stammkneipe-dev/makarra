@@ -4,7 +4,8 @@ import type { SiteVerification } from "./site";
 import { SITE_CSS } from "./styles";
 
 export interface PageMeta {
-  readonly path: string;
+  /** Canonical path on this host. `null` for a page that is not an address, such as the 404. */
+  readonly path: string | null;
   readonly title: string;
   readonly description: string;
   /** Extra tags for this page only, already HTML: JSON-LD, verification metas. */
@@ -28,24 +29,27 @@ function shareTags(meta: PageMeta, url: string): readonly string[] {
     metaTag("property", "og:image", image),
     metaTag("property", "og:image:width", "1200"),
     metaTag("property", "og:image:height", "630"),
-    metaTag("property", "og:image:alt", "Makarra – Trainingslog fürs Studio"),
+    metaTag("property", "og:image:alt", "Makarra, Trainingslog fürs Studio"),
     metaTag("name", "twitter:card", "summary_large_image"),
     metaTag("name", "twitter:title", meta.title),
     metaTag("name", "twitter:description", meta.description),
     metaTag("name", "twitter:image", image),
+    metaTag("name", "twitter:image:alt", "Makarra, Trainingslog fürs Studio"),
   ];
 }
 
 function headTags(meta: PageMeta): readonly string[] {
-  const url = SITE_ORIGIN + meta.path;
+  const url = meta.path === null ? null : SITE_ORIGIN + meta.path;
 
   return [
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeHtml(meta.title)}</title>`,
     metaTag("name", "description", meta.description),
-    `<link rel="canonical" href="${escapeHtml(url)}">`,
-    ...shareTags(meta, url),
+    metaTag("name", "robots", url === null ? "noindex" : "index,follow"),
+    ...(url === null
+      ? []
+      : [`<link rel="canonical" href="${escapeHtml(url)}">`, ...shareTags(meta, url)]),
     metaTag("name", "apple-itunes-app", "app-id=" + APP_STORE_ID),
     '<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">',
     '<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">',
