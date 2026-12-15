@@ -67,6 +67,9 @@ struct MainTabs: View {
         }
         .tint(Color.kraftInk)
         .tabBarMinimizeBehavior(.onScrollDown)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            OfflineBanner(session: session)
+        }
         .workoutAccessory(training: training, shown: selection.showsWorkoutAccessory(workoutRunning: training.draft != nil)) {
             selection = AppTab.training
         }
