@@ -29,6 +29,21 @@ const LIMITED_BODY_PATHS: ReadonlySet<string> = new Set([TOKEN_PATH, REGISTER_PA
 
 const BODY_TOO_LARGE = "Request body is too large.";
 
+/** Local dev and tests stay on plain HTTP; every real deployment is served over HTTPS. */
+const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** Plain HTTP gets one permanent redirect to the same URL over HTTPS. */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the runtime's Request is mutable; serve() receives it from ExportedHandler.
+function httpsRedirect(request: Request): Response | null {
+  const url = new URL(request.url);
+
+  if (url.protocol !== "http:" || LOOPBACK_HOSTS.has(url.hostname)) return null;
+
+  url.protocol = "https:";
+
+  return Response.redirect(url.href, 301);
+}
+
 type Validation = OAuthResourceTokenValidation<GrantProps> | null;
 
 /**
@@ -164,6 +179,10 @@ export async function serve(
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- ExecutionContext is the runtime's mutable type.
   context: ExecutionContext,
 ): Promise<Response> {
+  const redirect = httpsRedirect(request);
+
+  if (redirect !== null) return redirect;
+
   const { pathname } = new URL(request.url);
 
   const checked = LIMITED_BODY_PATHS.has(pathname) ? await limitedBody(request) : request;

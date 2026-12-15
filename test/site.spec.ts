@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import { SITE_CSS } from "../src/dashboard/styles";
 import { appFetch, loginSessionCookie } from "./auth-flow";
 
 const TESTFLIGHT = "https://testflight.apple.com/join/Rd5jsHt7";
@@ -9,7 +10,14 @@ const AppLdSchema = z.object({
   "@type": z.literal("MobileApplication"),
   name: z.literal("Makarra"),
   operatingSystem: z.literal("iOS"),
+  applicationCategory: z.literal("Health & Fitness"),
   inLanguage: z.literal("de"),
+  screenshot: z.array(z.string()).min(3),
+  author: z.object({
+    "@type": z.literal("Person"),
+    name: z.literal("Henry Sachs"),
+    url: z.string(),
+  }),
   downloadUrl: z.string(),
   offers: z.object({ price: z.literal("0"), priceCurrency: z.literal("EUR") }),
 });
@@ -31,11 +39,13 @@ describe("public landing page", () => {
     expect(html).toContain('<html lang="de">');
     expect(html).toContain(`href="${TESTFLIGHT}"`);
     expect(html).toContain("Kostenlos testen (TestFlight)");
-    expect(html).toMatch(/<title>Makarra – kostenlose Trainings-App[^<]*<\/title>/u);
+    expect(html).toMatch(/<title>Makarra: kostenlose Trainings-App[^<]*<\/title>/u);
     expect(html).toContain('<meta name="description" content="');
     expect(html).toContain('<link rel="canonical" href="https://makarra.stammkneipe.dev/">');
     expect(html).toContain('property="og:image" content="https://makarra.stammkneipe.dev/og.jpg"');
     expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    expect(html).toContain('name="twitter:image:alt" content="Makarra, Trainingslog fürs Studio"');
+    expect(html).toContain('<meta name="robots" content="index,follow">');
     expect(html).toContain('name="apple-itunes-app" content="app-id=6841664338"');
     expect(html).not.toContain("noindex");
     expect(html).not.toContain('href="/dashboard"');
@@ -149,5 +159,80 @@ describe("legal pages", () => {
     expect(support.headers.get("location")).toBe(
       "https://privacy.stammkneipe.dev/makarra/support/",
     );
+  });
+});
+
+describe("public site hardening", () => {
+  it("redirects plain HTTP to HTTPS with a permanent redirect", async () => {
+    const response = await appFetch("http://makarra.stammkneipe.dev/impressum?x=1");
+
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe("https://makarra.stammkneipe.dev/impressum?x=1");
+  });
+
+  it("sends HSTS and hardening headers", async () => {
+    const response = await appFetch("/");
+
+    expect(response.headers.get("strict-transport-security")).toBe("max-age=31536000");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(response.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+  });
+
+  it("answers an unknown path with a German HTML 404 that is not indexed", async () => {
+    const response = await appFetch("/foo");
+
+    expect(response.status).toBe(404);
+
+    const html = await response.text();
+    expect(html).toContain('<html lang="de">');
+    expect(html).toContain('<a href="/">Zur Startseite</a>');
+    expect(html).toContain('<meta name="robots" content="noindex">');
+    expect(html).not.toContain('rel="canonical"');
+  });
+
+  it("redirects a trailing slash to the canonical path", async () => {
+    const response = await appFetch("/impressum/");
+
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe("/impressum");
+  });
+});
+
+function cssToken(block: string, name: string): string {
+  const match = block.match(new RegExp(`--${name}:(#[0-9A-Fa-f]{6})`, "u"));
+  const value = match?.[1];
+
+  if (value === undefined) throw new Error(`missing --${name}`);
+
+  return value;
+}
+
+function linear(value: number): number {
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+
+function luminance(hex: string): number {
+  const channel = (index: number): number =>
+    linear(parseInt(hex.slice(index, index + 2), 16) / 255);
+
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+}
+
+function contrast(first: string, second: string): number {
+  const a = luminance(first);
+  const b = luminance(second);
+
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+describe("footer link contrast", () => {
+  const light = SITE_CSS.slice(0, SITE_CSS.indexOf("@media"));
+  const dark = SITE_CSS.slice(SITE_CSS.indexOf("@media"));
+
+  it("keeps --kraft at 4.5:1 on the paper background in light and dark", () => {
+    expect(contrast(cssToken(light, "kraft"), cssToken(light, "paper"))).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(contrast(cssToken(dark, "kraft"), cssToken(dark, "paper"))).toBeGreaterThanOrEqual(4.5);
   });
 });
