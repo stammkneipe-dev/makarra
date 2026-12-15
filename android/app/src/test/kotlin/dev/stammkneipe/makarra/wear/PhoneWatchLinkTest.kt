@@ -160,8 +160,8 @@ class PhoneWatchLinkTest {
             phone.apply(listOf(command, command))
 
             assertEquals(1, store.saves)
-            val saved = store.draft
-            assertTrue(saved!!.exercises[0].sets[0].done)
+            val saved = checkNotNull(store.draft)
+            assertTrue(saved.exercises[0].sets[0].done)
             // The rest runs from the tap, not from the later replay.
             assertEquals(RestState.Running(t0.plusSeconds(90), 90), saved.rest)
             val context = assertIs<WatchContext.Workout>(transport.lastContext())
@@ -183,7 +183,7 @@ class PhoneWatchLinkTest {
                 ),
             )
 
-            val saved = store.draft!!
+            val saved = checkNotNull(store.draft)
             assertEquals(2, saved.exercises[0].sets.count { it.done })
             assertEquals(RestState.Running(later.plusSeconds(45), 45), saved.rest)
             assertEquals(listOf("c1", "c2"), phone.appliedIds())
@@ -205,13 +205,13 @@ class PhoneWatchLinkTest {
                     ),
                 ),
             )
-            var saved = store.draft!!
+            var saved = checkNotNull(store.draft)
             assertEquals(10, saved.exercises[0].sets[0].reps)
             assertEquals(60.0, saved.exercises[0].sets[0].weightKg)
             assertTrue(!saved.exercises[0].sets[0].done)
 
             phone.apply(listOf(WatchCommand("c2", t0, WatchCommand.Action.SkipRest)))
-            saved = store.draft!!
+            saved = checkNotNull(store.draft)
             assertEquals(RestState.Idle, saved.rest)
             assertEquals(2, store.saves)
         }
@@ -266,12 +266,7 @@ class PhoneWatchLinkTest {
             assertTrue(phone.applyBytes(bytes))
 
             assertEquals(1, store.saves)
-            assertTrue(
-                store.draft!!
-                    .exercises[0]
-                    .sets[0]
-                    .done,
-            )
+            assertTrue(checkNotNull(store.draft).exercises[0].sets[0].done)
             val context = assertIs<WatchContext.Workout>(transport.lastContext())
             assertEquals(listOf("c1"), context.snapshot.applied)
         }

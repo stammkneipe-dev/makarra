@@ -7,6 +7,7 @@ import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
 import { defineConfig } from "vitest/config";
 import { experimental_readRawConfig } from "wrangler";
+import { kotlinBangHistory, kotlinSources } from "./vitest.kotlin-bang.ts";
 
 // The provider Worker takes its issuer from the request origin, so each loopback port is an issuer
 // of its own: the default test provider, legacy Access accounts, and Ory (ADR-015).
@@ -223,6 +224,8 @@ function testFileBindings(
     TEST_COACH_DOC: readFileSync("docs/coach-agent.md", "utf8"),
     TEST_IOS_SWIFT_SOURCES: swiftSources("ios/Makarra", "ios/Makarra"),
     TEST_IOS_CAPABILITY_SOURCES: capabilitySources("ios", "ios"),
+    TEST_KOTLIN_SOURCES: kotlinSources("android", "android"),
+    TEST_KOTLIN_BANG_HISTORY: kotlinBangHistory(),
     ...OIDC_BINDINGS,
     IDENTITY_GATE_SECRET,
   };
