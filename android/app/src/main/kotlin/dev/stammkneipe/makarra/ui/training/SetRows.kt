@@ -17,13 +17,21 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -41,9 +49,12 @@ import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.Plates
 import dev.stammkneipe.makarra.model.SetPath
+import dev.stammkneipe.makarra.model.SetType
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.Stepper
+import dev.stammkneipe.makarra.ui.rpeText
+import dev.stammkneipe.makarra.ui.setTypeLabel
 
 /**
  * One exercise of the live workout: its name with the ⋮ menu, and one row per set, warm-ups first as the
@@ -200,12 +211,20 @@ private fun RepSetRow(
     plates: PlateSettings,
 ) {
     val edit = { reps: Int, weight: Double? -> actions.edit(exercise.id, set.id, reps, weight) }
+    // Set type, RPE and RIR stay behind this toggle (issue #288), so the default row is unchanged.
+    var showsEffort by remember(set.id) { mutableStateOf(false) }
     // The label sits above the controls: beside them a narrow phone squeezes it to one letter per line.
     Column {
-        SetControls(label, set, edit) {
+        SetControls(
+            label,
+            set,
+            edit,
+            onToggleEffort = { showsEffort = !showsEffort },
+        ) {
             Spacer(Modifier.weight(1f))
             DoneButton(set.done, label) { actions.toggle(exercise.id, set.id) }
         }
+        if (showsEffort && !set.done) EffortRow(set, actions, exercise)
         // The barbell plates follow the stepper live (ADR-029); done sets show nothing.
         val weightKg = set.weightKg
         if (!set.done && exercise.equipment == ExerciseEquipment.Barbell && weightKg != null) {
@@ -220,6 +239,7 @@ private fun SetControls(
     label: String,
     set: DraftSet,
     edit: (Int, Double?) -> Unit,
+    onToggleEffort: () -> Unit,
     trailing: @Composable RowScope.() -> Unit,
 ) {
     val reps = stringResource(R.string.training_reps_value, set.reps)
@@ -243,9 +263,62 @@ private fun SetControls(
                         weight,
                         stringResource(R.string.training_weight_minus) to stringResource(R.string.training_weight_plus),
                     ) { step -> edit(set.reps, if (step > 0) heavier(set.weightKg) else lighter(set.weightKg)) }
+                    IconButton(onClick = onToggleEffort) {
+                        Icon(
+                            painterResource(R.drawable.ic_more),
+                            contentDescription = stringResource(R.string.training_set_options),
+                            tint =
+                                if (set.hasEffort) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                        )
+                    }
                 }
             }
             trailing()
+        }
+    }
+}
+
+/** Set type chips and RPE/RIR steppers of one open set; shown only while the row is expanded. */
+@Composable
+private fun EffortRow(
+    set: DraftSet,
+    actions: LiveActions,
+    exercise: DraftExercise,
+) {
+    FlowRow(
+        Modifier.padding(end = Dash.pad, bottom = Dash.row),
+        horizontalArrangement = Arrangement.spacedBy(Dash.row),
+        verticalArrangement = Arrangement.spacedBy(Dash.unit),
+    ) {
+        SetType.entries.forEach { type ->
+            FilterChip(
+                selected = set.setType == type,
+                onClick = { actions.editEffort(exercise.id, set.id, type, set.rpe, set.rir) },
+                label = { Text(setTypeLabel(type)) },
+            )
+        }
+        Stepper(
+            stringResource(R.string.training_rpe_value, set.rpe?.let(::rpeText) ?: "–"),
+            stringResource(R.string.training_rpe_minus) to stringResource(R.string.training_rpe_plus),
+            canDecrease = set.rpe != null,
+        ) { step ->
+            val current = set.rpe
+            val rpe =
+                if (current == null) DEFAULT_RPE else (current + step * RPE_STEP).coerceIn(RPE_MIN, RPE_MAX)
+            actions.editEffort(exercise.id, set.id, set.setType, rpe, set.rir)
+        }
+        Stepper(
+            stringResource(R.string.training_rir_value, set.rir?.toString() ?: "–"),
+            stringResource(R.string.training_rir_minus) to stringResource(R.string.training_rir_plus),
+            canDecrease = set.rir != null,
+        ) { step ->
+            val current = set.rir
+            val rir = if (current == null) DEFAULT_RIR else (current + step).coerceIn(RIR_MIN, RIR_MAX)
+            actions.editEffort(exercise.id, set.id, set.setType, set.rpe, rir)
         }
     }
 }
@@ -297,3 +370,11 @@ private fun weightText(weightKg: Double?): String =
     } else {
         stringResource(R.string.training_kg, kg(weightKg))
     }
+
+private const val RPE_STEP = 0.5
+private const val RPE_MIN = 1.0
+private const val RPE_MAX = 10.0
+private const val RIR_MIN = 0
+private const val RIR_MAX = 10
+private const val DEFAULT_RPE = 8.0
+private const val DEFAULT_RIR = 2

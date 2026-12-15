@@ -20,6 +20,7 @@ struct KraftStatsSections: View {
         if !stats.progress.isEmpty {
             ProgressionSection(rows: stats.progress)
         }
+        CalculatorSection(liftKg: stats.progress.compactMap(\.lastE1rmKg).max())
     }
 }
 

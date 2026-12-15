@@ -53,6 +53,7 @@ import dev.stammkneipe.makarra.model.WorkoutType
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashMetric
+import dev.stammkneipe.makarra.ui.effortLabel
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.currentLocale
@@ -263,11 +264,14 @@ fun StrengthDetailScreen(
 }
 
 @Composable
-private fun setLine(set: SetEntry): String =
-    when (val seconds = set.durationS) {
-        null -> stringResource(R.string.tracking_set_reps, set.setNumber, set.reps, oneDecimal(set.weightKg))
-        else -> stringResource(R.string.tracking_set_time, set.setNumber, seconds)
-    }
+private fun setLine(set: SetEntry): String {
+    val line =
+        when (val seconds = set.durationS) {
+            null -> stringResource(R.string.tracking_set_reps, set.setNumber, set.reps, oneDecimal(set.weightKg))
+            else -> stringResource(R.string.tracking_set_time, set.setNumber, seconds)
+        }
+    return effortLabel(set)?.let { "$line · $it" } ?: line
+}
 
 @Composable
 internal fun Muted(text: String) {
@@ -290,30 +294,32 @@ internal fun WeekMetrics(
         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(Dash.gap)) {
             when (thisWeek.firstOrNull()) {
                 is Session.Bike -> {
+                    val rides = thisWeek.filterIsInstance<Session.Bike>()
                     DashMetric(
-                        value = thisWeek.size.toString(),
+                        value = rides.size.toString(),
                         label = stringResource(R.string.tracking_week_rides),
                         modifier = Modifier.weight(1f),
                     )
                     DashMetric(
-                        value = thisWeek.sumOf { (it as Session.Bike).session.durationMin }.toString(),
+                        value = rides.sumOf { it.session.durationMin }.toString(),
                         label = stringResource(R.string.tracking_week_minutes),
                         modifier = Modifier.weight(1f),
                     )
                 }
                 is Session.Swim -> {
+                    val swims = thisWeek.filterIsInstance<Session.Swim>()
                     DashMetric(
-                        value = thisWeek.size.toString(),
+                        value = swims.size.toString(),
                         label = stringResource(R.string.tracking_week_swims),
                         modifier = Modifier.weight(1f),
                     )
                     DashMetric(
-                        value = thisWeek.sumOf { (it as Session.Swim).session.durationMin }.toString(),
+                        value = swims.sumOf { it.session.durationMin }.toString(),
                         label = stringResource(R.string.tracking_week_minutes_short),
                         modifier = Modifier.weight(1f),
                     )
                     DashMetric(
-                        value = thisWeek.sumOf { (it as Session.Swim).session.distanceM ?: 0 }.toString(),
+                        value = swims.sumOf { it.session.distanceM ?: 0 }.toString(),
                         label = stringResource(R.string.tracking_week_meters),
                         modifier = Modifier.weight(1f),
                     )

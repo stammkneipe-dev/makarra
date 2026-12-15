@@ -34,6 +34,7 @@ const WRITE_TOOLS = [
   "log_bodyweight",
   "update_profile",
   "log_swim",
+  "log_strength_session",
   "start_program",
   "create_program",
   "create_exercise",

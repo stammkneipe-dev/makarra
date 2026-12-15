@@ -45,7 +45,10 @@ struct ExercisePicker: View {
                     Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() }
                 }
             }
-            .task { await catalog.load(using: app) }
+            .task {
+                await catalog.load(using: app)
+                await app.gymStore.load(using: app)
+            }
         }
     }
 
@@ -65,7 +68,7 @@ struct ExercisePicker: View {
                         Text(exercise.displayName)
                             .typeRole(.body)
                             .foregroundStyle(Color.ink)
-                        Text(ExerciseCaption.text(exercise))
+                        Text(caption(exercise))
                             .typeRole(.caption)
                             .foregroundStyle(Color.inkTertiary)
                     }
@@ -96,8 +99,17 @@ struct ExercisePicker: View {
     }
 
     private var filtered: [ExerciseSummary] {
-        ExerciseSearch.filter(catalog.attachable, query: query)
+        GymAvailability.ranked(
+            ExerciseSearch.filter(catalog.attachable, query: query),
+            equipment: app.gymStore.activeEquipment
+        )
     }
+
+    /// The usual caption plus a marker when the active gym lacks the equipment; the row stays.
+    private func caption<Row: ExerciseRow>(_ exercise: Row) -> String {
+        let base = ExerciseCaption.text(exercise)
+        let available = GymAvailability.isAvailable(exercise, equipment: app.gymStore.activeEquipment)
+        return available ? base : base + " · " + String(localized: "Gerät nicht im Gym")    }
 
     @ViewBuilder
     private var overlay: some View {

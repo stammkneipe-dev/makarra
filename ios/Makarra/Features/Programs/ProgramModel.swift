@@ -39,7 +39,7 @@ final class ProgramModel {
     }
 
     var weeklyTarget: Int? {
-        if case .signedIn(let profile) = app.state { profile.weeklyStrengthTarget } else { nil }
+        app.profile?.weeklyStrengthTarget
     }
 
     func load() async {

@@ -63,14 +63,44 @@ enum NewSet: Encodable, Sendable, Equatable {
     }
 }
 
+/// One logged set with its optional effort (#288): set type, RPE and RIR. A plain set encodes
+/// exactly like `NewSet`, so an old Worker reads the body unchanged.
+struct RatedSet: Encodable, Sendable, Equatable {
+    let set: NewSet
+    var setType: SetType?
+    var rpe: Double?
+    var rir: Int?
+
+    init(_ set: NewSet, setType: SetType? = nil, rpe: Double? = nil, rir: Int? = nil) {
+        self.set = set
+        self.setType = setType
+        self.rpe = rpe
+        self.rir = rir
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case setType = "set_type"
+        case rpe
+        case rir
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        try set.encode(to: encoder)
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        if let setType, setType != .normal { try container.encode(setType, forKey: .setType) }
+        try container.encodeIfPresent(rpe, forKey: .rpe)
+        try container.encodeIfPresent(rir, forKey: .rir)
+    }
+}
+
 /// `warmupSets` and `superset` are always sent, also empty and `null`, so the server never takes
 /// this body for an old app's.
 struct NewWorkoutExercise: Encodable, Sendable, Equatable {
     let exerciseID: String
     let notes: String?
     @Nullable var superset: Int? = nil
-    var warmupSets: [NewSet] = []
-    let sets: [NewSet]
+    var warmupSets: [RatedSet] = []
+    let sets: [RatedSet]
 
     enum CodingKeys: String, CodingKey {
         case exerciseID = "exercise_id"
@@ -169,6 +199,46 @@ struct NewBodyweight: Encodable, Sendable, Equatable {
 
 private struct AccountDeletion: Encodable {
     let email: String
+}
+
+/// `POST /api/measurements`. The kind is the server's string so a newer kind stays sendable.
+struct NewMeasurement: Encodable, Sendable, Equatable {
+    let measuredOn: CalendarDate
+    let kind: String
+    let valueCm: Double
+    let notes: String?
+
+    enum CodingKeys: String, CodingKey {
+        case measuredOn = "measured_on"
+        case kind
+        case valueCm = "value_cm"
+        case notes
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(measuredOn, forKey: .measuredOn)
+        try container.encode(kind, forKey: .kind)
+        try container.encode(valueCm, forKey: .valueCm)
+        try container.encode(notes, forKey: .notes)
+    }
+}
+
+/// `PATCH /api/measurements/:id` with the value and notes; the day and kind stay as they are.
+struct MeasurementUpdate: Encodable, Sendable, Equatable {
+    let valueCm: Double
+    let notes: String?
+
+    enum CodingKeys: String, CodingKey {
+        case valueCm = "value_cm"
+        case notes
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(valueCm, forKey: .valueCm)
+        try container.encode(notes, forKey: .notes)
+    }
 }
 
 /// `PATCH /api/profile` with every editable field. `heightCm == nil` writes `null` and clears the height.
@@ -290,6 +360,33 @@ extension Endpoint where Response == TrendResponse {
     }
 }
 
+extension Endpoint where Response == MeasurementList {
+    static func measurements(limit: Int? = nil, kind: String? = nil) -> Self {
+        var query: [URLQueryItem] = []
+        if let kind { query.append(URLQueryItem(name: "kind", value: kind)) }
+        if let limit { query.append(URLQueryItem(name: "limit", value: String(limit))) }
+        return Endpoint(.get, ["api", "measurements"], query: query)
+    }
+}
+
+extension Endpoint where Response == Measurement {
+    static func createMeasurement(_ entry: NewMeasurement) throws(UnencodableBody) -> Self {
+        Endpoint(.post, ["api", "measurements"], body: try MakarraJSON.encode(entry))
+    }
+
+    static func updateMeasurement(id: String, _ update: MeasurementUpdate) throws(UnencodableBody) -> Self {
+        Endpoint(.patch, ["api", "measurements", id], body: try MakarraJSON.encode(update))
+    }
+}
+
+extension Endpoint where Response == MeasurementTrend {
+    static func measurementTrend(kind: String, weeks: Int? = nil) -> Self {
+        var query = [URLQueryItem(name: "kind", value: kind)]
+        if let weeks { query.append(URLQueryItem(name: "weeks", value: String(weeks))) }
+        return Endpoint(.get, ["api", "measurements", "trend"], query: query)
+    }
+}
+
 extension Endpoint where Response == WeeksResponse {
     static func weeks(_ weeks: Int? = nil, target: Int? = nil) -> Self {
         var query: [URLQueryItem] = []
@@ -302,6 +399,7 @@ extension Endpoint where Response == WeeksResponse {
 extension Endpoint where Response == Deleted {
     static func deleteSession(id: String) -> Self { Endpoint(.delete, ["api", "sessions", id]) }
     static func deleteBodyweight(id: String) -> Self { Endpoint(.delete, ["api", "bodyweight", id]) }
+    static func deleteMeasurement(id: String) -> Self { Endpoint(.delete, ["api", "measurements", id]) }
     static func revokeToken(id: String) -> Self { Endpoint(.delete, ["api", "tokens", id]) }
 
     /// `DELETE /api/account`. The email must match the account; a mismatch is `400`.

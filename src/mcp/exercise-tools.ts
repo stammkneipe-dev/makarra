@@ -13,11 +13,9 @@ function createExerciseTool(registry: ToolRegistry, context: ToolContext): void 
     name: "create_exercise",
     title: "Create own exercise",
     description:
-      "Creates one of the user's own exercises. Call search_exercises first; a name that is in " +
-      "the catalog is refused with the catalog id. muscles: one primary muscle id (chest, back, " +
-      "shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, abs), up to three " +
-      "secondary. Cardio has no muscles. equipment: barbell, dumbbell, kettlebell, cable, machine, " +
-      "bodyweight, band, or other. measure time for a hold (plank, wall sit): sets count seconds.",
+      "Creates one of the user's own exercises. Search first; a catalog name is refused with its " +
+      "id. muscles: one primary and up to three secondary (cardio has none); equipment: barbell, " +
+      "dumbbell, kettlebell, cable, machine, bodyweight, band, or other; measure time for a hold.",
     annotations: WRITE,
     input: mcpExerciseCreateSchema,
     run: async (input) => {

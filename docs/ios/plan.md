@@ -8,7 +8,7 @@ Design-Tabellen (Farben, Typo, Spacing, Symbole, Motion) stehen kompakt in [desi
 
 ## 1. Produktbild
 
-Die App ist Henrys Trainingslogbuch am iPhone: ein Blick zeigt, ob das Kraft-Ziel der Woche erreicht ist, wie die letzten acht Wochen liefen, wohin das Körpergewicht driftet und was zuletzt geleistet wurde. Sie liest dieselben `/api/*`-Daten, die auch der Coach-Bot sieht — ein Cloudflare-Worker auf `makarra.stammkneipe.dev`, D1 dahinter — und meldet sich mit einem persönlichen API-Token aus dem Schlüsselbund an. Neue Sessions und Wiegungen erfasst Henry unterwegs selbst oder lässt sie den Bot schreiben; die App zeigt beides nach dem nächsten Laden. Ohne Netz funktioniert nur das laufende Training (Abschnitt 4, „Offline").
+Die App ist Henrys Trainingslogbuch am iPhone: ein Blick zeigt, ob das Kraft-Ziel der Woche erreicht ist, wie die letzten acht Wochen liefen, wohin das Körpergewicht driftet und was zuletzt geleistet wurde. Sie liest dieselben `/api/*`-Daten, die auch der Coach-Bot sieht — ein Cloudflare-Worker auf `makarra.stammkneipe.dev`, D1 dahinter — und meldet sich mit einem persönlichen API-Token aus dem Schlüsselbund an. Neue Sessions und Wiegungen erfasst Henry unterwegs selbst oder lässt sie den Bot schreiben; die App zeigt beides nach dem nächsten Laden. Ohne Netz funktioniert das laufende Training, und die zuletzt geladenen Daten bleiben lesbar (Abschnitt 4, „Offline").
 
 ## 2. Auth-Strategie für native
 
@@ -136,7 +136,7 @@ ios/
   Makarra/
     App/          @main, LoginState (Auth-Zustand inkl. offline), MainTabs, Login
     Models/       Codable, 1:1 aus openapi.json
-    Services/     APIClient (einziger HTTP-Layer), TokenStore, HealthSync, WidgetSync, PhoneWatchLink
+    Services/     APIClient (einziger HTTP-Layer), TokenStore, OfflineCache, HealthSync, WidgetSync, PhoneWatchLink
     Features/     Training/ Tracking/ Log/ Planning/ Programs/ Exercises/ Share/ Einstellungen/
     Intents/      App Intents
   MakarraWidgets/ Widgets, Live Activity, Kontrollzentrum
@@ -171,16 +171,17 @@ Annahme: `PersonalBest`, `Progression`, `WeeksResponse`, `TrendResponse` sind im
 Netzwerkfehler (`URLError`) zeigen „Nicht geladen" mit „Keine Verbindung zum Server." und einem „Erneut"-Button.
 
 - **Refresh**: v1 bei `scenePhase == .active` und per Pull-to-Refresh; `GET /api/health` als Online-Indikator für die Statuszeile. `BGAppRefreshTask` ist v2.
-- **Offline**: Es gibt keinen Spiegel der Daten auf dem Gerät und kein SwiftData. Ohne Netz gilt:
+- **Offline**: Es gibt keinen Spiegel der Daten und kein SwiftData, aber einen Lesecache der zuletzt erfolgreichen Antworten (`OfflineCache`, #203). Ohne Netz gilt:
   - Der Start mit gespeichertem Token öffnet die App im Zustand `offline` statt der Anmeldung; jede gelungene Anfrage und jede Rückkehr in den Vordergrund prüft erneut.
-  - Kraft, Tracking, Verlauf und Einstellungen zeigen „Nicht geladen" mit „Erneut". Sie zeigen keine zuletzt geladenen Daten.
-  - Das laufende Training funktioniert: Der Entwurf liegt als Datei auf dem Gerät, „Training beenden" schlägt ohne Netz fehl und lässt den Entwurf liegen; der nächste Versuch sendet dieselbe `client_request_id`, das Backend verhindert Dubletten.
+  - Jede erfolgreiche `GET`-Antwort liegt auf dem Gerät (Application Support, pro Nutzer über den SHA-256 des Tokens getrennt, Data Protection des Sandbox, von Backups ausgenommen; der Token selbst bleibt nur im Schlüsselbund). Schlägt eine Anfrage ohne HTTP-Antwort fehl, zeigt die App die letzte Antwort mit einem Banner „Offline – letzter Stand: …" statt „Nicht geladen".
+  - Gezeigt wird nur Gelesenes: Speichern, Löschen und alles andere Schreibende brauchen weiter Netz. `/api/export` und `/api/tokens` werden nicht gecacht.
+  - Abmelden, Konto löschen und ein `401` löschen den Cache; ein Login mit einem anderen Token verwirft die Ordner anderer Konten.
+  - Ein Body, der nicht mehr zum aktuellen Modell passt (ältere App-Version, kaputte Datei), wird verworfen statt gezeigt.
+  - Das laufende Training funktioniert: Der Entwurf liegt als Datei auf dem Gerät, „Training beenden" schlägt ohne Netz fehl und lässt den Entwurf liegen; der nächste Versuch sendet dieselbe `client_request_id`, das Backend verhindert Dubletten. Entwürfe und Outbox bleiben vom Lesecache unberührt.
   - Wiegen, Fahrten und alle anderen Schreibvorgänge brauchen Netz, es gibt keine Warteschlange.
   - Widgets zeigen den letzten Schnappschuss aus der App Group.
 
-  Ein Spiegel der zuletzt geladenen Listen wäre eine eigene Entscheidung (Folgearbeit zu #135).
-
-- **Nicht in v1**: Push, Universal-Links-Handoff fürs Token, Offline-Spiegel und Offline-Schreib-Queue, Multi-Account-Wechsel im UI, iPad-Layout. Watch, Widgets, Live Activities und HealthKit-Import sind ausgeliefert (siehe Abschnitt 3).
+- **Nicht in v1**: Push, Universal-Links-Handoff fürs Token, Offline-Schreib-Queue, Multi-Account-Wechsel im UI, iPad-Layout. Watch, Widgets, Live Activities und HealthKit-Import sind ausgeliefert (siehe Abschnitt 3).
 
 ### Kennungen
 

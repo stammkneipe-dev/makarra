@@ -92,7 +92,7 @@ extension WorkoutDraft {
         else { return false }
         let original = exercises[index]
         if original.replacesExerciseID == exercise.id {
-            if mergeBack(at: index) { return true }
+            if mergeBack(at: index, to: exercise) { return true }
         }
         let open = original.sets.filter { !$0.done }
         if original.sets.allSatisfy({ !$0.done }) {
@@ -132,23 +132,26 @@ extension WorkoutDraft {
         return first
     }
 
-    /// Puts the open sets of the entry at `index` back into its done original, at the original's
-    /// place in the group, and drops the marker (issue #276). The group keeps its order and size.
+    /// Puts the open sets of the entry at `index` back into its done original, done sets in front,
+    /// and leaves the merged entry in the moved entry's slot, so the original round order comes back
+    /// (issue #298). The marker and the new exercise's equipment come along. The group keeps its
+    /// order and size.
     @discardableResult
-    private mutating func mergeBack(at index: Int) -> Bool {
+    private mutating func mergeBack(at index: Int, to exercise: Exercise) -> Bool {
         let original = exercises[index]
         let target = (0..<index).last { exercises[$0].exerciseID == original.replacesExerciseID && exercises[$0].sets.allSatisfy(\.done) }
         guard let target else { return false }
         let done = exercises[target]
-        exercises[target] = DraftExercise(
+        let merged = DraftExercise(
             id: done.id, exerciseID: done.exerciseID, name: done.name, notes: done.notes,
-            sets: done.sets + original.sets, equipmentRaw: done.equipmentRaw, superset: original.superset ?? done.superset,
-            roundOffset: nil, replacesExerciseID: nil
+            sets: done.sets + original.sets, equipmentRaw: exercise.equipmentRaw, superset: original.superset ?? done.superset,
+            roundOffset: done.roundOffset, replacesExerciseID: nil
         )
-        exercises.remove(at: index)
+        exercises.remove(at: target)
+        exercises[index - 1] = merged
         if let running = stopwatch, original.sets.contains(where: { $0.id == running.setID }) {
             stopwatch = Stopwatch(
-                exerciseID: exercises[target].id, setID: running.setID, startedAt: running.startedAt,
+                exerciseID: merged.id, setID: running.setID, startedAt: running.startedAt,
                 targetS: running.targetS, cued: running.cued
             )
         }

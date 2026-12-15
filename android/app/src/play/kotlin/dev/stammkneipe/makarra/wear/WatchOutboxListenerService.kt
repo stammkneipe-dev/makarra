@@ -36,7 +36,7 @@ class WatchOutboxListenerService : WearableListenerService() {
                 .mapNotNull { event ->
                     event.dataItem.data
                         ?.let { DataMap.fromByteArray(it) }
-                        ?.getByteArray(PhoneWatchLink.PAYLOAD_KEY)
+                        ?.getByteArray(WatchPaths.PAYLOAD_KEY)
                 }
         if (payloads.isEmpty()) return
         deliver(payloads)

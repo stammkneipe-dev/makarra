@@ -92,8 +92,8 @@ struct WarmupAppTests {
             Issue.record("expected strength")
             return
         }
-        #expect(logged.first?.warmupSets == [.strength(reps: 10, weightKg: 20)])
-        #expect(logged.first?.sets == [.strength(reps: 5, weightKg: 100)])
+        #expect(logged.first?.warmupSets == [RatedSet(.strength(reps: 10, weightKg: 20))])
+        #expect(logged.first?.sets == [RatedSet(.strength(reps: 5, weightKg: 100))])
     }
 
     @Test func logsAnExerciseWithOnlyWarmupsDone() throws {

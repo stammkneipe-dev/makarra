@@ -5,6 +5,7 @@ import { berlinToday } from "../domain/dates";
 import { programCreateSchema, programRunCreateSchema } from "../program-schemas";
 import { startProgramRun } from "../services/program-runs";
 import { createProgram } from "../services/programs";
+import type { Program } from "../program-types";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
 import { plural, READ_ONLY, toolError, toolResult, WRITE } from "./tool-kit";
 
@@ -12,21 +13,69 @@ const WEIGHTS =
   "Weights are kg; a dumbbell weight is per dumbbell, and dumbbell exercises in Makarra's " +
   "programs go up 2 kg.";
 
+/** The fields a program summary reads; the full Program fits. */
+type ProgramSummaryInput = {
+  readonly id: string;
+  readonly builtin: boolean;
+  readonly display_title: string;
+  readonly experience: Program["experience"];
+  readonly equipment: Program["equipment"];
+  readonly sessions_per_week: number;
+  readonly weeks: number;
+  readonly deload_week: number | null;
+  readonly workouts: readonly unknown[];
+};
+
+type ProgramSummary = {
+  id: string;
+  builtin: boolean;
+  title: string;
+  experience: Program["experience"];
+  equipment: Program["equipment"];
+  sessions_per_week: number;
+  weeks: number;
+  deload_week?: number;
+  workout_count: number;
+};
+
+/** The program row without its workouts: enough to pick one and start it. */
+function programSummary(program: ProgramSummaryInput): ProgramSummary {
+  const out: ProgramSummary = {
+    id: program.id,
+    builtin: program.builtin,
+    title: program.display_title,
+    experience: program.experience,
+    equipment: program.equipment,
+    sessions_per_week: program.sessions_per_week,
+    weeks: program.weeks,
+    workout_count: program.workouts.length,
+  };
+
+  if (program.deload_week !== null) out.deload_week = program.deload_week;
+
+  return out;
+}
+
 function readTools(registry: ToolRegistry, context: ToolContext): void {
   registry.add({
     name: "list_programs",
     title: "List training programs",
     description:
-      "Multi-week programs: Makarra's built-in ones first (builtin: true), then the user's own. " +
-      "Each has workouts that alternate (session n is workout (n - 1) mod workouts), targets, and a " +
-      "progression rule per exercise (none, linear, or double). " +
+      "Multi-week programs as summaries: built-in first (builtin: true), then the user's own. " +
+      "detail: true adds workouts, exercises, targets, and progression rules. " +
       WEIGHTS,
     annotations: READ_ONLY,
-    input: z.strictObject({}),
-    run: async () => {
+    input: z.strictObject({
+      detail: z.boolean().default(false).describe("Include workouts and exercises"),
+    }),
+    run: async (input) => {
       const programs = await listPrograms(context.db, context.userId, context.locale);
 
-      return toolResult(plural(programs.length, "program", "programs") + ".", { programs });
+      return toolResult(plural(programs.length, "program", "programs") + ".", {
+        programs: input.detail
+          ? programs
+          : programs.map((program: ProgramSummaryInput) => programSummary(program)),
+      });
     },
   });
 
@@ -34,9 +83,8 @@ function readTools(registry: ToolRegistry, context: ToolContext): void {
     name: "get_program_progress",
     title: "Get program progress",
     description:
-      "The running program (or the named run): sessions done of total, the next workout and its " +
-      "plan, current target weights per exercise, and once completed a summary with gains. " +
-      "run is null without a program.",
+      "The running program (or run_id): sessions done of total, next workout and plan, target " +
+      "weights, and once completed a summary with gains. run is null without a program.",
     annotations: READ_ONLY,
     input: z.strictObject({ run_id: z.string().min(1).max(80).optional() }),
     run: async (input) => {
@@ -62,11 +110,9 @@ function writeTools(registry: ToolRegistry, context: ToolContext): void {
     name: "start_program",
     title: "Start a training program",
     description:
-      "Starts a program (program_id) or repeats an own run (repeat_of, its end weights become start " +
-      "weights). weekdays (ISO, 1 is Monday) plan the next 7 days at once and daily after; without " +
-      "them the app plans each session on the day. A plan of the run marked done counts as the next " +
-      "session. Only one program runs at a time: replace: true ends the running one, otherwise it " +
-      "is a conflict. " +
+      "Starts a program (program_id) or repeats an own run (repeat_of). weekdays plans the next " +
+      "7 days at once; without them the app plans each session on the day. Only one program " +
+      "runs: replace: true ends the running one, otherwise it is a conflict. " +
       WEIGHTS,
     annotations: WRITE,
     input: programRunCreateSchema,
@@ -89,10 +135,9 @@ function writeTools(registry: ToolRegistry, context: ToolContext): void {
     name: "create_program",
     title: "Create a training program",
     description:
-      "Creates an own program. Each workout is a list of exercises (sets, reps, rest, main, " +
-      "progression, optional warmup_sets) or a template_id to copy with its warm-ups. Without a " +
-      "rule, strength gets linear +5 kg for legs and +2.5 kg otherwise; cardio gets none. Only " +
-      "work sets count for progression; warm-ups are copied into plans as they are. " +
+      "Creates an own program: workouts of exercises (sets, reps, rest, main, progression, " +
+      "optional warmup_sets) or template_id. Without a rule, strength gets linear +5 kg for legs " +
+      "and +2.5 kg otherwise; cardio gets none. " +
       WEIGHTS,
     annotations: WRITE,
     input: programCreateSchema,

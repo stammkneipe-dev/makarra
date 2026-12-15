@@ -59,7 +59,7 @@ fun SettingsScreen(
     state: SettingsState,
     actions: SettingsActions,
     catalog: @Composable () -> Unit = {},
-    health: HealthAccess? = null,
+    services: SettingsServices = SettingsServices(),
 ) {
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.destination_settings)) }) },
@@ -75,7 +75,7 @@ fun SettingsScreen(
                     }
                 }
             }
-            SettingsList(state, health, actions, catalog, Modifier.weight(1f))
+            SettingsList(state, services, actions, catalog, Modifier.weight(1f))
         }
     }
 }
@@ -83,7 +83,7 @@ fun SettingsScreen(
 @Composable
 private fun SettingsList(
     state: SettingsState,
-    health: HealthAccess?,
+    services: SettingsServices,
     actions: SettingsActions,
     catalog: @Composable () -> Unit,
     modifier: Modifier,
@@ -121,11 +121,12 @@ private fun SettingsList(
                         actions::reminder,
                     )
                     HorizontalDivider(color = dashColors().hairline)
-                    HealthRow(health, actions::connectHealth)
+                    HealthRow(services.health, actions::connectHealth)
                 }
             }
         }
         item { PlatesSettingsItem(state, actions) }
+        services.gyms?.let { store -> item { GymsSection(store) } }
         item { catalog() }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
@@ -136,14 +137,7 @@ private fun SettingsList(
         }
         state.redeemed?.let { item { Text(it.label, style = MaterialTheme.typography.bodyMedium) } }
         tokens(state.tokens, actions)
-        item { Header(R.string.settings_account) }
-        item { WideButton(R.string.settings_export, actions::export) }
-        item {
-            OutlinedButton(onClick = actions::delete, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.settings_delete), color = MaterialTheme.colorScheme.error)
-            }
-        }
-        diagnosticsItems(state.diagnostics)
+        accountItems(state, actions)
     }
 }
 

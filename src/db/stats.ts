@@ -10,7 +10,7 @@ import { splitSets } from "../domain/warmups";
 import type { DayCount } from "../domain/weeks";
 import type { ExerciseUse } from "../domain/similar-exercises";
 import type { DateString, HistoryEntry, SetEntry, SetSnapshot } from "../types";
-import { SET_COLUMNS, toSetEntry } from "./session-entries";
+import { SET_COLUMNS, toSetEntry } from "./set-row";
 import { bestEstimate, repSets } from "../domain/one-rep-max";
 import { COUNTED_SESSION_SQL, WORK_SET_SQL } from "./work-sets";
 

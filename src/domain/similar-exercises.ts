@@ -1,5 +1,6 @@
-import type { Exercise } from "../exercise-types";
+import type { Exercise, ExerciseEquipment } from "../exercise-types";
 import type { Muscle } from "../muscle-types";
+import { equipmentAvailable } from "./gyms";
 import { fallbackMuscle, MUSCLES } from "./muscles";
 
 /**
@@ -19,6 +20,8 @@ export type SimilarExercise = {
   readonly exercise: Readonly<Exercise>;
   readonly shared_secondary: number;
   readonly last_used_on: string | null;
+  /** False when the active gym lacks the exercise's equipment; it still appears, ranked later. */
+  readonly available: boolean;
 };
 
 export function exerciseMode(exercise: Readonly<Exercise>): ExerciseMode {
@@ -82,14 +85,15 @@ function byHistory(left: Readonly<SimilarExercise>, right: Readonly<SimilarExerc
 
 /**
  * Swap suggestions for `current` from the user's catalog and their training history (issue #276):
- * same primary muscle, same mode, not archived, not the exercise itself. More shared secondary
- * muscles first, then exercises used before, most recent first, then name and id so equal
- * candidates keep one order.
+ * same primary muscle, same mode, not archived, not the exercise itself. The active gym's equipment
+ * comes first (#291), then more shared secondary muscles, then exercises used before, most recent
+ * first, then name and id so equal candidates keep one order.
  */
 export function similarExercises(
   current: Readonly<Exercise>,
   catalog: readonly Readonly<Exercise>[],
   history: readonly Readonly<ExerciseUse>[],
+  available?: readonly ExerciseEquipment[],
 ): SimilarExercise[] {
   const mode = exerciseMode(current);
   const lastUsed = new Map(history.map((entry) => [entry.exercise_id, entry.last_used_on]));
@@ -105,10 +109,14 @@ export function similarExercises(
       exercise: candidate,
       shared_secondary: sharedSecondary(current, candidate),
       last_used_on: lastUsed.get(candidate.id) ?? null,
+      available: equipmentAvailable(candidate.equipment, available),
     });
   }
 
   return ranked.toSorted(
-    (left, right) => right.shared_secondary - left.shared_secondary || byHistory(left, right),
+    (left, right) =>
+      Number(right.available) - Number(left.available) ||
+      right.shared_secondary - left.shared_secondary ||
+      byHistory(left, right),
   );
 }

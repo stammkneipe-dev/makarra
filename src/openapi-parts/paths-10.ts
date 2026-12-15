@@ -13,7 +13,7 @@ export const paths10 = {
     patch: {
       summary: "Update reps or weight, or the duration, distance, and level of a cardio interval",
       description:
-        "Omitted fields stay, warmup included. warmup switches a strength set between warm-up and work set. duration_s on a strength set, reps other than 1 or warmup true on a cardio set, is 400.",
+        "Omitted fields stay, warmup and set_type included. warmup switches a strength set between warm-up and work set. rpe or rir null clears a recorded rating. duration_s on a strength set, reps other than 1 or warmup true on a cardio set, is 400.",
       security: [
         {
           bearerAuth: [],
