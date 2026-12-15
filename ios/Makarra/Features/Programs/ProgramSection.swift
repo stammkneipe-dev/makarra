@@ -1,8 +1,15 @@
 import SwiftUI
 
 /// A Trainingsplan to push, by id, so a link and a button open the same detail.
-struct ProgramRoute: Hashable, Identifiable {
+struct ProgramRoute: Hashable {
     let id: String
+}
+
+/// The two ways from the Kraft tab into the programs pages. Pushed as values so every page in
+/// the tab lives on one path; a closure link plus a value link shows the value page underneath.
+enum ProgramsEntry: Hashable {
+    case list
+    case onboarding
 }
 
 /// The Trainingsplan section in the Kraft tab: a way in without a run, the progress card with
@@ -11,7 +18,7 @@ struct ProgramSection: View {
     let programs: ProgramModel
     let planning: PlanningModel
     let start: (Plan) -> Void
-    @Binding var route: ProgramRoute?
+    @Binding var path: NavigationPath
 
     var body: some View {
         if programs.runLoaded {
@@ -21,14 +28,12 @@ struct ProgramSection: View {
                     case .active:
                         ProgramRunCard(programs: programs, run: run, start: start)
                     case .completed, .ended, .unknown:
-                        ProgramCompletionView(programs: programs, planning: planning, run: run, route: $route)
+                        ProgramCompletionView(programs: programs, planning: planning, run: run) { path.append(ProgramRoute(id: $0)) }
                     }
                 } else if !programs.hasHistory {
-                    ProgramWelcomeCard(programs: programs, planning: planning)
+                    ProgramWelcomeCard(path: $path)
                 } else {
-                    NavigationLink {
-                        ProgramListView(programs: programs, planning: planning)
-                    } label: {
+                    NavigationLink(value: ProgramsEntry.list) {
                         Label("Trainingsplan wählen", systemImage: "calendar.badge.checkmark")
                     }
                 }

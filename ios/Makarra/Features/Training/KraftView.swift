@@ -7,6 +7,9 @@ struct KraftView: View {
     @State private var stats: KraftStatsModel
     @State private var planning: PlanningModel
     @State private var programs: ProgramModel
+    /// One path for every push in the tab. Closure links and value links in the same stack
+    /// disagree about the order of the pages, so the program flow pushes values only.
+    @State private var path = NavigationPath()
     private let router = IntentRouter.shared
     private let app: LoginState
 
@@ -19,12 +22,12 @@ struct KraftView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if training.draft != nil {
                     LiveTrainingView(training: training)
                 } else {
-                    PlanOverview(training: training, stats: stats, planning: planning, programs: programs, widgets: WidgetSync(app: app))
+                    PlanOverview(training: training, stats: stats, planning: planning, programs: programs, widgets: WidgetSync(app: app), path: $path)
                 }
             }
             .background(Color.paper)
@@ -33,6 +36,10 @@ struct KraftView: View {
             guard request == .startWorkout else { return }
             router.pending = nil
             training.startFree()
+        }
+        .onChange(of: training.draft) { _, draft in
+            // The live workout replaces the root, so a page pushed above it would hide it.
+            if draft != nil { path = NavigationPath() }
         }
     }
 }
@@ -43,7 +50,7 @@ private struct PlanOverview: View {
     let planning: PlanningModel
     let programs: ProgramModel
     let widgets: WidgetSync
-    @State private var programRoute: ProgramRoute?
+    @Binding var path: NavigationPath
     @State private var howTo: ExerciseRef?
     @State private var doomed: Plan?
     @State private var planSheet: PlanSheetRequest?
@@ -82,7 +89,15 @@ private struct PlanOverview: View {
                 ExerciseProgressDetail(app: stats.app, progress: progress)
             }
             .navigationDestination(for: MuscleDetailRoute.self) { MuscleVolumeDetail(model: stats.muscles, muscle: $0.muscle) }
-            .navigationDestination(item: $programRoute) { ProgramDetailLoader(programs: programs, planning: planning, id: $0.id) }
+            .navigationDestination(for: ProgramsEntry.self) { entry in
+                switch entry {
+                case .list: ProgramListView(programs: programs, planning: planning, openProgram: openProgram)
+                case .onboarding: ProgramOnboarding(programs: programs, planning: planning)
+                }
+            }
+            .navigationDestination(for: ProgramRoute.self) { route in
+                ProgramDetailLoader(programs: programs, planning: planning, id: route.id)
+            }
             .logErrorAlert(programs.error) { programs.clearError() }
             // The ring and progression include the new session at once, without pull-to-refresh (#143).
             .onChange(of: training.finished) { _, finished in
@@ -96,8 +111,12 @@ private struct PlanOverview: View {
             .onChange(of: IntentRouter.shared.pending, initial: true) { _, request in
                 guard case .showProgram(let id) = request else { return }
                 IntentRouter.shared.pending = nil
-                programRoute = ProgramRoute(id: id)
+                path.append(ProgramRoute(id: id))
             }
+    }
+
+    private func openProgram(_ id: String) {
+        path.append(ProgramRoute(id: id))
     }
 
     private var unmarkedPlan: Binding<TrainingModel.UnmarkedPlan?> {
@@ -147,7 +166,7 @@ private struct PlanOverview: View {
                 }
                 if todayFirst { todaySection(today) }
                 KraftStatsSections(stats: stats)
-                ProgramSection(programs: programs, planning: planning, start: { training.start(plan: $0) }, route: $programRoute)
+                ProgramSection(programs: programs, planning: planning, start: { training.start(plan: $0) }, path: $path)
                 if !todayFirst { todaySection(today) }
                 if !upcoming.isEmpty {
                     Section("Demnächst") {
