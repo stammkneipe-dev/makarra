@@ -77,6 +77,8 @@ struct FinishButton: View {
                 Image(systemName: "flag.checkered")
             } else {
                 Text("Training beenden")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .multilineTextAlignment(.center)
             }
         }
         .disabled(!model.canFinish)
@@ -136,50 +138,71 @@ struct SetView: View {
     let set: WatchSnapshot.NextSet
     @FocusState private var focus: Field?
     @Environment(\.isLuminanceReduced) private var reduced
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(set.heading)
-                .font(.headline)
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
-            Text(set.warmup ? String(localized: "\(set.label) · Aufwärmen") : set.label)
-                .font(.footnote)
-                .foregroundStyle(set.warmup ? Color.kraft : .secondary)
-            HeartRateLabel(text: model.heartRate)
-            if set.usesStopwatch {
-                if let target = set.targetS {
-                    Text(String(localized: "Ziel \(WatchStopwatch.clock(target))"))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(set.heading)
+                    .font(.headline)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                Text(set.warmup ? String(localized: "\(set.label) · Aufwärmen") : set.label)
+                    .font(.footnote)
+                    .foregroundStyle(set.warmup ? Color.kraft : .secondary)
+                HeartRateLabel(text: model.heartRate)
+                if set.usesStopwatch {
+                    if let target = set.targetS {
+                        Text(String(localized: "Ziel \(WatchStopwatch.clock(target))"))
+                            .font(.title3.monospacedDigit())
+                    }
+                } else if reduced {
+                    Text(summary)
                         .font(.title3.monospacedDigit())
+                } else {
+                    fields
                 }
-                Spacer(minLength: 0)
-            } else if reduced {
-                Text(summary)
-                    .font(.title3.monospacedDigit())
-            } else {
-                HStack(spacing: 6) {
-                    value(.reps, text: String(localized: "\(model.reps) Wdh."), label: String(localized: "Wiederholungen"))
-                        .digitalCrownRotation(repsBinding, from: 0, through: 999, by: 1, sensitivity: .low)
-                    value(.weight, text: weightText, label: String(localized: "Gewicht"))
-                        .digitalCrownRotation(weightBinding, from: 0, through: 1000, by: WatchWorkoutModel.weightStep, sensitivity: .medium)
-                }
-            }
-            if !reduced {
-                Button(set.usesStopwatch ? String(localized: "Start") : String(localized: "Erledigt"), action: model.complete)
+                if !reduced {
+                    Button(action: model.complete) {
+                        Text(set.usesStopwatch ? String(localized: "Start") : String(localized: "Erledigt"))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .multilineTextAlignment(.center)
+                    }
                     .buttonStyle(.borderedProminent)
-                    .tint(.kraft)
+                    .tint(.kraftFill)
                     .accessibilityHint(set.usesStopwatch
                         ? String(localized: "Stoppuhr für \(set.heading) starten")
                         : String(localized: "\(set.label) \(set.heading) abhaken"))
+                }
             }
         }
         .onAppear { focus = .reps }
+        // A new set starts with a clear focus, as the first one does (#315).
+        .onChange(of: set.target) { focus = .reps }
+        // Once the rest screen replaces this one, the crown must not edit the set any more.
+        .onDisappear { focus = nil }
     }
 
-    private var weightText: String {
-        model.weightKg.map { String(localized: "\($0.formatted(.number.precision(.fractionLength(0...1)))) kg") }
-            ?? String(localized: "Körper")
+    /// Both fields side by side while they fit; stacked at accessibility text sizes (#315).
+    @ViewBuilder private var fields: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(spacing: 6) { repsField; weightField }
+        } else {
+            HStack(spacing: 6) { repsField; weightField }
+        }
     }
+
+    private var repsField: some View {
+        value(.reps, text: String(localized: "\(model.reps) Wdh."), label: String(localized: "Wiederholungen"))
+            .digitalCrownRotation(repsBinding, from: 0, through: 999, by: 1, sensitivity: .low)
+    }
+
+    private var weightField: some View {
+        value(.weight, text: WatchWeight.text(model.weightKg), label: String(localized: "Gewicht"))
+            .digitalCrownRotation(weightBinding, from: 0, through: 1000, by: WatchWorkoutModel.weightStep, sensitivity: .medium)
+    }
+
+    private var weightText: String { WatchWeight.text(model.weightKg) }
 
     private var summary: String {
         String(localized: "\(model.reps) × \(weightText)")
@@ -190,31 +213,70 @@ struct SetView: View {
     }
 
     private var weightBinding: Binding<Double> {
-        Binding(get: { model.weightKg ?? 0 }, set: { model.setWeight(($0 / WatchWorkoutModel.weightStep).rounded() * WatchWorkoutModel.weightStep) })
+        Binding(get: { model.weightKg ?? 0 }, set: { model.setWeight($0) })
     }
 
     private func value(_ field: Field, text: String, label: String) -> some View {
-        Text(text)
-            .font(.title3.monospacedDigit())
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: 8).strokeBorder(focus == field ? Color.kraft : .secondary.opacity(0.4), lineWidth: 2))
-            .focusable()
-            .focused($focus, equals: field)
-            .onTapGesture { focus = field }
-            .accessibilityElement()
-            .accessibilityLabel(label)
-            .accessibilityValue(text)
-            .accessibilityHint(String(localized: "Mit der Krone ändern"))
-            .accessibilityAdjustableAction { direction in
-                let step = direction == .increment ? 1.0 : -1.0
-                switch field {
-                case .reps: model.setReps(model.reps + Int(step))
-                case .weight: model.setWeight((model.weightKg ?? 0) + step * WatchWorkoutModel.weightStep)
-                }
+        HStack(spacing: 2) {
+            // The crown marks the field it turns; the border does too, in grayscale (#315).
+            Image(systemName: "digitalcrown.horizontal.arrow.clockwise")
+                .font(.caption2)
+                .opacity(focus == field ? 1 : 0)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.title3.monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .padding(.horizontal, 4)
+        .background(RoundedRectangle(cornerRadius: 8)
+            .strokeBorder(focus == field ? Color.kraft : .secondary.opacity(0.4), lineWidth: focus == field ? 2 : 1))
+        .contentShape(Rectangle())
+        .focusable()
+        .focused($focus, equals: field)
+        .onTapGesture { focus = field }
+        .accessibilityElement()
+        .accessibilityLabel(label)
+        .accessibilityValue(text)
+        .accessibilityHint(String(localized: "Mit der Krone ändern"))
+        .accessibilityAddTraits(focus == field ? .isSelected : [])
+        .accessibilityAdjustableAction { direction in
+            let step = direction == .increment ? 1.0 : -1.0
+            switch field {
+            case .reps: model.setReps(model.reps + Int(step))
+            case .weight: model.stepWeight(by: step)
             }
+        }
+    }
+}
+
+/// The ticking time of a rest or stopwatch, scaled with Dynamic Type (#319). VoiceOver reads the
+/// kind and the current time when focused; `updatesFrequently` keeps the per-second changes from
+/// interrupting it.
+private struct WatchTimer: View {
+    let interval: ClosedRange<Date>
+    let countsDown: Bool
+    let label: String
+    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 44
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { timeline in
+            Text(timerInterval: interval, countsDown: countsDown)
+                .font(.system(size: size, weight: .semibold).monospacedDigit())
+                .accessibilityElement()
+                .accessibilityLabel(label)
+                .accessibilityValue(WatchStopwatch.clock(seconds(at: timeline.date)))
+                .accessibilityAddTraits(.updatesFrequently)
+        }
+    }
+
+    private func seconds(at date: Date) -> Int {
+        let raw = countsDown
+            ? interval.upperBound.timeIntervalSince(date)
+            : date.timeIntervalSince(interval.lowerBound)
+        // A countdown rounds up like the shown timer; an elapsed time rounds down.
+        return Int(max(0, raw).rounded(countsDown ? .up : .down))
     }
 }
 
@@ -225,24 +287,29 @@ struct StopwatchView: View {
     @Environment(\.isLuminanceReduced) private var reduced
 
     var body: some View {
-        VStack(spacing: 6) {
-            Text(running.heading)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Text(timerInterval: running.startedAt...running.startedAt.addingTimeInterval(36_000), countsDown: false)
-                .font(.system(size: 44, weight: .semibold).monospacedDigit())
-                .foregroundStyle(reduced ? .secondary : Color.kraft)
-                .accessibilityLabel(String(localized: "Stoppuhr"))
-            if let target = running.targetS {
-                Text(String(localized: "Ziel \(WatchStopwatch.clock(target))"))
-                    .font(.footnote.monospacedDigit())
-            }
-            HeartRateLabel(text: model.heartRate)
-            if !reduced {
-                Button(String(localized: "Stopp"), action: model.complete)
+        ScrollView {
+            VStack(spacing: 6) {
+                Text(running.heading)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                WatchTimer(interval: running.startedAt...running.startedAt.addingTimeInterval(36_000),
+                           countsDown: false, label: String(localized: "Stoppuhr"))
+                    .foregroundStyle(reduced ? .secondary : Color.kraft)
+                if let target = running.targetS {
+                    Text(String(localized: "Ziel \(WatchStopwatch.clock(target))"))
+                        .font(.footnote.monospacedDigit())
+                }
+                HeartRateLabel(text: model.heartRate)
+                if !reduced {
+                    Button(action: model.complete) {
+                        Text(String(localized: "Stopp"))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
                     .buttonStyle(.borderedProminent)
-                    .tint(.kraft)
+                    .tint(.kraftFill)
+                }
             }
         }
     }
@@ -255,25 +322,35 @@ struct RestView: View {
     @Environment(\.isLuminanceReduced) private var reduced
 
     var body: some View {
-        VStack(spacing: 6) {
-            Text("Pause")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            Text(timerInterval: Date.now...endsAt, countsDown: true)
-                .font(.system(size: 44, weight: .semibold).monospacedDigit())
-                .foregroundStyle(reduced ? .secondary : Color.kraft)
-                .accessibilityLabel(String(localized: "Pause"))
-            HeartRateLabel(text: model.heartRate)
-            if let next = snapshot.next {
-                Text(String(localized: "Danach: \(next.heading)"))
+        ScrollView {
+            VStack(spacing: 6) {
+                Text("Pause")
                     .font(.footnote)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-            }
-            if !reduced {
-                Button(String(localized: "Überspringen"), action: model.skipRest)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                WatchTimer(interval: countdown, countsDown: true, label: String(localized: "Pause"))
+                    .foregroundStyle(reduced ? .secondary : Color.kraft)
+                HeartRateLabel(text: model.heartRate)
+                if let next = snapshot.next {
+                    Text(String(localized: "Danach: \(next.heading)"))
+                        .font(.footnote)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                }
+                if !reduced {
+                    Button(action: model.skipRest) {
+                        Text(String(localized: "Überspringen"))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                }
             }
         }
+    }
+
+    /// Never an inverted range, even in the second the rest runs out.
+    private var countdown: ClosedRange<Date> {
+        let now = Date.now
+        return min(now, endsAt)...endsAt
     }
 }
 
@@ -300,7 +377,7 @@ struct DoneView: View {
                 } else {
                     FinishButton(model: model, confirm: confirmFinish)
                         .buttonStyle(.borderedProminent)
-                        .tint(.kraft)
+                        .tint(.kraftFill)
                 }
             }
         }

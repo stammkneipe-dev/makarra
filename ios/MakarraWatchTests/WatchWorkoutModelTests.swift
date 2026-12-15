@@ -28,16 +28,16 @@ private final class FakeChannel: WatchChannel {
     }
 }
 
-private func snapshot(next: SetTarget?, reps: Int = 8, rest: Date? = nil, done: Int = 0) -> WatchContext {
+private func snapshot(next: SetTarget?, reps: Int = 8, weight: Double? = 60, rest: Date? = nil, done: Int = 0) -> WatchContext {
     .workout(WatchSnapshot(
         title: "Oberkörper",
-        next: next.map { .init(target: $0, heading: "A1 Bankdrücken", label: "Satz 1", reps: reps, weightKg: 60, warmup: false, cardio: false) },
+        next: next.map { .init(target: $0, heading: "A1 Bankdrücken", label: "Satz 1", reps: reps, weightKg: weight, warmup: false, cardio: false) },
         restEndsAt: rest, setsDone: done, setsTotal: 2
     ))
 }
 
-private func set(_ target: SetTarget, _ heading: String, reps: Int = 8) -> WatchSnapshot.NextSet {
-    .init(target: target, heading: heading, label: "Satz 1", reps: reps, weightKg: 60, warmup: false, cardio: false)
+private func set(_ target: SetTarget, _ heading: String, reps: Int = 8, weight: Double? = 60) -> WatchSnapshot.NextSet {
+    .init(target: target, heading: heading, label: "Satz 1", reps: reps, weightKg: weight, warmup: false, cardio: false)
 }
 
 private let curl = SetTarget(exercise: UUID(), set: UUID())
@@ -114,11 +114,31 @@ struct WatchWorkoutModelTests {
         let rig = Rig()
         rig.model.apply(snapshot(next: bench))
         rig.model.setReps(10)
-        rig.model.setWeight(62.5)
+        rig.model.setWeight(62.25)
         await rig.model.settleEdit()
-        #expect(rig.channel.sent == [.edit(bench, reps: 10, weightKg: 62.5)])
+        #expect(rig.channel.sent == [.edit(bench, reps: 10, weightKg: 62.25)])
         rig.model.complete()
-        #expect(rig.channel.sent.last == .complete(bench, reps: 10, weightKg: 62.5))
+        #expect(rig.channel.sent.last == .complete(bench, reps: 10, weightKg: 62.25))
+    }
+
+    /// Issue #312: 61.25 kg shows and sends as 61.25, never as the rounded 61.3.
+    @Test func aHundredthWeightIsShownAndSentAsIs() async {
+        let rig = Rig()
+        rig.model.apply(snapshot(next: bench, weight: 61.25))
+        #expect(WatchWeight.text(rig.model.weightKg, locale: Locale(identifier: "de_DE")) == "61,25 kg")
+        rig.model.complete()
+        #expect(rig.channel.sent == [.complete(bench, reps: 8, weightKg: 61.25)])
+    }
+
+    /// One VoiceOver adjust step from 61.25 kg is 62.25 kg, and the shown text follows it.
+    @Test func aVoiceOverStepKeepsTheFraction() {
+        let rig = Rig()
+        rig.model.apply(snapshot(next: bench, weight: 61.25))
+        rig.model.stepWeight(by: 1)
+        #expect(rig.model.weightKg == 62.25)
+        #expect(WatchWeight.text(rig.model.weightKg, locale: Locale(identifier: "de_DE")) == "62,25 kg")
+        rig.model.stepWeight(by: -1)
+        #expect(rig.model.weightKg == 61.25)
     }
 
     @Test func aNewSetTakesThePhonesValues() {

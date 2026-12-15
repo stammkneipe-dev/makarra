@@ -124,8 +124,15 @@ final class WatchWorkoutModel {
     }
 
     func setWeight(_ value: Double) {
-        weightKg = min(max(value, 0), 1000)
+        // Hundredths, as the phone stores them (#312): a 61.25 kg set keeps its fraction, and
+        // repeated steps never leave float noise like 62.499999.
+        weightKg = min(max((value * 100).rounded() / 100, 0), 1000)
         scheduleEdit()
+    }
+
+    /// One VoiceOver adjust step on the weight: 61.25 kg + 1 is 62.25 kg, not 62 kg (#312).
+    func stepWeight(by steps: Double) {
+        setWeight((weightKg ?? 0) + steps * Self.weightStep)
     }
 
     /// "Erledigt", "Start", or "Stopp": the phone checks the set off, or starts or stops its stopwatch.
