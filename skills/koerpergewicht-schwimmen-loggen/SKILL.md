@@ -1,9 +1,9 @@
 ---
 name: koerpergewicht-schwimmen-loggen
-description: 'Log a weigh-in or a swim in Makarra, or show the bodyweight trend. Use for "Ich wiege 82,5 kg", "Log my swim", or "How has my weight changed?". Confirm before writing.'
+description: 'Log a strength session, a weigh-in, or a swim in Makarra, or show the bodyweight trend. Use for "Log this workout", "Ich wiege 82,5 kg", "Log my swim", or "How has my weight changed?". Confirm before writing.'
 ---
 
-# Log a weigh-in, a swim, or profile fields
+# Log a strength session, a weigh-in, a swim, or profile fields
 
 Makarra is a free fitness tracker for the signed-in user: strength workouts, bike rides,
 swims, bodyweight, plans, templates, and programs. Answer in the user's language. Report
@@ -22,17 +22,29 @@ as `owner` only for granted areas: training (list_sessions, get_session, get_wee
 bodyweight (get_bodyweight_trend), plans (list_plans, create_plan, delete_plan; only your
 own plans for them). Never substitute your own data or omit owner for an athlete.
 
-No tool logs or deletes a finished strength session, its sets, or a weigh-in. Say so and
-point to the Makarra app. `get_exercise_settings` is read-only; the app stores machine
-settings.
+No tool deletes a logged session, its sets, or a weigh-in; a wrong session is fixed in the
+Makarra app. `get_exercise_settings` is read-only; the app stores machine settings.
 
 Before every write, show the exact arguments and wait for a yes. `delete_plan`, and
 `start_program` with `replace` true, need their own yes. Claim success only when the tool
 result says so. On a retry, send the same `client_request_id`: the tool returns the earlier
 row and creates nothing new.
 
-Show the arguments and wait for a yes before `log_bodyweight`, `log_swim`, or
-`update_profile`.
+Show the arguments and wait for a yes before `log_strength_session`, `log_bodyweight`,
+`log_swim`, or `update_profile`.
+
+## Strength session
+
+`log_strength_session` records a workout that already happened: `performed_on` and
+`exercises`. Each exercise has an `exercise_id` from `search_exercises`, its `sets`, and
+optional `warmup_sets`, `notes`, and `superset`. A strength set has `reps` and `weight_kg`; a
+time exercise such as a plank has `duration_s`; a cardio exercise has `duration_s` with
+optional `distance_m` and `level`. The session takes optional `notes`,
+`client_request_id`, and `plan_id`.
+Show every exercise, its sets, and its weights before asking. With `plan_id` that plan is
+marked done and its program run advances, as in the app; without it the session is
+free-standing. A retry with the same `client_request_id` returns the earlier session. There
+is no delete tool: a wrong session is removed in the app.
 
 ## Weigh-in
 
