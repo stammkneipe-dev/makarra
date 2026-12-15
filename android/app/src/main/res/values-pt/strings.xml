@@ -15,7 +15,7 @@
     <string name="login_title">Entrar</string>
     <string name="login_intro">Uma conta para todos os apps stammkneipe.dev. Depois disso o app continua conectado.</string>
     <string name="login_browser">Entrar ou criar conta</string>
-    <string name="login_providers">Com Apple, Google ou passkey</string>
+    <string name="login_providers">Com Apple, Google, Codeberg ou código por e-mail</string>
     <string name="login_token_section">Entrar com token de API</string>
     <string name="login_token_label">Token de API</string>
     <string name="login_token_submit">Verificar token</string>
