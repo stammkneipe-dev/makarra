@@ -11,16 +11,14 @@ import dev.stammkneipe.makarra.model.WatchCommand
 import dev.stammkneipe.makarra.model.WatchContext
 import dev.stammkneipe.makarra.model.WatchPaths
 import dev.stammkneipe.makarra.model.WatchWire
+import dev.stammkneipe.makarra.model.awaitCallback
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.SerializationException
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 /**
  * The watch's command queue (issue #168, ADR-021). Every tap lands here first and is stored
@@ -121,8 +119,6 @@ class WatchOutbox(
         private const val PREFS_NAME = "makarra-watch-outbox"
         private const val KEY_COMMANDS = "commands"
 
-        /** The data-map key both writers put the JSON payload under and both listeners read. */
-        const val PAYLOAD_KEY = "payload"
         private const val KEY_UPDATED_AT = "updated_at"
 
         @Volatile
@@ -184,7 +180,7 @@ class WatchOutbox(
                 PutDataMapRequest
                     .create(WatchPaths.OUTBOX)
                     .apply {
-                        dataMap.putByteArray(PAYLOAD_KEY, WatchWire.encodeCommands(stamped))
+                        dataMap.putByteArray(WatchPaths.PAYLOAD_KEY, WatchWire.encodeCommands(stamped))
                         dataMap.putLong(KEY_UPDATED_AT, System.currentTimeMillis())
                     }.setUrgent()
             Wearable.getDataClient(context).putDataItem(request.asPutDataRequest()).awaitResult()
@@ -273,13 +269,9 @@ internal class ConflatedSync(
     }
 }
 
-/** Awaits a Play Services [Task]; cancellation stops waiting but cannot cancel the task. */
+/** Awaits a Play Services [Task] through the shared [awaitCallback]; cancellation stops waiting. */
 internal suspend fun <T> Task<T>.awaitResult(): T =
-    suspendCancellableCoroutine { continuation ->
-        addOnSuccessListener { result ->
-            if (continuation.isActive) continuation.resume(result)
-        }
-        addOnFailureListener { failure ->
-            if (continuation.isActive) continuation.resumeWithException(failure)
-        }
+    awaitCallback { onResult, onFailure ->
+        addOnSuccessListener(onResult)
+        addOnFailureListener(onFailure)
     }

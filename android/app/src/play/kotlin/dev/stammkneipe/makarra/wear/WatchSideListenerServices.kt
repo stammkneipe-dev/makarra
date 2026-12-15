@@ -105,5 +105,5 @@ private fun payloads(
         .mapNotNull { event ->
             event.dataItem.data
                 ?.let { DataMap.fromByteArray(it) }
-                ?.getByteArray(PhoneWatchLink.PAYLOAD_KEY)
+                ?.getByteArray(WatchPaths.PAYLOAD_KEY)
         }

@@ -59,7 +59,7 @@ class WearWatchSideChannel(
             PutDataMapRequest
                 .create(path)
                 .apply {
-                    dataMap.putByteArray(WatchOutbox.PAYLOAD_KEY, bytes)
+                    dataMap.putByteArray(WatchPaths.PAYLOAD_KEY, bytes)
                     dataMap.putLong(KEY_UPDATED_AT, System.currentTimeMillis())
                 }.setUrgent()
         Wearable.getDataClient(appContext).putDataItem(request.asPutDataRequest()).awaitResult()
