@@ -15,12 +15,16 @@ import java.nio.file.Files
  *
  * A [target] of zero means no week has been written yet (the server target is positive), so the week
  * widget can show its placeholder instead of `0/0` after a weight-only refresh.
+ *
+ * [weekStart] is the Monday (`YYYY-MM-DD`) the count belongs to. Null on a file written before
+ * that Monday was stored: the widget keeps the stored count until the next refresh.
  */
 data class WidgetSnapshot(
     val strengthSessions: Int,
     val target: Int,
     val weightKg: Double?,
     val deltaKg: Double?,
+    val weekStart: String? = null,
 )
 
 /**
@@ -43,6 +47,7 @@ class WidgetSnapshotStore(
                     .put(KEY_TARGET, snapshot.target)
             snapshot.weightKg?.let { json.put(KEY_WEIGHT_KG, it) }
             snapshot.deltaKg?.let { json.put(KEY_DELTA_KG, it) }
+            snapshot.weekStart?.let { json.put(KEY_WEEK_START, it) }
             // Write then rename, so a widget never reads half a file.
             val temp = File(context.filesDir, "$FILE_NAME.tmp")
             temp.writeText(json.toString())
@@ -62,6 +67,7 @@ class WidgetSnapshotStore(
                     target = json.getInt(KEY_TARGET),
                     weightKg = json.number(KEY_WEIGHT_KG),
                     deltaKg = json.number(KEY_DELTA_KG),
+                    weekStart = json.weekStart(),
                 )
             } catch (ignored: JSONException) {
                 null
@@ -80,6 +86,9 @@ class WidgetSnapshotStore(
     /** A missing or non-numeric value is `null`, not a thrown [JSONException]. */
     private fun JSONObject.number(key: String): Double? = optDouble(key).takeUnless { it.isNaN() }
 
+    /** A missing or non-date value is `null`. The widget then keeps the stored count. */
+    private fun JSONObject.weekStart(): String? = optString(KEY_WEEK_START, "").takeIf { WEEK_START.matches(it) }
+
     companion object {
         const val FILE_NAME = "widget-snapshot.json"
 
@@ -87,5 +96,8 @@ class WidgetSnapshotStore(
         private const val KEY_TARGET = "target"
         private const val KEY_WEIGHT_KG = "weight_kg"
         private const val KEY_DELTA_KG = "delta_kg"
+        private const val KEY_WEEK_START = "week_start"
+
+        private val WEEK_START = Regex("""\d{4}-\d{2}-\d{2}""")
     }
 }

@@ -12,6 +12,8 @@ declare global {
       TEST_COACH_DOC: string;
       TEST_IOS_SWIFT_SOURCES: readonly { readonly path: string; readonly source: string }[];
       TEST_IOS_CAPABILITY_SOURCES: readonly { readonly file: string; readonly source: string }[];
+      TEST_KOTLIN_MAIN_SOURCES: readonly { readonly file: string; readonly source: string }[];
+      TEST_WEEK_DISPLAY_HISTORY: readonly { readonly file: string; readonly source: string }[];
     }
   }
 }

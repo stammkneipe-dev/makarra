@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.DeviceParametersBuilders
 import androidx.wear.protolayout.material3.materialScope
+import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.HealthRecorder
 import dev.stammkneipe.makarra.model.TilePresentation
 import dev.stammkneipe.makarra.model.WatchContext
@@ -88,6 +89,7 @@ class MakarraTileServiceTest {
                     readContext = { context },
                     readWeek = { week },
                     fallbackContext = { null },
+                    today = CalendarDate("2026-12-14"),
                 )
 
             assertEquals(TilePresentation.Workout("Push"), load())

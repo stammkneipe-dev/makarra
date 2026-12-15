@@ -18,6 +18,8 @@ import androidx.wear.tiles.TileBuilders.Tile
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.wearable.DataMap
 import com.google.android.gms.wearable.Wearable
+import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.DefaultCalendarRules
 import dev.stammkneipe.makarra.model.TilePresentation
 import dev.stammkneipe.makarra.model.WatchContext
 import dev.stammkneipe.makarra.model.WatchPaths
@@ -34,6 +36,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.Instant
 
 /**
  * The one Makarra tile (issue #170, ADR-021). A running workout shows its title and that it runs;
@@ -66,6 +69,7 @@ class MakarraTileService : Material3TileService(serviceScope = CoroutineScope(Su
             readContext = { readContext() },
             readWeek = { readWeek() },
             fallbackContext = { WatchContextStore.latest },
+            today = DefaultCalendarRules.berlinToday(Instant.now()),
         )
 
     private suspend fun readContext(): WatchContext? {
@@ -124,10 +128,11 @@ internal suspend fun loadTilePresentation(
     readContext: suspend () -> WatchContext?,
     readWeek: suspend () -> WatchWeek?,
     fallbackContext: () -> WatchContext?,
+    today: CalendarDate,
 ): TilePresentation =
     withTimeoutOrNull(TILE_LOAD_TIMEOUT_MILLIS) {
         val context = readContext() ?: fallbackContext()
-        WatchTileRules.present(context, readWeek())
+        WatchTileRules.present(context, readWeek(), today)
     } ?: TilePresentation.AppName
 
 /** The tile proto for one [timeline]: re-asked after the freshness minute, per [TILE_FRESHNESS_INTERVAL_MILLIS]. */
@@ -167,7 +172,7 @@ internal fun MaterialScope.tileLayout(
                 titleSlot = { text(texts.appName.asLayoutString()) },
                 mainSlot = {
                     text(
-                        "${presentation.strengthSessions}/${presentation.target}".asLayoutString(),
+                        presentation.countLabel.asLayoutString(),
                         typography = Typography.BODY_LARGE,
                     )
                 },
