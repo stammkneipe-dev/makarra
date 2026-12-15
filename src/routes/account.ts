@@ -1,14 +1,13 @@
 import { Hono } from "hono";
 import { deleteUser, findUser } from "../db/account";
-import { revokeAllTalosKeys } from "../api-keys";
 import { accountExport } from "../db/account-export";
-import { validationError } from "../http";
+import { errorBody, validationError } from "../http";
 import { identityGate } from "../identity-gate";
-import { forgetUserShares } from "../keto";
+import { forgetUserAccess } from "../services/account-cleanup";
+import { deleteUserPhotos } from "../services/photos";
 import { EXPORT_RETRY_AFTER_SECONDS, exportRefusal } from "./export-limit";
 import { accountDeleteSchema, zodIssues } from "../schemas";
 import type { TrainingEnv } from "./training-support";
-import { notFound } from "./training-support";
 
 export function accountRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
@@ -34,7 +33,7 @@ function exportRoutes(): Hono<TrainingEnv> {
 
     const document = await accountExport(c.env.DB, c.get("userId"), c.get("locale"));
 
-    if (document === undefined) return c.json(notFound("account"), 404);
+    if (document === undefined) return c.json(errorBody("not_found", "No such account."), 404);
 
     c.header("Cache-Control", "no-store");
 
@@ -57,7 +56,7 @@ function accountDeleteRoutes(): Hono<TrainingEnv> {
 
     const user = await findUser(c.env.DB, userId);
 
-    if (user === undefined) return c.json(notFound("account"), 404);
+    if (user === undefined) return c.json(errorBody("not_found", "No such account."), 404);
 
     if (body.data.email !== user.email)
       return c.json(
@@ -67,12 +66,15 @@ function accountDeleteRoutes(): Hono<TrainingEnv> {
         400,
       );
 
+    // The private photo bytes go with the account; a row without an object (or the reverse)
+    // would be the worse leftover, so this runs before the D1 delete.
+    await deleteUserPhotos(c.env, userId);
     await deleteUser(c.env.DB, userId);
     // Best effort and after the D1 delete: an orphaned tuple grants nothing, the id never returns,
     // and a Talos key without its D1 user gets a 401. Tier tuples stay: billing owns them, and they
     // belong to the stammkneipe.dev (Ory) identity, which outlives the Makarra account.
     const gate = identityGate(c.env);
-    await Promise.all([forgetUserShares(gate, userId), revokeAllTalosKeys(gate, userId)]);
+    await forgetUserAccess(gate, userId);
 
     return c.json({ deleted: true, id: userId });
   });

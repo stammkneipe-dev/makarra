@@ -1,4 +1,9 @@
+import { measurementSchemas } from "./schemas-measurements";
+import { photoSchemas } from "./schemas-photos";
+
 export const schemas2 = {
+  ...measurementSchemas,
+  ...photoSchemas,
   StrengthSession: {
     type: "object",
     required: ["id", "type", "performed_on", "notes", "exercises", "created_at", "updated_at"],
