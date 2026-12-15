@@ -1,7 +1,7 @@
 // Colors are the app's paper tokens from docs/ios/design-tokens.md, light and dark.
 export const SITE_CSS = `
 :root{color-scheme:light dark;--paper:#F4EFE6;--surface:#FBF8F2;--ink:#1F1B16;--ink2:#5E574D;
---line:#DDD5C8;--kraft:#D9481C;--fill:#C4411A;--soft:#F7DDD2}
+--line:#DDD5C8;--kraft:#B03A16;--fill:#C4411A;--soft:#F7DDD2}
 @media (prefers-color-scheme:dark){:root{--paper:#121212;--surface:#1C1C1C;--ink:#EDEAE4;
 --ink2:#A8A39B;--line:#2E2E2E;--kraft:#FF6A3D;--soft:#3A1E14}}
 *{box-sizing:border-box}
