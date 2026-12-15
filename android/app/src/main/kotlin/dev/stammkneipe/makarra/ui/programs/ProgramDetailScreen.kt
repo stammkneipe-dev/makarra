@@ -123,6 +123,13 @@ private fun Body(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        program.deloadWeek?.let { week ->
+            Text(
+                stringResource(R.string.programs_deload_week, week, program.deloadLoadPercent.toInt()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         program.workouts.forEach { WorkoutCard(it) }
         StartSection(program, view, actions)
     }

@@ -9,6 +9,8 @@ struct SettingsView: View {
     @State private var confirmingDelete = false
     @State private var deleteEmail = ""
     @State private var redeemingCode = false
+    @State private var exportFile: SharedExport?
+    @State private var exporting = false
     @Environment(\.openURL) private var openURL
     @AppStorage(RestPreference.key) private var restSeconds = RestPreference.defaultSeconds
     @AppStorage(RestCuePreference.gongKey) private var restGong = RestCuePreference.defaultOn
@@ -46,6 +48,7 @@ struct SettingsView: View {
                     Text(error.userMessage)
                 }
                 .sheet(isPresented: $redeemingCode) { CodeRedeemSheet(app: app) }
+                .sheet(item: $exportFile) { SharedExportSheet(export: $0) }
                 .alert("Konto löschen", isPresented: $confirmingDelete) {
                     TextField("E-Mail", text: $deleteEmail)
                         .textContentType(.emailAddress)
@@ -318,10 +321,21 @@ struct SettingsView: View {
                 Label("Code einlösen", systemImage: "ticket")
             }
             Button {
-                if let url = server.pageURL(.export) { openURL(url) }
+                exporting = true
+                Task {
+                    exportFile = await settings.export()
+                    exporting = false
+                }
             } label: {
-                Label("Daten exportieren", systemImage: "square.and.arrow.up")
+                HStack {
+                    Label("Daten exportieren", systemImage: "square.and.arrow.up")
+                    if exporting {
+                        Spacer()
+                        ProgressView()
+                    }
+                }
             }
+            .disabled(exporting)
             VStack(alignment: .leading, spacing: Theme.Space.unit) {
                 Button(role: .destructive) {
                     deleteEmail = ""
@@ -351,5 +365,26 @@ struct SettingsView: View {
                 .typeRole(.footnote)
                 .foregroundStyle(Color.danger)
         }
+    }
+}
+
+/// The export ready to leave the app: In Dateien sichern, AirDrop and Mail from one share sheet.
+private struct SharedExportSheet: View {
+    let export: SharedExport
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: Theme.Space.section) {
+            Text(export.name)
+                .typeRole(.body)
+                .foregroundStyle(Color.inkSecondary)
+            ShareLink(item: export, preview: SharePreview(export.name, image: Image(systemName: "doc.text"))) {
+                Label("Teilen", systemImage: "square.and.arrow.up")
+            }
+            .buttonStyle(.glass)
+            Button("Fertig") { dismiss() }
+        }
+        .padding(Theme.Space.section)
+        .presentationDetents([.height(220)])
     }
 }

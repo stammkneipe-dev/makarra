@@ -280,7 +280,10 @@
           "duration_s",
           "distance_m",
           "level",
-          "warmup"
+          "warmup",
+          "set_type",
+          "rpe",
+          "rir"
         ],
         "properties": {
           "id": {
@@ -310,6 +313,23 @@
           "warmup": {
             "type": "boolean",
             "description": "True for a warm-up strength set. Warm-ups sit in warmup_sets; no statistic counts them."
+          },
+          "set_type": {
+            "type": "string",
+            "enum": ["normal", "drop", "failure", "rest_pause"],
+            "description": "How the set was performed. New values may appear; treat unknown as normal."
+          },
+          "rpe": {
+            "type": ["number", "null"],
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Rate of perceived exertion, 1 to 10 in half steps; null when not recorded."
+          },
+          "rir": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 10,
+            "description": "Reps in reserve, 0 to 10; null when not recorded."
           }
         }
       },
@@ -5683,7 +5703,7 @@
       },
       "post": {
         "summary": "Log a strength, bike, or swim session",
-        "description": "A strength session takes strength and cardio exercises. A cardio set needs duration_s and gets reps 1 and weight_kg 0 when they are omitted; a strength set needs reps and weight_kg and must not have duration_s; a set of a time exercise needs duration_s (seconds held), gets reps 1 and weight_kg 0 when omitted. A mismatch is 400. A repeated client_request_id returns 200 with the existing session and header X-Idempotent-Replay: true instead of inserting a second one.",
+        "description": "A strength session takes strength and cardio exercises. A cardio set needs duration_s and gets reps 1 and weight_kg 0 when they are omitted; a strength set needs reps and weight_kg and must not have duration_s; a set of a time exercise needs duration_s (seconds held), gets reps 1 and weight_kg 0 when omitted. A set takes optional set_type (normal, drop, failure, rest_pause), rpe (1 to 10, half steps) and rir (0 to 10). A mismatch is 400. A repeated client_request_id returns 200 with the existing session and header X-Idempotent-Replay: true instead of inserting a second one.",
         "security": [
           {
             "bearerAuth": []
@@ -6126,7 +6146,7 @@
       ],
       "post": {
         "summary": "Append a set",
-        "description": "Strength: reps and weight_kg, optional warmup true for a warm-up set. Cardio: duration_s, optional distance_m and level; warmup true is 400. A mismatch is 400.",
+        "description": "Strength: reps and weight_kg, optional warmup true for a warm-up set. Cardio: duration_s, optional distance_m and level; warmup true is 400. Optional set_type (normal, drop, failure, rest_pause), rpe (1 to 10, half steps) and rir (0 to 10) record how the set went. A mismatch is 400.",
         "security": [
           {
             "bearerAuth": []
@@ -6189,7 +6209,7 @@
       ],
       "patch": {
         "summary": "Update reps or weight, or the duration, distance, and level of a cardio interval",
-        "description": "Omitted fields stay, warmup included. warmup switches a strength set between warm-up and work set. duration_s on a strength set, reps other than 1 or warmup true on a cardio set, is 400.",
+        "description": "Omitted fields stay, warmup and set_type included. warmup switches a strength set between warm-up and work set. rpe or rir null clears a recorded rating. duration_s on a strength set, reps other than 1 or warmup true on a cardio set, is 400.",
         "security": [
           {
             "bearerAuth": []

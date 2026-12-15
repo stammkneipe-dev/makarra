@@ -75,6 +75,21 @@ final class SetAdjusterTests: XCTestCase {
         keepShot(app, name: "plates-adjuster")
     }
 
+    /// Issue #288: the row stays compact until the options button opens set type and RPE/RIR.
+    func testEffortOptionsOpenFromTheSetRow() {
+        let app = launch()
+        let options = app.buttons.matching(identifier: "Satzeinstellungen").firstMatch
+        XCTAssertTrue(options.waitForExistence(timeout: 5))
+        let typeMenu = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Satztyp'")).firstMatch
+        XCTAssertFalse(typeMenu.exists)
+        options.tap()
+        XCTAssertTrue(typeMenu.waitForExistence(timeout: 3))
+        typeMenu.tap()
+        XCTAssertTrue(app.buttons["Failure"].waitForExistence(timeout: 3))
+        app.buttons["Failure"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Failure'")).firstMatch.waitForExistence(timeout: 3))
+    }
+
     func testClosesOnATapInTheList() {
         let app = launch()
         weightChip(app).tap()

@@ -137,7 +137,7 @@ struct WorkoutDraftTests {
         }
         #expect(requestID == "app-1")
         #expect(exercises.map(\.sets.count) == [1, 1])
-        #expect(exercises[1].sets[0] == .strength(reps: 1, weightKg: 0))
+        #expect(exercises[1].sets[0] == RatedSet(.strength(reps: 1, weightKg: 0)))
     }
 
     @Test func survivesASaveAndLoad() throws {

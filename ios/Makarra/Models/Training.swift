@@ -29,6 +29,28 @@ enum ExerciseMeasure: String, Codable, Sendable, CaseIterable {
     }
 }
 
+/// How a work set was performed (issue #288). The server may add values; an old app reads an
+/// unknown one as a normal set, the way `ExerciseMeasure` falls back.
+enum SetType: String, Codable, Sendable, CaseIterable {
+    case normal
+    case drop
+    case failure
+    case restPause = "rest_pause"
+
+    init(raw: String?) {
+        self = raw.flatMap(SetType.init(rawValue:)) ?? .normal
+    }
+
+    var title: String {
+        switch self {
+        case .normal: String(localized: "Normal")
+        case .drop: String(localized: "Drop")
+        case .failure: String(localized: "Failure")
+        case .restPause: String(localized: "Rest-Pause")
+        }
+    }
+}
+
 /// One cardio interval: a set of a cardio exercise, or its target in a plan.
 struct CardioInterval: Codable, Sendable, Equatable {
     var durationS: Int
@@ -143,6 +165,12 @@ struct SetEntry: Codable, Sendable, Equatable, Identifiable {
     @Nullable var level: Int?
     /// A warm-up strength set; no statistic counts it (ADR-009). It sits in `warmupSets`.
     @OrAbsent var warmup: Bool = false
+    /// How the set was performed (#288); nil from a Worker before it, unknown values read as normal.
+    var setTypeRaw: String? = nil
+    /// Rate of perceived exertion, 1 to 10 in half steps; nil when not recorded.
+    var rpe: Double? = nil
+    /// Reps in reserve, 0 to 10; nil when not recorded.
+    var rir: Int? = nil
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -153,7 +181,12 @@ struct SetEntry: Codable, Sendable, Equatable, Identifiable {
         case distanceM = "distance_m"
         case level
         case warmup
+        case setTypeRaw = "set_type"
+        case rpe
+        case rir
     }
+
+    var setType: SetType { SetType(raw: setTypeRaw) }
 
     /// The interval of a cardio set, nil for a strength set. A time set also has `durationS`; its
     /// entry's `isTimed` tells the two apart.

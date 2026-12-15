@@ -53,6 +53,7 @@ import dev.stammkneipe.makarra.model.WorkoutType
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashMetric
+import dev.stammkneipe.makarra.ui.effortLabel
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.currentLocale
@@ -263,11 +264,14 @@ fun StrengthDetailScreen(
 }
 
 @Composable
-private fun setLine(set: SetEntry): String =
-    when (val seconds = set.durationS) {
-        null -> stringResource(R.string.tracking_set_reps, set.setNumber, set.reps, oneDecimal(set.weightKg))
-        else -> stringResource(R.string.tracking_set_time, set.setNumber, seconds)
-    }
+private fun setLine(set: SetEntry): String {
+    val line =
+        when (val seconds = set.durationS) {
+            null -> stringResource(R.string.tracking_set_reps, set.setNumber, set.reps, oneDecimal(set.weightKg))
+            else -> stringResource(R.string.tracking_set_time, set.setNumber, seconds)
+        }
+    return effortLabel(set)?.let { "$line · $it" } ?: line
+}
 
 @Composable
 internal fun Muted(text: String) {

@@ -24,4 +24,14 @@ export type Profile = {
   latest_bodyweight: { measured_on: DateString; weight_kg: number } | null;
 };
 
+export type Identity = { issuer: string; subject: string; email: string | null };
+
+export type Bodyweight = {
+  id: string;
+  measured_on: DateString;
+  weight_kg: number;
+  notes: string | null;
+  created_at: string;
+};
+
 export type * from "./gym-types";
