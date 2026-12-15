@@ -1,58 +1,148 @@
 import SwiftUI
 
-/// The compact calculator card next to e1RM (issue #290): body data in, BMI, body fat, FFMI,
-/// Wilks and DOTS out. The math is `Calculators`, the shared port of `src/domain/calculators.ts`.
 struct CalculatorSection: View {
-    /// The best current e1RM, pre-filled into the lift field.
-    let liftKg: Double?
+    let best: ExerciseProgress?
+    @Environment(\.dynamicTypeSize) private var size
+    @State private var presented = false
+    @State private var draft = CalculatorDraft()
 
     var body: some View {
-        Section {
-            CalculatorCard(liftKg: liftKg)
-        } header: {
-            Text("Rechner")
-        } footer: {
-            Text(
-                "Körperfett schätzt Deurenberg aus BMI, Alter und Geschlecht, FFMI normiert Kouri auf 1,80 m. Wilks (1994) und DOTS (2019) sind Vergleichszahlen, keine Messung. Gewicht 30–300 kg, Größe 100–250 cm, Alter 14–100, Leistung 1–600 kg."
-            )
+        Section("Rechner") {
+            Button {
+                presented = true
+            } label: {
+                HStack(spacing: Theme.Space.cardGap) {
+                    if !size.isAccessibilitySize {
+                        Image(systemName: "function")
+                            .font(.title2.bold())
+                            .foregroundStyle(Color.kraftInk)
+                            .padding(Theme.Space.row)
+                            .background(Color.kraftSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.control))
+                            .accessibilityHidden(true)
+                    }
+                    VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                        Text("Kraft und Körperwerte")
+                            .typeRole(.body).bold()
+                        Text("Wilks, DOTS, Körperfett, FFMI und BMI")
+                            .typeRole(.footnote)
+                            .foregroundStyle(Color.inkSecondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if !size.isAccessibilitySize {
+                        Image(systemName: "chevron.right").accessibilityHidden(true)
+                    }
+                }
+                .foregroundStyle(Color.ink)
+                .padding(.vertical, Theme.Space.row)
+            }
+            .accessibilityIdentifier("calculator.open")
+            .sheet(isPresented: $presented) {
+                CalculatorSheet(best: best, draft: $draft)
+            }
         }
         .listRowBackground(Color.surface)
     }
 }
 
-struct CalculatorCard: View {
-    @State private var sex = CalculatorSex.male
-    @State private var ageText = ""
-    @State private var weightText = ""
-    @State private var heightText = ""
-    @State private var liftText: String
+private struct CalculatorDraft {
+    var sex = CalculatorSex.male
+    var weight = ""
+    var height = ""
+    var age = ""
+    // nil follows the latest e1RM. An empty string is a deliberate edit.
+    var lift: String?
+}
 
-    init(liftKg: Double?) {
-        _liftText = State(initialValue: liftKg.map(Self.text) ?? "")
+private struct CalculatorSheet: View {
+    let best: ExerciseProgress?
+    @Binding var draft: CalculatorDraft
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var size
+    @FocusState private var focus: CalculatorField?
+    @Namespace private var labels
+
+    private var lift: Binding<String> {
+        Binding(
+            get: { draft.lift ?? best?.lastE1rmKg.map { KraftStats.kilograms($0) } ?? "" },
+            set: { draft.lift = $0 }
+        )
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.cardGap) {
-            Picker("Geschlecht", selection: $sex) {
-                Text("Männlich").tag(CalculatorSex.male)
-                Text("Weiblich").tag(CalculatorSex.female)
-            }
-            .pickerStyle(.segmented)
-
-            Grid(horizontalSpacing: Theme.Space.row, verticalSpacing: Theme.Space.row) {
-                GridRow {
-                    field("Gewicht", unit: "kg", text: $weightText, field: .bodyWeightKg)
-                    field("Größe", unit: "cm", text: $heightText, field: .heightCm)
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Space.cardPad) {
+                    inputs
+                    CalculatorResults(
+                        sex: draft.sex,
+                        weight: CalculatorField.bodyWeightKg.value(draft.weight),
+                        lift: CalculatorField.liftKg.value(lift.wrappedValue),
+                        height: CalculatorField.heightCm.value(draft.height),
+                        age: CalculatorField.ageYears.value(draft.age)
+                    )
                 }
-                GridRow {
-                    field("Alter", unit: "Jahre", text: $ageText, field: .ageYears)
-                    field("Leistung", unit: "kg", text: $liftText, field: .liftKg)
+                .padding(Theme.Space.cardPad)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color.paper)
+            .navigationTitle("Rechner")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Fertig") {
+                        if focus == nil { dismiss() } else { focus = nil }
+                    }
+                    .accessibilityIdentifier("calculator.done")
                 }
             }
-
-            results
         }
-        .padding(.vertical, Theme.Space.row)
+        .foregroundStyle(Color.ink)
+        .tint(Color.kraftInk)
+    }
+
+    private var inputs: some View {
+        let pair = size >= .xxLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.row))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: Theme.Space.cardGap))
+        return VStack(alignment: .leading, spacing: Theme.Space.cardGap) {
+            if size >= .xxLarge {
+                sexPicker.pickerStyle(.menu)
+            } else {
+                sexPicker.pickerStyle(.segmented)
+            }
+            pair {
+                field("Gewicht", unit: "kg", text: $draft.weight, field: .bodyWeightKg)
+                field("Leistung", unit: "kg", text: lift, field: .liftKg)
+            }
+            if let best, let kg = best.lastE1rmKg {
+                let source = [String(localized: "Bestes e1RM"), best.displayName, KraftStats.e1rmText(kg)].joined(separator: " · ")
+                if draft.lift == nil {
+                    Text(source).typeRole(.footnote).foregroundStyle(Color.inkSecondary)
+                } else {
+                    Button {
+                        draft.lift = nil
+                        focus = nil
+                    } label: {
+                        Label(String(localized: "e1RM übernehmen") + ": " + source, systemImage: "arrow.uturn.backward")
+                            .typeRole(.footnote)
+                            .frame(minHeight: 44)
+                    }
+                }
+            }
+            pair {
+                field("Größe", unit: "cm", text: $draft.height, field: .heightCm)
+                field("Alter", unit: "Jahre", text: $draft.age, field: .ageYears)
+            }
+        }
+        .padding(Theme.Space.cardPad)
+        .background(Color.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+    }
+
+    private var sexPicker: some View {
+        Picker("Geschlecht", selection: $draft.sex) {
+            Text("Männlich").tag(CalculatorSex.male)
+            Text("Weiblich").tag(CalculatorSex.female)
+        }
     }
 
     private func field(
@@ -61,99 +151,56 @@ struct CalculatorCard: View {
         text: Binding<String>,
         field: CalculatorField
     ) -> some View {
-        let invalid = invalidFields.contains(field)
+        let invalid = !text.wrappedValue.isEmpty && field.value(text.wrappedValue) == nil
+        let range = "\(Int(field.range.lowerBound))–\(Int(field.range.upperBound))"
+        let outline = invalid ? Color.danger : (focus == field ? Color.kraftInk : Color.inkTertiary)
         return VStack(alignment: .leading, spacing: Theme.Space.unit) {
             Text(title)
-                .typeRole(.caption)
-                .foregroundStyle(Color.inkTertiary)
+                .typeRole(.footnote)
+                .foregroundStyle(Color.inkSecondary)
+                .accessibilityLabeledPair(role: .label, id: field, in: labels)
             HStack(spacing: Theme.Space.unit) {
-                TextField("", text: text)
-                    .typeRole(.body)
+                TextField(title, text: text, prompt: Text(verbatim: range).foregroundStyle(Color.inkSecondary))
                     .keyboardType(.decimalPad)
                     .monospacedDigit()
-                    .foregroundStyle(invalid ? Color.danger : Color.ink)
+                    .focused($focus, equals: field)
                     .accessibilityLabel(title)
+                    .accessibilityLabeledPair(role: .content, id: field, in: labels)
+                    .accessibilityHint(Text("\(range) \(Text(unit))"))
                 Text(unit)
-                    .typeRole(.caption)
-                    .foregroundStyle(Color.inkTertiary)
+                    .typeRole(.footnote)
+                    .foregroundStyle(Color.inkSecondary)
             }
             .padding(.horizontal, Theme.Space.row)
             .padding(.vertical, Theme.Space.row)
+            .frame(minHeight: 44)
             .background(Color.paper, in: RoundedRectangle(cornerRadius: Theme.Radius.chip))
             .overlay {
                 RoundedRectangle(cornerRadius: Theme.Radius.chip)
-                    .strokeBorder(invalid ? Color.danger : Color.clear, lineWidth: Theme.Size.cardStroke)
+                    .strokeBorder(outline, lineWidth: invalid || focus == field ? 2 : 1)
             }
-        }
-    }
-
-    @ViewBuilder private var results: some View {
-        if let result {
-            switch result {
-            case .invalid:
-                Text("Bitte die markierten Werte prüfen.")
+            if invalid {
+                Label(range, systemImage: "exclamationmark.circle")
                     .typeRole(.footnote)
                     .foregroundStyle(Color.danger)
-            case .ok(let bmi, let bodyFat, let ffmi, let normalized, let wilks, let dots):
-                VStack(spacing: Theme.Space.row) {
-                    resultRow("BMI", Self.display(bmi))
-                    resultRow("Körperfett", "\(Self.display(bodyFat)) %")
-                    resultRow("FFMI", Self.display(ffmi))
-                    resultRow("FFMI normalisiert", Self.display(normalized))
-                    resultRow("Wilks", Self.display(wilks))
-                    resultRow("DOTS", Self.display(dots))
-                }
             }
-        } else {
-            Text("Alle Felder ausfüllen für ein Ergebnis.")
-                .typeRole(.footnote)
-                .foregroundStyle(Color.inkTertiary)
+        }
+    }
+}
+
+private extension CalculatorField {
+    var range: ClosedRange<Double> {
+        switch self {
+        case .bodyWeightKg: Calculators.bodyWeightRange
+        case .heightCm: Calculators.heightRange
+        case .ageYears: Calculators.ageRange
+        case .liftKg: Calculators.liftRange
         }
     }
 
-    private func resultRow(_ label: LocalizedStringKey, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label)
-                .typeRole(.subhead)
-                .foregroundStyle(Color.inkSecondary)
-            Spacer(minLength: Theme.Space.row)
-            Text(value)
-                .typeRole(.body)
-                .monospacedDigit()
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var inputs: CalculatorInputs? {
-        guard let weight = Self.number(weightText), let height = Self.number(heightText),
-              let age = Self.number(ageText), let lift = Self.number(liftText)
-        else { return nil }
-        return CalculatorInputs(
-            sex: sex, ageYears: age, bodyWeightKg: weight, heightCm: height, liftKg: lift
-        )
-    }
-
-    private var result: CalculatorResult? {
-        inputs.map(Calculators.result)
-    }
-
-    private var invalidFields: Set<CalculatorField> {
-        guard let result, case .invalid(let fields) = result else { return [] }
-        return Set(fields)
-    }
-
-    /// A comma or a dot, no grouping; the fields are typed on a decimal keypad.
-    private static func number(_ text: String) -> Double? {
+    func value(_ text: String) -> Double? {
         let trimmed = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
-        guard !trimmed.isEmpty, trimmed != "." else { return nil }
-        return Double(trimmed)
-    }
-
-    private static func text(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...1)).grouping(.never).locale(.current))
-    }
-
-    private static func display(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(1)).locale(.current))
+        guard let number = Double(trimmed), range.contains(number) else { return nil }
+        return number
     }
 }
