@@ -2,7 +2,12 @@
 // test/openapi.spec.ts checks both the committed file and parity with every Hono route.
 import { codePaths, codeSchemas } from "./openapi-parts/codes";
 import { entitlementPaths, entitlementSchemas } from "./openapi-parts/entitlement";
-import { exerciseSettingsPaths, exerciseSettingsSchemas } from "./openapi-parts/exercise-settings";
+import {
+  exerciseSettingsPaths,
+  exerciseSettingsSchemas,
+  gymPaths,
+  gymSchemas,
+} from "./openapi-parts/exercise-settings";
 import { meta } from "./openapi-parts/meta";
 import { pathsa } from "./openapi-parts/paths-a";
 import { pathsb } from "./openapi-parts/paths-b";
@@ -22,6 +27,7 @@ export const openApiDocument = {
       ...programSchemas,
       ...shareSchemas,
       ...exerciseSettingsSchemas,
+      ...gymSchemas,
       ...entitlementSchemas,
       ...codeSchemas,
     },
@@ -32,6 +38,7 @@ export const openApiDocument = {
     ...programPaths,
     ...pathsShares,
     ...exerciseSettingsPaths,
+    ...gymPaths,
     ...entitlementPaths,
     ...codePaths,
   },

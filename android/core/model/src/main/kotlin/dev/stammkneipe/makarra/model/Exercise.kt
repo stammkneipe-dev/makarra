@@ -99,6 +99,24 @@ fun Exercise.canSwapWith(original: DraftExercise): Boolean =
     exerciseMode() == original.exerciseMode() && exerciseMode() != ExerciseMode.Bike
 
 /**
+ * Whether this exercise can be done with [equipment] (#291). No list means no active gym or nothing
+ * saved there, so nothing is filtered; no known equipment, and a bodyweight exercise, needs nothing.
+ */
+fun Exercise.isAvailableAt(equipment: List<ExerciseEquipment>?): Boolean =
+    equipment == null ||
+        this.equipment == null ||
+        this.equipment == ExerciseEquipment.Bodyweight ||
+        this.equipment in equipment
+
+/** Stable partition: available exercises first, the rest keeps its order and stays visible. */
+fun List<Exercise>.rankedAt(equipment: List<ExerciseEquipment>?): List<Exercise> =
+    if (equipment == null) {
+        this
+    } else {
+        filter { it.isAvailableAt(equipment) } + filter { !it.isAvailableAt(equipment) }
+    }
+
+/**
  * The kind of an own exercise the app creates. Strength needs its primary muscle (ADR-011) and counts reps
  * or time (ADR-016); cardio has neither. Bike stays out: a bike exercise is a workout of its own.
  */

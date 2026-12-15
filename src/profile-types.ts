@@ -23,3 +23,5 @@ export type Profile = {
   plate_colors: Readonly<Partial<Record<string, PlateColorKey>>>;
   latest_bodyweight: { measured_on: DateString; weight_kg: number } | null;
 };
+
+export type * from "./gym-types";

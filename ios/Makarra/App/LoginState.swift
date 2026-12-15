@@ -45,6 +45,8 @@ final class LoginState {
     private(set) var updateRequired: UpdateRequired?
     /// One catalog per sign-in, shared by every picker (ADR-013).
     let exerciseCatalog = ExerciseCatalogStore()
+    /// Gym profiles and the active equipment (#291), shared by Einstellungen and the pickers.
+    let gymStore = GymStore()
     /// Machine settings per exercise (#94), loaded as exercises appear.
     let machineSettings = MachineSettingsStore()
     /// Gold overlay access (ADR-018), from a verified proof in memory only.
@@ -219,6 +221,7 @@ final class LoginState {
         cachedProfile = nil
         state = .signedOut
         exerciseCatalog.reset()
+        gymStore.reset()
         machineSettings.reset()
         entitlements.reset()
     }
