@@ -412,4 +412,5 @@
     <string name="training_rpe_plus">Higher RPE</string>
     <string name="training_rir_minus">Lower RIR</string>
     <string name="training_rir_plus">Higher RIR</string>
+    <string name="programs_deload_week">Lighter week: week %1$d, %2$d%% load</string>
 </resources>
