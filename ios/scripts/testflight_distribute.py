@@ -384,16 +384,8 @@ def distribute(client, app, build, args):
             print(f"group {group_label(group)}: already has build")
         else:
             targets.append(group)
-    if targets:
-        names = ", ".join(attrs(g).get("name") for g in targets)
-        if dry:
-            print(f"{prefix}add build to beta groups: {names}")
-        else:
-            client.write("POST", f"/builds/{build['id']}/relationships/betaGroups", {"data": [{"type": "betaGroups", "id": g["id"]} for g in targets]}, allow_conflict=True)
-            print(f"groups: added build to {names}")
-    elif not dry:
-        print("groups: no missing target groups")
-
+    # The first build of a new version must be submitted for Beta App Review before App Store Connect
+    # lets it join an external group (1.2, 2026-12-15: group add answered 404 until the submission existed).
     sub = submission(client, build["id"])
     if sub:
         print(f"beta review: already submitted (state={attrs(sub).get('betaReviewState')})")
@@ -404,6 +396,17 @@ def distribute(client, app, build, args):
     else:
         client.write("POST", "/betaAppReviewSubmissions", {"data": {"type": "betaAppReviewSubmissions", "relationships": {"build": {"data": {"type": "builds", "id": build["id"]}}}}}, allow_conflict=True)
         print("beta review: submitted")
+
+    if targets:
+        names = ", ".join(attrs(g).get("name") for g in targets)
+        if dry:
+            print(f"{prefix}add build to beta groups: {names}")
+        else:
+            for g in targets:
+                client.write("POST", f"/betaGroups/{g['id']}/relationships/builds", {"data": [{"type": "builds", "id": build["id"]}]}, allow_conflict=True)
+            print(f"groups: added build to {names}")
+    elif not dry:
+        print("groups: no missing target groups")
     if dry:
         print("dry-run: no changes made")
 
