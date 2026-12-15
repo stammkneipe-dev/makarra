@@ -54,6 +54,9 @@ export const paths3 = {
   "/export": {
     get: {
       summary: "Account export as a JSON download (browser session); the app opens it in Safari",
+      description:
+        "Deprecated: the app moves to GET /api/export with its bearer token. Kept until no installed build opens this page.",
+      deprecated: true,
       security: [
         {
           cookieAuth: [],
