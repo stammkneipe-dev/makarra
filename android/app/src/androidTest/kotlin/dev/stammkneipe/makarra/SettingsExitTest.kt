@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
@@ -97,6 +98,12 @@ class SettingsExitTest {
 
     private fun waitFor(label: String) = compose.waitUntil(TIMEOUT) { shown(label) }
 
+    /** The week ring and the bars are canvases: their values are a content description, not text. */
+    private fun waitForDescription(label: String) =
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty()
+        }
+
     private fun show() {
         runBlocking { graph.session.restore() }
         val kraft =
@@ -149,10 +156,9 @@ class SettingsExitTest {
     @Test
     fun statsRenderAndDeleteSignsOutOnlyOnTheRightEmail() {
         show()
-        waitFor(text(R.string.stats_title))
-
-        compose.onNodeWithText(text(R.string.stats_title)).performClick()
-        waitFor(context.getString(R.string.stats_week_summary, 2, 3))
+        // The stats are inline on the Kraft overview (no Statistik screen to open since the dashboard rework).
+        waitForDescription(context.getString(R.string.stats_week_summary, 2, 3))
+        scrollTo("Bankdrücken")
         waitFor("Bankdrücken")
         shot("stats")
 
