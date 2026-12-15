@@ -154,7 +154,12 @@ private struct ExerciseSection: View {
                 layout {
                     Text(exercise.label(of: set)).typeRole(.caption).foregroundStyle(Color.inkTertiary)
                     if !dynamicTypeSize.isAccessibilitySize { Spacer() }
-                    Text(LogFormat.set(set, timed: exercise.isTimed)).typeRole(.body).monospacedDigit()
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(LogFormat.set(set, timed: exercise.isTimed)).typeRole(.body).monospacedDigit()
+                        if let effort = LogFormat.effort(set) {
+                            Text(effort).typeRole(.caption).foregroundStyle(Color.inkTertiary)
+                        }
+                    }
                 }
             }
         }

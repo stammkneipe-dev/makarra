@@ -14,6 +14,8 @@ struct SetRow: View {
     let valueMorph: Namespace.ID
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The optional second line with set type, RPE and RIR (#288); closed by default.
+    @State private var showsEffort = false
 
     private var canCopyPrevious: Bool {
         training.draft?.canCopyPrevious(exerciseID: exerciseID, setID: set.id) == true
@@ -31,14 +33,13 @@ struct SetRow: View {
     }
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: Theme.Space.unit) {
+            rowLine
             if let plateHint {
-                VStack(alignment: .leading, spacing: Theme.Space.unit) {
-                    rowLine
-                    PlatesLine(result: plateHint, settings: training.plateSettings)
-                }
-            } else {
-                rowLine
+                PlatesLine(result: plateHint, settings: training.plateSettings)
+            }
+            if showsEffort {
+                effortRow
             }
         }
         .listRowInsets(.vertical, Theme.Space.unit / 2)
@@ -71,6 +72,7 @@ struct SetRow: View {
                     HStack {
                         setLabel
                         Spacer(minLength: Theme.Space.row)
+                        effortButton
                         checkButton
                     }
                     HStack(spacing: Theme.Space.row) {
@@ -88,10 +90,86 @@ struct SetRow: View {
                     chip(.weight)
                         .frame(width: chipWidth)
                     Spacer(minLength: 0)
+                    effortButton
                     checkButton
                 }
             }
         }
+    }
+
+    /// Opens the second line; the icon fills once a set type or rating is recorded.
+    private var effortButton: some View {
+        Button { showsEffort.toggle() } label: {
+            Image(systemName: showsEffort ? "chevron.up.circle" : set.hasEffort ? "ellipsis.circle.fill" : "ellipsis.circle")
+                .foregroundStyle(set.hasEffort ? Color.kraft : Color.inkTertiary)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel("Satzeinstellungen")
+        .accessibilityHint("Satztyp, RPE und RIR")
+    }
+
+    /// Set type, RPE and RIR as three compact menus (#288); the row grows only while it is open.
+    private var effortRow: some View {
+        HStack(spacing: Theme.Space.row) {
+            Menu {
+                ForEach(SetType.allCases, id: \.self) { type in
+                    Button { training.setSetType(type, exerciseID: exerciseID, setID: set.id) } label: {
+                        Text(type.title)
+                    }
+                }
+            } label: {
+                effortChip("Satztyp", (set.setType ?? .normal).title)
+            }
+            Menu { rpeOptions } label: {
+                effortChip("RPE", set.rpe.map(ratingText) ?? "–")
+            }
+            Menu { rirOptions } label: {
+                effortChip("RIR", set.rir.map { String($0) } ?? "–")
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.bottom, Theme.Space.unit)
+    }
+
+    /// RPE in half steps from 6 to 10, plus a clear entry. RIR goes from 0 (failure) to 5.
+    @ViewBuilder
+    private var rpeOptions: some View {
+        clearRating { training.setRPE(nil, exerciseID: exerciseID, setID: set.id) }
+        ForEach(Array(stride(from: 6.0, through: 10.0, by: 0.5)), id: \.self) { value in
+            Button { training.setRPE(value, exerciseID: exerciseID, setID: set.id) } label: {
+                Text(set.rpe == value ? "✓ " + ratingText(value) : ratingText(value))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var rirOptions: some View {
+        clearRating { training.setRIR(nil, exerciseID: exerciseID, setID: set.id) }
+        ForEach(0...5, id: \.self) { value in
+            Button { training.setRIR(value, exerciseID: exerciseID, setID: set.id) } label: {
+                Text(set.rir == value ? "✓ \(value)" : "\(value)")
+            }
+        }
+    }
+
+    private func clearRating(_ clear: @escaping () -> Void) -> some View {
+        Button(action: clear) { Text(verbatim: "–") }
+    }
+
+    private func ratingText(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...1)))
+    }
+
+    private func effortChip(_ title: String, _ value: String) -> some View {
+        HStack(spacing: Theme.Space.unit) {
+            Text(title).typeRole(.caption).foregroundStyle(Color.inkSecondary)
+            Text(value).typeRole(.footnote).monospacedDigit()
+        }
+        .padding(.horizontal, Theme.Space.row)
+        .frame(minHeight: 36)
+        .background(Color.paper, in: Capsule())
     }
 
     private func step(_ delta: Double) {
