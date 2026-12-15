@@ -102,6 +102,7 @@ internal fun shareBitmap(
     title: String?,
     locale: Locale,
 ): androidx.compose.ui.graphics.ImageBitmap {
+    val sessions = week?.strengthSessions
     val layout = shareLayout(session, week, title, locale)
     val inkColor = LightColors.onBackground.toArgb()
     val bitmap = Bitmap.createBitmap(layout.canvasWidth, layout.canvasHeight, Bitmap.Config.ARGB_8888)
@@ -110,7 +111,8 @@ internal fun shareBitmap(
 
     drawLayout(canvas, layout.heading, layout.safeRect.left, layout.safeRect.top)
     layout.date?.let { drawLayout(canvas, it, layout.safeRect.left, layout.headingRect.bottom + LINE_GAP) }
-    layout.ringRect?.let { drawWeek(canvas, week!!.strengthSessions, it) }
+    val ring = layout.ringRect
+    if (ring != null && sessions != null) drawWeek(canvas, sessions, ring)
 
     val body = textPaint(inkColor, EXERCISE_SIZE, bold = false)
     layout.exercises.forEach { line -> canvas.drawText(line.text, layout.safeRect.left, line.baseline, body) }
