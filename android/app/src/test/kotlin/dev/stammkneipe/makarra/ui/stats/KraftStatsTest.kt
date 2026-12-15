@@ -143,7 +143,9 @@ class KraftStatsTest {
             compose.onNodeWithText("e1RM 93.3 kg", substring = true).assertExists()
             compose.onNodeWithText("82.5 kg bei 3 × 5", substring = true).assertExists()
             // Plank has `last_e1rm_kg: null`: only the bench row has an e1RM line.
-            compose.onAllNodesWithText("e1RM", substring = true).assertCountEquals(1)
+            compose.onAllNodesWithText("\ne1RM", substring = true).assertCountEquals(1)
+            compose.onNodeWithText("Bestes e1RM · Bankdrücken · 93.3 kg").assertExists()
+            compose.onAllNodesWithText("e1RM", substring = true).assertCountEquals(2)
             compose.onNodeWithText("Zuletzt: 60 s\n1:00 halten, dann länger").assertExists()
             compose.onNodeWithText("Brust").assertExists()
         }
