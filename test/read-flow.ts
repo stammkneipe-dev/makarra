@@ -89,6 +89,27 @@ export const WeeksSchema = z.strictObject({
       met_target: z.boolean(),
     }),
   ),
+  days: z.array(
+    z.strictObject({
+      performed_on: z.string(),
+      sessions: z.number(),
+      strength_sessions: z.number(),
+      bike_sessions: z.number(),
+      swim_sessions: z.number(),
+      minutes: z.number(),
+      distance_m: z.number(),
+      level: z.number(),
+    }),
+  ),
+  milestones: z.array(
+    z.strictObject({
+      id: z.string(),
+      kind: z.enum(["sessions", "streak"]),
+      threshold: z.number(),
+      value: z.number(),
+      achieved: z.boolean(),
+    }),
+  ),
 });
 
 const TrendPointSchema = z.strictObject({

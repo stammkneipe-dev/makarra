@@ -32,6 +32,16 @@ enum ShareExport {
         return SharedImage(png: png, size: CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale))
     }
 
+    /// The recap card at the format's pixel size, same renderer and scale as the workout canvas.
+    @MainActor
+    static func render(recap: MonthlyRecap, days: [TrainingDay], format: ShareFormat) -> SharedImage? {
+        let renderer = ImageRenderer(content: MonthlyRecapCard(recap: recap, days: days, format: format))
+        renderer.scale = 1
+        renderer.proposedSize = ProposedViewSize(format.size)
+        guard let image = renderer.uiImage, let png = image.pngData() else { return nil }
+        return SharedImage(png: png, size: CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale))
+    }
+
     enum SaveResult: Equatable {
         case saved
         case denied

@@ -2,7 +2,9 @@ import { findProfile } from "../db/account";
 import { strengthSetsInWindow } from "../db/progression";
 import { sessionDayCounts } from "../db/stats";
 import { berlinToday, weekWindow } from "../domain/dates";
+import { trainingDays } from "../domain/heatmap";
 import type { Locale } from "../domain/locale";
+import { milestones } from "../domain/milestones";
 import { progressionOverview } from "../domain/progression-overview";
 import { weekStats } from "../domain/weeks";
 import type { ProgressionOverview, WeeksResponse } from "../types";
@@ -19,12 +21,18 @@ export async function weekStatsFor(
   if (profile === undefined) return undefined;
 
   const target = query.target ?? profile.weekly_strength_target;
-  const spans = weekWindow(berlinToday(now), query.weeks);
+  const today = berlinToday(now);
+  const spans = weekWindow(today, query.weeks);
   const from = spans.at(0)?.week_start ?? "";
   const to = spans.at(-1)?.week_end ?? "";
   const days = await sessionDayCounts(db, userId, from, to);
 
-  return { target, weeks: weekStats(spans, days, target) };
+  return {
+    target,
+    weeks: weekStats(spans, days, target),
+    days: trainingDays(days),
+    milestones: milestones(days, today),
+  };
 }
 
 /** The same ISO-week window as /api/stats/weeks: the current Berlin week and weeks - 1 before. */

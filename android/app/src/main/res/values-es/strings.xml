@@ -458,4 +458,19 @@
     <string name="measurement_kind_thigh_right">Muslo derecho</string>
     <string name="measurement_kind_calf_left">Pantorrilla izquierda</string>
     <string name="measurement_kind_calf_right">Pantorrilla derecha</string>
+    <string name="stats_heatmap_title">Calendario de entrenamientos</string>
+    <string name="stats_heatmap_less">Menos</string>
+    <string name="stats_heatmap_more">Más</string>
+    <string name="stats_heatmap_summary">%1$d días de entrenamiento, %2$d entrenamientos</string>
+    <string name="stats_milestones_title">Hitos</string>
+    <string name="stats_milestone_next">Próximo objetivo: %1$s</string>
+    <string name="stats_milestone_progress">%1$d de %2$d</string>
+    <string name="stats_milestone_sessions">Entrenamientos: %1$d</string>
+    <string name="stats_milestone_streak">Racha: %1$d días</string>
+    <string name="recap_share">Compartir resumen mensual</string>
+    <string name="recap_title">Resumen mensual</string>
+    <string name="recap_sessions">Entrenamientos</string>
+    <string name="recap_training_days">Días de entrenamiento: %1$d</string>
+    <string name="recap_minutes">Minutos: %1$d</string>
+    <string name="recap_streak">Racha: %1$d días</string>
 </resources>

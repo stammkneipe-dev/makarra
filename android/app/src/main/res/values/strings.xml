@@ -460,4 +460,19 @@
     <string name="measurement_kind_thigh_right">Oberschenkel rechts</string>
     <string name="measurement_kind_calf_left">Wade links</string>
     <string name="measurement_kind_calf_right">Wade rechts</string>
+    <string name="stats_heatmap_title">Trainingskalender</string>
+    <string name="stats_heatmap_less">Weniger</string>
+    <string name="stats_heatmap_more">Mehr</string>
+    <string name="stats_heatmap_summary">%1$d Trainingstage, %2$d Trainings</string>
+    <string name="stats_milestones_title">Meilensteine</string>
+    <string name="stats_milestone_next">Nächstes Ziel: %1$s</string>
+    <string name="stats_milestone_progress">%1$d von %2$d</string>
+    <string name="stats_milestone_sessions">Trainings: %1$d</string>
+    <string name="stats_milestone_streak">Serie: %1$d Tage</string>
+    <string name="recap_share">Monatsrückblick teilen</string>
+    <string name="recap_title">Monatsrückblick</string>
+    <string name="recap_sessions">Trainings</string>
+    <string name="recap_training_days">Trainingstage: %1$d</string>
+    <string name="recap_minutes">Minuten: %1$d</string>
+    <string name="recap_streak">Serie: %1$d Tage</string>
 </resources>

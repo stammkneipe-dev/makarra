@@ -25,7 +25,8 @@ final class KraftStatsModel {
 
     func load() async {
         guard let today = CalendarDate.today(now: now()) else { return }
-        async let weeksResult = result(.weeks(8))
+        // A year, so the heatmap is a real calendar; the week chart shows the last eight.
+        async let weeksResult = result(.weeks(52))
         async let sessionsResult = result(.sessions(limit: Self.weekSessionLimit))
         async let progressResult = result(.progressionOverview(weeks: 8))
         async let plansResult = result(.plans(from: today.isoWeekStart, to: today.isoWeekStart.adding(days: 6) ?? today))

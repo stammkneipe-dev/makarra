@@ -320,6 +320,7 @@ class OkHttpMakarraApi(
             decode(TrendResponse.serializer(), it)
         }
 
+
     override suspend fun measurements(
         kind: String?,
         limit: Int?,
@@ -357,7 +358,11 @@ class OkHttpMakarraApi(
             decode(MeasurementTrend.serializer(), it)
         }
 
-    override suspend fun weeks(): WeeksResponse = get(WeeksResponse.serializer(), "api", "stats", "weeks")
+    override suspend fun weeks(weeks: Int): WeeksResponse =
+        call(Route("GET", path("api", "stats", "weeks"), listOf("weeks" to weeks.toString()))) {
+            decode(WeeksResponse.serializer(), it)
+        }
+
 
     override suspend fun progression(): ProgressionOverview =
         call(Route("GET", path("api", "stats", "progression"))) {

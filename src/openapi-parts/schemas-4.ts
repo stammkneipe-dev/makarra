@@ -113,6 +113,22 @@ export const schemas4 = {
           $ref: "#/components/schemas/WeekStat",
         },
       },
+      days: {
+        type: "array",
+        description:
+          "The days of the same window with training, oldest first; rest days are left out. Absent from a Worker before it.",
+        items: {
+          $ref: "#/components/schemas/TrainingDay",
+        },
+      },
+      milestones: {
+        type: "array",
+        description:
+          "Session and streak ladders over the same window, every step with achieved or not. Absent from a Worker before it.",
+        items: {
+          $ref: "#/components/schemas/Milestone",
+        },
+      },
     },
   },
   TrendResponse: {
