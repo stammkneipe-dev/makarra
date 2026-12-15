@@ -4,6 +4,8 @@ import dev.stammkneipe.makarra.model.BikeSession
 import dev.stammkneipe.makarra.model.Bodyweight
 import dev.stammkneipe.makarra.model.ErrorBody
 import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.Measurement
+import dev.stammkneipe.makarra.model.MeasurementTrend
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.Program
@@ -61,6 +63,8 @@ class OpenApiLockTest {
                 "ProgramRun" to ProgramRun.serializer().descriptor,
                 "Profile" to Profile.serializer().descriptor,
                 "Bodyweight" to Bodyweight.serializer().descriptor,
+                "Measurement" to Measurement.serializer().descriptor,
+                "MeasurementTrendResponse" to MeasurementTrend.serializer().descriptor,
                 "Error" to ErrorBody.serializer().descriptor,
                 "Error.error" to ErrorBody.serializer().descriptor.getElementDescriptor(0),
             )
@@ -132,6 +136,9 @@ class OpenApiLockTest {
                 "/api/bodyweight" to listOf("get", "post"),
                 "/api/bodyweight/{id}" to listOf("patch", "delete"),
                 "/api/bodyweight/trend" to listOf("get"),
+                "/api/measurements" to listOf("get", "post"),
+                "/api/measurements/{id}" to listOf("patch", "delete"),
+                "/api/measurements/trend" to listOf("get"),
                 "/api/stats/weeks" to listOf("get"),
                 "/api/stats/progression" to listOf("get"),
                 "/api/stats/muscles" to listOf("get"),
@@ -179,6 +186,9 @@ class OpenApiLockTest {
                     ),
                 "Profile" to names("display_name height_cm weekly_strength_target latest_bodyweight"),
                 "Bodyweight" to names("id measured_on weight_kg notes created_at"),
+                "Measurement" to names("id measured_on kind value_cm notes created_at"),
+                "MeasurementTrendResponse" to
+                    names("kind from to points latest delta_cm window_delta_cm slope_cm_per_week"),
                 "Error" to names("error"),
                 "Error.error" to names("code message"),
             )
