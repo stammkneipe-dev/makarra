@@ -249,7 +249,7 @@
           },
           {
             "type": "object",
-            "required": ["shared_secondary", "last_used_on"],
+            "required": ["shared_secondary", "last_used_on", "equipment_available"],
             "properties": {
               "shared_secondary": {
                 "type": "integer",
@@ -260,6 +260,10 @@
                 "type": ["string", "null"],
                 "format": "date",
                 "description": "Day of the user's latest session with this exercise, null when never trained."
+              },
+              "equipment_available": {
+                "type": "boolean",
+                "description": "Whether the active gym has this exercise's equipment. False candidates still appear, ranked after the available ones; true when no gym or no equipment is saved."
               }
             }
           }
@@ -3457,6 +3461,102 @@
           }
         }
       },
+      "Gym": {
+        "type": "object",
+        "required": ["id", "name", "equipment", "active", "created_at"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "equipment": {
+            "type": "array",
+            "maxItems": 8,
+            "description": "Equipment of this location in canonical order, no duplicates. Empty when nothing is saved.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "barbell",
+                "dumbbell",
+                "kettlebell",
+                "cable",
+                "machine",
+                "bodyweight",
+                "band",
+                "other"
+              ]
+            }
+          },
+          "active": {
+            "type": "boolean",
+            "description": "The location the exercise picker and swap suggestions prefer. At most one per user."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "GymCreate": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "equipment": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "enum": [
+                "barbell",
+                "dumbbell",
+                "kettlebell",
+                "cable",
+                "machine",
+                "bodyweight",
+                "band",
+                "other"
+              ]
+            }
+          }
+        }
+      },
+      "GymPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "equipment": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "enum": [
+                "barbell",
+                "dumbbell",
+                "kettlebell",
+                "cable",
+                "machine",
+                "bodyweight",
+                "band",
+                "other"
+              ]
+            }
+          }
+        }
+      },
       "Entitlement": {
         "type": "object",
         "required": ["tier"],
@@ -4890,7 +4990,7 @@
       ],
       "get": {
         "summary": "Similar exercises to swap in",
-        "description": "Swap suggestions for a running workout: same primary muscle and the same set shape (reps, hold, or cardio), archived exercises and the exercise itself left out. More shared secondary muscles first, then exercises the user has trained, most recent first, then name. The app may filter its cached catalog by primary muscle when offline.",
+        "description": "Swap suggestions for a running workout: same primary muscle and the same set shape (reps, hold, or cardio), archived exercises and the exercise itself left out. Exercises whose equipment the active gym has come first (#291), then more shared secondary muscles, then exercises the user has trained, most recent first, then name. The app may filter its cached catalog by primary muscle when offline.",
         "security": [
           {
             "bearerAuth": []
@@ -9695,6 +9795,322 @@
           },
           "404": {
             "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gyms": {
+      "get": {
+        "summary": "The user's gyms, active first",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Gyms",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["gyms"],
+                  "properties": {
+                    "gyms": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Gym"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a gym; the first one becomes active",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GymCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Gym"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A gym with that name already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gyms/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "One gym",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Gym",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Gym"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing gym",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Rename a gym or replace its equipment",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GymPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Gym"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing gym",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A gym with that name already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a gym",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing gym",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gyms/{id}/active": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "summary": "Make this gym the active one",
+        "description": "Clears the previous active gym in the same batch. The picker and swap suggestions prefer equipment this gym has.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The active gym",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Gym"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing gym",
             "content": {
               "application/json": {
                 "schema": {

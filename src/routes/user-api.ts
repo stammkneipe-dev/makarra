@@ -21,6 +21,7 @@ export function userApiRoutes(clock: Clock): Hono<{ Bindings: Env }> {
     "/api/session-exercises/*",
     "/api/sets/*",
     "/api/bodyweight/*",
+    "/api/gyms/*",
     "/api/stats/*",
     "/api/profile/*",
     "/api/export/*",

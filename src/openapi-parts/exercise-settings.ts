@@ -81,3 +81,6 @@ export const exerciseSettingsSchemas = {
     },
   },
 };
+
+// Gym profiles are user settings too; re-exported here so src/openapi.ts keeps one import per area.
+export { gymPaths, gymSchemas } from "./gyms";
