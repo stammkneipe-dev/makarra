@@ -125,6 +125,19 @@ final class LoginState {
         }
     }
 
+    /// Like `send`, for a body the app keeps as received, such as the export document.
+    func sendData<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Data {
+        do {
+            let data = try await client.sendData(endpoint)
+            SyncStamp.record()
+            if state == .offline { Task { await reconnect() } }
+            return data
+        } catch {
+            handle(error)
+            throw error
+        }
+    }
+
     /// Deletes the account on the server, then forgets the token, which the server already killed.
     func deleteAccount(email: String) async throws(APIError) {
         let endpoint: Endpoint<Deleted>

@@ -84,6 +84,18 @@ final class SettingsModel {
         }
     }
 
+    /// Fetches the account export for the share sheet. A failure (401, offline, 429) shows as the
+    /// usual alert; a 401 still ends the session through `LoginState`.
+    func export(now: Date = Date()) async -> SharedExport? {
+        guard let date = CalendarDate.today(now: now) else { return nil }
+        do {
+            return SharedExport(data: try await app.sendData(.export), name: SharedExport.name(on: date))
+        } catch {
+            actionError = error
+            return nil
+        }
+    }
+
     func revoke(_ token: ApiTokenInfo) async {
         do {
             _ = try await app.send(.revokeToken(id: token.id))
