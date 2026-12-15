@@ -73,12 +73,8 @@ class WatchHeartListenerService : WearableListenerService() {
             runBlocking {
                 for (payload in payloads) link().onHeartBytes(payload)
             }
-        } catch (ignored: WatchTransportException) {
-            // PlayWearTransport wraps Data Layer failures in this type; same retry as below.
-        } catch (ignored: ApiException) {
-            // A lost heart side item loses one sample; the next one lands within seconds.
         } catch (ignored: IllegalStateException) {
-            // Play Services or the database unavailable; a later sample still lands.
+            // The database is unavailable; a later sample still lands.
         }
     }
 
