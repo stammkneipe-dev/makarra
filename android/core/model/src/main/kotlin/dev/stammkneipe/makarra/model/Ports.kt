@@ -102,6 +102,21 @@ interface MakarraApi {
      */
     suspend fun similarExercises(id: String): List<Exercise>
 
+    /** Gym profiles and the one active choice (#291); the picker and swaps prefer its equipment. */
+    suspend fun gyms(): List<Gym>
+
+    suspend fun createGym(body: GymWrite): Gym
+
+    suspend fun updateGym(
+        id: String,
+        body: GymWrite,
+    ): Gym
+
+    suspend fun deleteGym(id: String)
+
+    /** `PUT /api/gyms/{id}/active`: clears the old active gym on the server. */
+    suspend fun activateGym(id: String): Gym
+
     suspend fun exercise(
         id: String,
         locale: String,

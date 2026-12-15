@@ -4,6 +4,7 @@ import dev.stammkneipe.makarra.model.BikeSession
 import dev.stammkneipe.makarra.model.Bodyweight
 import dev.stammkneipe.makarra.model.ErrorBody
 import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.Gym
 import dev.stammkneipe.makarra.model.Measurement
 import dev.stammkneipe.makarra.model.MeasurementTrend
 import dev.stammkneipe.makarra.model.Plan
@@ -57,6 +58,7 @@ class OpenApiLockTest {
                 "BikeSession" to BikeSession.serializer().descriptor,
                 "SwimSession" to SwimSession.serializer().descriptor,
                 "Exercise" to Exercise.serializer().descriptor,
+                "Gym" to Gym.serializer().descriptor,
                 "Plan" to Plan.serializer().descriptor,
                 "Template" to Template.serializer().descriptor,
                 "Program" to Program.serializer().descriptor,
@@ -122,6 +124,9 @@ class OpenApiLockTest {
                 "/api/exercises/{id}/history" to listOf("get"),
                 "/api/exercises/{id}/personal-best" to listOf("get"),
                 "/api/exercises/{id}/settings" to listOf("get", "put"),
+                "/api/gyms" to listOf("get", "post"),
+                "/api/gyms/{id}" to listOf("get", "patch", "delete"),
+                "/api/gyms/{id}/active" to listOf("put"),
                 "/api/sessions" to listOf("get", "post"),
                 "/api/sessions/{id}" to listOf("delete"),
                 "/api/plans" to listOf("get"),
@@ -165,6 +170,7 @@ class OpenApiLockTest {
                             "image_count created_at muscles equipment notes archived_at measure display_name " +
                             "display_instructions",
                     ),
+                "Gym" to names("id name equipment active created_at"),
                 "Plan" to
                     names(
                         "id client_request_id planned_on title notes status session_id exercises " +

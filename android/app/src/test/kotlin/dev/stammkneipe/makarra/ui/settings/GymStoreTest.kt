@@ -1,0 +1,108 @@
+package dev.stammkneipe.makarra.ui.settings
+
+import dev.stammkneipe.makarra.model.ApiFailure
+import dev.stammkneipe.makarra.model.ExerciseEquipment
+import dev.stammkneipe.makarra.model.Gym
+import dev.stammkneipe.makarra.model.GymWrite
+import dev.stammkneipe.makarra.model.MakarraApi
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+import java.lang.reflect.Proxy
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+private val unexpected: MakarraApi =
+    // SAFETY: the proxy is created for exactly the MakarraApi interface, so the cast cannot fail.
+    Proxy.newProxyInstance(MakarraApi::class.java.classLoader, arrayOf(MakarraApi::class.java)) { _, method, _ ->
+        throw AssertionError("unexpected API call ${method.name}")
+    } as MakarraApi
+
+private class GymFakeApi : MakarraApi by unexpected {
+    var gyms = listOf<Gym>()
+    var unauthorized = false
+    val writes = mutableListOf<String>()
+
+    override suspend fun gyms(): List<Gym> {
+        if (unauthorized) throw ApiFailure.Unauthorized(null)
+        return gyms
+    }
+
+    override suspend fun createGym(body: GymWrite): Gym {
+        writes += "create ${body.name} ${body.equipment}"
+        val gym =
+            Gym(
+                id = "g${gyms.size + 1}",
+                name = body.name,
+                equipment = body.equipment,
+                active = gyms.isEmpty(),
+                createdAt = "2026-12-15T10:00:00Z",
+            )
+        gyms = gyms + gym
+        return gym
+    }
+
+    override suspend fun updateGym(
+        id: String,
+        body: GymWrite,
+    ): Gym {
+        writes += "update $id ${body.name}"
+        val gym = gyms.first { it.id == id }.copy(name = body.name, equipment = body.equipment)
+        gyms = gyms.map { if (it.id == id) gym else it }
+        return gym
+    }
+
+    override suspend fun activateGym(id: String): Gym {
+        writes += "activate $id"
+        gyms = gyms.map { it.copy(active = it.id == id) }
+        return gyms.first { it.id == id }
+    }
+
+    override suspend fun deleteGym(id: String) {
+        writes += "delete $id"
+        gyms = gyms.filterNot { it.id == id }
+    }
+}
+
+/** Issue #291: the shared store reloads after every write and exposes the active equipment. */
+class GymStoreTest {
+    @Test
+    fun everyWriteReloadsAndTheActiveEquipmentFollows() =
+        runTest {
+            val api = GymFakeApi()
+            val store = GymStore(api) { error("signed out") }
+
+            store.load()
+            assertEquals(emptyList(), store.gyms.value)
+            assertEquals(null, store.activeEquipment)
+
+            store.create("Home", emptyList())
+            assertEquals(null, store.activeEquipment) // no equipment list is no preference
+            val home = store.gyms.value.single()
+            assertEquals("Home", home.name)
+
+            store.update("g1", "Home", listOf(ExerciseEquipment.Barbell))
+            assertEquals(listOf(ExerciseEquipment.Barbell), store.activeEquipment)
+
+            store.create("Studio", emptyList())
+            store.activate("g2")
+            val active = store.gyms.value.first { it.active }
+            assertEquals("Studio", active.name)
+
+            store.delete("g2")
+            assertEquals(listOf("g1"), store.gyms.value.map { it.id })
+        }
+
+    @Test
+    fun anUnauthorizedLoadSignsOut() =
+        runTest {
+            val api = GymFakeApi().apply { unauthorized = true }
+            var signedOut = false
+            val store = GymStore(api) { signedOut = true }
+
+            store.load()
+
+            assertTrue(signedOut)
+            assertIs<ApiFailure.Unauthorized>(store.failure.value)
+        }
+}

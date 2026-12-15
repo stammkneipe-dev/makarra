@@ -57,6 +57,7 @@ import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.RestState
+import dev.stammkneipe.makarra.model.SetType
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.training.LiveScreenResumed
 import dev.stammkneipe.makarra.ui.Dash
@@ -164,6 +165,15 @@ interface LiveActions {
         weightKg: Double?,
     )
 
+    /** Set type, RPE and RIR of one set (issue #288). */
+    fun editEffort(
+        exercise: LocalId,
+        set: LocalId,
+        setType: SetType,
+        rpe: Double?,
+        rir: Int?,
+    )
+
     fun add(exercise: Exercise)
 
     fun skipRest()
@@ -209,6 +219,14 @@ class ViewModelLiveActions(
         reps: Int,
         weightKg: Double?,
     ) = model.edit(exercise, set, reps, weightKg)
+
+    override fun editEffort(
+        exercise: LocalId,
+        set: LocalId,
+        setType: SetType,
+        rpe: Double?,
+        rir: Int?,
+    ) = model.editEffort(exercise, set, setType, rpe, rir)
 
     override fun add(exercise: Exercise) = model.addExercise(exercise)
 

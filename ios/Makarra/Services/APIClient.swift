@@ -48,7 +48,6 @@ enum WebPage: Equatable, Sendable {
     case dashboard
     case apiTokens
     case mcpSetup
-    case export
     /// Starts the OIDC flow; the app opens it in `ASWebAuthenticationSession`, not Safari.
     case oidcStart(String)
 
@@ -57,7 +56,6 @@ enum WebPage: Equatable, Sendable {
         case .login: "/login"
         case .dashboard, .apiTokens: "/dashboard"
         case .mcpSetup: "/mcp-setup"
-        case .export: "/export"
         case .oidcStart(let provider): "/auth/oidc/\(provider)/start"
         }
     }
@@ -101,6 +99,17 @@ struct APIClient: Sendable {
     /// The decoded response and its bytes. `LoginState` keeps the bytes as the offline cache of a
     /// successful read; everything else uses `send`.
     func sendWithData<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> (value: Response, data: Data) {
+        let data = try await sendData(endpoint)
+        do {
+            return (try MakarraJSON.decode(Response.self, from: data), data)
+        } catch {
+            throw .malformedResponse(error)
+        }
+    }
+
+    /// The 2xx body exactly as sent, for a document the app hands on instead of decoding
+    /// (`GET /api/export` can be a few MB). Status and error mapping match `send`.
+    func sendData<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Data {
         let request = try makeRequest(endpoint)
 
         let data: Data
@@ -128,11 +137,7 @@ struct APIClient: Sendable {
             throw APIError(body)
         }
 
-        do {
-            return (try MakarraJSON.decode(Response.self, from: data), data)
-        } catch {
-            throw .malformedResponse(error)
-        }
+        return data
     }
 
     /// The languages the app shows, best first: "es", then the source language German.

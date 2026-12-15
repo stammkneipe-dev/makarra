@@ -45,6 +45,8 @@ final class LoginState {
     private(set) var updateRequired: UpdateRequired?
     /// One catalog per sign-in, shared by every picker (ADR-013).
     let exerciseCatalog = ExerciseCatalogStore()
+    /// Gym profiles and the active equipment (#291), shared by Einstellungen and the pickers.
+    let gymStore = GymStore()
     /// Machine settings per exercise (#94), loaded as exercises appear.
     let machineSettings = MachineSettingsStore()
     /// Gold overlay access (ADR-018), from a verified proof in memory only.
@@ -118,6 +120,19 @@ final class LoginState {
                 cachedAt = cached.savedAt
                 return cached.value
             }
+            handle(error)
+            throw error
+        }
+    }
+
+    /// Like `send`, for a body the app keeps as received, such as the export document.
+    func sendData<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Data {
+        do {
+            let data = try await client.sendData(endpoint)
+            SyncStamp.record()
+            if state == .offline { Task { await reconnect() } }
+            return data
+        } catch {
             handle(error)
             throw error
         }
@@ -219,6 +234,7 @@ final class LoginState {
         cachedProfile = nil
         state = .signedOut
         exerciseCatalog.reset()
+        gymStore.reset()
         machineSettings.reset()
         entitlements.reset()
     }

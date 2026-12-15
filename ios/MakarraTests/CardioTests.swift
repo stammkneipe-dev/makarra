@@ -84,8 +84,8 @@ struct CardioDraftTests {
             Issue.record("expected a strength workout")
             return
         }
-        #expect(exercises[0].sets == [.cardio(CardioInterval(durationS: 300, level: 3, distanceM: nil))])
-        #expect(exercises[1].sets == [.strength(reps: 8, weightKg: 60)])
+        #expect(exercises[0].sets == [RatedSet(.cardio(CardioInterval(durationS: 300, level: 3, distanceM: nil)))])
+        #expect(exercises[1].sets == [RatedSet(.strength(reps: 8, weightKg: 60))])
     }
 
     @Test func encodesACardioSetWithoutRepsOrWeight() throws {

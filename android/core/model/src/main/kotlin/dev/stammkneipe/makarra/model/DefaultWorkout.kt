@@ -214,6 +214,7 @@ class DefaultWorkoutReducer(
         when (command) {
             is WorkoutCommand.ToggleSet -> toggle(draft, command, at)
             is WorkoutCommand.EditSet -> edit(draft, command)
+            is WorkoutCommand.EditSetEffort -> editEffort(draft, command)
             is WorkoutCommand.CompleteSet -> complete(draft, command, at)
             is WorkoutCommand.StartStopwatch -> startStopwatch(draft, command, at)
             WorkoutCommand.CompleteStopwatch -> completeStopwatch(draft, at)
@@ -346,6 +347,22 @@ class DefaultWorkoutReducer(
                 unchanged(draft)
             } else {
                 val edited = draft.withSet(path) { it.copy(reps = command.reps, weightKg = command.weightKg) }
+                ReduceResult(edited, WorkoutEffect.None)
+            }
+        }
+
+    private fun editEffort(
+        draft: WorkoutDraft,
+        command: WorkoutCommand.EditSetEffort,
+    ): ReduceResult =
+        draft.onSet(command.exerciseId, command.setId) { path, set ->
+            if (set.done) {
+                unchanged(draft)
+            } else {
+                val edited =
+                    draft.withSet(path) {
+                        it.copy(setType = command.setType, rpe = command.rpe, rir = command.rir)
+                    }
                 ReduceResult(edited, WorkoutEffect.None)
             }
         }
@@ -530,9 +547,21 @@ private object SessionBody {
         val cardio = set.cardio
         val hold = set.holdSeconds
         return when {
-            hold != null -> NewSet(1, set.weightKg ?: 0.0, hold, null, null, set.warmup)
-            cardio != null -> NewSet(1, 0.0, cardio.durationS, cardio.distanceM, cardio.level, set.warmup)
-            else -> NewSet(set.reps, set.weightKg ?: 0.0, null, null, null, set.warmup)
+            hold != null ->
+                NewSet(1, set.weightKg ?: 0.0, hold, null, null, set.warmup, set.setType, set.rpe, set.rir)
+            cardio != null ->
+                NewSet(
+                    1,
+                    0.0,
+                    cardio.durationS,
+                    cardio.distanceM,
+                    cardio.level,
+                    set.warmup,
+                    set.setType,
+                    set.rpe,
+                    set.rir,
+                )
+            else -> NewSet(set.reps, set.weightKg ?: 0.0, null, null, null, set.warmup, set.setType, set.rpe, set.rir)
         }
     }
 }

@@ -1,0 +1,103 @@
+import { gymRowSchema } from "../gym-schemas";
+import type { Gym } from "../gym-types";
+
+const GYM_SELECT = "SELECT id, name, equipment, is_active, created_at FROM gyms";
+
+/** Active first, then by name; the settings list shows the active one on top. */
+export async function listGyms(db: Readonly<D1Database>, userId: string): Promise<Gym[]> {
+  const result = await db
+    .prepare(GYM_SELECT + " WHERE user_id = ?1 ORDER BY is_active DESC, name, id")
+    .bind(userId)
+    .all();
+
+  const gyms: Gym[] = [];
+
+  for (const raw of result.results) gyms.push(gymRowSchema.parse(raw));
+
+  return gyms;
+}
+
+export async function findGym(
+  db: Readonly<D1Database>,
+  id: string,
+  userId: string,
+): Promise<Gym | undefined> {
+  const raw = await db
+    .prepare(GYM_SELECT + " WHERE id = ?1 AND user_id = ?2")
+    .bind(id, userId)
+    .first();
+
+  return raw === null ? undefined : gymRowSchema.parse(raw);
+}
+
+export async function activeGym(
+  db: Readonly<D1Database>,
+  userId: string,
+): Promise<Gym | undefined> {
+  const raw = await db
+    .prepare(GYM_SELECT + " WHERE user_id = ?1 AND is_active = 1")
+    .bind(userId)
+    .first();
+
+  return raw === null ? undefined : gymRowSchema.parse(raw);
+}
+
+/** Returns false when the user already has a gym with that name. */
+export async function insertGym(
+  db: Readonly<D1Database>,
+  gym: Readonly<Gym>,
+  userId: string,
+): Promise<boolean> {
+  const result = await db
+    .prepare(
+      "INSERT INTO gyms (id, user_id, name, equipment, is_active, created_at)" +
+        " VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (user_id, name) DO NOTHING",
+    )
+    .bind(
+      gym.id,
+      userId,
+      gym.name,
+      JSON.stringify(gym.equipment),
+      gym.active ? 1 : 0,
+      gym.created_at,
+    )
+    .run();
+
+  return result.meta.changes === 1;
+}
+
+/** Returns false when another gym of the user already has the new name. */
+export async function updateGym(
+  db: Readonly<D1Database>,
+  gym: Readonly<Gym>,
+  userId: string,
+): Promise<boolean> {
+  const result = await db
+    .prepare("UPDATE OR IGNORE gyms SET name = ?3, equipment = ?4 WHERE id = ?1 AND user_id = ?2")
+    .bind(gym.id, userId, gym.name, JSON.stringify(gym.equipment))
+    .run();
+
+  return result.meta.changes === 1;
+}
+
+export async function deleteGym(
+  db: Readonly<D1Database>,
+  id: string,
+  userId: string,
+): Promise<void> {
+  await db.prepare("DELETE FROM gyms WHERE id = ?1 AND user_id = ?2").bind(id, userId).run();
+}
+
+/** Clears the old active gym and activates this one in one batch; false when it no longer exists. */
+export async function setActiveGym(
+  db: Readonly<D1Database>,
+  id: string,
+  userId: string,
+): Promise<boolean> {
+  const results = await db.batch([
+    db.prepare("UPDATE gyms SET is_active = 0 WHERE user_id = ?1 AND is_active = 1").bind(userId),
+    db.prepare("UPDATE gyms SET is_active = 1 WHERE id = ?1 AND user_id = ?2").bind(id, userId),
+  ]);
+
+  return results[1]?.meta.changes === 1;
+}

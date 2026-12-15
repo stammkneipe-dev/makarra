@@ -71,6 +71,17 @@ enum LogFormat {
         return "\(set.reps) × \(kg(set.weightKg, locale: locale))"
     }
 
+    /// "Drop · RPE 8,5 · RIR 2" for a set with a set type or rating (#288); nil for a plain set.
+    static func effort(_ set: SetEntry, locale: Locale = .current) -> String? {
+        var parts: [String] = []
+        if set.setType != .normal { parts.append(set.setType.title) }
+        if let rpe = set.rpe {
+            parts.append("RPE " + rpe.formatted(.number.precision(.fractionLength(0...1)).locale(locale)))
+        }
+        if let rir = set.rir { parts.append("RIR " + String(rir)) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     static func kg(_ value: Double, locale: Locale = .current) -> String {
         String(localized: "\(value.formatted(.number.precision(.fractionLength(0...1)).locale(locale))) kg")
     }

@@ -17,8 +17,15 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
         /// Seconds of a time set (ADR-016): the target until the stopwatch stops, then the time held.
         /// Optional, so drafts saved before time sets load.
         var hold: Int?
+        /// Set type, RPE and RIR (issue #288); optional, so drafts saved before them load.
+        var setType: SetType? = nil
+        var rpe: Double? = nil
+        var rir: Int? = nil
 
         var isWarmup: Bool { warmup == true }
+
+        /// A set type other than normal or any rating (#288): the row's effort icon fills.
+        var hasEffort: Bool { (setType ?? .normal) != .normal || rpe != nil || rir != nil }
 
         /// The reps the set row and its adjuster step within.
         static let repsRange = 1...100
@@ -153,9 +160,13 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
     func newWorkout() -> NewWorkout? {
         let logged = exercises.compactMap { exercise -> NewWorkoutExercise? in
             let done = exercise.sets.filter(\.done)
-            let body = { (set: DraftSet) -> NewSet in
-                if let seconds = set.hold { return .hold(seconds: seconds, weightKg: set.weightKg ?? 0) }
-                return set.cardio.map(NewSet.cardio) ?? .strength(reps: set.reps, weightKg: set.weightKg ?? 0)
+            let body = { (set: DraftSet) -> RatedSet in
+                let base: NewSet = if let seconds = set.hold {
+                    .hold(seconds: seconds, weightKg: set.weightKg ?? 0)
+                } else {
+                    set.cardio.map(NewSet.cardio) ?? .strength(reps: set.reps, weightKg: set.weightKg ?? 0)
+                }
+                return RatedSet(base, setType: set.setType, rpe: set.rpe, rir: set.rir)
             }
             let warmups = done.filter(\.isWarmup).map(body)
             let sets = done.filter { !$0.isWarmup }.map(body)

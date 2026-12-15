@@ -63,14 +63,44 @@ enum NewSet: Encodable, Sendable, Equatable {
     }
 }
 
+/// One logged set with its optional effort (#288): set type, RPE and RIR. A plain set encodes
+/// exactly like `NewSet`, so an old Worker reads the body unchanged.
+struct RatedSet: Encodable, Sendable, Equatable {
+    let set: NewSet
+    var setType: SetType?
+    var rpe: Double?
+    var rir: Int?
+
+    init(_ set: NewSet, setType: SetType? = nil, rpe: Double? = nil, rir: Int? = nil) {
+        self.set = set
+        self.setType = setType
+        self.rpe = rpe
+        self.rir = rir
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case setType = "set_type"
+        case rpe
+        case rir
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        try set.encode(to: encoder)
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        if let setType, setType != .normal { try container.encode(setType, forKey: .setType) }
+        try container.encodeIfPresent(rpe, forKey: .rpe)
+        try container.encodeIfPresent(rir, forKey: .rir)
+    }
+}
+
 /// `warmupSets` and `superset` are always sent, also empty and `null`, so the server never takes
 /// this body for an old app's.
 struct NewWorkoutExercise: Encodable, Sendable, Equatable {
     let exerciseID: String
     let notes: String?
     @Nullable var superset: Int? = nil
-    var warmupSets: [NewSet] = []
-    let sets: [NewSet]
+    var warmupSets: [RatedSet] = []
+    let sets: [RatedSet]
 
     enum CodingKeys: String, CodingKey {
         case exerciseID = "exercise_id"
