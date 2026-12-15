@@ -125,6 +125,28 @@ struct ExerciseSwapTests {
         }
     }
 
+    /// Issue #298: swapping a member back restores its slot, so rounds and rest are the original ones.
+    @Test func swappingBackRestoresThePositionInTheGroup() throws {
+        for size in 3...4 {
+            for member in [0, 1, size - 1] {
+                var current = try supersetDraft(size)
+                let before = steps(current)
+                let ids = current.exercises.map(\.id)
+                let entry = current.exercises[member]
+
+                let swapped = current.swapExercise(exerciseID: entry.id, to: catalogExercise())
+                #expect(swapped)
+                let moved = try #require(current.exercises.first { $0.replacesExerciseID == entry.exerciseID })
+                let back = current.swapExercise(exerciseID: moved.id, to: catalogExercise(entry.exerciseID, entry.name))
+                #expect(back)
+
+                #expect(current.exercises.map(\.id) == ids)
+                #expect(current.exercises.filter { $0.superset == 1 }.count == size)
+                #expect(steps(current) == before)
+            }
+        }
+    }
+
     @Test func decodesTheRankFieldsAroundAnExercise() throws {
         let base = catalogExercise()
         var object = try #require(

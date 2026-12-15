@@ -11,16 +11,15 @@ import dev.stammkneipe.makarra.model.WatchCommand
 import dev.stammkneipe.makarra.model.WatchContext
 import dev.stammkneipe.makarra.model.WatchPaths
 import dev.stammkneipe.makarra.model.WatchWire
+import dev.stammkneipe.makarra.model.awaitCallback
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.SerializationException
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 /**
  * The watch's command queue (issue #168, ADR-021). Every tap lands here first and is stored
@@ -121,8 +120,6 @@ class WatchOutbox(
         private const val PREFS_NAME = "makarra-watch-outbox"
         private const val KEY_COMMANDS = "commands"
 
-        /** The data-map key both writers put the JSON payload under and both listeners read. */
-        const val PAYLOAD_KEY = "payload"
         private const val KEY_UPDATED_AT = "updated_at"
 
         @Volatile
@@ -162,7 +159,7 @@ class WatchOutbox(
                 }
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             // One serialized, conflating sync: rapid taps cannot publish a stale list after a newer one.
-            val sync = ConflatedSync(scope) { pending -> syncOutbox(appContext, pending) }
+            val sync = ConflatedSync(scope, sync = { pending -> syncOutbox(appContext, pending) })
             return WatchOutbox(store) { pending -> sync.submit(pending) }
         }
 
@@ -184,7 +181,7 @@ class WatchOutbox(
                 PutDataMapRequest
                     .create(WatchPaths.OUTBOX)
                     .apply {
-                        dataMap.putByteArray(PAYLOAD_KEY, WatchWire.encodeCommands(stamped))
+                        dataMap.putByteArray(WatchPaths.PAYLOAD_KEY, WatchWire.encodeCommands(stamped))
                         dataMap.putLong(KEY_UPDATED_AT, System.currentTimeMillis())
                     }.setUrgent()
             Wearable.getDataClient(context).putDataItem(request.asPutDataRequest()).awaitResult()
@@ -226,11 +223,14 @@ object WatchContextStore {
 /**
  * Serializes outbox syncs and conflates bursts: while one sync runs, newer lists replace the
  * queued one, so the newest list is always the last one published and no stale list can overtake
- * it. A failed sync drops its list; the next change resyncs the whole pending list anyway.
+ * it. A failed sync keeps its list pending and retries it with its own exponential backoff, so an
+ * unchanged outbox still reaches the phone; a newer list replaces it, and a success resets the
+ * backoff (#333).
  */
 internal class ConflatedSync(
     private val scope: CoroutineScope,
     private val sync: suspend (List<WatchCommand>) -> Unit,
+    private val backoffMillis: (attempt: Int) -> Long = ::retryDelayMillis,
 ) {
     private val lock = Any()
     private var pending: List<WatchCommand>? = null
@@ -251,6 +251,7 @@ internal class ConflatedSync(
     }
 
     private suspend fun drain() {
+        var attempt = 0
         while (true) {
             val next =
                 synchronized(lock) {
@@ -261,25 +262,58 @@ internal class ConflatedSync(
                 } ?: return
             try {
                 sync(next)
+                attempt = 0
             } catch (failure: CancellationException) {
-                synchronized(lock) { running = false }
+                stop(next)
                 throw failure
             } catch (ignored: ApiException) {
-                // No peer or a failed write: the next change syncs the whole list again.
+                attempt = waitForRetry(next, attempt)
             } catch (ignored: IllegalStateException) {
-                // Play Services unavailable: same retry on the next change.
+                attempt = waitForRetry(next, attempt)
             }
         }
     }
+
+    /** Keeps [commands] for the next attempt (a newer list wins) and waits before it. */
+    private suspend fun waitForRetry(
+        commands: List<WatchCommand>,
+        attempt: Int,
+    ): Int {
+        val next = attempt + 1
+        synchronized(lock) { if (pending == null) pending = commands }
+        try {
+            delay(backoffMillis(next))
+        } catch (failure: CancellationException) {
+            stop(null)
+            throw failure
+        }
+        return next
+    }
+
+    /** Ends the run after cancellation, keeping [commands] if nothing newer waits. */
+    private fun stop(commands: List<WatchCommand>?) {
+        synchronized(lock) {
+            if (pending == null) pending = commands
+            running = false
+        }
+    }
+
+    internal companion object {
+        /** Retry spacing after a failed sync: 1 s, 2 s, 4 s, ... up to [MAX_RETRY_MILLIS]. */
+        fun retryDelayMillis(attempt: Int): Long {
+            val shift = (attempt - 1).coerceIn(0, MAX_RETRY_SHIFT)
+            return (RETRY_BASE_MILLIS shl shift).coerceAtMost(MAX_RETRY_MILLIS)
+        }
+
+        const val RETRY_BASE_MILLIS = 1_000L
+        const val MAX_RETRY_MILLIS = 60_000L
+        private const val MAX_RETRY_SHIFT = 6
+    }
 }
 
-/** Awaits a Play Services [Task]; cancellation stops waiting but cannot cancel the task. */
+/** Awaits a Play Services [Task] through the shared [awaitCallback]; cancellation stops waiting. */
 internal suspend fun <T> Task<T>.awaitResult(): T =
-    suspendCancellableCoroutine { continuation ->
-        addOnSuccessListener { result ->
-            if (continuation.isActive) continuation.resume(result)
-        }
-        addOnFailureListener { failure ->
-            if (continuation.isActive) continuation.resumeWithException(failure)
-        }
+    awaitCallback { onResult, onFailure ->
+        addOnSuccessListener(onResult)
+        addOnFailureListener(onFailure)
     }

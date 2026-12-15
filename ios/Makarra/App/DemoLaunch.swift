@@ -16,6 +16,9 @@ enum DemoLaunch: String {
     /// Signed in with two Trainingspläne to choose from, so a UI test can prove each row opens
     /// its own detail.
     case programs
+    /// Signed in with the network gone: every request fails, and only the offline cache answers.
+    /// A UI test fills that cache in an earlier launch with `MAKARRA_DEMO_CACHE` set.
+    case offline
 
     static var current: DemoLaunch? {
         ProcessInfo.processInfo.environment["MAKARRA_DEMO"].flatMap(DemoLaunch.init(rawValue:))
@@ -36,9 +39,19 @@ enum DemoLaunch: String {
     @MainActor
     func login() -> LoginState {
         let vault = DemoVault(token: self == .signedOut ? nil : "ft_" + String(repeating: "A", count: 43))
-        return LoginState(vault: vault) { tokens in
+        return LoginState(vault: vault, cache: OfflineCache(directory: Self.cacheDirectory)) { tokens in
             APIClient(transport: DemoTransport(demo: self), tokens: tokens)
         }
+    }
+
+    /// `MAKARRA_DEMO_CACHE` names a folder that survives a relaunch, so an offline test can read
+    /// what an earlier online launch wrote. Without it the demo uses one fixed scratch folder.
+    static var cacheDirectory: URL {
+        let base = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
+            ?? FileManager.default.temporaryDirectory
+        let name = ProcessInfo.processInfo.environment["MAKARRA_DEMO_CACHE"] ?? "default"
+        return base.appending(path: "DemoOfflineCache", directoryHint: .isDirectory)
+            .appending(path: name, directoryHint: .isDirectory)
     }
 
     @MainActor
@@ -144,6 +157,7 @@ private struct DemoTransport: HTTPTransport {
     let demo: DemoLaunch
 
     func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        if demo == .offline { throw URLError(.notConnectedToInternet) }
         let url = request.url ?? URL(fileURLWithPath: "/")
         let type = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "type" }?.value
         let body = request.httpMethod == "GET" ? DemoAPI(now: Date(), demo: demo).body(path: url.path(), type: type) : nil

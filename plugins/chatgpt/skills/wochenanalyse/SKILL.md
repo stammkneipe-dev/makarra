@@ -22,9 +22,8 @@ as `owner` only for granted areas: training (list_sessions, get_session, get_wee
 bodyweight (get_bodyweight_trend), plans (list_plans, create_plan, delete_plan; only your
 own plans for them). Never substitute your own data or omit owner for an athlete.
 
-No tool logs or deletes a finished strength session, its sets, or a weigh-in. Say so and
-point to the Makarra app. `get_exercise_settings` is read-only; the app stores machine
-settings.
+No tool deletes a logged session, its sets, or a weigh-in; a wrong session is fixed in the
+Makarra app. `get_exercise_settings` is read-only; the app stores machine settings.
 
 This skill only reads. Do not call a write tool.
 

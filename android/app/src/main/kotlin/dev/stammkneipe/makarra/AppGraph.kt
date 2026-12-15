@@ -28,7 +28,6 @@ import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
 import dev.stammkneipe.makarra.model.DraftStore
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.HealthSink
-import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.TokenStore
 import dev.stammkneipe.makarra.model.WatchEnding
@@ -117,7 +116,7 @@ class AppGraph(
     val lastSyncStore = LastSyncStore(context.applicationContext)
 
     /** The API with the stored token, read before every call. */
-    val api: MakarraApi = OkHttpMakarraApi(baseUrl, tokenStore::load, language, clientVersion, onOutdated, http)
+    val api: OkHttpMakarraApi = OkHttpMakarraApi(baseUrl, tokenStore::load, language, clientVersion, onOutdated, http)
     val drafts: DraftStore = RoomDraftStore(database)
     val outbox: Outbox = RoomOutbox(database)
     val mirror = MirrorRepository(database, api, onSynced = { lastSyncStore.record() }, locale = language)
@@ -189,6 +188,7 @@ class AppGraph(
             val access = healthConnect.access()
             when (page) {
                 TrackerPage.Weight -> if (access.canRead(WeightRecord::class)) importer.importWeights()
+                TrackerPage.Measurements -> Unit
                 TrackerPage.Bike -> if (access.canRead(ExerciseSessionRecord::class)) importer.importRides()
                 TrackerPage.Swim -> if (access.canRead(ExerciseSessionRecord::class)) importer.importSwims()
             }

@@ -120,6 +120,19 @@ export const schemas3 = {
           $ref: "#/components/schemas/Bodyweight",
         },
       },
+      measurements: {
+        type: "array",
+        items: {
+          $ref: "#/components/schemas/Measurement",
+        },
+      },
+      progress_photos: {
+        type: "array",
+        description: "Metadata only; the image bytes stay in the private bucket.",
+        items: {
+          $ref: "#/components/schemas/ProgressPhoto",
+        },
+      },
       plans: {
         type: "array",
         items: {

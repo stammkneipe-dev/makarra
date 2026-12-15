@@ -14,6 +14,57 @@ export const BodyweightSchema = z.strictObject({
 
 export const BodyweightListSchema = z.strictObject({ entries: z.array(BodyweightSchema) });
 
+export const MeasurementSchema = z.strictObject({
+  id: z.string(),
+  measured_on: z.string(),
+  kind: z.string(),
+  value_cm: z.number(),
+  notes: z.string().nullable(),
+  created_at: z.string(),
+});
+
+export const MeasurementListSchema = z.strictObject({
+  entries: z.array(MeasurementSchema),
+});
+
+const MeasurementPointSchema = z.strictObject({
+  id: z.string(),
+  measured_on: z.string(),
+  value_cm: z.number(),
+  notes: z.string().nullable(),
+});
+
+export const MeasurementTrendSchema = z.strictObject({
+  kind: z.string(),
+  from: z.string(),
+  to: z.string(),
+  points: z.array(MeasurementPointSchema),
+  latest: MeasurementPointSchema.nullable(),
+  delta_cm: z.number().nullable(),
+  window_delta_cm: z.number().nullable(),
+  slope_cm_per_week: z.number().nullable(),
+});
+
+export const ProgressPhotoSchema = z.strictObject({
+  id: z.string(),
+  taken_on: z.string(),
+  pose: z.string(),
+  content_type: z.string(),
+  bytes: z.number(),
+  notes: z.string().nullable(),
+  created_at: z.string(),
+});
+
+export const ProgressPhotoListSchema = z.strictObject({
+  entries: z.array(ProgressPhotoSchema),
+});
+
+export const PhotoCompareSchema = z.strictObject({
+  pose: z.string(),
+  before: ProgressPhotoSchema.nullable(),
+  after: ProgressPhotoSchema.nullable(),
+});
+
 export const ProfileSchema = z.strictObject({
   display_name: z.string(),
   height_cm: z.number().nullable(),
@@ -70,6 +121,8 @@ export const ExportSchema = z.strictObject({
   exercises: z.array(z.object({ id: z.string(), user_id: z.string().nullable() })),
   sessions: z.array(SessionSchema),
   bodyweight: z.array(BodyweightSchema),
+  measurements: z.array(MeasurementSchema),
+  progress_photos: z.array(ProgressPhotoSchema),
   plans: z.array(z.object({ id: z.string(), planned_on: z.string() })),
   templates: z.array(z.object({ id: z.string(), title: z.string() })),
   programs: z.array(z.object({ id: z.string(), builtin: z.literal(false) })),
@@ -102,4 +155,17 @@ export async function weighIn(
   expect(response.status).toBe(201);
 
   return BodyweightSchema.parse(await response.json());
+}
+
+export async function measure(
+  token: string,
+  measuredOn: string,
+  kind: string,
+  valueCm: number,
+): Promise<z.infer<typeof MeasurementSchema>> {
+  const body = JSON.stringify({ measured_on: measuredOn, kind, value_cm: valueCm });
+  const response = await send(token, "POST", "/api/measurements", body);
+  expect(response.status).toBe(201);
+
+  return MeasurementSchema.parse(await response.json());
 }

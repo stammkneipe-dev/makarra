@@ -85,11 +85,17 @@ function structuredData(): string {
     "@type": "MobileApplication",
     name: "Makarra",
     operatingSystem: "iOS",
-    applicationCategory: "HealthApplication",
+    applicationCategory: "Health & Fitness",
     inLanguage: "de",
     description: copy.LANDING_DESCRIPTION,
     url: SITE_ORIGIN + "/",
     image: SITE_ORIGIN + "/og.jpg",
+    screenshot: [
+      SITE_ORIGIN + "/img/training.webp",
+      SITE_ORIGIN + "/img/planen.webp",
+      SITE_ORIGIN + "/img/progression.webp",
+    ],
+    author: { "@type": "Person", name: "Henry Sachs", url: SITE_ORIGIN + "/impressum" },
     downloadUrl: DOWNLOAD_URL,
     offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
   });

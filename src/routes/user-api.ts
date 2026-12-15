@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { accountRoutes } from "./account";
-import { bodyweightRoutes } from "./bodyweight";
+import { bodyRoutes } from "./body";
 import { exerciseStatsRoutes } from "./exercise-stats";
 import { exerciseRoutes } from "./exercises";
 import { profileRoutes } from "./profile";
@@ -22,6 +22,8 @@ export function userApiRoutes(clock: Clock): Hono<{ Bindings: Env }> {
     "/api/sets/*",
     "/api/bodyweight/*",
     "/api/gyms/*",
+    "/api/measurements/*",
+    "/api/progress-photos/*",
     "/api/stats/*",
     "/api/profile/*",
     "/api/export/*",
@@ -33,7 +35,7 @@ export function userApiRoutes(clock: Clock): Hono<{ Bindings: Env }> {
   app.route("/", exerciseStatsRoutes());
   app.route("/", sessionRoutes());
   app.route("/", sessionEntryRoutes());
-  app.route("/", bodyweightRoutes(clock));
+  app.route("/", bodyRoutes(clock));
   app.route("/", statsRoutes(clock));
   app.route("/", profileRoutes());
   app.route("/", accountRoutes());

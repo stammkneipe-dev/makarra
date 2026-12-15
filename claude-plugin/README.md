@@ -38,8 +38,8 @@ After installing and signing in, try this prompt — it only reads:
 Three skills ship with the plugin. The text is English (the model answers in the user's language) and is generated from `scripts/plugin-prompts.ts`, the same source as the Cursor and ChatGPT copies. Edit that file; the guard rejects a copy that drifts.
 
 - `wochenauswertung` — weekly stats, target, muscle volume. Read-only.
-- `koerpergewicht-schwimmen-loggen` — log a weigh-in or a swim. One weigh-in per day; a second one is refused. Swims are retry-safe with `client_request_id`.
-- `plan-und-programm-erstellen` — create plans, templates and programs, start a program, delete a plan (with separate confirmation). No MCP tool logs a finished strength session; that stays in the Makarra app.
+- `koerpergewicht-schwimmen-loggen` — log a strength session, a weigh-in, or a swim. One weigh-in per day; a second one is refused. Strength sessions and swims are retry-safe with `client_request_id`; a strength session may complete a plan. Nothing deletes a logged session.
+- `plan-und-programm-erstellen` — create plans, templates and programs, start a program, delete a plan (with separate confirmation).
 
 ## Privacy and terms
 

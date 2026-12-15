@@ -5,11 +5,11 @@ export interface Feature {
   readonly text: string;
 }
 
-export const LANDING_TITLE = "Makarra – kostenlose Trainings-App fürs Fitnessstudio";
+export const LANDING_TITLE = "Makarra: kostenlose Trainings-App fürs Fitnessstudio";
 
 export const LANDING_DESCRIPTION =
-  "Gym Tracker kostenlos fürs iPhone: Sätze abhaken, Pausentimer mit Gong, " +
-  "Trainingspläne mit mitwachsenden Gewichten und Fortschritt pro Übung. Ohne Abo, ohne Werbung.";
+  "Kostenloser Gym Tracker fürs iPhone. Sätze abhaken, Pausentimer mit Gong, " +
+  "Pläne mit mitwachsenden Gewichten, Fortschritt pro Übung. Ohne Abo, ohne Werbung.";
 
 export const HERO_TEXT =
   "Die iPhone-App für dein Training im Gym. Du hakst Sätze ab, die Pause läuft von selbst, " +
@@ -65,11 +65,11 @@ export const FREE_TEXT =
   "In Makarra ist alles enthalten. Es gibt keine Bezahlschranke und keine Werbung. " +
   "Eine Trainingsplan-App ohne Abo, die du einfach benutzt.";
 
-export const COACH_TITLE = "Eigener Trainer, wenn du willst";
+export const COACH_TITLE = "Eigener Coach, wenn du willst";
 
 export const COACH_TEXT =
-  "Optional bekommt dein Trainer einen persönlichen Zugang. Er sieht dein Training und kann " +
-  "Pläne für dich anlegen. Ohne Trainer funktioniert die App genauso.";
+  "Optional legst du unter Einstellungen einen API-Token an. Damit kann dein Coach oder ein " +
+  "eigener Agent dein Training lesen und Pläne anlegen. Ohne Token funktioniert die App genauso.";
 
 export const PRIVACY_TEXT =
   "Kein Tracking, keine Werbe-IDs. Export und Kontolöschung findest du in der App.";
