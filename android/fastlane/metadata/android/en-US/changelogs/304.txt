@@ -1,0 +1,1 @@
+New minimalist weight-plate icon. Exercise names now in Portuguese, Ukrainian and Arabic; exercise details show only the app language and English.
