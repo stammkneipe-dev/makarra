@@ -9111,6 +9111,28 @@
         }
       }
     },
+    "Last": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "load"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "carga"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "carga"
+          }
+        }
+      }
+    },
     "Latziehen mit breitem Griff": {
       "localizations": {
         "en": {

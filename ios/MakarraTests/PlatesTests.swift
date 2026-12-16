@@ -70,10 +70,13 @@ struct PlatesTests {
 
     @Test func hintWords() {
         let exact = PlateHint.text(.exact(perSide: [20, 10, 2.5]))
-        #expect(exact?.visible == "20 · 10 · 2,5")
+        #expect(exact?.visible == "20 + 10 + 2,5 kg pro Seite")
         #expect(exact?.spoken == "pro Seite 20, 10 und 2,5 Kilogramm.")
+        #expect(PlateHint.text(.exact(perSide: [20, 20]))?.visible == "20 + 20 kg pro Seite")
         let nearest = PlateHint.text(.nearest(perSide: [20, 10], loadKg: 90, deltaKg: -2.5))
-        #expect(nearest?.visible == "≈ 20 · 10 (−2,5 kg)")
+        #expect(nearest?.visible == "≈ 20 + 10 kg pro Seite · Last −2,5 kg")
+        #expect(nearest?.spoken == "pro Seite 20 und 10 Kilogramm. nächstes Gewicht 90 Kilogramm, minus 2,5 Kilogramm.")
+        #expect(PlateHint.text(.nearest(perSide: [], loadKg: 20, deltaKg: 1.25))?.visible == "≈ nur Stange · Last +1,25 kg")
         #expect(PlateHint.text(.belowBar)?.visible == "nur Stange")
         #expect(PlateHint.text(.exact(perSide: []))?.visible == "nur Stange")
         #expect(PlateHint.text(.noPlates) == nil)

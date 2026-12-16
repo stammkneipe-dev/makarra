@@ -83,22 +83,39 @@ private struct WeekSummary: View {
 }
 
 /// Monday to Sunday with a dot per kind of training: orange for Kraft, green for Rad.
+/// No column is dimmed (#316): an unplanned future day is information, not a disabled
+/// control. Seven scaled columns wrap once they no longer fit; at accessibility sizes the
+/// week becomes a day list in the same order.
 private struct WeekDaysRow: View {
     let days: [KraftStats.WeekDay]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .footnote) private var columnMin: CGFloat = 32
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.row) {
             Text("Diese Woche")
                 .typeRole(.sectionHead)
-            HStack(spacing: 0) {
-                ForEach(days) { day in
-                    WeekDayColumn(day: day)
-                        .frame(maxWidth: .infinity)
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Theme.Space.row) {
+                    ForEach(days) { WeekDayListRow(day: $0) }
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 0) {
+                        ForEach(days) { day in
+                            WeekDayColumn(day: day)
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: columnMin), spacing: 0)],
+                        alignment: .leading,
+                        spacing: Theme.Space.row
+                    ) {
+                        ForEach(days) { WeekDayColumn(day: $0) }
+                    }
                 }
             }
-            // Seven columns stop fitting the width beyond this size. VoiceOver reads the whole week
-            // from the label below, so the capped badges lose nothing.
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
         .padding(.vertical, Theme.Space.row)
         .accessibilityElement(children: .ignore)
@@ -108,7 +125,7 @@ private struct WeekDaysRow: View {
 
 private struct WeekDayColumn: View {
     let day: KraftStats.WeekDay
-    @ScaledMetric(relativeTo: .caption) private var badge: CGFloat = 32
+    @ScaledMetric(relativeTo: .footnote) private var badge: CGFloat = 32
 
     var body: some View {
         VStack(spacing: Theme.Space.unit) {
@@ -121,12 +138,36 @@ private struct WeekDayColumn: View {
                         Circle().stroke(Color.ink, lineWidth: Theme.Size.cardStroke * 2)
                     }
                 }
-            HStack(spacing: Theme.Space.unit) {
-                Dot(color: .kraft, filled: day.strength, ring: day.planned)
-                Dot(color: .rad, filled: day.bike)
-            }
+            WeekDayMarkers(day: day)
         }
-        .opacity(day.timing == .future && !day.planned ? 0.4 : 1)
+    }
+}
+
+/// The day list at accessibility sizes: the full name instead of a two-letter badge.
+private struct WeekDayListRow: View {
+    let day: KraftStats.WeekDay
+
+    var body: some View {
+        HStack(spacing: Theme.Space.row) {
+            // The column's ring is not here, so today also carries a word, never color alone.
+            Text(day.timing == .today ? "\(day.name) · \(String(localized: "Heute"))" : day.name)
+                .typeRole(.footnote)
+                .foregroundStyle(day.timing == .today ? Color.ink : Color.inkSecondary)
+            Spacer(minLength: 0)
+            WeekDayMarkers(day: day)
+        }
+    }
+}
+
+/// Filled = trained, outline = planned, none = free; today is marked on the label itself.
+private struct WeekDayMarkers: View {
+    let day: KraftStats.WeekDay
+
+    var body: some View {
+        HStack(spacing: Theme.Space.unit) {
+            Dot(color: .kraft, filled: day.strength, ring: day.planned)
+            Dot(color: .rad, filled: day.bike)
+        }
     }
 }
 

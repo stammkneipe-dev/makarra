@@ -37,6 +37,10 @@ struct SetRow: View {
             rowLine
             if let plateHint {
                 PlatesLine(result: plateHint, settings: training.plateSettings)
+                    // The caption starts at the weight column, not under the set number,
+                    // and keeps at least 4 pt to the separator (2 pt come from the row inset).
+                    .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 0 : labelWidth + chipWidth + Theme.Space.row * 2)
+                    .padding(.bottom, Theme.Space.unit / 2)
             }
             if showsEffort {
                 effortRow
