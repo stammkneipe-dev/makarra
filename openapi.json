@@ -186,7 +186,7 @@
           },
           "display_name": {
             "type": "string",
-            "description": "The name in the language of the request (locale query, else Accept-Language: en, de, es, pt). Falls back to name. Own exercises always show their own name."
+            "description": "The name in the language of the request (locale query, else Accept-Language: en, de, es, pt, uk). Falls back to name. Own exercises always show their own name."
           },
           "display_instructions": {
             "type": "array",
@@ -364,7 +364,7 @@
           },
           "exercise_display_name": {
             "type": "string",
-            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "exercise_measure": {
             "type": "string",
@@ -1552,7 +1552,7 @@
           },
           "exercise_display_name": {
             "type": "string",
-            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "exercise_measure": {
             "type": "string",
@@ -1832,7 +1832,7 @@
           },
           "exercise_display_name": {
             "type": "string",
-            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "muscle_group": {
             "type": "string"
@@ -1970,7 +1970,7 @@
           },
           "exercise_display_name": {
             "type": "string",
-            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "exercise_measure": {
             "type": "string",
@@ -2425,7 +2425,7 @@
           },
           "display_name": {
             "type": "string",
-            "description": "The name in the language of the request (locale query, else Accept-Language: en, de, es, pt). Falls back to name. Own exercises always show their own name."
+            "description": "The name in the language of the request (locale query, else Accept-Language: en, de, es, pt, uk). Falls back to name. Own exercises always show their own name."
           },
           "image_count": {
             "type": "integer",
@@ -2796,7 +2796,7 @@
           },
           "exercise_display_name": {
             "type": "string",
-            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "sets": {
             "type": "integer"
@@ -2949,7 +2949,7 @@
           },
           "display_title": {
             "type": "string",
-            "description": "The title in the language of the request (locale query, else Accept-Language: en, de, es, pt). Falls back to title, which is German for built-in programs."
+            "description": "The title in the language of the request (locale query, else Accept-Language: en, de, es, pt, uk). Falls back to title, which is German for built-in programs."
           },
           "display_description": {
             "type": ["string", "null"],
@@ -3234,7 +3234,7 @@
           },
           "exercise_display_name": {
             "type": "string",
-            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "sets": {
             "type": "integer"
@@ -3359,7 +3359,7 @@
                 },
                 "exercise_display_name": {
                   "type": "string",
-                  "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
+                  "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
                 },
                 "start_weight_kg": {
                   "type": ["number", "null"]
@@ -4891,7 +4891,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "examples": ["en", "de", "es", "pt"]
+              "examples": ["en", "de", "es", "pt", "uk"]
             },
             "description": "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English."
           }
@@ -5070,7 +5070,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "examples": ["en", "de", "es", "pt"]
+              "examples": ["en", "de", "es", "pt", "uk"]
             },
             "description": "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English."
           }
@@ -5307,7 +5307,7 @@
           "required": false,
           "schema": {
             "type": "string",
-            "examples": ["en", "de", "es", "pt"]
+            "examples": ["en", "de", "es", "pt", "uk"]
           },
           "description": "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English."
         }
@@ -8409,7 +8409,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "examples": ["en", "de", "es", "pt"]
+              "examples": ["en", "de", "es", "pt", "uk"]
             },
             "description": "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English."
           }
@@ -8544,7 +8544,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "examples": ["en", "de", "es", "pt"]
+              "examples": ["en", "de", "es", "pt", "uk"]
             },
             "description": "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English."
           }

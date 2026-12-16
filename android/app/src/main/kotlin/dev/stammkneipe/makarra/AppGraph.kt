@@ -79,12 +79,12 @@ import java.time.Instant
 import java.util.Locale
 
 /** The languages the app ships strings for. `values/` is German, the fallback. */
-private val SHIPPED_LANGUAGES = setOf("de", "en", "es", "pt")
+private val SHIPPED_LANGUAGES = setOf("de", "en", "es", "pt", "uk")
 private const val FALLBACK_LANGUAGE = "de"
 
 /**
- * PLAN.md section 11: the system language when it is `de`, `en`, `es`, or `pt`, otherwise German. This
- * code is the `locale` query and the `Accept-Language` of every call.
+ * PLAN.md section 11: the system language when it is `de`, `en`, `es`, `pt`, or `uk`, otherwise
+ * German. This code is the `locale` query and the `Accept-Language` of every call.
  */
 fun appLocale(system: Locale): String = system.language.takeIf { it in SHIPPED_LANGUAGES } ?: FALLBACK_LANGUAGE
 

@@ -2,11 +2,11 @@ import Foundation
 import Testing
 @testable import Makarra
 
-/// Issue #52: every catalog key has English, Spanish and Portuguese. Keys still waiting for a
-/// translator are listed in ios/i18n-pending.json; scripts/i18n-import.mjs removes them as
+/// Issue #52: every catalog key has English, Spanish, Portuguese and Ukrainian. Keys still waiting
+/// for a translator are listed in ios/i18n-pending.json; scripts/i18n-import.mjs removes them as
 /// translations arrive, and a new key outside that list fails here until it is translated (or
 /// exported again).
-@Suite("String Catalogs: de, en, es, pt")
+@Suite("String Catalogs: de, en, es, pt, uk")
 struct LocalizationTests {
     static let catalogs = [
         "Shared/Localizable.xcstrings",
@@ -14,7 +14,7 @@ struct LocalizationTests {
         "Makarra/Support/InfoPlist.xcstrings",
         "MakarraWatch/Support/InfoPlist.xcstrings",
     ]
-    static let languages = ["en", "es", "pt"]
+    static let languages = ["en", "es", "pt", "uk"]
 
     private static let ios = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
 

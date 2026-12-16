@@ -2,7 +2,7 @@
 // so a merged catalog stays stable under ios/scripts/strings-sync.sh --check (issue #52).
 import { readFileSync, writeFileSync } from "node:fs";
 
-export const LANGUAGES = ["en", "es", "pt"];
+export const LANGUAGES = ["en", "es", "pt", "uk"];
 
 /** The catalogs a translator fills, relative to ios/. */
 export const CATALOGS = [

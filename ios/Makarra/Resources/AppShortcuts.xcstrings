@@ -39,6 +39,15 @@
               "Nova pedalada no ${applicationName}"
             ]
           }
+        },
+        "uk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Записати поїздку в ${applicationName}",
+              "Нова поїздка в ${applicationName}"
+            ]
+          }
         }
       }
     },
@@ -74,6 +83,14 @@
             "state" : "translated",
             "values" : [
               "Pular descanso no ${applicationName}"
+            ]
+          }
+        },
+        "uk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Пропустити відпочинок у ${applicationName}"
             ]
           }
         }
@@ -117,6 +134,15 @@
               "Adicionar natação ao ${applicationName}"
             ]
           }
+        },
+        "uk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Записати плавання в ${applicationName}",
+              "Додати плавання в ${applicationName}"
+            ]
+          }
         }
       }
     },
@@ -158,6 +184,15 @@
               "${applicationName} iniciar treino"
             ]
           }
+        },
+        "uk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Почати тренування в ${applicationName}",
+              "${applicationName} почати тренування"
+            ]
+          }
         }
       }
     },
@@ -197,6 +232,15 @@
             "values" : [
               "Registrar peso no ${applicationName}",
               "Pesar no ${applicationName}"
+            ]
+          }
+        },
+        "uk" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Зважитися в ${applicationName}",
+              "Записати вагу в ${applicationName}"
             ]
           }
         }
