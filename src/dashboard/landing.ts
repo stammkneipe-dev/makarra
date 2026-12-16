@@ -7,7 +7,7 @@ import { jsonLdScript, publicPage, verificationTags } from "./head";
 import * as copy from "./landing-content";
 import { DOWNLOAD_URL, SITE_ORIGIN, SITE_VERIFICATIONS } from "./site";
 
-const DOWNLOAD: DownloadTarget = { kind: "testflight", url: DOWNLOAD_URL };
+const DOWNLOAD: DownloadTarget = { kind: "app_store", channel: "website" };
 
 function screenshot(file: string, alt: string, height: number, loading: "eager" | "lazy"): string {
   return (
@@ -69,6 +69,21 @@ function accountSection(): string {
   );
 }
 
+// Android is already installable via Obtainium; Play is coming. Kept separate from the iOS hero.
+function androidSection(): string {
+  return (
+    '<section aria-labelledby="android"><h2 id="android">' +
+    escapeHtml(copy.ANDROID_TITLE) +
+    "</h2>" +
+    `<p>${escapeHtml(copy.ANDROID_TEXT)}</p>` +
+    '<div class="android-links">' +
+    `<a href="${escapeHtml(copy.OBTAINIUM_WATCH_URL)}">Obtainium – mit Watch</a>` +
+    `<a href="${escapeHtml(copy.OBTAINIUM_FOSS_URL)}">Obtainium – ohne Google</a>` +
+    `<a href="${escapeHtml(copy.GITHUB_RELEASES_URL)}">GitHub Releases</a>` +
+    "</div></section>"
+  );
+}
+
 function freeSection(): string {
   return (
     '<section aria-labelledby="kostenlos"><div class="card free">' +
@@ -106,6 +121,7 @@ export function landingPage(visitor: Visitor): string {
     siteHeader(visitor),
     '<main class="wrap">',
     heroSection(),
+    androidSection(),
     featureSection(),
     freeSection(),
     textSection("coach", copy.COACH_TITLE, copy.COACH_TEXT),

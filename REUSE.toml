@@ -66,3 +66,9 @@ path = "tools/oxlint/anti-slop/vendor/eslint-stylistic/**"
 precedence = "override"
 SPDX-FileCopyrightText = "OpenJS Foundation and other contributors"
 SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["public/img/app-store-badge-de.svg"]
+precedence = "override"
+SPDX-FileCopyrightText = "Apple Inc."
+SPDX-License-Identifier = "LicenseRef-Apple-App-Store-Badge"
