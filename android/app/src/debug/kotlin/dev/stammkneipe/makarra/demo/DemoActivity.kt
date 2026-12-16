@@ -14,16 +14,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ApiTokenInfo
 import dev.stammkneipe.makarra.model.BikeSession
+import dev.stammkneipe.makarra.model.BodyMapSelection
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DraftExercise
 import dev.stammkneipe.makarra.model.DraftSet
@@ -35,6 +41,7 @@ import dev.stammkneipe.makarra.model.ExerciseProgress
 import dev.stammkneipe.makarra.model.HealthRecorder
 import dev.stammkneipe.makarra.model.LiftSummary
 import dev.stammkneipe.makarra.model.LocalId
+import dev.stammkneipe.makarra.model.Milestone
 import dev.stammkneipe.makarra.model.Muscle
 import dev.stammkneipe.makarra.model.MuscleSummary
 import dev.stammkneipe.makarra.model.Plan
@@ -53,12 +60,16 @@ import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.TemplateExercise
 import dev.stammkneipe.makarra.model.TemplateSet
 import dev.stammkneipe.makarra.model.TemplateWeights
+import dev.stammkneipe.makarra.model.TrainingDay
 import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.model.WorkoutDraft
+import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.DashSectionTitle
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import dev.stammkneipe.makarra.ui.ProminentButton
+import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.PlanListActions
 import dev.stammkneipe.makarra.ui.planning.PlanListScreen
@@ -68,21 +79,26 @@ import dev.stammkneipe.makarra.ui.settings.SettingsScreen
 import dev.stammkneipe.makarra.ui.settings.SettingsState
 import dev.stammkneipe.makarra.ui.stats.KraftStatsScreen
 import dev.stammkneipe.makarra.ui.stats.KraftStatsState
+import dev.stammkneipe.makarra.ui.stats.ProgressRow
 import dev.stammkneipe.makarra.ui.stats.WeekChart
+import dev.stammkneipe.makarra.ui.stats.heatmapSections
 import dev.stammkneipe.makarra.ui.tracking.HistoryActions
 import dev.stammkneipe.makarra.ui.tracking.HistoryScreen
 import dev.stammkneipe.makarra.ui.tracking.HistoryState
+import dev.stammkneipe.makarra.ui.training.BodyMap
 import dev.stammkneipe.makarra.ui.training.ExerciseCard
 import dev.stammkneipe.makarra.ui.training.LiveActions
 import dev.stammkneipe.makarra.ui.training.RestBanner
+import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import java.util.Locale
 
 /**
  * Debug-only store-screenshot scene host (`src/debug`, never in release builds).
  *
  * Launch with extras mirroring the iOS `MAKARRA_DEMO` modes:
- * `scene` = overview|live|adjust|stats|plan|history|settings, `dark` = true|false.
+ * `scene` = overview|live|stats|heatmap|builder|plan|history|settings, `dark` = true|false.
  * Every scene renders the real production composables with seeded fake state:
  * no network, no account, no token store, no persistence. Exercise and plan
  * names are data, so they follow the app locale instead of a string resource.
@@ -97,8 +113,9 @@ class DemoActivity : ComponentActivity() {
             MakarraTheme(darkTheme = dark) {
                 when (scene) {
                     SCENE_LIVE -> LiveScene(rest = true)
-                    SCENE_ADJUST -> LiveScene(rest = false)
                     SCENE_STATS -> StatsScene()
+                    SCENE_HEATMAP -> HeatmapScene()
+                    SCENE_BUILDER -> BuilderScene()
                     SCENE_PLAN -> PlanScene()
                     SCENE_HISTORY -> HistoryScene()
                     SCENE_SETTINGS -> SettingsScene()
@@ -113,8 +130,9 @@ class DemoActivity : ComponentActivity() {
         const val EXTRA_DARK = "dev.stammkneipe.makarra.demo.DARK"
         const val SCENE_OVERVIEW = "overview"
         const val SCENE_LIVE = "live"
-        const val SCENE_ADJUST = "adjust"
         const val SCENE_STATS = "stats"
+        const val SCENE_HEATMAP = "heatmap"
+        const val SCENE_BUILDER = "builder"
         const val SCENE_PLAN = "plan"
         const val SCENE_HISTORY = "history"
         const val SCENE_SETTINGS = "settings"
@@ -384,6 +402,127 @@ private fun LiveScene(rest: Boolean) {
 @Composable
 private fun StatsScene() {
     KraftStatsScreen(statsState(), onOpen = {}, onBack = {})
+}
+
+private const val HEAT_WEEKS = 52L
+private const val HEAT_MAX_LEVEL = 4
+private const val HEAT_MINUTES = 60
+
+/**
+ * A full training year for the heatmap scene: the weeks set the calendar window, the days colour
+ * the cells, and the milestones fill the ladder. Deterministic, no network, no clock.
+ */
+private fun heatDemo(): WeeksResponse {
+    val end = LocalDate.parse("2026-12-14")
+    val start = end.minusWeeks(HEAT_WEEKS - 1).with(DayOfWeek.MONDAY)
+    val pattern = listOf(3, 2, 2, 3, 1, 3, 2, 0)
+    val weeks = mutableListOf<WeekStat>()
+    val days = mutableListOf<TrainingDay>()
+    var monday = start
+    var index = 0
+    while (!monday.isAfter(end)) {
+        val strength = pattern[index % pattern.size]
+        weeks +=
+            WeekStat(
+                weekStart = CalendarDate(monday.toString()),
+                weekEnd = CalendarDate(monday.plusDays(6).toString()),
+                strengthSessions = strength,
+                bikeSessions = if (index % 9 == 4) 1 else 0,
+                swimSessions = 0,
+                swimMinutes = 0,
+                swimDistanceM = 0,
+                metTarget = strength >= 3,
+            )
+        repeat(strength) { offset ->
+            days +=
+                TrainingDay(
+                    performedOn = CalendarDate(monday.plusDays(listOf(0L, 2L, 4L)[offset]).toString()),
+                    sessions = 1,
+                    strengthSessions = 1,
+                    bikeSessions = 0,
+                    swimSessions = 0,
+                    minutes = HEAT_MINUTES,
+                    distanceM = 0,
+                    level = minOf(strength, HEAT_MAX_LEVEL),
+                )
+        }
+        monday = monday.plusWeeks(1)
+        index++
+    }
+    return WeeksResponse(
+        target = 3,
+        weeks = weeks,
+        days = days,
+        milestones =
+            listOf(
+                Milestone(id = "sessions-50", kind = "sessions", threshold = 50, value = 63, achieved = true),
+                Milestone(id = "sessions-100", kind = "sessions", threshold = 100, value = 63, achieved = false),
+                Milestone(id = "streak-5", kind = "streak", threshold = 5, value = 6, achieved = true),
+                Milestone(id = "streak-10", kind = "streak", threshold = 10, value = 6, achieved = false),
+            ),
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
+@Composable
+private fun HeatmapScene() {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.stats_title)) },
+                navigationIcon = { BackButton(onBack = {}) },
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
+        LazyColumn(
+            Modifier.padding(padding).fillMaxSize(),
+            contentPadding = PaddingValues(Dash.edge),
+            verticalArrangement = Arrangement.spacedBy(Dash.gap),
+        ) {
+            heatmapSections(Load.Ready(heatDemo()))
+            item { DashSectionTitle(stringResource(R.string.stats_progression_title)) }
+            item {
+                DashCard {
+                    listOf(
+                        progression("bench", "Bench press", "Bankdrücken", 80.0, 5, 82.5),
+                        progression("squat", "Squat", "Kniebeuge", 100.0, 5, 102.5),
+                        progression("row", "Barbell row", "Langhantelrudern", 70.0, 8, 72.5),
+                    ).forEach { ProgressRow(it, onOpen = {}) }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
+@Composable
+private fun BuilderScene() {
+    var selection by remember {
+        mutableStateOf(BodyMapSelection(muscles = setOf(Muscle.Chest, Muscle.Shoulders, Muscle.Triceps)))
+    }
+    Scaffold(
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.session_builder_title)) }) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
+        Column(
+            Modifier.padding(padding).fillMaxSize().padding(Dash.edge),
+            verticalArrangement = Arrangement.spacedBy(Dash.gap),
+        ) {
+            BodyMap(
+                selection = selection,
+                onToggle = { selection = selection.toggle(it) },
+            )
+            Text(
+                stringResource(R.string.session_builder_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.session_builder_suggest))
+            }
+        }
+    }
 }
 
 private fun planSet(

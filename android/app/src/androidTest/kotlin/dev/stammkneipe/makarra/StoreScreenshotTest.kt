@@ -5,9 +5,12 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.stammkneipe.makarra.demo.DemoActivity
@@ -54,18 +57,22 @@ class StoreScreenshotTest {
         val expected =
             when (scene) {
                 DemoActivity.SCENE_LIVE -> context.getString(R.string.training_rest_skip)
-                DemoActivity.SCENE_ADJUST -> context.getString(R.string.training_warmup_label, 1)
                 DemoActivity.SCENE_STATS -> context.getString(R.string.stats_title)
+                DemoActivity.SCENE_HEATMAP -> context.getString(R.string.stats_heatmap_title)
+                DemoActivity.SCENE_BUILDER -> context.getString(R.string.session_builder_title)
                 DemoActivity.SCENE_PLAN -> context.getString(R.string.planning_title)
                 DemoActivity.SCENE_HISTORY -> context.getString(R.string.destination_history)
                 DemoActivity.SCENE_SETTINGS -> context.getString(R.string.destination_settings)
                 else -> context.getString(R.string.planning_today)
             }
         val node = compose.onNodeWithText(expected, substring = scene == DemoActivity.SCENE_LIVE)
-        if (scene == DemoActivity.SCENE_ADJUST) {
-            node.assertExists()
-        } else {
-            node.assertIsDisplayed()
+        node.assertIsDisplayed()
+        if (scene == DemoActivity.SCENE_STATS) {
+            // The store card shows the lower half: progression, calculator, muscles, not the week
+            // ring the overview already has.
+            compose
+                .onNode(hasScrollAction())
+                .performScrollToNode(hasText(context.getString(R.string.stats_muscles_title)))
         }
 
         val dir = File(context.getExternalFilesDir(null), "store_screenshots")

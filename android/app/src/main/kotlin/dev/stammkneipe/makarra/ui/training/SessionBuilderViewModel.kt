@@ -3,7 +3,6 @@ package dev.stammkneipe.makarra.ui.training
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.stammkneipe.makarra.model.BodyMapSelection
-import dev.stammkneipe.makarra.model.BodySide
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.Muscle
 import dev.stammkneipe.makarra.model.SessionProposalEntry
@@ -13,18 +12,22 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** The session builder's screen state (issue #285). */
+enum class BuilderStep { Select, Loading, Failed, Review }
+
 data class SessionBuilderState(
     val selection: BodyMapSelection = BodyMapSelection(),
     val proposal: List<SessionProposalEntry> = emptyList(),
-    val loading: Boolean = false,
-    val failed: Boolean = false,
+    val step: BuilderStep = BuilderStep.Select,
+    val proposedFor: BodyMapSelection? = null,
 ) {
+    val loading: Boolean get() = step == BuilderStep.Loading
+    val failed: Boolean get() = step == BuilderStep.Failed
+
     val canLoad: Boolean
         get() = !selection.isEmpty && !loading
 
     val canStart: Boolean
-        get() = proposal.isNotEmpty()
+        get() = step == BuilderStep.Review && proposal.isNotEmpty()
 
     val exercises: List<Exercise>
         get() = proposal.map { it.exercise }
@@ -40,9 +43,12 @@ class SessionBuilderViewModel(
     private val mutable = MutableStateFlow(SessionBuilderState())
     val state: StateFlow<SessionBuilderState> = mutable.asStateFlow()
 
-    fun toggle(muscle: Muscle) = mutable.update { it.copy(selection = it.selection.toggle(muscle)) }
+    fun toggle(muscle: Muscle) =
+        mutable.update {
+            if (it.loading) it else it.copy(selection = it.selection.toggle(muscle), step = BuilderStep.Select)
+        }
 
-    fun side(side: BodySide) = mutable.update { it.copy(selection = it.selection.copy(side = side)) }
+    fun editSelection() = mutable.update { it.copy(step = BuilderStep.Select) }
 
     fun remove(exerciseId: String) =
         mutable.update { state ->
@@ -54,17 +60,12 @@ class SessionBuilderViewModel(
         exerciseId: String,
         exercise: Exercise,
     ) = mutable.update { state ->
-        val kept = state.proposal.filterNot { it.exercise.id == exercise.id }
+        if (exerciseId == exercise.id) return@update state
+        val kept = state.proposal.filterNot { it.exercise.id == exercise.id }.toMutableList()
         val index = kept.indexOfFirst { it.exercise.id == exerciseId }
-        val entry = SessionProposalEntry(exercise)
-        state.copy(
-            proposal =
-                if (index < 0) {
-                    kept + entry
-                } else {
-                    kept.toMutableList().also { it[index] = entry }
-                },
-        )
+        if (index < 0) return@update state
+        kept[index] = SessionProposalEntry(exercise)
+        state.copy(proposal = kept)
     }
 
     fun add(exercise: Exercise) =
@@ -77,13 +78,20 @@ class SessionBuilderViewModel(
         }
 
     fun load() {
-        val muscles = mutable.value.selection.ordered
-        if (muscles.isEmpty() || mutable.value.loading) return
-        mutable.update { it.copy(loading = true, failed = false) }
+        val current = mutable.value
+        if (!current.canLoad) return
+        if (current.proposedFor == current.selection) {
+            mutable.update { it.copy(step = BuilderStep.Review) }
+            return
+        }
+        mutable.update { it.copy(step = BuilderStep.Loading) }
         viewModelScope.launch {
-            runCatching { propose(muscles) }
-                .onSuccess { list -> mutable.update { it.copy(proposal = list, loading = false) } }
-                .onFailure { mutable.update { it.copy(loading = false, failed = true) } }
+            runCatching { propose(current.selection.ordered) }
+                .onSuccess { list ->
+                    mutable.update {
+                        it.copy(proposal = list, proposedFor = current.selection, step = BuilderStep.Review)
+                    }
+                }.onFailure { mutable.update { it.copy(step = BuilderStep.Failed) } }
         }
     }
 }

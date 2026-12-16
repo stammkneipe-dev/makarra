@@ -34,6 +34,8 @@ targets:
     sources:
       - path: Makarra
       - path: Shared
+      - path: ../brand/body-map/body-map.svg
+        buildPhase: resources
     dependencies:
       - target: MakarraWidgets
       # XcodeGen embeds it as "Embed Watch Content" into $(CONTENTS_FOLDER_PATH)/Watch; ProjectTests checks the path.

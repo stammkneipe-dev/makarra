@@ -1,19 +1,22 @@
 package dev.stammkneipe.makarra.ui.training
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -24,10 +27,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -36,6 +41,8 @@ import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.MuscleRole
 import dev.stammkneipe.makarra.model.SessionProposalEntry
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.exercises.ExercisePicker
 import dev.stammkneipe.makarra.ui.exercises.label
@@ -52,7 +59,7 @@ private sealed interface PickTarget {
 /**
  * Tapping muscles on the body map builds a session (issue #285): the server proposes exercises,
  * the user removes, swaps, or adds, and "Training starten" hands the list to the normal live
- * workout. The figure turns into a checklist at an accessibility font scale.
+ * workout.
  */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
@@ -61,16 +68,45 @@ fun SessionBuilderScreen(
     actions: SessionBuilderActions,
     loadCatalog: suspend () -> List<Exercise>,
 ) {
+    val review = state.step == BuilderStep.Review
+    val title = if (review) R.string.session_builder_review else R.string.session_builder_title
+    BackHandler(enabled = review, onBack = actions.editSelection)
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.session_builder_title)) },
-                navigationIcon = { BackButton(actions.back) },
+                title = { Text(stringResource(title)) },
+                navigationIcon = { BackButton(if (review) actions.editSelection else actions.back) },
             )
         },
+        bottomBar = { BuilderBar(state, actions) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
-        BuilderList(state, actions, loadCatalog, Modifier.padding(padding))
+        key(review) { BuilderList(state, actions, loadCatalog, Modifier.padding(padding)) }
+    }
+}
+
+@Composable
+private fun BuilderBar(
+    state: SessionBuilderState,
+    actions: SessionBuilderActions,
+) {
+    val review = state.step == BuilderStep.Review
+    Column(
+        Modifier.navigationBarsPadding().padding(horizontal = EDGE, vertical = Dash.row),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Dash.row),
+    ) {
+        if (state.failed) {
+            Text(stringResource(R.string.session_builder_failed), color = MaterialTheme.colorScheme.error)
+        }
+        ProminentButton(
+            onClick = if (review) actions.start else actions.load,
+            enabled = if (review) state.canStart else state.canLoad,
+            modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
+        ) {
+            if (state.loading) CircularProgressIndicator(Modifier.padding(end = Dash.row).size(20.dp))
+            Text(stringResource(if (review) R.string.training_start else R.string.session_builder_suggest))
+        }
     }
 }
 
@@ -87,14 +123,10 @@ private fun BuilderList(
         contentPadding = PaddingValues(EDGE),
         verticalArrangement = Arrangement.spacedBy(GAP),
     ) {
-        builderHeader(state, actions)
-        proposalItems(state, actions, onPick = { picking = it })
-        item {
-            Button(
-                onClick = actions.start,
-                enabled = state.canStart,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.training_start)) }
+        if (state.step == BuilderStep.Review) {
+            proposalItems(state, actions, onPick = { picking = it })
+        } else {
+            item { BodyMap(state.selection, actions.toggle, Modifier.fillMaxWidth()) }
         }
     }
     picking?.let { target ->
@@ -113,53 +145,16 @@ private fun BuilderList(
     }
 }
 
-private fun LazyListScope.builderHeader(
-    state: SessionBuilderState,
-    actions: SessionBuilderActions,
-) {
-    item { BodyMap(state.selection, actions.toggle, actions.side) }
-    item {
-        Text(
-            stringResource(R.string.session_builder_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-    item {
-        OutlinedButton(
-            onClick = actions.load,
-            enabled = state.canLoad,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(
-                stringResource(
-                    if (state.proposal.isEmpty()) {
-                        R.string.session_builder_suggest
-                    } else {
-                        R.string.session_builder_resuggest
-                    },
-                ),
-            )
-        }
-    }
-    if (state.loading) item { CircularProgressIndicator() }
-    if (state.failed) {
-        item {
-            Text(
-                stringResource(R.string.session_builder_failed),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-    }
-}
-
 private fun LazyListScope.proposalItems(
     state: SessionBuilderState,
     actions: SessionBuilderActions,
     onPick: (PickTarget) -> Unit,
 ) {
-    if (!state.loading && state.proposal.isEmpty() && !state.failed) {
+    item {
+        val names = state.selection.ordered.map { stringResource(it.label()) }
+        Text(names.joinToString(" · "), style = MaterialTheme.typography.titleMedium)
+    }
+    if (state.proposal.isEmpty()) {
         item {
             Text(
                 stringResource(R.string.session_builder_empty),
@@ -175,11 +170,9 @@ private fun LazyListScope.proposalItems(
             onSwap = { onPick(PickTarget.Swap(entry.exercise.id)) },
         )
     }
-    if (state.proposal.isNotEmpty()) {
-        item {
-            TextButton(onClick = { onPick(PickTarget.Add) }) {
-                Text(stringResource(R.string.training_add_exercise))
-            }
+    item {
+        OutlinedButton(onClick = { onPick(PickTarget.Add) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.training_add_exercise))
         }
     }
 }
@@ -190,16 +183,18 @@ private fun ProposalRow(
     onRemove: () -> Unit,
     onSwap: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(entry.exercise.displayName, style = MaterialTheme.typography.bodyLarge)
-        Text(
-            caption(entry),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = onSwap) { Text(stringResource(R.string.training_menu_swap)) }
-            TextButton(onClick = onRemove) { Text(stringResource(R.string.catalog_settings_remove)) }
+    Card(Modifier.fillMaxWidth(), shape = Dash.cardRadius) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = Dash.row)) {
+            Text(entry.exercise.displayName, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                caption(entry),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onSwap) { Text(stringResource(R.string.training_menu_swap)) }
+                TextButton(onClick = onRemove) { Text(stringResource(R.string.catalog_settings_remove)) }
+            }
         }
     }
 }
@@ -214,7 +209,7 @@ private fun caption(entry: SessionProposalEntry): String {
     val labels = mutableListOf<String>()
     for (matched in entry.matchedMuscles) labels += stringResource(matched.label())
     val matched = labels.joinToString(" · ")
-    return if (matched.isEmpty()) shown else shown + " · " + matched
+    return matched.ifEmpty { shown }
 }
 
 @Composable
