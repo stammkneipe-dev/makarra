@@ -180,9 +180,10 @@ private struct PlanOverview: View {
                         training.finished = nil
                     }
                 }
-                if todayFirst { todaySection(today) }
-                ProgramSection(programs: programs, planning: planning, start: { training.start(plan: $0) }, path: $path)
-                if !todayFirst { todaySection(today) }
+                if !todayFirst { programSection }
+                todaySection(today)
+                KraftWeekSection(stats: stats)
+                if todayFirst { programSection }
                 if !upcoming.isEmpty {
                     Section("Demnächst") {
                         ForEach(upcoming) { plan in
@@ -196,6 +197,10 @@ private struct PlanOverview: View {
             }
             .scrollContentBackground(.hidden)
         }
+    }
+
+    private var programSection: some View {
+        ProgramSection(programs: programs, planning: planning, start: { training.start(plan: $0) }, path: $path)
     }
 
     /// Today's plans, or without one the empty state with "Ohne Plan starten" and "Training planen".
@@ -225,9 +230,9 @@ private struct PlanOverview: View {
 
 /// Where the Kraft tab puts what.
 enum KraftLayout {
-    /// Only a program with its own start can take precedence over an empty day.
+    /// A program with its own start takes precedence only when no open plan can start today.
     static func todayFirst(today: [Plan], run: ProgramRun?) -> Bool {
-        !today.isEmpty || run?.status != .active || run?.next == nil
+        today.contains { $0.status == .planned } || run?.status != .active || run?.next == nil
     }
 }
 

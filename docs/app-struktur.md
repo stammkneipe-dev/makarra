@@ -21,8 +21,9 @@ ist der Start jetzt ohne Scrollen sichtbar.
 1. **Der Tagesplan verschwand unter der Statistik.** Nur ohne Plan und ohne aktives
    Programm stand **Heute** oben. Sonst kamen erst Wochen, Kalender, Meilensteine,
    Monatsrückblick, Muskelvolumen und die Liste der Übungen. iOS zeigt zunächst
-   höchstens sechs Übungen, Android alle. Jetzt kommen Start und Planung vor der Statistik.
-   Auf iOS steht ein aktives Programm mit nächster Einheit vor einem leeren Tag.
+   höchstens sechs Übungen, Android alle. Jetzt kommt der Start vor der Statistik.
+   Auf iOS folgen die Wochenübersicht und die Planung vor Kalender und Progression.
+   Ein aktives Programm mit nächster Einheit hat Vorrang, wenn heute kein Plan offen ist.
    Auf Android öffnet die Programmzeile nur die Liste. Dort steht **Heute** immer zuerst.
    Siehe `Features/Training/KraftView.swift:175`, `Features/Programs/ProgramSection.swift:73`
    und `training/KraftOverview.kt:78,253` sowie `Features/Training/KraftStatsProgress.swift:29`.

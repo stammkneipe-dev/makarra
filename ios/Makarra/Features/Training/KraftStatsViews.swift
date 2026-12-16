@@ -1,11 +1,9 @@
 import Charts
 import SwiftUI
 
-/// The week ring, this week's days, the last eight weeks, the training calendar and milestones, and
-/// the progression list below the plans.
-struct KraftStatsSections: View {
+/// The weekly summary stays beside today's workout, independent of the number of upcoming plans.
+struct KraftWeekSection: View {
     let stats: KraftStatsModel
-    @State private var recap: MonthlyRecapRequest?
 
     var body: some View {
         if let response = stats.weeks, let current = response.weeks.last {
@@ -15,9 +13,20 @@ struct KraftStatsSections: View {
                     WeekDaysRow(days: stats.weekDays)
                 }
                 WeeksChart(weeks: Array(response.weeks.suffix(8)), target: response.target)
-                if let from = response.weeks.first?.weekStart, let to = response.weeks.last?.weekEnd {
-                    TrainingHeatmap(days: response.days, from: from, to: to)
-                }
+            }
+            .listRowBackground(Color.surface)
+        }
+    }
+}
+
+struct KraftStatsSections: View {
+    let stats: KraftStatsModel
+    @State private var recap: MonthlyRecapRequest?
+
+    var body: some View {
+        if let response = stats.weeks, let from = response.weeks.first?.weekStart, let to = response.weeks.last?.weekEnd {
+            Section {
+                TrainingHeatmap(days: response.days, from: from, to: to)
                 if !response.milestones.isEmpty {
                     MilestonesCard(milestones: response.milestones)
                 }
