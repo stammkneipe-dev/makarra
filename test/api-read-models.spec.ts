@@ -112,7 +112,7 @@ describe("weekly stats", () => {
     const response = await getAt(NEW_YEAR_BERLIN, token, "/api/stats/weeks?weeks=2");
     expect(response.status).toBe(200);
     const stats = WeeksSchema.parse(await response.json());
-    expect(stats.target).toBe(3);
+    expect(stats.target).toBe(2);
     expect(stats.weeks).toEqual([
       {
         week_start: "2025-12-22",
@@ -132,7 +132,7 @@ describe("weekly stats", () => {
         swim_sessions: 0,
         swim_minutes: 0,
         swim_distance_m: 0,
-        met_target: false,
+        met_target: true,
       },
     ]);
   });
@@ -207,7 +207,7 @@ describe("profile", () => {
     expect(ProfileSchema.parse(await read.json())).toEqual({
       display_name: "rm-profile",
       height_cm: null,
-      weekly_strength_target: 3,
+      weekly_strength_target: 2,
       bar_weight_kg: 20,
       enabled_plates_kg: [25, 20, 15, 10, 5, 2.5, 1.25],
       plate_colors: {},

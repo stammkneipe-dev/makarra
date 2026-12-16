@@ -3,6 +3,10 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 const BUILTIN_IDS = [
+  "ganzkoerper-einsteiger-2",
+  "ganzkoerper-einsteiger-1",
+  "kurzhantel-ganzkoerper-2",
+  "kurzhantel-ganzkoerper-1",
   "ganzkoerper-einsteiger-3",
   "kurzhantel-ganzkoerper-3",
   "oberkoerper-unterkoerper-4",
@@ -20,7 +24,7 @@ const BUILTIN_IDS = [
 const IdRows = z.array(z.object({ id: z.string(), next_program_id: z.string().nullable() }));
 
 describe("built-in programs migration", () => {
-  it("seeds the twelve programs in order, each pointing at an existing next program", async () => {
+  it("seeds the sixteen programs in order, each pointing at an existing next program", async () => {
     const result = await env.DB.prepare(
       "SELECT id, next_program_id FROM programs WHERE user_id IS NULL ORDER BY position",
     ).all();
@@ -49,7 +53,7 @@ describe("built-in programs migration", () => {
       )
       .parse(result.results);
 
-    expect(rows).toHaveLength(189);
+    expect(rows).toHaveLength(221);
 
     const cardio = rows.filter((row) => row.kind !== "strength").map((row) => row.exercise_id);
 

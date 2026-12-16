@@ -4271,6 +4271,9 @@
         }
       }
     },
+    "1×": {
+      "shouldTranslate": false
+    },
     "2×": {
       "shouldTranslate": false
     },
@@ -16837,40 +16840,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Виконується"
-          }
-        }
-      }
-    },
-    "Läuft auch mit zwei Einheiten pro Woche, dauert dann länger.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يعمل أيضًا بوحدتين في الأسبوع، لكنه يستغرق وقتًا أطول."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Also works with two sessions a week. It just takes longer."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "También funciona con dos sesiones por semana, solo que dura más."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Também funciona com duas sessões por semana, só demora mais."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Працює й з двома тренуваннями на тиждень. Просто триває довше."
           }
         }
       }

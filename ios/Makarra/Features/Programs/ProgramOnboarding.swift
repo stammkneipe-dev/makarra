@@ -67,14 +67,7 @@ struct ProgramOnboarding: View {
             if let pick = ProgramSuggestion.pick(answers, programs: programs.programs.value ?? []) {
                 Section {
                     NavigationLink(value: ProgramRoute(id: pick.best.id)) {
-                        VStack(alignment: .leading, spacing: Theme.Space.row) {
-                            ProgramRow(program: pick.best)
-                            if answers.frequency == .two {
-                                Text("Läuft auch mit zwei Einheiten pro Woche, dauert dann länger.")
-                                    .typeRole(.footnote)
-                                    .foregroundStyle(Color.inkSecondary)
-                            }
-                        }
+                        ProgramRow(program: pick.best)
                     }
                     .accessibilityHint("Ansehen")
                 } header: {

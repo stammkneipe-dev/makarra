@@ -8,19 +8,23 @@ struct ProgramSuggestionTests {
     private static let table: [(A.Equipment, A.Experience, A.Frequency, String)] = {
         var rows: [(A.Equipment, A.Experience, A.Frequency, String)] = []
         for experience in A.Experience.allCases {
-            for frequency in A.Frequency.allCases {
-                rows.append((.dumbbells, experience, frequency, ProgramSuggestion.dumbbells))
-            }
-        }
-        for frequency in A.Frequency.allCases {
-            rows.append((.gym, .new, frequency, ProgramSuggestion.fullBody))
+            rows += [
+                (.dumbbells, experience, .one, ProgramSuggestion.dumbbells1),
+                (.dumbbells, experience, .two, ProgramSuggestion.dumbbells2),
+                (.dumbbells, experience, .three, ProgramSuggestion.dumbbells),
+                (.dumbbells, experience, .four, ProgramSuggestion.dumbbells),
+                (.dumbbells, experience, .fiveToSix, ProgramSuggestion.dumbbells),
+                (.gym, experience, .one, ProgramSuggestion.fullBody1),
+                (.gym, experience, .two, ProgramSuggestion.fullBody2),
+            ]
         }
         rows += [
-            (.gym, .underAYear, .two, ProgramSuggestion.fullBody),
+            (.gym, .new, .three, ProgramSuggestion.fullBody),
+            (.gym, .new, .four, ProgramSuggestion.fullBody),
+            (.gym, .new, .fiveToSix, ProgramSuggestion.fullBody),
             (.gym, .underAYear, .three, ProgramSuggestion.fullBody),
             (.gym, .underAYear, .four, ProgramSuggestion.upperLower),
             (.gym, .underAYear, .fiveToSix, ProgramSuggestion.upperLower),
-            (.gym, .overAYear, .two, ProgramSuggestion.fullBody),
             (.gym, .overAYear, .three, ProgramSuggestion.pushPullLegs3),
             (.gym, .overAYear, .four, ProgramSuggestion.upperLower),
             (.gym, .overAYear, .fiveToSix, ProgramSuggestion.pushPullLegs6),
@@ -29,7 +33,7 @@ struct ProgramSuggestionTests {
     }()
 
     @Test func coversEveryRowOfTheTable() {
-        #expect(Self.table.count == 24)
+        #expect(Self.table.count == 30)
         for (equipment, experience, frequency, expected) in Self.table {
             let answers = A(frequency: frequency, experience: experience, equipment: equipment)
             #expect(ProgramSuggestion.bestID(answers) == expected, "\(equipment) \(experience) \(frequency)")

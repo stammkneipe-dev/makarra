@@ -21,7 +21,7 @@ describe("mcp program tools", () => {
       await structured(token, "list_programs", "{}"),
     );
 
-    expect(programs[0]).toMatchObject({ id: "ganzkoerper-einsteiger-3", builtin: true });
+    expect(programs[0]).toMatchObject({ id: "ganzkoerper-einsteiger-2", builtin: true });
 
     expect(programs[0]?.workout_count).toBeGreaterThan(0);
 
@@ -29,7 +29,7 @@ describe("mcp program tools", () => {
       await structured(token, "list_programs", '{"detail":true}'),
     );
 
-    expect(full.programs[0]).toMatchObject({ id: "ganzkoerper-einsteiger-3", builtin: true });
+    expect(full.programs[0]).toMatchObject({ id: "ganzkoerper-einsteiger-2", builtin: true });
   });
 
   it("creates a program like POST /api/programs", async () => {
