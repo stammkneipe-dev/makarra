@@ -190,6 +190,8 @@ private struct DemoAPI {
         case ["api", "bodyweight", "trend"]:
             return #"{"from":"\#(day(-182))","to":"\#(day(0))","points":[{"id":"bw-1","measured_on":"\#(day(-1))","weight_kg":84.2,"notes":null}],"latest":{"id":"bw-1","measured_on":"\#(day(-1))","weight_kg":84.2,"notes":null},"delta_kg":null,"window_delta_kg":0,"slope_kg_per_week":null}"#
         case ["api", "exercises"]: return #"{"exercises":[\#(bench), \#(incline), \#(row)]}"#
+        case ["api", "session-proposal"]:
+            return #"{"proposal":[{"exercise":\#(bench),"matched_muscles":["chest"],"last_used_on":"\#(day(-1))"},{"exercise":\#(incline),"matched_muscles":["chest","shoulders"],"last_used_on":null},{"exercise":\#(row),"matched_muscles":["back"],"last_used_on":null}]}"#
         case _ where segments.count == 4 && segments[0...1] == ["api", "exercises"] && segments[3] == "similar":
             return #"{"suggestions":[\#(inclineWithRank)]}"#
         case _ where segments.count == 4 && segments[0...1] == ["api", "exercises"] && segments[3] == "settings":

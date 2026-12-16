@@ -101,6 +101,18 @@ extension Endpoint where Response == ExerciseSuggestions {
     }
 }
 
+extension Endpoint where Response == SessionProposals {
+    /// A session for the tapped muscles (issue #285), ranked by the server.
+    static func sessionProposal(muscles: [Muscle], limit: Int = 5) -> Self {
+        Endpoint(
+            .get,
+            ["api", "session-proposal"],
+            query: muscles.map { URLQueryItem(name: "muscles", value: $0.rawValue) }
+                + [URLQueryItem(name: "limit", value: String(limit))]
+        )
+    }
+}
+
 extension Endpoint where Response == Exercise {
     static func createExercise(_ draft: OwnExerciseDraft) throws(UnencodableBody) -> Self {
         Endpoint(.post, ["api", "exercises"], body: try MakarraJSON.encode(OwnExerciseBody(draft: draft, includesKind: true)))
