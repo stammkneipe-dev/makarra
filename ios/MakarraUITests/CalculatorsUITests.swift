@@ -69,6 +69,18 @@ final class CalculatorsUITests: XCTestCase {
             app.swipeUp()
         }
         XCTAssertTrue(bmi.isHittable)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "calculators-ax"
+        shot.lifetime = .keepAlways
+        add(shot)
+        // Audit the filled sheet at rest, not mid-scroll: rows clipped under the glass navigation bar
+        // fail contrast against the blur at whatever offset the swipes stop (as in
+        // AccessibilityAuditTests, "Über & Diagnose"). The default-size test audits every result.
+        let weight = app.textFields["Gewicht"]
+        for _ in 0..<10 where !weight.isHittable {
+            app.swipeDown()
+        }
+        XCTAssertTrue(weight.isHittable)
         try audit(app)
     }
 
