@@ -4,7 +4,7 @@ Use demo data for marketing images. Use the real app for connectivity tests. A s
 
 ## How the demo mode works
 
-`DemoActivity` lives in `android/app/src/debug/` (source set `debug`), with fake state for seven scenes: `overview`, `live` (rest timer running), `adjust`, `stats`, `plan`, `history`, `settings`. It renders the production composables (real `ExerciseCard`, `RestBanner`, `KraftStatsScreen`, `PlanListScreen`, `HistoryScreen`, `SettingsScreen`, `WeekChart`) with no-op actions, seeded fake data, no network, no account and no persistence. Because it is only in `src/debug`, release builds cannot contain it; `StoreScreenshotTest` (androidTest, debug variant only) launches it and captures the window.
+`DemoActivity` lives in `android/app/src/debug/` (source set `debug`), with fake state for eight scenes: `overview`, `live` (rest timer running), `adjust`, `stats`, `heatmap` (training calendar, milestones, progression), `builder` (body map), `plan`, `history`, `settings`. It renders the production composables (real `ExerciseCard`, `RestBanner`, `KraftStatsScreen`, `PlanListScreen`, `HistoryScreen`, `SettingsScreen`, `WeekChart`) with no-op actions, seeded fake data, no network, no account and no persistence. Because it is only in `src/debug`, release builds cannot contain it; `StoreScreenshotTest` (androidTest, debug variant only) launches it and captures the window.
 
 Extras: `dev.stammkneipe.makarra.demo.SCENE` / `.DARK`. Instrumentation arguments: `scene`, `dark`, `out`.
 
@@ -26,7 +26,7 @@ python3 android/scripts/store_screenshots.py all --build
 Stages, run separately when debugging:
 
 ```sh
-python3 android/scripts/store_screenshots.py capture   # 2 locales x light/dark x 7 scenes
+python3 android/scripts/store_screenshots.py capture   # 2 locales x light/dark x 8 scenes
 python3 android/scripts/store_screenshots.py compose   # cards + featureGraphic + banner
 ```
 
@@ -34,9 +34,9 @@ python3 android/scripts/store_screenshots.py compose   # cards + featureGraphic 
 
 `compose` writes, from the light captures:
 
-- `android/fastlane/metadata/android/{de-DE,en-US}/images/icon.png` (1024², copied from `brand/makarra-icon-1024.png`)
+- `android/fastlane/metadata/android/{de-DE,en-US}/images/icon.png` (512², resized from `brand/makarra-icon-1024.png`)
 - `.../images/featureGraphic.png` (1024×500, own design: icon, "Makarra", localized tagline)
-- `.../images/phoneScreenshots/1..7.png` (1080×2400 store cards: headline band in brand paper/ink/kraft + screenshot in a simple phone frame)
+- `.../images/phoneScreenshots/1..8.png` (1080×2400 store cards: headline band in brand paper/ink/kraft + screenshot in a simple phone frame)
 - `docs/store/cards-{de,en}/*.jpg` (560 px wide, README row), `docs/store/plain-{de,en}/*.png` (540 px, the collapsible in the README), `docs/store/banner-{de,en}.png` (1024×500), `docs/store/icon.png`
 
 Headlines and colors are defined in the script (`SCENES`, `PAPER`/`INK`/`KRAFT` from `MakarraTheme.kt`); keep them short natural phrases, no semicolons. Fastlane `phoneScreenshots/` uses the dark set (stores show one set); the README gets both light and `*-dark` cards and plain shots, switched with `<picture>`/`prefers-color-scheme`. The feature graphic and README banner stay light: the icon's paper tile blends into the paper ground and reads as a sticker block on dark (verified visually).
