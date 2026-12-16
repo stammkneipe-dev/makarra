@@ -243,7 +243,7 @@ internal class FakeApi : MakarraApi {
 
     override suspend fun trend(weeks: Int): TrendResponse = unexpected("trend")
 
-    override suspend fun weeks(): WeeksResponse = unexpected("weeks")
+    override suspend fun weeks(weeks: Int): WeeksResponse = unexpected("weeks")
 
     override suspend fun progression(): ProgressionOverview = unexpected("progression")
 

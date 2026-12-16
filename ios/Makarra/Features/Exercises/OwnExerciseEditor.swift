@@ -5,21 +5,21 @@ import SwiftUI
 struct OwnExerciseEditor: View {
     enum Mode {
         case create(name: String)
-        case edit(Exercise)
+        case edit(ExerciseSummary)
     }
 
     let app: LoginState
     let mode: Mode
-    var choose: ((Exercise) -> Void)?
+    var choose: ((ExerciseSummary) -> Void)?
     @State private var draft: OwnExerciseDraft
     @State private var saving = false
     @State private var saved = false
     @State private var failure: String?
     @State private var issues: [String: String] = [:]
-    @State private var existing: Exercise?
+    @State private var existing: ExerciseSummary?
     @Environment(\.dismiss) private var dismiss
 
-    init(app: LoginState, mode: Mode, choose: ((Exercise) -> Void)? = nil) {
+    init(app: LoginState, mode: Mode, choose: ((ExerciseSummary) -> Void)? = nil) {
         self.app = app
         self.mode = mode
         self.choose = choose
@@ -126,7 +126,7 @@ struct OwnExerciseEditor: View {
     }
 
     @ViewBuilder
-    private func existingSection(_ exercise: Exercise) -> some View {
+    private func existingSection(_ exercise: ExerciseSummary) -> some View {
         Section {
             if exercise.isOwn {
                 Button(exercise.isArchived ? String(localized: "Wiederherstellen und nehmen") : String(localized: "Diese nehmen")) {
@@ -171,7 +171,7 @@ struct OwnExerciseEditor: View {
         }
     }
 
-    private func update(_ exercise: Exercise) async {
+    private func update(_ exercise: ExerciseSummary) async {
         do {
             finish(try await app.exerciseCatalog.update(id: exercise.id, .details(draft), using: app))
         } catch {
@@ -186,7 +186,7 @@ struct OwnExerciseEditor: View {
     }
 
     /// Takes the exercise a 409 named; an archived own one is restored first.
-    private func take(_ exercise: Exercise) async {
+    private func take(_ exercise: ExerciseSummary) async {
         guard exercise.isArchived else { return finish(exercise) }
         do {
             finish(try await app.exerciseCatalog.update(id: exercise.id, .archived(false), using: app))
@@ -195,7 +195,7 @@ struct OwnExerciseEditor: View {
         }
     }
 
-    private func finish(_ exercise: Exercise) {
+    private func finish(_ exercise: ExerciseSummary) {
         saved.toggle()
         dismiss()
         choose?(exercise)

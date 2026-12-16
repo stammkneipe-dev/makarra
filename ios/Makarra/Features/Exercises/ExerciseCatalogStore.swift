@@ -3,19 +3,20 @@ import Observation
 
 /// The exercise catalog of one sign-in, shared by every picker and the own-exercise list (ADR-013). It
 /// loads once, archived own exercises included, and every change replaces the row in memory, so a new,
-/// renamed, or archived exercise is right in all pickers at once.
+/// renamed, or archived exercise is right in all pickers at once. The rows are summaries (#201): the
+/// how-to steps stay on `GET /api/exercises/{id}`, which the detail sheet loads when it opens.
 @MainActor
 @Observable
 final class ExerciseCatalogStore {
     /// What a create produced. A 409 names an exercise that already has the name.
     enum CreateOutcome: Equatable {
-        case created(Exercise)
-        case catalog(Exercise)
-        case own(Exercise)
+        case created(ExerciseSummary)
+        case catalog(ExerciseSummary)
+        case own(ExerciseSummary)
         case failed(APIError)
     }
 
-    private(set) var phase: Loadable<[Exercise]> = .loading
+    private(set) var phase: Loadable<[ExerciseSummary]> = .loading
     @ObservationIgnored private var inFlight = false
 
     /// Loads unless the catalog is already here; a failed load is retried.
@@ -30,7 +31,7 @@ final class ExerciseCatalogStore {
         defer { inFlight = false }
         phase = phase.reloading
         do {
-            let list = try await app.send(.exercises(includeArchived: true))
+            let list = try await app.send(.exerciseSummaries(includeArchived: true))
             phase = phase.finished(.success(list.exercises))
         } catch {
             phase = phase.finished(.failure(error))
@@ -42,39 +43,41 @@ final class ExerciseCatalogStore {
         phase = .loading
     }
 
-    private var all: [Exercise] { phase.value ?? [] }
+    private var all: [ExerciseSummary] { phase.value ?? [] }
 
     /// What the pickers offer: strength and cardio, archived ones left out.
-    var attachable: [Exercise] {
-        ExerciseCatalog.attachable(ExerciseList(exercises: all.filter { !$0.isArchived }))
+    var attachable: [ExerciseSummary] {
+        ExerciseCatalog.attachable(all.filter { !$0.isArchived })
     }
 
-    var own: [Exercise] { sortedOwn.filter { !$0.isArchived } }
+    var own: [ExerciseSummary] { sortedOwn.filter { !$0.isArchived } }
 
-    var archived: [Exercise] { sortedOwn.filter(\.isArchived) }
+    var archived: [ExerciseSummary] { sortedOwn.filter(\.isArchived) }
 
-    private var sortedOwn: [Exercise] {
+    private var sortedOwn: [ExerciseSummary] {
         all.filter(\.isOwn).sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
     }
 
-    func exercise(id: String) -> Exercise? {
+    func exercise(id: String) -> ExerciseSummary? {
         all.first { $0.id == id }
     }
 
     func create(_ draft: OwnExerciseDraft, using app: LoginState) async -> CreateOutcome {
         do {
             let created = try await app.send(try encoded { () throws(UnencodableBody) in try .createExercise(draft) })
-            replace(created)
-            return .created(created)
+            let summary = ExerciseSummary(created)
+            replace(summary)
+            return .created(summary)
         } catch {
             return outcome(of: error)
         }
     }
 
-    func update(id: String, _ change: ExerciseChange, using app: LoginState) async throws(APIError) -> Exercise {
+    func update(id: String, _ change: ExerciseChange, using app: LoginState) async throws(APIError) -> ExerciseSummary {
         let updated = try await app.send(try encoded { () throws(UnencodableBody) in try .updateExercise(id: id, change) })
-        replace(updated)
-        return updated
+        let summary = ExerciseSummary(updated)
+        replace(summary)
+        return summary
     }
 
     func delete(id: String, using app: LoginState) async throws(APIError) {
@@ -82,7 +85,7 @@ final class ExerciseCatalogStore {
         phase = phase.map { list in list.filter { $0.id != id } }
     }
 
-    private func replace(_ exercise: Exercise) {
+    private func replace(_ exercise: ExerciseSummary) {
         phase = phase.map { list in
             var next = list.filter { $0.id != exercise.id }
             next.append(exercise)

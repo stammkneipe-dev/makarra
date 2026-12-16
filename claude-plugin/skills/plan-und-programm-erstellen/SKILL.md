@@ -41,7 +41,7 @@ cardio, with one primary muscle and up to three secondary; cardio has no muscles
 `measure` to time for a hold such as a plank.
 
 `list_templates`, `list_programs`, `list_sessions`, and `list_plans` are the only sources
-for those ids.
+for those ids. They return summaries; `detail` true adds exercises and sets.
 
 ## Create
 

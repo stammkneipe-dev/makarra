@@ -22,11 +22,12 @@ const INSTRUCTIONS =
   "Makarra is a free fitness tracker for the signed-in user: strength workouts, rides, swims, " +
   "bodyweight, plans, templates, and programs. Weights are kg, heights cm, swim durations " +
   "minutes, other durations seconds, dates YYYY-MM-DD in Europe/Berlin. Resolve exercise ids " +
-  "with search_exercises; create_exercise only when that search finds none. Log a finished " +
-  "strength session with log_strength_session, optionally with plan_id to complete that plan. " +
-  "No tool deletes a session or a weigh-in; delete_plan is the only delete and does not remove " +
-  "logged sessions. Repeat the same client_request_id to retry a write without a duplicate. One " +
-  "weigh-in per day.";
+  "with search_exercises; create_exercise only when that search finds none. List tools return " +
+  "summaries: pass detail: true only when you need every set, and keep limit small. Log a " +
+  "finished strength session with log_strength_session, optionally with plan_id to complete " +
+  "that plan. No tool deletes a session or a weigh-in; delete_plan is the only delete and does " +
+  "not remove logged sessions. Repeat the same client_request_id to retry a write without a " +
+  "duplicate. One weigh-in per day.";
 
 /** One server per request, scoped to one user: stateless, no MCP session to keep. */
 export function mcpServer(context: ToolContext): McpServer {

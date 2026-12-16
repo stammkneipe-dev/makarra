@@ -101,7 +101,7 @@ struct CardioPickerTests {
             try exercise("ergometer", kind: "bike", name: "Zwift"),
             try exercise("rowing-machine", kind: "cardio", name: "Rowing Machine"),
         ])
-        let groups = ExerciseCatalog.groups(ExerciseCatalog.attachable(list))
+        let groups = ExerciseCatalog.groups(ExerciseCatalog.attachable(list.exercises))
         #expect(groups.map(\.title) == ["Ausdauer", "Kraft"])
         #expect(groups.map { $0.exercises.map(\.id) } == [["rowing-machine"], ["squat"]])
     }

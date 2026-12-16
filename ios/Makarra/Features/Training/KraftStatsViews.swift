@@ -1,9 +1,11 @@
 import Charts
 import SwiftUI
 
-/// The week ring, this week's days, the last eight weeks, and the progression list above the plans.
+/// The week ring, this week's days, the last eight weeks, the training calendar and milestones, and
+/// the progression list above the plans.
 struct KraftStatsSections: View {
     let stats: KraftStatsModel
+    @State private var recap: MonthlyRecapRequest?
 
     var body: some View {
         if let response = stats.weeks, let current = response.weeks.last {
@@ -12,9 +14,19 @@ struct KraftStatsSections: View {
                 if !stats.weekDays.isEmpty {
                     WeekDaysRow(days: stats.weekDays)
                 }
-                WeeksChart(weeks: response.weeks, target: response.target)
+                WeeksChart(weeks: Array(response.weeks.suffix(8)), target: response.target)
+                if let from = response.weeks.first?.weekStart, let to = response.weeks.last?.weekEnd {
+                    TrainingHeatmap(days: response.days, from: from, to: to)
+                }
+                if !response.milestones.isEmpty {
+                    MilestonesCard(milestones: response.milestones)
+                }
+                MonthlyRecapButton(days: response.days) { recap = $0 }
             }
             .listRowBackground(Color.surface)
+            .sheet(item: $recap) { request in
+                MonthlyRecapSheet(days: request.days, month: request.month)
+            }
         }
         MuscleVolumeSection(model: stats.muscles)
         if !stats.progress.isEmpty {
@@ -164,5 +176,179 @@ private struct WeeksChart: View {
             .frame(height: Theme.Size.chartWeeks)
         }
         .padding(.vertical, Theme.Space.row)
+    }
+}
+
+/// The year as calendar columns, Monday first, kraft by number of sessions. Scrolls to today.
+private struct TrainingHeatmap: View {
+    let days: [TrainingDay]
+    let from: CalendarDate
+    let to: CalendarDate
+
+    private static let cell: CGFloat = 10
+    private static let gap: CGFloat = 3
+
+    private var weeks: [KraftStats.HeatWeek] { KraftStats.heatWeeks(days: days, from: from, to: to) }
+    private var trainedDays: Int { weeks.reduce(0) { $0 + $1.days.compactMap(\.self).filter { $0.sessions > 0 }.count } }
+    private var sessions: Int { days.reduce(0) { $0 + $1.sessions } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.row) {
+            Text("Trainingskalender")
+                .typeRole(.sectionHead)
+            ScrollView(.horizontal, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                    monthRow
+                    HStack(alignment: .top, spacing: Self.gap) {
+                        ForEach(weeks) { week in
+                            VStack(spacing: Self.gap) {
+                                ForEach(0..<7, id: \.self) { index in
+                                    if let day = week.days[index] {
+                                        cell(day)
+                                    } else {
+                                        Color.clear.frame(width: Self.cell, height: Self.cell)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    legend
+                }
+            }
+            .defaultScrollAnchor(.trailing)
+        }
+        .padding(.vertical, Theme.Space.row)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Trainingskalender: \(trainedDays) Trainingstage, \(sessions) Trainings"))
+    }
+
+    private var monthRow: some View {
+        let width = CGFloat(weeks.count) * (Self.cell + Self.gap)
+        return ZStack(alignment: .leading) {
+            Color.clear.frame(width: width, height: 14)
+            ForEach(KraftStats.heatMonths(weeks)) { mark in
+                Text(mark.name)
+                    .typeRole(.caption)
+                    .foregroundStyle(Color.inkSecondary)
+                    .fixedSize()
+                    .offset(x: CGFloat(mark.week) * (Self.cell + Self.gap))
+            }
+        }
+    }
+
+    private var legend: some View {
+        HStack(spacing: Theme.Space.unit) {
+            Text("Weniger")
+                .typeRole(.caption)
+                .foregroundStyle(Color.inkSecondary)
+            ForEach(0...4, id: \.self) { level in
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(heatColor(level))
+                    .frame(width: Self.cell, height: Self.cell)
+            }
+            Text("Mehr")
+                .typeRole(.caption)
+                .foregroundStyle(Color.inkSecondary)
+        }
+    }
+
+    private func cell(_ day: KraftStats.HeatDay) -> some View {
+        RoundedRectangle(cornerRadius: 2)
+            .fill(heatColor(day.level))
+            .frame(width: Self.cell, height: Self.cell)
+    }
+
+    /// One kraft ramp for all levels; a rest day stays a visible hairline cell.
+    private func heatColor(_ level: Int) -> Color {
+        switch level {
+        case 0: Color.hairline
+        case 1: Color.kraft.opacity(0.25)
+        case 2: Color.kraft.opacity(0.5)
+        case 3: Color.kraft.opacity(0.75)
+        default: Color.kraft
+        }
+    }
+}
+
+/// The reached badges and the next goal, with a bar of how far it is.
+private struct MilestonesCard: View {
+    let milestones: [Milestone]
+
+    private var achieved: [Milestone] { milestones.filter(\.achieved) }
+    private var next: Milestone? { milestones.first { !$0.achieved } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.row) {
+            Text("Meilensteine")
+                .typeRole(.sectionHead)
+            if let next {
+                VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                    Text("Nächstes Ziel: \(next.title)")
+                        .typeRole(.body)
+                    ProgressView(value: Double(next.value), total: Double(max(1, next.threshold)))
+                        .tint(Color.kraft)
+                    Text("\(next.value)/\(next.threshold)")
+                        .typeRole(.caption)
+                        .foregroundStyle(Color.inkSecondary)
+                        .monospacedDigit()
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(String(localized: "Nächstes Ziel: \(next.title), \(next.value) von \(next.threshold)"))
+            }
+            if !achieved.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Theme.Space.row) {
+                        ForEach(achieved.suffix(6)) { milestone in
+                            Label(milestone.title, systemImage: "checkmark.seal.fill")
+                                .typeRole(.caption)
+                                .padding(.horizontal, Theme.Space.row)
+                                .padding(.vertical, Theme.Space.unit)
+                                .background(Color.kraft.opacity(0.15), in: Capsule())
+                                .foregroundStyle(Color.kraftInk)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.vertical, Theme.Space.row)
+    }
+}
+
+/// What the recap sheet shows: the month and the year's day counts to read it from.
+struct MonthlyRecapRequest: Identifiable {
+    let month: CalendarDate
+    let days: [TrainingDay]
+
+    var id: String { month.description }
+}
+
+private struct MonthlyRecapButton: View {
+    let days: [TrainingDay]
+    let open: (MonthlyRecapRequest) -> Void
+
+    var body: some View {
+        if let today = CalendarDate.today(now: Date()),
+           let month = CalendarDate(year: today.year, month: today.month, day: 1),
+           !days.isEmpty {
+            Button {
+                open(MonthlyRecapRequest(month: month, days: days))
+            } label: {
+                Label("Monatsrückblick teilen", systemImage: "square.and.arrow.up")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.glass)
+            .padding(.vertical, Theme.Space.row)
+        }
+    }
+}
+
+extension Milestone {
+    /// "100 Trainings" or "7 Tage Serie"; a kind from a newer Worker stays blank.
+    var title: String {
+        switch kind {
+        case .sessions: String(localized: "\(threshold) Trainings")
+        case .streak: String(localized: "\(threshold) Tage Serie")
+        case .unknown: ""
+        }
     }
 }

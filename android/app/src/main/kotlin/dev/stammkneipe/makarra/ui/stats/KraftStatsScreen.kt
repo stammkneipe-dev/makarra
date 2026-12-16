@@ -89,6 +89,7 @@ fun KraftStatsScreen(
             section(R.string.stats_weeks_title, state.weeks) { weeks ->
                 item { DashCard { WeekChart(weeks) } }
             }
+            heatmapSections(state.weeks)
             section(R.string.stats_progression_title, state.progression) { list ->
                 item {
                     DashCard {

@@ -483,4 +483,19 @@
     <string name="measurement_kind_thigh_right">Right thigh</string>
     <string name="measurement_kind_calf_left">Left calf</string>
     <string name="measurement_kind_calf_right">Right calf</string>
+    <string name="stats_heatmap_title">Training calendar</string>
+    <string name="stats_heatmap_less">Less</string>
+    <string name="stats_heatmap_more">More</string>
+    <string name="stats_heatmap_summary">%1$d training days, %2$d workouts</string>
+    <string name="stats_milestones_title">Milestones</string>
+    <string name="stats_milestone_next">Next goal: %1$s</string>
+    <string name="stats_milestone_progress">%1$d of %2$d</string>
+    <string name="stats_milestone_sessions">Workouts: %1$d</string>
+    <string name="stats_milestone_streak">Streak: %1$d days</string>
+    <string name="recap_share">Share monthly recap</string>
+    <string name="recap_title">Monthly recap</string>
+    <string name="recap_sessions">Workouts</string>
+    <string name="recap_training_days">Training days: %1$d</string>
+    <string name="recap_minutes">Minutes: %1$d</string>
+    <string name="recap_streak">Streak: %1$d days</string>
 </resources>

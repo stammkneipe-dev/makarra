@@ -221,10 +221,40 @@ data class WeekStat(
     @SerialName("met_target") val metTarget: Boolean,
 )
 
+/** One day with training from GET /api/stats/weeks; the heatmap colours it by [level]. */
+@Serializable
+data class TrainingDay(
+    @SerialName("performed_on") val performedOn: CalendarDate,
+    val sessions: Int,
+    @SerialName("strength_sessions") val strengthSessions: Int,
+    @SerialName("bike_sessions") val bikeSessions: Int,
+    @SerialName("swim_sessions") val swimSessions: Int,
+    val minutes: Int,
+    @SerialName("distance_m") val distanceM: Int,
+    /** 0 rest, 1 to 3 that many sessions, 4 four or more. */
+    val level: Int,
+)
+
+/** A step of the session or streak ladder; a kind from a newer server stays a plain string. */
+@Serializable
+data class Milestone(
+    val id: String,
+    val kind: String,
+    val threshold: Int,
+    val value: Int,
+    val achieved: Boolean,
+) {
+    val isSessions: Boolean get() = kind == "sessions"
+    val isStreak: Boolean get() = kind == "streak"
+}
+
+/** [days] and [milestones] are additive: a server before them sends none. */
 @Serializable
 data class WeeksResponse(
     val target: Int,
     val weeks: List<WeekStat>,
+    val days: List<TrainingDay> = emptyList(),
+    val milestones: List<Milestone> = emptyList(),
 )
 
 @Serializable

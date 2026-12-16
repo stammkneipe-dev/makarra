@@ -2,6 +2,7 @@ package dev.stammkneipe.makarra.ui.share
 
 import android.app.Application
 import android.content.Intent
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasClickAction
@@ -16,8 +17,10 @@ import androidx.test.core.app.ApplicationProvider
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.SessionExercise
 import dev.stammkneipe.makarra.model.StrengthSession
+import dev.stammkneipe.makarra.model.TrainingDay
 import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.ui.MakarraTheme
+import dev.stammkneipe.makarra.ui.stats.MonthlyRecap
 import dev.stammkneipe.makarra.ui.stats.assertKeysShip
 import org.junit.Rule
 import org.junit.Test
@@ -27,6 +30,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.time.YearMonth
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -108,6 +112,34 @@ class ShareBitmapTest {
         compose.setContent { MakarraTheme { ShareCardPreview(session(), week) } }
         compose.onNodeWithText("2").assertExists()
         compose.onNodeWithContentDescription("2× Kraft diese Woche").assertExists()
+    }
+
+    @Test
+    fun theRecapLayoutStaysInsideTheSafeZone() {
+        val layout = MonthlyRecapLayout()
+
+        assertEquals(ShareSafeZone.rect(RECAP_WIDTH, RECAP_HEIGHT), layout.safeRect)
+        listOf(layout.titleRect, layout.sessionsRect, layout.statsRect, layout.gridRect, layout.lockupRect)
+            .forEach { rect -> assertTrue(layout.safeRect.contains(rect), rect.toString()) }
+        assertTrue(layout.titleRect.bottom <= layout.sessionsRect.top)
+        assertTrue(layout.sessionsRect.bottom <= layout.statsRect.top)
+        assertTrue(layout.statsRect.bottom <= layout.gridRect.top)
+        assertTrue(layout.gridRect.bottom <= layout.lockupRect.top)
+    }
+
+    @Test
+    fun theRecapRendersAStorySizedBitmap() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val days =
+            listOf(
+                TrainingDay(CalendarDate("2026-12-02"), 1, 1, 0, 0, 45, 0, 1),
+                TrainingDay(CalendarDate("2026-12-04"), 2, 0, 2, 0, 60, 0, 2),
+            )
+        val recap = MonthlyRecap.from(days, YearMonth.of(2026, 12))
+        val bitmap = monthlyRecapBitmap(context, recap, days).asAndroidBitmap()
+
+        assertEquals(RECAP_WIDTH, bitmap.width)
+        assertEquals(RECAP_HEIGHT, bitmap.height)
     }
 
     @Test

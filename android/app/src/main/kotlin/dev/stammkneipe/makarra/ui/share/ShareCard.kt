@@ -157,9 +157,18 @@ private fun sendShare(
     week: WeekStat?,
     title: String?,
     locale: java.util.Locale,
+): File? = sharePng(context, shareBitmap(session, week, title, locale).asAndroidBitmap(), SHARE_FILE)
+
+/**
+ * Writes [bitmap] as a PNG to the cache under [fileName] and opens the system share sheet for it.
+ * The returned file belongs to the caller, who deletes it when the sheet or dialog closes.
+ */
+internal fun sharePng(
+    context: Context,
+    bitmap: Bitmap,
+    fileName: String,
 ): File? {
-    val bitmap = shareBitmap(session, week, title, locale).asAndroidBitmap()
-    val target = shareFile(context, bitmap)
+    val target = shareFile(context, bitmap, fileName)
     return target?.let { png ->
         try {
             val uri = FileProvider.getUriForFile(context, context.packageName + ".files", png)
@@ -185,9 +194,10 @@ private fun sendShare(
 private fun shareFile(
     context: Context,
     bitmap: Bitmap,
+    fileName: String,
 ): File? {
     val folder = File(context.cacheDir, SHARE_FOLDER).apply { mkdirs() }
-    val target = File(folder, SHARE_FILE)
+    val target = File(folder, fileName)
     return try {
         FileOutputStream(target).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, out) }
         target

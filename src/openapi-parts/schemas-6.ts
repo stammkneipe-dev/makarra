@@ -139,4 +139,73 @@ export const schemas6 = {
       },
     },
   },
+
+  TrainingDay: {
+    type: "object",
+    required: [
+      "performed_on",
+      "sessions",
+      "strength_sessions",
+      "bike_sessions",
+      "swim_sessions",
+      "minutes",
+      "distance_m",
+      "level",
+    ],
+    properties: {
+      performed_on: {
+        type: "string",
+        format: "date",
+      },
+      sessions: {
+        type: "integer",
+        description: "Counted sessions of every type on the day.",
+      },
+      strength_sessions: {
+        type: "integer",
+      },
+      bike_sessions: {
+        type: "integer",
+      },
+      swim_sessions: {
+        type: "integer",
+      },
+      minutes: {
+        type: "integer",
+      },
+      distance_m: {
+        type: "integer",
+      },
+      level: {
+        type: "integer",
+        minimum: 0,
+        maximum: 4,
+        description: "Heat intensity: 0 rest, 1 to 3 that many sessions, 4 four or more.",
+      },
+    },
+  },
+  Milestone: {
+    type: "object",
+    required: ["id", "kind", "threshold", "value", "achieved"],
+    properties: {
+      id: {
+        type: "string",
+        description: 'Stable across responses, for example "sessions-100" or "streak-7".',
+      },
+      kind: {
+        type: "string",
+        enum: ["sessions", "streak"],
+      },
+      threshold: {
+        type: "integer",
+      },
+      value: {
+        type: "integer",
+        description: "Total sessions or longest streak; the same for every step of one kind.",
+      },
+      achieved: {
+        type: "boolean",
+      },
+    },
+  },
 };

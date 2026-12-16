@@ -26,7 +26,7 @@ internal class StatsFakeApi : MakarraApi by unexpected {
     var historyReply: (String) -> ExerciseHistory = { throw AssertionError("history $it") }
     var bestReply: (String) -> PersonalBest = { decode(BEST_JSON) }
 
-    override suspend fun weeks(): WeeksResponse {
+    override suspend fun weeks(weeks: Int): WeeksResponse {
         calls += "weeks"
         return weeksReply()
     }
