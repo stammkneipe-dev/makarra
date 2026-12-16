@@ -25,6 +25,8 @@ class ShellRulesTest {
         assertEquals("es", appLocale(Locale.forLanguageTag("es-MX")))
         assertEquals("pt", appLocale(Locale.forLanguageTag("pt-BR")))
         assertEquals("pt", appLocale(Locale.forLanguageTag("pt-PT")))
+        assertEquals("ar", appLocale(Locale.forLanguageTag("ar-SA")))
+        assertEquals("ar", appLocale(Locale.forLanguageTag("ar")))
         assertEquals("de", appLocale(Locale.FRANCE))
         assertEquals("de", appLocale(Locale.JAPAN))
     }

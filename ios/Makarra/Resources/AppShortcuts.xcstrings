@@ -4,6 +4,15 @@
     "Fahrt in ${applicationName} eintragen" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "تسجيل رحلة في ${applicationName}",
+              "رحلة جديدة في ${applicationName}"
+            ]
+          }
+        },
         "de" : {
           "stringSet" : {
             "state" : "new",
@@ -45,6 +54,14 @@
     "Pause überspringen in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "تخطي الراحة في ${applicationName}"
+            ]
+          }
+        },
         "de" : {
           "stringSet" : {
             "state" : "new",
@@ -82,6 +99,15 @@
     "Schwimmen in ${applicationName} eintragen" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "تسجيل السباحة في ${applicationName}",
+              "إضافة سباحة إلى ${applicationName}"
+            ]
+          }
+        },
         "de" : {
           "stringSet" : {
             "state" : "new",
@@ -123,6 +149,15 @@
     "Training starten in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "بدء حصة في ${applicationName}",
+              "${applicationName} بدء الحصة"
+            ]
+          }
+        },
         "de" : {
           "stringSet" : {
             "state" : "new",
@@ -164,6 +199,15 @@
     "Wiegen in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "وزن باستخدام ${applicationName}",
+              "تسجيل الوزن في ${applicationName}"
+            ]
+          }
+        },
         "de" : {
           "stringSet" : {
             "state" : "new",

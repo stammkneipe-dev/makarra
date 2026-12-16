@@ -157,7 +157,7 @@ const Program = {
     display_title: {
       type: "string",
       description:
-        "The title in the language of the request (locale query, else Accept-Language: en, de, es, pt). Falls back to title, which is German for built-in programs.",
+        "The title in the language of the request (locale query, else Accept-Language: en, de, es, pt, ar). Falls back to title, which is German for built-in programs.",
     },
     display_description: {
       type: ["string", "null"],
