@@ -134,10 +134,15 @@ class LiveWorkoutViewModel(
     private val mutablePlates = MutableStateFlow(PlateSettings())
     val plateSettings: StateFlow<PlateSettings> = mutablePlates
 
+    /** #373: the device-only keep-screen-on switch, read from [prefs] and shown by the live screen. */
+    private val mutableKeepScreenOn = MutableStateFlow(TrainingPrefs.KEEP_SCREEN_ON_DEFAULT)
+    val keepScreenOn: StateFlow<Boolean> = mutableKeepScreenOn
+
     private val warmups: WarmupRules = DefaultWarmupRules
 
     init {
         viewModelScope.launch { mutablePlates.value = plates() }
+        viewModelScope.launch { mutableKeepScreenOn.value = prefs.keepScreenOn() }
         viewModelScope.launch {
             lock.withLock {
                 val draft = stored()
@@ -358,6 +363,19 @@ class LiveWorkoutViewModel(
                 is LiveState.Active -> current.copy(notice = null)
                 is LiveState.Posted -> current.copy(notice = null)
             }
+    }
+
+    /** #373: the quick switch of the live screen; the setting stays on this device. */
+    fun setKeepScreenOn(on: Boolean) {
+        viewModelScope.launch {
+            prefs.setKeepScreenOn(on)
+            mutableKeepScreenOn.value = on
+        }
+    }
+
+    /** Rereads the setting after it changed in Einstellungen; the live screen calls this on resume. */
+    fun refreshKeepScreenOn() {
+        viewModelScope.launch { mutableKeepScreenOn.value = prefs.keepScreenOn() }
     }
 
     /** Leaves the share card (#172) for the idle start screen; a notice rides along until dismissed. */

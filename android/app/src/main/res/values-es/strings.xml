@@ -116,6 +116,7 @@
     <string name="training_menu_unlink">Deshacer superserie</string>
     <string name="training_menu_suggest_warmups">Sugerir calentamiento</string>
     <string name="training_menu_swap">Cambiar ejercicio</string>
+    <string name="training_keep_screen_on">Mantener pantalla encendida</string>
     <string name="swap_title">Cambiar ejercicio</string>
     <string name="swap_search">Buscar ejercicio</string>
     <string name="swap_offline">Sin conexión: ejercicios con el mismo músculo principal del catálogo guardado.</string>
@@ -347,6 +348,8 @@
     <string name="settings_training">Entrenamiento</string>
     <string name="settings_warmups">Sugerir series de calentamiento</string>
     <string name="settings_warmups_hint">Barra vacía, 50, 70 y 85\u0025 antes de cada ejercicio con peso. No cuenta en las estadísticas.</string>
+    <string name="settings_keep_screen_on">Mantener la pantalla encendida durante el entrenamiento</string>
+    <string name="settings_keep_screen_on_hint">Evita que la pantalla se atenúe o se bloquee durante un entrenamiento en curso. Consume más batería.</string>
     <string name="settings_reminder">Recordar el domingo a las 18:00</string>
     <string name="settings_reminder_hint">Solo si el objetivo de fuerza de la semana sigue abierto.</string>
     <string name="settings_reminder_channel">Recordatorio semanal</string>

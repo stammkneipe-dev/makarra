@@ -120,6 +120,10 @@ private fun SettingsRoute(
                 scope.launch { model.setSuggestWarmups(on) }
             }
 
+            override fun keepScreenOn(on: Boolean) {
+                scope.launch { model.setKeepScreenOn(on) }
+            }
+
             override fun reminder(on: Boolean) {
                 if (on && !notificationsGranted(context)) {
                     ask.launch(Manifest.permission.POST_NOTIFICATIONS)

@@ -110,11 +110,18 @@ private class MemoryReminder : WeeklyReminder {
 
 private class MemoryPrefs : TrainingPrefs {
     var warmups = TrainingPrefs.SUGGEST_WARMUPS_DEFAULT
+    var keepScreenOn = TrainingPrefs.KEEP_SCREEN_ON_DEFAULT
 
     override suspend fun suggestWarmups() = warmups
 
     override suspend fun setSuggestWarmups(on: Boolean) {
         warmups = on
+    }
+
+    override suspend fun keepScreenOn() = keepScreenOn
+
+    override suspend fun setKeepScreenOn(on: Boolean) {
+        keepScreenOn = on
     }
 }
 
@@ -235,6 +242,20 @@ class SettingsViewModelTest {
             assertTrue(prefs.warmups)
             assertTrue(reminder.on)
             assertFalse(api.calls.any { it.contains("Warm") })
+        }
+
+    @Test
+    fun keepScreenOnIsLocalDefaultOffAndPersistsTheToggle() =
+        runTest {
+            model.load()
+            assertFalse(model.state.value.keepScreenOn)
+
+            model.setKeepScreenOn(true)
+
+            assertTrue(prefs.keepScreenOn)
+            assertTrue(model.state.value.keepScreenOn)
+            // Device only: the only server calls are the token list and the tier.
+            assertEquals(listOf("tokens", "entitlement"), api.calls)
         }
 
     @Test
