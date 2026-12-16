@@ -34,7 +34,7 @@ python3 android/scripts/store_screenshots.py compose   # cards + featureGraphic 
 
 `compose` writes, from the light captures:
 
-- `android/fastlane/metadata/android/{de-DE,en-US}/images/icon.png` (512², resized from `brand/makarra-icon-1024.png`)
+- `android/fastlane/metadata/android/{de-DE,en-US}/images/icon.png` (512², copied from `brand/makarra-icon-512.png`). [Generate launcher icons](../../brand/README.md) to refresh all Play locales.
 - `.../images/featureGraphic.png` (1024×500, own design: icon, "Makarra", localized tagline)
 - `.../images/phoneScreenshots/1..8.png` (1080×2400 store cards: headline band in brand paper/ink/kraft + screenshot in a simple phone frame)
 - `docs/store/cards-{de,en}/*.jpg` (560 px wide, README row), `docs/store/plain-{de,en}/*.png` (540 px, the collapsible in the README), `docs/store/banner-{de,en}.png` (1024×500), `docs/store/icon.png`
