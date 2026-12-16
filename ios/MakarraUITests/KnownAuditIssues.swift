@@ -18,7 +18,6 @@ enum KnownAuditIssues {
         // footer, a set label ("Satz 1"), "Rudern vorgebeugt", "nicht gemacht", "Gestern"). The one-line set
         // rows leave the glass "Pause überspringen" over the list's paper and finish row; without an element: the
         // same rows half under the floating bar, which the audit only names as nodes.
-        "Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft. Aufwärmsätze vorschlagen setzt vor jede Kraftübung mit Gewicht leere Stange, 50, 70 und 85 % des Arbeitsgewichts. Aufwärmsätze zählen nicht in Bestleistungen und Statistiken. Bildschirm im Training an lassen verhindert, dass der Bildschirm während eines laufenden Trainings dimmt oder sperrt. Das kostet mehr Akku. Im Energiesparmodus oder mit adaptiver Energie kann iOS das Gerät trotzdem schlafen lassen; mit der Seitentaste sperrst du jederzeit.",
         "Einstellungen|1|Eigene Übungen",
         "Einstellungen|1|Profil",
         "Einstellungen|1|Training",
