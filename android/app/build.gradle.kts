@@ -44,7 +44,6 @@ val makarraVersionName = rootProject.extra["makarraVersionName"].toString()
 val makarraVersionCode = rootProject.extra["makarraVersionCode"].toString().toInt()
 
 android {
-    sourceSets["main"].assets.srcDir("../../brand/body-map")
     namespace = "dev.stammkneipe.makarra"
     // Pinned toolchain for reproducible foss builds (docs/android/release.md): AGP and the
     // Kotlin/Gradle versions are pinned in the catalog and wrapper, JDK is 21 (toolchain
