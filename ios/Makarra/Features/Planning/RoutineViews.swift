@@ -53,38 +53,72 @@ struct PlanningSections: View {
     }
 }
 
-/// "Training planen" above "Ohne Plan starten". Stacked, full width: side by side they wrap
+/// "Training planen" and "Ohne Plan starten". Stacked, full width: side by side they wrap
 /// mid-word at large text sizes. Own button styles, so the list row does not merge both into one
-/// tap target.
+/// tap target. `todayFirst` swaps which one is prominent: with no plan for today, starting now is
+/// the way in and planning the detour (#318).
 struct PlanningActions: View {
     let plan: () -> Void
     let startFree: () -> Void
+    var todayFirst = false
 
     var body: some View {
-        VStack(spacing: Theme.Space.row) { actions }
+        VStack(spacing: Theme.Space.row) {
+            if todayFirst {
+                startFreeButton(prominent: true)
+                planButton(prominent: false)
+            } else {
+                planButton(prominent: true)
+                startFreeButton(prominent: false)
+            }
+        }
+    }
+
+    // A list row gives a Label its icon column; the plain style keeps icon and title together
+    // in the middle of the full-width button.
+    @ViewBuilder
+    private func planButton(prominent: Bool) -> some View {
+        if prominent {
+            Button(action: plan) {
+                // The list row tints icons with the accent, which vanishes on the kraft fill.
+                planLabel.foregroundStyle(.white)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(Color.kraftFill)
+        } else {
+            Button(action: plan) { planLabel }
+                .buttonStyle(.glass)
+                .tint(Color.kraftInk)
+        }
     }
 
     @ViewBuilder
-    private var actions: some View {
-        Button(action: plan) {
-            Label("Training planen", systemImage: "calendar.badge.plus")
-                // The list row tints icons with the accent, which vanishes on the kraft fill.
-                .foregroundStyle(.white)
+    private func startFreeButton(prominent: Bool) -> some View {
+        if prominent {
+            Button(action: startFree) {
+                startFreeLabel.foregroundStyle(.white)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(Color.kraftFill)
+        } else {
+            Button(action: startFree) { startFreeLabel }
+                .buttonStyle(.glass)
+                .tint(Color.kraftInk)
         }
-        // A list row gives a Label its icon column; the plain style keeps icon and title together
-        // in the middle of the full-width button.
-        .labelStyle(.titleAndIcon)
-        .buttonSizing(.flexible)
-        .buttonStyle(.glassProminent)
-        .controlSize(.large)
-        .tint(Color.kraftFill)
-        Button(action: startFree) {
-            Label("Ohne Plan starten", systemImage: "play")
-        }
-        .labelStyle(.titleAndIcon)
-        .buttonSizing(.flexible)
-        .buttonStyle(.glass)
-        .controlSize(.large)
+    }
+
+    private var planLabel: some View {
+        Label("Training planen", systemImage: "calendar.badge.plus")
+            .labelStyle(.titleAndIcon)
+            .buttonSizing(.flexible)
+            .controlSize(.large)
+    }
+
+    private var startFreeLabel: some View {
+        Label("Ohne Plan starten", systemImage: "play")
+            .labelStyle(.titleAndIcon)
+            .buttonSizing(.flexible)
+            .controlSize(.large)
     }
 }
 

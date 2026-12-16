@@ -182,23 +182,33 @@ private struct PlanOverview: View {
         }
     }
 
-    /// Today's plans, or without one the empty state with "Training planen" and "Ohne Plan starten".
+    /// Today's plans, or without one the empty state with "Ohne Plan starten" and "Training planen".
+    /// The empty state has no "Heute" header of its own: its title already says it (#318).
+    @ViewBuilder
     private func todaySection(_ today: [Plan]) -> some View {
-        Section("Heute") {
-            if today.isEmpty {
+        if today.isEmpty {
+            Section {
                 ContentUnavailableView {
                     Label("Heute ist nichts geplant", systemImage: "calendar")
                 } description: {
-                    Text("Plane ein Training oder leg direkt los und wähle die Übungen unterwegs.")
+                    Text("Übungen kannst du beim Training hinzufügen.")
                 } actions: {
-                    PlanningActions(plan: { planSheet = PlanSheetRequest(prefill: nil) }, startFree: { training.startFree() })
+                    PlanningActions(
+                        plan: { planSheet = PlanSheetRequest(prefill: nil) },
+                        startFree: { training.startFree() },
+                        todayFirst: KraftLayout.todayFirst(today: today, run: programs.run)
+                    )
                 }
             }
-            ForEach(today) { plan in
-                card(plan, showsDate: false) { training.start(plan: plan) }
+            .listRowBackground(Color.surface)
+        } else {
+            Section("Heute") {
+                ForEach(today) { plan in
+                    card(plan, showsDate: false) { training.start(plan: plan) }
+                }
             }
+            .listRowBackground(Color.surface)
         }
-        .listRowBackground(Color.surface)
     }
 }
 
