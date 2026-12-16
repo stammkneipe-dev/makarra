@@ -12,17 +12,38 @@ struct PlatesLine: View {
     /// Widest the drawn bar may grow; plates thin out past it instead of clipping the row.
     var maxWidth: CGFloat = 120
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         if let text = PlateHint.text(result) {
-            HStack(alignment: .center, spacing: Theme.Space.unit) {
-                PlateBar(perSide: PlateHint.perSide(result), settings: settings, height: height, maxWidth: maxWidth)
-                Text(verbatim: text.visible)
-                    .typeRole(.caption)
-                    .foregroundStyle(Color.inkSecondary)
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    // Beside the bar the caption was squeezed to a few characters at AX sizes.
+                    VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                        bar
+                        caption(text.visible)
+                    }
+                } else {
+                    HStack(alignment: .center, spacing: Theme.Space.unit) {
+                        bar
+                        caption(text.visible)
+                    }
+                }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(text.spoken)
         }
+    }
+
+    private var bar: some View {
+        PlateBar(perSide: PlateHint.perSide(result), settings: settings, height: height, maxWidth: maxWidth)
+    }
+
+    private func caption(_ visible: String) -> some View {
+        Text(verbatim: visible)
+            .typeRole(.caption)
+            .foregroundStyle(Color.inkSecondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

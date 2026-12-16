@@ -183,13 +183,12 @@ private struct PlanOverview: View {
     }
 
     /// Today's plans, or without one the empty state with "Ohne Plan starten" and "Training planen".
-    /// The empty state has no "Heute" header of its own: its title already says it (#318).
-    @ViewBuilder
+    /// The header stays the section's one "Heute"; the empty title says the rest (#318).
     private func todaySection(_ today: [Plan]) -> some View {
-        if today.isEmpty {
-            Section {
+        Section("Heute") {
+            if today.isEmpty {
                 ContentUnavailableView {
-                    Label("Heute ist nichts geplant", systemImage: "calendar")
+                    Label("Nichts geplant", systemImage: "calendar")
                 } description: {
                     Text("Übungen kannst du beim Training hinzufügen.")
                 } actions: {
@@ -200,15 +199,11 @@ private struct PlanOverview: View {
                     )
                 }
             }
-            .listRowBackground(Color.surface)
-        } else {
-            Section("Heute") {
-                ForEach(today) { plan in
-                    card(plan, showsDate: false) { training.start(plan: plan) }
-                }
+            ForEach(today) { plan in
+                card(plan, showsDate: false) { training.start(plan: plan) }
             }
-            .listRowBackground(Color.surface)
         }
+        .listRowBackground(Color.surface)
     }
 }
 

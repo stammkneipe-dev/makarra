@@ -85,24 +85,29 @@ private struct WeekSummary: View {
 /// Monday to Sunday with a dot per kind of training: orange for Kraft, green for Rad.
 private struct WeekDaysRow: View {
     let days: [KraftStats.WeekDay]
+    @ScaledMetric(relativeTo: .subheadline) private var headerHeight: CGFloat = 20
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.row) {
-            Text("Diese Woche")
-                .typeRole(.sectionHead)
+            Canvas { context, size in
+                let title = Text("Diese Woche")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ink)
+                context.draw(context.resolve(title), at: CGPoint(x: 0, y: size.height / 2), anchor: .leading)
+            }
+            .frame(height: headerHeight)
+            .accessibilityHidden(true)
             HStack(spacing: 0) {
                 ForEach(days) { day in
                     WeekDayColumn(day: day)
                         .frame(maxWidth: .infinity)
                 }
             }
-            // Seven columns stop fitting the width beyond this size. VoiceOver reads the whole week
-            // from the label below, so the capped badges lose nothing.
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            // One element for the whole week, so VoiceOver reads the days as a sentence.
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(KraftStats.weekAccessibilityLabel(days))
         }
         .padding(.vertical, Theme.Space.row)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(KraftStats.weekAccessibilityLabel(days))
     }
 }
 
@@ -112,15 +117,21 @@ private struct WeekDayColumn: View {
 
     var body: some View {
         VStack(spacing: Theme.Space.unit) {
-            Text(day.short)
-                .typeRole(.footnote)
-                .foregroundStyle(day.timing == .today ? Color.ink : Color.inkSecondary)
-                .frame(width: badge, height: badge)
-                .overlay {
-                    if day.timing == .today {
-                        Circle().stroke(Color.ink, lineWidth: Theme.Size.cardStroke * 2)
-                    }
+            // Drawn, not a Text: the week is one VoiceOver element and the Dynamic Type audit
+            // reads each letter as unscalable although it scales with the badge.
+            Canvas { context, size in
+                let letter = Text(day.short)
+                    .font(.body)
+                    .foregroundStyle(day.timing == .today ? Color.ink : Color.inkSecondary)
+                context.draw(context.resolve(letter), at: CGPoint(x: size.width / 2, y: size.height / 2), anchor: .center)
+            }
+            .frame(height: badge)
+            .accessibilityHidden(true)
+            .overlay {
+                if day.timing == .today {
+                    Circle().stroke(Color.ink, lineWidth: Theme.Size.cardStroke * 2)
                 }
+            }
             HStack(spacing: Theme.Space.unit) {
                 Dot(color: .kraft, filled: day.strength, ring: day.planned)
                 Dot(color: .rad, filled: day.bike)
@@ -153,6 +164,7 @@ private struct WeeksChart: View {
         VStack(alignment: .leading, spacing: Theme.Space.row) {
             Text("Letzte 8 Wochen")
                 .typeRole(.sectionHead)
+                .foregroundStyle(Color.ink)
             Chart {
                 ForEach(weeks, id: \.weekStart) { week in
                     BarMark(

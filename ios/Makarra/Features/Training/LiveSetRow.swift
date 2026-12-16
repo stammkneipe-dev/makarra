@@ -83,6 +83,7 @@ struct SetRow: View {
                         HStack {
                             setLabel
                             Spacer(minLength: Theme.Space.row)
+                            effortButton
                             checkButton
                         }
                         HStack(spacing: Theme.Space.row) {
@@ -93,27 +94,16 @@ struct SetRow: View {
                 } else {
                     // Label and chips have fixed widths, so the values form columns across all sets.
                     HStack(spacing: Theme.Space.row) {
-                        Spacer(minLength: Theme.Space.row)
+                        setLabel
+                            .frame(minWidth: labelWidth, alignment: .leading)
+                        chip(.reps)
+                            .frame(minWidth: chipWidth)
+                        chip(.weight)
+                            .frame(minWidth: chipWidth)
+                        Spacer(minLength: 0)
                         effortButton
                         checkButton
                     }
-                    HStack(spacing: Theme.Space.row) {
-                        chip(.reps)
-                        chip(.weight)
-                    }
-                }
-            } else {
-                // Label and chips have fixed widths, so the values form columns across all sets.
-                HStack(spacing: Theme.Space.row) {
-                    setLabel
-                        .frame(width: labelWidth, alignment: .leading)
-                    chip(.reps)
-                        .frame(width: chipWidth)
-                    chip(.weight)
-                        .frame(width: chipWidth)
-                    Spacer(minLength: 0)
-                    effortButton
-                    checkButton
                 }
             }
         }

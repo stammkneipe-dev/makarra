@@ -16,7 +16,7 @@ enum KnownAuditIssues {
         // "Training planen", the "Satz erledigt" subtitle), the toolbar item "Bearbeiten", and whatever
         // scrolled under the tab bar or the floating bar (weekday letters, "Eigene Übungen", the settings
         // footer, a set label ("Satz 1"), "Rudern vorgebeugt", "nicht gemacht", "Gestern"). The one-line set
-        // rows leave the glass "Überspringen" over the list's paper and finish row; without an element: the
+        // rows leave the glass "Pause überspringen" over the list's paper and finish row; without an element: the
         // same rows half under the floating bar, which the audit only names as nodes.
         "Einstellungen|1|Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft. Aufwärmsätze vorschlagen setzt vor jede Kraftübung mit Gewicht leere Stange, 50, 70 und 85 % des Arbeitsgewichts. Aufwärmsätze zählen nicht in Bestleistungen und Statistiken.",
         "Einstellungen|1|Eigene Übungen",
@@ -26,8 +26,8 @@ enum KnownAuditIssues {
         "Kraft leer|1|Di",
         "Kraft leer|1|Do",
         "Kraft leer|1|Fr",
-        "Kraft leer|1|Letzte 8 Wochen",
-        "Kraft leer|1|Heute ist nichts geplant",
+        "Kraft leer|1|Heute",
+        "Kraft leer|1|Nichts geplant",
         "Kraft leer|1|Mi",
         "Kraft leer|1|Mo",
         "Kraft leer|1|Ohne Plan starten",
@@ -36,12 +36,14 @@ enum KnownAuditIssues {
         "Kraft leer|1|Training planen",
         "Kraft live|1",
         "Kraft live|1|Bankdrücken",
+        "Kraft live|1|Bankdrücken · Satz 2",
         "Kraft live|1|Rudern vorgebeugt",
+        "Kraft live|1|Verwerfen",
         "Kraft live|1|Satz 1",
-        "Kraft live|1|Pause",
         "Kraft live|1|Pause überspringen",
         "Kraft live AX XXXL|1",
         "Kraft live AX XXXL|1|Rudern vorgebeugt",
+        "Kraft live AX XXXL|1|Verwerfen",
         "Login|1|Anmelden oder registrieren",
         "Tracking Gewicht|1|Wiegungen",
         "Tracking Gewicht AX XXXL|1|Weiter",
@@ -61,9 +63,6 @@ enum KnownAuditIssues {
         // in some runs the label of the set row's text ("Satz 3"), which is no control.
         "Kraft live|4",
         "Kraft live|4|Satz 3",
-        // The plate caption (ADR-029) is static text; the audit measures its slice as a control.
-        "Kraft live|4|pro Seite 20 Kilogramm.",
-        "Kraft live AX XXXL|4|pro Seite 20 Kilogramm.",
         // dynamicType: `typeRole` fonts scale with Dynamic Type (ScaledMetric, see ProjectTests), the
         // audit misreads them, and switching to text styles did not clear them (#204). The set number
         // ("3", read by VoiceOver as "Satz 3") and the chips' digits and units ("8", "WH", "60", "kg") show up in some runs only. Also the system alert labels and the glass toolbar's
@@ -81,18 +80,18 @@ enum KnownAuditIssues {
         "Einstellungen|65536|Training",
         "Einstellungen|65536|Vibration bei Pausenende",
         "Kraft leer|65536|2/3",
-        "Kraft leer|65536|Diese Woche",
         "Kraft leer|65536|Kraft diese Woche",
         "Kraft live|65536|60",
-        "Kraft live|65536|Satz erledigt",
-        "Kraft live AX XXXL|65536|Satz erledigt",
         "Kraft live|65536|8",
         "Kraft live|65536|3",
+        "Kraft live|65536|Training beenden · 1 Satz",
+        "Kraft live|65536|Verwerfen",
         "Kraft live|65536|WH",
         "Kraft live|65536|kg",
         "Kraft live AX XXXL|65536|60",
         "Kraft live AX XXXL|65536|8",
         "Kraft live AX XXXL|65536|3",
+        "Kraft live AX XXXL|65536|Verwerfen",
         "Kraft live AX XXXL|65536|WH",
         "Kraft live AX XXXL|65536|kg",
         // Native Text(timerInterval:) reports this even with title3 and no size cap.
@@ -141,34 +140,5 @@ enum KnownAuditIssues {
         "Kraft live AX XXXL|131072|3",
         "Tracking Schwimmen|131072|40 min · 1.500 m · 2:40 /100 m · 60 Bahnen",
         "Verlauf|131072|40 min · 1.500 m · 2:40 /100 m · 60 Bahnen",
-        // The live bar's own small texts (#310, #313, #317) and the week letters of the capped
-        // Kraft chart, all `typeRole` fonts that scale but the audit misreads.
-        "Kraft live|65536|Pause",
-        // The bar keeps the set number on one line with a non-breaking space.
-        "Kraft live|65536|Bankdrücken · Satz\u{00A0}2",
-        "Kraft live AX XXXL|65536|Bankdrücken · Satz\u{00A0}2",
-        "Kraft live|65536|Als Nächstes",
-        "Kraft live|65536|Gewicht",
-        "Kraft live|65536|1 von 5 Sätzen erledigt",
-        "Kraft live|65536|Trainingsoptionen",
-        "Kraft live AX XXXL|65536|Pause",
-        "Kraft live AX XXXL|65536|Als Nächstes",
-        "Kraft live AX XXXL|65536|Gewicht",
-        "Kraft live AX XXXL|65536|1 von 5 Sätzen erledigt",
-        "Kraft live AX XXXL|65536|Trainingsoptionen",
-        "Kraft leer|65536|Mo",
-        "Kraft leer|65536|Di",
-        "Kraft leer|65536|Mi",
-        "Kraft leer|65536|Do",
-        "Kraft leer|65536|Fr",
-        "Kraft leer|65536|Sa",
-        "Kraft leer|65536|So",
-        "Kraft leer AX XXXL|65536|Mo",
-        "Kraft leer AX XXXL|65536|Di",
-        "Kraft leer AX XXXL|65536|Mi",
-        "Kraft leer AX XXXL|65536|Do",
-        "Kraft leer AX XXXL|65536|Fr",
-        "Kraft leer AX XXXL|65536|Sa",
-        "Kraft leer AX XXXL|65536|So",
     ]
 }

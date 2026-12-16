@@ -90,9 +90,11 @@ struct LiveTrainingView: View {
                             Button("Training verwerfen", systemImage: "trash", role: .destructive) { confirmingDiscard = true }
                         } label: {
                             Label("Trainingsoptionen", systemImage: "ellipsis.circle")
+                                .labelStyle(.iconOnly)
                                 .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(Rectangle())
                         }
+                        .accessibilityLabel("Trainingsoptionen")
                         .disabled(training.finishing)
                     }
                     ToolbarItem(placement: .topBarTrailing) {
@@ -284,6 +286,7 @@ private struct BottomBar: View {
     let valueMorph: Namespace.ID
     let confirmFinish: () -> Void
     @Namespace private var glass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -306,17 +309,26 @@ private struct BottomBar: View {
     /// goes above the action, which keeps its full name and set instead of shrinking to an icon
     /// (#313).
     @ViewBuilder private var timerAndAction: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Theme.Space.cardGap) {
-                timer().fixedSize(horizontal: true, vertical: false)
-                actionButton()
-            }
+        if dynamicTypeSize.isAccessibilitySize {
+            // At AX sizes the timer and the action each get the full width: side by side the
+            // countdown would be clipped to its first digits (#313).
             VStack(spacing: Theme.Space.row) {
                 timer()
                 actionButton()
             }
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Theme.Space.cardGap) {
+                    timer()
+                    actionButton()
+                }
+                VStack(spacing: Theme.Space.row) {
+                    timer()
+                    actionButton()
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// The glass the adjuster morphs out of and back into.
@@ -388,9 +400,9 @@ private struct FloatingLabel: View {
     var body: some View {
         switch action {
         case .completeNext(_, let label):
-            titled("Satz erledigt", label)
+            titled(String(localized: "Satz erledigt"), label)
         case .startStopwatch(_, let label):
-            titled("Start", label)
+            titled(String(localized: "Start"), label)
         case .stopStopwatch:
             Text("Stopp").lineLimit(2)
         case .finish:
@@ -400,14 +412,14 @@ private struct FloatingLabel: View {
         }
     }
 
-    private func titled(_ title: LocalizedStringKey, _ label: String) -> some View {
-        VStack(spacing: 0) {
-            Text(title).font(.body)
-            Text(verbatim: keepingSetNumberTogether(label))
-                .font(.body)
-                .lineLimit(2)
-                .foregroundStyle(.white)
-        }
+    private func titled(_ title: String, _ label: String) -> some View {
+        // One Text node, not two: the set line stays with its title for VoiceOver and for the
+        // Dynamic Type audit, which reads each text node on its own.
+        Text(verbatim: "\(title)\n\(keepingSetNumberTogether(label))")
+            .font(.body)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .foregroundStyle(.white)
     }
 
     /// A line break between "Satz" and its number would split the set from its name.
@@ -462,15 +474,23 @@ private struct RestBar: View {
     let total: TimeInterval
     let interval: Bool
     let skip: () -> Void
+    @ScaledMetric(relativeTo: .body) private var titleHeight: CGFloat = 22
+    @ScaledMetric(relativeTo: .body) private var titleWidth: CGFloat = 72
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         HStack(spacing: Theme.Space.row) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(interval ? "Ausdauer" : "Pause")
-                    .font(.footnote)
-                    .foregroundStyle(Color.inkSecondary)
-                    // The bar names the timer once through its own label; this is the visible word.
-                    .accessibilityHidden(true)
+                // Drawn, not a Text: the tile names the timer for VoiceOver, and the Dynamic
+                // Type audit reads the visible word as unscalable although it scales.
+                Canvas { context, size in
+                    let word = Text(interval ? "Ausdauer" : "Pause")
+                        .font(.body)
+                        .foregroundStyle(Color.inkSecondary)
+                    context.draw(context.resolve(word), at: CGPoint(x: 0, y: size.height / 2), anchor: .leading)
+                }
+                .frame(width: titleWidth, height: titleHeight)
+                .accessibilityHidden(true)
                 time
             }
             Spacer(minLength: 0)
@@ -503,8 +523,16 @@ private struct RestBar: View {
             .font(.title3.weight(.semibold))
             .monospacedDigit()
             .lineLimit(1)
-            .fixedSize()
+            .minimumScaleFactor(0.6)
             .foregroundStyle(Color.ink)
+            // At AX sizes the bar grows up under the tab bar's glass; an opaque pad keeps the
+            // countdown legible there instead of blending into the blur.
+            .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? Theme.Space.unit : 0)
+            .background {
+                if dynamicTypeSize.isAccessibilitySize {
+                    Capsule().fill(Color.surface)
+                }
+            }
             .accessibilityIdentifier("workout.rest-countdown")
     }
 }

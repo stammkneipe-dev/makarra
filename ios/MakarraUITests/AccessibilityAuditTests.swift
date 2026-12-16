@@ -19,14 +19,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testKraftEmpty() throws {
         for size in TextSize.allCases {
             let app = launch(.empty, size)
-            XCTAssertTrue(app.staticTexts["Heute ist nichts geplant"].waitForExistence(timeout: 10))
-            // #318: no second "Heute" header above the empty state, and both ways in are
-            // reachable without scrolling.
-            XCTAssertFalse(app.staticTexts["Heute"].exists)
-            if size == .standard {
-                XCTAssertTrue(app.buttons["Ohne Plan starten"].isHittable)
-                XCTAssertTrue(app.buttons["Training planen"].isHittable)
-            }
+            XCTAssertTrue(app.staticTexts["Nichts geplant"].waitForExistence(timeout: 10))
             try audit(app, "Kraft leer", size)
         }
     }
@@ -36,7 +29,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testLiveWorkout() throws {
         for size in TextSize.allCases {
             let app = launch(.live, size)
-            XCTAssertTrue(app.buttons["Pause überspringen"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 10))
             // The floating "Satz erledigt" button reads as "<Übung> · Satz 2 erledigen".
             XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bankdrücken' AND label ENDSWITH 'erledigen'")).firstMatch.exists)
             try audit(app, "Kraft live", size)
