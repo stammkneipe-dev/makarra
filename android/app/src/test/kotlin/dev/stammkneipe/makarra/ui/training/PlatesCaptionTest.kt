@@ -149,6 +149,8 @@ class PlatesCaptionTest {
 
         override fun warmups(on: Boolean) = Unit
 
+        override fun keepScreenOn(on: Boolean) = Unit
+
         override fun reminder(on: Boolean) = Unit
 
         override fun revoke(id: String) = Unit

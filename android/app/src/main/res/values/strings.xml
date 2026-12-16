@@ -118,6 +118,7 @@
     <string name="training_menu_unlink">Supersatz auflösen</string>
     <string name="training_menu_suggest_warmups">Aufwärmen vorschlagen</string>
     <string name="training_menu_swap">Übung tauschen</string>
+    <string name="training_keep_screen_on">Bildschirm an lassen</string>
     <string name="swap_title">Übung tauschen</string>
     <string name="swap_search">Übung suchen</string>
     <string name="swap_offline">Offline: Übungen mit demselben Hauptmuskel aus dem gespeicherten Katalog.</string>
@@ -349,6 +350,8 @@
     <string name="settings_training">Training</string>
     <string name="settings_warmups">Aufwärmsätze vorschlagen</string>
     <string name="settings_warmups_hint">Leere Stange, 50, 70 und 85\u0025 vor jeder Kraftübung mit Gewicht. Zählt nicht in Statistiken.</string>
+    <string name="settings_keep_screen_on">Bildschirm im Training an lassen</string>
+    <string name="settings_keep_screen_on_hint">Verhindert, dass der Bildschirm während eines laufenden Trainings dimmt oder sperrt. Kostet mehr Akku.</string>
     <string name="settings_reminder">Sonntag 18 Uhr erinnern</string>
     <string name="settings_reminder_hint">Nur wenn das Kraft-Ziel der Woche noch offen ist.</string>
     <string name="settings_reminder_channel">Wochenerinnerung</string>

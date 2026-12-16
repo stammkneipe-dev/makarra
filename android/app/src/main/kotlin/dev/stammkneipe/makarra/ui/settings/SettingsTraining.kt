@@ -1,0 +1,106 @@
+package dev.stammkneipe.makarra.ui.settings
+
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.health.HealthAccess
+import dev.stammkneipe.makarra.ui.dashColors
+
+/** The Training card: warm-up sets, keep-screen-on (#373), the Sunday reminder and Health Connect. */
+@Composable
+internal fun TrainingSettings(
+    state: SettingsState,
+    actions: SettingsActions,
+    services: SettingsServices,
+) {
+    SwitchRow(
+        R.string.settings_warmups,
+        R.string.settings_warmups_hint,
+        state.suggestWarmups,
+        actions::warmups,
+    )
+    HorizontalDivider(color = dashColors().hairline)
+    SwitchRow(
+        R.string.settings_keep_screen_on,
+        R.string.settings_keep_screen_on_hint,
+        state.keepScreenOn,
+        actions::keepScreenOn,
+    )
+    HorizontalDivider(color = dashColors().hairline)
+    SwitchRow(
+        R.string.settings_reminder,
+        R.string.settings_reminder_hint,
+        state.reminder,
+        actions::reminder,
+    )
+    HorizontalDivider(color = dashColors().hairline)
+    HealthRow(services.health, actions::connectHealth)
+}
+
+@Composable
+private fun SwitchRow(
+    title: Int,
+    hint: Int,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text(stringResource(title)) },
+        supportingContent = { Text(stringResource(hint)) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        // The whole row is the switch, so TalkBack reads title, hint and state together and a big
+        // font scale grows the row instead of squeezing the target.
+        modifier =
+            Modifier
+                .heightIn(min = 48.dp)
+                .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+    )
+}
+
+/** #166: one sentence when Health Connect is missing; otherwise the state and the permission sheet. */
+@Composable
+private fun HealthRow(
+    access: HealthAccess?,
+    onConnect: () -> Unit,
+) {
+    val hint =
+        when (access) {
+            null -> null
+            HealthAccess.Unavailable -> R.string.health_unavailable
+            HealthAccess.NotGranted -> R.string.health_not_connected
+            is HealthAccess.Granted -> R.string.health_connected
+        }
+    val button =
+        when (access) {
+            HealthAccess.NotGranted -> R.string.health_connect
+            is HealthAccess.Granted -> R.string.health_manage
+            HealthAccess.Unavailable, null -> null
+        }
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text(stringResource(R.string.health_title)) },
+        supportingContent = hint?.let { { Text(stringResource(it)) } },
+        trailingContent =
+            button?.let { label ->
+                {
+                    TextButton(onClick = onConnect, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(label))
+                    }
+                }
+            },
+        modifier = Modifier.heightIn(min = 48.dp),
+    )
+}

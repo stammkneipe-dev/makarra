@@ -19,6 +19,9 @@ interface SettingsActions {
 
     fun warmups(on: Boolean)
 
+    /** #373: keep the screen on during a live workout; stored on this device only. */
+    fun keepScreenOn(on: Boolean)
+
     fun reminder(on: Boolean)
 
     /** Opens the Health Connect permission sheet for the ADR-022 types. */
