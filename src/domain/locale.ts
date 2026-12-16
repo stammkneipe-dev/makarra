@@ -8,11 +8,9 @@ export const LOCALES = ["en", "de", "es", "pt", "uk", "ar"] as const;
 export type Locale = (typeof LOCALES)[number];
 
 /**
- * The languages that may have rows in exercise_translations. Migration 0021's CHECK still allows
- * only 'es'; Portuguese (pt), Ukrainian (uk) and Arabic (ar) have no catalog rows yet, so a pt, uk
- * or ar request reads none and falls back to the English name (ADR-019, follow-up:
- * data/exercises.pt.json / data/exercises.uk.json / data/exercises.ar.json + a migration widening
- * the CHECK).
+ * The languages that may have rows in exercise_translations (migration 0034 widened the CHECK from
+ * 'es' to 'es', 'pt', 'uk' and 'ar'). Their catalog rows come from data/exercises.<locale>.json;
+ * names are translated, steps without a complete translation fall back to English.
  */
 export type TranslatedLocale = Exclude<Locale, "en" | "de">;
 

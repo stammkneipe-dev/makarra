@@ -68,17 +68,17 @@ describe("request locale", () => {
     expect(acceptedLocale("")).toBeUndefined();
   });
 
-  it("accepts Portuguese, which falls back to the English catalog names", () => {
+  it("accepts Portuguese", () => {
     expect(acceptedLocale("pt-BR,pt;q=0.9,en;q=0.8")).toBe("pt");
     expect(acceptedLocale("pt-PT")).toBe("pt");
   });
 
-  it("accepts Ukrainian, which falls back to the English catalog names", () => {
+  it("accepts Ukrainian", () => {
     expect(acceptedLocale("uk-UA,uk;q=0.9,en;q=0.8")).toBe("uk");
     expect(acceptedLocale("uk")).toBe("uk");
   });
 
-  it("accepts Arabic, which falls back to the English catalog names", () => {
+  it("accepts Arabic", () => {
     expect(acceptedLocale("ar-SA,ar;q=0.9,en;q=0.8")).toBe("ar");
     expect(acceptedLocale("ar-EG")).toBe("ar");
     expect(acceptedLocale("ar")).toBe("ar");
@@ -145,35 +145,38 @@ describe("catalog display_name", () => {
   });
 });
 
-describe("catalog display_name in Portuguese", () => {
-  it("answers with the English name and steps until the catalog has pt rows", async () => {
+describe("catalog display_name in Portuguese, Ukrainian and Arabic", () => {
+  it("serves the seeded Portuguese name and English steps", async () => {
     const token = await userToken("display-pt");
 
     await seedSquat();
 
-    const header = await exerciseAs(token, "/api/exercises/" + SQUAT, "pt-BR,pt;q=0.9");
-    const query = await exerciseAs(token, "/api/exercises/" + SQUAT + "?locale=pt");
-
-    for (const exercise of [header, query]) {
-      expect(exercise.display_name).toBe("Barbell Squat");
-      expect(exercise.display_instructions).toEqual(["Stand under the bar.", "Squat down."]);
-    }
+    expect(await exerciseAs(token, "/api/exercises/" + SQUAT, "pt-BR,pt;q=0.9")).toMatchObject({
+      display_name: "Agachamento com barra",
+      display_instructions: ["Stand under the bar.", "Squat down."],
+    });
   });
-});
 
-describe("catalog display_name in Ukrainian", () => {
-  it("answers with the English name and steps until the catalog has uk rows", async () => {
+  it("serves the seeded Ukrainian name and English steps", async () => {
     const token = await userToken("display-uk");
 
     await seedSquat();
 
-    const header = await exerciseAs(token, "/api/exercises/" + SQUAT, "uk-UA,uk;q=0.9");
-    const query = await exerciseAs(token, "/api/exercises/" + SQUAT + "?locale=uk");
+    expect(await exerciseAs(token, "/api/exercises/" + SQUAT, "uk-UA,uk;q=0.9")).toMatchObject({
+      display_name: "присідання зі штангою",
+      display_instructions: ["Stand under the bar.", "Squat down."],
+    });
+  });
 
-    for (const exercise of [header, query]) {
-      expect(exercise.display_name).toBe("Barbell Squat");
-      expect(exercise.display_instructions).toEqual(["Stand under the bar.", "Squat down."]);
-    }
+  it("serves the seeded Arabic name and English steps", async () => {
+    const token = await userToken("display-ar");
+
+    await seedSquat();
+
+    expect(await exerciseAs(token, "/api/exercises/" + SQUAT, "ar-SA,ar;q=0.9")).toMatchObject({
+      display_name: "القرفصاء بالبار",
+      display_instructions: ["Stand under the bar.", "Squat down."],
+    });
   });
 });
 

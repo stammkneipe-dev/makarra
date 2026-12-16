@@ -47,27 +47,64 @@ struct ExerciseHowTo: Equatable, Sendable {
         return (0..<exercise.imageCount).map { base.appending(path: exercise.id).appending(path: "\($0).jpg") }
     }
 
-    /// Languages that have steps. A toggle only makes sense with two.
-    var languages: [Language] {
-        Language.allCases.filter { !steps(in: $0).isEmpty }
+    /// Only the app's selected language and English are offered in the how-to. Other catalog
+    /// languages never appear here, even when this exercise has steps in them.
+    var languages: [Language] { languages(appLanguage: Language.appLanguage) }
+
+    /// Languages that have steps for the selected app language: selected first (unless it is
+    /// English), then English. A toggle only makes sense with two.
+    func languages(appLanguage: String) -> [Language] {
+        var options: [Language]
+        switch appLanguage {
+        case "en": options = [.english]
+        case "de": options = [.german, .english]
+        default: options = [.local, .english]
+        }
+        return options.filter { !steps(in: $0, appLanguage: appLanguage).isEmpty }
     }
 
-    func steps(in language: Language) -> [String] {
+    /// Whether the app's language has translated steps for this exercise (not just the English fallback).
+    func hasTranslatedSteps(appLanguage: String) -> Bool {
+        appLanguage != "en" && !steps(in: appLanguage == "de" ? .german : .local, appLanguage: appLanguage).isEmpty
+    }
+
+    private func steps(in language: Language, appLanguage: String) -> [String] {
         switch language {
         case .local:
-            // A Worker before ADR-019, or no translation: the Worker sends the English steps, already listed.
-            exercise.localizedInstructions.flatMap { steps in
-                steps == exercise.instructions || steps == exercise.instructionsDE ? nil : steps
-            } ?? []
-        case .german: exercise.instructionsDE
-        case .english: exercise.instructions
+            guard appLanguage != "de", appLanguage != "en" else { return [] }
+            return localizedSteps
+        case .german: return exercise.instructionsDE
+        case .english: return exercise.instructions
         }
     }
 
-    /// Steps in the wanted language, or in the other one when that is all there is.
+    private var localizedSteps: [String] {
+        // A Worker before ADR-019, or no translation: the Worker sends the English steps.
+        exercise.localizedInstructions.flatMap { steps in
+            steps == exercise.instructions || steps == exercise.instructionsDE ? nil : steps
+        } ?? []
+    }
+
+    func steps(in language: Language) -> [String] {
+        steps(in: language, appLanguage: Language.appLanguage)
+    }
+
+    /// Steps in the wanted language, or in the other offered one when that is all there is.
     func preferredSteps(in language: Language) -> (language: Language, steps: [String])? {
-        if !steps(in: language).isEmpty { return (language, steps(in: language)) }
-        return languages.first.map { ($0, steps(in: $0)) }
+        preferredSteps(in: language, appLanguage: Language.appLanguage)
+    }
+
+    func preferredSteps(
+        in language: Language,
+        appLanguage: String,
+    ) -> (language: Language, steps: [String])? {
+        let offered = languages(appLanguage: appLanguage)
+        let chosen = offered.contains(language) ? language : offered.first
+
+        guard let chosen else { return nil }
+
+        let list = steps(in: chosen, appLanguage: appLanguage)
+        return list.isEmpty ? nil : (chosen, list)
     }
 
     /// Which image shows at `date`: alternates through all frames, one every `frameSeconds`.

@@ -37,9 +37,14 @@ struct ExerciseHowToTests {
         let spanish = try exercise(squatSpanishJSON)
         #expect(spanish.displayName == "Sentadilla con barra")
         let howTo = ExerciseHowTo(exercise: spanish)
-        #expect(howTo.languages == [.local, .german, .english])
-        #expect(howTo.preferredSteps(in: .local)?.steps.first == "Ponte bajo la barra.")
-        #expect(ExerciseHowTo(exercise: try exercise(squatJSON)).languages == [.german, .english])
+        // Selected app language and English only; German and other translations never appear.
+        #expect(howTo.languages(appLanguage: "es") == [.local, .english])
+        #expect(howTo.languages(appLanguage: "de") == [.german, .english])
+        #expect(howTo.languages(appLanguage: "en") == [.english])
+        #expect(howTo.preferredSteps(in: .local, appLanguage: "es")?.steps.first == "Ponte bajo la barra.")
+        #expect(howTo.preferredSteps(in: .local, appLanguage: "de")?.steps.first == "Stell dich unter die Stange.")
+        #expect(howTo.preferredSteps(in: .german, appLanguage: "es")?.language == .local)
+        #expect(ExerciseHowTo(exercise: try exercise(squatJSON)).languages(appLanguage: "de") == [.german, .english])
     }
 
     @Test func buildsOneCdnUrlPerImage() throws {
@@ -53,7 +58,7 @@ struct ExerciseHowToTests {
 
     @Test func togglesBetweenGermanAndEnglishSteps() throws {
         let howTo = ExerciseHowTo(exercise: try exercise(squatJSON))
-        #expect(howTo.languages == [.german, .english])
+        #expect(howTo.languages(appLanguage: "de") == [.german, .english])
         #expect(howTo.preferredSteps(in: .german)?.steps.first == "Stell dich unter die Stange.")
         #expect(howTo.preferredSteps(in: .english)?.steps.first == "Stand under the bar.")
         #expect(ExerciseHowTo(exercise: try exercise(customJSON)).preferredSteps(in: .german) == nil)
