@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Makarra · 20 kg</title>
+  <defs>
+    <linearGradient id="rim" x1=".16" y1=".1" x2=".82" y2=".9">
+      <stop stop-color="#c1c1bf"/>
+      <stop offset=".36" stop-color="#979897"/>
+      <stop offset=".7" stop-color="#757676"/>
+      <stop offset="1" stop-color="#5a5b5b"/>
+    </linearGradient>
+    <linearGradient id="face" x1=".16" y1=".1" x2=".82" y2=".9">
+      <stop stop-color="#939493"/>
+      <stop offset=".4" stop-color="#767777"/>
+      <stop offset="1" stop-color="#4a4b4b"/>
+    </linearGradient>
+    <linearGradient id="recess" x1=".16" y1=".1" x2=".82" y2=".9">
+      <stop stop-color="#505151"/>
+      <stop offset=".55" stop-color="#656666"/>
+      <stop offset="1" stop-color="#a1a2a1"/>
+    </linearGradient>
+    <linearGradient id="cut" x1=".16" y1=".1" x2=".82" y2=".9">
+      <stop stop-color="#414242"/>
+      <stop offset=".55" stop-color="#555656"/>
+      <stop offset="1" stop-color="#8d8e8d"/>
+    </linearGradient>
+    <path id="handle" d="M-250-130 A282 282 0 0 0-250 130
+      Q-234 163-204 147 L-169 129 Q-140 114-154 84
+      A175 175 0 0 1-154-84 Q-140-114-169-129 L-204-147 Q-234-163-250-130Z"/>
+    <g id="grips">
+      <use xlink:href="#handle"/>
+      <use xlink:href="#handle" transform="scale(-1 1)"/>
+    </g>
+    <mask id="openings" maskUnits="userSpaceOnUse" x="-512" y="-512" width="1024" height="1024">
+      <rect x="-512" y="-512" width="1024" height="1024" fill="white"/>
+      <use xlink:href="#grips" transform="translate(3 6)" fill="black"/>
+      <circle cx="4" cy="7" r="57" fill="black"/>
+    </mask>
+  </defs>
+  <g transform="translate(509 508) rotate(-12)">
+    <g mask="url(#openings)">
+      <circle cx="4" cy="9" r="382" fill="url(#cut)"/>
+      <circle r="382" fill="url(#rim)"/>
+      <circle id="stripe" r="351" fill="none" stroke="none" stroke-width="17"/>
+      <circle r="318" fill="url(#recess)"/>
+      <circle cx="3" cy="6" r="304" fill="url(#face)"/>
+      <use xlink:href="#grips" fill="url(#cut)"/>
+      <circle cx="3" cy="6" r="130" fill="url(#cut)"/>
+      <circle r="128" fill="url(#rim)"/>
+      <circle r="70" fill="url(#cut)"/>
+      <path id="weight" transform="translate(0 -214) scale(.9)" fill="none"
+            stroke="#e1e1de" stroke-width="21" stroke-linejoin="round" stroke-linecap="round"
+            d="M-79-22 A28 28 0 0 1-23-22 Q-23-10-38 5 L-79 48 H-23
+               M23-22 A28 28 0 0 1 79-22 V22 A28 28 0 0 1 23 22Z"/>
+    </g>
+  </g>
+</svg>

@@ -163,7 +163,7 @@ def compose_feature_graphic(tagline: str, out: Path, icon: Path, dark: bool = Fa
         "-gravity", "NorthWest", "-annotate", "+440+120", "Makarra",
         "-fill", accent, "-pointsize", "44",
         "-annotate", "+444+290", tagline,
-        str(out),
+        "-strip", str(out),
     ])
 
 
@@ -176,8 +176,7 @@ def compose() -> None:
         images = ANDROID / "fastlane/metadata/android" / locale / "images"
         shots = images / "phoneScreenshots"
         shots.mkdir(parents=True, exist_ok=True)
-        # Play wants a 512² store icon; the README icon stays the full 1024² brand file.
-        run(["magick", str(icon), "-resize", "512x512", str(images / "icon.png")])
+        shutil.copyfile(ROOT / "brand/makarra-icon-512.png", images / "icon.png")
         # Light feature graphic: the icon's paper tile blends into the paper ground;
         # on dark it reads as a sticker block. Verified visually, light wins here.
         compose_feature_graphic(taglines[locale], images / "featureGraphic.png", icon)
