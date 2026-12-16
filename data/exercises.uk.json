@@ -1,0 +1,3732 @@
+[
+  {
+    "id": "3-4-sit-up",
+    "name_uk": "підйом тулуба 3/4",
+    "instructions_uk": []
+  },
+  {
+    "id": "ab-crunch-machine",
+    "name_uk": "тренажер для скручування преса",
+    "instructions_uk": []
+  },
+  {
+    "id": "ab-roller",
+    "name_uk": "ролик для преса",
+    "instructions_uk": []
+  },
+  {
+    "id": "advanced-kettlebell-windmill",
+    "name_uk": "ускладнений млин з гирею",
+    "instructions_uk": []
+  },
+  {
+    "id": "air-bike",
+    "name_uk": "аеробайк",
+    "instructions_uk": []
+  },
+  {
+    "id": "alternate-hammer-curl",
+    "name_uk": "почергове згинання молотковим хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "alternate-heel-touchers",
+    "name_uk": "почергові торкання п'ят",
+    "instructions_uk": []
+  },
+  {
+    "id": "alternate-incline-dumbbell-curl",
+    "name_uk": "почергове згинання гантелями на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "alternate-leg-diagonal-bound",
+    "name_uk": "почерговий діагональний стрибок",
+    "instructions_uk": []
+  },
+  {
+    "id": "alternating-cable-shoulder-press",
+    "name_uk": "почерговий жим плечима на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "alternating-deltoid-raise",
+    "name_uk": "почерговий підйом дельтоподібних",
+    "instructions_uk": []
+  },
+  {
+    "id": "alternating-floor-press",
+    "name_uk": "почерговий жим лежачи на підлозі",
+    "instructions_uk": []
+  },
+  {
+    "id": "alternating-hang-clean",
+    "name_uk": "почергове взяття на груди з вису",
+    "instructions_uk": []
+  },
+  {
+    "id": "alternating-kettlebell-press",
+    "name_uk": "почерговий жим гирею",
+    "instructions_uk": []
+  },
+  {
+    "id": "alternating-kettlebell-row",
+    "name_uk": "почергова тяга гирею",
+    "instructions_uk": []
+  },
+  {
+    "id": "alternating-renegade-row",
+    "name_uk": "почергова тяга «ренегат»",
+    "instructions_uk": []
+  },
+  {
+    "id": "anti-gravity-press",
+    "name_uk": "жим «антигравітація»",
+    "instructions_uk": []
+  },
+  {
+    "id": "arnold-dumbbell-press",
+    "name_uk": "жим Арнольда з гантелями",
+    "instructions_uk": []
+  },
+  {
+    "id": "around-the-worlds",
+    "name_uk": "«навколо світу»",
+    "instructions_uk": []
+  },
+  {
+    "id": "atlas-stone-trainer",
+    "name_uk": "тренажер для каменів Атласа",
+    "instructions_uk": []
+  },
+  {
+    "id": "atlas-stones",
+    "name_uk": "камені Атласа",
+    "instructions_uk": []
+  },
+  {
+    "id": "axle-deadlift",
+    "name_uk": "станова тяга з товстим грифом",
+    "instructions_uk": []
+  },
+  {
+    "id": "back-flyes-with-bands",
+    "name_uk": "розведення назад з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "backward-drag",
+    "name_uk": "тяга саней назад",
+    "instructions_uk": []
+  },
+  {
+    "id": "backward-medicine-ball-throw",
+    "name_uk": "кидок медболу назад",
+    "instructions_uk": []
+  },
+  {
+    "id": "balance-board",
+    "name_uk": "балансувальна дошка",
+    "instructions_uk": []
+  },
+  {
+    "id": "ball-leg-curl",
+    "name_uk": "згинання ніг з м'ячем",
+    "instructions_uk": []
+  },
+  {
+    "id": "band-assisted-pull-up",
+    "name_uk": "підтягування з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "band-good-morning",
+    "name_uk": "«доброго ранку» з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "band-good-morning-pull-through",
+    "name_uk": "«доброго ранку» з еспандером (протягування)",
+    "instructions_uk": []
+  },
+  {
+    "id": "band-hip-adductions",
+    "name_uk": "приведення стегна з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "band-pull-apart",
+    "name_uk": "розведення еспандера в сторони",
+    "instructions_uk": []
+  },
+  {
+    "id": "band-skull-crusher",
+    "name_uk": "французький жим з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-ab-rollout",
+    "name_uk": "ролик для преса зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-ab-rollout-on-knees",
+    "name_uk": "ролик для преса зі штангою з колін",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-bench-press-medium-grip",
+    "name_uk": "жим лежачи зі штангою середнім хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-curl",
+    "name_uk": "згинання рук зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-curls-lying-against-an-incline",
+    "name_uk": "згинання рук зі штангою лежачи на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-deadlift",
+    "name_uk": "станова тяга зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-full-squat",
+    "name_uk": "глибоке присідання зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-glute-bridge",
+    "name_uk": "ягідний місток зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-guillotine-bench-press",
+    "name_uk": "жим лежачи «гільйотина» зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-hack-squat",
+    "name_uk": "гак-присідання зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-hip-thrust",
+    "name_uk": "hip thrust зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-incline-bench-press-medium-grip",
+    "name_uk": "жим лежачи на похилій лаві зі штангою середнім хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-incline-shoulder-raise",
+    "name_uk": "підйом плечей зі штангою на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-lunge",
+    "name_uk": "випад зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-rear-delt-row",
+    "name_uk": "тяга до задніх дельт зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-rollout-from-bench",
+    "name_uk": "ролик зі штангою з лави",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-seated-calf-raise",
+    "name_uk": "підйом на носки сидячи зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-shoulder-press",
+    "name_uk": "жим штанги над головою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-shrug",
+    "name_uk": "шраги зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-shrug-behind-the-back",
+    "name_uk": "шраги зі штангою за спиною",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-side-bend",
+    "name_uk": "нахил убік зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-side-split-squat",
+    "name_uk": "бічне присідання-випад зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-squat",
+    "name_uk": "присідання зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-squat-to-a-bench",
+    "name_uk": "присідання зі штангою до лави",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-step-ups",
+    "name_uk": "підйом на тумбу зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "barbell-walking-lunge",
+    "name_uk": "випад зі штангою в ходьбі",
+    "instructions_uk": []
+  },
+  {
+    "id": "battling-ropes",
+    "name_uk": "бойові канати",
+    "instructions_uk": []
+  },
+  {
+    "id": "bear-crawl-sled-drags",
+    "name_uk": "ведмежа хода з протягуванням саней",
+    "instructions_uk": []
+  },
+  {
+    "id": "bench-dips",
+    "name_uk": "віджимання від лави",
+    "instructions_uk": []
+  },
+  {
+    "id": "bench-jump",
+    "name_uk": "стрибок на лаву",
+    "instructions_uk": []
+  },
+  {
+    "id": "bench-press-powerlifting",
+    "name_uk": "жим лежачи (пауерліфтинг)",
+    "instructions_uk": []
+  },
+  {
+    "id": "bench-press-with-bands",
+    "name_uk": "жим лежачи з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "bench-press-with-chains",
+    "name_uk": "жим лежачи з ланцюгами",
+    "instructions_uk": []
+  },
+  {
+    "id": "bench-sprint",
+    "name_uk": "спринт по лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "bent-arm-barbell-pullover",
+    "name_uk": "пуловер зі штангою зігнутими руками",
+    "instructions_uk": []
+  },
+  {
+    "id": "bent-arm-dumbbell-pullover",
+    "name_uk": "пуловер з гантеллю зігнутими руками",
+    "instructions_uk": []
+  },
+  {
+    "id": "bent-knee-hip-raise",
+    "name_uk": "підйом таза із зігнутими колінами",
+    "instructions_uk": []
+  },
+  {
+    "id": "bent-over-barbell-row",
+    "name_uk": "тяга штанги в нахилі",
+    "instructions_uk": []
+  },
+  {
+    "id": "bent-over-dumbbell-rear-delt-raise-with-head-on-bench",
+    "name_uk": "розведення гантелей на задні дельти в нахилі, голова на лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "bent-over-low-pulley-side-lateral",
+    "name_uk": "бічне розведення на нижньому блоці в нахилі",
+    "instructions_uk": []
+  },
+  {
+    "id": "bent-over-one-arm-long-bar-row",
+    "name_uk": "тяга довгим грифом однією рукою в нахилі",
+    "instructions_uk": []
+  },
+  {
+    "id": "bent-over-two-arm-long-bar-row",
+    "name_uk": "тяга довгим грифом двома руками в нахилі",
+    "instructions_uk": []
+  },
+  {
+    "id": "bent-over-two-dumbbell-row",
+    "name_uk": "тяга двох гантелей в нахилі",
+    "instructions_uk": []
+  },
+  {
+    "id": "bent-over-two-dumbbell-row-with-palms-in",
+    "name_uk": "тяга двох гантелей в нахилі долонями всередину",
+    "instructions_uk": []
+  },
+  {
+    "id": "bent-press",
+    "name_uk": "бент-прес",
+    "instructions_uk": []
+  },
+  {
+    "id": "board-press",
+    "name_uk": "жим лежачи з дошками",
+    "instructions_uk": []
+  },
+  {
+    "id": "body-tricep-press",
+    "name_uk": "жим на трицепс власною вагою",
+    "instructions_uk": []
+  },
+  {
+    "id": "body-up",
+    "name_uk": "підйом корпусу",
+    "instructions_uk": []
+  },
+  {
+    "id": "bodyweight-flyes",
+    "name_uk": "розведення власною вагою",
+    "instructions_uk": []
+  },
+  {
+    "id": "bodyweight-mid-row",
+    "name_uk": "тяга до поясу власною вагою",
+    "instructions_uk": []
+  },
+  {
+    "id": "bodyweight-squat",
+    "name_uk": "присідання власною вагою",
+    "instructions_uk": []
+  },
+  {
+    "id": "bodyweight-walking-lunge",
+    "name_uk": "випад у ходьбі власною вагою",
+    "instructions_uk": []
+  },
+  {
+    "id": "bosu-ball-cable-crunch-with-side-bends",
+    "name_uk": "скручування на блоці на BOSU з нахилами вбік",
+    "instructions_uk": []
+  },
+  {
+    "id": "bottoms-up",
+    "name_uk": "догори дном",
+    "instructions_uk": []
+  },
+  {
+    "id": "bottoms-up-clean-from-the-hang-position",
+    "name_uk": "взяття на груди «догори дном» з вису",
+    "instructions_uk": []
+  },
+  {
+    "id": "box-jump-multiple-response",
+    "name_uk": "стрибок на тумбу (багаторазовий)",
+    "instructions_uk": []
+  },
+  {
+    "id": "box-skip",
+    "name_uk": "скіп на тумбу",
+    "instructions_uk": []
+  },
+  {
+    "id": "box-squat",
+    "name_uk": "присідання на тумбу",
+    "instructions_uk": []
+  },
+  {
+    "id": "box-squat-with-bands",
+    "name_uk": "присідання на тумбу з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "box-squat-with-chains",
+    "name_uk": "присідання на тумбу з ланцюгами",
+    "instructions_uk": []
+  },
+  {
+    "id": "bradford-rocky-presses",
+    "name_uk": "жими Бредфорда/Роккі",
+    "instructions_uk": []
+  },
+  {
+    "id": "butt-lift-bridge",
+    "name_uk": "підйом таза (місток)",
+    "instructions_uk": []
+  },
+  {
+    "id": "butt-ups",
+    "name_uk": "підйоми таза",
+    "instructions_uk": []
+  },
+  {
+    "id": "butterfly",
+    "name_uk": "«метелик»",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-chest-press",
+    "name_uk": "жим на груди на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-crossover",
+    "name_uk": "кросовер на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-crunch",
+    "name_uk": "скручування на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-deadlifts",
+    "name_uk": "станова тяга на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-hammer-curls-rope-attachment",
+    "name_uk": "згинання молотковим хватом на блоці з канатом",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-hip-adduction",
+    "name_uk": "приведення стегна на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-incline-pushdown",
+    "name_uk": "розгинання на блоці на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-incline-triceps-extension",
+    "name_uk": "розгинання трицепсів на блоці на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-internal-rotation",
+    "name_uk": "внутрішня ротація на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-iron-cross",
+    "name_uk": "«залізний хрест» на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-judo-flip",
+    "name_uk": "«дзюдо-фліп» на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-lying-triceps-extension",
+    "name_uk": "розгинання трицепсів на блоці лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-one-arm-tricep-extension",
+    "name_uk": "розгинання трицепса однією рукою на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-preacher-curl",
+    "name_uk": "згинання на лаві Скотта на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-rear-delt-fly",
+    "name_uk": "розведення на задні дельти на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-reverse-crunch",
+    "name_uk": "зворотне скручування на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-rope-overhead-triceps-extension",
+    "name_uk": "розгинання трицепсів над головою на блоці з канатом",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-rope-rear-delt-rows",
+    "name_uk": "тяга до задніх дельт на блоці з канатом",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-russian-twists",
+    "name_uk": "російські повороти на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-seated-crunch",
+    "name_uk": "скручування сидячи на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-seated-lateral-raise",
+    "name_uk": "бічний підйом сидячи на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-shoulder-press",
+    "name_uk": "жим плечима на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-shrugs",
+    "name_uk": "шраги на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "cable-wrist-curl",
+    "name_uk": "згинання зап'ястків на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "calf-machine-shoulder-shrug",
+    "name_uk": "шраги на тренажері для литок",
+    "instructions_uk": []
+  },
+  {
+    "id": "calf-press",
+    "name_uk": "жим носками",
+    "instructions_uk": []
+  },
+  {
+    "id": "calf-press-on-the-leg-press-machine",
+    "name_uk": "жим носками в тренажері для ніг",
+    "instructions_uk": []
+  },
+  {
+    "id": "calf-raise-on-a-dumbbell",
+    "name_uk": "підйом на носки з гантеллю",
+    "instructions_uk": []
+  },
+  {
+    "id": "calf-raises-with-bands",
+    "name_uk": "підйом на носки з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "car-deadlift",
+    "name_uk": "станова тяга з автомобілем",
+    "instructions_uk": []
+  },
+  {
+    "id": "car-drivers",
+    "name_uk": "«водій» з диском",
+    "instructions_uk": []
+  },
+  {
+    "id": "carioca-quick-step",
+    "name_uk": "каріока швидким кроком",
+    "instructions_uk": []
+  },
+  {
+    "id": "catch-and-overhead-throw",
+    "name_uk": "ловля і кидок над головою",
+    "instructions_uk": []
+  },
+  {
+    "id": "chain-handle-extension",
+    "name_uk": "розгинання з ручкою та ланцюгом",
+    "instructions_uk": []
+  },
+  {
+    "id": "chain-press",
+    "name_uk": "жим з ланцюгами",
+    "instructions_uk": []
+  },
+  {
+    "id": "chair-squat",
+    "name_uk": "присідання на стілець",
+    "instructions_uk": []
+  },
+  {
+    "id": "chest-push-from-3-point-stance",
+    "name_uk": "кидок медболу від грудей з триточкової стійки",
+    "instructions_uk": []
+  },
+  {
+    "id": "chest-push-multiple-response",
+    "name_uk": "кидок медболу від грудей (багаторазовий)",
+    "instructions_uk": []
+  },
+  {
+    "id": "chest-push-single-response",
+    "name_uk": "кидок медболу від грудей (одноразовий)",
+    "instructions_uk": []
+  },
+  {
+    "id": "chest-push-with-run-release",
+    "name_uk": "кидок медболу від грудей з розбігу",
+    "instructions_uk": []
+  },
+  {
+    "id": "chin-up",
+    "name_uk": "підтягування зворотним хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "circus-bell",
+    "name_uk": "«циркова гиря»",
+    "instructions_uk": []
+  },
+  {
+    "id": "clean",
+    "name_uk": "взяття на груди",
+    "instructions_uk": []
+  },
+  {
+    "id": "clean-and-jerk",
+    "name_uk": "поштовх",
+    "instructions_uk": []
+  },
+  {
+    "id": "clean-and-press",
+    "name_uk": "взяття на груди і жим",
+    "instructions_uk": []
+  },
+  {
+    "id": "clean-deadlift",
+    "name_uk": "станова тяга у взятті на груди",
+    "instructions_uk": []
+  },
+  {
+    "id": "clean-from-blocks",
+    "name_uk": "взяття на груди з підставок",
+    "instructions_uk": []
+  },
+  {
+    "id": "clean-pull",
+    "name_uk": "тяга у взятті на груди",
+    "instructions_uk": []
+  },
+  {
+    "id": "clean-shrug",
+    "name_uk": "шраги у взятті на груди",
+    "instructions_uk": []
+  },
+  {
+    "id": "clock-push-up",
+    "name_uk": "віджимання «годинник»",
+    "instructions_uk": []
+  },
+  {
+    "id": "close-grip-barbell-bench-press",
+    "name_uk": "жим лежачи зі штангою вузьким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "close-grip-dumbbell-press",
+    "name_uk": "жим гантелями вузьким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "close-grip-ez-bar-curl",
+    "name_uk": "згинання з EZ-грифом вузьким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "close-grip-ez-bar-curl-with-band",
+    "name_uk": "згинання з EZ-грифом вузьким хватом з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "close-grip-ez-bar-press",
+    "name_uk": "жим з EZ-грифом вузьким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "close-grip-front-lat-pulldown",
+    "name_uk": "тяга верхнього блока до грудей вузьким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "close-grip-push-up-off-of-a-dumbbell",
+    "name_uk": "віджимання вузьким хватом на гантелі",
+    "instructions_uk": []
+  },
+  {
+    "id": "close-grip-standing-barbell-curl",
+    "name_uk": "згинання рук зі штангою стоячи вузьким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "cocoons",
+    "name_uk": "«кокони»",
+    "instructions_uk": []
+  },
+  {
+    "id": "conans-wheel",
+    "name_uk": "«колесо Конана»",
+    "instructions_uk": []
+  },
+  {
+    "id": "concentration-curls",
+    "name_uk": "концентровані згинання",
+    "instructions_uk": []
+  },
+  {
+    "id": "cross-body-crunch",
+    "name_uk": "перехресне скручування",
+    "instructions_uk": []
+  },
+  {
+    "id": "cross-body-hammer-curl",
+    "name_uk": "перехресне згинання молотковим хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "cross-over-with-bands",
+    "name_uk": "кросовер з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "crucifix",
+    "name_uk": "«хрест»",
+    "instructions_uk": []
+  },
+  {
+    "id": "crunch-hands-overhead",
+    "name_uk": "скручування з руками над головою",
+    "instructions_uk": []
+  },
+  {
+    "id": "crunch-legs-on-exercise-ball",
+    "name_uk": "скручування з ногами на фітболі",
+    "instructions_uk": []
+  },
+  {
+    "id": "crunches",
+    "name_uk": "скручування",
+    "instructions_uk": []
+  },
+  {
+    "id": "cuban-press",
+    "name_uk": "кубинський жим",
+    "instructions_uk": []
+  },
+  {
+    "id": "dead-bug",
+    "name_uk": "«мертва комаха»",
+    "instructions_uk": []
+  },
+  {
+    "id": "deadlift-with-bands",
+    "name_uk": "станова тяга з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "deadlift-with-chains",
+    "name_uk": "станова тяга з ланцюгами",
+    "instructions_uk": []
+  },
+  {
+    "id": "decline-barbell-bench-press",
+    "name_uk": "жим лежачи зі штангою на негативній лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "decline-close-grip-bench-to-skull-crusher",
+    "name_uk": "жим вузьким хватом на негативній лаві у французький жим",
+    "instructions_uk": []
+  },
+  {
+    "id": "decline-crunch",
+    "name_uk": "скручування на негативній лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "decline-dumbbell-bench-press",
+    "name_uk": "жим гантелями лежачи на негативній лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "decline-dumbbell-flyes",
+    "name_uk": "розведення гантелей на негативній лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "decline-dumbbell-triceps-extension",
+    "name_uk": "розгинання трицепсів з гантеллю на негативній лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "decline-ez-bar-triceps-extension",
+    "name_uk": "розгинання трицепсів з EZ-грифом на негативній лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "decline-oblique-crunch",
+    "name_uk": "скручування на косі м'язи на негативній лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "decline-push-up",
+    "name_uk": "віджимання з ногами на лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "decline-reverse-crunch",
+    "name_uk": "зворотне скручування на негативній лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "decline-smith-press",
+    "name_uk": "жим у Сміті на негативній лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "deficit-deadlift",
+    "name_uk": "станова тяга з дефіцитом",
+    "instructions_uk": []
+  },
+  {
+    "id": "depth-jump-leap",
+    "name_uk": "глибокий стрибок з вистрибуванням",
+    "instructions_uk": []
+  },
+  {
+    "id": "dip-machine",
+    "name_uk": "тренажер для брусів",
+    "instructions_uk": []
+  },
+  {
+    "id": "dips-chest-version",
+    "name_uk": "віджимання на брусях (грудна версія)",
+    "instructions_uk": []
+  },
+  {
+    "id": "dips-triceps-version",
+    "name_uk": "віджимання на брусях (трицепсова версія)",
+    "instructions_uk": []
+  },
+  {
+    "id": "donkey-calf-raises",
+    "name_uk": "підйом на носки «ослик»",
+    "instructions_uk": []
+  },
+  {
+    "id": "double-kettlebell-alternating-hang-clean",
+    "name_uk": "почергове взяття на груди з вису двома гирями",
+    "instructions_uk": []
+  },
+  {
+    "id": "double-kettlebell-jerk",
+    "name_uk": "швунг двома гирями",
+    "instructions_uk": []
+  },
+  {
+    "id": "double-kettlebell-push-press",
+    "name_uk": "поштовховий жим двома гирями",
+    "instructions_uk": []
+  },
+  {
+    "id": "double-kettlebell-snatch",
+    "name_uk": "ривок двома гирями",
+    "instructions_uk": []
+  },
+  {
+    "id": "double-kettlebell-windmill",
+    "name_uk": "млин двома гирями",
+    "instructions_uk": []
+  },
+  {
+    "id": "double-leg-butt-kick",
+    "name_uk": "закидання п'ят до сідниць двома ногами",
+    "instructions_uk": []
+  },
+  {
+    "id": "downward-facing-balance",
+    "name_uk": "балансування обличчям донизу",
+    "instructions_uk": []
+  },
+  {
+    "id": "drag-curl",
+    "name_uk": "тягове згинання",
+    "instructions_uk": []
+  },
+  {
+    "id": "drop-push",
+    "name_uk": "віджимання з падінням",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-alternate-bicep-curl",
+    "name_uk": "почергове згинання на біцепс з гантелями",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-bench-press",
+    "name_uk": "жим гантелями лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-bench-press-with-neutral-grip",
+    "name_uk": "жим гантелями лежачи нейтральним хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-bicep-curl",
+    "name_uk": "згинання на біцепс з гантелями",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-clean",
+    "name_uk": "взяття на груди з гантеллю",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-floor-press",
+    "name_uk": "жим гантелями лежачи на підлозі",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-flyes",
+    "name_uk": "розведення гантелей лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-incline-row",
+    "name_uk": "тяга гантелі на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-incline-shoulder-raise",
+    "name_uk": "підйом плечей з гантелями на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-lunges",
+    "name_uk": "випади з гантелями",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-lying-one-arm-rear-lateral-raise",
+    "name_uk": "розведення на задню дельту однією рукою лежачи з гантеллю",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-lying-pronation",
+    "name_uk": "пронація з гантеллю лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-lying-rear-lateral-raise",
+    "name_uk": "розведення на задні дельти лежачи з гантелями",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-lying-supination",
+    "name_uk": "супінація з гантеллю лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-one-arm-shoulder-press",
+    "name_uk": "жим гантелі над головою однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-one-arm-triceps-extension",
+    "name_uk": "розгинання трицепса однією рукою з гантеллю",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-one-arm-upright-row",
+    "name_uk": "тяга до підборіддя однією рукою з гантеллю",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-prone-incline-curl",
+    "name_uk": "згинання гантелями лежачи обличчям донизу на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-raise",
+    "name_uk": "підйом гантелей",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-rear-lunge",
+    "name_uk": "випад назад з гантелями",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-scaption",
+    "name_uk": "«скапція» з гантелями",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-seated-box-jump",
+    "name_uk": "стрибок на тумбу сидячи з гантеллю",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-seated-one-leg-calf-raise",
+    "name_uk": "підйом на носки сидячи на одній нозі з гантеллю",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-shoulder-press",
+    "name_uk": "жим гантелей над головою",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-shrug",
+    "name_uk": "шраги з гантелями",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-side-bend",
+    "name_uk": "нахил убік з гантеллю",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-squat",
+    "name_uk": "присідання з гантелями",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-squat-to-a-bench",
+    "name_uk": "присідання з гантелями до лави",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-step-ups",
+    "name_uk": "підйом на тумбу з гантелями",
+    "instructions_uk": []
+  },
+  {
+    "id": "dumbbell-tricep-extension-pronated-grip",
+    "name_uk": "розгинання трицепсів з гантеллю прямим хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "elbow-to-knee",
+    "name_uk": "лікоть до коліна",
+    "instructions_uk": []
+  },
+  {
+    "id": "elevated-back-lunge",
+    "name_uk": "випад з піднятою задньою ногою зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "elevated-cable-rows",
+    "name_uk": "тяга на блоці сидячи підвищено",
+    "instructions_uk": []
+  },
+  {
+    "id": "elliptical",
+    "name_uk": "еліптичний тренажер",
+    "instructions_uk": []
+  },
+  {
+    "id": "ergometer",
+    "name_uk": "велотренажер (Zwift)",
+    "instructions_uk": []
+  },
+  {
+    "id": "exercise-ball-crunch",
+    "name_uk": "скручування на фітболі",
+    "instructions_uk": []
+  },
+  {
+    "id": "exercise-ball-pull-in",
+    "name_uk": "підтягування ніг на фітболі",
+    "instructions_uk": []
+  },
+  {
+    "id": "extended-range-one-arm-kettlebell-floor-press",
+    "name_uk": "жим гирі однією рукою лежачи на підлозі з розширеною амплітудою",
+    "instructions_uk": []
+  },
+  {
+    "id": "external-rotation",
+    "name_uk": "зовнішня ротація",
+    "instructions_uk": []
+  },
+  {
+    "id": "external-rotation-with-band",
+    "name_uk": "зовнішня ротація з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "external-rotation-with-cable",
+    "name_uk": "зовнішня ротація на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "ez-bar-curl",
+    "name_uk": "згинання з EZ-грифом",
+    "instructions_uk": []
+  },
+  {
+    "id": "ez-bar-skullcrusher",
+    "name_uk": "французький жим з EZ-грифом",
+    "instructions_uk": []
+  },
+  {
+    "id": "face-pull",
+    "name_uk": "фейс-пул",
+    "instructions_uk": []
+  },
+  {
+    "id": "farmers-walk",
+    "name_uk": "прогулянка фермера",
+    "instructions_uk": []
+  },
+  {
+    "id": "fast-skipping",
+    "name_uk": "швидкий скіп",
+    "instructions_uk": []
+  },
+  {
+    "id": "finger-curls",
+    "name_uk": "згинання пальців",
+    "instructions_uk": []
+  },
+  {
+    "id": "flat-bench-cable-flyes",
+    "name_uk": "розведення на блоці лежачи на горизонтальній лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "flat-bench-leg-pull-in",
+    "name_uk": "підтягування ніг до грудей на горизонтальній лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "flat-bench-lying-leg-raise",
+    "name_uk": "підйом ніг лежачи на горизонтальній лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "flexor-incline-dumbbell-curls",
+    "name_uk": "згинання гантелями на похилій лаві для згиначів",
+    "instructions_uk": []
+  },
+  {
+    "id": "floor-glute-ham-raise",
+    "name_uk": "глюте-гам рейз на підлозі",
+    "instructions_uk": []
+  },
+  {
+    "id": "floor-press",
+    "name_uk": "жим лежачи на підлозі",
+    "instructions_uk": []
+  },
+  {
+    "id": "floor-press-with-chains",
+    "name_uk": "жим лежачи на підлозі з ланцюгами",
+    "instructions_uk": []
+  },
+  {
+    "id": "flutter-kicks",
+    "name_uk": "махи ногами",
+    "instructions_uk": []
+  },
+  {
+    "id": "forward-drag-with-press",
+    "name_uk": "протягування саней вперед з жимом",
+    "instructions_uk": []
+  },
+  {
+    "id": "frankenstein-squat",
+    "name_uk": "присідання Франкенштейна",
+    "instructions_uk": []
+  },
+  {
+    "id": "freehand-jump-squat",
+    "name_uk": "присідання зі стрибком без ваги",
+    "instructions_uk": []
+  },
+  {
+    "id": "frog-sit-ups",
+    "name_uk": "підйоми тулуба «жабкою»",
+    "instructions_uk": []
+  },
+  {
+    "id": "front-barbell-squat",
+    "name_uk": "фронтальне присідання зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "front-barbell-squat-to-a-bench",
+    "name_uk": "фронтальне присідання зі штангою до лави",
+    "instructions_uk": []
+  },
+  {
+    "id": "front-box-jump",
+    "name_uk": "фронтальний стрибок на тумбу",
+    "instructions_uk": []
+  },
+  {
+    "id": "front-cable-raise",
+    "name_uk": "підйом перед собою на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "front-cone-hops-or-hurdle-hops",
+    "name_uk": "стрибки через конуси (або бар'єри)",
+    "instructions_uk": []
+  },
+  {
+    "id": "front-dumbbell-raise",
+    "name_uk": "підйом гантелі перед собою",
+    "instructions_uk": []
+  },
+  {
+    "id": "front-incline-dumbbell-raise",
+    "name_uk": "підйом гантелей перед собою на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "front-plate-raise",
+    "name_uk": "підйом диска перед собою",
+    "instructions_uk": []
+  },
+  {
+    "id": "front-raise-and-pullover",
+    "name_uk": "підйом перед собою і пуловер",
+    "instructions_uk": []
+  },
+  {
+    "id": "front-squat-clean-grip",
+    "name_uk": "фронтальне присідання (хват для взяття на груди)",
+    "instructions_uk": []
+  },
+  {
+    "id": "front-squats-with-two-kettlebells",
+    "name_uk": "фронтальні присідання з двома гирями",
+    "instructions_uk": []
+  },
+  {
+    "id": "front-two-dumbbell-raise",
+    "name_uk": "підйом двох гантелей перед собою",
+    "instructions_uk": []
+  },
+  {
+    "id": "full-range-of-motion-lat-pulldown",
+    "name_uk": "тяга верхнього блока з повною амплітудою",
+    "instructions_uk": []
+  },
+  {
+    "id": "gironda-sternum-chins",
+    "name_uk": "підтягування Жиронди до грудини",
+    "instructions_uk": []
+  },
+  {
+    "id": "glute-ham-raise",
+    "name_uk": "глюте-гам рейз",
+    "instructions_uk": []
+  },
+  {
+    "id": "glute-kickback",
+    "name_uk": "кікбек для ягодиць",
+    "instructions_uk": []
+  },
+  {
+    "id": "goblet-squat",
+    "name_uk": "гоблет-присідання",
+    "instructions_uk": []
+  },
+  {
+    "id": "good-morning",
+    "name_uk": "«доброго ранку»",
+    "instructions_uk": []
+  },
+  {
+    "id": "good-morning-off-pins",
+    "name_uk": "«доброго ранку» з підставок",
+    "instructions_uk": []
+  },
+  {
+    "id": "gorilla-chin-crunch",
+    "name_uk": "підтягування зі скручуванням «горила»",
+    "instructions_uk": []
+  },
+  {
+    "id": "hack-squat",
+    "name_uk": "гак-присідання",
+    "instructions_uk": []
+  },
+  {
+    "id": "hammer-curls",
+    "name_uk": "згинання молотковим хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "hammer-grip-incline-db-bench-press",
+    "name_uk": "жим гантелями на похилій лаві молотковим хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "handstand-push-ups",
+    "name_uk": "віджимання в стійці на руках",
+    "instructions_uk": []
+  },
+  {
+    "id": "hang-clean",
+    "name_uk": "взяття на груди з вису",
+    "instructions_uk": []
+  },
+  {
+    "id": "hang-clean-below-the-knees",
+    "name_uk": "взяття на груди з вису нижче колін",
+    "instructions_uk": []
+  },
+  {
+    "id": "hang-snatch",
+    "name_uk": "ривок з вису",
+    "instructions_uk": []
+  },
+  {
+    "id": "hang-snatch-below-knees",
+    "name_uk": "ривок з вису нижче колін",
+    "instructions_uk": []
+  },
+  {
+    "id": "hanging-bar-good-morning",
+    "name_uk": "«доброго ранку» з підвішеною штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "hanging-leg-raise",
+    "name_uk": "підйом ніг у висі",
+    "instructions_uk": []
+  },
+  {
+    "id": "hanging-pike",
+    "name_uk": "складання у висі",
+    "instructions_uk": []
+  },
+  {
+    "id": "heaving-snatch-balance",
+    "name_uk": "баланс у ривку з підкиданням",
+    "instructions_uk": []
+  },
+  {
+    "id": "heavy-bag-thrust",
+    "name_uk": "поштовх важкого мішка",
+    "instructions_uk": []
+  },
+  {
+    "id": "high-cable-curls",
+    "name_uk": "згинання на високому блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "hip-extension-with-bands",
+    "name_uk": "розгинання стегна з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "hip-flexion-with-band",
+    "name_uk": "згинання стегна з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "hip-lift-with-band",
+    "name_uk": "підйом таза з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "hurdle-hops",
+    "name_uk": "стрибки через бар'єри",
+    "instructions_uk": []
+  },
+  {
+    "id": "hyperextensions-back-extensions",
+    "name_uk": "гіперекстензії (розгинання спини)",
+    "instructions_uk": []
+  },
+  {
+    "id": "hyperextensions-with-no-hyperextension-bench",
+    "name_uk": "гіперекстензії без лави для гіперекстензій",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-barbell-triceps-extension",
+    "name_uk": "розгинання трицепсів зі штангою на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-bench-pull",
+    "name_uk": "тяга на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-cable-chest-press",
+    "name_uk": "жим на груди на блоці на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-cable-flye",
+    "name_uk": "розведення на блоці на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-dumbbell-bench-with-palms-facing-in",
+    "name_uk": "жим гантелями на похилій лаві долонями всередину",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-dumbbell-curl",
+    "name_uk": "згинання гантелями на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-dumbbell-flyes",
+    "name_uk": "розведення гантелей на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-dumbbell-flyes-with-a-twist",
+    "name_uk": "розведення гантелей на похилій лаві з поворотом",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-dumbbell-press",
+    "name_uk": "жим гантелями на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-hammer-curls",
+    "name_uk": "згинання молотковим хватом на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-inner-biceps-curl",
+    "name_uk": "згинання на внутрішній біцепс на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-push-up",
+    "name_uk": "віджимання на підвищенні",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-push-up-close-grip",
+    "name_uk": "віджимання на підвищенні вузьким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-push-up-depth-jump",
+    "name_uk": "стрибок у глибину з віджиманням на підвищенні",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-push-up-medium",
+    "name_uk": "віджимання на підвищенні середнім хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-push-up-reverse-grip",
+    "name_uk": "віджимання на підвищенні зворотним хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "incline-push-up-wide",
+    "name_uk": "віджимання на підвищенні широким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "internal-rotation-with-band",
+    "name_uk": "внутрішня ротація з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "inverted-row",
+    "name_uk": "зворотна тяга",
+    "instructions_uk": []
+  },
+  {
+    "id": "inverted-row-with-straps",
+    "name_uk": "зворотна тяга з ременями",
+    "instructions_uk": []
+  },
+  {
+    "id": "iron-cross",
+    "name_uk": "«залізний хрест»",
+    "instructions_uk": []
+  },
+  {
+    "id": "isometric-chest-squeezes",
+    "name_uk": "ізометричне стискання грудей",
+    "instructions_uk": []
+  },
+  {
+    "id": "isometric-neck-exercise-front-and-back",
+    "name_uk": "ізометрична вправа для шиї (спереду і ззаду)",
+    "instructions_uk": []
+  },
+  {
+    "id": "isometric-neck-exercise-sides",
+    "name_uk": "ізометрична вправа для шиї (з боків)",
+    "instructions_uk": []
+  },
+  {
+    "id": "isometric-wipers",
+    "name_uk": "ізометричні «двірники»",
+    "instructions_uk": []
+  },
+  {
+    "id": "jackknife-sit-up",
+    "name_uk": "підйом тулуба «складний ніж»",
+    "instructions_uk": []
+  },
+  {
+    "id": "janda-sit-up",
+    "name_uk": "підйом тулуба Джанди",
+    "instructions_uk": []
+  },
+  {
+    "id": "jefferson-squats",
+    "name_uk": "присідання Джефферсона",
+    "instructions_uk": []
+  },
+  {
+    "id": "jerk-balance",
+    "name_uk": "баланс у поштовху",
+    "instructions_uk": []
+  },
+  {
+    "id": "jerk-dip-squat",
+    "name_uk": "присідання з підсідом під поштовх",
+    "instructions_uk": []
+  },
+  {
+    "id": "jm-press",
+    "name_uk": "жим JM",
+    "instructions_uk": []
+  },
+  {
+    "id": "jump-rope",
+    "name_uk": "стрибки зі скакалкою",
+    "instructions_uk": []
+  },
+  {
+    "id": "keg-load",
+    "name_uk": "завантаження бочки",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-arnold-press",
+    "name_uk": "жим Арнольда з гирею",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-dead-clean",
+    "name_uk": "взяття на груди гирею з підлоги",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-figure-8",
+    "name_uk": "«вісімка» з гирею",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-halo",
+    "name_uk": "«гало» з гирею",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-halo-with-overhead-extension",
+    "name_uk": "«гало» з гирею і випрямленням над головою",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-hang-clean",
+    "name_uk": "взяття на груди гирею з вису",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-one-legged-deadlift",
+    "name_uk": "станова тяга на одній нозі з гирею",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-overhead-triceps-extension",
+    "name_uk": "розгинання трицепсів над головою з гирею",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-pass-between-the-legs",
+    "name_uk": "передавання гирі між ногами",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-pirate-ships",
+    "name_uk": "«піратські кораблі» з гирею",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-pistol-squat",
+    "name_uk": "присідання «пістолет» з гирею",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-seated-press",
+    "name_uk": "жим гирею сидячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-seesaw-press",
+    "name_uk": "почерговий жим гирею («гойдалка»)",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-sumo-high-pull",
+    "name_uk": "висока тяга в сумі-стійці з гирею",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-thruster",
+    "name_uk": "трастер з гирею",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-turkish-get-up-lunge-style",
+    "name_uk": "турецьке підняття з гирею (у випаді)",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-turkish-get-up-squat-style",
+    "name_uk": "турецьке підняття з гирею (у присіданні)",
+    "instructions_uk": []
+  },
+  {
+    "id": "kettlebell-windmill",
+    "name_uk": "млин з гирею",
+    "instructions_uk": []
+  },
+  {
+    "id": "kipping-muscle-up",
+    "name_uk": "вихід на дві руки з розкачуванням",
+    "instructions_uk": []
+  },
+  {
+    "id": "knee-hip-raise-on-parallel-bars",
+    "name_uk": "підйом колін і таза на паралельних брусях",
+    "instructions_uk": []
+  },
+  {
+    "id": "knee-tuck-jump",
+    "name_uk": "стрибок з підтягуванням колін",
+    "instructions_uk": []
+  },
+  {
+    "id": "kneeling-arm-drill",
+    "name_uk": "вправа для рук на колінах",
+    "instructions_uk": []
+  },
+  {
+    "id": "kneeling-cable-crunch-with-alternating-oblique-twists",
+    "name_uk": "скручування на блоці стоячи на колінах з почерговими поворотами на косі м'язи",
+    "instructions_uk": []
+  },
+  {
+    "id": "kneeling-cable-triceps-extension",
+    "name_uk": "розгинання трицепсів на блоці стоячи на колінах",
+    "instructions_uk": []
+  },
+  {
+    "id": "kneeling-high-pulley-row",
+    "name_uk": "тяга на високому блоці стоячи на колінах",
+    "instructions_uk": []
+  },
+  {
+    "id": "kneeling-jump-squat",
+    "name_uk": "присідання зі стрибком з колін",
+    "instructions_uk": []
+  },
+  {
+    "id": "kneeling-single-arm-high-pulley-row",
+    "name_uk": "тяга на високому блоці однією рукою стоячи на колінах",
+    "instructions_uk": []
+  },
+  {
+    "id": "kneeling-squat",
+    "name_uk": "присідання стоячи на колінах",
+    "instructions_uk": []
+  },
+  {
+    "id": "landmine-180s",
+    "name_uk": "«лендмайн 180»",
+    "instructions_uk": []
+  },
+  {
+    "id": "landmine-linear-jammer",
+    "name_uk": "лінійний джеммер лендмайн",
+    "instructions_uk": []
+  },
+  {
+    "id": "lateral-bound",
+    "name_uk": "бічний стрибок",
+    "instructions_uk": []
+  },
+  {
+    "id": "lateral-box-jump",
+    "name_uk": "бічний стрибок на тумбу",
+    "instructions_uk": []
+  },
+  {
+    "id": "lateral-cone-hops",
+    "name_uk": "бічні стрибки через конуси",
+    "instructions_uk": []
+  },
+  {
+    "id": "lateral-raise-with-bands",
+    "name_uk": "бічний підйом з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "leg-extensions",
+    "name_uk": "розгинання ніг",
+    "instructions_uk": []
+  },
+  {
+    "id": "leg-lift",
+    "name_uk": "підйом ноги",
+    "instructions_uk": []
+  },
+  {
+    "id": "leg-over-floor-press",
+    "name_uk": "жим лежачи на підлозі з перехрещеною ногою",
+    "instructions_uk": []
+  },
+  {
+    "id": "leg-press",
+    "name_uk": "жим ногами",
+    "instructions_uk": []
+  },
+  {
+    "id": "leg-pull-in",
+    "name_uk": "підтягування ніг",
+    "instructions_uk": []
+  },
+  {
+    "id": "leverage-chest-press",
+    "name_uk": "жим на груди в тренажері Leverage",
+    "instructions_uk": []
+  },
+  {
+    "id": "leverage-deadlift",
+    "name_uk": "станова тяга в тренажері Leverage",
+    "instructions_uk": []
+  },
+  {
+    "id": "leverage-decline-chest-press",
+    "name_uk": "жим на груди в тренажері Leverage на негативній лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "leverage-high-row",
+    "name_uk": "тяга в тренажері Leverage високим хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "leverage-incline-chest-press",
+    "name_uk": "жим на груди в тренажері Leverage на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "leverage-iso-row",
+    "name_uk": "ізометрична тяга в тренажері Leverage",
+    "instructions_uk": []
+  },
+  {
+    "id": "leverage-shoulder-press",
+    "name_uk": "жим плечима в тренажері Leverage",
+    "instructions_uk": []
+  },
+  {
+    "id": "leverage-shrug",
+    "name_uk": "шраги в тренажері Leverage",
+    "instructions_uk": []
+  },
+  {
+    "id": "linear-3-part-start-technique",
+    "name_uk": "лінійна техніка старту з трьох частин",
+    "instructions_uk": []
+  },
+  {
+    "id": "linear-acceleration-wall-drill",
+    "name_uk": "вправа на лінійне прискорення біля стіни",
+    "instructions_uk": []
+  },
+  {
+    "id": "linear-depth-jump",
+    "name_uk": "лінійний стрибок у глибину",
+    "instructions_uk": []
+  },
+  {
+    "id": "log-lift",
+    "name_uk": "підйом колоди",
+    "instructions_uk": []
+  },
+  {
+    "id": "london-bridges",
+    "name_uk": "«лондонські мости»",
+    "instructions_uk": []
+  },
+  {
+    "id": "low-cable-crossover",
+    "name_uk": "кросовер на нижньому блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "low-cable-triceps-extension",
+    "name_uk": "розгинання трицепсів на нижньому блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "low-pulley-row-to-neck",
+    "name_uk": "тяга на нижньому блоці до шиї",
+    "instructions_uk": []
+  },
+  {
+    "id": "lunge-pass-through",
+    "name_uk": "випад з передаванням гирі",
+    "instructions_uk": []
+  },
+  {
+    "id": "lunge-sprint",
+    "name_uk": "спринт у випаді на тренажері Сміта",
+    "instructions_uk": []
+  },
+  {
+    "id": "lying-cable-curl",
+    "name_uk": "згинання на блоці лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "lying-cambered-barbell-row",
+    "name_uk": "тяга вигнутою штангою лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "lying-close-grip-bar-curl-on-high-pulley",
+    "name_uk": "згинання вузьким хватом на високому блоці лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "lying-close-grip-barbell-triceps-extension-behind-the-head",
+    "name_uk": "розгинання трицепсів вузьким хватом зі штангою за головою лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "lying-close-grip-barbell-triceps-press-to-chin",
+    "name_uk": "жим на трицепс вузьким хватом зі штангою до підборіддя лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "lying-dumbbell-tricep-extension",
+    "name_uk": "розгинання трицепсів з гантелями лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "lying-face-down-plate-neck-resistance",
+    "name_uk": "опір для шиї з диском лежачи обличчям донизу",
+    "instructions_uk": []
+  },
+  {
+    "id": "lying-face-up-plate-neck-resistance",
+    "name_uk": "опір для шиї з диском лежачи на спині",
+    "instructions_uk": []
+  },
+  {
+    "id": "lying-high-bench-barbell-curl",
+    "name_uk": "згинання рук зі штангою лежачи на високій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "lying-leg-curls",
+    "name_uk": "згинання ніг лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "lying-machine-squat",
+    "name_uk": "присідання в тренажері лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "lying-one-arm-lateral-raise",
+    "name_uk": "бічний підйом однією рукою лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "lying-rear-delt-raise",
+    "name_uk": "розведення на задні дельти лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "lying-supine-dumbbell-curl",
+    "name_uk": "згинання з гантеллю лежачи на спині",
+    "instructions_uk": []
+  },
+  {
+    "id": "lying-t-bar-row",
+    "name_uk": "тяга T-грифом лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "lying-triceps-press",
+    "name_uk": "жим на трицепс лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "machine-bench-press",
+    "name_uk": "жим лежачи в тренажері",
+    "instructions_uk": []
+  },
+  {
+    "id": "machine-bicep-curl",
+    "name_uk": "згинання на біцепс у тренажері",
+    "instructions_uk": []
+  },
+  {
+    "id": "machine-preacher-curls",
+    "name_uk": "згинання на лаві Скотта в тренажері",
+    "instructions_uk": []
+  },
+  {
+    "id": "machine-shoulder-military-press",
+    "name_uk": "жим стоячи в тренажері",
+    "instructions_uk": []
+  },
+  {
+    "id": "machine-triceps-extension",
+    "name_uk": "розгинання трицепсів у тренажері",
+    "instructions_uk": []
+  },
+  {
+    "id": "medicine-ball-chest-pass",
+    "name_uk": "пас медболу від грудей",
+    "instructions_uk": []
+  },
+  {
+    "id": "medicine-ball-full-twist",
+    "name_uk": "повний поворот з медболом",
+    "instructions_uk": []
+  },
+  {
+    "id": "medicine-ball-scoop-throw",
+    "name_uk": "кидок медболу «черпаком»",
+    "instructions_uk": []
+  },
+  {
+    "id": "middle-back-shrug",
+    "name_uk": "шраги для середини спини",
+    "instructions_uk": []
+  },
+  {
+    "id": "mixed-grip-chin",
+    "name_uk": "підтягування змішаним хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "monster-walk",
+    "name_uk": "«монстр-хода» з міні-еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "mountain-climbers",
+    "name_uk": "«альпіністи»",
+    "instructions_uk": []
+  },
+  {
+    "id": "moving-claw-series",
+    "name_uk": "серія «рухома лапа»",
+    "instructions_uk": []
+  },
+  {
+    "id": "muscle-snatch",
+    "name_uk": "м'язовий ривок",
+    "instructions_uk": []
+  },
+  {
+    "id": "muscle-up",
+    "name_uk": "вихід на дві руки",
+    "instructions_uk": []
+  },
+  {
+    "id": "narrow-stance-hack-squats",
+    "name_uk": "гак-присідання в тренажері вузькою стійкою",
+    "instructions_uk": []
+  },
+  {
+    "id": "narrow-stance-leg-press",
+    "name_uk": "жим ногами вузькою стійкою",
+    "instructions_uk": []
+  },
+  {
+    "id": "narrow-stance-squats",
+    "name_uk": "присідання вузькою стійкою",
+    "instructions_uk": []
+  },
+  {
+    "id": "natural-glute-ham-raise",
+    "name_uk": "природний глюте-гам рейз",
+    "instructions_uk": []
+  },
+  {
+    "id": "neck-press",
+    "name_uk": "жим на шию",
+    "instructions_uk": []
+  },
+  {
+    "id": "oblique-crunches",
+    "name_uk": "скручування на косі м'язи",
+    "instructions_uk": []
+  },
+  {
+    "id": "oblique-crunches-on-the-floor",
+    "name_uk": "скручування на косі м'язи на підлозі",
+    "instructions_uk": []
+  },
+  {
+    "id": "olympic-squat",
+    "name_uk": "олімпійське присідання",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-chin-up",
+    "name_uk": "підтягування однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-dumbbell-bench-press",
+    "name_uk": "жим гантелі лежачи однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-dumbbell-preacher-curl",
+    "name_uk": "згинання на лаві Скотта з гантеллю однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-dumbbell-row",
+    "name_uk": "тяга гантелі однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-flat-bench-dumbbell-flye",
+    "name_uk": "розведення гантелі однією рукою лежачи на горизонтальній лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-floor-press",
+    "name_uk": "жим лежачи на підлозі однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-high-pulley-cable-side-bends",
+    "name_uk": "нахили вбік однією рукою на високому блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-incline-lateral-raise",
+    "name_uk": "бічний підйом однією рукою на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-kettlebell-clean",
+    "name_uk": "взяття на груди гирею однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-kettlebell-clean-and-jerk",
+    "name_uk": "поштовх гирею однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-kettlebell-floor-press",
+    "name_uk": "жим гирі однією рукою лежачи на підлозі",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-kettlebell-jerk",
+    "name_uk": "швунг гирею однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-kettlebell-military-press-to-the-side",
+    "name_uk": "жим гирею однією рукою вбік",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-kettlebell-para-press",
+    "name_uk": "«пара-жим» гирею однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-kettlebell-push-press",
+    "name_uk": "поштовховий жим гирею однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-kettlebell-row",
+    "name_uk": "тяга гирі однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-kettlebell-snatch",
+    "name_uk": "ривок гирі однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-kettlebell-split-jerk",
+    "name_uk": "швунг гирею однією рукою в розніжку",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-kettlebell-split-snatch",
+    "name_uk": "ривок гирі однією рукою в розніжку",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-kettlebell-swings",
+    "name_uk": "махи гирею однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-lat-pulldown",
+    "name_uk": "тяга верхнього блока однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-long-bar-row",
+    "name_uk": "тяга лендмайн-грифом однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-medicine-ball-slam",
+    "name_uk": "удар медболом однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-open-palm-kettlebell-clean",
+    "name_uk": "взяття на груди гирею однією рукою відкритою долонею",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-overhead-kettlebell-squats",
+    "name_uk": "присідання з гирею над головою однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-pronated-dumbbell-triceps-extension",
+    "name_uk": "розгинання трицепсів гантеллю однією рукою прямим хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-side-deadlift",
+    "name_uk": "станова тяга збоку однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-side-laterals",
+    "name_uk": "бічний підйом однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-arm-supinated-dumbbell-triceps-extension",
+    "name_uk": "розгинання трицепсів гантеллю однією рукою зворотним хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-leg-barbell-squat",
+    "name_uk": "присідання на одній нозі зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "one-legged-cable-kickback",
+    "name_uk": "кікбек для ягодиць на блоці на одній нозі",
+    "instructions_uk": []
+  },
+  {
+    "id": "open-palm-kettlebell-clean",
+    "name_uk": "взяття на груди гирею відкритою долонею",
+    "instructions_uk": []
+  },
+  {
+    "id": "otis-up",
+    "name_uk": "«отіс-ап»",
+    "instructions_uk": []
+  },
+  {
+    "id": "overhead-cable-curl",
+    "name_uk": "згинання на блоці над головою",
+    "instructions_uk": []
+  },
+  {
+    "id": "overhead-slam",
+    "name_uk": "удар над головою",
+    "instructions_uk": []
+  },
+  {
+    "id": "overhead-squat",
+    "name_uk": "присідання зі штангою над головою",
+    "instructions_uk": []
+  },
+  {
+    "id": "pallof-press",
+    "name_uk": "«паллоф-жим»",
+    "instructions_uk": []
+  },
+  {
+    "id": "pallof-press-with-rotation",
+    "name_uk": "«паллоф-жим» з поворотом",
+    "instructions_uk": []
+  },
+  {
+    "id": "palms-down-dumbbell-wrist-curl-over-a-bench",
+    "name_uk": "згинання зап'ястків з гантелями долонями донизу на лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "palms-down-wrist-curl-over-a-bench",
+    "name_uk": "згинання зап'ястків долонями донизу на лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "palms-up-barbell-wrist-curl-over-a-bench",
+    "name_uk": "згинання зап'ястків зі штангою долонями догори на лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "palms-up-dumbbell-wrist-curl-over-a-bench",
+    "name_uk": "згинання зап'ястків з гантелями долонями догори на лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "parallel-bar-dip",
+    "name_uk": "віджимання на паралельних брусях",
+    "instructions_uk": []
+  },
+  {
+    "id": "physioball-hip-bridge",
+    "name_uk": "ягідний місток на фітболі",
+    "instructions_uk": []
+  },
+  {
+    "id": "pin-presses",
+    "name_uk": "жим з підставок",
+    "instructions_uk": []
+  },
+  {
+    "id": "plank",
+    "name_uk": "планка",
+    "instructions_uk": []
+  },
+  {
+    "id": "plate-pinch",
+    "name_uk": "утримання диска щипком",
+    "instructions_uk": []
+  },
+  {
+    "id": "plate-twist",
+    "name_uk": "поворот диска",
+    "instructions_uk": []
+  },
+  {
+    "id": "platform-hamstring-slides",
+    "name_uk": "ковзання для біцепса стегна на платформі",
+    "instructions_uk": []
+  },
+  {
+    "id": "plie-dumbbell-squat",
+    "name_uk": "присідання пліє з гантеллю",
+    "instructions_uk": []
+  },
+  {
+    "id": "plyo-kettlebell-pushups",
+    "name_uk": "пліометричні віджимання з гирею",
+    "instructions_uk": []
+  },
+  {
+    "id": "plyo-push-up",
+    "name_uk": "пліометричне віджимання",
+    "instructions_uk": []
+  },
+  {
+    "id": "power-clean",
+    "name_uk": "взяття на груди в напівприсіді",
+    "instructions_uk": []
+  },
+  {
+    "id": "power-clean-from-blocks",
+    "name_uk": "взяття на груди в напівприсіді з підставок",
+    "instructions_uk": []
+  },
+  {
+    "id": "power-jerk",
+    "name_uk": "швунг у напівприсіді",
+    "instructions_uk": []
+  },
+  {
+    "id": "power-partials",
+    "name_uk": "часткові підйоми",
+    "instructions_uk": []
+  },
+  {
+    "id": "power-snatch",
+    "name_uk": "ривок у напівприсіді",
+    "instructions_uk": []
+  },
+  {
+    "id": "power-snatch-from-blocks",
+    "name_uk": "ривок у напівприсіді з підставок",
+    "instructions_uk": []
+  },
+  {
+    "id": "power-stairs",
+    "name_uk": "підйом сходами з обтяженням",
+    "instructions_uk": []
+  },
+  {
+    "id": "preacher-curl",
+    "name_uk": "згинання на лаві Скотта з EZ-грифом",
+    "instructions_uk": []
+  },
+  {
+    "id": "preacher-hammer-dumbbell-curl",
+    "name_uk": "згинання молотковим хватом на лаві Скотта з гантелями",
+    "instructions_uk": []
+  },
+  {
+    "id": "press-sit-up",
+    "name_uk": "підйом тулуба з жимом штанги",
+    "instructions_uk": []
+  },
+  {
+    "id": "prone-manual-hamstring",
+    "name_uk": "ручне згинання біцепса стегна лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "pull-through",
+    "name_uk": "протягування між ніг на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "pullups",
+    "name_uk": "підтягування",
+    "instructions_uk": []
+  },
+  {
+    "id": "push-press",
+    "name_uk": "поштовховий жим",
+    "instructions_uk": []
+  },
+  {
+    "id": "push-press-behind-the-neck",
+    "name_uk": "поштовховий жим з-за голови",
+    "instructions_uk": []
+  },
+  {
+    "id": "push-up-to-side-plank",
+    "name_uk": "віджимання з переходом у бокову планку",
+    "instructions_uk": []
+  },
+  {
+    "id": "push-up-wide",
+    "name_uk": "віджимання широким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "push-ups-close-triceps-position",
+    "name_uk": "віджимання вузьким хватом (акцент на трицепс)",
+    "instructions_uk": []
+  },
+  {
+    "id": "push-ups-with-feet-elevated",
+    "name_uk": "віджимання з піднятими ногами",
+    "instructions_uk": []
+  },
+  {
+    "id": "push-ups-with-feet-on-an-exercise-ball",
+    "name_uk": "віджимання з ногами на фітболі",
+    "instructions_uk": []
+  },
+  {
+    "id": "pushups",
+    "name_uk": "віджимання",
+    "instructions_uk": []
+  },
+  {
+    "id": "pushups-close-and-wide-hand-positions",
+    "name_uk": "віджимання вузьким і широким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "quick-leap",
+    "name_uk": "швидкий стрибок",
+    "instructions_uk": []
+  },
+  {
+    "id": "rack-delivery",
+    "name_uk": "подача на стійки",
+    "instructions_uk": []
+  },
+  {
+    "id": "rack-pull-with-bands",
+    "name_uk": "тяга зі стійок з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "rack-pulls",
+    "name_uk": "тяга зі стійок",
+    "instructions_uk": []
+  },
+  {
+    "id": "return-push-from-stance",
+    "name_uk": "повернення штовханням зі стійки",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-band-bench-press",
+    "name_uk": "жим лежачи зі зворотними еспандерами",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-band-box-squat",
+    "name_uk": "присідання на тумбу зі зворотними еспандерами",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-band-deadlift",
+    "name_uk": "станова тяга зі зворотними еспандерами",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-band-power-squat",
+    "name_uk": "силове присідання зі зворотними еспандерами",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-band-sumo-deadlift",
+    "name_uk": "станова тяга сумо зі зворотними еспандерами",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-barbell-curl",
+    "name_uk": "згинання рук зі штангою зворотним хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-barbell-preacher-curls",
+    "name_uk": "згинання на лаві Скотта зі штангою зворотним хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-cable-curl",
+    "name_uk": "згинання на блоці зворотним хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-crunch",
+    "name_uk": "зворотне скручування",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-flyes",
+    "name_uk": "зворотні розведення",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-flyes-with-external-rotation",
+    "name_uk": "зворотні розведення із зовнішньою ротацією",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-grip-bent-over-rows",
+    "name_uk": "тяга в нахилі зворотним хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-grip-triceps-pushdown",
+    "name_uk": "розгинання трицепсів на блоці зворотним хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-hyperextension",
+    "name_uk": "зворотна гіперекстензія",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-machine-flyes",
+    "name_uk": "зворотні розведення в тренажері",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-plate-curls",
+    "name_uk": "згинання з диском зворотним хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "reverse-triceps-bench-press",
+    "name_uk": "жим лежачи на трицепс зворотним хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "rickshaw-carry",
+    "name_uk": "перенесення «рікша»",
+    "instructions_uk": []
+  },
+  {
+    "id": "rickshaw-deadlift",
+    "name_uk": "станова тяга «рікша»",
+    "instructions_uk": []
+  },
+  {
+    "id": "ring-dips",
+    "name_uk": "віджимання на кільцях",
+    "instructions_uk": []
+  },
+  {
+    "id": "rocket-jump",
+    "name_uk": "«ракетний стрибок»",
+    "instructions_uk": []
+  },
+  {
+    "id": "rocking-standing-calf-raise",
+    "name_uk": "підйом на носки стоячи з погойдуванням, штанга на спині",
+    "instructions_uk": []
+  },
+  {
+    "id": "rocky-pull-ups-pulldowns",
+    "name_uk": "підтягування і тяги «Роккі»",
+    "instructions_uk": []
+  },
+  {
+    "id": "romanian-deadlift",
+    "name_uk": "румунська тяга",
+    "instructions_uk": []
+  },
+  {
+    "id": "romanian-deadlift-from-deficit",
+    "name_uk": "румунська тяга з дефіцитом",
+    "instructions_uk": []
+  },
+  {
+    "id": "rope-climb",
+    "name_uk": "лазіння по канату",
+    "instructions_uk": []
+  },
+  {
+    "id": "rope-crunch",
+    "name_uk": "скручування на блоці з канатом",
+    "instructions_uk": []
+  },
+  {
+    "id": "rope-straight-arm-pulldown",
+    "name_uk": "тяга прямими руками з канатом",
+    "instructions_uk": []
+  },
+  {
+    "id": "rowing-machine",
+    "name_uk": "гребний тренажер",
+    "instructions_uk": []
+  },
+  {
+    "id": "russian-twist",
+    "name_uk": "«російський поворот»",
+    "instructions_uk": []
+  },
+  {
+    "id": "sandbag-load",
+    "name_uk": "завантаження піщаного мішка",
+    "instructions_uk": []
+  },
+  {
+    "id": "scapular-pull-up",
+    "name_uk": "лопаткове підтягування",
+    "instructions_uk": []
+  },
+  {
+    "id": "scissors-jump",
+    "name_uk": "стрибок «ножиці»",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-band-hamstring-curl",
+    "name_uk": "згинання біцепса стегна сидячи з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-barbell-military-press",
+    "name_uk": "жим штанги над головою сидячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-barbell-twist",
+    "name_uk": "поворот зі штангою сидячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-bent-over-one-arm-dumbbell-triceps-extension",
+    "name_uk": "розгинання трицепса з гантеллю однією рукою сидячи в нахилі",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-bent-over-rear-delt-raise",
+    "name_uk": "розведення на задні дельти сидячи в нахилі",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-bent-over-two-arm-dumbbell-triceps-extension",
+    "name_uk": "розгинання трицепсів двома руками з гантелями сидячи в нахилі",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-cable-rows",
+    "name_uk": "тяга на блоці сидячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-cable-shoulder-press",
+    "name_uk": "жим плечима на блоці сидячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-calf-raise",
+    "name_uk": "підйом на носки сидячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-close-grip-concentration-barbell-curl",
+    "name_uk": "концентроване згинання з EZ-грифом сидячи вузьким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-dumbbell-curl",
+    "name_uk": "згинання гантелями сидячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-dumbbell-inner-biceps-curl",
+    "name_uk": "згинання на внутрішній біцепс гантелями сидячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-dumbbell-palms-down-wrist-curl",
+    "name_uk": "згинання зап'ястків з гантелями сидячи долонями донизу",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-dumbbell-palms-up-wrist-curl",
+    "name_uk": "згинання зап'ястків з гантелями сидячи долонями догори",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-dumbbell-press",
+    "name_uk": "жим гантелями сидячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-flat-bench-leg-pull-in",
+    "name_uk": "підтягування ніг сидячи на горизонтальній лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-good-mornings",
+    "name_uk": "«доброго ранку» сидячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-head-harness-neck-resistance",
+    "name_uk": "опір для шиї з обтяжувачем голови сидячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-leg-curl",
+    "name_uk": "згинання ніг сидячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-leg-tucks",
+    "name_uk": "підтягування ніг сидячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-one-arm-cable-pulley-rows",
+    "name_uk": "тяга на блоці однією рукою сидячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-one-arm-dumbbell-palms-down-wrist-curl",
+    "name_uk": "згинання зап'ястка однією рукою з гантеллю сидячи долонею донизу",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-one-arm-dumbbell-palms-up-wrist-curl",
+    "name_uk": "згинання зап'ястка однією рукою з гантеллю сидячи долонею догори",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-palm-up-barbell-wrist-curl",
+    "name_uk": "згинання зап'ястків зі штангою сидячи долонями догори",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-palms-down-barbell-wrist-curl",
+    "name_uk": "згинання зап'ястків зі штангою сидячи долонями донизу",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-side-lateral-raise",
+    "name_uk": "бічний підйом сидячи з гантелями",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-triceps-press",
+    "name_uk": "жим на трицепс сидячи з гантеллю",
+    "instructions_uk": []
+  },
+  {
+    "id": "seated-two-arm-palms-up-low-pulley-wrist-curl",
+    "name_uk": "згинання зап'ястків двома руками на нижньому блоці сидячи долонями догори",
+    "instructions_uk": []
+  },
+  {
+    "id": "see-saw-press-alternating-side-press",
+    "name_uk": "жим «гойдалка» (почерговий бічний жим)",
+    "instructions_uk": []
+  },
+  {
+    "id": "shotgun-row",
+    "name_uk": "тяга «шотган»",
+    "instructions_uk": []
+  },
+  {
+    "id": "shoulder-press-with-bands",
+    "name_uk": "жим плечима з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "side-bridge",
+    "name_uk": "бокова планка",
+    "instructions_uk": []
+  },
+  {
+    "id": "side-hop-sprint",
+    "name_uk": "спринт з бічними стрибками",
+    "instructions_uk": []
+  },
+  {
+    "id": "side-jackknife",
+    "name_uk": "бічний «складний ніж»",
+    "instructions_uk": []
+  },
+  {
+    "id": "side-lateral-raise",
+    "name_uk": "бічний підйом з гантелями",
+    "instructions_uk": []
+  },
+  {
+    "id": "side-laterals-to-front-raise",
+    "name_uk": "бічний підйом з переходом у підйом перед собою",
+    "instructions_uk": []
+  },
+  {
+    "id": "side-standing-long-jump",
+    "name_uk": "бічний стрибок у довжину з місця",
+    "instructions_uk": []
+  },
+  {
+    "id": "side-to-side-box-shuffle",
+    "name_uk": "бокові переступання на тумбі",
+    "instructions_uk": []
+  },
+  {
+    "id": "side-to-side-chins",
+    "name_uk": "підтягування з боку в бік",
+    "instructions_uk": []
+  },
+  {
+    "id": "single-arm-cable-crossover",
+    "name_uk": "кросовер на блоці однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "single-arm-linear-jammer",
+    "name_uk": "лінійний джеммер однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "single-arm-push-up",
+    "name_uk": "віджимання однією рукою",
+    "instructions_uk": []
+  },
+  {
+    "id": "single-cone-sprint-drill",
+    "name_uk": "спринт з одним конусом",
+    "instructions_uk": []
+  },
+  {
+    "id": "single-dumbbell-raise",
+    "name_uk": "підйом однієї гантелі двома руками",
+    "instructions_uk": []
+  },
+  {
+    "id": "single-leg-butt-kick",
+    "name_uk": "закидання п'яти до сідниці на одній нозі",
+    "instructions_uk": []
+  },
+  {
+    "id": "single-leg-glute-bridge",
+    "name_uk": "ягідний місток на одній нозі",
+    "instructions_uk": []
+  },
+  {
+    "id": "single-leg-high-box-squat",
+    "name_uk": "присідання на одній нозі на високій тумбі",
+    "instructions_uk": []
+  },
+  {
+    "id": "single-leg-hop-progression",
+    "name_uk": "прогресія стрибків на одній нозі",
+    "instructions_uk": []
+  },
+  {
+    "id": "single-leg-lateral-hop",
+    "name_uk": "бічний стрибок на одній нозі",
+    "instructions_uk": []
+  },
+  {
+    "id": "single-leg-leg-extension",
+    "name_uk": "розгинання ноги на одній нозі",
+    "instructions_uk": []
+  },
+  {
+    "id": "single-leg-push-off",
+    "name_uk": "відштовхування однією ногою з тумби",
+    "instructions_uk": []
+  },
+  {
+    "id": "single-leg-stride-jump",
+    "name_uk": "стрибок з кроком на одній нозі",
+    "instructions_uk": []
+  },
+  {
+    "id": "sit-up",
+    "name_uk": "підйом тулуба",
+    "instructions_uk": []
+  },
+  {
+    "id": "sled-drag-harness",
+    "name_uk": "протягування саней з упряжжю",
+    "instructions_uk": []
+  },
+  {
+    "id": "sled-overhead-backward-walk",
+    "name_uk": "ходьба назад з санями над головою",
+    "instructions_uk": []
+  },
+  {
+    "id": "sled-overhead-triceps-extension",
+    "name_uk": "розгинання трицепсів над головою з санями",
+    "instructions_uk": []
+  },
+  {
+    "id": "sled-push",
+    "name_uk": "штовхання саней",
+    "instructions_uk": []
+  },
+  {
+    "id": "sled-reverse-flye",
+    "name_uk": "зворотне розведення з санями",
+    "instructions_uk": []
+  },
+  {
+    "id": "sled-row",
+    "name_uk": "тяга саней",
+    "instructions_uk": []
+  },
+  {
+    "id": "sledgehammer-swings",
+    "name_uk": "удари кувалдою",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-incline-shoulder-raise",
+    "name_uk": "підйом плечей на похилій лаві у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-behind-the-back-shrug",
+    "name_uk": "шраги за спиною у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-bench-press",
+    "name_uk": "жим лежачи у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-bent-over-row",
+    "name_uk": "тяга в нахилі у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-calf-raise",
+    "name_uk": "підйом на носки у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-close-grip-bench-press",
+    "name_uk": "жим лежачи вузьким хватом у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-decline-press",
+    "name_uk": "жим на негативній лаві у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-hang-power-clean",
+    "name_uk": "взяття на груди з вису в напівприсіді у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-hip-raise",
+    "name_uk": "підйом таза у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-incline-bench-press",
+    "name_uk": "жим лежачи на похилій лаві у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-leg-press",
+    "name_uk": "жим ногами у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-one-arm-upright-row",
+    "name_uk": "тяга до підборіддя однією рукою у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-overhead-shoulder-press",
+    "name_uk": "жим над головою у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-pistol-squat",
+    "name_uk": "присідання «пістолет» у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-reverse-calf-raises",
+    "name_uk": "зворотний підйом на носки у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-squat",
+    "name_uk": "присідання у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-stiff-legged-deadlift",
+    "name_uk": "станова тяга на прямих ногах у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-machine-upright-row",
+    "name_uk": "тяга до підборіддя у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "smith-single-leg-split-squat",
+    "name_uk": "присідання-випад на одній нозі у Сміті",
+    "instructions_uk": []
+  },
+  {
+    "id": "snatch",
+    "name_uk": "ривок",
+    "instructions_uk": []
+  },
+  {
+    "id": "snatch-balance",
+    "name_uk": "баланс у ривку",
+    "instructions_uk": []
+  },
+  {
+    "id": "snatch-deadlift",
+    "name_uk": "станова тяга для ривка",
+    "instructions_uk": []
+  },
+  {
+    "id": "snatch-from-blocks",
+    "name_uk": "ривок з підставок",
+    "instructions_uk": []
+  },
+  {
+    "id": "snatch-pull",
+    "name_uk": "тяга для ривка",
+    "instructions_uk": []
+  },
+  {
+    "id": "snatch-shrug",
+    "name_uk": "шраги у ривку",
+    "instructions_uk": []
+  },
+  {
+    "id": "speed-band-overhead-triceps",
+    "name_uk": "розгинання трицепсів над головою зі швидкісним еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "speed-box-squat",
+    "name_uk": "швидкісне присідання на тумбу",
+    "instructions_uk": []
+  },
+  {
+    "id": "speed-squats",
+    "name_uk": "швидкісні присідання",
+    "instructions_uk": []
+  },
+  {
+    "id": "spell-caster",
+    "name_uk": "«чарівник» з гантелями",
+    "instructions_uk": []
+  },
+  {
+    "id": "spider-crawl",
+    "name_uk": "«павуча хода»",
+    "instructions_uk": []
+  },
+  {
+    "id": "spider-curl",
+    "name_uk": "«павуче» згинання на лаві Скотта",
+    "instructions_uk": []
+  },
+  {
+    "id": "split-clean",
+    "name_uk": "взяття на груди в розніжку",
+    "instructions_uk": []
+  },
+  {
+    "id": "split-jerk",
+    "name_uk": "швунг у розніжку",
+    "instructions_uk": []
+  },
+  {
+    "id": "split-jump",
+    "name_uk": "стрибок у випаді",
+    "instructions_uk": []
+  },
+  {
+    "id": "split-snatch",
+    "name_uk": "ривок у розніжку",
+    "instructions_uk": []
+  },
+  {
+    "id": "split-squat-with-dumbbells",
+    "name_uk": "присідання-випад з гантелями",
+    "instructions_uk": []
+  },
+  {
+    "id": "squat-jerk",
+    "name_uk": "швунг із присіданням",
+    "instructions_uk": []
+  },
+  {
+    "id": "squat-with-bands",
+    "name_uk": "присідання з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "squat-with-chains",
+    "name_uk": "присідання з ланцюгами",
+    "instructions_uk": []
+  },
+  {
+    "id": "squat-with-plate-movers",
+    "name_uk": "присідання з переміщенням дисків",
+    "instructions_uk": []
+  },
+  {
+    "id": "squats-with-bands",
+    "name_uk": "присідання з еспандерами",
+    "instructions_uk": []
+  },
+  {
+    "id": "stair-climber",
+    "name_uk": "степпер",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-alternating-dumbbell-press",
+    "name_uk": "почерговий жим гантелями стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-barbell-calf-raise",
+    "name_uk": "підйом на носки зі штангою стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-barbell-press-behind-neck",
+    "name_uk": "жим штанги з-за голови стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-bent-over-one-arm-dumbbell-triceps-extension",
+    "name_uk": "розгинання трицепса однією рукою з гантеллю стоячи в нахилі",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-bent-over-two-arm-dumbbell-triceps-extension",
+    "name_uk": "розгинання трицепсів двома руками з гантелями стоячи в нахилі",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-biceps-cable-curl",
+    "name_uk": "згинання на біцепс на блоці стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-bradford-press",
+    "name_uk": "жим Бредфорда стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-cable-chest-press",
+    "name_uk": "жим на груди на блоці стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-cable-lift",
+    "name_uk": "підйом на блоці стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-cable-wood-chop",
+    "name_uk": "«рубка дров» на блоці стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-calf-raises",
+    "name_uk": "підйом на носки стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-concentration-curl",
+    "name_uk": "концентроване згинання стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-dumbbell-calf-raise",
+    "name_uk": "підйом на носки з гантелями стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-dumbbell-press",
+    "name_uk": "жим гантелями стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-dumbbell-reverse-curl",
+    "name_uk": "згинання гантелями зворотним хватом стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-dumbbell-straight-arm-front-delt-raise-above-head",
+    "name_uk": "підйом передньої дельти прямими руками над головою з гантелями стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-dumbbell-triceps-extension",
+    "name_uk": "розгинання трицепсів з гантеллю стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-dumbbell-upright-row",
+    "name_uk": "тяга до підборіддя з гантелями стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-front-barbell-raise-over-head",
+    "name_uk": "підйом штанги перед собою над головою стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-inner-biceps-curl",
+    "name_uk": "згинання на внутрішній біцепс стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-leg-curl",
+    "name_uk": "згинання ніг стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-long-jump",
+    "name_uk": "стрибок у довжину з місця",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-low-pulley-deltoid-raise",
+    "name_uk": "підйом дельт на нижньому блоці стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-low-pulley-one-arm-triceps-extension",
+    "name_uk": "розгинання трицепса однією рукою на нижньому блоці стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-military-press",
+    "name_uk": "жим штанги над головою стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-olympic-plate-hand-squeeze",
+    "name_uk": "стискання олімпійського диска рукою стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-one-arm-cable-curl",
+    "name_uk": "згинання на блоці однією рукою стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-one-arm-dumbbell-curl-over-incline-bench",
+    "name_uk": "згинання однією рукою з гантеллю стоячи через похилу лаву",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-one-arm-dumbbell-triceps-extension",
+    "name_uk": "розгинання трицепса однією рукою з гантеллю стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-overhead-barbell-triceps-extension",
+    "name_uk": "розгинання трицепсів зі штангою над головою стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-palm-in-one-arm-dumbbell-press",
+    "name_uk": "жим гантелі однією рукою долонею всередину стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-palms-in-dumbbell-press",
+    "name_uk": "жим гантелями долонями всередину стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-palms-up-barbell-behind-the-back-wrist-curl",
+    "name_uk": "згинання зап'ястків зі штангою за спиною долонями догори стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-rope-crunch",
+    "name_uk": "скручування з канатом стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-towel-triceps-extension",
+    "name_uk": "розгинання трицепсів з рушником стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "standing-two-arm-overhead-throw",
+    "name_uk": "кидок над головою двома руками стоячи",
+    "instructions_uk": []
+  },
+  {
+    "id": "star-jump",
+    "name_uk": "стрибок «зірка»",
+    "instructions_uk": []
+  },
+  {
+    "id": "stationary-bike",
+    "name_uk": "велотренажер",
+    "instructions_uk": []
+  },
+  {
+    "id": "step-up-with-knee-raise",
+    "name_uk": "захід на тумбу з підйомом коліна",
+    "instructions_uk": []
+  },
+  {
+    "id": "stiff-leg-barbell-good-morning",
+    "name_uk": "«доброго ранку» зі штангою на прямих ногах",
+    "instructions_uk": []
+  },
+  {
+    "id": "stiff-legged-barbell-deadlift",
+    "name_uk": "станова тяга зі штангою на прямих ногах",
+    "instructions_uk": []
+  },
+  {
+    "id": "stiff-legged-dumbbell-deadlift",
+    "name_uk": "станова тяга з гантелями на прямих ногах",
+    "instructions_uk": []
+  },
+  {
+    "id": "straight-arm-dumbbell-pullover",
+    "name_uk": "пуловер з гантеллю прямими руками",
+    "instructions_uk": []
+  },
+  {
+    "id": "straight-arm-pulldown",
+    "name_uk": "тяга прямими руками",
+    "instructions_uk": []
+  },
+  {
+    "id": "straight-bar-bench-mid-rows",
+    "name_uk": "тяга середнім хватом штангою на лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "straight-raises-on-incline-bench",
+    "name_uk": "прямі підйоми на похилій лаві",
+    "instructions_uk": []
+  },
+  {
+    "id": "stride-jump-crossover",
+    "name_uk": "перехресний стрибок з кроком",
+    "instructions_uk": []
+  },
+  {
+    "id": "sumo-deadlift",
+    "name_uk": "станова тяга сумо",
+    "instructions_uk": []
+  },
+  {
+    "id": "sumo-deadlift-with-bands",
+    "name_uk": "станова тяга сумо з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "sumo-deadlift-with-chains",
+    "name_uk": "станова тяга сумо з ланцюгами",
+    "instructions_uk": []
+  },
+  {
+    "id": "supine-chest-throw",
+    "name_uk": "кидок медболу від грудей лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "supine-one-arm-overhead-throw",
+    "name_uk": "кидок над головою однією рукою лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "supine-two-arm-overhead-throw",
+    "name_uk": "кидок над головою двома руками лежачи",
+    "instructions_uk": []
+  },
+  {
+    "id": "suspended-fallout",
+    "name_uk": "розгинання вперед у TRX",
+    "instructions_uk": []
+  },
+  {
+    "id": "suspended-push-up",
+    "name_uk": "віджимання в TRX",
+    "instructions_uk": []
+  },
+  {
+    "id": "suspended-reverse-crunch",
+    "name_uk": "зворотне скручування в TRX",
+    "instructions_uk": []
+  },
+  {
+    "id": "suspended-row",
+    "name_uk": "тяга в TRX",
+    "instructions_uk": []
+  },
+  {
+    "id": "suspended-split-squat",
+    "name_uk": "присідання-випад у TRX",
+    "instructions_uk": []
+  },
+  {
+    "id": "svend-press",
+    "name_uk": "«свенд-жим»",
+    "instructions_uk": []
+  },
+  {
+    "id": "t-bar-row-with-handle",
+    "name_uk": "тяга T-грифом з ручкою",
+    "instructions_uk": []
+  },
+  {
+    "id": "tate-press",
+    "name_uk": "жим Тейта",
+    "instructions_uk": []
+  },
+  {
+    "id": "thigh-abductor",
+    "name_uk": "відведення стегна в тренажері",
+    "instructions_uk": []
+  },
+  {
+    "id": "thigh-adductor",
+    "name_uk": "приведення стегна в тренажері",
+    "instructions_uk": []
+  },
+  {
+    "id": "tire-flip",
+    "name_uk": "перевертання покришки",
+    "instructions_uk": []
+  },
+  {
+    "id": "trap-bar-deadlift",
+    "name_uk": "станова тяга з трап-грифом",
+    "instructions_uk": []
+  },
+  {
+    "id": "treadmill",
+    "name_uk": "бігова доріжка",
+    "instructions_uk": []
+  },
+  {
+    "id": "tricep-dumbbell-kickback",
+    "name_uk": "кікбек на трицепс з гантеллю",
+    "instructions_uk": []
+  },
+  {
+    "id": "triceps-overhead-extension-with-rope",
+    "name_uk": "розгинання трицепсів над головою з канатом",
+    "instructions_uk": []
+  },
+  {
+    "id": "triceps-pushdown",
+    "name_uk": "розгинання трицепсів на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "triceps-pushdown-rope-attachment",
+    "name_uk": "розгинання трицепсів на блоці з канатом",
+    "instructions_uk": []
+  },
+  {
+    "id": "triceps-pushdown-v-bar-attachment",
+    "name_uk": "розгинання трицепсів на блоці з V-подібною ручкою",
+    "instructions_uk": []
+  },
+  {
+    "id": "tuck-crunch",
+    "name_uk": "скручування з підтягнутими колінами",
+    "instructions_uk": []
+  },
+  {
+    "id": "two-arm-dumbbell-preacher-curl",
+    "name_uk": "згинання на лаві Скотта з гантелями двома руками",
+    "instructions_uk": []
+  },
+  {
+    "id": "two-arm-kettlebell-clean",
+    "name_uk": "взяття на груди гирею двома руками",
+    "instructions_uk": []
+  },
+  {
+    "id": "two-arm-kettlebell-jerk",
+    "name_uk": "швунг гирею двома руками",
+    "instructions_uk": []
+  },
+  {
+    "id": "two-arm-kettlebell-military-press",
+    "name_uk": "жим гирею двома руками над головою",
+    "instructions_uk": []
+  },
+  {
+    "id": "two-arm-kettlebell-row",
+    "name_uk": "тяга гирею двома руками",
+    "instructions_uk": []
+  },
+  {
+    "id": "underhand-cable-pulldowns",
+    "name_uk": "тяга верхнього блока зворотним хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "upright-barbell-row",
+    "name_uk": "тяга до підборіддя зі штангою",
+    "instructions_uk": []
+  },
+  {
+    "id": "upright-cable-row",
+    "name_uk": "тяга до підборіддя на блоці",
+    "instructions_uk": []
+  },
+  {
+    "id": "upright-row-with-bands",
+    "name_uk": "тяга до підборіддя з еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "v-bar-pulldown",
+    "name_uk": "тяга верхнього блока з V-подібною ручкою",
+    "instructions_uk": []
+  },
+  {
+    "id": "v-bar-pullup",
+    "name_uk": "підтягування з V-подібною ручкою",
+    "instructions_uk": []
+  },
+  {
+    "id": "vertical-swing",
+    "name_uk": "вертикальний мах з гантеллю",
+    "instructions_uk": []
+  },
+  {
+    "id": "weighted-ball-hyperextension",
+    "name_uk": "гіперекстензія на м'ячі з обтяженням",
+    "instructions_uk": []
+  },
+  {
+    "id": "weighted-ball-side-bend",
+    "name_uk": "нахил убік на м'ячі з обтяженням",
+    "instructions_uk": []
+  },
+  {
+    "id": "weighted-bench-dip",
+    "name_uk": "віджимання від лави з обтяженням",
+    "instructions_uk": []
+  },
+  {
+    "id": "weighted-crunches",
+    "name_uk": "скручування з обтяженням",
+    "instructions_uk": []
+  },
+  {
+    "id": "weighted-jump-squat",
+    "name_uk": "присідання зі стрибком з обтяженням",
+    "instructions_uk": []
+  },
+  {
+    "id": "weighted-pull-ups",
+    "name_uk": "підтягування з обтяженням",
+    "instructions_uk": []
+  },
+  {
+    "id": "weighted-sissy-squat",
+    "name_uk": "сіссі-присідання з обтяженням",
+    "instructions_uk": []
+  },
+  {
+    "id": "weighted-sit-ups-with-bands",
+    "name_uk": "підйоми тулуба з обтяженням та еспандером",
+    "instructions_uk": []
+  },
+  {
+    "id": "weighted-squat",
+    "name_uk": "присідання з обтяженням",
+    "instructions_uk": []
+  },
+  {
+    "id": "wide-grip-barbell-bench-press",
+    "name_uk": "жим лежачи зі штангою широким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "wide-grip-decline-barbell-bench-press",
+    "name_uk": "жим лежачи на негативній лаві зі штангою широким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "wide-grip-decline-barbell-pullover",
+    "name_uk": "пуловер на негативній лаві зі штангою широким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "wide-grip-lat-pulldown",
+    "name_uk": "тяга верхнього блока широким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "wide-grip-pulldown-behind-the-neck",
+    "name_uk": "тяга верхнього блока за голову широким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "wide-grip-rear-pull-up",
+    "name_uk": "підтягування за голову широким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "wide-grip-standing-barbell-curl",
+    "name_uk": "згинання рук зі штангою стоячи широким хватом",
+    "instructions_uk": []
+  },
+  {
+    "id": "wide-stance-barbell-squat",
+    "name_uk": "присідання зі штангою широкою стійкою",
+    "instructions_uk": []
+  },
+  {
+    "id": "wide-stance-stiff-legs",
+    "name_uk": "станова тяга на прямих ногах широкою стійкою",
+    "instructions_uk": []
+  },
+  {
+    "id": "wind-sprints",
+    "name_uk": "спринти",
+    "instructions_uk": []
+  },
+  {
+    "id": "wrist-roller",
+    "name_uk": "ролик для зап'ясть",
+    "instructions_uk": []
+  },
+  {
+    "id": "wrist-rotations-with-straight-bar",
+    "name_uk": "обертання зап'ясть з прямим грифом",
+    "instructions_uk": []
+  },
+  {
+    "id": "yoke-walk",
+    "name_uk": "ходьба з коромислом",
+    "instructions_uk": []
+  },
+  {
+    "id": "zercher-squats",
+    "name_uk": "присідання Зерчера",
+    "instructions_uk": []
+  },
+  {
+    "id": "zottman-curl",
+    "name_uk": "згинання Зоттмана",
+    "instructions_uk": []
+  },
+  {
+    "id": "zottman-preacher-curl",
+    "name_uk": "згинання Зоттмана на лаві Скотта",
+    "instructions_uk": []
+  }
+]
