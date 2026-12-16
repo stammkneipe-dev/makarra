@@ -14,14 +14,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -40,7 +38,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
-import dev.stammkneipe.makarra.health.HealthAccess
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.Tier
 import dev.stammkneipe.makarra.ui.Dash
@@ -48,7 +45,6 @@ import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.Stepper
-import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
 
@@ -106,23 +102,7 @@ private fun SettingsList(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
                 Header(R.string.settings_training)
-                DashCard {
-                    SwitchRow(
-                        R.string.settings_warmups,
-                        R.string.settings_warmups_hint,
-                        state.suggestWarmups,
-                        actions::warmups,
-                    )
-                    HorizontalDivider(color = dashColors().hairline)
-                    SwitchRow(
-                        R.string.settings_reminder,
-                        R.string.settings_reminder_hint,
-                        state.reminder,
-                        actions::reminder,
-                    )
-                    HorizontalDivider(color = dashColors().hairline)
-                    HealthRow(services.health, actions::connectHealth)
-                }
+                DashCard { TrainingSettings(state, actions, services) }
             }
         }
         item { PlatesSettingsItem(state, actions) }
@@ -214,57 +194,6 @@ private fun TargetStepper(
             canIncrease = target < WeeklyTarget.RANGE.last,
         ) { step -> onChange(WeeklyTarget.step(target, step)) }
     }
-}
-
-@Composable
-private fun SwitchRow(
-    title: Int,
-    hint: Int,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text(stringResource(title)) },
-        supportingContent = { Text(stringResource(hint)) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = onChange) },
-        modifier = Modifier.heightIn(min = 48.dp),
-    )
-}
-
-/** #166: one sentence when Health Connect is missing; otherwise the state and the permission sheet. */
-@Composable
-private fun HealthRow(
-    access: HealthAccess?,
-    onConnect: () -> Unit,
-) {
-    val hint =
-        when (access) {
-            null -> null
-            HealthAccess.Unavailable -> R.string.health_unavailable
-            HealthAccess.NotGranted -> R.string.health_not_connected
-            is HealthAccess.Granted -> R.string.health_connected
-        }
-    val button =
-        when (access) {
-            HealthAccess.NotGranted -> R.string.health_connect
-            is HealthAccess.Granted -> R.string.health_manage
-            HealthAccess.Unavailable, null -> null
-        }
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text(stringResource(R.string.health_title)) },
-        supportingContent = hint?.let { { Text(stringResource(it)) } },
-        trailingContent =
-            button?.let { label ->
-                {
-                    TextButton(onClick = onConnect, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(label))
-                    }
-                }
-            },
-        modifier = Modifier.heightIn(min = 48.dp),
-    )
 }
 
 @Composable

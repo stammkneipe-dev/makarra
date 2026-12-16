@@ -28,7 +28,7 @@ interface ProfileMirror {
     suspend fun profile(): Profile?
 }
 
-/** Device-only settings: the warm-up switch (#214) and the Sunday reminder. */
+/** Device-only settings: the warm-up switch (#214), the keep-screen-on switch (#373) and the Sunday reminder. */
 class SettingsLocal(
     val prefs: TrainingPrefs,
     val reminder: WeeklyReminder,
@@ -40,6 +40,8 @@ data class SettingsState(
     val tokens: Load<List<ApiTokenInfo>> = Load.Loading,
     val tier: Tier? = null,
     val suggestWarmups: Boolean = TrainingPrefs.SUGGEST_WARMUPS_DEFAULT,
+    /** #373: keep the screen on during a live workout; device only, off by default. */
+    val keepScreenOn: Boolean = TrainingPrefs.KEEP_SCREEN_ON_DEFAULT,
     val reminder: Boolean = false,
     val profileSaved: Boolean = false,
     val redeemed: CodeRedemption? = null,
@@ -52,6 +54,7 @@ data class SettingsState(
  * #165. [onSignedOut] is the one sign-out (token, draft, mirror, outbox); it also runs on a 401. The
  * issue's `TokenStore` parameter is not taken: [onSignedOut] already clears the token.
  */
+@Suppress("TooManyFunctions") // One method per settings action; the screen binds each.
 class SettingsViewModel(
     private val api: MakarraApi,
     private val onSignedOut: suspend () -> Unit,
@@ -90,6 +93,7 @@ class SettingsViewModel(
                 tokens = tokens.active(),
                 tier = tier,
                 suggestWarmups = local.prefs.suggestWarmups(),
+                keepScreenOn = local.prefs.keepScreenOn(),
                 reminder = local.reminder.enabled(),
             )
         }
@@ -157,6 +161,12 @@ class SettingsViewModel(
     suspend fun setSuggestWarmups(on: Boolean) {
         local.prefs.setSuggestWarmups(on)
         mutableState.update { it.copy(suggestWarmups = on) }
+    }
+
+    /** #373: the device-only keep-screen-on switch; nothing is sent to the server. */
+    suspend fun setKeepScreenOn(on: Boolean) {
+        local.prefs.setKeepScreenOn(on)
+        mutableState.update { it.copy(keepScreenOn = on) }
     }
 
     suspend fun setReminder(on: Boolean) {

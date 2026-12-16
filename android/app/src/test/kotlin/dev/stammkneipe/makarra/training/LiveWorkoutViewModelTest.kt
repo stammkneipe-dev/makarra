@@ -21,6 +21,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -310,5 +311,37 @@ class FinishFromScreenTest {
         assertNull(store.draft)
         assertEquals(LiveState.Idle(), model.state.value)
         assertEquals(WorkoutEffect.Discarded to null, effects.seen.last())
+    }
+
+    @Test
+    fun keepScreenOnIsReadPersistedAndRereadFromThePrefs() {
+        val prefs = MemoryTrainingPrefs()
+        val model = LiveWorkoutViewModel(store, DefaultWorkoutReducer(), TestClock(), effects, prefs)
+        model.startFree("A", CalendarDate("2026-12-08"))
+        assertFalse(model.keepScreenOn.value)
+
+        model.setKeepScreenOn(true)
+
+        assertEquals(true, prefs.keepScreenOn)
+        assertEquals(true, model.keepScreenOn.value)
+        // Changed in Einstellungen while the workout runs: the next resume rereads it.
+        prefs.keepScreenOn = false
+        model.refreshKeepScreenOn()
+        assertFalse(model.keepScreenOn.value)
+    }
+}
+
+/** The device-only switches in memory; the default of #373 is off. */
+private class MemoryTrainingPrefs : TrainingPrefs {
+    var keepScreenOn = TrainingPrefs.KEEP_SCREEN_ON_DEFAULT
+
+    override suspend fun suggestWarmups() = TrainingPrefs.SUGGEST_WARMUPS_DEFAULT
+
+    override suspend fun setSuggestWarmups(on: Boolean) = Unit
+
+    override suspend fun keepScreenOn() = keepScreenOn
+
+    override suspend fun setKeepScreenOn(on: Boolean) {
+        keepScreenOn = on
     }
 }

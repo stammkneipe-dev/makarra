@@ -118,12 +118,31 @@ class SupersetsAndWarmupsTest {
         }
 
     @Test
+    fun keepScreenOnDefaultsToOffAndPersists() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+            val prefs = SharedTrainingPrefs(context)
+            assertEquals(false, prefs.keepScreenOn())
+            assertEquals(false, TrainingPrefs.Defaults.keepScreenOn())
+
+            prefs.setKeepScreenOn(true)
+
+            assertEquals(true, SharedTrainingPrefs(context).keepScreenOn())
+            prefs.setKeepScreenOn(false)
+            assertEquals(false, SharedTrainingPrefs(context).keepScreenOn())
+        }
+
+    @Test
     fun withThePreferenceOnAddingStillWorksWithoutAWeight() {
         val on =
             object : TrainingPrefs {
                 override suspend fun suggestWarmups() = true
 
                 override suspend fun setSuggestWarmups(on: Boolean) = Unit
+
+                override suspend fun keepScreenOn() = false
+
+                override suspend fun setKeepScreenOn(on: Boolean) = Unit
             }
         val model = model(on)
         model.addExercise(exercise("bench"))

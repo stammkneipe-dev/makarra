@@ -116,6 +116,7 @@
     <string name="training_menu_unlink">Desfazer supersérie</string>
     <string name="training_menu_suggest_warmups">Sugerir aquecimento</string>
     <string name="training_menu_swap">Trocar exercício</string>
+    <string name="training_keep_screen_on">Manter tela ligada</string>
     <string name="swap_title">Trocar exercício</string>
     <string name="swap_search">Buscar exercício</string>
     <string name="swap_offline">Offline: exercícios com o mesmo músculo principal do catálogo salvo.</string>
@@ -347,6 +348,8 @@
     <string name="settings_training">Treino</string>
     <string name="settings_warmups">Sugerir séries de aquecimento</string>
     <string name="settings_warmups_hint">Barra vazia, 50, 70 e 85\u0025 antes de cada exercício de força com carga. Não conta nas estatísticas.</string>
+    <string name="settings_keep_screen_on">Manter a tela ligada durante o treino</string>
+    <string name="settings_keep_screen_on_hint">Evita que a tela escureça ou bloqueie durante um treino em andamento. Gasta mais bateria.</string>
     <string name="settings_reminder">Lembrar domingo às 18h</string>
     <string name="settings_reminder_hint">Só quando a meta de força da semana ainda estiver aberta.</string>
     <string name="settings_reminder_channel">Lembrete semanal</string>
@@ -434,13 +437,11 @@
     <string name="session_builder_title">Grupos musculares</string>
     <string name="session_builder_front">Frente</string>
     <string name="session_builder_back">Costas</string>
-    <string name="session_builder_hint">Toque os grupos musculares que quer treinar hoje.</string>
-    <string name="session_builder_suggest">Carregar sugestão</string>
-    <string name="session_builder_resuggest">Sugerir de novo</string>
+    <string name="session_builder_hint">Toque num músculo ou no nome.</string>
+    <string name="session_builder_suggest">Sugerir exercícios</string>
+    <string name="session_builder_review">Sugestão</string>
     <string name="session_builder_failed">Sugestão não carregada. Verifique a conexão.</string>
     <string name="session_builder_empty">Nenhum exercício encontrado. Escolha outros músculos.</string>
-    <string name="session_builder_selected">selecionado</string>
-    <string name="session_builder_not_selected">não selecionado</string>
     <string name="training_set_options">Opções da série</string>
     <string name="training_set_type_normal">Normal</string>
     <string name="training_set_type_drop">Drop</string>

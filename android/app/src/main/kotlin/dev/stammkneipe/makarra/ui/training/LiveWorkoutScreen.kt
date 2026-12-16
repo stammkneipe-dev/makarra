@@ -32,7 +32,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,15 +39,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ApiFailure
@@ -59,7 +56,7 @@ import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.SetType
 import dev.stammkneipe.makarra.model.WorkoutDraft
-import dev.stammkneipe.makarra.training.LiveScreenResumed
+import dev.stammkneipe.makarra.training.KeepScreenOn
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashMuted
@@ -89,12 +86,19 @@ fun KraftScreen(
             )
         is LiveState.Active -> {
             val plates by model.plateSettings.collectAsStateWithLifecycle()
+            val keepScreenOn by model.keepScreenOn.collectAsStateWithLifecycle()
             LiveWorkoutScreen(
                 state = current,
                 actions = ViewModelLiveActions(model),
                 sources = sources,
                 onAddExercise = onAddExercise,
                 plates = plates,
+                options =
+                    LiveScreenOptions(
+                        keepScreenOn = keepScreenOn,
+                        onKeepScreenOnChange = model::setKeepScreenOn,
+                        onForeground = model::refreshKeepScreenOn,
+                    ),
             )
         }
         is LiveState.Posted ->
@@ -288,7 +292,7 @@ private fun StartScreen(
 }
 
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
-@Suppress("LongParameterList") // State, actions, callbacks, plates (ADR-029), and swap sources (issue #276).
+@Suppress("LongParameterList") // State, actions, callbacks, plates (ADR-029), swap sources (#276) and options (#373).
 @Composable
 fun LiveWorkoutScreen(
     state: LiveState.Active,
@@ -297,6 +301,7 @@ fun LiveWorkoutScreen(
     modifier: Modifier = Modifier,
     plates: PlateSettings = PlateSettings(),
     sources: ExerciseSources = ExerciseSources(),
+    options: LiveScreenOptions = LiveScreenOptions(),
 ) {
     val draft = state.draft
     val finishing = state.finishing
@@ -304,20 +309,16 @@ fun LiveWorkoutScreen(
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     var swapping by remember { mutableStateOf<LocalId?>(null) }
     // #214: the phone gong of a watch-recorded workout sounds only while this screen is resumed.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer =
-            LifecycleEventObserver { _, event ->
-                LiveScreenResumed.set(event == Lifecycle.Event.ON_RESUME)
-            }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            LiveScreenResumed.set(false)
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
+    // #373: the screen stays on only while it is resumed too; the flag goes with the composition.
+    val resumed = rememberResumed(options.onForeground)
+    val keepOn =
+        KeepScreenOn.shouldKeepScreenOn(
+            settingOn = options.keepScreenOn,
+            workoutRunning = true,
+            foreground = resumed,
+        )
     Scaffold(
-        modifier = modifier,
+        modifier = if (keepOn) modifier.keepScreenOn() else modifier,
         topBar = {
             Surface {
                 FlowRow(
@@ -339,6 +340,7 @@ fun LiveWorkoutScreen(
             val rest = draft.rest
             if (rest is RestState.Running) RestBanner(rest, onSkip = actions::skipRest)
             if (notice != null) NoticeBanner(notice, onDismiss = actions::dismissNotice)
+            KeepScreenOnRow(options.keepScreenOn, options.onKeepScreenOnChange)
             ExerciseList(draft, actions, onAdd = onAddExercise, plates = plates, onSwap = { swapping = it })
         }
     }

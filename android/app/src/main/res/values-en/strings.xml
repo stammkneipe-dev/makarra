@@ -116,6 +116,7 @@
     <string name="training_menu_unlink">Break up superset</string>
     <string name="training_menu_suggest_warmups">Suggest warm-ups</string>
     <string name="training_menu_swap">Swap exercise</string>
+    <string name="training_keep_screen_on">Keep screen on</string>
     <string name="swap_title">Swap exercise</string>
     <string name="swap_search">Search exercise</string>
     <string name="swap_offline">Offline: exercises with the same primary muscle from the cached catalog.</string>
@@ -347,6 +348,8 @@
     <string name="settings_training">Training</string>
     <string name="settings_warmups">Suggest warm-up sets</string>
     <string name="settings_warmups_hint">Empty bar, 50, 70 and 85\u0025 before each weighted strength exercise. Not counted in stats.</string>
+    <string name="settings_keep_screen_on">Keep the screen on during workouts</string>
+    <string name="settings_keep_screen_on_hint">Stops the screen from dimming or locking during a running workout. Uses more battery.</string>
     <string name="settings_reminder">Remind me Sunday 6 pm</string>
     <string name="settings_reminder_hint">Only when this week\'s strength target is still open.</string>
     <string name="settings_reminder_channel">Weekly reminder</string>
@@ -434,13 +437,11 @@
     <string name="session_builder_title">Muscle groups</string>
     <string name="session_builder_front">Front</string>
     <string name="session_builder_back">Back</string>
-    <string name="session_builder_hint">Tap the muscle groups you want to train today.</string>
-    <string name="session_builder_suggest">Load suggestion</string>
-    <string name="session_builder_resuggest">Suggest again</string>
+    <string name="session_builder_hint">Tap a muscle or its name.</string>
+    <string name="session_builder_suggest">Suggest exercises</string>
+    <string name="session_builder_review">Suggestion</string>
     <string name="session_builder_failed">Suggestion not loaded. Check the connection.</string>
     <string name="session_builder_empty">No exercise found. Pick other muscles.</string>
-    <string name="session_builder_selected">selected</string>
-    <string name="session_builder_not_selected">not selected</string>
     <string name="training_set_options">Set options</string>
     <string name="training_set_type_normal">Normal</string>
     <string name="training_set_type_drop">Drop</string>

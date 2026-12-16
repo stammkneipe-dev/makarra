@@ -28,24 +28,28 @@ Die beiden Obtainium-Configs teilen sich dieselbe App-ID (`dev.stammkneipe.makar
 <img src="docs/store/cards-de/02-live.jpg" width="196" alt="Live-Training: Satz abhaken, Pause läuft automatisch">
 </picture>
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/03-adjust.jpg">
-<img src="docs/store/cards-de/03-adjust.jpg" width="196" alt="Gewicht und Wiederholungen per Tippen stellen">
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/03-stats.jpg">
+<img src="docs/store/cards-de/03-stats.jpg" width="196" alt="Statistik: Wochenring, Balken, Bestleistungen und Muskelvolumen">
 </picture>
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/04-stats.jpg">
-<img src="docs/store/cards-de/04-stats.jpg" width="196" alt="Statistik: Wochenring, Balken, Bestleistungen und Muskelvolumen">
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/04-heatmap.jpg">
+<img src="docs/store/cards-de/04-heatmap.jpg" width="196" alt="Trainingskalender, Meilensteine und Rechner">
 </picture>
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/05-plan.jpg">
-<img src="docs/store/cards-de/05-plan.jpg" width="196" alt="Pläne und Vorlagen für die Woche">
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/05-builder.jpg">
+<img src="docs/store/cards-de/05-builder.jpg" width="196" alt="Muskelgruppen im Körper-Modell antippen">
 </picture>
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/06-history.jpg">
-<img src="docs/store/cards-de/06-history.jpg" width="196" alt="Verlauf: jedes Training protokolliert">
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/06-plan.jpg">
+<img src="docs/store/cards-de/06-plan.jpg" width="196" alt="Pläne und Vorlagen für die Woche">
 </picture>
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/07-settings.jpg">
-<img src="docs/store/cards-de/07-settings.jpg" width="196" alt="Einstellungen: ohne Werbung, ohne Abo">
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/07-history.jpg">
+<img src="docs/store/cards-de/07-history.jpg" width="196" alt="Verlauf: jedes Training protokolliert">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/cards-de-dark/08-settings.jpg">
+<img src="docs/store/cards-de/08-settings.jpg" width="196" alt="Einstellungen: ohne Werbung, ohne Abo">
 </picture>
 
 <details>
@@ -60,27 +64,31 @@ Die beiden Obtainium-Configs teilen sich dieselbe App-ID (`dev.stammkneipe.makar
 <img src="docs/store/plain-de/02-live.png" width="215" alt="Live-Training mit Pause">
 </picture>
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/03-adjust.png">
-<img src="docs/store/plain-de/03-adjust.png" width="215" alt="Satz einstellen">
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/03-stats.png">
+<img src="docs/store/plain-de/03-stats.png" width="215" alt="Statistik">
 </picture>
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/04-stats.png">
-<img src="docs/store/plain-de/04-stats.png" width="215" alt="Statistik">
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/04-heatmap.png">
+<img src="docs/store/plain-de/04-heatmap.png" width="215" alt="Trainingskalender und Rechner">
 </picture>
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/05-plan.png">
-<img src="docs/store/plain-de/05-plan.png" width="215" alt="Pläne und Vorlagen">
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/05-builder.png">
+<img src="docs/store/plain-de/05-builder.png" width="215" alt="Muskelgruppen">
 </picture>
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/06-history.png">
-<img src="docs/store/plain-de/06-history.png" width="215" alt="Verlauf">
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/06-plan.png">
+<img src="docs/store/plain-de/06-plan.png" width="215" alt="Pläne und Vorlagen">
 </picture>
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/07-settings.png">
-<img src="docs/store/plain-de/07-settings.png" width="215" alt="Einstellungen">
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/07-history.png">
+<img src="docs/store/plain-de/07-history.png" width="215" alt="Verlauf">
+</picture>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/store/plain-de-dark/08-settings.png">
+<img src="docs/store/plain-de/08-settings.png" width="215" alt="Einstellungen">
 </picture>
 
-Heute · Live-Training · Satz einstellen · Statistik / Pläne · Verlauf · Einstellungen
+Heute · Live-Training · Statistik · Trainingskalender · Muskelgruppen · Pläne · Verlauf · Einstellungen
 
 </details>
 
