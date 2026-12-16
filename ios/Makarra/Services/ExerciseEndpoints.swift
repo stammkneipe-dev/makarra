@@ -20,7 +20,7 @@ struct OwnExerciseDraft: Sendable, Equatable {
         self.kind = kind
     }
 
-    init(_ exercise: Exercise) {
+    init<Row: ExerciseRow>(_ exercise: Row) {
         name = exercise.name
         kind = exercise.kind == .cardio ? .cardio : .strength
         muscle = exercise.primaryMuscle
@@ -86,10 +86,15 @@ enum ExerciseChange: Encodable, Sendable, Equatable {
     }
 }
 
-extension Endpoint where Response == ExerciseList {
-    /// The shared catalog store asks for archived own exercises too, for Einstellungen.
-    static func exercises(includeArchived: Bool) -> Self {
-        Endpoint(.get, ["api", "exercises"], query: [URLQueryItem(name: "include_archived", value: includeArchived ? "true" : "false")])
+extension Endpoint where Response == ExerciseSummaryList {
+    /// The shared catalog store (#201): list rows without the how-to steps, a fraction of the
+    /// bytes. It asks for archived own exercises too, for Einstellungen. A Worker before #201
+    /// ignores `fields` and sends the full list, which decodes the same.
+    static func exerciseSummaries(includeArchived: Bool) -> Self {
+        Endpoint(.get, ["api", "exercises"], query: [
+            URLQueryItem(name: "include_archived", value: includeArchived ? "true" : "false"),
+            URLQueryItem(name: "fields", value: "summary"),
+        ])
     }
 }
 

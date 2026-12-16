@@ -8,11 +8,11 @@ describe("GET /api/health", () => {
     expect(await response.json()).toEqual({ ok: true });
   });
 
-  it("keeps every other path at 501", async () => {
+  it("answers an unknown API path with a JSON 404", async () => {
     const response = await exports.default.fetch("http://localhost/api/no-such-route");
-    expect(response.status).toBe(501);
+    expect(response.status).toBe(404);
     expect(await response.json()).toEqual({
-      error: { code: "not_implemented", message: "Not implemented." },
+      error: { code: "not_found", message: "No such route." },
     });
   });
 });

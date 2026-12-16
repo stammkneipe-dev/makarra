@@ -7,14 +7,29 @@ import { userToken } from "./training-flow";
 
 const ProgressSchema = z.strictObject({ run: RunSchema.nullable() });
 
+const ProgramSummariesSchema = z.object({
+  programs: z.array(z.object({ id: z.string(), builtin: z.boolean(), workout_count: z.number() })),
+});
+
 const START = JSON.stringify({ program_id: "ganzkoerper-einsteiger-3" });
 
 describe("mcp program tools", () => {
-  it("lists the built-in programs", async () => {
+  it("lists the built-in programs as summaries and in full on request", async () => {
     const token = await userToken("mcp-pg-list");
-    const { programs } = ProgramListSchema.parse(await structured(token, "list_programs", "{}"));
+
+    const { programs } = ProgramSummariesSchema.parse(
+      await structured(token, "list_programs", "{}"),
+    );
 
     expect(programs[0]).toMatchObject({ id: "ganzkoerper-einsteiger-3", builtin: true });
+
+    expect(programs[0]?.workout_count).toBeGreaterThan(0);
+
+    const full = ProgramListSchema.parse(
+      await structured(token, "list_programs", '{"detail":true}'),
+    );
+
+    expect(full.programs[0]).toMatchObject({ id: "ganzkoerper-einsteiger-3", builtin: true });
   });
 
   it("creates a program like POST /api/programs", async () => {

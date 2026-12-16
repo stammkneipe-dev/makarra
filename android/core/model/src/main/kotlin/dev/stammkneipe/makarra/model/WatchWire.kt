@@ -27,7 +27,8 @@ object WatchPaths {
  * an older build.
  */
 object WatchWire {
-    private val json =
+    /** The one Data Layer JSON: unknown keys ignored, defaults written. [WatchWeekWire] shares it. */
+    internal val json =
         Json {
             ignoreUnknownKeys = true
             encodeDefaults = true

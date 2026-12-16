@@ -2,11 +2,15 @@ import { Hono } from "hono";
 import { findProfile, updateProfile } from "../db/account";
 import { validationError } from "../http";
 import { profilePatchSchema, zodIssues } from "../schemas";
+import { gymRoutes } from "./gyms";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
 
 export function profileRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
+
+  // Gym profiles belong to the user's settings; mounted here keeps user-api one route group.
+  app.route("/", gymRoutes());
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/api/profile", async (c) => {

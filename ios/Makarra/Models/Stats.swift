@@ -26,6 +26,68 @@ struct WeekStat: Codable, Sendable, Equatable {
 struct WeeksResponse: Codable, Sendable, Equatable {
     let target: Int
     let weeks: [WeekStat]
+    /// The same window's training days and milestone ladders; a Worker before them sends neither.
+    @OrAbsent var days: [TrainingDay] = []
+    @OrAbsent var milestones: [Milestone] = []
+}
+
+/// One day with training from GET /api/stats/weeks; aggregated over its sessions.
+struct TrainingDay: Codable, Sendable, Equatable, Identifiable {
+    let performedOn: CalendarDate
+    let sessions: Int
+    let strengthSessions: Int
+    let bikeSessions: Int
+    let swimSessions: Int
+    let minutes: Int
+    let distanceM: Int
+    /// 0 rest, 1 to 3 that many sessions, 4 four or more; the Worker's shared intensity rule.
+    let level: Int
+
+    var id: CalendarDate { performedOn }
+
+    enum CodingKeys: String, CodingKey {
+        case performedOn = "performed_on"
+        case sessions
+        case strengthSessions = "strength_sessions"
+        case bikeSessions = "bike_sessions"
+        case swimSessions = "swim_sessions"
+        case minutes
+        case distanceM = "distance_m"
+        case level
+    }
+}
+
+/// What a milestone counts; a kind from a newer Worker is kept but not drawn.
+enum MilestoneKind: Sendable, Equatable, Codable {
+    case sessions
+    case streak
+    case unknown
+
+    init(from decoder: any Decoder) throws {
+        switch try decoder.singleValueContainer().decode(String.self) {
+        case "sessions": self = .sessions
+        case "streak": self = .streak
+        default: self = .unknown
+        }
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .sessions: try container.encode("sessions")
+        case .streak: try container.encode("streak")
+        case .unknown: try container.encode("unknown")
+        }
+    }
+}
+
+struct Milestone: Codable, Sendable, Equatable, Identifiable {
+    let id: String
+    let kind: MilestoneKind
+    let threshold: Int
+    /// Total sessions or longest streak; the same for every step of one kind.
+    let value: Int
+    let achieved: Bool
 }
 
 struct TrendPoint: Codable, Sendable, Equatable, Identifiable {

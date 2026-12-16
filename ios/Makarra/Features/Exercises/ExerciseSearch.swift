@@ -5,18 +5,18 @@ import Foundation
 /// "seitenheben" finds "Seitheben", "bank drücken" finds "Bankdrücken", "kurzhantel seitheben"
 /// finds "Seitheben mit Kurzhanteln".
 enum ExerciseSearch {
-    static func filter(_ exercises: [Exercise], query: String) -> [Exercise] {
+    static func filter<Row: ExerciseRow>(_ exercises: [Row], query: String) -> [Row] {
         let words = terms(query)
         guard !words.isEmpty else { return exercises }
         return exercises.filter { matches($0, words: words) }
     }
 
-    static func matches(_ exercise: Exercise, query: String) -> Bool {
+    static func matches<Row: ExerciseRow>(_ exercise: Row, query: String) -> Bool {
         let words = terms(query)
         return words.isEmpty || matches(exercise, words: words)
     }
 
-    private static func matches(_ exercise: Exercise, words: [String]) -> Bool {
+    private static func matches<Row: ExerciseRow>(_ exercise: Row, words: [String]) -> Bool {
         let haystack = [exercise.localizedName, exercise.nameDE, exercise.name].compactMap { $0 }.map(key).joined(separator: " ")
         let joined = haystack.replacingOccurrences(of: " ", with: "")
         // Each word may sit inside a compound ("drücken" in "bankdrücken"), and the whole query
@@ -55,13 +55,13 @@ enum ExerciseSearch {
 /// The catalog the pickers offer: strength and cardio exercises, sorted by the name they show.
 /// Bike exercises are workouts of their own and stay out.
 enum ExerciseCatalog {
-    static func attachable(_ list: ExerciseList) -> [Exercise] {
-        list.exercises.filter { $0.kind != .bike }.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+    static func attachable<Row: ExerciseRow>(_ exercises: [Row]) -> [Row] {
+        exercises.filter { $0.kind != .bike }.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
     }
 
     /// Own exercises first under "Eigene" (ADR-013), then catalog cardio under "Ausdauer" and strength
     /// under "Kraft"; archived ones and empty groups are left out.
-    static func groups(_ exercises: [Exercise]) -> [(title: String, exercises: [Exercise])] {
+    static func groups<Row: ExerciseRow>(_ exercises: [Row]) -> [(title: String, exercises: [Row])] {
         let active = exercises.filter { !$0.isArchived }
         let own = active.filter(\.isOwn)
         let cardio = active.filter { !$0.isOwn && $0.kind == .cardio }

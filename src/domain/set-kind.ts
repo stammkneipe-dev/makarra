@@ -1,4 +1,4 @@
-import type { ExerciseKind, ExerciseMeasure, SetKind } from "../types";
+import type { ExerciseKind, ExerciseMeasure, SetKind, SetType } from "../types";
 import { supersetIssue } from "./supersets";
 
 export { supersetIssue } from "./supersets";
@@ -10,6 +10,9 @@ export type SetInput = Readonly<{
   duration_s?: number | null | undefined;
   distance_m?: number | null | undefined;
   level?: number | null | undefined;
+  set_type?: SetType | undefined;
+  rpe?: number | null | undefined;
+  rir?: number | null | undefined;
 }>;
 
 export type Interval = {
@@ -21,8 +24,17 @@ export type Interval = {
 /** A warm-up is a strength set no statistic counts (ADR-009). */
 type Role = { readonly warmup: boolean };
 
+/** Set type and effort rating of a logged set (issue #288); defaults keep old apps' payloads valid. */
+type Effort = {
+  readonly set_type: SetType;
+  readonly rpe: number | null;
+  readonly rir: number | null;
+};
+
 /** A set to store in a session. */
-export type LoggedSet = Interval & Role & { readonly reps: number; readonly weight_kg: number };
+export type LoggedSet = Interval &
+  Role &
+  Effort & { readonly reps: number; readonly weight_kg: number };
 
 /** A target set to store in a plan; weight_kg null means no weight target. */
 export type TargetSet = Interval &
@@ -142,16 +154,22 @@ export function loggedSet(kind: SetKind, sent: SetInput, warmup: boolean): Check
 
   if (issue !== undefined) return { ok: false, issue };
 
+  const effort: Effort = {
+    set_type: input.set_type ?? "normal",
+    rpe: input.rpe ?? null,
+    rir: input.rir ?? null,
+  };
+
   if (kind === "cardio")
     return warmup
       ? refuse("warmup", CARDIO_WARMUP)
-      : { ok: true, value: { reps: 1, weight_kg: 0, warmup, ...cardioInterval(input) } };
+      : { ok: true, value: { reps: 1, weight_kg: 0, warmup, ...effort, ...cardioInterval(input) } };
 
   // A plank without a plate weighs 0 kg; the weight is optional on a time set.
   if (kind === "time")
     return {
       ok: true,
-      value: { reps: 1, weight_kg: input.weight_kg ?? 0, warmup, ...held(input) },
+      value: { reps: 1, weight_kg: input.weight_kg ?? 0, warmup, ...effort, ...held(input) },
     };
 
   if (input.reps === undefined) return refuse("reps", "Required on a strength exercise.");
@@ -160,7 +178,7 @@ export function loggedSet(kind: SetKind, sent: SetInput, warmup: boolean): Check
 
   return {
     ok: true,
-    value: { reps: input.reps, weight_kg: input.weight_kg, warmup, ...NO_INTERVAL },
+    value: { reps: input.reps, weight_kg: input.weight_kg, warmup, ...effort, ...NO_INTERVAL },
   };
 }
 

@@ -196,8 +196,14 @@ export async function findSessionByRequest(
   return session;
 }
 
-/** One batch, so the session, its entries, and its sets land together or not at all. */
-export async function insertSession(db: Readonly<D1Database>, session: NewSession): Promise<void> {
+/**
+ * The session, its entries, and its sets as statements, so a caller can append its own to the
+ * same batch (the import's idempotency row, ADR-034).
+ */
+export function sessionStatements(
+  db: Readonly<D1Database>,
+  session: NewSession,
+): D1PreparedStatement[] {
   const insert = db
     .prepare(
       "INSERT INTO sessions_data (id, user_id, client_request_id, performed_on, type, notes," +
@@ -222,7 +228,12 @@ export async function insertSession(db: Readonly<D1Database>, session: NewSessio
   const entries =
     session.type === "strength" ? entryStatements(db, session.id, session.exercises) : [];
 
-  await db.batch([insert, ...entries]);
+  return [insert, ...entries];
+}
+
+/** One batch, so the session, its entries, and its sets land together or not at all. */
+export async function insertSession(db: Readonly<D1Database>, session: NewSession): Promise<void> {
+  await db.batch(sessionStatements(db, session));
 }
 
 /** Omitted fields keep their value. A new entry order (issue #92) lands in the same batch. */

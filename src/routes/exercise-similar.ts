@@ -7,30 +7,40 @@ import { similarExercises } from "../domain/similar-exercises";
 import type { SessionProposalEntry } from "../domain/session-proposal";
 import { proposeSession, tappedMuscles } from "../domain/session-proposal";
 import { validationError } from "../http";
+import { availableEquipment } from "../services/gyms";
 import { listQuerySchema, sessionProposalQuerySchema, zodIssues } from "../schemas";
-import type { LocalizedExercise } from "../exercise-types";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
 
+/** A localized catalog row, read from the helper that returns it: no extra module for one type. */
+type LocalizedRow = Readonly<Awaited<ReturnType<typeof localizedExercises>>[number]>;
+
 /** The rank fields by exercise id; the localized rows keep their order from `ranked`. */
-function metaOf(
-  ranked: readonly Readonly<SimilarExercise>[],
-): ReadonlyMap<
+function metaOf(ranked: readonly Readonly<SimilarExercise>[]): ReadonlyMap<
   string,
-  { readonly shared_secondary: number; readonly last_used_on: string | null }
+  {
+    readonly shared_secondary: number;
+    readonly last_used_on: string | null;
+    readonly equipment_available: boolean;
+  }
 > {
   const meta = new Map<
     string,
-    { readonly shared_secondary: number; readonly last_used_on: string | null }
+    {
+      readonly shared_secondary: number;
+      readonly last_used_on: string | null;
+      readonly equipment_available: boolean;
+    }
   >();
 
   for (const entry of ranked) {
     const {
       exercise: { id },
+      available,
       ...rest
     } = entry;
 
-    meta.set(id, rest);
+    meta.set(id, { ...rest, equipment_available: available });
   }
 
   return meta;
@@ -71,6 +81,7 @@ function similarRoutes(): Hono<TrainingEnv> {
       exercise,
       catalog,
       await exerciseLastUsed(c.env.DB, userId),
+      await availableEquipment(c.env.DB, userId),
     ).slice(0, query.data.limit);
 
     const localized = await localizedExercises(
@@ -82,7 +93,7 @@ function similarRoutes(): Hono<TrainingEnv> {
     const meta = metaOf(ranked);
 
     return c.json({
-      suggestions: localized.flatMap((entry: Readonly<LocalizedExercise>) => {
+      suggestions: localized.flatMap((entry: LocalizedRow) => {
         const extra = meta.get(entry.id);
 
         return extra === undefined ? [] : [{ ...entry, ...extra }];
@@ -128,14 +139,14 @@ function sessionProposalRoutes(): Hono<TrainingEnv> {
     );
 
     const meta = new Map(
-      ranked.map((entry) => [
+      ranked.map((entry: Readonly<SessionProposalEntry>) => [
         entry.exercise.id,
         { matched_muscles: entry.matched_muscles, last_used_on: entry.last_used_on },
       ]),
     );
 
     return c.json({
-      proposal: localized.flatMap((entry: Readonly<LocalizedExercise>) => {
+      proposal: localized.flatMap((entry: LocalizedRow) => {
         const extra = meta.get(entry.id);
 
         return extra === undefined ? [] : [{ exercise: entry, ...extra }];

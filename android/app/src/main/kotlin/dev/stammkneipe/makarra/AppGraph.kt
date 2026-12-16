@@ -28,7 +28,6 @@ import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
 import dev.stammkneipe.makarra.model.DraftStore
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.HealthSink
-import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Muscle
 import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.TokenStore
@@ -54,9 +53,11 @@ import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.planning.PlanningQueue
 import dev.stammkneipe.makarra.ui.planning.signedIn
 import dev.stammkneipe.makarra.ui.settings.DiagnosticsSnapshot
+import dev.stammkneipe.makarra.ui.settings.GymStore
 import dev.stammkneipe.makarra.ui.settings.LastSyncStore
 import dev.stammkneipe.makarra.ui.settings.ProfileMirror
 import dev.stammkneipe.makarra.ui.settings.SettingsDeps
+import dev.stammkneipe.makarra.ui.settings.SettingsExtras
 import dev.stammkneipe.makarra.ui.settings.SettingsLocal
 import dev.stammkneipe.makarra.ui.settings.SystemWeeklyReminder
 import dev.stammkneipe.makarra.ui.settings.WeeklyReminder
@@ -116,7 +117,7 @@ class AppGraph(
     val lastSyncStore = LastSyncStore(context.applicationContext)
 
     /** The API with the stored token, read before every call. */
-    val api: MakarraApi = OkHttpMakarraApi(baseUrl, tokenStore::load, language, clientVersion, onOutdated, http)
+    val api: OkHttpMakarraApi = OkHttpMakarraApi(baseUrl, tokenStore::load, language, clientVersion, onOutdated, http)
     val drafts: DraftStore = RoomDraftStore(database)
     val outbox: Outbox = RoomOutbox(database)
     val mirror = MirrorRepository(database, api, onSynced = { lastSyncStore.record() }, locale = language)
@@ -143,6 +144,9 @@ class AppGraph(
             signOutAll = signOut,
             deviceName = deviceName(Build.MODEL),
         )
+
+    /** #291: gym profiles and the active equipment, shared by Einstellungen and the pickers. */
+    val gyms = GymStore(api) { session.signOut() }
 
     /** #154: the catalog screens; a 401 signs out through [session]. */
     val catalog = CatalogDeps(mirror, api) { session.signOut() }
@@ -185,6 +189,7 @@ class AppGraph(
             val access = healthConnect.access()
             when (page) {
                 TrackerPage.Weight -> if (access.canRead(WeightRecord::class)) importer.importWeights()
+                TrackerPage.Measurements -> Unit
                 TrackerPage.Bike -> if (access.canRead(ExerciseSessionRecord::class)) importer.importRides()
                 TrackerPage.Swim -> if (access.canRead(ExerciseSessionRecord::class)) importer.importSwims()
             }
@@ -231,27 +236,31 @@ class AppGraph(
                 },
             local = SettingsLocal(trainingPrefs, reminder),
             onSignedOut = { session.signOut() },
-            health = healthConnect::access,
-            diagnostics = {
-                val presence = watchLink.transport.presence()
-                DiagnosticsSnapshot(
-                    appVersion = clientVersion.versionName,
-                    appBuild = clientVersion.build.toIntOrNull() ?: 0,
-                    watchVersion = watchLink.lastWatchVersion,
-                    watchSupported = presence.supported,
-                    watchConnected = presence.connected,
-                    serverHost = diagnosticsHost(baseUrl),
-                    lastSuccessfulSync = lastSyncStore.last(),
-                    pendingOutboxCount = outbox.pending().size,
-                    parkedOutboxCount = outbox.parked().size,
-                    signInKind = signInKindFor(tokenStore.load()),
-                    osVersion = "${Build.VERSION.RELEASE ?: "?"} (API ${Build.VERSION.SDK_INT})",
-                    deviceModel =
-                        listOf(Build.MANUFACTURER, Build.MODEL)
-                            .mapNotNull { part -> part?.takeIf(String::isNotBlank) }
-                            .joinToString(" "),
-                )
-            },
+            gyms = gyms,
+            extras =
+                SettingsExtras(
+                    health = healthConnect::access,
+                    diagnostics = {
+                        val presence = watchLink.transport.presence()
+                        DiagnosticsSnapshot(
+                            appVersion = clientVersion.versionName,
+                            appBuild = clientVersion.build.toIntOrNull() ?: 0,
+                            watchVersion = watchLink.lastWatchVersion,
+                            watchSupported = presence.supported,
+                            watchConnected = presence.connected,
+                            serverHost = diagnosticsHost(baseUrl),
+                            lastSuccessfulSync = lastSyncStore.last(),
+                            pendingOutboxCount = outbox.pending().size,
+                            parkedOutboxCount = outbox.parked().size,
+                            signInKind = signInKindFor(tokenStore.load()),
+                            osVersion = "${Build.VERSION.RELEASE ?: "?"} (API ${Build.VERSION.SDK_INT})",
+                            deviceModel =
+                                listOf(Build.MANUFACTURER, Build.MODEL)
+                                    .mapNotNull { part -> part?.takeIf(String::isNotBlank) }
+                                    .joinToString(" "),
+                        )
+                    },
+                ),
         )
 
     /**

@@ -162,7 +162,7 @@ final class TrainingModel {
     }
 
     /// Starts a free workout pre-filled with a built session (issue #285), the normal live path.
-    func start(with exercises: [Exercise]) {
+    func start(with exercises: [any ExerciseRow]) {
         guard draft == nil, let today = CalendarDate.today(now: now()) else { return }
         var next = WorkoutDraft.free(performedOn: today, clientRequestID: Self.newRequestID())
         let rest = defaultRest()
@@ -171,7 +171,7 @@ final class TrainingModel {
         prefillWeights()
     }
 
-    func addExercise(_ exercise: Exercise) {
+    func addExercise<Row: ExerciseRow>(_ exercise: Row) {
         guard var current = draft else { return }
         current.exercises.append(draftExercise(exercise, rest: defaultRest()))
         update(current)
@@ -180,7 +180,7 @@ final class TrainingModel {
 
     /// One exercise as the live workout starts it: three sets, a hold for a time exercise, one
     /// interval for cardio.
-    private func draftExercise(_ exercise: Exercise, rest: Int) -> WorkoutDraft.DraftExercise {
+    private func draftExercise<Row: ExerciseRow>(_ exercise: Row, rest: Int) -> WorkoutDraft.DraftExercise {
         let timed = exercise.kind == .strength && exercise.measure == .time
         let sets = exercise.kind == .cardio ? [.cardioStarter()] : (0..<3).map { _ in
             timed ? .holdStarter(restSeconds: rest) : WorkoutDraft.DraftSet(id: UUID(), reps: 8, weightKg: nil, restSeconds: rest, done: false)
@@ -220,7 +220,7 @@ final class TrainingModel {
 
     /// Swaps the exercise of the running workout for a similar one (issue #276). Only the draft
     /// changes; the plan keeps its exercise and its progression.
-    func swapExercise(exerciseID: UUID, to exercise: Exercise) {
+    func swapExercise<Row: ExerciseRow>(exerciseID: UUID, to exercise: Row) {
         edit { $0.swapExercise(exerciseID: exerciseID, to: exercise) }
     }
 
@@ -331,6 +331,25 @@ final class TrainingModel {
     func setWeight(_ weight: Double?, exerciseID: UUID, setID: UUID) {
         guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
         current.exercises[path.exercise].sets[path.set].weightKg = weight
+        update(current)
+    }
+
+    /// Set type, RPE or RIR of a set (issue #288); a nil rating clears it, normal is no set type.
+    func setSetType(_ type: SetType, exerciseID: UUID, setID: UUID) {
+        editSet(exerciseID: exerciseID, setID: setID) { $0.setType = type == .normal ? nil : type }
+    }
+
+    func setRPE(_ rpe: Double?, exerciseID: UUID, setID: UUID) {
+        editSet(exerciseID: exerciseID, setID: setID) { $0.rpe = rpe }
+    }
+
+    func setRIR(_ rir: Int?, exerciseID: UUID, setID: UUID) {
+        editSet(exerciseID: exerciseID, setID: setID) { $0.rir = rir }
+    }
+
+    private func editSet(exerciseID: UUID, setID: UUID, _ change: (inout WorkoutDraft.DraftSet) -> Void) {
+        guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
+        change(&current.exercises[path.exercise].sets[path.set])
         update(current)
     }
 

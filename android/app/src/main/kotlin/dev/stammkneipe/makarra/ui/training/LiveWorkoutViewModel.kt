@@ -18,6 +18,7 @@ import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.ReduceResult
 import dev.stammkneipe.makarra.model.SessionExercise
 import dev.stammkneipe.makarra.model.SetEntry
+import dev.stammkneipe.makarra.model.SetType
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.WarmupRules
 import dev.stammkneipe.makarra.model.WatchEnding
@@ -92,6 +93,11 @@ sealed interface LiveNotice {
         val message: String,
     ) : LiveNotice
 }
+
+private const val MIN_RPE = 1.0
+private const val MAX_RPE = 10.0
+private const val MIN_RIR = 0
+private const val MAX_RIR = 10
 
 /**
  * The live workout (issue #155, ADR-020). Every action runs the reducer on the current draft, saves the
@@ -180,6 +186,25 @@ class LiveWorkoutViewModel(
     ) {
         if (reps < 1 || (weightKg != null && weightKg < 0.0)) return
         command(WorkoutCommand.EditSet(exerciseId, setId, reps, weightKg))
+    }
+
+    /** Set type, RPE or RIR of an open set (issue #288); the values are clamped to the API's ranges. */
+    fun editEffort(
+        exerciseId: LocalId,
+        setId: LocalId,
+        setType: SetType,
+        rpe: Double?,
+        rir: Int?,
+    ) {
+        command(
+            WorkoutCommand.EditSetEffort(
+                exerciseId,
+                setId,
+                setType,
+                rpe?.coerceIn(MIN_RPE, MAX_RPE),
+                rir?.coerceIn(MIN_RIR, MAX_RIR),
+            ),
+        )
     }
 
     fun skipRest() = command(WorkoutCommand.SkipRest)
@@ -436,6 +461,9 @@ private fun postedSession(
                 distanceM = set.distanceM,
                 level = set.level,
                 warmup = set.warmup,
+                setType = set.setType,
+                rpe = set.rpe,
+                rir = set.rir,
             )
         }
     return StrengthSession(

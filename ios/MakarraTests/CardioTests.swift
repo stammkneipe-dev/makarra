@@ -84,8 +84,8 @@ struct CardioDraftTests {
             Issue.record("expected a strength workout")
             return
         }
-        #expect(exercises[0].sets == [.cardio(CardioInterval(durationS: 300, level: 3, distanceM: nil))])
-        #expect(exercises[1].sets == [.strength(reps: 8, weightKg: 60)])
+        #expect(exercises[0].sets == [RatedSet(.cardio(CardioInterval(durationS: 300, level: 3, distanceM: nil)))])
+        #expect(exercises[1].sets == [RatedSet(.strength(reps: 8, weightKg: 60))])
     }
 
     @Test func encodesACardioSetWithoutRepsOrWeight() throws {
@@ -101,7 +101,7 @@ struct CardioPickerTests {
             try exercise("ergometer", kind: "bike", name: "Zwift"),
             try exercise("rowing-machine", kind: "cardio", name: "Rowing Machine"),
         ])
-        let groups = ExerciseCatalog.groups(ExerciseCatalog.attachable(list))
+        let groups = ExerciseCatalog.groups(ExerciseCatalog.attachable(list.exercises))
         #expect(groups.map(\.title) == ["Ausdauer", "Kraft"])
         #expect(groups.map { $0.exercises.map(\.id) } == [["rowing-machine"], ["squat"]])
     }

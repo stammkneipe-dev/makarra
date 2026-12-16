@@ -11,6 +11,8 @@ import dev.stammkneipe.makarra.model.ExerciseHistory
 import dev.stammkneipe.makarra.model.ExercisePatch
 import dev.stammkneipe.makarra.model.ExerciseSetting
 import dev.stammkneipe.makarra.model.ExerciseSettings
+import dev.stammkneipe.makarra.model.Gym
+import dev.stammkneipe.makarra.model.GymWrite
 import dev.stammkneipe.makarra.model.Idempotent
 import dev.stammkneipe.makarra.model.IssuedToken
 import dev.stammkneipe.makarra.model.MakarraApi
@@ -100,6 +102,24 @@ internal class FakeApi : MakarraApi {
         record("sessionProposal " + muscles.joinToString(",") + " limit=" + limit)
         return sessionProposalReply(muscles)
     }
+
+    var gymsReply: () -> List<Gym> = { unexpected("gyms") }
+
+    override suspend fun gyms(): List<Gym> {
+        record("gyms")
+        return gymsReply()
+    }
+
+    override suspend fun createGym(body: GymWrite): Gym = unexpected("createGym")
+
+    override suspend fun updateGym(
+        id: String,
+        body: GymWrite,
+    ): Gym = unexpected("updateGym")
+
+    override suspend fun deleteGym(id: String) = unexpected("deleteGym")
+
+    override suspend fun activateGym(id: String): Gym = unexpected("activateGym")
 
     override suspend fun sessions(
         type: WorkoutType?,
@@ -234,7 +254,7 @@ internal class FakeApi : MakarraApi {
 
     override suspend fun trend(weeks: Int): TrendResponse = unexpected("trend")
 
-    override suspend fun weeks(): WeeksResponse = unexpected("weeks")
+    override suspend fun weeks(weeks: Int): WeeksResponse = unexpected("weeks")
 
     override suspend fun progression(): ProgressionOverview = unexpected("progression")
 

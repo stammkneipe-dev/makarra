@@ -6,6 +6,7 @@ import { findSession, listSessions } from "../db/sessions";
 import { sessionListQuerySchema } from "../schemas";
 import type { ExerciseListRow, ExerciseSetting } from "../types";
 import { dataOwner, ownerInput } from "./owner";
+import { sessionDetail, sessionSummary, type SessionView } from "./session-view";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
 import { plural, READ_ONLY, toolError, toolResult } from "./tool-kit";
 
@@ -64,9 +65,7 @@ function profileTools(registry: ToolRegistry, context: ToolContext): void {
   registry.add({
     name: "get_profile",
     title: "Profile",
-    description:
-      "The user's display name, height in cm, weekly strength-session target, and latest " +
-      "bodyweight (kg, date YYYY-MM-DD).",
+    description: "Display name, height cm, weekly strength target, and latest weigh-in.",
     annotations: READ_ONLY,
     input: noInput,
     run: async () => {
@@ -82,10 +81,9 @@ function profileTools(registry: ToolRegistry, context: ToolContext): void {
     name: "search_exercises",
     title: "Search exercises",
     description:
-      "Finds exercises in the global catalog and the user's own, own first, archived ones left " +
-      "out. Use the returned id in other " +
-      "tools. kind strength has reps and weight_kg, or with measure time (plank) duration_s in " +
-      "seconds held and an optional weight_kg; cardio has duration_s; bike is its own session.",
+      "Finds exercises in the catalog and the user's own, own first, archived left out. Use the " +
+      "returned id in other tools. kind strength has reps and weight_kg (or duration_s held for " +
+      "measure time); cardio and bike have duration_s.",
     annotations: READ_ONLY,
     input: searchInput,
     run: async (input) => {
@@ -116,13 +114,14 @@ function sessionTools(registry: ToolRegistry, context: ToolContext): void {
     name: "list_sessions",
     title: "List training sessions",
     description:
-      "The user's logged sessions, newest performed_on first, with exercises and sets " +
-      "(weight_kg in kg, duration_s in seconds). Page with before=<oldest performed_on seen>, " +
-      "a date YYYY-MM-DD (Europe/Berlin), exclusive. type strength, bike, or swim filters; swim " +
-      "has duration_min, distance_m in meters, and pool_length_m (null in open water). With " +
-      "owner, the sessions of a user who shares their training log.",
+      "The user's logged sessions, newest first, as summaries. detail: true adds exercises and " +
+      "sets. Page with before=<oldest performed_on seen> (YYYY-MM-DD, Europe/Berlin, exclusive); " +
+      "type filters strength, bike, or swim. owner reads a shared training log.",
     annotations: READ_ONLY,
-    input: sessionListQuerySchema.omit({ include: true }).extend({ owner: ownerInput }),
+    input: sessionListQuerySchema.omit({ include: true }).extend({
+      owner: ownerInput,
+      detail: z.boolean().default(false).describe("Include exercises and sets"),
+    }),
     run: async (input) => {
       const owner = await dataOwner(context, input.owner, "training");
 
@@ -134,7 +133,11 @@ function sessionTools(registry: ToolRegistry, context: ToolContext): void {
       const oldest = sessions.at(-1)?.performed_on;
       const tail = oldest === undefined ? "." : ", oldest " + oldest + ".";
 
-      return toolResult(plural(sessions.length, "session", "sessions") + tail, { sessions });
+      const rows = input.detail
+        ? sessions.map((session: SessionView) => sessionDetail(session))
+        : sessions.map((session: SessionView) => sessionSummary(session));
+
+      return toolResult(plural(sessions.length, "session", "sessions") + tail, { sessions: rows });
     },
   });
 }
@@ -144,7 +147,8 @@ function getSessionTool(registry: ToolRegistry, context: ToolContext): void {
     name: "get_session",
     title: "Get a training session",
     description:
-      "One logged session by id, with exercises and sets. Own sessions also carry each exercise's " +
+      "One logged session by id, with exercises and sets (work sets only, warm-ups under " +
+      "warmup_sets; weight_kg kg, duration_s seconds). Own sessions also carry each exercise's " +
       "machine settings. With owner, a session of a user who shares their training log.",
     annotations: READ_ONLY,
     input: z.strictObject({ id: z.string().min(1).max(80), owner: ownerInput }),
@@ -161,15 +165,11 @@ function getSessionTool(registry: ToolRegistry, context: ToolContext): void {
 
       // A share covers the training log, not how the owner sets up a machine.
       if (session.type !== "strength" || owner.userId !== context.userId)
-        return toolResult(summary, { ...session });
+        return toolResult(summary, sessionDetail(session));
 
       const byExercise = await settingsByExercise(context);
-      const exercises = [];
 
-      for (const entry of session.exercises)
-        exercises.push({ ...entry, settings: byExercise.get(entry.exercise_id) ?? [] });
-
-      return toolResult(summary, { ...session, exercises });
+      return toolResult(summary, sessionDetail(session, byExercise));
     },
   });
 }

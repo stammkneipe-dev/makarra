@@ -13,7 +13,7 @@ export const paths7 = {
     get: {
       summary: "Similar exercises to swap in",
       description:
-        "Swap suggestions for a running workout: same primary muscle and the same set shape (reps, hold, or cardio), archived exercises and the exercise itself left out. More shared secondary muscles first, then exercises the user has trained, most recent first, then name. The app may filter its cached catalog by primary muscle when offline.",
+        "Swap suggestions for a running workout: same primary muscle and the same set shape (reps, hold, or cardio), archived exercises and the exercise itself left out. Exercises whose equipment the active gym has come first (#291), then more shared secondary muscles, then exercises the user has trained, most recent first, then name. The app may filter its cached catalog by primary muscle when offline.",
       security: [
         {
           bearerAuth: [],
@@ -235,7 +235,7 @@ export const paths7 = {
     post: {
       summary: "Log a strength, bike, or swim session",
       description:
-        "A strength session takes strength and cardio exercises. A cardio set needs duration_s and gets reps 1 and weight_kg 0 when they are omitted; a strength set needs reps and weight_kg and must not have duration_s; a set of a time exercise needs duration_s (seconds held), gets reps 1 and weight_kg 0 when omitted. A mismatch is 400. A repeated client_request_id returns 200 with the existing session and header X-Idempotent-Replay: true instead of inserting a second one.",
+        "A strength session takes strength and cardio exercises. A cardio set needs duration_s and gets reps 1 and weight_kg 0 when they are omitted; a strength set needs reps and weight_kg and must not have duration_s; a set of a time exercise needs duration_s (seconds held), gets reps 1 and weight_kg 0 when omitted. A set takes optional set_type (normal, drop, failure, rest_pause), rpe (1 to 10, half steps) and rir (0 to 10). A mismatch is 400. A repeated client_request_id returns 200 with the existing session and header X-Idempotent-Replay: true instead of inserting a second one.",
       security: [
         {
           bearerAuth: [],

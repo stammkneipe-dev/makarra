@@ -29,6 +29,28 @@ enum ExerciseMeasure: String, Codable, Sendable, CaseIterable {
     }
 }
 
+/// How a work set was performed (issue #288). The server may add values; an old app reads an
+/// unknown one as a normal set, the way `ExerciseMeasure` falls back.
+enum SetType: String, Codable, Sendable, CaseIterable {
+    case normal
+    case drop
+    case failure
+    case restPause = "rest_pause"
+
+    init(raw: String?) {
+        self = raw.flatMap(SetType.init(rawValue:)) ?? .normal
+    }
+
+    var title: String {
+        switch self {
+        case .normal: String(localized: "Normal")
+        case .drop: String(localized: "Drop")
+        case .failure: String(localized: "Failure")
+        case .restPause: String(localized: "Rest-Pause")
+        }
+    }
+}
+
 /// One cardio interval: a set of a cardio exercise, or its target in a plan.
 struct CardioInterval: Codable, Sendable, Equatable {
     var durationS: Int
@@ -43,8 +65,41 @@ struct CardioInterval: Codable, Sendable, Equatable {
     static let levelRange = 0...50
 }
 
+/// What every exercise list row carries, with or without the how-to steps (#201): the full
+/// `Exercise` and the slimmer `ExerciseSummary` from `GET /api/exercises?fields=summary`.
+protocol ExerciseRow: Identifiable, Sendable {
+    var id: String { get }
+    var userID: String? { get }
+    var name: String { get }
+    var muscleGroup: String { get }
+    var kind: ExerciseKind { get }
+    var videoURL: String? { get }
+    var nameDE: String? { get }
+    var imageCount: Int { get }
+    var muscles: ExerciseMuscles { get }
+    var equipmentRaw: String? { get }
+    var notes: String? { get }
+    var archivedAt: Date? { get }
+    var measureRaw: String? { get }
+    var localizedName: String? { get }
+}
+
+extension ExerciseRow {
+    var displayName: String { displayName(in: ExerciseName.appLanguage) }
+
+    func displayName(in language: String) -> String {
+        ExerciseName.shown(display: localizedName, german: nameDE, english: name, language: language)
+    }
+
+    var isOwn: Bool { userID != nil }
+    var isArchived: Bool { archivedAt != nil }
+    var equipment: ExerciseEquipment? { equipmentRaw.flatMap(ExerciseEquipment.init(rawValue:)) }
+    var primaryMuscle: Muscle? { muscles.elements.first { $0.role == .primary }?.muscle }
+    var measure: ExerciseMeasure { ExerciseMeasure(raw: measureRaw) }
+}
+
 /// `Exercise`. `userID` is nil for global catalog rows.
-struct Exercise: Codable, Sendable, Equatable, Identifiable {
+struct Exercise: Codable, Sendable, Equatable, Identifiable, ExerciseRow {
     let id: String
     @Nullable var userID: String?
     let name: String
@@ -91,18 +146,73 @@ struct Exercise: Codable, Sendable, Equatable, Identifiable {
         case localizedName = "display_name"
         case localizedInstructions = "display_instructions"
     }
+}
 
-    var displayName: String { displayName(in: ExerciseName.appLanguage) }
+/// `ExerciseSummary`: a list row from `GET /api/exercises?fields=summary` (#201), an `Exercise`
+/// without the how-to steps. `GET /api/exercises/{id}` still has them. A Worker from before #201
+/// ignores `fields` and sends the full `Exercise`; its extra keys are ignored here.
+struct ExerciseSummary: Decodable, Sendable, Equatable, Identifiable, ExerciseRow {
+    let id: String
+    @Nullable var userID: String?
+    let name: String
+    let muscleGroup: String
+    let kind: ExerciseKind
+    @Nullable var videoURL: String?
+    @Nullable var nameDE: String?
+    let imageCount: Int
+    let createdAt: Date
+    /// Empty from a Worker before ADR-011 and for old own exercises without a muscle.
+    @OrAbsent var muscles: ExerciseMuscles = .absent
+    let equipmentRaw: String?
+    let notes: String?
+    let archivedAt: Date?
+    let measureRaw: String?
 
-    func displayName(in language: String) -> String {
-        ExerciseName.shown(display: localizedName, german: nameDE, english: name, language: language)
+    /// Name in the language the app asked for (ADR-019); nil from a Worker that predates it.
+    let localizedName: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case userID = "user_id"
+        case name
+        case muscleGroup = "muscle_group"
+        case kind
+        case videoURL = "video_url"
+        case nameDE = "name_de"
+        case imageCount = "image_count"
+        case createdAt = "created_at"
+        case muscles
+        case equipmentRaw = "equipment"
+        case notes
+        case archivedAt = "archived_at"
+        case measureRaw = "measure"
+        case localizedName = "display_name"
     }
 
-    var isOwn: Bool { userID != nil }
-    var isArchived: Bool { archivedAt != nil }
-    var equipment: ExerciseEquipment? { equipmentRaw.flatMap(ExerciseEquipment.init(rawValue:)) }
-    var primaryMuscle: Muscle? { muscles.elements.first { $0.role == .primary }?.muscle }
-    var measure: ExerciseMeasure { ExerciseMeasure(raw: measureRaw) }
+    /// The info sheet has more than the name to show: images, a note, or a video. Steps arrive
+    /// with the detail, so a summary cannot tell whether they exist.
+    var hasHowTo: Bool { imageCount > 0 || notes != nil || videoURL != nil }
+}
+
+extension ExerciseSummary {
+    /// A written exercise as the catalog list keeps it (#201): the steps stay on the detail by id.
+    init(_ exercise: Exercise) {
+        id = exercise.id
+        _userID = Nullable(wrappedValue: exercise.userID)
+        name = exercise.name
+        muscleGroup = exercise.muscleGroup
+        kind = exercise.kind
+        _videoURL = Nullable(wrappedValue: exercise.videoURL)
+        _nameDE = Nullable(wrappedValue: exercise.nameDE)
+        imageCount = exercise.imageCount
+        createdAt = exercise.createdAt
+        _muscles = OrAbsent(wrappedValue: exercise.muscles)
+        equipmentRaw = exercise.equipmentRaw
+        notes = exercise.notes
+        archivedAt = exercise.archivedAt
+        measureRaw = exercise.measureRaw
+        localizedName = exercise.localizedName
+    }
 }
 
 /// One ranked swap candidate from `GET /api/exercises/:id/similar` (issue #276): an exercise plus
@@ -143,6 +253,12 @@ struct SetEntry: Codable, Sendable, Equatable, Identifiable {
     @Nullable var level: Int?
     /// A warm-up strength set; no statistic counts it (ADR-009). It sits in `warmupSets`.
     @OrAbsent var warmup: Bool = false
+    /// How the set was performed (#288); nil from a Worker before it, unknown values read as normal.
+    var setTypeRaw: String? = nil
+    /// Rate of perceived exertion, 1 to 10 in half steps; nil when not recorded.
+    var rpe: Double? = nil
+    /// Reps in reserve, 0 to 10; nil when not recorded.
+    var rir: Int? = nil
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -153,7 +269,12 @@ struct SetEntry: Codable, Sendable, Equatable, Identifiable {
         case distanceM = "distance_m"
         case level
         case warmup
+        case setTypeRaw = "set_type"
+        case rpe
+        case rir
     }
+
+    var setType: SetType { SetType(raw: setTypeRaw) }
 
     /// The interval of a cardio set, nil for a strength set. A time set also has `durationS`; its
     /// entry's `isTimed` tells the two apart.

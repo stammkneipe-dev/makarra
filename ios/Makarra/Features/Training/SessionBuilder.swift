@@ -1,6 +1,17 @@
 import Observation
 import SwiftUI
 
+/// One row of the builder: whatever the catalog or the proposal sent, by id only for equality.
+struct BuilderExercise: Identifiable, Equatable {
+    let row: any ExerciseRow
+    var matchedMuscles: [Muscle] = []
+    var lastUsedOn: CalendarDate?
+
+    var id: String { row.id }
+
+    static func == (left: BuilderExercise, right: BuilderExercise) -> Bool { left.id == right.id }
+}
+
 /// The session builder (issue #285): tapped muscles in, a ranked proposal out, editable before it
 /// starts as a normal live workout. The server ranks; this model only holds the selection and list.
 @MainActor
@@ -17,7 +28,7 @@ final class SessionBuilderModel {
     let app: LoginState
     var selection = BodyMapSelection()
     private(set) var phase: Phase = .idle
-    private(set) var proposal: [SessionProposalItem] = []
+    private(set) var proposal: [BuilderExercise] = []
 
     init(app: LoginState) {
         self.app = app
@@ -25,34 +36,37 @@ final class SessionBuilderModel {
 
     var canLoad: Bool { !selection.isEmpty && phase != .loading }
     var canStart: Bool { !proposal.isEmpty }
+    var exercises: [any ExerciseRow] { proposal.map(\.row) }
 
     func load() async {
         guard canLoad else { return }
         phase = .loading
         do {
             let response = try await app.send(.sessionProposal(muscles: selection.ordered))
-            proposal = response.proposal
+            proposal = response.proposal.map {
+                BuilderExercise(row: $0.exercise, matchedMuscles: $0.matchedMuscles, lastUsedOn: $0.lastUsedOn)
+            }
             phase = .loaded
         } catch {
             phase = .failed(error)
         }
     }
 
-    func remove(_ item: SessionProposalItem) {
+    func remove(_ item: BuilderExercise) {
         proposal.removeAll { $0.id == item.id }
     }
 
     /// Adds one exercise from the catalog; an exercise already in the list stays once.
-    func add(_ exercise: Exercise) {
+    func add<Row: ExerciseRow>(_ exercise: Row) {
         guard !proposal.contains(where: { $0.id == exercise.id }) else { return }
-        proposal.append(SessionProposalItem(exercise: exercise))
+        proposal.append(BuilderExercise(row: exercise))
     }
 
     /// Swaps in place, so the position the user saw stays.
-    func replace(_ item: SessionProposalItem, with exercise: Exercise) {
+    func replace<Row: ExerciseRow>(_ item: BuilderExercise, with exercise: Row) {
         guard let index = proposal.firstIndex(where: { $0.id == item.id }) else { return }
         proposal.removeAll { $0.id == exercise.id }
-        proposal.insert(SessionProposalItem(exercise: exercise), at: min(index, proposal.count))
+        proposal.insert(BuilderExercise(row: exercise), at: min(index, proposal.count))
     }
 }
 
@@ -61,9 +75,9 @@ extension SessionBuilderModel: Identifiable {}
 /// The builder as a sheet over the Kraft tab: body map, proposal, swap or remove, then start.
 struct SessionBuilderSheet: View {
     @Bindable var model: SessionBuilderModel
-    let start: ([Exercise]) -> Void
+    let start: ([any ExerciseRow]) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var swapping: SessionProposalItem?
+    @State private var swapping: BuilderExercise?
     @State private var adding = false
 
     private var app: LoginState { model.app }
@@ -142,13 +156,13 @@ struct SessionBuilderSheet: View {
         }
     }
 
-    private func row(_ item: SessionProposalItem) -> some View {
+    private func row(_ item: BuilderExercise) -> some View {
         HStack(alignment: .top, spacing: Theme.Space.cardGap) {
             VStack(alignment: .leading, spacing: Theme.Space.unit) {
-                Text(item.exercise.displayName)
+                Text(item.row.displayName)
                     .typeRole(.body)
                     .foregroundStyle(Color.ink)
-                Text(ExerciseCaption.text(item.exercise))
+                Text(ExerciseCaption.text(item.row))
                     .typeRole(.caption)
                     .foregroundStyle(Color.inkTertiary)
                 if !item.matchedMuscles.isEmpty {
@@ -165,17 +179,17 @@ struct SessionBuilderSheet: View {
                 Image(systemName: "ellipsis.circle")
                     .frame(width: 44, height: 44)
             }
-            .accessibilityLabel("Optionen für \(item.exercise.displayName)")
+            .accessibilityLabel("Optionen für \(item.row.displayName)")
         }
         .padding(Theme.Space.cardPad)
         .background(Color.surface, in: .rect(cornerRadius: Theme.Radius.card))
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("session-proposal-\(item.exercise.id)")
+        .accessibilityIdentifier("session-proposal-\(item.id)")
     }
 
     private var startBar: some View {
         Button {
-            start(model.proposal.map(\.exercise))
+            start(model.exercises)
             dismiss()
         } label: {
             Label("Training starten", systemImage: "play.fill")

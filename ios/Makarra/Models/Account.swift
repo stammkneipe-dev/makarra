@@ -185,6 +185,21 @@ struct ExerciseList: Codable, Sendable, Equatable {
     }
 }
 
+/// `GET /api/exercises?fields=summary` (#201): the same envelope as `ExerciseList`, without steps.
+struct ExerciseSummaryList: Decodable, Sendable, Equatable {
+    let exercises: [ExerciseSummary]
+
+    enum CodingKeys: String, CodingKey {
+        case exercises
+    }
+
+    /// Skips exercise kinds newer than this app version instead of failing the catalog.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        exercises = try container.decode(KnownElements<ExerciseSummary>.self, forKey: .exercises).elements
+    }
+}
+
 struct TokenList: Codable, Sendable, Equatable {
     let tokens: [ApiTokenInfo]
 }

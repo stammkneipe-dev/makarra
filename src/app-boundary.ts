@@ -21,6 +21,18 @@ export const bodyLimited: MiddlewareHandler = bodyLimit({
   onError: (c: Context) => c.json(errorBody("validation", "Request body is too large."), 413),
 });
 
+/**
+ * HSTS, MIME-sniffing and referrer hardening on every Hono response. The max-age alone is safe to
+ * ship; includeSubDomains waits until every stammkneipe.dev subdomain is known to serve HTTPS.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the middleware contract; its Context is a mutable router type that no readonly mapping can express.
+export const securityHeaders: MiddlewareHandler = async (c, next) => {
+  await next();
+  c.header("Strict-Transport-Security", "max-age=31536000");
+  c.header("X-Content-Type-Options", "nosniff");
+  c.header("Referrer-Policy", "strict-origin-when-cross-origin");
+};
+
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the onError contract; its Context is a mutable router type that no readonly mapping can express.
 export const unexpectedFailure: ErrorHandler = (_error, c) =>
   c.json(errorBody("internal", "Unexpected failure."), 500);

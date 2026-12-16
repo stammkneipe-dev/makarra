@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.asStateFlow
 /** The muscle volume window the Kraft stats ask for (#164). */
 internal const val MUSCLE_WEEKS = 8
 
+/** A year of weeks, so the heatmap is a real calendar; the week chart shows the last eight bars. */
+internal const val HEATMAP_WEEKS = 52
+
 /**
  * What the stats screen needs from the app graph. [onWeeks] hands each fresh [WeeksResponse] to the Sunday
  * reminder (#165), which must decide offline whether the target is still open.
@@ -51,7 +54,7 @@ class KraftStatsViewModel(
     val state: StateFlow<KraftStatsState> = mutableState.asStateFlow()
 
     suspend fun load() {
-        val weeks = signedIn(onUnauthorized) { api.weeks() }
+        val weeks = signedIn(onUnauthorized) { api.weeks(HEATMAP_WEEKS) }
         val progression = signedIn(onUnauthorized) { api.progression().exercises }
         val muscles = signedIn(onUnauthorized) { api.muscleVolume(MUSCLE_WEEKS).summary }
         mutableState.value = KraftStatsState(weeks.load(), progression.load(), muscles.load())

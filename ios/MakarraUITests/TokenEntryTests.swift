@@ -31,9 +31,8 @@ final class TokenEntryTests: XCTestCase {
         XCTAssertTrue(field.exists)
         field.tap()
         field.typeText(dummy)
-        XCTAssertTrue(NSPredicate(format: "value == %@", dummy).evaluate(with: field))
-        XCTAssertTrue(app.buttons["Mit Token anmelden"].exists)
-        XCTAssertTrue(app.buttons["Mit Token anmelden"].isEnabled)
+        waitFor(field, NSPredicate(format: "value == %@", dummy))
+        waitFor(app.buttons["Mit Token anmelden"], NSPredicate(format: "exists == true AND enabled == true"))
     }
 
     func testSystemPasteEnablesSignIn() {
@@ -46,15 +45,12 @@ final class TokenEntryTests: XCTestCase {
         let labels = NSPredicate(format: "label IN %@", ["Einsetzen", "Einfügen", "Paste"])
         let menuItem = app.menuItems.matching(labels).firstMatch
         let button = app.buttons.matching(labels).firstMatch
-        if menuItem.waitForExistence(timeout: 2) {
-            menuItem.tap()
-        } else {
-            XCTAssertTrue(button.waitForExistence(timeout: 2))
-            button.tap()
-        }
-        XCTAssertTrue(NSPredicate(format: "value == %@", dummy).evaluate(with: field))
-        XCTAssertTrue(app.buttons["Mit Token anmelden"].exists)
-        XCTAssertTrue(app.buttons["Mit Token anmelden"].isEnabled)
+        // The edit menu animates in and can be slow on a loaded machine (parallel builds).
+        let paste = menuItem.waitForExistence(timeout: 5) ? menuItem : button
+        XCTAssertTrue(paste.waitForExistence(timeout: 5), "no paste item in the edit menu")
+        paste.tap()
+        waitFor(field, NSPredicate(format: "value == %@", dummy))
+        waitFor(app.buttons["Mit Token anmelden"], NSPredicate(format: "exists == true AND enabled == true"))
     }
 
     private func launch() -> XCUIApplication {
@@ -80,13 +76,18 @@ final class TokenEntryTests: XCTestCase {
         XCTAssertTrue(UIPasteboard.general.string == dummy, "Dummy pasteboard content unavailable")
         app.buttons["Aus Zwischenablage einfügen"].tap()
         let login = app.buttons["Mit Token anmelden"]
-        let ready = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == true AND enabled == true"), object: login
-        )
-        let outcome = XCTWaiter.wait(for: [ready], timeout: 4)
-        XCTAssertEqual(outcome, .completed, "Paste did not leave an enabled sign-in button")
+        waitFor(login, NSPredicate(format: "exists == true AND enabled == true"), timeout: 4, "Paste did not leave an enabled sign-in button")
         let field = tokenField(app)
         XCTAssertTrue(field.exists)
-        XCTAssertTrue(NSPredicate(format: "value == %@", dummy).evaluate(with: field))
+        waitFor(field, NSPredicate(format: "value == %@", dummy))
+    }
+
+    /// The field's value and the sign-in button's enabled state land a runloop turn after the text
+    /// does. Reading them right away is one snapshot from before that update, which fails under a
+    /// loaded machine (parallel builds); wait for the UI instead of asserting on one snapshot.
+    private func waitFor(_ element: XCUIElement, _ predicate: NSPredicate, timeout: TimeInterval = 5, _ message: String = "") {
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
+        let outcome = XCTWaiter.wait(for: [expectation], timeout: timeout)
+        XCTAssertEqual(outcome, .completed, message.isEmpty ? "\(element) never matched \(predicate)" : message)
     }
 }

@@ -128,7 +128,7 @@ final class WorkoutEditor {
     }
 
     /// Adds the exercise with one set to fill in: bodyweight for strength, five minutes for cardio.
-    func addExercise(_ exercise: Exercise) async {
+    func addExercise<Row: ExerciseRow>(_ exercise: Row) async {
         let set: NewSet = if exercise.kind == .cardio {
             .cardio(.starter)
         } else if exercise.measure == .time {
@@ -136,7 +136,7 @@ final class WorkoutEditor {
         } else {
             .strength(reps: Self.defaultReps, weightKg: 0)
         }
-        let entry = NewWorkoutExercise(exerciseID: exercise.id, notes: nil, sets: [set])
+        let entry = NewWorkoutExercise(exerciseID: exercise.id, notes: nil, sets: [RatedSet(set)])
         do {
             await write(try .addSessionExercise(sessionID: workout.id, entry))
         } catch {
@@ -214,8 +214,8 @@ final class WorkoutEditor {
     func addPlanned(_ planned: PlanExercise) async {
         let entry = NewWorkoutExercise(
             exerciseID: planned.exerciseID, notes: nil,
-            warmupSets: planned.warmupSets.map { PlannedEntries.newSet($0, timed: planned.isTimed) },
-            sets: planned.sets.map { PlannedEntries.newSet($0, timed: planned.isTimed) }
+            warmupSets: planned.warmupSets.map { RatedSet(PlannedEntries.newSet($0, timed: planned.isTimed)) },
+            sets: planned.sets.map { RatedSet(PlannedEntries.newSet($0, timed: planned.isTimed)) }
         )
         do {
             await write(try .addSessionExercise(sessionID: workout.id, entry))
