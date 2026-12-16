@@ -41,8 +41,9 @@ DARK_INK = "#EDEAE4"
 SCENES = [
     ("overview", "Heute starten\nund dranbleiben", "Start today\nand stay on track", "Heute", "today"),
     ("live", "Satz abhaken, Pause\nläuft von selbst", "Check off a set,\nthe rest timer starts", "berspringen", "Skip rest"),
-    ("adjust", "Gewicht und\nWiederholungen stellen", "Adjust weight\nand reps with a tap", "cken", "Bench"),
     ("stats", "Deine Zahlen\nim Blick", "Your numbers\nat a glance", "Statistik", "Stats"),
+    ("heatmap", "Dein Jahr\nim Blick", "Your year\nat a glance", "Trainingskalender", "Training calendar"),
+    ("builder", "Tippe, was du\ntrainierst", "Tap what\nyou train", "Muskelgruppen", "Muscle groups"),
     ("plan", "Pläne, die sich\nselbst füllen", "Plans that\nfill themselves", "Plane", "Plans"),
     ("history", "Jedes Training,\nfür immer protokolliert", "Every workout,\nlogged for good", "Verlauf", "History"),
     ("settings", "Ohne Werbung,\nohne Abo", "No ads,\nno subscription", "Einstellungen", "Settings"),
@@ -175,7 +176,8 @@ def compose() -> None:
         images = ANDROID / "fastlane/metadata/android" / locale / "images"
         shots = images / "phoneScreenshots"
         shots.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(icon, images / "icon.png")
+        # Play wants a 512² store icon; the README icon stays the full 1024² brand file.
+        run(["magick", str(icon), "-resize", "512x512", str(images / "icon.png")])
         # Light feature graphic: the icon's paper tile blends into the paper ground;
         # on dark it reads as a sticker block. Verified visually, light wins here.
         compose_feature_graphic(taglines[locale], images / "featureGraphic.png", icon)
