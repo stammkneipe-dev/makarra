@@ -78,11 +78,18 @@ describe("request locale", () => {
     expect(acceptedLocale("uk")).toBe("uk");
   });
 
+  it("accepts Arabic, which falls back to the English catalog names", () => {
+    expect(acceptedLocale("ar-SA,ar;q=0.9,en;q=0.8")).toBe("ar");
+    expect(acceptedLocale("ar-EG")).toBe("ar");
+    expect(acceptedLocale("ar")).toBe("ar");
+  });
+
   it("lets ?locale= win and falls back to English", () => {
     expect(requestLocale("de", "es")).toBe("de");
     expect(requestLocale("xx", "es-ES")).toBe("es");
     expect(requestLocale("pt", "en")).toBe("pt");
     expect(requestLocale("uk", "en")).toBe("uk");
+    expect(requestLocale("ar", "en")).toBe("ar");
     expect(requestLocale("", "")).toBe("en");
   });
 });

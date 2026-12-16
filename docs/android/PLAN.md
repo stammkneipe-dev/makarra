@@ -168,7 +168,7 @@ Pure. `at` is the only clock. Default rest is 120 seconds when a set's `restSeco
 
 Handwritten. One `MakarraApi` implementation in `:core:network`. Base URL production `https://makarra.stammkneipe.dev`. Debug builds may set `http://10.0.2.2:8787` through a `buildConfigField` and a cleartext exception that exists only in the debug manifest.
 
-Every `/api` call sends `Authorization: Bearer` and `Accept-Language` (`de`, `en`, `es`, `pt`, or `uk`). Exercise and program reads also send `locale` as that same code. `POST /auth/app/exchange` sends no bearer.
+Every `/api` call sends `Authorization: Bearer` and `Accept-Language` (`de`, `en`, `es`, `pt`, `uk` or `ar`). Exercise and program reads also send `locale` as that same code. `POST /auth/app/exchange` sends no bearer.
 
 Decode `ErrorBody` on non-2xx. Map status and `error.code` onto `ApiFailure`. `401` is `Unauthorized`. `409` is `Conflict` and carries `details.id` and `details.reason` when present. `503` with `Retry-After` is `Unavailable`. `200` with header `X-Idempotent-Replay: true` sets `Idempotent.replayed`. Do not POST a second session when `replayed` is true.
 
@@ -230,7 +230,7 @@ Material 3, `dynamicColor` false. Map the tokens in `docs/ios/design-tokens.md`:
 
 Four destinations: Kraft, Tracking, Verlauf, Einstellungen. Width from 840 dp uses a navigation rail and a list-detail split on Verlauf and the catalog. Below that, a navigation bar. Touch targets are at least 48 dp. Strings are `sp`. TalkBack labels on icon buttons. The rest countdown is a live region when it starts and when it hits zero.
 
-Source language is German, in `values/strings.xml`. `values-en`, `values-es`, `values-pt`, and `values-uk` ship in the same change as any new key. The system language is used when it is `de`, `en`, `es`, `pt`, or `uk`. Otherwise German. That code is the `locale` query and `Accept-Language`. `res/xml/locales_config.xml` lists the same languages for the per-app language setting.
+Source language is German, in `values/strings.xml`. `values-en`, `values-es`, `values-pt`, `values-uk` and `values-ar` ship in the same change as any new key. The system language is used when it is `de`, `en`, `es`, `pt`, `uk` or `ar`. Otherwise German. That code is the `locale` query and `Accept-Language`. `res/xml/locales_config.xml` lists the same languages for the per-app language setting.
 
 Do not copy the iOS layout one to one. Use Material lists, top app bars, and sheets. Keep the four data colors so a screenshot is recognizable.
 

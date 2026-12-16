@@ -5,6 +5,12 @@
       "comment" : "The app name. A brand name, the same in every language.",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makarra"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40,6 +46,12 @@
     "NSCameraUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستخدم Makarra الكاميرا لالتقاط صورة بعد التدريب. تبقى الصورة على iPhone."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -75,6 +87,12 @@
     "NSHealthShareUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يقرأ حصص الدراجة والسباحة ومسافة السباحة ووزن جسمك من Apple Health لسجل التدريب."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -110,6 +128,12 @@
     "NSHealthUpdateUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يكتب حصص القوة المنتهية وقياسات الوزن من التطبيق إلى Apple Health."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -145,6 +169,12 @@
     "NSPhotoLibraryAddUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحفظ Makarra صورة تدريبك في Photos. لا يقرأ Makarra مكتبتك."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",

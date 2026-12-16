@@ -6,7 +6,7 @@ export const exerciseDisplayProperties = {
   display_name: {
     type: "string",
     description:
-      "The name in the language of the request (locale query, else Accept-Language: en, de, es, pt, uk). Falls back to name. Own exercises always show their own name.",
+      "The name in the language of the request (locale query, else Accept-Language: en, de, es, pt, uk, ar). Falls back to name. Own exercises always show their own name.",
   },
   display_instructions: {
     type: "array",
@@ -21,7 +21,7 @@ export const exerciseDisplayNameProperty = {
   exercise_display_name: {
     type: "string",
     description:
-      "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de.",
+      "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk, ar; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de.",
   },
 };
 
@@ -49,7 +49,7 @@ export const localeParameter = {
   name: "locale",
   in: "query",
   required: false,
-  schema: { type: "string", examples: ["en", "de", "es", "pt", "uk"] },
+  schema: { type: "string", examples: ["en", "de", "es", "pt", "uk", "ar"] },
   description:
     "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English.",
 };
