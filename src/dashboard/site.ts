@@ -5,12 +5,8 @@ export const SITE_ORIGIN = "https://makarra.stammkneipe.dev";
 /** App Store Connect app id. Safari's Smart App Banner shows nothing until the app is live. */
 export const APP_STORE_ID = "6841664338";
 
-/**
- * Where every download button points. While the app is in public beta this is the TestFlight
- * invite. Once the app is live on the App Store, this becomes `appStoreCampaignUrl("website")`, and
- * the button switches to `appStoreBadge` (Apple's guidelines reserve the badge for App Store links).
- */
-export const DOWNLOAD_URL = "https://testflight.apple.com/join/Rd5jsHt7";
+/** Where every download button points: the live App Store listing. */
+export const DOWNLOAD_URL = "https://apps.apple.com/de/app/makarra/id6841664338";
 
 export const PRIVACY_URL = "https://privacy.stammkneipe.dev/makarra/";
 

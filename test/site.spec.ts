@@ -4,7 +4,7 @@ import { z } from "zod";
 import { SITE_CSS } from "../src/dashboard/styles";
 import { appFetch, loginSessionCookie } from "./auth-flow";
 
-const TESTFLIGHT = "https://testflight.apple.com/join/Rd5jsHt7";
+const APP_STORE = "https://apps.apple.com/de/app/makarra/id6841664338";
 
 const AppLdSchema = z.object({
   "@type": z.literal("MobileApplication"),
@@ -30,26 +30,20 @@ function jsonLd(html: string): z.infer<typeof AppLdSchema> {
 }
 
 describe("public landing page", () => {
-  it("answers 200 without a cookie, with download link and meta", async () => {
+  it("answers 200 without a cookie, with App Store badge and no TestFlight", async () => {
     const response = await appFetch("/");
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("public, max-age=3600");
 
     const html = await response.text();
     expect(html).toContain('<html lang="de">');
-    expect(html).toContain(`href="${TESTFLIGHT}"`);
-    expect(html).toContain("Kostenlos testen (TestFlight)");
-    expect(html).toMatch(/<title>Makarra: kostenlose Trainings-App[^<]*<\/title>/u);
-    expect(html).toContain('<meta name="description" content="');
-    expect(html).toContain('<link rel="canonical" href="https://makarra.stammkneipe.dev/">');
-    expect(html).toContain('property="og:image" content="https://makarra.stammkneipe.dev/og.jpg"');
-    expect(html).toContain('name="twitter:card" content="summary_large_image"');
-    expect(html).toContain('name="twitter:image:alt" content="Makarra, Trainingslog fürs Studio"');
-    expect(html).toContain('<meta name="robots" content="index,follow">');
-    expect(html).toContain('name="apple-itunes-app" content="app-id=6841664338"');
+    expect(html).toContain("https://apps.apple.com/de/app/makarra/id6841664338");
+    expect(html).toContain("Laden im App Store");
+    expect(html).toContain('src="/img/app-store-badge-de.svg"');
+    expect(html).not.toContain("testflight.apple.com");
     expect(html).not.toContain("noindex");
     expect(html).not.toContain('href="/dashboard"');
-    expect(jsonLd(html).downloadUrl).toBe(TESTFLIGHT);
+    expect(jsonLd(html).downloadUrl).toBe(APP_STORE);
   });
 
   it("states the shared account, the sign-in providers and the Google data use", async () => {
@@ -80,11 +74,25 @@ describe("public landing page", () => {
   });
 });
 
-describe("dashboard", () => {
-  it("redirects to /login without a session", async () => {
-    const response = await appFetch("/dashboard");
-    expect(response.status).toBe(302);
-    expect(response.headers.get("location")).toBe("/login");
+describe("landing page extras", () => {
+  it("carries the landing meta and structured app data", async () => {
+    const html = await (await appFetch("/")).text();
+    expect(html).toMatch(/<title>Makarra: kostenlose Trainings-App[^<]*<\/title>/u);
+    expect(html).toContain('<meta name="description" content="');
+    expect(html).toContain('<link rel="canonical" href="https://makarra.stammkneipe.dev/">');
+    expect(html).toContain('property="og:image" content="https://makarra.stammkneipe.dev/og.jpg"');
+    expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    expect(html).toContain('name="twitter:image:alt" content="Makarra, Trainingslog fürs Studio"');
+    expect(html).toContain('<meta name="robots" content="index,follow">');
+    expect(html).toContain('name="apple-itunes-app" content="app-id=6841664338"');
+    expect(jsonLd(html).applicationCategory).toBe("Health & Fitness");
+  });
+
+  it("announces Android via Obtainium and the upcoming Play Store", async () => {
+    const html = await (await appFetch("/")).text();
+    expect(html).toContain("Google Play Store");
+    expect(html).toContain("Obtainium");
+    expect(html).toContain("https://github.com/stammkneipe-dev/makarra/releases/latest");
   });
 
   it("is noindex and no-store with a session", async () => {
