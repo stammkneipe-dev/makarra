@@ -69,11 +69,26 @@ struct TimeSetRow: View {
     let set: WorkoutDraft.DraftSet
     let seconds: Int
     let label: String
+    let status: SetHighlight.Status?
     let focused: FocusState<UUID?>.Binding
 
     private var running: Bool { training.draft?.stopwatch?.setID == set.id }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.unit) {
+            if let status { SetStatusHint(status: status, tint: Color.kraftInk) }
+            line
+        }
+        .listRowBackground(rowBackground)
+        .sensoryFeedback(.success, trigger: set.done) { _, done in done }
+    }
+
+    /// Paper for a done set, the soft kraft only for the set the bar acts on (#310).
+    private var rowBackground: Color {
+        status == nil || set.done ? Color.surface : Color.kraftSoft
+    }
+
+    private var line: some View {
         HStack(spacing: Theme.Space.cardGap) {
             Text(label)
                 .typeRole(.footnote)
@@ -91,8 +106,6 @@ struct TimeSetRow: View {
             WeightField(training: training, exerciseID: exerciseID, set: set, focused: focused)
             StopwatchButton(training: training, exerciseID: exerciseID, set: set, label: label, tint: Color.kraftInk)
         }
-        .listRowBackground(set.done ? Color.kraftSoft : Color.surface)
-        .sensoryFeedback(.success, trigger: set.done) { _, done in done }
     }
 
     private var hold: Binding<Int> {

@@ -16,7 +16,7 @@ final class SetAdjusterTests: XCTestCase {
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launch()
-        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Pause überspringen"].waitForExistence(timeout: 10))
         return app
     }
 
@@ -33,12 +33,12 @@ final class SetAdjusterTests: XCTestCase {
         let app = launch()
         weightChip(app).tap()
         XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 3))
-        XCTAssertFalse(app.buttons["Überspringen"].exists)
+        XCTAssertFalse(app.buttons["Pause überspringen"].exists)
         XCTAssertTrue(app.staticTexts["Pause"].exists)
         app.buttons["1 Kilogramm mehr"].firstMatch.tap()
         XCTAssertEqual(weightChip(app).value as? String, "61 kg")
         weightChip(app).tap()
-        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Pause überspringen"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.segmentedControls.firstMatch.exists)
     }
 
@@ -49,12 +49,12 @@ final class SetAdjusterTests: XCTestCase {
         weightChip(app).tap()
         XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 3), "the weight chip needed a second tap")
         app.buttons["Schließen"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Pause überspringen"].waitForExistence(timeout: 3))
 
         let check = app.buttons["Satz 3 erledigen"].firstMatch
         XCTAssertTrue(check.waitForExistence(timeout: 3))
         check.tap()
-        XCTAssertTrue(app.buttons["Satz 3 erledigt"].firstMatch.waitForExistence(timeout: 3), "the check needed a second tap")
+        XCTAssertTrue(app.buttons["Satz 3 wieder öffnen"].firstMatch.waitForExistence(timeout: 3), "the check needed a second tap")
     }
 
     /// ADR-029/#314: the open barbell sets show their plates per side under the weight;
@@ -99,7 +99,7 @@ final class SetAdjusterTests: XCTestCase {
         weightChip(app).tap()
         XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 3))
         app.staticTexts["Rudern vorgebeugt"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Pause überspringen"].waitForExistence(timeout: 3))
     }
 
     func testCloseButtonDoesNotCompleteTheSet() {
@@ -113,15 +113,15 @@ final class SetAdjusterTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(close.frame.height, 43.99)
         keepShot(app, name: "compact-controls-editor")
         close.tap()
-        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Pause überspringen"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.segmentedControls.firstMatch.exists)
         XCTAssertTrue(app.buttons["Satz 2 erledigen"].exists)
-        XCTAssertFalse(app.buttons["Satz 2 erledigt"].exists)
+        XCTAssertFalse(app.buttons["Satz 2 wieder öffnen"].exists)
     }
 
     func testRestAndCompletionShareOneRow() {
         let app = launch()
-        let skip = app.buttons["Überspringen"].firstMatch
+        let skip = app.buttons["Pause überspringen"].firstMatch
         let complete = adjusterTick(app)
         XCTAssertTrue(complete.exists)
         XCTAssertLessThanOrEqual(abs(skip.frame.midY - complete.frame.midY), 12)
@@ -134,6 +134,21 @@ final class SetAdjusterTests: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+    }
+
+    /// #313: at accessibility sizes the timer goes above the action, which keeps its full set
+    /// name instead of shrinking to an icon.
+    func testTheGoalStaysVisibleAtAccessibilitySizes() {
+        let app = launch(rest: 1200, large: true)
+        let tile = app.otherElements["workout.rest-controls"].firstMatch
+        let countdown = app.staticTexts["workout.rest-countdown"].firstMatch
+        let complete = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bankdrücken · Satz 2'")).firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        XCTAssertTrue(countdown.exists)
+        XCTAssertTrue(complete.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(complete.frame.minY, tile.frame.maxY - 1, "the action should sit under the timer")
+        XCTAssertLessThanOrEqual(complete.frame.maxY, app.tabBars.firstMatch.frame.minY, "the action should not run under the tabs")
+        keepShot(app, name: "compact-controls-stacked-ax")
     }
 
     func testLargeRestCountdownStaysInsideItsTile() {
@@ -156,15 +171,15 @@ final class SetAdjusterTests: XCTestCase {
         let app = launch()
         weightChip(app).tap()
         adjusterTick(app).tap()
-        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["Satz 2 erledigt"].exists)
+        XCTAssertTrue(app.buttons["Pause überspringen"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Satz 2 wieder öffnen"].exists)
     }
 
     /// At AX XXXL the adjuster covers most of the screen; the set being edited scrolls up above it.
     func testTheEditedSetStaysAboveTheAdjuster() {
         let app = launch(large: true)
         let chips = app.buttons.matching(identifier: "Gewicht in Kilogramm")
-        let bar = app.buttons["Überspringen"].frame.minY
+        let bar = app.buttons["Pause überspringen"].frame.minY
         let low = (0..<chips.count).map { chips.element(boundBy: $0) }.last { $0.isHittable && $0.frame.maxY < bar }
         guard let low else { return XCTFail("no weight chip above the floating bar\n\(app.debugDescription)") }
         let label = low.value as? String
@@ -207,7 +222,7 @@ final class SetAdjusterTests: XCTestCase {
         XCTAssertTrue(edited.waitForExistence(timeout: 3))
         // Closing used to change the List's identity; the recreated List started at the top.
         app.buttons["Schließen"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Pause überspringen"].waitForExistence(timeout: 3))
         // The plate caption (ADR-029) makes the rows above taller, so the edited chip can
         // sit just under the floating bar after closing; one swipe clears it. From the top
         // (the #274 bug) one swipe would not reach Übung 8 at all.

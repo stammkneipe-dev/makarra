@@ -16,7 +16,7 @@ enum KnownAuditIssues {
         // "Training planen", the "Satz erledigt" subtitle), the toolbar item "Bearbeiten", and whatever
         // scrolled under the tab bar or the floating bar (weekday letters, "Eigene Übungen", the settings
         // footer, a set label ("Satz 1"), "Rudern vorgebeugt", "nicht gemacht", "Gestern"). The one-line set
-        // rows leave the glass "Überspringen" over the list's paper and finish row; without an element: the
+        // rows leave the glass "Pause überspringen" over the list's paper and finish row; without an element: the
         // same rows half under the floating bar, which the audit only names as nodes.
         "Einstellungen|1|Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft. Aufwärmsätze vorschlagen setzt vor jede Kraftübung mit Gewicht leere Stange, 50, 70 und 85 % des Arbeitsgewichts. Aufwärmsätze zählen nicht in Bestleistungen und Statistiken.",
         "Einstellungen|1|Eigene Übungen",
@@ -27,7 +27,7 @@ enum KnownAuditIssues {
         "Kraft leer|1|Do",
         "Kraft leer|1|Fr",
         "Kraft leer|1|Heute",
-        "Kraft leer|1|Heute ist nichts geplant",
+        "Kraft leer|1|Nichts geplant",
         "Kraft leer|1|Mi",
         "Kraft leer|1|Mo",
         "Kraft leer|1|Ohne Plan starten",
@@ -40,7 +40,7 @@ enum KnownAuditIssues {
         "Kraft live|1|Rudern vorgebeugt",
         "Kraft live|1|Verwerfen",
         "Kraft live|1|Satz 1",
-        "Kraft live|1|Überspringen",
+        "Kraft live|1|Pause überspringen",
         "Kraft live AX XXXL|1",
         "Kraft live AX XXXL|1|Rudern vorgebeugt",
         "Kraft live AX XXXL|1|Verwerfen",

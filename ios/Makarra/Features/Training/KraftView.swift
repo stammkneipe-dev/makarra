@@ -198,16 +198,21 @@ private struct PlanOverview: View {
         }
     }
 
-    /// Today's plans, or without one the empty state with "Training planen" and "Ohne Plan starten".
+    /// Today's plans, or without one the empty state with "Ohne Plan starten" and "Training planen".
+    /// The header stays the section's one "Heute"; the empty title says the rest (#318).
     private func todaySection(_ today: [Plan]) -> some View {
         Section("Heute") {
             if today.isEmpty {
                 ContentUnavailableView {
-                    Label("Heute ist nichts geplant", systemImage: "calendar")
+                    Label("Nichts geplant", systemImage: "calendar")
                 } description: {
-                    Text("Plane ein Training oder leg direkt los und wähle die Übungen unterwegs.")
+                    Text("Übungen kannst du beim Training hinzufügen.")
                 } actions: {
-                    PlanningActions(plan: { planSheet = PlanSheetRequest(prefill: nil) }, startFree: { training.startFree() })
+                    PlanningActions(
+                        plan: { planSheet = PlanSheetRequest(prefill: nil) },
+                        startFree: { training.startFree() },
+                        todayFirst: KraftLayout.todayFirst(today: today, run: programs.run)
+                    )
                 }
             }
             ForEach(today) { plan in

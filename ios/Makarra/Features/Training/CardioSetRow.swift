@@ -9,8 +9,24 @@ struct CardioSetRow: View {
     let set: WorkoutDraft.DraftSet
     let interval: CardioInterval
     let number: Int
+    /// Set while the bar acts on this interval: "Als Nächstes" or "Läuft" (#310).
+    let status: SetHighlight.Status?
 
     var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.unit) {
+            if let status { SetStatusHint(status: status, tint: Color.radInk) }
+            line
+        }
+        .listRowBackground(rowBackground)
+        .sensoryFeedback(.success, trigger: set.done) { _, done in done }
+    }
+
+    /// Paper for a done set, the soft rad only for the interval the bar acts on.
+    private var rowBackground: Color {
+        status == nil || set.done ? Color.surface : Color.radSoft
+    }
+
+    private var line: some View {
         HStack(spacing: Theme.Space.cardGap) {
             VStack(alignment: .leading, spacing: Theme.Space.unit) {
                 Text(CardioFormat.interval(interval))
@@ -31,8 +47,6 @@ struct CardioSetRow: View {
             Spacer(minLength: 0)
             StopwatchButton(training: training, exerciseID: exerciseID, set: set, label: String(localized: "Intervall \(number)"), tint: Color.radInk)
         }
-        .listRowBackground(set.done ? Color.radSoft : Color.surface)
-        .sensoryFeedback(.success, trigger: set.done) { _, done in done }
     }
 
     private var duration: Binding<Int> {

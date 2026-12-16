@@ -12,7 +12,7 @@ final class PlatesUITests: XCTestCase {
         app.launchEnvironment["MAKARRA_DEMO"] = "live"
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
-        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Pause überspringen"].waitForExistence(timeout: 10))
 
         let settings = app.tabBars.buttons["Einstellungen"]
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
@@ -34,7 +34,7 @@ final class PlatesUITests: XCTestCase {
         app.launchEnvironment["MAKARRA_DEMO"] = "live"
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-AppleInterfaceStyle", "Dark"]
         app.launch()
-        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Pause überspringen"].waitForExistence(timeout: 10))
 
         let caption = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'pro Seite'")).firstMatch
         XCTAssertTrue(caption.waitForExistence(timeout: 5), "plates caption missing in dark mode")
@@ -55,7 +55,7 @@ final class PlatesUITests: XCTestCase {
         app.launchEnvironment["MAKARRA_DEMO"] = "live"
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-AppleInterfaceStyle", "Light"]
         app.launch()
-        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Pause überspringen"].waitForExistence(timeout: 10))
 
         let caption = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'pro Seite'")).firstMatch
         XCTAssertTrue(caption.waitForExistence(timeout: 5), "plates caption missing in light mode")

@@ -13,7 +13,7 @@ final class ExerciseSwapTests: XCTestCase {
         app.launchEnvironment["MAKARRA_DEMO"] = "live"
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
-        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Pause überspringen"].waitForExistence(timeout: 10))
         return app
     }
 

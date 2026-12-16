@@ -19,7 +19,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testKraftEmpty() throws {
         for size in TextSize.allCases {
             let app = launch(.empty, size)
-            XCTAssertTrue(app.staticTexts["Heute ist nichts geplant"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.staticTexts["Nichts geplant"].waitForExistence(timeout: 10))
             try audit(app, "Kraft leer", size)
         }
     }
@@ -29,14 +29,19 @@ final class AccessibilityAuditTests: XCTestCase {
     func testLiveWorkout() throws {
         for size in TextSize.allCases {
             let app = launch(.live, size)
-            XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["Pause überspringen"].waitForExistence(timeout: 10))
             // The floating "Satz erledigt" button reads as "<Übung> · Satz 2 erledigen".
             XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bankdrücken' AND label ENDSWITH 'erledigen'")).firstMatch.exists)
             try audit(app, "Kraft live", size)
 
-            let finish = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Training beenden'")).element(boundBy: 0)
-            scroll(app, until: finish)
-            finish.tap()
+            // Ending early sits in the options menu (#317); the regular finish is the bar's own
+            // action once every set is done, covered by FloatingActionTests.
+            let options = app.buttons["Trainingsoptionen"]
+            XCTAssertTrue(options.waitForExistence(timeout: 5))
+            options.tap()
+            let endEarly = app.buttons["Training vorzeitig beenden"]
+            XCTAssertTrue(endEarly.waitForExistence(timeout: 5))
+            endEarly.tap()
             XCTAssertTrue(app.alerts["Training beenden?"].waitForExistence(timeout: 5))
             try audit(app, "Beenden bestätigen", size)
         }

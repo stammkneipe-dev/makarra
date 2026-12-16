@@ -8,7 +8,7 @@ final class SetAdjusterReviewTests: XCTestCase {
         app.launchEnvironment["MAKARRA_DEMO"] = "live"
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
-        let done = app.buttons["Satz 1 erledigt"]
+        let done = app.buttons["Satz 1 wieder öffnen"]
         XCTAssertTrue(done.waitForExistence(timeout: 10))
         let weight = app.buttons.matching(identifier: "Gewicht in Kilogramm").element(boundBy: 0)
         weight.tap()
@@ -24,7 +24,7 @@ final class SetAdjusterReviewTests: XCTestCase {
         XCTAssertTrue(picker.exists)
         XCTAssertTrue(done.exists)
         app.buttons["Schließen"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Pause überspringen"].waitForExistence(timeout: 3))
         XCTAssertFalse(picker.exists)
         XCTAssertTrue(done.exists)
     }

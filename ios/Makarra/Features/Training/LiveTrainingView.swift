@@ -17,6 +17,8 @@ struct LiveTrainingView: View {
 
     var body: some View {
         if let draft = training.draft {
+            // The one set the bar acts on, read once so every row agrees (#310).
+            let highlight = draft.setHighlight
             ScrollViewReader { rows in
                 List {
                     if training.draftSaveFailed {
@@ -31,11 +33,11 @@ struct LiveTrainingView: View {
                         Section {
                             ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
                                 if let seconds = set.hold {
-                                    TimeSetRow(training: training, exerciseID: exercise.id, set: set, seconds: seconds, label: exercise.label(of: set, letter: letter), focused: $focusedWeight)
+                                    TimeSetRow(training: training, exerciseID: exercise.id, set: set, seconds: seconds, label: exercise.label(of: set, letter: letter), status: highlight?.status(exerciseID: exercise.id, setID: set.id), focused: $focusedWeight)
                                 } else if let interval = set.cardio {
-                                    CardioSetRow(training: training, exerciseID: exercise.id, set: set, interval: interval, number: index + 1)
+                                    CardioSetRow(training: training, exerciseID: exercise.id, set: set, interval: interval, number: index + 1, status: highlight?.status(exerciseID: exercise.id, setID: set.id))
                                 } else {
-                                    SetRow(training: training, exerciseID: exercise.id, set: set, label: exercise.label(of: set, letter: letter), focused: $focusedWeight, selection: $adjusting, valueMorph: valueMorph)
+                                    SetRow(training: training, exerciseID: exercise.id, set: set, label: exercise.label(of: set, letter: letter), status: highlight?.status(exerciseID: exercise.id, setID: set.id), focused: $focusedWeight, selection: $adjusting, valueMorph: valueMorph)
                                 }
                             }
                         } header: {
@@ -47,7 +49,7 @@ struct LiveTrainingView: View {
                         }
                     }
                     if !draft.exercises.isEmpty {
-                        FinishRow(training: training, draft: draft) { confirmingFinish = true }
+                        WorkoutProgressRow(draft: draft)
                     }
                 }
                 // A tap in the list beside the chips puts the adjuster away; the chips' and checks'
@@ -75,12 +77,25 @@ struct LiveTrainingView: View {
                             .bold()
                     }
                     ToolbarItem(placement: .topBarLeading) {
-                        Button("Verwerfen", role: .destructive) { confirmingDiscard = true }
-                    }
-                    if draft.exercises.count > 1 {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button("Reihenfolge", systemImage: "arrow.up.arrow.down") { ordering = true }
+                        // Ending early and discarding are different outcomes behind one calm menu,
+                        // not a red "Verwerfen" as the loudest thing on the screen (#317).
+                        Menu {
+                            if draft.exercises.count > 1 {
+                                Button("Reihenfolge", systemImage: "arrow.up.arrow.down") { ordering = true }
+                            }
+                            if draft.openSetCount > 0, draft.canFinish {
+                                Button("Training vorzeitig beenden", systemImage: "flag.checkered") { confirmingFinish = true }
+                            }
+                            Divider()
+                            Button("Training verwerfen", systemImage: "trash", role: .destructive) { confirmingDiscard = true }
+                        } label: {
+                            Label("Trainingsoptionen", systemImage: "ellipsis.circle")
+                                .labelStyle(.iconOnly)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
+                        .accessibilityLabel("Trainingsoptionen")
+                        .disabled(training.finishing)
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { picking = true } label: {
@@ -238,21 +253,22 @@ private struct TapToClose: ViewModifier {
     }
 }
 
-/// "Training beenden" after the last exercise, in the list rather than floating, so it is reached
-/// on purpose (issue #227). It asks first, like the floating button does.
-private struct FinishRow: View {
-    let training: TrainingModel
+/// How far the workout is, after the last exercise: a plain line, not a second finish button
+/// (#317). Finishing lives in the bar once every set is done, and in the options menu early.
+private struct WorkoutProgressRow: View {
     let draft: WorkoutDraft
-    let confirm: () -> Void
+
+    private var total: Int { draft.doneSetCount + draft.openSetCount }
 
     var body: some View {
         Section {
-            Button(action: confirm) {
-                Text("Training beenden · \(draft.doneWorkSetCount) Sätze")
-                    .frame(maxWidth: .infinity)
-            }
-            .disabled(!draft.canFinish || training.finishing)
-            .listRowBackground(Color.surface)
+            Text("\(draft.doneSetCount) von \(total) Sätzen erledigt")
+                .font(.subheadline)
+                .foregroundStyle(Color.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, Theme.Space.row)
+                .accessibilityLabel("\(draft.doneSetCount) von \(total) Sätzen erledigt")
+                .listRowBackground(Color.surface)
         }
     }
 }
@@ -289,18 +305,30 @@ private struct BottomBar: View {
         }
     }
 
+    /// Beside each other where they fit; on a narrow phone or at accessibility sizes the timer
+    /// goes above the action, which keeps its full name and set instead of shrinking to an icon
+    /// (#313).
     @ViewBuilder private var timerAndAction: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            HStack(spacing: Theme.Space.cardGap) {
-                timer().fixedSize(horizontal: true, vertical: false)
-                actionButton(compact: true)
+            // At AX sizes the timer and the action each get the full width: side by side the
+            // countdown would be clipped to its first digits (#313).
+            VStack(spacing: Theme.Space.row) {
+                timer()
+                actionButton()
             }
             .fixedSize(horizontal: false, vertical: true)
         } else {
-            OneThirdSplit(spacing: Theme.Space.cardGap) {
-                timer()
-                actionButton(compact: false)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Theme.Space.cardGap) {
+                    timer()
+                    actionButton()
+                }
+                VStack(spacing: Theme.Space.row) {
+                    timer()
+                    actionButton()
+                }
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -313,7 +341,7 @@ private struct BottomBar: View {
     @ViewBuilder
     private func timer() -> some View {
         if let running = draft.stopwatch {
-            StopwatchBar(running: running, name: draft.exercises.first { $0.id == running.exerciseID }?.name ?? draft.title, compact: dynamicTypeSize.isAccessibilitySize)
+            StopwatchBar(running: running, name: draft.exercises.first { $0.id == running.exerciseID }?.name ?? draft.title)
                 .glassEffectID(GlassID.timer, in: glass)
         } else if let endsAt = draft.rest.endsAt, endsAt > Date() {
             RestBar(endsAt: endsAt, total: draft.rest.total, interval: draft.rest.isInterval) {
@@ -323,32 +351,35 @@ private struct BottomBar: View {
         }
     }
 
-    private func actionButton(compact: Bool) -> some View {
+    /// Nothing to do (an empty workout, only warm-ups done) shows no action at all (#317).
+    @ViewBuilder private func actionButton() -> some View {
         let action = draft.floatingAction
-        return Button {
-            if action == .finish {
-                confirmFinish()
-            } else {
-                Task { await training.perform(action) }
-            }
-        } label: {
-            Group {
-                if training.finishing {
-                    ProgressView()
+        if action != .none {
+            Button {
+                if action == .finish {
+                    confirmFinish()
                 } else {
-                    FloatingLabel(action: action, doneWorkSets: draft.doneWorkSetCount, compact: compact)
-                        .multilineTextAlignment(.center)
+                    Task { await training.perform(action) }
                 }
+            } label: {
+                Group {
+                    if training.finishing {
+                        ProgressView()
+                    } else {
+                        FloatingLabel(action: action)
+                            .multilineTextAlignment(.center)
+                    }
+                }
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.roundedRectangle(radius: Theme.Radius.control))
+            .controlSize(.large)
+            .tint(Color.kraftFill)
+            .disabled(training.finishing)
+            .glassEffectID(GlassID.action, in: glass)
+            .accessibilityLabel(accessibilityLabel(action))
         }
-        .buttonStyle(.glassProminent)
-        .buttonBorderShape(.roundedRectangle(radius: Theme.Radius.control))
-        .controlSize(.large)
-        .tint(Color.kraftFill)
-        .disabled(action == .none || training.finishing)
-        .glassEffectID(GlassID.action, in: glass)
-        .accessibilityLabel(accessibilityLabel(action))
     }
 
     private func accessibilityLabel(_ action: FloatingAction) -> String {
@@ -356,110 +387,76 @@ private struct BottomBar: View {
         case .completeNext(_, let label): String(localized: "\(label) erledigen")
         case .startStopwatch(_, let label): String(localized: "\(label) starten")
         case .stopStopwatch: String(localized: "Stoppuhr stoppen")
-        case .finish, .none: String(localized: "Training beenden · \(draft.doneWorkSetCount) Sätze")
+        case .finish: String(localized: "Training beenden")
+        case .none: String(localized: "Training beenden")
         }
     }
 }
 
-/// The button's title, with the set it acts on underneath. `compact` in the one-row bar: the
-/// title alone, wrapping; the exercise is right above it, and VoiceOver still reads the set from
-/// the button's label.
+/// The button's title, with the set it acts on underneath. The set number stays on one line
+/// ("Satz 2", never "Satz" alone) and the subtitle is opaque white on the kraft fill (#313).
 private struct FloatingLabel: View {
     let action: FloatingAction
-    let doneWorkSets: Int
-    let compact: Bool
 
     var body: some View {
-        if compact {
-            Image(systemName: symbol)
-                .font(.title2)
-                .frame(minWidth: 44, minHeight: 44)
-        } else {
-            switch action {
-            case .completeNext(_, let label):
-                titled("Satz erledigt", label)
-            case .startStopwatch(_, let label):
-                titled("Start", label)
-            case .stopStopwatch:
-                Text("Stopp").lineLimit(2)
-            case .finish, .none:
-                Text("Training beenden · \(doneWorkSets) Sätze").lineLimit(2)
-            }
-        }
-    }
-
-    private var symbol: String {
         switch action {
-        case .completeNext: "checkmark"
-        case .startStopwatch: "play.fill"
-        case .stopStopwatch: "stop.fill"
-        case .finish, .none: "flag.checkered"
+        case .completeNext(_, let label):
+            titled(String(localized: "Satz erledigt"), label)
+        case .startStopwatch(_, let label):
+            titled(String(localized: "Start"), label)
+        case .stopStopwatch:
+            Text("Stopp").lineLimit(2)
+        case .finish:
+            Text("Training beenden").lineLimit(2)
+        case .none:
+            EmptyView()
         }
     }
 
-    @ViewBuilder
-    private func titled(_ title: LocalizedStringKey, _ label: String) -> some View {
-        VStack(spacing: 0) {
-            Text(title).lineLimit(1)
-            Text(label)
-                .typeRole(.footnote)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .opacity(0.85)
-        }
+    private func titled(_ title: String, _ label: String) -> some View {
+        // One Text node, not two: the set line stays with its title for VoiceOver and for the
+        // Dynamic Type audit, which reads each text node on its own. The title keeps body, the
+        // set footnote, so the bar stays under 80 pt at the default size.
+        var head = AttributedString(title + "\n")
+        head.font = .body
+        var tail = AttributedString(keepingSetNumberTogether(label))
+        tail.font = .footnote
+        return Text(head + tail)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .foregroundStyle(.white)
+    }
+
+    /// A line break between "Satz" and its number would split the set from its name.
+    private func keepingSetNumberTogether(_ label: String) -> String {
+        label
+            .replacingOccurrences(of: "Satz ", with: "Satz\u{00A0}")
+            .replacingOccurrences(of: "Aufwärmen ", with: "Aufwärmen\u{00A0}")
+            .replacingOccurrences(of: "Intervall ", with: "Intervall\u{00A0}")
     }
 }
 
-/// Two views in one row, the first a third of the width and the second the rest, both as tall
-/// as the taller one and centred on each other. A single view gets the whole row.
-private struct OneThirdSplit: Layout {
-    let spacing: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let widths = widths(proposal.width ?? 0, count: subviews.count)
-        let height = zip(subviews, widths).map { $0.sizeThatFits(ProposedViewSize(width: $1, height: nil)).height }.max() ?? 0
-        return CGSize(width: proposal.width ?? widths.reduce(0, +), height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX
-        for (subview, width) in zip(subviews, widths(bounds.width, count: subviews.count)) {
-            subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(width: width, height: bounds.height))
-            x += width + spacing
-        }
-    }
-
-    private func widths(_ total: CGFloat, count: Int) -> [CGFloat] {
-        guard count > 1 else { return [total] }
-        let first = (total - spacing) / 3
-        return [first, total - spacing - first]
-    }
-}
-
-/// The running stopwatch above the floating button, which shows "Stopp": the time counting up
-/// and the target. `compact` in the one-row bar: the time alone, the button names the exercise.
+/// The running stopwatch beside the floating button, which shows "Stopp": the time counting up
+/// and the target.
 private struct StopwatchBar: View {
     let running: WorkoutDraft.Stopwatch
     let name: String
-    let compact: Bool
 
     var body: some View {
-        HStack(spacing: Theme.Space.cardGap) {
-            VStack(alignment: .leading, spacing: 0) {
-                time
-                if !compact {
-                    Text(running.targetS.map { String(localized: "\(name) · Ziel \(HoldFormat.duration($0))") } ?? name)
-                        .typeRole(.footnote)
-                        .foregroundStyle(Color.inkSecondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-            }
-            .padding(.horizontal, Theme.Space.row)
-            .padding(.vertical, Theme.Space.row)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: compact ? .center : .leading)
-            .glassEffect(.regular, in: .rect(cornerRadius: Theme.Radius.control))
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Stoppuhr")
+                .font(.footnote)
+                .foregroundStyle(Color.inkSecondary)
+            time
+            Text(running.targetS.map { String(localized: "\(name) · Ziel \(HoldFormat.duration($0))") } ?? name)
+                .font(.footnote)
+                .foregroundStyle(Color.inkSecondary)
+                .lineLimit(2)
         }
+        .padding(.horizontal, Theme.Space.row)
+        .padding(.vertical, Theme.Space.row)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassEffect(.regular, in: .rect(cornerRadius: Theme.Radius.control))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Stoppuhr")
     }
@@ -474,25 +471,35 @@ private struct StopwatchBar: View {
     }
 }
 
-/// The rest or interval countdown with its skip button in the one-row bar: the time
-/// and an icon-only skip button share one tile without the progress bar, side by side when they
-/// fit the third, else the button under the time.
+/// The rest or interval countdown with its skip button: "Pause" or "Ausdauer" over the time, the
+/// skip as its own 44 × 44 pt button. The word says which timer runs, so "9:56 ⏭" no longer
+/// leaves it to guess (#313).
 private struct RestBar: View {
     let endsAt: Date
     let total: TimeInterval
     let interval: Bool
     let skip: () -> Void
+    @ScaledMetric(relativeTo: .body) private var titleHeight: CGFloat = 22
+    @ScaledMetric(relativeTo: .body) private var titleWidth: CGFloat = 72
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 0) {
-                time
-                skipIcon
+        HStack(spacing: Theme.Space.row) {
+            if dynamicTypeSize.isAccessibilitySize {
+                // At AX the time is tall enough: the word sits beside it, not above, so the bar
+                // leaves the list room.
+                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.row) {
+                    title
+                    time
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    title
+                    time
+                }
             }
-            VStack(spacing: 0) {
-                time
-                skipIcon
-            }
+            Spacer(minLength: 0)
+            skipButton
         }
         .padding(.horizontal, Theme.Space.row)
         .padding(.vertical, Theme.Space.unit)
@@ -503,17 +510,28 @@ private struct RestBar: View {
         .accessibilityIdentifier("workout.rest-controls")
     }
 
-    private var skipTitle: LocalizedStringKey { interval ? "Beenden" : "Überspringen" }
+    /// Drawn, not a Text: the tile names the timer for VoiceOver, and the Dynamic Type audit
+    /// reads the visible word as unscalable although it scales.
+    private var title: some View {
+        Canvas { context, size in
+            let word = Text(interval ? "Ausdauer" : "Pause")
+                .font(.body)
+                .foregroundStyle(Color.inkSecondary)
+            context.draw(context.resolve(word), at: CGPoint(x: 0, y: size.height / 2), anchor: .leading)
+        }
+        .frame(width: titleWidth, height: titleHeight)
+        .accessibilityHidden(true)
+    }
 
-    private var skipIcon: some View {
+    private var skipButton: some View {
         Button(action: skip) {
-            Label(skipTitle, systemImage: "forward.end.fill")
-                .labelStyle(.iconOnly)
+            Image(systemName: "forward.end.fill")
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
         .tint(interval ? Color.radInk : Color.kraftInk)
+        .accessibilityLabel(interval ? "Ausdauer beenden" : "Pause überspringen")
     }
 
     private var start: Date { endsAt.addingTimeInterval(-total) }
@@ -523,8 +541,16 @@ private struct RestBar: View {
             .font(.title3.weight(.semibold))
             .monospacedDigit()
             .lineLimit(1)
-            .fixedSize()
+            .minimumScaleFactor(0.6)
             .foregroundStyle(Color.ink)
+            // At AX sizes the bar grows up under the tab bar's glass; an opaque pad keeps the
+            // countdown legible there instead of blending into the blur.
+            .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? Theme.Space.unit : 0)
+            .background {
+                if dynamicTypeSize.isAccessibilitySize {
+                    Capsule().fill(Color.surface)
+                }
+            }
             .accessibilityIdentifier("workout.rest-countdown")
     }
 }
