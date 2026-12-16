@@ -1,0 +1,1 @@
+Shared story images: less empty space at the top and bottom, text and logo sit closer to the photo while staying clear of the Instagram header and reply bar.
