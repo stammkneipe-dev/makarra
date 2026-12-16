@@ -1,0 +1,1 @@
+Redesigned muscle-group picker: anatomical front and back figures, tappable muscles and a clear suggestion list. New under Settings → Training: "Keep screen on during workout" (off by default, uses more battery) and a quick switch in the workout options.
