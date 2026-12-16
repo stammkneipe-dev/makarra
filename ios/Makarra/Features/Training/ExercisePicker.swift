@@ -4,7 +4,7 @@ import SwiftUI
 /// workout and the editor.
 struct ExercisePicker: View {
     let app: LoginState
-    let pick: (Exercise) -> Void
+    let pick: (ExerciseSummary) -> Void
     @State private var query = ""
     @State private var howTo: ExerciseRef?
     @State private var creating: NewOwnName?
@@ -52,7 +52,7 @@ struct ExercisePicker: View {
         }
     }
 
-    private func row(_ exercise: Exercise) -> some View {
+    private func row(_ exercise: ExerciseSummary) -> some View {
         HStack {
             Button {
                 pick(exercise)
@@ -79,7 +79,7 @@ struct ExercisePicker: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityValue(exercise.isOwn ? Text(String(localized: "Eigene Übung")) : Text(""))
-            if exercise.imageCount > 0 || !exercise.instructionsDE.isEmpty || exercise.notes != nil {
+            if exercise.hasHowTo {
                 ExerciseInfoButton(exerciseID: exercise.id, name: exercise.displayName) { howTo = $0 }
             }
         }
@@ -98,7 +98,7 @@ struct ExercisePicker: View {
         }
     }
 
-    private var filtered: [Exercise] {
+    private var filtered: [ExerciseSummary] {
         GymAvailability.ranked(
             ExerciseSearch.filter(catalog.attachable, query: query),
             equipment: app.gymStore.activeEquipment
@@ -106,11 +106,10 @@ struct ExercisePicker: View {
     }
 
     /// The usual caption plus a marker when the active gym lacks the equipment; the row stays.
-    private func caption(_ exercise: Exercise) -> String {
+    private func caption<Row: ExerciseRow>(_ exercise: Row) -> String {
         let base = ExerciseCaption.text(exercise)
         let available = GymAvailability.isAvailable(exercise, equipment: app.gymStore.activeEquipment)
-        return available ? base : base + " · " + String(localized: "Gerät nicht im Gym")
-    }
+        return available ? base : base + " · " + String(localized: "Gerät nicht im Gym")    }
 
     @ViewBuilder
     private var overlay: some View {

@@ -53,6 +53,11 @@ extension Exercise: TaggedElement {
     static var tagKey: String { "kind" }
 }
 
+extension ExerciseSummary: TaggedElement {
+    typealias Tag = ExerciseKind
+    static var tagKey: String { "kind" }
+}
+
 extension Workout: TaggedElement {
     typealias Tag = WorkoutType
     static var tagKey: String { "type" }

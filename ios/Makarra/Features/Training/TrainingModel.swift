@@ -161,7 +161,7 @@ final class TrainingModel {
         begin(WorkoutDraft.free(performedOn: today, clientRequestID: Self.newRequestID()))
     }
 
-    func addExercise(_ exercise: Exercise) {
+    func addExercise<Row: ExerciseRow>(_ exercise: Row) {
         guard var current = draft else { return }
         let rest = defaultRest()
         let timed = exercise.kind == .strength && exercise.measure == .time
@@ -205,7 +205,7 @@ final class TrainingModel {
 
     /// Swaps the exercise of the running workout for a similar one (issue #276). Only the draft
     /// changes; the plan keeps its exercise and its progression.
-    func swapExercise(exerciseID: UUID, to exercise: Exercise) {
+    func swapExercise<Row: ExerciseRow>(exerciseID: UUID, to exercise: Row) {
         edit { $0.swapExercise(exerciseID: exerciseID, to: exercise) }
     }
 
