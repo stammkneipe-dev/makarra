@@ -89,7 +89,7 @@ private struct CalculatorSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") {
+                    Button("Fertig", systemImage: "checkmark", role: .confirm) {
                         if focus == nil { dismiss() } else { focus = nil }
                     }
                     .accessibilityIdentifier("calculator.done")
