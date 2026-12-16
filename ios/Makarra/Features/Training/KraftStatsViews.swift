@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 
 /// The week ring, this week's days, the last eight weeks, the training calendar and milestones, and
-/// the progression list above the plans.
+/// the progression list below the plans.
 struct KraftStatsSections: View {
     let stats: KraftStatsModel
     @State private var recap: MonthlyRecapRequest?

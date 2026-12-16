@@ -144,8 +144,7 @@ class PlanningExitTest {
 
     private fun shownPart(label: String) = compose.onAllNodesWithText(label, substring = true).fetchSemanticsNodes().isNotEmpty()
 
-    /** The Kraft section has a heading and a clickable row with the same text; open the row (it has the ›). */
-    private fun openPlanning() = compose.onNode(hasText(text(R.string.planning_title)) and hasText("›")).performClick()
+    private fun openPlanning() = compose.onNodeWithText(text(R.string.planning_title)).performClick()
 
     private fun openPrograms() = compose.onNode(hasText(text(R.string.programs_title)) and hasText("›")).performClick()
 
@@ -370,7 +369,7 @@ class PlanningExitTest {
         clickAccessibility(text(R.string.training_discard))
         waitForAccessibilityNode(text(R.string.training_discard_title))
         clickAccessibility(text(R.string.training_discard))
-        waitForAccessibilityNode(text(R.string.training_start))
+        waitForAccessibilityNode(text(R.string.training_free_title))
 
         clickAccessibility(text(R.string.planning_title), fromEnd = true)
         waitForAccessibilityNode(text(R.string.planning_week))

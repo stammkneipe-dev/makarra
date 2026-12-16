@@ -181,7 +181,6 @@ private struct PlanOverview: View {
                     }
                 }
                 if todayFirst { todaySection(today) }
-                KraftStatsSections(stats: stats)
                 ProgramSection(programs: programs, planning: planning, start: { training.start(plan: $0) }, path: $path)
                 if !todayFirst { todaySection(today) }
                 if !upcoming.isEmpty {
@@ -193,6 +192,7 @@ private struct PlanOverview: View {
                     .listRowBackground(Color.surface)
                 }
                 PlanningSections(planning: planning, startFree: { training.startFree() }, sheet: $planSheet, showsActions: !today.isEmpty)
+                KraftStatsSections(stats: stats)
             }
             .scrollContentBackground(.hidden)
         }
@@ -225,10 +225,9 @@ private struct PlanOverview: View {
 
 /// Where the Kraft tab puts what.
 enum KraftLayout {
-    /// Heute goes above the stats when it is empty and no program run brings its own start
-    /// button, so "I just want to train" needs no scrolling past the charts (#123).
+    /// Only a program with its own start can take precedence over an empty day.
     static func todayFirst(today: [Plan], run: ProgramRun?) -> Bool {
-        today.isEmpty && run?.status != .active
+        !today.isEmpty || run?.status != .active || run?.next == nil
     }
 }
 

@@ -1,10 +1,14 @@
 package dev.stammkneipe.makarra.ui.training
 
 import android.Manifest
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
@@ -23,7 +27,6 @@ import dev.stammkneipe.makarra.ui.planning.PlanningFakeMirror
 import dev.stammkneipe.makarra.ui.planning.plan
 import dev.stammkneipe.makarra.ui.planning.planningQueue
 import dev.stammkneipe.makarra.ui.stats.MUSCLES_JSON
-import dev.stammkneipe.makarra.ui.stats.PROGRESSION_JSON
 import dev.stammkneipe.makarra.ui.stats.StatsDeps
 import dev.stammkneipe.makarra.ui.stats.StatsFakeApi
 import dev.stammkneipe.makarra.ui.stats.decode
@@ -44,15 +47,12 @@ private class OverviewFakeApi(
 ) : MakarraApi by planning {
     override suspend fun weeks(weeks: Int) = stats.weeks()
 
-    override suspend fun progression(): ProgressionOverview = decode(PROGRESSION_JSON)
+    override suspend fun progression(): ProgressionOverview = stats.progression()
 
     override suspend fun muscleVolume(weeks: Int): MuscleVolume = decode(MUSCLES_JSON)
 }
 
-/**
- * The Kraft overview ordering (iOS `KraftLayout.todayFirst`): with nothing planned today and no
- * active program, the Today empty state comes before the stats and its free start begins a workout.
- */
+/** Exercise the real Kraft entry point, including the inline stats below the workout starts. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-w411dp-h1600dp")
 class KraftOverviewTest {
@@ -76,6 +76,16 @@ class KraftOverviewTest {
     }
 
     @Test
+    fun calculatorIsAvailableWithoutExerciseHistory() {
+        planning.plansReply = { emptyList() }
+        stats.progressionReply = { ProgressionOverview(emptyList()) }
+        setOverview()
+
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Leistung (kg)"))
+        compose.onNodeWithText("Leistung (kg)").assertIsDisplayed()
+    }
+
+    @Test
     fun emptyTodayComesFirstAndFreeStartStartsTheWorkout() {
         planning.plansReply = { emptyList() }
         setOverview()
@@ -92,13 +102,15 @@ class KraftOverviewTest {
                 .boundsInWindow.top
         assertTrue(todayTop < statsTop, "today $todayTop stats $statsTop")
 
+        compose.onNodeWithText("Nach Muskelgruppen").assertIsDisplayed()
+        compose.onNodeWithText("Pläne und Vorlagen").assertIsDisplayed()
         compose.onNodeWithText("Training starten").performClick()
         compose.waitForIdle()
         assertTrue(model.state.value is LiveState.Active, model.state.value.toString())
     }
 
     @Test
-    fun plannedTodayComesAfterTheStats() {
+    fun plannedTodayComesBeforeTheStats() {
         planning.plansReply = { listOf(plan("p1", "2026-12-08")) }
         setOverview()
 
@@ -112,8 +124,13 @@ class KraftOverviewTest {
                 .onNodeWithText("Heute")
                 .fetchSemanticsNode()
                 .boundsInWindow.top
-        assertTrue(statsTop < todayTop, "stats $statsTop today $todayTop")
-        compose.onNodeWithText("Push").assertExists()
+        assertTrue(todayTop < statsTop, "today $todayTop stats $statsTop")
+        compose.onNodeWithText("Push").assertIsDisplayed()
+        compose.onNodeWithText("Starten").assertIsDisplayed()
+        compose.onNodeWithText("Freies Training").assertIsDisplayed()
+        val source = "Bestes e1RM · Bankdrücken · 93.3 kg"
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(source))
+        compose.onNodeWithText(source).assertIsDisplayed()
     }
 
     private fun setOverview() {

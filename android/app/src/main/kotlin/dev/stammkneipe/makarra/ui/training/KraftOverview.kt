@@ -59,12 +59,7 @@ import dev.stammkneipe.makarra.ui.stats.StatsRoute
 import dev.stammkneipe.makarra.ui.stats.statsSections
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/**
- * The Kraft start dashboard, in the iOS `PlanOverview` order: Today first when it is empty and no
- * program run is active, then the stats (week ring, bars, muscles, progression), the program, Today
- * otherwise, upcoming plans, and the way into plans/templates. All values come from the existing
- * ViewModels; nothing is invented here.
- */
+/** Keep workout starts and planning above the variable-length exercise history. */
 @Composable
 fun KraftOverview(
     nav: NavHostController,
@@ -76,7 +71,6 @@ fun KraftOverview(
     val models = kraftModels(planning, stats)
     val plansState = models.plans
     val todayPlans = todayOpenPlans(plansState)
-    val todayFirst = todayPlans.isEmpty() && models.programs.run?.status != ProgramRunStatus.Active
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -86,16 +80,14 @@ fun KraftOverview(
         if (plansState.offline) {
             item { DashMuted(stringResource(R.string.planning_offline_list)) }
         }
-        if (todayFirst) {
-            todaySection(plansState.plans, todayPlans, starter, nav, starts)
+        todaySection(plansState.plans, todayPlans, starter, nav, starts)
+        programSection(models.programs.run?.title, models.programs.run?.status, nav)
+        upcomingSection(plansState, nav)
+        // The loaded empty day already offers all three actions.
+        if (todayPlans.isNotEmpty() || plansState.plans !is Load.Ready) {
+            planningSection(nav, todayPlans.isNotEmpty(), starts)
         }
         stats?.let { statsSections(models.stats) { nav.navigate(StatsRoute.exercise(it.exerciseId)) } }
-        programSection(models.programs.run?.title, models.programs.run?.status, nav)
-        if (!todayFirst) {
-            todaySection(plansState.plans, todayPlans, starter, nav, starts)
-        }
-        upcomingSection(plansState, nav)
-        planningSection(nav, todayPlans.isNotEmpty(), starts)
     }
 }
 
@@ -166,10 +158,10 @@ private fun LazyListScope.planningSection(
     }
     if (hasTodayPlans) {
         item {
-            ProminentButton(
+            OutlinedButton(
                 onClick = starts.startFree,
                 modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
-            ) { Text(stringResource(R.string.training_start)) }
+            ) { Text(stringResource(R.string.training_free_title)) }
         }
     }
 }
