@@ -1,0 +1,3732 @@
+[
+  {
+    "id": "3-4-sit-up",
+    "name_ar": "الجلوس من الاستلقاء 3/4",
+    "instructions_ar": []
+  },
+  {
+    "id": "ab-crunch-machine",
+    "name_ar": "آلة كرنش البطن",
+    "instructions_ar": []
+  },
+  {
+    "id": "ab-roller",
+    "name_ar": "عجلة البطن",
+    "instructions_ar": []
+  },
+  {
+    "id": "advanced-kettlebell-windmill",
+    "name_ar": "الويندميل المتقدم بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "air-bike",
+    "name_ar": "دراجة الهواء",
+    "instructions_ar": []
+  },
+  {
+    "id": "alternate-hammer-curl",
+    "name_ar": "ثني هامر بالتبادل",
+    "instructions_ar": []
+  },
+  {
+    "id": "alternate-heel-touchers",
+    "name_ar": "لمس الكعبين بالتبادل",
+    "instructions_ar": []
+  },
+  {
+    "id": "alternate-incline-dumbbell-curl",
+    "name_ar": "ثني البايسبس بالدمبل على مقعد مائل بالتبادل",
+    "instructions_ar": []
+  },
+  {
+    "id": "alternate-leg-diagonal-bound",
+    "name_ar": "الوثب القطري بالتبادل",
+    "instructions_ar": []
+  },
+  {
+    "id": "alternating-cable-shoulder-press",
+    "name_ar": "ضغط الكتف بالكيبل بالتبادل",
+    "instructions_ar": []
+  },
+  {
+    "id": "alternating-deltoid-raise",
+    "name_ar": "رفع الدالية بالتبادل",
+    "instructions_ar": []
+  },
+  {
+    "id": "alternating-floor-press",
+    "name_ar": "الضغط على الأرض بالتبادل",
+    "instructions_ar": []
+  },
+  {
+    "id": "alternating-hang-clean",
+    "name_ar": "الرفعة النظيفة من التعليق بالتبادل",
+    "instructions_ar": []
+  },
+  {
+    "id": "alternating-kettlebell-press",
+    "name_ar": "الضغط بالكيتل بيل بالتبادل",
+    "instructions_ar": []
+  },
+  {
+    "id": "alternating-kettlebell-row",
+    "name_ar": "التجديف بالكيتل بيل بالتبادل",
+    "instructions_ar": []
+  },
+  {
+    "id": "alternating-renegade-row",
+    "name_ar": "التجديف الرينيجيد بالتبادل",
+    "instructions_ar": []
+  },
+  {
+    "id": "anti-gravity-press",
+    "name_ar": "الضغط المضاد للجاذبية",
+    "instructions_ar": []
+  },
+  {
+    "id": "arnold-dumbbell-press",
+    "name_ar": "ضغط أرنولد بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "around-the-worlds",
+    "name_ar": "تدوير الدمبل حول الصدر (الدوائر)",
+    "instructions_ar": []
+  },
+  {
+    "id": "atlas-stone-trainer",
+    "name_ar": "جهاز تدريب حجارة أطلس",
+    "instructions_ar": []
+  },
+  {
+    "id": "atlas-stones",
+    "name_ar": "حجارة أطلس",
+    "instructions_ar": []
+  },
+  {
+    "id": "axle-deadlift",
+    "name_ar": "الرفعة الميتة بالبار السميك",
+    "instructions_ar": []
+  },
+  {
+    "id": "back-flyes-with-bands",
+    "name_ar": "تفريج الظهر بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "backward-drag",
+    "name_ar": "السحب للخلف",
+    "instructions_ar": []
+  },
+  {
+    "id": "backward-medicine-ball-throw",
+    "name_ar": "رمي الكرة الطبية للخلف",
+    "instructions_ar": []
+  },
+  {
+    "id": "balance-board",
+    "name_ar": "لوح التوازن",
+    "instructions_ar": []
+  },
+  {
+    "id": "ball-leg-curl",
+    "name_ar": "ثني الساقين بالكرة",
+    "instructions_ar": []
+  },
+  {
+    "id": "band-assisted-pull-up",
+    "name_ar": "العقلة بمساعدة الشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "band-good-morning",
+    "name_ar": "جود مورنينج بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "band-good-morning-pull-through",
+    "name_ar": "جود مورنينج بالشريط (السحب بين الساقين)",
+    "instructions_ar": []
+  },
+  {
+    "id": "band-hip-adductions",
+    "name_ar": "ضم الفخذين بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "band-pull-apart",
+    "name_ar": "فصل الشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "band-skull-crusher",
+    "name_ar": "تمديد الترايسبس بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-ab-rollout",
+    "name_ar": "تمرين العجلة للبطن بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-ab-rollout-on-knees",
+    "name_ar": "تمرين العجلة للبطن بالبار من الركوع",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-bench-press-medium-grip",
+    "name_ar": "الضغط على المقعد بالبار بقبضة متوسطة",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-curl",
+    "name_ar": "ثني البايسبس بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-curls-lying-against-an-incline",
+    "name_ar": "ثني البايسبس بالبار مستلقيًا على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-deadlift",
+    "name_ar": "الرفعة الميتة بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-full-squat",
+    "name_ar": "القرفصاء العميقة بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-glute-bridge",
+    "name_ar": "جسر الألوية بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-guillotine-bench-press",
+    "name_ar": "الضغط على المقعد بالبار (غيلوتين)",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-hack-squat",
+    "name_ar": "قرفصاء هاك بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-hip-thrust",
+    "name_ar": "دفع الحوض بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-incline-bench-press-medium-grip",
+    "name_ar": "الضغط على المقعد المائل بالبار بقبضة متوسطة",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-incline-shoulder-raise",
+    "name_ar": "رفع الكتفين بالبار على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-lunge",
+    "name_ar": "الطعن بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-rear-delt-row",
+    "name_ar": "تجديف الدالية الخلفية بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-rollout-from-bench",
+    "name_ar": "تدحرج البار من على المقعد",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-seated-calf-raise",
+    "name_ar": "رفع السمانة بالبار من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-shoulder-press",
+    "name_ar": "ضغط الكتف بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-shrug",
+    "name_ar": "رفع الأكتاف بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-shrug-behind-the-back",
+    "name_ar": "رفع الأكتاف بالبار من خلف الظهر",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-side-bend",
+    "name_ar": "الانحناء الجانبي بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-side-split-squat",
+    "name_ar": "القرفصاء الجانبية بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-squat",
+    "name_ar": "القرفصاء بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-squat-to-a-bench",
+    "name_ar": "القرفصاء بالبار حتى المقعد",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-step-ups",
+    "name_ar": "الطلوع على الدرج بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "barbell-walking-lunge",
+    "name_ar": "الطعن بالمشي بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "battling-ropes",
+    "name_ar": "حبال المعركة",
+    "instructions_ar": []
+  },
+  {
+    "id": "bear-crawl-sled-drags",
+    "name_ar": "سحب المزلاج مع الزحف كالدب",
+    "instructions_ar": []
+  },
+  {
+    "id": "bench-dips",
+    "name_ar": "الغطس على المقعد",
+    "instructions_ar": []
+  },
+  {
+    "id": "bench-jump",
+    "name_ar": "الوثب على المقعد",
+    "instructions_ar": []
+  },
+  {
+    "id": "bench-press-powerlifting",
+    "name_ar": "الضغط على المقعد (رفع القوة)",
+    "instructions_ar": []
+  },
+  {
+    "id": "bench-press-with-bands",
+    "name_ar": "الضغط على المقعد بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "bench-press-with-chains",
+    "name_ar": "الضغط على المقعد بالسلاسل",
+    "instructions_ar": []
+  },
+  {
+    "id": "bench-sprint",
+    "name_ar": "الجري السريع على المقعد",
+    "instructions_ar": []
+  },
+  {
+    "id": "bent-arm-barbell-pullover",
+    "name_ar": "السحب العلوي بالبار وذراعين مثنيتين",
+    "instructions_ar": []
+  },
+  {
+    "id": "bent-arm-dumbbell-pullover",
+    "name_ar": "السحب العلوي بالدمبل وذراعين مثنيتين",
+    "instructions_ar": []
+  },
+  {
+    "id": "bent-knee-hip-raise",
+    "name_ar": "رفع الحوض بركبتين مثنيتين",
+    "instructions_ar": []
+  },
+  {
+    "id": "bent-over-barbell-row",
+    "name_ar": "التجديف بالبار منحنيًا للأمام",
+    "instructions_ar": []
+  },
+  {
+    "id": "bent-over-dumbbell-rear-delt-raise-with-head-on-bench",
+    "name_ar": "رفع الدالية الخلفية بالدمبل منحنيًا ورأسك على المقعد",
+    "instructions_ar": []
+  },
+  {
+    "id": "bent-over-low-pulley-side-lateral",
+    "name_ar": "الرفع الجانبي بالبكرة المنخفضة منحنيًا",
+    "instructions_ar": []
+  },
+  {
+    "id": "bent-over-one-arm-long-bar-row",
+    "name_ar": "التجديف بذراع واحدة بالبار الطويل منحنيًا",
+    "instructions_ar": []
+  },
+  {
+    "id": "bent-over-two-arm-long-bar-row",
+    "name_ar": "التجديف بذراعين بالبار الطويل منحنيًا",
+    "instructions_ar": []
+  },
+  {
+    "id": "bent-over-two-dumbbell-row",
+    "name_ar": "التجديف بدمبلين منحنيًا",
+    "instructions_ar": []
+  },
+  {
+    "id": "bent-over-two-dumbbell-row-with-palms-in",
+    "name_ar": "التجديف بدمبلين منحنيًا والكفان متقابلان",
+    "instructions_ar": []
+  },
+  {
+    "id": "bent-press",
+    "name_ar": "الضغط المنحني",
+    "instructions_ar": []
+  },
+  {
+    "id": "board-press",
+    "name_ar": "الضغط على الألواح",
+    "instructions_ar": []
+  },
+  {
+    "id": "body-tricep-press",
+    "name_ar": "ضغط الترايسبس بوزن الجسم",
+    "instructions_ar": []
+  },
+  {
+    "id": "body-up",
+    "name_ar": "رفع الجسم",
+    "instructions_ar": []
+  },
+  {
+    "id": "bodyweight-flyes",
+    "name_ar": "التفريج بوزن الجسم",
+    "instructions_ar": []
+  },
+  {
+    "id": "bodyweight-mid-row",
+    "name_ar": "التجديف المتوسط بوزن الجسم",
+    "instructions_ar": []
+  },
+  {
+    "id": "bodyweight-squat",
+    "name_ar": "القرفصاء بوزن الجسم",
+    "instructions_ar": []
+  },
+  {
+    "id": "bodyweight-walking-lunge",
+    "name_ar": "الطعن بالمشي بوزن الجسم",
+    "instructions_ar": []
+  },
+  {
+    "id": "bosu-ball-cable-crunch-with-side-bends",
+    "name_ar": "كرنش بالكيبل على كرة بوسو مع انحناءات جانبية",
+    "instructions_ar": []
+  },
+  {
+    "id": "bottoms-up",
+    "name_ar": "الرفع بالكيتل بيل المقلوب",
+    "instructions_ar": []
+  },
+  {
+    "id": "bottoms-up-clean-from-the-hang-position",
+    "name_ar": "الرفعة النظيفة بالكيتل بيل المقلوب من التعليق",
+    "instructions_ar": []
+  },
+  {
+    "id": "box-jump-multiple-response",
+    "name_ar": "الوثب على الصندوق (تكرارات متعددة)",
+    "instructions_ar": []
+  },
+  {
+    "id": "box-skip",
+    "name_ar": "الوثب الخفيف على الصندوق",
+    "instructions_ar": []
+  },
+  {
+    "id": "box-squat",
+    "name_ar": "القرفصاء على الصندوق",
+    "instructions_ar": []
+  },
+  {
+    "id": "box-squat-with-bands",
+    "name_ar": "القرفصاء على الصندوق بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "box-squat-with-chains",
+    "name_ar": "القرفصاء على الصندوق بالسلاسل",
+    "instructions_ar": []
+  },
+  {
+    "id": "bradford-rocky-presses",
+    "name_ar": "ضغط برادفورد/روكي",
+    "instructions_ar": []
+  },
+  {
+    "id": "butt-lift-bridge",
+    "name_ar": "رفع الألوية (الجسر)",
+    "instructions_ar": []
+  },
+  {
+    "id": "butt-ups",
+    "name_ar": "رفع الحوض من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "butterfly",
+    "name_ar": "الفراشة",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-chest-press",
+    "name_ar": "ضغط الصدر بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-crossover",
+    "name_ar": "تقاطع الكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-crunch",
+    "name_ar": "الكرنش بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-deadlifts",
+    "name_ar": "الرفعة الميتة بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-hammer-curls-rope-attachment",
+    "name_ar": "ثني هامر بالكيبل مع الحبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-hip-adduction",
+    "name_ar": "ضم الفخذ بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-incline-pushdown",
+    "name_ar": "تمديد الترايسبس بالكيبل على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-incline-triceps-extension",
+    "name_ar": "تمديد الترايسبس بالكيبل على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-internal-rotation",
+    "name_ar": "الدوران الداخلي بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-iron-cross",
+    "name_ar": "الصليب الحديدي بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-judo-flip",
+    "name_ar": "قلبة الجودو بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-lying-triceps-extension",
+    "name_ar": "تمديد الترايسبس بالكيبل من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-one-arm-tricep-extension",
+    "name_ar": "تمديد الترايسبس بالكيبل بذراع واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-preacher-curl",
+    "name_ar": "ثني البايسبس بالكيبل على مقعد سكوت",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-rear-delt-fly",
+    "name_ar": "تفريج الدالية الخلفية بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-reverse-crunch",
+    "name_ar": "الكرنش العكسي بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-rope-overhead-triceps-extension",
+    "name_ar": "تمديد الترايسبس فوق الرأس بالكيبل مع الحبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-rope-rear-delt-rows",
+    "name_ar": "تجديف الدالية الخلفية بالكيبل مع الحبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-russian-twists",
+    "name_ar": "الالتواء الروسي بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-seated-crunch",
+    "name_ar": "الكرنش بالكيبل من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-seated-lateral-raise",
+    "name_ar": "الرفع الجانبي بالكيبل من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-shoulder-press",
+    "name_ar": "ضغط الكتف بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-shrugs",
+    "name_ar": "رفع الأكتاف بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "cable-wrist-curl",
+    "name_ar": "ثني المعصم بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "calf-machine-shoulder-shrug",
+    "name_ar": "رفع الأكتاف على آلة السمانة",
+    "instructions_ar": []
+  },
+  {
+    "id": "calf-press",
+    "name_ar": "ضغط السمانة",
+    "instructions_ar": []
+  },
+  {
+    "id": "calf-press-on-the-leg-press-machine",
+    "name_ar": "ضغط السمانة على آلة دفع الأرجل",
+    "instructions_ar": []
+  },
+  {
+    "id": "calf-raise-on-a-dumbbell",
+    "name_ar": "رفع السمانة على دمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "calf-raises-with-bands",
+    "name_ar": "رفع السمانة بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "car-deadlift",
+    "name_ar": "الرفعة الميتة بالسيارة",
+    "instructions_ar": []
+  },
+  {
+    "id": "car-drivers",
+    "name_ar": "تدوير المقود",
+    "instructions_ar": []
+  },
+  {
+    "id": "carioca-quick-step",
+    "name_ar": "خطوات كاريوكا السريعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "catch-and-overhead-throw",
+    "name_ar": "الاستقبال والرمي فوق الرأس",
+    "instructions_ar": []
+  },
+  {
+    "id": "chain-handle-extension",
+    "name_ar": "تمديد الترايسبس بالسلاسل والمقبض",
+    "instructions_ar": []
+  },
+  {
+    "id": "chain-press",
+    "name_ar": "الضغط بالسلاسل",
+    "instructions_ar": []
+  },
+  {
+    "id": "chair-squat",
+    "name_ar": "القرفصاء على الكرسي",
+    "instructions_ar": []
+  },
+  {
+    "id": "chest-push-from-3-point-stance",
+    "name_ar": "دفع الصدر من وضع ثلاث نقاط",
+    "instructions_ar": []
+  },
+  {
+    "id": "chest-push-multiple-response",
+    "name_ar": "دفع الصدر (تكرارات متعددة)",
+    "instructions_ar": []
+  },
+  {
+    "id": "chest-push-single-response",
+    "name_ar": "دفع الصدر (تكرار واحد)",
+    "instructions_ar": []
+  },
+  {
+    "id": "chest-push-with-run-release",
+    "name_ar": "دفع الصدر مع الانطلاق بالجري",
+    "instructions_ar": []
+  },
+  {
+    "id": "chin-up",
+    "name_ar": "العقلة بقبضة عكسية",
+    "instructions_ar": []
+  },
+  {
+    "id": "circus-bell",
+    "name_ar": "جرس السيرك",
+    "instructions_ar": []
+  },
+  {
+    "id": "clean",
+    "name_ar": "الرفعة النظيفة",
+    "instructions_ar": []
+  },
+  {
+    "id": "clean-and-jerk",
+    "name_ar": "الرفعة النظيفة والنطر",
+    "instructions_ar": []
+  },
+  {
+    "id": "clean-and-press",
+    "name_ar": "الرفعة النظيفة والضغط",
+    "instructions_ar": []
+  },
+  {
+    "id": "clean-deadlift",
+    "name_ar": "الرفعة الميتة للرفعة النظيفة",
+    "instructions_ar": []
+  },
+  {
+    "id": "clean-from-blocks",
+    "name_ar": "الرفعة النظيفة من الكتل",
+    "instructions_ar": []
+  },
+  {
+    "id": "clean-pull",
+    "name_ar": "سحب الرفعة النظيفة",
+    "instructions_ar": []
+  },
+  {
+    "id": "clean-shrug",
+    "name_ar": "رفع الأكتاف للرفعة النظيفة",
+    "instructions_ar": []
+  },
+  {
+    "id": "clock-push-up",
+    "name_ar": "تمرين الضغط على شكل الساعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "close-grip-barbell-bench-press",
+    "name_ar": "الضغط على المقعد بالبار بقبضة ضيقة",
+    "instructions_ar": []
+  },
+  {
+    "id": "close-grip-dumbbell-press",
+    "name_ar": "الضغط بالدمبل بقبضة ضيقة",
+    "instructions_ar": []
+  },
+  {
+    "id": "close-grip-ez-bar-curl",
+    "name_ar": "ثني البايسبس ببار EZ بقبضة ضيقة",
+    "instructions_ar": []
+  },
+  {
+    "id": "close-grip-ez-bar-curl-with-band",
+    "name_ar": "ثني البايسبس ببار EZ بقبضة ضيقة مع الشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "close-grip-ez-bar-press",
+    "name_ar": "الضغط ببار EZ بقبضة ضيقة",
+    "instructions_ar": []
+  },
+  {
+    "id": "close-grip-front-lat-pulldown",
+    "name_ar": "السحب العلوي الأمامي بقبضة ضيقة",
+    "instructions_ar": []
+  },
+  {
+    "id": "close-grip-push-up-off-of-a-dumbbell",
+    "name_ar": "تمرين الضغط بقبضة ضيقة على دمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "close-grip-standing-barbell-curl",
+    "name_ar": "ثني البايسبس بالبار بقبضة ضيقة من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "cocoons",
+    "name_ar": "تمرين الشرنقة",
+    "instructions_ar": []
+  },
+  {
+    "id": "conans-wheel",
+    "name_ar": "عجلة كونان",
+    "instructions_ar": []
+  },
+  {
+    "id": "concentration-curls",
+    "name_ar": "ثني البايسبس بالتركيز",
+    "instructions_ar": []
+  },
+  {
+    "id": "cross-body-crunch",
+    "name_ar": "الكرنش المتقاطع",
+    "instructions_ar": []
+  },
+  {
+    "id": "cross-body-hammer-curl",
+    "name_ar": "ثني هامر أمام الجسم",
+    "instructions_ar": []
+  },
+  {
+    "id": "cross-over-with-bands",
+    "name_ar": "التقاطع بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "crucifix",
+    "name_ar": "الصليب",
+    "instructions_ar": []
+  },
+  {
+    "id": "crunch-hands-overhead",
+    "name_ar": "الكرنش مع اليدين فوق الرأس",
+    "instructions_ar": []
+  },
+  {
+    "id": "crunch-legs-on-exercise-ball",
+    "name_ar": "الكرنش مع الساقين على كرة التمرين",
+    "instructions_ar": []
+  },
+  {
+    "id": "crunches",
+    "name_ar": "كرنش البطن",
+    "instructions_ar": []
+  },
+  {
+    "id": "cuban-press",
+    "name_ar": "الضغط الكوبي",
+    "instructions_ar": []
+  },
+  {
+    "id": "dead-bug",
+    "name_ar": "الحشرة الميتة",
+    "instructions_ar": []
+  },
+  {
+    "id": "deadlift-with-bands",
+    "name_ar": "الرفعة الميتة بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "deadlift-with-chains",
+    "name_ar": "الرفعة الميتة بالسلاسل",
+    "instructions_ar": []
+  },
+  {
+    "id": "decline-barbell-bench-press",
+    "name_ar": "الضغط على المقعد المنحدر بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "decline-close-grip-bench-to-skull-crusher",
+    "name_ar": "الضغط بقبضة ضيقة على مقعد منحدر إلى تمديد الترايسبس",
+    "instructions_ar": []
+  },
+  {
+    "id": "decline-crunch",
+    "name_ar": "الكرنش على مقعد منحدر",
+    "instructions_ar": []
+  },
+  {
+    "id": "decline-dumbbell-bench-press",
+    "name_ar": "الضغط على المقعد المنحدر بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "decline-dumbbell-flyes",
+    "name_ar": "تفريج الدمبل على مقعد منحدر",
+    "instructions_ar": []
+  },
+  {
+    "id": "decline-dumbbell-triceps-extension",
+    "name_ar": "تمديد الترايسبس بالدمبل على مقعد منحدر",
+    "instructions_ar": []
+  },
+  {
+    "id": "decline-ez-bar-triceps-extension",
+    "name_ar": "تمديد الترايسبس ببار EZ على مقعد منحدر",
+    "instructions_ar": []
+  },
+  {
+    "id": "decline-oblique-crunch",
+    "name_ar": "كرنش العضلات المائلة على مقعد منحدر",
+    "instructions_ar": []
+  },
+  {
+    "id": "decline-push-up",
+    "name_ar": "تمرين الضغط على مقعد منحدر",
+    "instructions_ar": []
+  },
+  {
+    "id": "decline-reverse-crunch",
+    "name_ar": "الكرنش العكسي على مقعد منحدر",
+    "instructions_ar": []
+  },
+  {
+    "id": "decline-smith-press",
+    "name_ar": "الضغط على آلة سميث المنحدرة",
+    "instructions_ar": []
+  },
+  {
+    "id": "deficit-deadlift",
+    "name_ar": "الرفعة الميتة من نقطة منخفضة",
+    "instructions_ar": []
+  },
+  {
+    "id": "depth-jump-leap",
+    "name_ar": "الوثب العميق",
+    "instructions_ar": []
+  },
+  {
+    "id": "dip-machine",
+    "name_ar": "آلة الغطس",
+    "instructions_ar": []
+  },
+  {
+    "id": "dips-chest-version",
+    "name_ar": "الغطس (نسخة الصدر)",
+    "instructions_ar": []
+  },
+  {
+    "id": "dips-triceps-version",
+    "name_ar": "الغطس (نسخة الترايسبس)",
+    "instructions_ar": []
+  },
+  {
+    "id": "donkey-calf-raises",
+    "name_ar": "رفع السمانة بوضعية الحمار",
+    "instructions_ar": []
+  },
+  {
+    "id": "double-kettlebell-alternating-hang-clean",
+    "name_ar": "الرفعة النظيفة من التعليق بالتبادل بكيتل بيلين",
+    "instructions_ar": []
+  },
+  {
+    "id": "double-kettlebell-jerk",
+    "name_ar": "النطر بكيتل بيلين",
+    "instructions_ar": []
+  },
+  {
+    "id": "double-kettlebell-push-press",
+    "name_ar": "الضغط بالدفع بكيتل بيلين",
+    "instructions_ar": []
+  },
+  {
+    "id": "double-kettlebell-snatch",
+    "name_ar": "الخطف بكيتل بيلين",
+    "instructions_ar": []
+  },
+  {
+    "id": "double-kettlebell-windmill",
+    "name_ar": "الويندميل بكيتل بيلين",
+    "instructions_ar": []
+  },
+  {
+    "id": "double-leg-butt-kick",
+    "name_ar": "رفع الكعبين إلى الألوية",
+    "instructions_ar": []
+  },
+  {
+    "id": "downward-facing-balance",
+    "name_ar": "التوازن مقلوبًا على الكرة",
+    "instructions_ar": []
+  },
+  {
+    "id": "drag-curl",
+    "name_ar": "ثني البايسبس بالسحب",
+    "instructions_ar": []
+  },
+  {
+    "id": "drop-push",
+    "name_ar": "الضغط بالنزول",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-alternate-bicep-curl",
+    "name_ar": "ثني البايسبس بالدمبل بالتبادل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-bench-press",
+    "name_ar": "الضغط على المقعد بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-bench-press-with-neutral-grip",
+    "name_ar": "الضغط على المقعد بالدمبل بقبضة محايدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-bicep-curl",
+    "name_ar": "ثني البايسبس بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-clean",
+    "name_ar": "الرفعة النظيفة بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-floor-press",
+    "name_ar": "الضغط على الأرض بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-flyes",
+    "name_ar": "تفريج الدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-incline-row",
+    "name_ar": "التجديف بالدمبل على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-incline-shoulder-raise",
+    "name_ar": "رفع الكتفين بالدمبل على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-lunges",
+    "name_ar": "الطعن بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-lying-one-arm-rear-lateral-raise",
+    "name_ar": "الرفع الجانبي الخلفي بذراع واحدة بالدمبل من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-lying-pronation",
+    "name_ar": "تدوير الكف للأسفل بالدمبل من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-lying-rear-lateral-raise",
+    "name_ar": "الرفع الجانبي الخلفي بالدمبل من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-lying-supination",
+    "name_ar": "تدوير الكف للأعلى بالدمبل من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-one-arm-shoulder-press",
+    "name_ar": "ضغط الكتف بذراع واحدة بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-one-arm-triceps-extension",
+    "name_ar": "تمديد الترايسبس بذراع واحدة بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-one-arm-upright-row",
+    "name_ar": "التجديف العمودي بذراع واحدة بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-prone-incline-curl",
+    "name_ar": "ثني البايسبس بالدمبل منبطحًا على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-raise",
+    "name_ar": "الرفع الجانبي بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-rear-lunge",
+    "name_ar": "الطعن للخلف بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-scaption",
+    "name_ar": "الرفع الأمامي المائل (سكابشن) بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-seated-box-jump",
+    "name_ar": "الوثب على الصندوق من الجلوس بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-seated-one-leg-calf-raise",
+    "name_ar": "رفع السمانة من الجلوس على ساق واحدة بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-shoulder-press",
+    "name_ar": "ضغط الكتف بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-shrug",
+    "name_ar": "رفع الأكتاف بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-side-bend",
+    "name_ar": "الانحناء الجانبي بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-squat",
+    "name_ar": "القرفصاء بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-squat-to-a-bench",
+    "name_ar": "القرفصاء بالدمبل حتى المقعد",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-step-ups",
+    "name_ar": "الطلوع على الدرج بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "dumbbell-tricep-extension-pronated-grip",
+    "name_ar": "تمديد الترايسبس بالدمبل بقبضة أمامية",
+    "instructions_ar": []
+  },
+  {
+    "id": "elbow-to-knee",
+    "name_ar": "لمس الكوع للركبة",
+    "instructions_ar": []
+  },
+  {
+    "id": "elevated-back-lunge",
+    "name_ar": "الطعن الخلفي المرتفع بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "elevated-cable-rows",
+    "name_ar": "التجديف بالبكرة المرتفعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "elliptical",
+    "name_ar": "جهاز الإليبتيكال",
+    "instructions_ar": []
+  },
+  {
+    "id": "ergometer",
+    "name_ar": "دراجة داخلية (زفيت)",
+    "instructions_ar": []
+  },
+  {
+    "id": "exercise-ball-crunch",
+    "name_ar": "كرنش على كرة التمرين",
+    "instructions_ar": []
+  },
+  {
+    "id": "exercise-ball-pull-in",
+    "name_ar": "سحب الساقين على كرة التمرين",
+    "instructions_ar": []
+  },
+  {
+    "id": "extended-range-one-arm-kettlebell-floor-press",
+    "name_ar": "الضغط على الأرض بذراع واحدة بالكيتل بيل بمدى موسع",
+    "instructions_ar": []
+  },
+  {
+    "id": "external-rotation",
+    "name_ar": "الدوران الخارجي بالدمبل من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "external-rotation-with-band",
+    "name_ar": "الدوران الخارجي بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "external-rotation-with-cable",
+    "name_ar": "الدوران الخارجي بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "ez-bar-curl",
+    "name_ar": "ثني البايسبس ببار EZ",
+    "instructions_ar": []
+  },
+  {
+    "id": "ez-bar-skullcrusher",
+    "name_ar": "تمديد الترايسبس ببار EZ",
+    "instructions_ar": []
+  },
+  {
+    "id": "face-pull",
+    "name_ar": "سحب الكيبل إلى الوجه",
+    "instructions_ar": []
+  },
+  {
+    "id": "farmers-walk",
+    "name_ar": "مشي المزارع",
+    "instructions_ar": []
+  },
+  {
+    "id": "fast-skipping",
+    "name_ar": "القفز السريع بالحبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "finger-curls",
+    "name_ar": "ثني الأصابع بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "flat-bench-cable-flyes",
+    "name_ar": "تفريج الكيبل على المقعد المستوي",
+    "instructions_ar": []
+  },
+  {
+    "id": "flat-bench-leg-pull-in",
+    "name_ar": "سحب الساقين على المقعد المستوي",
+    "instructions_ar": []
+  },
+  {
+    "id": "flat-bench-lying-leg-raise",
+    "name_ar": "رفع الساقين مستلقيًا على المقعد المستوي",
+    "instructions_ar": []
+  },
+  {
+    "id": "flexor-incline-dumbbell-curls",
+    "name_ar": "ثني البايسبس بالدمبل على مقعد مائل لقابضات المعصم",
+    "instructions_ar": []
+  },
+  {
+    "id": "floor-glute-ham-raise",
+    "name_ar": "رفع الألوية وأوتار الركبة على الأرض",
+    "instructions_ar": []
+  },
+  {
+    "id": "floor-press",
+    "name_ar": "الضغط على الأرض بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "floor-press-with-chains",
+    "name_ar": "الضغط على الأرض بالسلاسل",
+    "instructions_ar": []
+  },
+  {
+    "id": "flutter-kicks",
+    "name_ar": "رفس الساقين بالتبادل",
+    "instructions_ar": []
+  },
+  {
+    "id": "forward-drag-with-press",
+    "name_ar": "السحب للأمام مع الدفع",
+    "instructions_ar": []
+  },
+  {
+    "id": "frankenstein-squat",
+    "name_ar": "قرفصاء فرانكشتاين",
+    "instructions_ar": []
+  },
+  {
+    "id": "freehand-jump-squat",
+    "name_ar": "القرفصاء مع الوثب بوزن الجسم",
+    "instructions_ar": []
+  },
+  {
+    "id": "frog-sit-ups",
+    "name_ar": "الجلوس من الاستلقاء بوضعية الضفدع",
+    "instructions_ar": []
+  },
+  {
+    "id": "front-barbell-squat",
+    "name_ar": "القرفصاء الأمامية بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "front-barbell-squat-to-a-bench",
+    "name_ar": "القرفصاء الأمامية بالبار حتى المقعد",
+    "instructions_ar": []
+  },
+  {
+    "id": "front-box-jump",
+    "name_ar": "الوثب الأمامي على الصندوق",
+    "instructions_ar": []
+  },
+  {
+    "id": "front-cable-raise",
+    "name_ar": "الرفع الأمامي بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "front-cone-hops-or-hurdle-hops",
+    "name_ar": "الوثب الأمامي فوق الأقماع أو الحواجز",
+    "instructions_ar": []
+  },
+  {
+    "id": "front-dumbbell-raise",
+    "name_ar": "الرفع الأمامي بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "front-incline-dumbbell-raise",
+    "name_ar": "الرفع الأمامي بالدمبل على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "front-plate-raise",
+    "name_ar": "الرفع الأمامي بالقرص",
+    "instructions_ar": []
+  },
+  {
+    "id": "front-raise-and-pullover",
+    "name_ar": "الرفع الأمامي والسحب العلوي بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "front-squat-clean-grip",
+    "name_ar": "القرفصاء الأمامية (قبضة الرفعة النظيفة)",
+    "instructions_ar": []
+  },
+  {
+    "id": "front-squats-with-two-kettlebells",
+    "name_ar": "القرفصاء الأمامية بكيتل بيلين",
+    "instructions_ar": []
+  },
+  {
+    "id": "front-two-dumbbell-raise",
+    "name_ar": "الرفع الأمامي بدمبلين",
+    "instructions_ar": []
+  },
+  {
+    "id": "full-range-of-motion-lat-pulldown",
+    "name_ar": "السحب العلوي بمدى حركة كامل",
+    "instructions_ar": []
+  },
+  {
+    "id": "gironda-sternum-chins",
+    "name_ar": "عقلة جيروندا إلى الصدر",
+    "instructions_ar": []
+  },
+  {
+    "id": "glute-ham-raise",
+    "name_ar": "رفع الألوية وأوتار الركبة",
+    "instructions_ar": []
+  },
+  {
+    "id": "glute-kickback",
+    "name_ar": "رفس الألوية للخلف",
+    "instructions_ar": []
+  },
+  {
+    "id": "goblet-squat",
+    "name_ar": "قرفصاء الجوبليت (الكأس)",
+    "instructions_ar": []
+  },
+  {
+    "id": "good-morning",
+    "name_ar": "جود مورنينج بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "good-morning-off-pins",
+    "name_ar": "جود مورنينج من المساند",
+    "instructions_ar": []
+  },
+  {
+    "id": "gorilla-chin-crunch",
+    "name_ar": "عقلة الغوريلا مع كرنش الركبتين",
+    "instructions_ar": []
+  },
+  {
+    "id": "hack-squat",
+    "name_ar": "قرفصاء هاك",
+    "instructions_ar": []
+  },
+  {
+    "id": "hammer-curls",
+    "name_ar": "ثني هامر بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "hammer-grip-incline-db-bench-press",
+    "name_ar": "الضغط على المقعد المائل بالدمبل بقبضة هامر",
+    "instructions_ar": []
+  },
+  {
+    "id": "handstand-push-ups",
+    "name_ar": "تمرين الضغط على الوقوف على اليدين",
+    "instructions_ar": []
+  },
+  {
+    "id": "hang-clean",
+    "name_ar": "الرفعة النظيفة من التعليق",
+    "instructions_ar": []
+  },
+  {
+    "id": "hang-clean-below-the-knees",
+    "name_ar": "الرفعة النظيفة من التعليق أسفل الركبتين",
+    "instructions_ar": []
+  },
+  {
+    "id": "hang-snatch",
+    "name_ar": "الخطف من التعليق",
+    "instructions_ar": []
+  },
+  {
+    "id": "hang-snatch-below-knees",
+    "name_ar": "الخطف من التعليق أسفل الركبتين",
+    "instructions_ar": []
+  },
+  {
+    "id": "hanging-bar-good-morning",
+    "name_ar": "جود مورنينج بالبار المعلقة",
+    "instructions_ar": []
+  },
+  {
+    "id": "hanging-leg-raise",
+    "name_ar": "رفع الساقين معلقًا",
+    "instructions_ar": []
+  },
+  {
+    "id": "hanging-pike",
+    "name_ar": "ثني الجسم المعلق (بايك)",
+    "instructions_ar": []
+  },
+  {
+    "id": "heaving-snatch-balance",
+    "name_ar": "توازن الخطف بالدفع",
+    "instructions_ar": []
+  },
+  {
+    "id": "heavy-bag-thrust",
+    "name_ar": "دفع الكيس الثقيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "high-cable-curls",
+    "name_ar": "ثني البايسبس بالبكرة العالية",
+    "instructions_ar": []
+  },
+  {
+    "id": "hip-extension-with-bands",
+    "name_ar": "تمديد الورك بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "hip-flexion-with-band",
+    "name_ar": "ثني الورك بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "hip-lift-with-band",
+    "name_ar": "رفع الحوض بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "hurdle-hops",
+    "name_ar": "الوثب فوق الحواجز",
+    "instructions_ar": []
+  },
+  {
+    "id": "hyperextensions-back-extensions",
+    "name_ar": "التمديد الخلفي للظهر",
+    "instructions_ar": []
+  },
+  {
+    "id": "hyperextensions-with-no-hyperextension-bench",
+    "name_ar": "التمديد الخلفي للظهر دون مقعد مخصص",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-barbell-triceps-extension",
+    "name_ar": "تمديد الترايسبس بالبار على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-bench-pull",
+    "name_ar": "التجديف على المقعد المائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-cable-chest-press",
+    "name_ar": "ضغط الصدر بالكيبل على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-cable-flye",
+    "name_ar": "تفريج الكيبل على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-dumbbell-bench-with-palms-facing-in",
+    "name_ar": "الضغط بالدمبل على مقعد مائل والكفان متقابلان",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-dumbbell-curl",
+    "name_ar": "ثني البايسبس بالدمبل على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-dumbbell-flyes",
+    "name_ar": "تفريج الدمبل على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-dumbbell-flyes-with-a-twist",
+    "name_ar": "تفريج الدمبل على مقعد مائل مع دوران",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-dumbbell-press",
+    "name_ar": "الضغط بالدمبل على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-hammer-curls",
+    "name_ar": "ثني هامر على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-inner-biceps-curl",
+    "name_ar": "ثني البايسبس الداخلي على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-push-up",
+    "name_ar": "تمرين الضغط على سطح مرتفع",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-push-up-close-grip",
+    "name_ar": "تمرين الضغط على سطح مرتفع بقبضة ضيقة",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-push-up-depth-jump",
+    "name_ar": "تمرين الضغط العميق على سطح مرتفع",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-push-up-medium",
+    "name_ar": "تمرين الضغط على سطح مرتفع بقبضة متوسطة",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-push-up-reverse-grip",
+    "name_ar": "تمرين الضغط على سطح مرتفع بقبضة عكسية",
+    "instructions_ar": []
+  },
+  {
+    "id": "incline-push-up-wide",
+    "name_ar": "تمرين الضغط على سطح مرتفع بقبضة واسعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "internal-rotation-with-band",
+    "name_ar": "الدوران الداخلي بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "inverted-row",
+    "name_ar": "التجديف المقلوب",
+    "instructions_ar": []
+  },
+  {
+    "id": "inverted-row-with-straps",
+    "name_ar": "التجديف المقلوب بالأحزمة",
+    "instructions_ar": []
+  },
+  {
+    "id": "iron-cross",
+    "name_ar": "الصليب الحديدي",
+    "instructions_ar": []
+  },
+  {
+    "id": "isometric-chest-squeezes",
+    "name_ar": "ضغط الصدر الثابت",
+    "instructions_ar": []
+  },
+  {
+    "id": "isometric-neck-exercise-front-and-back",
+    "name_ar": "تمرين ثابت للرقبة - أمام وخلف",
+    "instructions_ar": []
+  },
+  {
+    "id": "isometric-neck-exercise-sides",
+    "name_ar": "تمرين ثابت للرقبة - الجانبان",
+    "instructions_ar": []
+  },
+  {
+    "id": "isometric-wipers",
+    "name_ar": "حركة الماسحة الثابتة",
+    "instructions_ar": []
+  },
+  {
+    "id": "jackknife-sit-up",
+    "name_ar": "الجلوس من الاستلقاء بوضعية المطواة",
+    "instructions_ar": []
+  },
+  {
+    "id": "janda-sit-up",
+    "name_ar": "الجلوس من الاستلقاء (جاندا)",
+    "instructions_ar": []
+  },
+  {
+    "id": "jefferson-squats",
+    "name_ar": "قرفصاء جيفرسون",
+    "instructions_ar": []
+  },
+  {
+    "id": "jerk-balance",
+    "name_ar": "توازن النطر",
+    "instructions_ar": []
+  },
+  {
+    "id": "jerk-dip-squat",
+    "name_ar": "قرفصاء الاستعداد للنطر",
+    "instructions_ar": []
+  },
+  {
+    "id": "jm-press",
+    "name_ar": "ضغط JM",
+    "instructions_ar": []
+  },
+  {
+    "id": "jump-rope",
+    "name_ar": "القفز بالحبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "keg-load",
+    "name_ar": "رفع البراميل",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-arnold-press",
+    "name_ar": "ضغط أرنولد بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-dead-clean",
+    "name_ar": "الرفعة النظيفة من الأرض بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-figure-8",
+    "name_ar": "الشكل 8 بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-halo",
+    "name_ar": "الهالة بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-halo-with-overhead-extension",
+    "name_ar": "الهالة بالكيتل بيل مع التمديد فوق الرأس",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-hang-clean",
+    "name_ar": "الرفعة النظيفة من التعليق بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-one-legged-deadlift",
+    "name_ar": "الرفعة الميتة على ساق واحدة بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-overhead-triceps-extension",
+    "name_ar": "تمديد الترايسبس فوق الرأس بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-pass-between-the-legs",
+    "name_ar": "تمرير الكيتل بيل بين الساقين",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-pirate-ships",
+    "name_ar": "سفن القراصنة بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-pistol-squat",
+    "name_ar": "قرفصاء المسدس بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-seated-press",
+    "name_ar": "الضغط بالكيتل بيل من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-seesaw-press",
+    "name_ar": "الضغط بالتبادل (سي سو) بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-sumo-high-pull",
+    "name_ar": "السحب العالي السومو بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-thruster",
+    "name_ar": "ثراستر بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-turkish-get-up-lunge-style",
+    "name_ar": "النهوض التركي بالكيتل بيل (بأسلوب الطعن)",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-turkish-get-up-squat-style",
+    "name_ar": "النهوض التركي بالكيتل بيل (بأسلوب القرفصاء)",
+    "instructions_ar": []
+  },
+  {
+    "id": "kettlebell-windmill",
+    "name_ar": "الويندميل بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "kipping-muscle-up",
+    "name_ar": "ماسل أب بالتأرجح",
+    "instructions_ar": []
+  },
+  {
+    "id": "knee-hip-raise-on-parallel-bars",
+    "name_ar": "رفع الركبتين والحوض على المتوازي",
+    "instructions_ar": []
+  },
+  {
+    "id": "knee-tuck-jump",
+    "name_ar": "الوثب مع ضم الركبتين",
+    "instructions_ar": []
+  },
+  {
+    "id": "kneeling-arm-drill",
+    "name_ar": "تمرين الذراعين من الركوع",
+    "instructions_ar": []
+  },
+  {
+    "id": "kneeling-cable-crunch-with-alternating-oblique-twists",
+    "name_ar": "كرنش بالكيبل من الركوع مع التواء المائلة بالتبادل",
+    "instructions_ar": []
+  },
+  {
+    "id": "kneeling-cable-triceps-extension",
+    "name_ar": "تمديد الترايسبس بالكيبل من الركوع",
+    "instructions_ar": []
+  },
+  {
+    "id": "kneeling-high-pulley-row",
+    "name_ar": "التجديف بالبكرة العالية من الركوع",
+    "instructions_ar": []
+  },
+  {
+    "id": "kneeling-jump-squat",
+    "name_ar": "القرفصاء مع الوثب من الركوع",
+    "instructions_ar": []
+  },
+  {
+    "id": "kneeling-single-arm-high-pulley-row",
+    "name_ar": "التجديف بالبكرة العالية بذراع واحدة من الركوع",
+    "instructions_ar": []
+  },
+  {
+    "id": "kneeling-squat",
+    "name_ar": "القرفصاء من الركوع",
+    "instructions_ar": []
+  },
+  {
+    "id": "landmine-180s",
+    "name_ar": "لاندماين 180",
+    "instructions_ar": []
+  },
+  {
+    "id": "landmine-linear-jammer",
+    "name_ar": "لاندماين جيمر خطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "lateral-bound",
+    "name_ar": "الوثب الجانبي",
+    "instructions_ar": []
+  },
+  {
+    "id": "lateral-box-jump",
+    "name_ar": "الوثب الجانبي على الصندوق",
+    "instructions_ar": []
+  },
+  {
+    "id": "lateral-cone-hops",
+    "name_ar": "الوثب الجانبي فوق الأقماع",
+    "instructions_ar": []
+  },
+  {
+    "id": "lateral-raise-with-bands",
+    "name_ar": "الرفع الجانبي بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "leg-extensions",
+    "name_ar": "تمديد الساقين",
+    "instructions_ar": []
+  },
+  {
+    "id": "leg-lift",
+    "name_ar": "رفع الساق",
+    "instructions_ar": []
+  },
+  {
+    "id": "leg-over-floor-press",
+    "name_ar": "الضغط على الأرض مع تخطي الساق",
+    "instructions_ar": []
+  },
+  {
+    "id": "leg-press",
+    "name_ar": "دفع الأرجل",
+    "instructions_ar": []
+  },
+  {
+    "id": "leg-pull-in",
+    "name_ar": "سحب الساقين",
+    "instructions_ar": []
+  },
+  {
+    "id": "leverage-chest-press",
+    "name_ar": "ضغط الصدر على آلة الرافعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "leverage-deadlift",
+    "name_ar": "الرفعة الميتة على آلة الرافعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "leverage-decline-chest-press",
+    "name_ar": "ضغط الصدر على آلة الرافعة المنحدرة",
+    "instructions_ar": []
+  },
+  {
+    "id": "leverage-high-row",
+    "name_ar": "التجديف العالي على آلة الرافعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "leverage-incline-chest-press",
+    "name_ar": "ضغط الصدر على آلة الرافعة المائلة",
+    "instructions_ar": []
+  },
+  {
+    "id": "leverage-iso-row",
+    "name_ar": "التجديف الثابت على آلة الرافعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "leverage-shoulder-press",
+    "name_ar": "ضغط الكتف على آلة الرافعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "leverage-shrug",
+    "name_ar": "رفع الأكتاف على آلة الرافعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "linear-3-part-start-technique",
+    "name_ar": "تقنية الانطلاق الخطي على ثلاث مراحل",
+    "instructions_ar": []
+  },
+  {
+    "id": "linear-acceleration-wall-drill",
+    "name_ar": "تمرين التعجيل الخطي على الحائط",
+    "instructions_ar": []
+  },
+  {
+    "id": "linear-depth-jump",
+    "name_ar": "الوثب العميق الخطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "log-lift",
+    "name_ar": "رفع الجذع",
+    "instructions_ar": []
+  },
+  {
+    "id": "london-bridges",
+    "name_ar": "جسور لندن",
+    "instructions_ar": []
+  },
+  {
+    "id": "low-cable-crossover",
+    "name_ar": "تقاطع البكرة المنخفضة",
+    "instructions_ar": []
+  },
+  {
+    "id": "low-cable-triceps-extension",
+    "name_ar": "تمديد الترايسبس بالبكرة المنخفضة",
+    "instructions_ar": []
+  },
+  {
+    "id": "low-pulley-row-to-neck",
+    "name_ar": "التجديف بالبكرة المنخفضة إلى الرقبة",
+    "instructions_ar": []
+  },
+  {
+    "id": "lunge-pass-through",
+    "name_ar": "الطعن مع تمرير الكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "lunge-sprint",
+    "name_ar": "الطعن السريع على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "lying-cable-curl",
+    "name_ar": "ثني البايسبس بالكيبل من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "lying-cambered-barbell-row",
+    "name_ar": "التجديف بالبار المنحني من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "lying-close-grip-bar-curl-on-high-pulley",
+    "name_ar": "ثني البايسبس بالبار بقبضة ضيقة من الاستلقاء على البكرة العالية",
+    "instructions_ar": []
+  },
+  {
+    "id": "lying-close-grip-barbell-triceps-extension-behind-the-head",
+    "name_ar": "تمديد الترايسبس بالبار بقبضة ضيقة خلف الرأس من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "lying-close-grip-barbell-triceps-press-to-chin",
+    "name_ar": "ضغط الترايسبس بالبار بقبضة ضيقة إلى الذقن من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "lying-dumbbell-tricep-extension",
+    "name_ar": "تمديد الترايسبس بالدمبل من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "lying-face-down-plate-neck-resistance",
+    "name_ar": "تقوية الرقبة بالقرص منبطحًا",
+    "instructions_ar": []
+  },
+  {
+    "id": "lying-face-up-plate-neck-resistance",
+    "name_ar": "تقوية الرقبة بالقرص مستلقيًا على الظهر",
+    "instructions_ar": []
+  },
+  {
+    "id": "lying-high-bench-barbell-curl",
+    "name_ar": "ثني البايسبس بالبار مستلقيًا على مقعد مرتفع",
+    "instructions_ar": []
+  },
+  {
+    "id": "lying-leg-curls",
+    "name_ar": "ثني الساقين من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "lying-machine-squat",
+    "name_ar": "القرفصاء على آلة الدفع من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "lying-one-arm-lateral-raise",
+    "name_ar": "الرفع الجانبي بذراع واحدة من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "lying-rear-delt-raise",
+    "name_ar": "رفع الدالية الخلفية من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "lying-supine-dumbbell-curl",
+    "name_ar": "ثني البايسبس بالدمبل مستلقيًا على الظهر",
+    "instructions_ar": []
+  },
+  {
+    "id": "lying-t-bar-row",
+    "name_ar": "التجديف ببار T من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "lying-triceps-press",
+    "name_ar": "ضغط الترايسبس من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "machine-bench-press",
+    "name_ar": "الضغط على المقعد على الآلة",
+    "instructions_ar": []
+  },
+  {
+    "id": "machine-bicep-curl",
+    "name_ar": "ثني البايسبس على الآلة",
+    "instructions_ar": []
+  },
+  {
+    "id": "machine-preacher-curls",
+    "name_ar": "ثني البايسبس على الآلة بمقعد سكوت",
+    "instructions_ar": []
+  },
+  {
+    "id": "machine-shoulder-military-press",
+    "name_ar": "الضغط العسكري للكتف على الآلة",
+    "instructions_ar": []
+  },
+  {
+    "id": "machine-triceps-extension",
+    "name_ar": "تمديد الترايسبس على الآلة",
+    "instructions_ar": []
+  },
+  {
+    "id": "medicine-ball-chest-pass",
+    "name_ar": "تمرير الكرة الطبية من الصدر",
+    "instructions_ar": []
+  },
+  {
+    "id": "medicine-ball-full-twist",
+    "name_ar": "الالتواء الكامل بالكرة الطبية",
+    "instructions_ar": []
+  },
+  {
+    "id": "medicine-ball-scoop-throw",
+    "name_ar": "رمي الكرة الطبية بالغرف",
+    "instructions_ar": []
+  },
+  {
+    "id": "middle-back-shrug",
+    "name_ar": "رفع أكتاف الظهر الأوسط",
+    "instructions_ar": []
+  },
+  {
+    "id": "mixed-grip-chin",
+    "name_ar": "عقلة بقبضة مختلطة",
+    "instructions_ar": []
+  },
+  {
+    "id": "monster-walk",
+    "name_ar": "مشي الوحش بالشريط المصغر",
+    "instructions_ar": []
+  },
+  {
+    "id": "mountain-climbers",
+    "name_ar": "تسلق الجبال",
+    "instructions_ar": []
+  },
+  {
+    "id": "moving-claw-series",
+    "name_ar": "سلسلة المخلب المتحرك",
+    "instructions_ar": []
+  },
+  {
+    "id": "muscle-snatch",
+    "name_ar": "الخطف العضلي",
+    "instructions_ar": []
+  },
+  {
+    "id": "muscle-up",
+    "name_ar": "ماسل أب",
+    "instructions_ar": []
+  },
+  {
+    "id": "narrow-stance-hack-squats",
+    "name_ar": "قرفصاء هاك بوقفة ضيقة",
+    "instructions_ar": []
+  },
+  {
+    "id": "narrow-stance-leg-press",
+    "name_ar": "دفع الأرجل بوقفة ضيقة",
+    "instructions_ar": []
+  },
+  {
+    "id": "narrow-stance-squats",
+    "name_ar": "القرفصاء بوقفة ضيقة",
+    "instructions_ar": []
+  },
+  {
+    "id": "natural-glute-ham-raise",
+    "name_ar": "رفع الألوية وأوتار الركبة (نورديك)",
+    "instructions_ar": []
+  },
+  {
+    "id": "neck-press",
+    "name_ar": "ضغط الرقبة",
+    "instructions_ar": []
+  },
+  {
+    "id": "oblique-crunches",
+    "name_ar": "كرنش العضلات المائلة",
+    "instructions_ar": []
+  },
+  {
+    "id": "oblique-crunches-on-the-floor",
+    "name_ar": "كرنش العضلات المائلة على الأرض",
+    "instructions_ar": []
+  },
+  {
+    "id": "olympic-squat",
+    "name_ar": "القرفصاء الأولمبية",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-chin-up",
+    "name_ar": "العقلة بذراع واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-dumbbell-bench-press",
+    "name_ar": "الضغط على المقعد بذراع واحدة بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-dumbbell-preacher-curl",
+    "name_ar": "ثني البايسبس بذراع واحدة بالدمبل على مقعد سكوت",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-dumbbell-row",
+    "name_ar": "التجديف بذراع واحدة بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-flat-bench-dumbbell-flye",
+    "name_ar": "تفريج الدمبل بذراع واحدة على المقعد المستوي",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-floor-press",
+    "name_ar": "الضغط على الأرض بذراع واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-high-pulley-cable-side-bends",
+    "name_ar": "الانحناء الجانبي بذراع واحدة بالبكرة العالية",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-incline-lateral-raise",
+    "name_ar": "الرفع الجانبي بذراع واحدة على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-kettlebell-clean",
+    "name_ar": "الرفعة النظيفة بذراع واحدة بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-kettlebell-clean-and-jerk",
+    "name_ar": "الرفعة النظيفة والنطر بذراع واحدة بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-kettlebell-floor-press",
+    "name_ar": "الضغط على الأرض بذراع واحدة بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-kettlebell-jerk",
+    "name_ar": "النطر بذراع واحدة بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-kettlebell-military-press-to-the-side",
+    "name_ar": "الضغط العسكري الجانبي بذراع واحدة بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-kettlebell-para-press",
+    "name_ar": "ضغط بارا بذراع واحدة بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-kettlebell-push-press",
+    "name_ar": "الضغط بالدفع بذراع واحدة بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-kettlebell-row",
+    "name_ar": "التجديف بذراع واحدة بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-kettlebell-snatch",
+    "name_ar": "الخطف بذراع واحدة بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-kettlebell-split-jerk",
+    "name_ar": "النطر المشقوق بذراع واحدة بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-kettlebell-split-snatch",
+    "name_ar": "الخطف المشقوق بذراع واحدة بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-kettlebell-swings",
+    "name_ar": "مرجحة الكيتل بيل بذراع واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-lat-pulldown",
+    "name_ar": "السحب العلوي بذراع واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-long-bar-row",
+    "name_ar": "التجديف بالبار الطويل بذراع واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-medicine-ball-slam",
+    "name_ar": "ضرب الكرة الطبية بذراع واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-open-palm-kettlebell-clean",
+    "name_ar": "الرفعة النظيفة بذراع واحدة بالكيتل بيل بكف مفتوح",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-overhead-kettlebell-squats",
+    "name_ar": "القرفصاء فوق الرأس بذراع واحدة بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-pronated-dumbbell-triceps-extension",
+    "name_ar": "تمديد الترايسبس بذراع واحدة بالدمبل بقبضة أمامية",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-side-deadlift",
+    "name_ar": "الرفعة الميتة الجانبية بذراع واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-side-laterals",
+    "name_ar": "الرفع الجانبي بذراع واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-arm-supinated-dumbbell-triceps-extension",
+    "name_ar": "تمديد الترايسبس بذراع واحدة بالدمبل بقبضة عكسية",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-leg-barbell-squat",
+    "name_ar": "القرفصاء على ساق واحدة بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "one-legged-cable-kickback",
+    "name_ar": "رفس الألوية بالكيبل على ساق واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "open-palm-kettlebell-clean",
+    "name_ar": "الرفعة النظيفة بالكيتل بيل بكف مفتوح",
+    "instructions_ar": []
+  },
+  {
+    "id": "otis-up",
+    "name_ar": "أوتيس أب",
+    "instructions_ar": []
+  },
+  {
+    "id": "overhead-cable-curl",
+    "name_ar": "ثني البايسبس بالكيبل فوق الرأس",
+    "instructions_ar": []
+  },
+  {
+    "id": "overhead-slam",
+    "name_ar": "الضرب فوق الرأس",
+    "instructions_ar": []
+  },
+  {
+    "id": "overhead-squat",
+    "name_ar": "القرفصاء فوق الرأس",
+    "instructions_ar": []
+  },
+  {
+    "id": "pallof-press",
+    "name_ar": "ضغط بالوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "pallof-press-with-rotation",
+    "name_ar": "ضغط بالوف مع دوران",
+    "instructions_ar": []
+  },
+  {
+    "id": "palms-down-dumbbell-wrist-curl-over-a-bench",
+    "name_ar": "ثني المعصم بالدمبل والكفان للأسفل على المقعد",
+    "instructions_ar": []
+  },
+  {
+    "id": "palms-down-wrist-curl-over-a-bench",
+    "name_ar": "ثني المعصم بالبار والكفان للأسفل على المقعد",
+    "instructions_ar": []
+  },
+  {
+    "id": "palms-up-barbell-wrist-curl-over-a-bench",
+    "name_ar": "ثني المعصم بالبار والكفان للأعلى على المقعد",
+    "instructions_ar": []
+  },
+  {
+    "id": "palms-up-dumbbell-wrist-curl-over-a-bench",
+    "name_ar": "ثني المعصم بالدمبل والكفان للأعلى على المقعد",
+    "instructions_ar": []
+  },
+  {
+    "id": "parallel-bar-dip",
+    "name_ar": "الغطس على المتوازي",
+    "instructions_ar": []
+  },
+  {
+    "id": "physioball-hip-bridge",
+    "name_ar": "جسر الحوض على الكرة",
+    "instructions_ar": []
+  },
+  {
+    "id": "pin-presses",
+    "name_ar": "الضغط من المساند الثابتة",
+    "instructions_ar": []
+  },
+  {
+    "id": "plank",
+    "name_ar": "البلانك",
+    "instructions_ar": []
+  },
+  {
+    "id": "plate-pinch",
+    "name_ar": "ضم القرص بالأصابع",
+    "instructions_ar": []
+  },
+  {
+    "id": "plate-twist",
+    "name_ar": "التواء القرص",
+    "instructions_ar": []
+  },
+  {
+    "id": "platform-hamstring-slides",
+    "name_ar": "انزلاق أوتار الركبة على المنصة",
+    "instructions_ar": []
+  },
+  {
+    "id": "plie-dumbbell-squat",
+    "name_ar": "القرفصاء بليسيه بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "plyo-kettlebell-pushups",
+    "name_ar": "تمرين الضغط البليومتري بالكيتل بيل",
+    "instructions_ar": []
+  },
+  {
+    "id": "plyo-push-up",
+    "name_ar": "تمرين الضغط البليومتري",
+    "instructions_ar": []
+  },
+  {
+    "id": "power-clean",
+    "name_ar": "الرفعة النظيفة بالقوة",
+    "instructions_ar": []
+  },
+  {
+    "id": "power-clean-from-blocks",
+    "name_ar": "الرفعة النظيفة بالقوة من الكتل",
+    "instructions_ar": []
+  },
+  {
+    "id": "power-jerk",
+    "name_ar": "النطر بالقوة",
+    "instructions_ar": []
+  },
+  {
+    "id": "power-partials",
+    "name_ar": "التمارين الجزئية بالقوة بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "power-snatch",
+    "name_ar": "الخطف بالقوة",
+    "instructions_ar": []
+  },
+  {
+    "id": "power-snatch-from-blocks",
+    "name_ar": "الخطف بالقوة من الكتل",
+    "instructions_ar": []
+  },
+  {
+    "id": "power-stairs",
+    "name_ar": "صعود الدرج بالقوة",
+    "instructions_ar": []
+  },
+  {
+    "id": "preacher-curl",
+    "name_ar": "ثني البايسبس على مقعد سكوت",
+    "instructions_ar": []
+  },
+  {
+    "id": "preacher-hammer-dumbbell-curl",
+    "name_ar": "ثني هامر بالدمبل على مقعد سكوت",
+    "instructions_ar": []
+  },
+  {
+    "id": "press-sit-up",
+    "name_ar": "الجلوس من الاستلقاء مع الضغط بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "prone-manual-hamstring",
+    "name_ar": "ثني أوتار الركبة يدويًا منبطحًا",
+    "instructions_ar": []
+  },
+  {
+    "id": "pull-through",
+    "name_ar": "السحب بين الساقين بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "pullups",
+    "name_ar": "العقلة",
+    "instructions_ar": []
+  },
+  {
+    "id": "push-press",
+    "name_ar": "الضغط بالدفع",
+    "instructions_ar": []
+  },
+  {
+    "id": "push-press-behind-the-neck",
+    "name_ar": "الضغط بالدفع من خلف الرقبة",
+    "instructions_ar": []
+  },
+  {
+    "id": "push-up-to-side-plank",
+    "name_ar": "تمرين الضغط إلى البلانك الجانبي",
+    "instructions_ar": []
+  },
+  {
+    "id": "push-up-wide",
+    "name_ar": "تمرين الضغط بقبضة واسعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "push-ups-close-triceps-position",
+    "name_ar": "تمرين الضغط بقبضة ضيقة للترايسبس",
+    "instructions_ar": []
+  },
+  {
+    "id": "push-ups-with-feet-elevated",
+    "name_ar": "تمرين الضغط مع رفع القدمين",
+    "instructions_ar": []
+  },
+  {
+    "id": "push-ups-with-feet-on-an-exercise-ball",
+    "name_ar": "تمرين الضغط مع القدمين على كرة التمرين",
+    "instructions_ar": []
+  },
+  {
+    "id": "pushups",
+    "name_ar": "تمرين الضغط",
+    "instructions_ar": []
+  },
+  {
+    "id": "pushups-close-and-wide-hand-positions",
+    "name_ar": "تمرين الضغط (بقبضتين ضيقة وواسعة)",
+    "instructions_ar": []
+  },
+  {
+    "id": "quick-leap",
+    "name_ar": "الوثب السريع",
+    "instructions_ar": []
+  },
+  {
+    "id": "rack-delivery",
+    "name_ar": "التسليم على الحامل",
+    "instructions_ar": []
+  },
+  {
+    "id": "rack-pull-with-bands",
+    "name_ar": "السحب من الحامل بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "rack-pulls",
+    "name_ar": "السحب من الحامل",
+    "instructions_ar": []
+  },
+  {
+    "id": "return-push-from-stance",
+    "name_ar": "الدفع العائد من وضع الاستعداد",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-band-bench-press",
+    "name_ar": "الضغط على المقعد بالشريط العكسي",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-band-box-squat",
+    "name_ar": "القرفصاء على الصندوق بالشريط العكسي",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-band-deadlift",
+    "name_ar": "الرفعة الميتة بالشريط العكسي",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-band-power-squat",
+    "name_ar": "القرفصاء بالقوة بالشريط العكسي",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-band-sumo-deadlift",
+    "name_ar": "الرفعة الميتة السومو بالشريط العكسي",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-barbell-curl",
+    "name_ar": "ثني البايسبس العكسي بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-barbell-preacher-curls",
+    "name_ar": "ثني البايسبس العكسي بالبار على مقعد سكوت",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-cable-curl",
+    "name_ar": "ثني البايسبس العكسي بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-crunch",
+    "name_ar": "الكرنش العكسي",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-flyes",
+    "name_ar": "التفريج العكسي",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-flyes-with-external-rotation",
+    "name_ar": "التفريج العكسي مع الدوران الخارجي",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-grip-bent-over-rows",
+    "name_ar": "التجديف بالبار بقبضة عكسية منحنيًا للأمام",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-grip-triceps-pushdown",
+    "name_ar": "تمديد الترايسبس بالكيبل بقبضة عكسية",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-hyperextension",
+    "name_ar": "التمديد الخلفي العكسي",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-machine-flyes",
+    "name_ar": "التفريج العكسي على الآلة",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-plate-curls",
+    "name_ar": "ثني البايسبس بالقرص بقبضة عكسية",
+    "instructions_ar": []
+  },
+  {
+    "id": "reverse-triceps-bench-press",
+    "name_ar": "ضغط الترايسبس على المقعد بقبضة عكسية",
+    "instructions_ar": []
+  },
+  {
+    "id": "rickshaw-carry",
+    "name_ar": "حمل الريكشا",
+    "instructions_ar": []
+  },
+  {
+    "id": "rickshaw-deadlift",
+    "name_ar": "الرفعة الميتة بالريكشا",
+    "instructions_ar": []
+  },
+  {
+    "id": "ring-dips",
+    "name_ar": "الغطس على الحلقات",
+    "instructions_ar": []
+  },
+  {
+    "id": "rocket-jump",
+    "name_ar": "وثب الصاروخ",
+    "instructions_ar": []
+  },
+  {
+    "id": "rocking-standing-calf-raise",
+    "name_ar": "رفع السمانة من الوقوف مع تأرجح البار على الظهر",
+    "instructions_ar": []
+  },
+  {
+    "id": "rocky-pull-ups-pulldowns",
+    "name_ar": "عقلة/سحب روكي",
+    "instructions_ar": []
+  },
+  {
+    "id": "romanian-deadlift",
+    "name_ar": "الرفعة الميتة الرومانية",
+    "instructions_ar": []
+  },
+  {
+    "id": "romanian-deadlift-from-deficit",
+    "name_ar": "الرفعة الميتة الرومانية من نقطة منخفضة",
+    "instructions_ar": []
+  },
+  {
+    "id": "rope-climb",
+    "name_ar": "تسلق الحبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "rope-crunch",
+    "name_ar": "الكرنش بالحبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "rope-straight-arm-pulldown",
+    "name_ar": "السحب العلوي بالحبل والذراعين مستقيمتين",
+    "instructions_ar": []
+  },
+  {
+    "id": "rowing-machine",
+    "name_ar": "آلة التجديف",
+    "instructions_ar": []
+  },
+  {
+    "id": "russian-twist",
+    "name_ar": "الالتواء الروسي",
+    "instructions_ar": []
+  },
+  {
+    "id": "sandbag-load",
+    "name_ar": "رفع أكياس الرمل",
+    "instructions_ar": []
+  },
+  {
+    "id": "scapular-pull-up",
+    "name_ar": "العقلة الكتفية",
+    "instructions_ar": []
+  },
+  {
+    "id": "scissors-jump",
+    "name_ar": "وثب المقص",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-band-hamstring-curl",
+    "name_ar": "ثني أوتار الركبة من الجلوس بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-barbell-military-press",
+    "name_ar": "الضغط العسكري بالبار من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-barbell-twist",
+    "name_ar": "التواء البار من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-bent-over-one-arm-dumbbell-triceps-extension",
+    "name_ar": "تمديد الترايسبس بذراع واحدة بالدمبل من الجلوس منحنيًا",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-bent-over-rear-delt-raise",
+    "name_ar": "رفع الدالية الخلفية من الجلوس منحنيًا",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-bent-over-two-arm-dumbbell-triceps-extension",
+    "name_ar": "تمديد الترايسبس بذراعين بالدمبل من الجلوس منحنيًا",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-cable-rows",
+    "name_ar": "التجديف بالكيبل من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-cable-shoulder-press",
+    "name_ar": "ضغط الكتف بالكيبل من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-calf-raise",
+    "name_ar": "رفع السمانة من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-close-grip-concentration-barbell-curl",
+    "name_ar": "ثني البايسبس بالتركيز ببار EZ من الجلوس بقبضة ضيقة",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-dumbbell-curl",
+    "name_ar": "ثني البايسبس بالدمبل من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-dumbbell-inner-biceps-curl",
+    "name_ar": "ثني البايسبس الداخلي بالدمبل من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-dumbbell-palms-down-wrist-curl",
+    "name_ar": "ثني المعصم بالدمبل من الجلوس والكفان للأسفل",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-dumbbell-palms-up-wrist-curl",
+    "name_ar": "ثني المعصم بالدمبل من الجلوس والكفان للأعلى",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-dumbbell-press",
+    "name_ar": "الضغط بالدمبل من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-flat-bench-leg-pull-in",
+    "name_ar": "سحب الساقين من الجلوس على المقعد المستوي",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-good-mornings",
+    "name_ar": "جود مورنينج من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-head-harness-neck-resistance",
+    "name_ar": "تقوية الرقبة من الجلوس بحزام الرأس",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-leg-curl",
+    "name_ar": "ثني الساقين من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-leg-tucks",
+    "name_ar": "ضم الساقين من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-one-arm-cable-pulley-rows",
+    "name_ar": "التجديف بالبكرة بذراع واحدة من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-one-arm-dumbbell-palms-down-wrist-curl",
+    "name_ar": "ثني المعصم بذراع واحدة بالدمبل من الجلوس والكف للأسفل",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-one-arm-dumbbell-palms-up-wrist-curl",
+    "name_ar": "ثني المعصم بذراع واحدة بالدمبل من الجلوس والكف للأعلى",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-palm-up-barbell-wrist-curl",
+    "name_ar": "ثني المعصم بالبار من الجلوس والكفان للأعلى",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-palms-down-barbell-wrist-curl",
+    "name_ar": "ثني المعصم بالبار من الجلوس والكفان للأسفل",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-side-lateral-raise",
+    "name_ar": "الرفع الجانبي بالدمبل من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-triceps-press",
+    "name_ar": "ضغط الترايسبس بالدمبل من الجلوس",
+    "instructions_ar": []
+  },
+  {
+    "id": "seated-two-arm-palms-up-low-pulley-wrist-curl",
+    "name_ar": "ثني المعصم بذراعين على البكرة المنخفضة من الجلوس والكفان للأعلى",
+    "instructions_ar": []
+  },
+  {
+    "id": "see-saw-press-alternating-side-press",
+    "name_ar": "الضغط بالتبادل (الضغط الجانبي المتناوب)",
+    "instructions_ar": []
+  },
+  {
+    "id": "shotgun-row",
+    "name_ar": "التجديف بشوتجن",
+    "instructions_ar": []
+  },
+  {
+    "id": "shoulder-press-with-bands",
+    "name_ar": "ضغط الكتف بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "side-bridge",
+    "name_ar": "الجسر الجانبي",
+    "instructions_ar": []
+  },
+  {
+    "id": "side-hop-sprint",
+    "name_ar": "العدو مع الوثب الجانبي",
+    "instructions_ar": []
+  },
+  {
+    "id": "side-jackknife",
+    "name_ar": "المطواة الجانبية",
+    "instructions_ar": []
+  },
+  {
+    "id": "side-lateral-raise",
+    "name_ar": "الرفع الجانبي بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "side-laterals-to-front-raise",
+    "name_ar": "الرفع الجانبي إلى الرفع الأمامي بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "side-standing-long-jump",
+    "name_ar": "الوثب الطويل الجانبي من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "side-to-side-box-shuffle",
+    "name_ar": "التنقل الجانبي على الصندوق",
+    "instructions_ar": []
+  },
+  {
+    "id": "side-to-side-chins",
+    "name_ar": "العقلة من جانب إلى جانب",
+    "instructions_ar": []
+  },
+  {
+    "id": "single-arm-cable-crossover",
+    "name_ar": "تقاطع الكيبل بذراع واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "single-arm-linear-jammer",
+    "name_ar": "الجمير الخطي بذراع واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "single-arm-push-up",
+    "name_ar": "تمرين الضغط بذراع واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "single-cone-sprint-drill",
+    "name_ar": "تمرين العدو حول قمع واحد",
+    "instructions_ar": []
+  },
+  {
+    "id": "single-dumbbell-raise",
+    "name_ar": "الرفع بدمبل واحد بكلتا اليدين",
+    "instructions_ar": []
+  },
+  {
+    "id": "single-leg-butt-kick",
+    "name_ar": "رفع الكعب إلى الألوية على ساق واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "single-leg-glute-bridge",
+    "name_ar": "جسر الألوية على ساق واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "single-leg-high-box-squat",
+    "name_ar": "القرفصاء على ساق واحدة على صندوق مرتفع",
+    "instructions_ar": []
+  },
+  {
+    "id": "single-leg-hop-progression",
+    "name_ar": "تدرج الوثب على ساق واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "single-leg-lateral-hop",
+    "name_ar": "الوثب الجانبي على ساق واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "single-leg-leg-extension",
+    "name_ar": "تمديد الساقين على ساق واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "single-leg-push-off",
+    "name_ar": "الدفع على ساق واحدة من الصندوق",
+    "instructions_ar": []
+  },
+  {
+    "id": "single-leg-stride-jump",
+    "name_ar": "وثب الخطوة على ساق واحدة",
+    "instructions_ar": []
+  },
+  {
+    "id": "sit-up",
+    "name_ar": "الجلوس من الاستلقاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "sled-drag-harness",
+    "name_ar": "سحب المزلاج بالحزام",
+    "instructions_ar": []
+  },
+  {
+    "id": "sled-overhead-backward-walk",
+    "name_ar": "المشي للخلف مع رفع المزلاج فوق الرأس",
+    "instructions_ar": []
+  },
+  {
+    "id": "sled-overhead-triceps-extension",
+    "name_ar": "تمديد الترايسبس فوق الرأس بالمزلاج",
+    "instructions_ar": []
+  },
+  {
+    "id": "sled-push",
+    "name_ar": "دفع المزلاج",
+    "instructions_ar": []
+  },
+  {
+    "id": "sled-reverse-flye",
+    "name_ar": "التفريج العكسي بالمزلاج",
+    "instructions_ar": []
+  },
+  {
+    "id": "sled-row",
+    "name_ar": "التجديف بالمزلاج",
+    "instructions_ar": []
+  },
+  {
+    "id": "sledgehammer-swings",
+    "name_ar": "ضربات المطرقة على الإطار",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-incline-shoulder-raise",
+    "name_ar": "رفع الكتفين على آلة سميث المائلة",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-behind-the-back-shrug",
+    "name_ar": "رفع الأكتاف من خلف الظهر على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-bench-press",
+    "name_ar": "الضغط على المقعد على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-bent-over-row",
+    "name_ar": "التجديف منحنيًا للأمام على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-calf-raise",
+    "name_ar": "رفع السمانة على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-close-grip-bench-press",
+    "name_ar": "الضغط على المقعد بقبضة ضيقة على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-decline-press",
+    "name_ar": "الضغط المنحدر على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-hang-power-clean",
+    "name_ar": "الرفعة النظيفة بالقوة من التعليق على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-hip-raise",
+    "name_ar": "رفع الحوض على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-incline-bench-press",
+    "name_ar": "الضغط على المقعد المائل على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-leg-press",
+    "name_ar": "دفع الأرجل على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-one-arm-upright-row",
+    "name_ar": "التجديف العمودي بذراع واحدة على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-overhead-shoulder-press",
+    "name_ar": "ضغط الكتف فوق الرأس على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-pistol-squat",
+    "name_ar": "قرفصاء المسدس على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-reverse-calf-raises",
+    "name_ar": "رفع السمانة العكسي على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-squat",
+    "name_ar": "القرفصاء على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-stiff-legged-deadlift",
+    "name_ar": "الرفعة الميتة بأرجل مشدودة على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-machine-upright-row",
+    "name_ar": "التجديف العمودي على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "smith-single-leg-split-squat",
+    "name_ar": "القرفصاء البلغارية على ساق واحدة على آلة سميث",
+    "instructions_ar": []
+  },
+  {
+    "id": "snatch",
+    "name_ar": "الخطف",
+    "instructions_ar": []
+  },
+  {
+    "id": "snatch-balance",
+    "name_ar": "توازن الخطف",
+    "instructions_ar": []
+  },
+  {
+    "id": "snatch-deadlift",
+    "name_ar": "الرفعة الميتة للخطف",
+    "instructions_ar": []
+  },
+  {
+    "id": "snatch-from-blocks",
+    "name_ar": "الخطف من الكتل",
+    "instructions_ar": []
+  },
+  {
+    "id": "snatch-pull",
+    "name_ar": "سحب الخطف",
+    "instructions_ar": []
+  },
+  {
+    "id": "snatch-shrug",
+    "name_ar": "رفع الأكتاف للخطف",
+    "instructions_ar": []
+  },
+  {
+    "id": "speed-band-overhead-triceps",
+    "name_ar": "تمديد الترايسبس فوق الرأس بالشريط السريع",
+    "instructions_ar": []
+  },
+  {
+    "id": "speed-box-squat",
+    "name_ar": "القرفصاء السريعة على الصندوق",
+    "instructions_ar": []
+  },
+  {
+    "id": "speed-squats",
+    "name_ar": "القرفصاء السريعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "spell-caster",
+    "name_ar": "الساحر بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "spider-crawl",
+    "name_ar": "زحف العنكبوت",
+    "instructions_ar": []
+  },
+  {
+    "id": "spider-curl",
+    "name_ar": "ثني البايسبس العنكبوتي بالبار على مقعد سكوت",
+    "instructions_ar": []
+  },
+  {
+    "id": "split-clean",
+    "name_ar": "الرفعة النظيفة بوضعية الانشقاق",
+    "instructions_ar": []
+  },
+  {
+    "id": "split-jerk",
+    "name_ar": "النطر بوضعية الانشقاق",
+    "instructions_ar": []
+  },
+  {
+    "id": "split-jump",
+    "name_ar": "وثب الانشقاق",
+    "instructions_ar": []
+  },
+  {
+    "id": "split-snatch",
+    "name_ar": "الخطف بوضعية الانشقاق",
+    "instructions_ar": []
+  },
+  {
+    "id": "split-squat-with-dumbbells",
+    "name_ar": "القرفصاء البلغارية بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "squat-jerk",
+    "name_ar": "النطر بالقرفصاء",
+    "instructions_ar": []
+  },
+  {
+    "id": "squat-with-bands",
+    "name_ar": "القرفصاء بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "squat-with-chains",
+    "name_ar": "القرفصاء بالسلاسل",
+    "instructions_ar": []
+  },
+  {
+    "id": "squat-with-plate-movers",
+    "name_ar": "القرفصاء مع منزلقات الأقراص",
+    "instructions_ar": []
+  },
+  {
+    "id": "squats-with-bands",
+    "name_ar": "القرفصاء بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "stair-climber",
+    "name_ar": "جهاز صعود الدرج",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-alternating-dumbbell-press",
+    "name_ar": "الضغط بالدمبل بالتبادل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-barbell-calf-raise",
+    "name_ar": "رفع السمانة بالبار من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-barbell-press-behind-neck",
+    "name_ar": "الضغط بالبار من خلف الرقبة من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-bent-over-one-arm-dumbbell-triceps-extension",
+    "name_ar": "تمديد الترايسبس بذراع واحدة بالدمبل من الوقوف منحنيًا",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-bent-over-two-arm-dumbbell-triceps-extension",
+    "name_ar": "تمديد الترايسبس بذراعين بالدمبل من الوقوف منحنيًا",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-biceps-cable-curl",
+    "name_ar": "ثني البايسبس بالكيبل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-bradford-press",
+    "name_ar": "ضغط برادفورد من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-cable-chest-press",
+    "name_ar": "ضغط الصدر بالكيبل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-cable-lift",
+    "name_ar": "الرفع بالكيبل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-cable-wood-chop",
+    "name_ar": "قطع الخشب بالكيبل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-calf-raises",
+    "name_ar": "رفع السمانة على الآلة من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-concentration-curl",
+    "name_ar": "ثني البايسبس بالتركيز من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-dumbbell-calf-raise",
+    "name_ar": "رفع السمانة بالدمبل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-dumbbell-press",
+    "name_ar": "الضغط بالدمبل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-dumbbell-reverse-curl",
+    "name_ar": "ثني البايسبس العكسي بالدمبل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-dumbbell-straight-arm-front-delt-raise-above-head",
+    "name_ar": "رفع الدالية الأمامية بالدمبل والذراعين مستقيمتين فوق الرأس من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-dumbbell-triceps-extension",
+    "name_ar": "تمديد الترايسبس بالدمبل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-dumbbell-upright-row",
+    "name_ar": "التجديف العمودي بالدمبل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-front-barbell-raise-over-head",
+    "name_ar": "الرفع الأمامي بالبار فوق الرأس من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-inner-biceps-curl",
+    "name_ar": "ثني البايسبس الداخلي بالدمبل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-leg-curl",
+    "name_ar": "ثني الساقين من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-long-jump",
+    "name_ar": "الوثب الطويل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-low-pulley-deltoid-raise",
+    "name_ar": "الرفع الجانبي بالبكرة المنخفضة من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-low-pulley-one-arm-triceps-extension",
+    "name_ar": "تمديد الترايسبس بذراع واحدة بالبكرة المنخفضة من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-military-press",
+    "name_ar": "الضغط العسكري بالبار من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-olympic-plate-hand-squeeze",
+    "name_ar": "ضغط اليد بقرص أولمبي من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-one-arm-cable-curl",
+    "name_ar": "ثني البايسبس بذراع واحدة بالكيبل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-one-arm-dumbbell-curl-over-incline-bench",
+    "name_ar": "ثني البايسبس بذراع واحدة بالدمبل فوق مقعد مائل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-one-arm-dumbbell-triceps-extension",
+    "name_ar": "تمديد الترايسبس بذراع واحدة بالدمبل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-overhead-barbell-triceps-extension",
+    "name_ar": "تمديد الترايسبس بالبار فوق الرأس من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-palm-in-one-arm-dumbbell-press",
+    "name_ar": "الضغط بذراع واحدة بالدمبل والكف للداخل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-palms-in-dumbbell-press",
+    "name_ar": "الضغط بالدمبل والكفان للداخل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-palms-up-barbell-behind-the-back-wrist-curl",
+    "name_ar": "ثني المعصم بالبار من خلف الظهر والكفان للأعلى من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-rope-crunch",
+    "name_ar": "الكرنش بالحبل من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-towel-triceps-extension",
+    "name_ar": "تمديد الترايسبس بالمنشفة من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "standing-two-arm-overhead-throw",
+    "name_ar": "الرمي فوق الرأس بذراعين من الوقوف",
+    "instructions_ar": []
+  },
+  {
+    "id": "star-jump",
+    "name_ar": "وثب النجمة",
+    "instructions_ar": []
+  },
+  {
+    "id": "stationary-bike",
+    "name_ar": "الدراجة الثابتة",
+    "instructions_ar": []
+  },
+  {
+    "id": "step-up-with-knee-raise",
+    "name_ar": "الطلوع على الدرج مع رفع الركبة",
+    "instructions_ar": []
+  },
+  {
+    "id": "stiff-leg-barbell-good-morning",
+    "name_ar": "جود مورنينج بالبار بأرجل مشدودة",
+    "instructions_ar": []
+  },
+  {
+    "id": "stiff-legged-barbell-deadlift",
+    "name_ar": "الرفعة الميتة بالبار بأرجل مشدودة",
+    "instructions_ar": []
+  },
+  {
+    "id": "stiff-legged-dumbbell-deadlift",
+    "name_ar": "الرفعة الميتة بالدمبل بأرجل مشدودة",
+    "instructions_ar": []
+  },
+  {
+    "id": "straight-arm-dumbbell-pullover",
+    "name_ar": "السحب العلوي بالدمبل والذراعين مستقيمتين",
+    "instructions_ar": []
+  },
+  {
+    "id": "straight-arm-pulldown",
+    "name_ar": "السحب العلوي والذراعان مستقيمتان",
+    "instructions_ar": []
+  },
+  {
+    "id": "straight-bar-bench-mid-rows",
+    "name_ar": "التجديف المتوسط بالبار المستقيم على المقعد",
+    "instructions_ar": []
+  },
+  {
+    "id": "straight-raises-on-incline-bench",
+    "name_ar": "الرفع المستقيم على مقعد مائل",
+    "instructions_ar": []
+  },
+  {
+    "id": "stride-jump-crossover",
+    "name_ar": "وثب الخطوة المتقاطع",
+    "instructions_ar": []
+  },
+  {
+    "id": "sumo-deadlift",
+    "name_ar": "الرفعة الميتة السومو",
+    "instructions_ar": []
+  },
+  {
+    "id": "sumo-deadlift-with-bands",
+    "name_ar": "الرفعة الميتة السومو بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "sumo-deadlift-with-chains",
+    "name_ar": "الرفعة الميتة السومو بالسلاسل",
+    "instructions_ar": []
+  },
+  {
+    "id": "supine-chest-throw",
+    "name_ar": "رمي الكرة من الصدر مستلقيًا على الظهر",
+    "instructions_ar": []
+  },
+  {
+    "id": "supine-one-arm-overhead-throw",
+    "name_ar": "الرمي فوق الرأس بذراع واحدة مستلقيًا على الظهر",
+    "instructions_ar": []
+  },
+  {
+    "id": "supine-two-arm-overhead-throw",
+    "name_ar": "الرمي فوق الرأس بذراعين مستلقيًا على الظهر",
+    "instructions_ar": []
+  },
+  {
+    "id": "suspended-fallout",
+    "name_ar": "الانبطاح المعلق على TRX",
+    "instructions_ar": []
+  },
+  {
+    "id": "suspended-push-up",
+    "name_ar": "تمرين الضغط المعلق على TRX",
+    "instructions_ar": []
+  },
+  {
+    "id": "suspended-reverse-crunch",
+    "name_ar": "الكرنش العكسي المعلق على TRX",
+    "instructions_ar": []
+  },
+  {
+    "id": "suspended-row",
+    "name_ar": "التجديف المعلق على TRX",
+    "instructions_ar": []
+  },
+  {
+    "id": "suspended-split-squat",
+    "name_ar": "القرفصاء المشقوقة المعلقة على TRX",
+    "instructions_ar": []
+  },
+  {
+    "id": "svend-press",
+    "name_ar": "ضغط سفند",
+    "instructions_ar": []
+  },
+  {
+    "id": "t-bar-row-with-handle",
+    "name_ar": "التجديف ببار T مع المقبض",
+    "instructions_ar": []
+  },
+  {
+    "id": "tate-press",
+    "name_ar": "ضغط تيت بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "thigh-abductor",
+    "name_ar": "تبعيد الفخذين",
+    "instructions_ar": []
+  },
+  {
+    "id": "thigh-adductor",
+    "name_ar": "ضم الفخذين",
+    "instructions_ar": []
+  },
+  {
+    "id": "tire-flip",
+    "name_ar": "قلب الإطار",
+    "instructions_ar": []
+  },
+  {
+    "id": "trap-bar-deadlift",
+    "name_ar": "الرفعة الميتة بالبار السداسي",
+    "instructions_ar": []
+  },
+  {
+    "id": "treadmill",
+    "name_ar": "جهاز المشي",
+    "instructions_ar": []
+  },
+  {
+    "id": "tricep-dumbbell-kickback",
+    "name_ar": "رفس الترايسبس بالدمبل للخلف",
+    "instructions_ar": []
+  },
+  {
+    "id": "triceps-overhead-extension-with-rope",
+    "name_ar": "تمديد الترايسبس فوق الرأس بالحبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "triceps-pushdown",
+    "name_ar": "تمديد الترايسبس بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "triceps-pushdown-rope-attachment",
+    "name_ar": "تمديد الترايسبس بالكيبل مع الحبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "triceps-pushdown-v-bar-attachment",
+    "name_ar": "تمديد الترايسبس بالكيبل مع بار V",
+    "instructions_ar": []
+  },
+  {
+    "id": "tuck-crunch",
+    "name_ar": "الكرنش المضموم",
+    "instructions_ar": []
+  },
+  {
+    "id": "two-arm-dumbbell-preacher-curl",
+    "name_ar": "ثني البايسبس بالدمبل بذراعين على مقعد سكوت",
+    "instructions_ar": []
+  },
+  {
+    "id": "two-arm-kettlebell-clean",
+    "name_ar": "الرفعة النظيفة بالكيتل بيل بذراعين",
+    "instructions_ar": []
+  },
+  {
+    "id": "two-arm-kettlebell-jerk",
+    "name_ar": "النطر بالكيتل بيل بذراعين",
+    "instructions_ar": []
+  },
+  {
+    "id": "two-arm-kettlebell-military-press",
+    "name_ar": "الضغط العسكري بالكيتل بيل بذراعين",
+    "instructions_ar": []
+  },
+  {
+    "id": "two-arm-kettlebell-row",
+    "name_ar": "التجديف بالكيتل بيل بذراعين",
+    "instructions_ar": []
+  },
+  {
+    "id": "underhand-cable-pulldowns",
+    "name_ar": "السحب العلوي بالكيبل بقبضة عكسية",
+    "instructions_ar": []
+  },
+  {
+    "id": "upright-barbell-row",
+    "name_ar": "التجديف العمودي بالبار",
+    "instructions_ar": []
+  },
+  {
+    "id": "upright-cable-row",
+    "name_ar": "التجديف العمودي بالكيبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "upright-row-with-bands",
+    "name_ar": "التجديف العمودي بالشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "v-bar-pulldown",
+    "name_ar": "السحب العلوي ببار V",
+    "instructions_ar": []
+  },
+  {
+    "id": "v-bar-pullup",
+    "name_ar": "العقلة ببار V",
+    "instructions_ar": []
+  },
+  {
+    "id": "vertical-swing",
+    "name_ar": "المرجحة العمودية بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "weighted-ball-hyperextension",
+    "name_ar": "التمديد الخلفي على الكرة مع الوزن",
+    "instructions_ar": []
+  },
+  {
+    "id": "weighted-ball-side-bend",
+    "name_ar": "الانحناء الجانبي على الكرة مع الوزن",
+    "instructions_ar": []
+  },
+  {
+    "id": "weighted-bench-dip",
+    "name_ar": "الغطس على المقعد مع الوزن",
+    "instructions_ar": []
+  },
+  {
+    "id": "weighted-crunches",
+    "name_ar": "كرنش البطن مع الوزن",
+    "instructions_ar": []
+  },
+  {
+    "id": "weighted-jump-squat",
+    "name_ar": "القرفصاء مع الوثب بالأوزان",
+    "instructions_ar": []
+  },
+  {
+    "id": "weighted-pull-ups",
+    "name_ar": "العقلة بالأوزان",
+    "instructions_ar": []
+  },
+  {
+    "id": "weighted-sissy-squat",
+    "name_ar": "قرفصاء سيسي بالأوزان",
+    "instructions_ar": []
+  },
+  {
+    "id": "weighted-sit-ups-with-bands",
+    "name_ar": "الجلوس من الاستلقاء بالأوزان مع الشريط المطاطي",
+    "instructions_ar": []
+  },
+  {
+    "id": "weighted-squat",
+    "name_ar": "القرفصاء بالأوزان",
+    "instructions_ar": []
+  },
+  {
+    "id": "wide-grip-barbell-bench-press",
+    "name_ar": "الضغط على المقعد بالبار بقبضة واسعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "wide-grip-decline-barbell-bench-press",
+    "name_ar": "الضغط على المقعد المنحدر بالبار بقبضة واسعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "wide-grip-decline-barbell-pullover",
+    "name_ar": "السحب العلوي بالبار على مقعد منحدر بقبضة واسعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "wide-grip-lat-pulldown",
+    "name_ar": "السحب العلوي بقبضة واسعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "wide-grip-pulldown-behind-the-neck",
+    "name_ar": "السحب العلوي من خلف الرقبة بقبضة واسعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "wide-grip-rear-pull-up",
+    "name_ar": "العقلة الخلفية بقبضة واسعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "wide-grip-standing-barbell-curl",
+    "name_ar": "ثني البايسبس بالبار من الوقوف بقبضة واسعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "wide-stance-barbell-squat",
+    "name_ar": "القرفصاء بالبار بوقفة واسعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "wide-stance-stiff-legs",
+    "name_ar": "الرفعة الميتة بأرجل مشدودة ووقفة واسعة",
+    "instructions_ar": []
+  },
+  {
+    "id": "wind-sprints",
+    "name_ar": "العدو السريع المتقطع",
+    "instructions_ar": []
+  },
+  {
+    "id": "wrist-roller",
+    "name_ar": "بكرة المعصم",
+    "instructions_ar": []
+  },
+  {
+    "id": "wrist-rotations-with-straight-bar",
+    "name_ar": "تدوير المعصم بالبار المستقيم",
+    "instructions_ar": []
+  },
+  {
+    "id": "yoke-walk",
+    "name_ar": "المشي بالنير",
+    "instructions_ar": []
+  },
+  {
+    "id": "zercher-squats",
+    "name_ar": "قرفصاء زيرشر",
+    "instructions_ar": []
+  },
+  {
+    "id": "zottman-curl",
+    "name_ar": "ثني زوتمان بالدمبل",
+    "instructions_ar": []
+  },
+  {
+    "id": "zottman-preacher-curl",
+    "name_ar": "ثني زوتمان بالدمبل على مقعد سكوت",
+    "instructions_ar": []
+  }
+]
