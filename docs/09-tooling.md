@@ -32,7 +32,7 @@ In CI setzt das Workflow `GUARD_DIFF_BASE`. Eine geschützte Datei im Diff brauc
 
 ## Locale
 
-`test/locale-required.spec.ts` verbietet `locale: Locale =` und ein Sprachliteral (`"en"`, `"de"`, `"es"`, `"pt"`) als Argument. Die Sprache kommt von `c.get("locale")` hinter `requireUser`, von `ToolContext.locale` in einem Tool, oder von `requestLocale()` an einer Kante ohne Nutzer-Middleware (Export-Seite, MCP-Handler, Cron). `test/entry-display-names.spec.ts` lässt `requestLocale()` in den Routen nur in `requireUser` und auf der Export-Seite zu.
+`test/locale-required.spec.ts` verbietet `locale: Locale =` und ein Sprachliteral (`"en"`, `"de"`, `"es"`, `"pt"`, `"ar"`) als Argument. Die Sprache kommt von `c.get("locale")` hinter `requireUser`, von `ToolContext.locale` in einem Tool, oder von `requestLocale()` an einer Kante ohne Nutzer-Middleware (Export-Seite, MCP-Handler, Cron). `test/entry-display-names.spec.ts` lässt `requestLocale()` in den Routen nur in `requireUser` und auf der Export-Seite zu.
 
 ## Modulgrenzen
 

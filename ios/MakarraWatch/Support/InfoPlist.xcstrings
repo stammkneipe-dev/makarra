@@ -5,6 +5,12 @@
       "comment" : "The app name. A brand name, the same in every language.",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makarra"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -34,6 +40,12 @@
     "NSHealthShareUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يقرأ النبض والطاقة النشطة أثناء حصص القوة."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -63,6 +75,12 @@
     "NSHealthUpdateUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحفظ حصة القوة مع النبض والطاقة النشطة في Apple Health."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Makarra</string>
+    <string name="wear_ongoing_channel">الحصة</string>
+    <string name="wear_ongoing_text">الحصة جارية – أنهِها على الهاتف</string>
+    <string name="wear_ended_channel">انتهت الحصة</string>
+    <string name="wear_ended_title">انتهت الحصة</string>
+    <string name="wear_ended_permission_lost">توقف تسجيل النبض. تستمر حصتك على الهاتف.</string>
+    <string name="wear_ended_taken_over">تولّى تطبيق آخر التسجيل. تستمر حصتك على الهاتف.</string>
+    <string name="wear_start_on_phone">بدء الحصة على الهاتف</string>
+    <string name="wear_done_finish_on_phone">كل شيء منجز – أنهِها على الهاتف</string>
+    <string name="wear_saved">محفوظ</string>
+    <string name="wear_discarded">متجاهل</string>
+    <string name="wear_complete">منجز</string>
+    <string name="wear_start">بدء</string>
+    <string name="wear_stop">إيقاف</string>
+    <string name="wear_skip_rest">تخطي الراحة</string>
+    <string name="wear_rest">راحة</string>
+    <string name="wear_more_reps">التكرارات +1</string>
+    <string name="wear_fewer_reps">التكرارات −1</string>
+    <string name="wear_heart_rate">%1$d نبضة/د</string>
+    <string name="wear_sets_done">%1$d/%2$d</string>
+    <string name="tile_label">Makarra</string>
+    <string name="tile_description">حصة جارية أو الهدف الأسبوعي</string>
+    <string name="wear_tile_running">جارية</string>
+    <string name="wear_tile_week_label">القوة هذا الأسبوع</string>
+</resources>

@@ -63,6 +63,7 @@ struct ExerciseNameTests {
         #expect(legacy.displayName(in: "en") == "Barbell Squat")
         #expect(legacy.displayName(in: "es") == "Barbell Squat")
         #expect(legacy.displayName(in: "pt") == "Barbell Squat")
+        #expect(legacy.displayName(in: "ar") == "Barbell Squat")
         #expect(ExerciseName.englishSubtitle(for: "Barbell Squat", english: "Barbell Squat") == nil)
         #expect(ExerciseName.englishSubtitle(for: "Sentadilla con barra", english: "Barbell Squat") == "Barbell Squat")
     }
