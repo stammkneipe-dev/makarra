@@ -24,6 +24,10 @@ async function ownExercise(token: string, kind: "strength" | "bike"): Promise<st
 }
 
 const BUILTIN_IDS = [
+  "ganzkoerper-einsteiger-2",
+  "ganzkoerper-einsteiger-1",
+  "kurzhantel-ganzkoerper-2",
+  "kurzhantel-ganzkoerper-1",
   "ganzkoerper-einsteiger-3",
   "kurzhantel-ganzkoerper-3",
   "oberkoerper-unterkoerper-4",
@@ -49,7 +53,7 @@ describe("program list", () => {
 
     const [first] = programs;
 
-    expect(first).toMatchObject({ builtin: true, sessions_per_week: 3, weeks: 8 });
+    expect(first).toMatchObject({ builtin: true, sessions_per_week: 2, weeks: 8 });
     expect(first?.workouts[0]?.exercises[0]).toMatchObject({
       exercise_id: "barbell-squat",
       exercise_name_de: "Kniebeuge mit Langhantel",

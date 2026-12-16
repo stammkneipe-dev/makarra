@@ -115,7 +115,7 @@ describe("mcp read tools", () => {
       .object({ target: z.number(), weeks: z.array(z.object({ met_target: z.boolean() })) })
       .parse(await structured(token, "get_week_stats", '{"weeks":2}'));
 
-    expect(stats.target).toBe(3);
+    expect(stats.target).toBe(2);
     expect(stats.weeks).toHaveLength(2);
   });
 

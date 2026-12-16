@@ -177,7 +177,7 @@ export async function createUserWithIdentity(
     db
       .prepare(
         "INSERT INTO profiles (user_id, display_name, weekly_strength_target, updated_at)" +
-          " VALUES (?1, ?2, 3, ?3)",
+          " VALUES (?1, ?2, 2, ?3)",
       )
       .bind(account.userId, account.displayName, account.nowIso),
   ]);

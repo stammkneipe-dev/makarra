@@ -42,7 +42,7 @@ describe("oidc login flow", () => {
       .bind("flow-user")
       .first();
 
-    expect(profile).toEqual({ display_name: "athlet", weekly_strength_target: 3 });
+    expect(profile).toEqual({ display_name: "athlet", weekly_strength_target: 2 });
   });
 });
 

@@ -3,12 +3,13 @@ import Foundation
 /// The three onboarding answers. Not stored.
 struct ProgramAnswers: Equatable, Sendable {
     enum Frequency: Int, CaseIterable, Identifiable, Sendable {
-        case two = 2, three = 3, four = 4, fiveToSix = 5
+        case one = 1, two = 2, three = 3, four = 4, fiveToSix = 5
 
         var id: Int { rawValue }
 
         var label: String {
             switch self {
+            case .one: String(localized: "1×")
             case .two: String(localized: "2×")
             case .three: String(localized: "3×")
             case .four: String(localized: "4×")
@@ -44,7 +45,8 @@ struct ProgramAnswers: Equatable, Sendable {
         }
     }
 
-    var frequency: Frequency = .three
+    /// Two, not three: a newcomer should start with a week they can keep.
+    var frequency: Frequency = .two
     var experience: Experience = .new
     var equipment: Equipment = .gym
 }
@@ -52,15 +54,23 @@ struct ProgramAnswers: Equatable, Sendable {
 /// Picks a built-in plan from the answers (issue #68, 7.4). Ids are the stable built-in slugs.
 enum ProgramSuggestion {
     static let fullBody = "ganzkoerper-einsteiger-3"
+    static let fullBody2 = "ganzkoerper-einsteiger-2"
+    static let fullBody1 = "ganzkoerper-einsteiger-1"
     static let dumbbells = "kurzhantel-ganzkoerper-3"
+    static let dumbbells2 = "kurzhantel-ganzkoerper-2"
+    static let dumbbells1 = "kurzhantel-ganzkoerper-1"
     static let upperLower = "oberkoerper-unterkoerper-4"
     static let pushPullLegs3 = "push-pull-beine-3"
     static let pushPullLegs6 = "push-pull-beine-6"
 
     static func bestID(_ answers: ProgramAnswers) -> String {
         switch (answers.equipment, answers.experience, answers.frequency) {
+        case (.dumbbells, _, .one): dumbbells1
+        case (.dumbbells, _, .two): dumbbells2
         case (.dumbbells, _, _): dumbbells
-        case (.gym, .new, _), (.gym, _, .two): fullBody
+        case (.gym, _, .one): fullBody1
+        case (.gym, _, .two): fullBody2
+        case (.gym, .new, _): fullBody
         case (.gym, .underAYear, .three): fullBody
         case (.gym, .underAYear, _): upperLower
         case (.gym, .overAYear, .three): pushPullLegs3
