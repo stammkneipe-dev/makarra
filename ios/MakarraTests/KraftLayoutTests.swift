@@ -18,8 +18,10 @@ struct KraftLayoutTests {
         #expect(KraftLayout.todayFirst(today: [], run: nil))
     }
 
-    @Test func aPlanForTodayKeepsTheStatsFirst() throws {
-        #expect(!KraftLayout.todayFirst(today: [try plan()], run: nil))
+    @Test func aPlanForTodayComesBeforeTheProgram() throws {
+        let today = [try plan()]
+        #expect(KraftLayout.todayFirst(today: today, run: nil))
+        #expect(KraftLayout.todayFirst(today: today, run: try run("active")))
     }
 
     @Test func anActiveRunKeepsItsCardAsTheStart() throws {

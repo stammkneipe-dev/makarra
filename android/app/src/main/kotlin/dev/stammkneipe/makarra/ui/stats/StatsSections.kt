@@ -32,6 +32,21 @@ internal fun LazyListScope.statsSections(
     heatmapSections(state.weeks)
     musclesSection(state)
     progressionSection(state, onOpenProgress)
+    calculatorSection(state)
+}
+
+internal fun LazyListScope.calculatorSection(state: KraftStatsState) {
+    val best =
+        when (val progression = state.progression) {
+            is Load.Ready -> progression.value.maxByOrNull { it.lastE1rmKg ?: 0.0 }
+            else -> null
+        }
+    item(key = "calculator") {
+        Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
+            DashSectionTitle(stringResource(R.string.stats_calc_title))
+            DashCard { CalculatorCard(best?.lastE1rmKg, best?.exerciseDisplayName) }
+        }
+    }
 }
 
 private fun LazyListScope.weeksSection(state: KraftStatsState) {

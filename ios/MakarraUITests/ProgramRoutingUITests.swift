@@ -9,6 +9,15 @@ final class ProgramRoutingUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testTodayCanStartWithoutScrollingPastStats() {
+        let app = launch(demo: "planned")
+        let start = app.buttons["Training starten"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        XCTAssertTrue(start.isHittable)
+        start.tap()
+        XCTAssertTrue(app.buttons["Trainingsoptionen"].waitForExistence(timeout: 5))
+    }
+
     func testEachPlanRowOpensItsOwnDetail() {
         let app = launch()
         openList(app)
@@ -37,9 +46,9 @@ final class ProgramRoutingUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Trainingspläne"].waitForExistence(timeout: 10), "Alle Pläne opened another page")
     }
 
-    private func launch() -> XCUIApplication {
+    private func launch(demo: String = "programs") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchEnvironment["MAKARRA_DEMO"] = "programs"
+        app.launchEnvironment["MAKARRA_DEMO"] = demo
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
         return app

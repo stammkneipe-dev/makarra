@@ -11,6 +11,8 @@ enum DemoLaunch: String {
     case signedOut = "signed-out"
     /// Signed in, nothing planned today, no workout running.
     case empty
+    /// A startable plan for today, with the same stats as `empty`.
+    case planned
     /// Signed in with a workout running: one set done, the rest counting down.
     case live
     /// Signed in with two Trainingspläne to choose from, so a UI test can prove each row opens
@@ -186,7 +188,7 @@ private struct DemoAPI {
             return #"{"user":{"id":"u-demo","email":"demo@example.com","created_at":"2026-01-01T00:00:00.000Z"}}"#
         case ["api", "tokens"]:
             return #"{"tokens":[{"id":"t-1","name":"iPhone","created_at":"2026-11-30T20:00:00.000Z","last_used_at":"2026-12-08T07:00:00.000Z","revoked_at":null}]}"#
-        case ["api", "plans"]: return #"{"plans":[\#(plan(day(-1)))]}"#
+        case ["api", "plans"]: return #"{"plans":[\#(plan)]}"#
         case ["api", "templates"]: return #"{"templates":[]}"#
         case ["api", "programs"]:
             return demo == .programs
@@ -256,9 +258,12 @@ private struct DemoAPI {
         return String(exercise.dropLast()) + #","shared_secondary":1,"last_used_on":"\#(day(-1))"}"#
     }
 
-    /// The plan the strength session finished, with Rudern left out, so the detail shows "nicht gemacht" (#228).
-    private func plan(_ day: String) -> String { #"""
-    {"id":"p-1","client_request_id":null,"planned_on":"\#(day)","title":"Oberkörper A","notes":null,"status":"done","session_id":"s-1",
+    /// Normally yesterday's finished plan (#228). The planned demo uses it before the workout.
+    private var plan: String {
+        let day = day(demo == .planned ? 0 : -1)
+        let state = demo == .planned ? #""status":"planned","session_id":null"# : #""status":"done","session_id":"s-1""#
+        return #"""
+    {"id":"p-1","client_request_id":null,"planned_on":"\#(day)","title":"Oberkörper A","notes":null,\#(state),
      "exercises":[{"id":"pe1","exercise_id":"barbell-bench-press-medium-grip","exercise_name":"Barbell Bench Press","exercise_name_de":"Bankdrücken","exercise_equipment":"barbell","position":1,"notes":null,
        "sets":[{"id":"ps1","set_number":1,"reps":8,"weight_kg":60,"rest_seconds":120,"duration_s":null,"distance_m":null,"level":null}]},
       {"id":"pe2","exercise_id":"bent-over-barbell-row","exercise_name":"Bent Over Barbell Row","exercise_name_de":"Rudern vorgebeugt","position":2,"notes":null,
