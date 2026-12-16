@@ -4431,6 +4431,28 @@
         }
       }
     },
+    "Bildschirm im Training an lassen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the screen on during workouts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener la pantalla encendida durante el entrenamiento"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manter a tela ligada durante o treino"
+          }
+        }
+      }
+    },
     "bis": {
       "localizations": {
         "en": {
@@ -5587,6 +5609,7 @@
       }
     },
     "Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft. Aufwärmsätze vorschlagen setzt vor jede Kraftübung mit Gewicht leere Stange, 50, 70 und 85 % des Arbeitsgewichts. Aufwärmsätze zählen nicht in Bestleistungen und Statistiken.": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -5604,6 +5627,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "O descanso padrão vale para treinos livres e exercícios adicionados; os planos trazem o próprio. O gongo e a vibração também tocam no modo silencioso enquanto o app está aberto. Sugerir séries de aquecimento coloca barra vazia, 50, 70 e 85% da carga de trabalho antes de cada exercício de força com peso. Séries de aquecimento não contam para recordes nem estatísticas."
+          }
+        }
+      }
+    },
+    "Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft. Aufwärmsätze vorschlagen setzt vor jede Kraftübung mit Gewicht leere Stange, 50, 70 und 85 % des Arbeitsgewichts. Aufwärmsätze zählen nicht in Bestleistungen und Statistiken. Bildschirm im Training an lassen verhindert, dass der Bildschirm während eines laufenden Trainings dimmt oder sperrt. Das kostet mehr Akku. Im Energiesparmodus oder mit adaptiver Energie kann iOS das Gerät trotzdem schlafen lassen; mit der Seitentaste sperrst du jederzeit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The default rest applies to free workouts and added exercises. Plans bring their own. The gong and vibration also play in silent mode while the app is running. Suggest warm-up sets adds an empty bar, then 50, 70 and 85% of the working weight, before each strength exercise with weight. Warm-up sets do not count toward personal records and stats. Keeping the screen on during workouts stops the screen from dimming or locking while a workout is running. That uses more battery. In Low Power Mode or with Adaptive Power, iOS can still let the device sleep; the side button locks it at any time."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La pausa estándar vale para entrenamientos libres y ejercicios añadidos; los planes traen la suya. El gong y la vibración también suenan en modo silencio mientras la app esté abierta. Sugerir series de calentamiento añade antes de cada ejercicio de fuerza con peso una barra vacía y luego el 50, 70 y 85 % del peso de trabajo. Las series de calentamiento no cuentan para récords personales ni estadísticas. Mantener la pantalla encendida durante el entrenamiento evita que la pantalla se atenúe o se bloquee mientras entrenas. Eso consume más batería. En modo de bajo consumo o con energía adaptativa, iOS puede dejar que el dispositivo se duerma igualmente; el botón lateral lo bloquea en cualquier momento."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O descanso padrão vale para treinos livres e exercícios adicionados; os planos trazem o próprio. O gongo e a vibração também tocam no modo silencioso enquanto o app está aberto. Sugerir séries de aquecimento coloca barra vazia, 50, 70 e 85% da carga de trabalho antes de cada exercício de força com peso. Séries de aquecimento não contam para recordes nem estatísticas. Manter a tela ligada durante o treino evita que a tela escureça ou bloqueie enquanto o treino roda. Isso gasta mais bateria. No modo de baixo consumo ou com energia adaptativa, o iOS ainda pode deixar o dispositivo dormir; o botão lateral bloqueia a qualquer momento."
           }
         }
       }

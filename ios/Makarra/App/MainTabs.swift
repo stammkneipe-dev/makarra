@@ -73,6 +73,9 @@ struct MainTabs: View {
         .workoutAccessory(training: training, shown: selection.showsWorkoutAccessory(workoutRunning: training.draft != nil)) {
             selection = AppTab.training
         }
+        // #373: the screen stays on only while the live workout is the surface on screen, so a
+        // workout left running in another tab cannot hold the phone awake.
+        .modifier(KeepScreenOnDuringWorkout(workoutRunning: training.draft != nil, liveScreenVisible: selection == AppTab.training))
         .onChange(of: router.pending, initial: true) { _, request in
             if let request { selection = request.tab }
         }

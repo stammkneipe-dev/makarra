@@ -12,6 +12,9 @@ struct LiveTrainingView: View {
     @State private var adjusting: SetValueSelection?
     /// The value that flies between its chip and the adjuster.
     @Namespace private var valueMorph
+    /// The same device setting as Einstellungen → Training (#373), so the decision can be made
+    /// right where it matters; it never leaves this phone.
+    @AppStorage(KeepScreenOnPreference.key) private var keepScreenOn = KeepScreenOnPreference.defaultOn
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -86,6 +89,10 @@ struct LiveTrainingView: View {
                             if draft.openSetCount > 0, draft.canFinish {
                                 Button("Training vorzeitig beenden", systemImage: "flag.checkered") { confirmingFinish = true }
                             }
+                            // In context, with the same setting as Einstellungen → Training; the
+                            // menu Toggle carries its on/off state to VoiceOver on its own.
+                            Toggle("Bildschirm im Training an lassen", isOn: $keepScreenOn)
+                                .accessibilityIdentifier("workout.keep-screen-on")
                             Divider()
                             Button("Training verwerfen", systemImage: "trash", role: .destructive) { confirmingDiscard = true }
                         } label: {
