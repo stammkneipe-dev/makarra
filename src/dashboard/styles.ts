@@ -23,6 +23,10 @@ p{margin:0 0 12px}
 padding:14px 22px;border-radius:12px;text-decoration:none;margin:8px 0 12px}
 .button:focus-visible,a:focus-visible{outline:3px solid var(--kraft);outline-offset:3px}
 .note{font-size:15px;color:var(--ink2)}
+.store-badge{display:inline-block;margin:8px 0 12px}
+.store-badge img{display:block;height:40px;width:auto}
+.android-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.android-links a{font-weight:600}
 .hero{display:grid;gap:24px;align-items:center;padding-bottom:40px}
 .shot{display:block;width:100%;max-width:280px;height:auto;border-radius:28px;
 border:1px solid var(--line);margin:0 auto}
