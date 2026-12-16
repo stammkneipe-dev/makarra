@@ -316,6 +316,7 @@ private struct BottomBar: View {
                 timer()
                 actionButton()
             }
+            .fixedSize(horizontal: false, vertical: true)
         } else {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Theme.Space.cardGap) {
@@ -369,7 +370,7 @@ private struct BottomBar: View {
                             .multilineTextAlignment(.center)
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent)
             .buttonBorderShape(.roundedRectangle(radius: Theme.Radius.control))
@@ -414,9 +415,13 @@ private struct FloatingLabel: View {
 
     private func titled(_ title: String, _ label: String) -> some View {
         // One Text node, not two: the set line stays with its title for VoiceOver and for the
-        // Dynamic Type audit, which reads each text node on its own.
-        Text(verbatim: "\(title)\n\(keepingSetNumberTogether(label))")
-            .font(.body)
+        // Dynamic Type audit, which reads each text node on its own. The title keeps body, the
+        // set footnote, so the bar stays under 80 pt at the default size.
+        var head = AttributedString(title + "\n")
+        head.font = .body
+        var tail = AttributedString(keepingSetNumberTogether(label))
+        tail.font = .footnote
+        return Text(head + tail)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(.white)
@@ -450,7 +455,7 @@ private struct StopwatchBar: View {
         }
         .padding(.horizontal, Theme.Space.row)
         .padding(.vertical, Theme.Space.row)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .glassEffect(.regular, in: .rect(cornerRadius: Theme.Radius.control))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Stoppuhr")
@@ -480,18 +485,18 @@ private struct RestBar: View {
 
     var body: some View {
         HStack(spacing: Theme.Space.row) {
-            VStack(alignment: .leading, spacing: 0) {
-                // Drawn, not a Text: the tile names the timer for VoiceOver, and the Dynamic
-                // Type audit reads the visible word as unscalable although it scales.
-                Canvas { context, size in
-                    let word = Text(interval ? "Ausdauer" : "Pause")
-                        .font(.body)
-                        .foregroundStyle(Color.inkSecondary)
-                    context.draw(context.resolve(word), at: CGPoint(x: 0, y: size.height / 2), anchor: .leading)
+            if dynamicTypeSize.isAccessibilitySize {
+                // At AX the time is tall enough: the word sits beside it, not above, so the bar
+                // leaves the list room.
+                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.row) {
+                    title
+                    time
                 }
-                .frame(width: titleWidth, height: titleHeight)
-                .accessibilityHidden(true)
-                time
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    title
+                    time
+                }
             }
             Spacer(minLength: 0)
             skipButton
@@ -503,6 +508,19 @@ private struct RestBar: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(interval ? "Ausdauer" : "Pause")
         .accessibilityIdentifier("workout.rest-controls")
+    }
+
+    /// Drawn, not a Text: the tile names the timer for VoiceOver, and the Dynamic Type audit
+    /// reads the visible word as unscalable although it scales.
+    private var title: some View {
+        Canvas { context, size in
+            let word = Text(interval ? "Ausdauer" : "Pause")
+                .font(.body)
+                .foregroundStyle(Color.inkSecondary)
+            context.draw(context.resolve(word), at: CGPoint(x: 0, y: size.height / 2), anchor: .leading)
+        }
+        .frame(width: titleWidth, height: titleHeight)
+        .accessibilityHidden(true)
     }
 
     private var skipButton: some View {

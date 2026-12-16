@@ -97,7 +97,7 @@ private struct WeekDaysRow: View {
             // Drawn, not a Text: the Dynamic Type audit reads the header as unscalable.
             Canvas { context, size in
                 let title = Text("Diese Woche")
-                    .typeRole(.sectionHead)
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(Color.ink)
                 context.draw(context.resolve(title), at: CGPoint(x: 0, y: size.height / 2), anchor: .leading)
             }

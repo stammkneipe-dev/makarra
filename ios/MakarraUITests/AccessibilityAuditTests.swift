@@ -29,7 +29,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testLiveWorkout() throws {
         for size in TextSize.allCases {
             let app = launch(.live, size)
-            XCTAssertTrue(app.buttons["Überspringen"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["Pause überspringen"].waitForExistence(timeout: 10))
             // The floating "Satz erledigt" button reads as "<Übung> · Satz 2 erledigen".
             XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bankdrücken' AND label ENDSWITH 'erledigen'")).firstMatch.exists)
             try audit(app, "Kraft live", size)
