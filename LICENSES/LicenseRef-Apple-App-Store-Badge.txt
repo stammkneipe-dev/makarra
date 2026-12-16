@@ -1,0 +1,4 @@
+Apple App Store badge artwork: Copyright Apple Inc. "Apple", "App Store" and the Apple logo
+are trademarks of Apple Inc. The badge may only be used to link to Makarra's App Store product
+page, following Apple's App Store Marketing Guidelines:
+https://developer.apple.com/app-store/marketing/guidelines/

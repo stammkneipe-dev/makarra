@@ -14,7 +14,7 @@ Trainingslog fürs Studio: Pläne, Live-Training mit Pausen-Timer, Fortschritt u
 [![Obtainium – mit Watch](https://img.shields.io/badge/Obtainium%20%E2%80%93%20mit%20Watch-6438B5?style=flat-square)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22dev.stammkneipe.makarra%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fstammkneipe-dev%2Fmakarra%22%2C%22author%22%3A%22stammkneipe-dev%22%2C%22name%22%3A%22Makarra%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22makarra-%5B0-9%5D%2B%5C%5C%5C%5C.%5B0-9%5D%2B%5C%5C%5C%5C.%5B0-9%5D%2B%28-%5B0-9A-Za-z.-%5D%2B%29%3F-play%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22about%5C%22%3A%5C%22Trainingslog%20f%5C%5Cu00fcrs%20Studio%20%5C%5Cu2014%20Konto-Sync%20%5C%5Cu00fcber%20makarra.stammkneipe.dev%2C%20ohne%20Werbung%20und%20ohne%20Tracking%2C%20mit%20Watch-Link.%5C%22%7D%22%7D)
 [![Obtainium – ohne Google](https://img.shields.io/badge/Obtainium%20%E2%80%93%20ohne%20Google-6438B5?style=flat-square)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22dev.stammkneipe.makarra%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fstammkneipe-dev%2Fmakarra%22%2C%22author%22%3A%22stammkneipe-dev%22%2C%22name%22%3A%22Makarra%20%28ohne%20Google%29%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22makarra-%5B0-9%5D%2B%5C%5C%5C%5C.%5B0-9%5D%2B%5C%5C%5C%5C.%5B0-9%5D%2B%28-%5B0-9A-Za-z.-%5D%2B%29%3F-foss%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22about%5C%22%3A%5C%22Trainingslog%20f%5C%5Cu00fcrs%20Studio%20ohne%20Google-Dienste%20und%20ohne%20Watch-Link%20%5C%5Cu2014%20Konto-Sync%20%5C%5Cu00fcber%20makarra.stammkneipe.dev%2C%20ohne%20Werbung%20und%20ohne%20Tracking.%5C%22%7D%22%7D)
 
-[GitHub Releases](https://github.com/stammkneipe-dev/makarra/releases) · [iOS-Beta über TestFlight](https://testflight.apple.com/join/Rd5jsHt7)
+[App Store](https://apps.apple.com/de/app/makarra/id6841664338) · [GitHub Releases](https://github.com/stammkneipe-dev/makarra/releases) · Google Play Store bald
 
 Die beiden Obtainium-Configs teilen sich dieselbe App-ID (`dev.stammkneipe.makarra`) — pro Gerät geht nur eine; „mit Watch“ ist die Play-Variante, „ohne Google“ die foss-Variante ohne Play Services.
 <!-- F-Droid: Badge und Link erst nach der Aufnahme in F-Droid eintragen. -->
@@ -107,7 +107,7 @@ Heute · Live-Training · Statistik · Trainingskalender · Muskelgruppen · Pl�
 Trainingslog fürs Studio: eine iPhone-App und ein Cloudflare Worker als Backend. Kostenlos, ohne Abo, ohne Werbung.
 
 - **Website:** <https://makarra.stammkneipe.dev/> ist die öffentliche Landingpage.
-- **iOS-App:** liegt in `ios/`. Die öffentliche Beta läuft über TestFlight: <https://testflight.apple.com/join/Rd5jsHt7>. Nach dem Release im App Store wird der Download-Link in `src/dashboard/site.ts` (`DOWNLOAD_URL`) auf die App-Store-URL mit Kampagnenparametern umgestellt (`src/dashboard/app-store.ts`).
+- **iOS-App:** liegt in `ios/`. Die App ist im App Store: <https://apps.apple.com/de/app/makarra/id6841664338>. Der Download-Link in `src/dashboard/site.ts` (`DOWNLOAD_URL`) zeigt darauf; `src/dashboard/app-store.ts` hält Badge und Kampagnen-URL. TestFlight bleibt für Beta-Builds über `ios/scripts/testflight.sh`.
 - **Worker:** Hono, Zod und D1 auf `makarra.stammkneipe.dev` (`wrangler.jsonc`). Er speichert Nutzer, Trainings, Pläne und Körpergewicht und stellt die JSON-API unter `/api/` bereit.
 
 ## Seiten
