@@ -185,7 +185,7 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// Drags from the middle of the screen, above the floating bar, until `element` can be tapped.
     private func scroll(_ app: XCUIApplication, until element: XCUIElement) {
-        for _ in 0..<20 where !(element.exists && element.isHittable) {
+        for _ in 0..<40 where !(element.exists && element.isHittable) {
             drag(app, from: 0.5, to: 0.2)
         }
         // Hittable can mean a sliver above the floating bar, and a tap while the list still glides

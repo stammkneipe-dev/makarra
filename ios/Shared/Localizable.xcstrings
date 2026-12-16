@@ -4237,6 +4237,9 @@
         }
       }
     },
+    "1×": {
+      "shouldTranslate": false
+    },
     "1RM geschätzt %@ kg": {
       "localizations": {
         "ar": {
@@ -4270,9 +4273,6 @@
           }
         }
       }
-    },
-    "1×": {
-      "shouldTranslate": false
     },
     "2×": {
       "shouldTranslate": false
@@ -5692,6 +5692,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple Health недоступний на цьому пристрої."
+          }
+        }
+      }
+    },
+    "Apple Health ist auf diesem Gerät nicht verfügbar. Du kannst alles von Hand eintragen.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health غير متاح على هذا الجهاز. يمكنك إدخال كل شيء يدويًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health is not available on this device. You can enter everything by hand."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Salud no está disponible en este dispositivo. Puedes introducirlo todo a mano."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O app Saúde não está disponível neste dispositivo. Você pode inserir tudo manualmente."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health недоступне на цьому пристрої. Ти можеш вносити все вручну."
+          }
+        }
+      }
+    },
+    "Apple Health ist eingerichtet. Was du erlaubt hast, änderst du in der Health-App unter „Teilen → Apps → Makarra“.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم إعداد Apple Health. لتغيير ما سمحت به، افتح تطبيق صحتي من «المشاركة ← التطبيقات ← Makarra»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health is set up. To change what you allowed, open the Health app under “Sharing → Apps → Makarra”."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Salud está configurado. Para cambiar lo que permitiste, abre la app Salud en «Compartir → Apps → Makarra»."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O app Saúde está configurado. Para mudar o que você permitiu, abra o app Saúde em “Compartilhamento → Apps → Makarra”."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health налаштовано. Змінити дозволи можна в програмі «Здоровʼя» в розділі «Спільний доступ → Програми → Makarra»."
           }
         }
       }
@@ -8238,6 +8306,40 @@
         }
       }
     },
+    "Dein Plan": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خطتك"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plan"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu plan"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu plano"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Твій план"
+          }
+        }
+      }
+    },
     "Dein Wochenziel ist %lld. Der Wochenring passt dann zum Plan.": {
       "localizations": {
         "ar": {
@@ -8268,6 +8370,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Твоя тижнева ціль — %lld. Тоді тижневе кільце відповідатиме плану."
+          }
+        }
+      }
+    },
+    "Dein Wochenziel: %lld Krafttrainings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هدفك الأسبوعي: %lld تمارين قوة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your weekly goal: %lld strength workouts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu objetivo semanal: %lld entrenamientos de fuerza"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua meta semanal: %lld treinos de força"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Твоя мета на тиждень: %lld силових тренувань"
           }
         }
       }
@@ -8546,6 +8682,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Токен не вдалося зберегти в сховищі ключів."
+          }
+        }
+      }
+    },
+    "Der Wochenring zeigt, wie viele Krafttrainings du diese Woche geschafft hast.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُظهر الحلقة الأسبوعية عدد تمارين القوة التي أنجزتها هذا الأسبوع."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The weekly ring shows how many strength workouts you did this week."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El anillo semanal muestra cuántos entrenamientos de fuerza hiciste esta semana."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O anel semanal mostra quantos treinos de força você fez nesta semana."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тижневе кільце показує, скільки силових тренувань ти зробив цього тижня."
           }
         }
       }
@@ -9732,6 +9902,40 @@
         }
       }
     },
+    "Drei kurze Fragen, dann schlägt Makarra dir einen Plan vor.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ثلاثة أسئلة قصيرة، ثم يقترح عليك Makarra خطة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three short questions, then Makarra suggests a plan."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tres preguntas cortas y Makarra te sugiere un plan."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Três perguntas rápidas e o Makarra sugere um plano."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Три короткі запитання, і Makarra запропонує тобі план."
+          }
+        }
+      }
+    },
     "Drop": {
       "localizations": {
         "ar": {
@@ -9762,6 +9966,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Дроп"
+          }
+        }
+      }
+    },
+    "Du entscheidest, was Makarra lesen und schreiben darf. Ohne Apple Health trägst du alles von Hand ein.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أنت تقرر ما يمكن لـ Makarra قراءته وكتابته. بدون Apple Health تُدخل كل شيء يدويًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You decide what Makarra may read and write. Without Apple Health, you enter everything by hand."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tú decides qué puede leer y escribir Makarra. Sin Apple Salud, lo introduces todo a mano."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você decide o que o Makarra pode ler e gravar. Sem o app Saúde, você insere tudo manualmente."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ти вирішуєш, що Makarra може читати й записувати. Без Apple Health ти вносиш усе вручну."
           }
         }
       }
@@ -10170,6 +10408,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вправа з такою назвою вже існує."
+          }
+        }
+      }
+    },
+    "Einführung ansehen": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض المقدمة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View introduction"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver introducción"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver introdução"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переглянути вступ"
           }
         }
       }
@@ -11150,6 +11422,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Досвід"
+          }
+        }
+      }
+    },
+    "Erfahrung und Geräte": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخبرة والمعدات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experience and equipment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experiencia y equipo"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experiência e equipamento"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Досвід і обладнання"
           }
         }
       }
@@ -17425,6 +17731,40 @@
     "m": {
       "shouldTranslate": false
     },
+    "Makarra ist dein Trainingslog für Kraft, Rad, Schwimmen und Gewicht. Ein Trainingsplan sagt dir, was als Nächstes dran ist, und steigert die Gewichte.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makarra هو سجل تدريبك للقوة وركوب الدراجة والسباحة والوزن. تخبرك خطة التدريب بما هو التالي وتزيد الأوزان."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makarra is your training log for strength, cycling, swimming and weight. A training plan tells you what comes next and raises the weights."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makarra es tu registro de entrenamiento de fuerza, ciclismo, natación y peso. Un plan de entrenamiento te dice qué toca después y aumenta los pesos."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Makarra é seu registro de treinos de força, ciclismo, natação e peso. Um plano de treino diz o que vem a seguir e aumenta as cargas."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makarra — твій журнал тренувань для сили, велосипеда, плавання й ваги. План тренувань підказує, що далі, і збільшує ваги."
+          }
+        }
+      }
+    },
     "Makarra liest dein Körpergewicht aus Apple Health, zum Beispiel von der Waage, und speichert Wiegungen aus der App dort.": {
       "localizations": {
         "ar": {
@@ -22328,6 +22668,40 @@
         }
       }
     },
+    "Plan ansehen": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض الخطة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View plan"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver plan"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver plano"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переглянути план"
+          }
+        }
+      }
+    },
     "Plan bearbeiten": {
       "localizations": {
         "ar": {
@@ -22426,6 +22800,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Завершити план?"
+          }
+        }
+      }
+    },
+    "Plan finden": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العثور على خطة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find a plan"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar un plan"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encontrar um plano"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Знайти план"
           }
         }
       }
@@ -23860,6 +24268,40 @@
         }
       }
     },
+    "Schon ein oder zwei Tage pro Woche bringen dich weiter. Du kannst das Ziel jederzeit ändern.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حتى يوم أو يومان في الأسبوع يساعدانك على التقدم. يمكنك تغيير الهدف في أي وقت."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Even one or two days a week move you forward. You can change the goal any time."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incluso uno o dos días por semana te hacen avanzar. Puedes cambiar el objetivo cuando quieras."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesmo um ou dois dias por semana já fazem diferença. Você pode mudar a meta quando quiser."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Навіть один-два дні на тиждень уже допомагають. Мету можна змінити будь-коли."
+          }
+        }
+      }
+    },
     "Schreiben: Erlaubt": {
       "localizations": {
         "ar": {
@@ -23958,6 +24400,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Запис: ще не запитано"
+          }
+        }
+      }
+    },
+    "Schritt %lld von %lld": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخطوة %lld من %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld of %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paso %lld de %lld"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etapa %lld de %lld"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Крок %lld з %lld"
           }
         }
       }
@@ -24644,6 +25120,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пізніше"
+          }
+        }
+      }
+    },
+    "Später entscheiden": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "القرار لاحقًا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decide later"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decidir más tarde"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decidir depois"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вирішити пізніше"
           }
         }
       }
@@ -25806,6 +26316,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Колір тексту: %@"
+          }
+        }
+      }
+    },
+    "Tippe auf „Weiter“, um den Apple-Health-Dialog zu öffnen.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط على «متابعة» لفتح مربع حوار Apple Health."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap “Continue” to open the Apple Health dialog."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca «Continuar» para abrir el diálogo de Apple Salud."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque em “Continuar” para abrir a caixa de diálogo do app Saúde."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Торкнися «Далі», щоб відкрити діалог Apple Health."
           }
         }
       }
@@ -29350,40 +29894,6 @@
         }
       }
     },
-    "Wähle die erste Übung, dann trägst du hier deine Sätze ein.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اختر التمرين الأول ثم سجّل مجموعاتك هنا."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick your first exercise, then log your sets here."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige tu primer ejercicio y luego registra aquí tus series."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escolha o primeiro exercício e registre suas séries aqui."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Обери першу вправу, потім записуй тут свої підходи."
-          }
-        }
-      }
-    },
     "Wähle deine Muskeln.": {
       "localizations": {
         "ar": {
@@ -29420,6 +29930,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Обери свої м’язи."
+          }
+        }
+      }
+    },
+    "Wähle die erste Übung, dann trägst du hier deine Sätze ein.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر التمرين الأول ثم سجّل مجموعاتك هنا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick your first exercise, then log your sets here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige tu primer ejercicio y luego registra aquí tus series."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolha o primeiro exercício e registre suas séries aqui."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обери першу вправу, потім записуй тут свої підходи."
           }
         }
       }
@@ -30444,6 +30988,40 @@
         }
       }
     },
+    "Willkommen bei Makarra": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مرحبًا بك في Makarra"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to Makarra"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bienvenido a Makarra"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boas-vindas ao Makarra"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вітаємо в Makarra"
+          }
+        }
+      }
+    },
     "Wird als Vorlage gespeichert, sobald du ihn planst.": {
       "localizations": {
         "ar": {
@@ -31382,618 +31960,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Останнє: %1$@"
-          }
-        }
-      }
-    },
-    "Apple Health ist auf diesem Gerät nicht verfügbar. Du kannst alles von Hand eintragen.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Health غير متاح على هذا الجهاز. يمكنك إدخال كل شيء يدويًا."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Health is not available on this device. You can enter everything by hand."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Salud no está disponible en este dispositivo. Puedes introducirlo todo a mano."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O app Saúde não está disponível neste dispositivo. Você pode inserir tudo manualmente."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Health недоступне на цьому пристрої. Ти можеш вносити все вручну."
-          }
-        }
-      }
-    },
-    "Apple Health ist eingerichtet. Was du erlaubt hast, änderst du in der Health-App unter „Teilen → Apps → Makarra“.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تم إعداد Apple Health. لتغيير ما سمحت به، افتح تطبيق صحتي من «المشاركة ← التطبيقات ← Makarra»."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Health is set up. To change what you allowed, open the Health app under “Sharing → Apps → Makarra”."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Salud está configurado. Para cambiar lo que permitiste, abre la app Salud en «Compartir → Apps → Makarra»."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O app Saúde está configurado. Para mudar o que você permitiu, abra o app Saúde em “Compartilhamento → Apps → Makarra”."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Health налаштовано. Змінити дозволи можна в програмі «Здоровʼя» в розділі «Спільний доступ → Програми → Makarra»."
-          }
-        }
-      }
-    },
-    "Dein Plan": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خطتك"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your plan"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tu plan"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seu plano"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Твій план"
-          }
-        }
-      }
-    },
-    "Dein Wochenziel: %lld Krafttrainings": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هدفك الأسبوعي: %lld تمارين قوة"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your weekly goal: %lld strength workouts"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tu objetivo semanal: %lld entrenamientos de fuerza"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sua meta semanal: %lld treinos de força"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Твоя мета на тиждень: %lld силових тренувань"
-          }
-        }
-      }
-    },
-    "Der Wochenring zeigt, wie viele Krafttrainings du diese Woche geschafft hast.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تُظهر الحلقة الأسبوعية عدد تمارين القوة التي أنجزتها هذا الأسبوع."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The weekly ring shows how many strength workouts you did this week."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El anillo semanal muestra cuántos entrenamientos de fuerza hiciste esta semana."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O anel semanal mostra quantos treinos de força você fez nesta semana."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Тижневе кільце показує, скільки силових тренувань ти зробив цього тижня."
-          }
-        }
-      }
-    },
-    "Die Pläne findest du später im Tab Kraft unter „Trainingsplan“.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ستجد الخطط لاحقًا في علامة تبويب القوة ضمن «خطة التدريب»."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You can find the plans later in the Strength tab under “Training plan”."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Encontrarás los planes más tarde en la pestaña Fuerza, en «Plan de entrenamiento»."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Você encontra os planos depois na aba Força, em “Plano de treino”."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Плани знайдеш пізніше на вкладці «Сила» в розділі «План тренувань»."
-          }
-        }
-      }
-    },
-    "Drei kurze Fragen, dann schlägt Makarra dir einen Plan vor.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ثلاثة أسئلة قصيرة، ثم يقترح عليك Makarra خطة."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Three short questions, then Makarra suggests a plan."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tres preguntas cortas y Makarra te sugiere un plan."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Três perguntas rápidas e o Makarra sugere um plano."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Три короткі запитання, і Makarra запропонує тобі план."
-          }
-        }
-      }
-    },
-    "Du entscheidest, was Makarra lesen und schreiben darf. Ohne Apple Health trägst du alles von Hand ein.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أنت تقرر ما يمكن لـ Makarra قراءته وكتابته. بدون Apple Health تُدخل كل شيء يدويًا."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You decide what Makarra may read and write. Without Apple Health, you enter everything by hand."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tú decides qué puede leer y escribir Makarra. Sin Apple Salud, lo introduces todo a mano."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Você decide o que o Makarra pode ler e gravar. Sem o app Saúde, você insere tudo manualmente."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ти вирішуєш, що Makarra може читати й записувати. Без Apple Health ти вносиш усе вручну."
-          }
-        }
-      }
-    },
-    "Einführung ansehen": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عرض المقدمة"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View introduction"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ver introducción"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ver introdução"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переглянути вступ"
-          }
-        }
-      }
-    },
-    "Erfahrung und Geräte": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الخبرة والمعدات"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Experience and equipment"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Experiencia y equipo"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Experiência e equipamento"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Досвід і обладнання"
-          }
-        }
-      }
-    },
-    "Makarra ist dein Trainingslog für Kraft, Rad, Schwimmen und Gewicht. Ein Trainingsplan sagt dir, was als Nächstes dran ist, und steigert die Gewichte.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Makarra هو سجل تدريبك للقوة وركوب الدراجة والسباحة والوزن. تخبرك خطة التدريب بما هو التالي وتزيد الأوزان."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Makarra is your training log for strength, cycling, swimming and weight. A training plan tells you what comes next and raises the weights."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Makarra es tu registro de entrenamiento de fuerza, ciclismo, natación y peso. Un plan de entrenamiento te dice qué toca después y aumenta los pesos."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Makarra é seu registro de treinos de força, ciclismo, natação e peso. Um plano de treino diz o que vem a seguir e aumenta as cargas."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Makarra — твій журнал тренувань для сили, велосипеда, плавання й ваги. План тренувань підказує, що далі, і збільшує ваги."
-          }
-        }
-      }
-    },
-    "Plan ansehen": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عرض الخطة"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View plan"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ver plan"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ver plano"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переглянути план"
-          }
-        }
-      }
-    },
-    "Plan finden": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "العثور على خطة"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Find a plan"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buscar un plan"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Encontrar um plano"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Знайти план"
-          }
-        }
-      }
-    },
-    "Schon ein oder zwei Tage pro Woche bringen dich weiter. Du kannst das Ziel jederzeit ändern.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "حتى يوم أو يومان في الأسبوع يساعدانك على التقدم. يمكنك تغيير الهدف في أي وقت."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Even one or two days a week move you forward. You can change the goal any time."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Incluso uno o dos días por semana te hacen avanzar. Puedes cambiar el objetivo cuando quieras."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mesmo um ou dois dias por semana já fazem diferença. Você pode mudar a meta quando quiser."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Навіть один-два дні на тиждень уже допомагають. Мету можна змінити будь-коли."
-          }
-        }
-      }
-    },
-    "Schritt %lld von %lld": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الخطوة %lld من %lld"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Step %lld of %lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paso %lld de %lld"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etapa %lld de %lld"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Крок %lld з %lld"
-          }
-        }
-      }
-    },
-    "Später entscheiden": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "القرار لاحقًا"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Decide later"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Decidir más tarde"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Decidir depois"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вирішити пізніше"
-          }
-        }
-      }
-    },
-    "Tippe auf „Weiter“, um den Apple-Health-Dialog zu öffnen.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اضغط على «متابعة» لفتح مربع حوار Apple Health."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap “Continue” to open the Apple Health dialog."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toca «Continuar» para abrir el diálogo de Apple Salud."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toque em “Continuar” para abrir a caixa de diálogo do app Saúde."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Торкнися «Далі», щоб відкрити діалог Apple Health."
-          }
-        }
-      }
-    },
-    "Willkommen bei Makarra": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مرحبًا بك في Makarra"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Welcome to Makarra"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bienvenido a Makarra"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Boas-vindas ao Makarra"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вітаємо в Makarra"
           }
         }
       }
