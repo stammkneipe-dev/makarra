@@ -784,6 +784,7 @@ private fun SettingsScene() {
                         ),
                     ),
                 suggestWarmups = true,
+                keepScreenOn = true,
                 reminder = true,
             ),
         actions = NoOpSettingsActions,
