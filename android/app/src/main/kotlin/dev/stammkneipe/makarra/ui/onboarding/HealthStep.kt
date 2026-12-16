@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import dev.stammkneipe.makarra.R
@@ -67,9 +68,14 @@ internal fun PlanStep(
     onOpen: (String) -> Unit,
     onLater: () -> Unit,
 ) {
+    val loadingLabel = stringResource(R.string.onboarding_plan_loading)
     when {
-        loading -> CircularProgressIndicator()
-        suggestion == null -> Paragraphs(R.string.onboarding_plan_offline)
+        loading ->
+            DashCard(Modifier.semantics { contentDescription = loadingLabel }) {
+                CircularProgressIndicator()
+            }
+        // No built-in program at all (list failed or empty): only "Später entscheiden".
+        suggestion == null -> Unit
         else -> {
             Paragraphs(R.string.onboarding_plan_intro)
             DashCard {

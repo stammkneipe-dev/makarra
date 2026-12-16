@@ -547,7 +547,7 @@
     <string name="onboarding_plan_meta">%1$d× في الأسبوع · %2$d أسابيع</string>
     <string name="onboarding_plan_open">عرض الخطة</string>
     <string name="onboarding_plan_later">القرار لاحقًا</string>
-    <string name="onboarding_plan_offline">لا يمكن تحميل الخطط الآن. ستجدها لاحقًا في القوة ← البرامج.</string>
     <string name="onboarding_settings_replay">عرض المقدّمة مرة أخرى</string>
     <string name="onboarding_settings_replay_hint">الهدف الأسبوعي وHealth Connect واقتراح الخطة</string>
+    <string name="onboarding_plan_loading">جارٍ تحميل الخطة</string>
 </resources>

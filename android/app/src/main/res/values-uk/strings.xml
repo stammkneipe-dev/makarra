@@ -544,7 +544,7 @@
     <string name="onboarding_plan_meta">%1$d× на тиждень · %2$d тижнів</string>
     <string name="onboarding_plan_open">Переглянути план</string>
     <string name="onboarding_plan_later">Вирішити пізніше</string>
-    <string name="onboarding_plan_offline">Зараз не вдається завантажити плани. Пізніше вони будуть у Сила → Програми.</string>
     <string name="onboarding_settings_replay">Переглянути вступ знову</string>
     <string name="onboarding_settings_replay_hint">Тижнева ціль, Health Connect і пропозиція плану</string>
+    <string name="onboarding_plan_loading">План завантажується</string>
 </resources>

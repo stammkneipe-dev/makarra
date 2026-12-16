@@ -8,40 +8,53 @@ import androidx.compose.runtime.setValue
 import dev.stammkneipe.makarra.health.HealthAccess
 import dev.stammkneipe.makarra.health.HealthPermissions
 import dev.stammkneipe.makarra.model.Program
-import dev.stammkneipe.makarra.model.ProgramEquipment
-import dev.stammkneipe.makarra.model.ProgramExperience
+import dev.stammkneipe.makarra.network.MakarraJson
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingCallbacks
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingFlow
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingInputs
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingStep
-import dev.stammkneipe.makarra.ui.onboarding.ProgramSuggestion
+import kotlinx.serialization.builtins.ListSerializer
 
-/** A built-in program as the server lists it; only the fields the plan step shows matter. */
-internal fun demoProgram(
-    id: String,
-    title: String,
-    perWeek: Int,
-): Program =
-    Program(
-        id = id,
-        builtin = true,
-        clientRequestId = null,
-        title = title,
-        description = null,
-        experience = ProgramExperience.entries.first(),
-        equipment = ProgramEquipment.entries.first(),
-        sessionsPerWeek = perWeek,
-        weeks = 8,
-        deloadWeek = null,
-        deloadLoadPercent = 0.0,
-        displayTitle = title,
-        displayDescription =
-            if (demoEn) "Full body, the basics, one step at a time." else "Ganzkörper, die Grundübungen, Schritt für Schritt.",
-        nextProgramId = null,
-        workouts = emptyList(),
-        createdAt = "2026-12-01T00:00:00Z",
-        updatedAt = "2026-12-01T00:00:00Z",
-    )
+/**
+ * `GET /api/programs` as the live server answers it for the two low-frequency full-body plans
+ * (migrations/0038), decoded with the app's own JSON so the scene shows what the real card shows.
+ */
+private fun programsFixture(): String {
+    val de = !demoEn
+
+    fun one(
+        id: String,
+        perWeek: Int,
+        title: String,
+        description: String,
+    ) = """{"id":"$id","builtin":true,"client_request_id":null,"title":"$title","description":"$description",
+        |"experience":"beginner","equipment":"gym","sessions_per_week":$perWeek,"weeks":8,"deload_week":null,
+        |"deload_load_percent":70,"display_title":"$title","display_description":"$description",
+        |"next_program_id":null,"workouts":[],"created_at":"2026-12-16T21:00:00.000Z",
+        |"updated_at":"2026-12-16T21:00:00.000Z"}
+        """.trimMargin()
+    val two =
+        if (de) {
+            one(
+                "ganzkoerper-einsteiger-2",
+                2,
+                "Ganzkörper Einsteiger 2×",
+                "Zwei Ganzkörper-Trainings im Wechsel, zweimal pro Woche. Wenige Grundübungen, jede Einheit " +
+                    "etwas mehr Gewicht. Für den Einstieg, wenn zweimal die Woche realistisch ist.",
+            )
+        } else {
+            one(
+                "ganzkoerper-einsteiger-2",
+                2,
+                "Full Body Beginner 2×",
+                "Two full-body workouts in rotation, twice a week. A few compound lifts, a little more weight " +
+                    "every session. For getting started when twice a week is realistic.",
+            )
+        }
+    val single =
+        one("ganzkoerper-einsteiger-1", 1, if (de) "Ganzkörper Start 1×" else "Full Body Start 1×", "")
+    return "[$two,$single]"
+}
 
 /**
  * The onboarding offline (`scene=onboarding`, optional `step` = welcome|frequency|background|health|plan).
@@ -50,24 +63,10 @@ internal fun demoProgram(
 @Composable
 internal fun OnboardingScene(step: String?) {
     var health by remember { mutableStateOf<HealthAccess?>(HealthAccess.NotGranted) }
+    val programs = remember { MakarraJson.decodeFromString(ListSerializer(Program.serializer()), programsFixture()) }
     val start = OnboardingStep.entries.firstOrNull { it.name.equals(step, ignoreCase = true) } ?: OnboardingStep.Welcome
     OnboardingFlow(
-        OnboardingInputs(
-            programs =
-                listOf(
-                    demoProgram(
-                        ProgramSuggestion.FULL_BODY_2,
-                        if (demoEn) "Full body for beginners, 2×" else "Ganzkörper Einsteiger 2×",
-                        2,
-                    ),
-                    demoProgram(
-                        ProgramSuggestion.FULL_BODY_3,
-                        if (demoEn) "Full body for beginners, 3×" else "Ganzkörper Einsteiger 3×",
-                        3,
-                    ),
-                ),
-            health = health,
-        ),
+        OnboardingInputs(programs = programs, health = health),
         OnboardingCallbacks(
             requestHealth = { health = HealthAccess.Granted(HealthPermissions.writable, HealthPermissions.readable) },
             skip = {},

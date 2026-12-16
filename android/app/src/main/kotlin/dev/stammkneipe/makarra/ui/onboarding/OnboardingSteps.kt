@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -17,6 +19,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.dashColors
 
 @Composable
 internal fun FrequencyStep(
@@ -70,11 +73,23 @@ private fun <T> Choices(
                 selected = option == selected,
                 onClick = { onSelect(option) },
                 label = { Text(label(option), style = MaterialTheme.typography.bodyLarge) },
+                colors = choiceColors(),
                 modifier = Modifier.heightIn(min = Dash.touchTarget).semantics { role = Role.RadioButton },
             )
         }
     }
 }
+
+/**
+ * Selected is the brand fill of [dev.stammkneipe.makarra.ui.ProminentButton] with white text
+ * (#C4411A on white is 5.1:1 in both themes); unselected keeps the Material default.
+ */
+@Composable
+private fun choiceColors() =
+    FilterChipDefaults.filterChipColors(
+        selectedContainerColor = dashColors().kraftFill,
+        selectedLabelColor = Color.White,
+    )
 
 private val Frequency.label: String
     @Composable get() =

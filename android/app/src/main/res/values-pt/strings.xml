@@ -544,7 +544,7 @@
     <string name="onboarding_plan_meta">%1$d× por semana · %2$d semanas</string>
     <string name="onboarding_plan_open">Ver plano</string>
     <string name="onboarding_plan_later">Decidir depois</string>
-    <string name="onboarding_plan_offline">Não é possível carregar os planos agora. Você os encontra depois em Força → Programas.</string>
     <string name="onboarding_settings_replay">Ver a introdução de novo</string>
     <string name="onboarding_settings_replay_hint">Meta semanal, Health Connect e sugestão de plano</string>
+    <string name="onboarding_plan_loading">Carregando plano</string>
 </resources>
