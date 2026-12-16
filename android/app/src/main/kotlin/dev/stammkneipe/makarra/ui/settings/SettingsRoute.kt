@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +31,7 @@ import dev.stammkneipe.makarra.model.ProfilePatch
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.exercises.CatalogEntry
 import dev.stammkneipe.makarra.ui.exercises.CatalogRoute
+import dev.stammkneipe.makarra.ui.onboarding.OnboardingEntry
 import kotlinx.coroutines.launch
 
 /** Where a new API token is minted: the web dashboard, never the app (#165). */
@@ -58,8 +60,20 @@ class SettingsDeps(
  * The Einstellungen tab with the #212 catalog row; [dev.stammkneipe.makarra.ui.MakarraNav] adds the catalog
  * routes to the same graph.
  */
-fun settingsTab(deps: SettingsDeps): TabContent =
-    TabContent(start = { nav -> SettingsRoute(deps) { CatalogEntry { nav.navigate(CatalogRoute.LIST) } } })
+fun settingsTab(
+    deps: SettingsDeps,
+    onReplayOnboarding: () -> Unit = {},
+): TabContent =
+    TabContent(
+        start = { nav ->
+            SettingsRoute(deps) {
+                Column {
+                    CatalogEntry { nav.navigate(CatalogRoute.LIST) }
+                    OnboardingEntry(onReplayOnboarding)
+                }
+            }
+        },
+    )
 
 @Composable
 private fun SettingsRoute(

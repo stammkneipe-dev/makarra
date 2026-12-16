@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
@@ -38,12 +39,16 @@ import dev.stammkneipe.makarra.data.KeystoreTokenStore
 import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
+import dev.stammkneipe.makarra.ui.RouteOpen
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.UpdateRequiredScreen
 import dev.stammkneipe.makarra.ui.WidgetOpen
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.exercises.LocalGymEquipment
 import dev.stammkneipe.makarra.ui.login.LoginScreen
+import dev.stammkneipe.makarra.ui.onboarding.OnboardingRoute
+import dev.stammkneipe.makarra.ui.onboarding.OnboardingShow
+import dev.stammkneipe.makarra.ui.programs.ProgramRoute
 import dev.stammkneipe.makarra.ui.settings.settingsTab
 import dev.stammkneipe.makarra.ui.tracking.historyTab
 import dev.stammkneipe.makarra.ui.tracking.trackingTab
@@ -102,10 +107,18 @@ class MakarraActivity : ComponentActivity() {
                         .firstOrNull { it.active }
                         ?.equipment
                         ?.takeIf { it.isNotEmpty() }
+                val onboardingShow by holder.graph.onboarding.show
+                    .collectAsStateWithLifecycle()
                 LaunchedEffect(state) {
                     when (state) {
-                        is SessionState.SignedIn -> holder.graph.gyms.load(force = true)
-                        is SessionState.SignedOut -> holder.graph.gyms.clear()
+                        is SessionState.SignedIn -> {
+                            holder.graph.gyms.load(force = true)
+                            holder.graph.onboarding.check()
+                        }
+                        is SessionState.SignedOut -> {
+                            holder.graph.gyms.clear()
+                            holder.graph.onboarding.reset()
+                        }
                         else -> Unit
                     }
                 }
@@ -127,6 +140,8 @@ class MakarraActivity : ComponentActivity() {
                                             AppDestination.Settings to settings,
                                         ) + tracking,
                                     widgetOpen = widgetOpen,
+                                    onboarding = onboardingContent(onboardingShow),
+                                    routeOpen = routeOpen,
                                 ),
                         )
                     }
@@ -157,7 +172,25 @@ class MakarraActivity : ComponentActivity() {
             AppDestination.History to historyTab(holder.graph.tracking),
         )
     }
-    private val settings by lazy { settingsTab(holder.graph.settings) }
+    private val settings by lazy {
+        settingsTab(holder.graph.settings, onReplayOnboarding = holder.graph.onboarding::replay)
+    }
+
+    /** A plan the onboarding opened; [routeTaps] makes the same plan twice a new event. */
+    private var routeOpen by mutableStateOf<RouteOpen?>(null)
+    private var routeTaps = 0L
+
+    private fun onboardingContent(show: OnboardingShow): (@Composable () -> Unit)? =
+        if (show == OnboardingShow.Hidden) {
+            null
+        } else {
+            {
+                OnboardingRoute(holder.graph.onboarding, holder.graph.healthConnect::access) { id ->
+                    routeTaps += 1
+                    routeOpen = RouteOpen(AppDestination.Kraft, ProgramRoute.detail(id), routeTaps)
+                }
+            }
+        }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -209,6 +242,9 @@ class ShellOptions(
     val catalog: CatalogDeps? = null,
     val screens: Map<AppDestination, TabContent> = emptyMap(),
     val widgetOpen: WidgetOpen? = null,
+    /** The first-run onboarding over the shell; null in tests that show the shell alone. */
+    val onboarding: (@Composable () -> Unit)? = null,
+    val routeOpen: RouteOpen? = null,
 )
 
 /** Login or the shell, from the one [SessionState]. [shell] goes to [MakarraNav]. */
@@ -223,15 +259,32 @@ fun MakarraRoot(
         SessionState.Restoring -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
         is SessionState.SignedOut -> LoginScreen(state.error, busy = false, onBrowser, onPaste)
         SessionState.SigningIn -> LoginScreen(null, busy = true, onBrowser, onPaste)
-        is SessionState.SignedIn ->
-            MakarraNav(catalog = shell.catalog, screens = shell.screens, open = shell.widgetOpen)
+        is SessionState.SignedIn -> Shell(shell)
         SessionState.Offline ->
             Column(Modifier.fillMaxSize()) {
                 OfflineBanner()
-                Box(Modifier.weight(1f)) {
-                    MakarraNav(catalog = shell.catalog, screens = shell.screens, open = shell.widgetOpen)
-                }
+                Box(Modifier.weight(1f)) { Shell(shell) }
             }
+    }
+}
+
+/**
+ * The tabs, with the onboarding on top while it shows. The shell stays composed underneath, so its back
+ * stack is ready for the plan the onboarding opens; TalkBack does not reach it meanwhile.
+ */
+@Composable
+private fun Shell(shell: ShellOptions) {
+    val onboarding = shell.onboarding
+    Box(Modifier.fillMaxSize()) {
+        Box(if (onboarding != null) Modifier.clearAndSetSemantics {} else Modifier) {
+            MakarraNav(
+                catalog = shell.catalog,
+                screens = shell.screens,
+                open = shell.widgetOpen,
+                route = shell.routeOpen,
+            )
+        }
+        onboarding?.invoke()
     }
 }
 
