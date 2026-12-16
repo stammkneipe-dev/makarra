@@ -22,9 +22,9 @@ const NAMES = {
   es: "Sentadilla con barra",
 } as const;
 
-const LANGUAGES = ["en-US,en", "de-DE,de", "es-MX,es", "pt-BR,pt", "fr"] as const;
+const LANGUAGES = ["en-US,en", "de-DE,de", "es-MX,es", "pt-BR,pt", "uk-UA,uk", "fr"] as const;
 
-const EXPECTED = [NAMES.en, NAMES.de, NAMES.es, NAMES.en, NAMES.en];
+const EXPECTED = [NAMES.en, NAMES.de, NAMES.es, NAMES.en, NAMES.en, NAMES.en];
 
 /** The first built-in program; its first workout opens with the barbell squat (api-programs.spec). */
 const PROGRAM_ID = "ganzkoerper-einsteiger-3";

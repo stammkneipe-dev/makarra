@@ -186,7 +186,7 @@
           },
           "display_name": {
             "type": "string",
-            "description": "The name in the language of the request (locale query, else Accept-Language: en, de, es, pt, ar). Falls back to name. Own exercises always show their own name."
+            "description": "The name in the language of the request (locale query, else Accept-Language: en, de, es, pt, uk, ar). Falls back to name. Own exercises always show their own name."
           },
           "display_instructions": {
             "type": "array",
@@ -364,7 +364,7 @@
           },
           "exercise_display_name": {
             "type": "string",
-            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, ar; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk, ar; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "exercise_measure": {
             "type": "string",
@@ -1552,7 +1552,7 @@
           },
           "exercise_display_name": {
             "type": "string",
-            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, ar; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk, ar; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "exercise_measure": {
             "type": "string",
@@ -1805,6 +1805,74 @@
           }
         }
       },
+      "TrainingDay": {
+        "type": "object",
+        "required": [
+          "performed_on",
+          "sessions",
+          "strength_sessions",
+          "bike_sessions",
+          "swim_sessions",
+          "minutes",
+          "distance_m",
+          "level"
+        ],
+        "properties": {
+          "performed_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "sessions": {
+            "type": "integer",
+            "description": "Counted sessions of every type on the day."
+          },
+          "strength_sessions": {
+            "type": "integer"
+          },
+          "bike_sessions": {
+            "type": "integer"
+          },
+          "swim_sessions": {
+            "type": "integer"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "distance_m": {
+            "type": "integer"
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "Heat intensity: 0 rest, 1 to 3 that many sessions, 4 four or more."
+          }
+        }
+      },
+      "Milestone": {
+        "type": "object",
+        "required": ["id", "kind", "threshold", "value", "achieved"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable across responses, for example \"sessions-100\" or \"streak-7\"."
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["sessions", "streak"]
+          },
+          "threshold": {
+            "type": "integer"
+          },
+          "value": {
+            "type": "integer",
+            "description": "Total sessions or longest streak; the same for every step of one kind."
+          },
+          "achieved": {
+            "type": "boolean"
+          }
+        }
+      },
       "ExerciseProgress": {
         "type": "object",
         "required": [
@@ -1832,7 +1900,7 @@
           },
           "exercise_display_name": {
             "type": "string",
-            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, ar; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk, ar; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "muscle_group": {
             "type": "string"
@@ -1970,7 +2038,7 @@
           },
           "exercise_display_name": {
             "type": "string",
-            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, ar; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk, ar; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "exercise_measure": {
             "type": "string",
@@ -2425,7 +2493,7 @@
           },
           "display_name": {
             "type": "string",
-            "description": "The name in the language of the request (locale query, else Accept-Language: en, de, es, pt, ar). Falls back to name. Own exercises always show their own name."
+            "description": "The name in the language of the request (locale query, else Accept-Language: en, de, es, pt, uk, ar). Falls back to name. Own exercises always show their own name."
           },
           "image_count": {
             "type": "integer",
@@ -2601,74 +2669,6 @@
           }
         }
       },
-      "TrainingDay": {
-        "type": "object",
-        "required": [
-          "performed_on",
-          "sessions",
-          "strength_sessions",
-          "bike_sessions",
-          "swim_sessions",
-          "minutes",
-          "distance_m",
-          "level"
-        ],
-        "properties": {
-          "performed_on": {
-            "type": "string",
-            "format": "date"
-          },
-          "sessions": {
-            "type": "integer",
-            "description": "Counted sessions of every type on the day."
-          },
-          "strength_sessions": {
-            "type": "integer"
-          },
-          "bike_sessions": {
-            "type": "integer"
-          },
-          "swim_sessions": {
-            "type": "integer"
-          },
-          "minutes": {
-            "type": "integer"
-          },
-          "distance_m": {
-            "type": "integer"
-          },
-          "level": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 4,
-            "description": "Heat intensity: 0 rest, 1 to 3 that many sessions, 4 four or more."
-          }
-        }
-      },
-      "Milestone": {
-        "type": "object",
-        "required": ["id", "kind", "threshold", "value", "achieved"],
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Stable across responses, for example \"sessions-100\" or \"streak-7\"."
-          },
-          "kind": {
-            "type": "string",
-            "enum": ["sessions", "streak"]
-          },
-          "threshold": {
-            "type": "integer"
-          },
-          "value": {
-            "type": "integer",
-            "description": "Total sessions or longest streak; the same for every step of one kind."
-          },
-          "achieved": {
-            "type": "boolean"
-          }
-        }
-      },
       "ProgressionRule": {
         "description": "none keeps targets. linear adds increment_kg when every set reaches the reps at the target weight. double raises reps up to rep_max, then adds increment_kg and goes back to rep_min. Unknown kinds may appear later.",
         "oneOf": [
@@ -2796,7 +2796,7 @@
           },
           "exercise_display_name": {
             "type": "string",
-            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, ar; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk, ar; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "sets": {
             "type": "integer"
@@ -2949,7 +2949,7 @@
           },
           "display_title": {
             "type": "string",
-            "description": "The title in the language of the request (locale query, else Accept-Language: en, de, es, pt, ar). Falls back to title, which is German for built-in programs."
+            "description": "The title in the language of the request (locale query, else Accept-Language: en, de, es, pt, uk, ar). Falls back to title, which is German for built-in programs."
           },
           "display_description": {
             "type": ["string", "null"],
@@ -3234,7 +3234,7 @@
           },
           "exercise_display_name": {
             "type": "string",
-            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, ar; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk, ar; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
           },
           "sets": {
             "type": "integer"
@@ -3359,7 +3359,7 @@
                 },
                 "exercise_display_name": {
                   "type": "string",
-                  "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, ar; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
+                  "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk, ar; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
                 },
                 "start_weight_kg": {
                   "type": ["number", "null"]
@@ -4891,7 +4891,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "examples": ["en", "de", "es", "pt", "ar"]
+              "examples": ["en", "de", "es", "pt", "uk", "ar"]
             },
             "description": "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English."
           }
@@ -5070,7 +5070,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "examples": ["en", "de", "es", "pt", "ar"]
+              "examples": ["en", "de", "es", "pt", "uk", "ar"]
             },
             "description": "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English."
           }
@@ -5307,7 +5307,7 @@
           "required": false,
           "schema": {
             "type": "string",
-            "examples": ["en", "de", "es", "pt", "ar"]
+            "examples": ["en", "de", "es", "pt", "uk", "ar"]
           },
           "description": "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English."
         }
@@ -8409,7 +8409,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "examples": ["en", "de", "es", "pt", "ar"]
+              "examples": ["en", "de", "es", "pt", "uk", "ar"]
             },
             "description": "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English."
           }
@@ -8544,7 +8544,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "examples": ["en", "de", "es", "pt", "ar"]
+              "examples": ["en", "de", "es", "pt", "uk", "ar"]
             },
             "description": "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English."
           }

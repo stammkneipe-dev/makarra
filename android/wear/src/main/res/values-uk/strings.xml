@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Makarra</string>
+    <string name="wear_ongoing_channel">Тренування</string>
+    <string name="wear_ongoing_text">Тренування триває – заверши на телефоні</string>
+    <string name="wear_ended_channel">Тренування завершено</string>
+    <string name="wear_ended_title">Тренування завершено</string>
+    <string name="wear_ended_permission_lost">Запис пульсу завершено. Тренування продовжується на телефоні.</string>
+    <string name="wear_ended_taken_over">Інший застосунок перейняв запис. Тренування продовжується на телефоні.</string>
+    <string name="wear_start_on_phone">Почни тренування на телефоні</string>
+    <string name="wear_done_finish_on_phone">Усе готово – заверши на телефоні</string>
+    <string name="wear_saved">Збережено</string>
+    <string name="wear_discarded">Скасовано</string>
+    <string name="wear_complete">Готово</string>
+    <string name="wear_start">Старт</string>
+    <string name="wear_stop">Стоп</string>
+    <string name="wear_skip_rest">Пропустити відпочинок</string>
+    <string name="wear_rest">Відпочинок</string>
+    <string name="wear_more_reps">Повторення +1</string>
+    <string name="wear_fewer_reps">Повторення −1</string>
+    <string name="wear_heart_rate">%1$d уд/хв</string>
+    <string name="wear_sets_done">%1$d/%2$d</string>
+    <string name="tile_label">Makarra</string>
+    <string name="tile_description">Активне тренування або тижнева ціль</string>
+    <string name="wear_tile_running">триває</string>
+    <string name="wear_tile_week_label">Сила цього тижня</string>
+</resources>

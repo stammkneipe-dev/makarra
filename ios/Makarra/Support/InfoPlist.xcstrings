@@ -34,6 +34,12 @@
             "state" : "translated",
             "value" : "Makarra"
           }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makarra"
+          }
         }
       }
     },
@@ -68,6 +74,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O Makarra usa a câmera para tirar uma foto depois do treino. A foto fica no seu iPhone."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makarra використовує камеру, щоб зробити фото після тренування. Фото залишається на твоєму iPhone."
           }
         }
       }
@@ -104,6 +116,12 @@
             "state" : "translated",
             "value" : "Lê treinos de pedalada e natação, a distância nadada e seu peso corporal do Apple Health para o registro de treinos."
           }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Читає велотренування й плавання, дистанцію плавання та вагу тіла з Apple Health для журналу тренувань."
+          }
         }
       }
     },
@@ -139,6 +157,12 @@
             "state" : "translated",
             "value" : "Grava no Apple Health os treinos de força concluídos e as pesagens feitas no app."
           }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записує завершені силові тренування та зважування із застосунку в Apple Health."
+          }
         }
       }
     },
@@ -173,6 +197,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O Makarra salva a imagem do seu treino em Fotos. O Makarra não lê sua galeria."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makarra зберігає зображення тренування в Фото. Makarra не читає твою медіатеку."
           }
         }
       }
