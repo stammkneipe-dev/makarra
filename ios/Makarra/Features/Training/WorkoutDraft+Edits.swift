@@ -137,7 +137,7 @@ extension WorkoutDraft {
     /// (issue #298). The marker and the new exercise's equipment come along. The group keeps its
     /// order and size.
     @discardableResult
-    private mutating func mergeBack(at index: Int, to exercise: Exercise) -> Bool {
+    private mutating func mergeBack<Row: ExerciseRow>(at index: Int, to exercise: Row) -> Bool {
         let original = exercises[index]
         let target = (0..<index).last { exercises[$0].exerciseID == original.replacesExerciseID && exercises[$0].sets.allSatisfy(\.done) }
         guard let target else { return false }
