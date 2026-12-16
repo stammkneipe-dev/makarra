@@ -6,6 +6,7 @@ import { paths5 } from "./paths-5";
 import { paths6 } from "./paths-6";
 import { paths7 } from "./paths-7";
 import { paths18 } from "./paths-18";
+import { sessionProposalPaths } from "./paths-session-proposal";
 
 export const pathsa = {
   ...paths1,
@@ -16,4 +17,5 @@ export const pathsa = {
   ...paths6,
   ...paths7,
   ...paths18,
+  ...sessionProposalPaths,
 };

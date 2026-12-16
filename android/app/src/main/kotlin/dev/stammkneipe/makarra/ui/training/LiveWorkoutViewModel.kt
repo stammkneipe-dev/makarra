@@ -161,6 +161,17 @@ class LiveWorkoutViewModel(
         today: CalendarDate,
     ) = begin { reducer.fromPlan(plan, today, appRequestId(), clock()) }
 
+    /** Starts a free workout pre-filled with a built session (issue #285), the normal live path. */
+    fun startWith(
+        exercises: List<Exercise>,
+        title: String,
+        today: CalendarDate,
+    ) = begin {
+        exercises.fold(reducer.free(today, appRequestId(), title, clock())) { draft, exercise ->
+            reducer.addExercise(draft, exercise)
+        }
+    }
+
     fun toggle(
         exerciseId: LocalId,
         setId: LocalId,

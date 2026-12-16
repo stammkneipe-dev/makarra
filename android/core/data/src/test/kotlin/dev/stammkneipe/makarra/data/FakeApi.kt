@@ -16,6 +16,7 @@ import dev.stammkneipe.makarra.model.GymWrite
 import dev.stammkneipe.makarra.model.Idempotent
 import dev.stammkneipe.makarra.model.IssuedToken
 import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.Muscle
 import dev.stammkneipe.makarra.model.MuscleVolume
 import dev.stammkneipe.makarra.model.NewBikeSession
 import dev.stammkneipe.makarra.model.NewBodyweight
@@ -33,6 +34,7 @@ import dev.stammkneipe.makarra.model.ProgramPatch
 import dev.stammkneipe.makarra.model.ProgramRun
 import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.SessionProposalEntry
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.SwimSession
 import dev.stammkneipe.makarra.model.Template
@@ -52,6 +54,7 @@ internal class FakeApi : MakarraApi {
 
     var exercisesReply: () -> List<Exercise> = { unexpected("exercises") }
     var similarExercisesReply: (String) -> List<Exercise> = { unexpected("similarExercises") }
+    var sessionProposalReply: (List<Muscle>) -> List<SessionProposalEntry> = { unexpected("sessionProposal") }
     var sessionsReply: () -> List<Session> = { unexpected("sessions") }
     var plansReply: () -> List<Plan> = { unexpected("plans") }
     var templatesReply: () -> List<Template> = { unexpected("templates") }
@@ -90,6 +93,14 @@ internal class FakeApi : MakarraApi {
     override suspend fun similarExercises(id: String): List<Exercise> {
         record("similarExercises $id")
         return similarExercisesReply(id)
+    }
+
+    override suspend fun sessionProposal(
+        muscles: List<Muscle>,
+        limit: Int,
+    ): List<SessionProposalEntry> {
+        record("sessionProposal " + muscles.joinToString(",") + " limit=" + limit)
+        return sessionProposalReply(muscles)
     }
 
     var gymsReply: () -> List<Gym> = { unexpected("gyms") }

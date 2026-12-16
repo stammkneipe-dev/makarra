@@ -161,16 +161,31 @@ final class TrainingModel {
         begin(WorkoutDraft.free(performedOn: today, clientRequestID: Self.newRequestID()))
     }
 
+    /// Starts a free workout pre-filled with a built session (issue #285), the normal live path.
+    func start(with exercises: [any ExerciseRow]) {
+        guard draft == nil, let today = CalendarDate.today(now: now()) else { return }
+        var next = WorkoutDraft.free(performedOn: today, clientRequestID: Self.newRequestID())
+        let rest = defaultRest()
+        next.exercises = exercises.map { draftExercise($0, rest: rest) }
+        begin(next)
+        prefillWeights()
+    }
+
     func addExercise<Row: ExerciseRow>(_ exercise: Row) {
         guard var current = draft else { return }
-        let rest = defaultRest()
+        current.exercises.append(draftExercise(exercise, rest: defaultRest()))
+        update(current)
+        prefillWeights()
+    }
+
+    /// One exercise as the live workout starts it: three sets, a hold for a time exercise, one
+    /// interval for cardio.
+    private func draftExercise<Row: ExerciseRow>(_ exercise: Row, rest: Int) -> WorkoutDraft.DraftExercise {
         let timed = exercise.kind == .strength && exercise.measure == .time
         let sets = exercise.kind == .cardio ? [.cardioStarter()] : (0..<3).map { _ in
             timed ? .holdStarter(restSeconds: rest) : WorkoutDraft.DraftSet(id: UUID(), reps: 8, weightKg: nil, restSeconds: rest, done: false)
         }
-        current.exercises.append(.init(id: UUID(), exerciseID: exercise.id, name: exercise.displayName, notes: nil, sets: sets, equipmentRaw: exercise.equipmentRaw))
-        update(current)
-        prefillWeights()
+        return .init(id: UUID(), exerciseID: exercise.id, name: exercise.displayName, notes: nil, sets: sets, equipmentRaw: exercise.equipmentRaw)
     }
 
     /// Fills empty work weights from each exercise's progression hint (#125), the load the

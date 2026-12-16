@@ -174,6 +174,11 @@ export const bodyweightPatchSchema = z.strictObject({
   notes: notesSchema.optional(),
 });
 
+/** `GET /api/session-proposal`: how many exercises the built session gets (issue #285). */
+export const sessionProposalQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(5),
+});
+
 export const listQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });

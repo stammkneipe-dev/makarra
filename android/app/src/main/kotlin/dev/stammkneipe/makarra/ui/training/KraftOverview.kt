@@ -71,7 +71,7 @@ fun KraftOverview(
     planning: PlanningDeps?,
     stats: StatsDeps?,
     starter: PlanStarter?,
-    onStartFree: () -> Unit,
+    starts: KraftStarts,
 ) {
     val models = kraftModels(planning, stats)
     val plansState = models.plans
@@ -87,15 +87,15 @@ fun KraftOverview(
             item { DashMuted(stringResource(R.string.planning_offline_list)) }
         }
         if (todayFirst) {
-            todaySection(plansState.plans, todayPlans, starter, nav, onStartFree)
+            todaySection(plansState.plans, todayPlans, starter, nav, starts)
         }
         stats?.let { statsSections(models.stats) { nav.navigate(StatsRoute.exercise(it.exerciseId)) } }
         programSection(models.programs.run?.title, models.programs.run?.status, nav)
         if (!todayFirst) {
-            todaySection(plansState.plans, todayPlans, starter, nav, onStartFree)
+            todaySection(plansState.plans, todayPlans, starter, nav, starts)
         }
         upcomingSection(plansState, nav)
-        planningSection(nav, todayPlans.isNotEmpty(), onStartFree)
+        planningSection(nav, todayPlans.isNotEmpty(), starts)
     }
 }
 
@@ -149,7 +149,7 @@ private fun todayOpenPlans(state: PlanListState): List<Plan> =
 private fun LazyListScope.planningSection(
     nav: NavHostController,
     hasTodayPlans: Boolean,
-    onStartFree: () -> Unit,
+    starts: KraftStarts,
 ) {
     item {
         DashCard {
@@ -158,10 +158,16 @@ private fun LazyListScope.planningSection(
             }
         }
     }
+    item {
+        OutlinedButton(
+            onClick = starts.openBuilder,
+            modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
+        ) { Text(stringResource(R.string.session_builder_open)) }
+    }
     if (hasTodayPlans) {
         item {
             ProminentButton(
-                onClick = onStartFree,
+                onClick = starts.startFree,
                 modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
             ) { Text(stringResource(R.string.training_start)) }
         }
@@ -173,7 +179,7 @@ private fun LazyListScope.todaySection(
     todayPlans: List<Plan>,
     starter: PlanStarter?,
     nav: NavHostController,
-    onStartFree: () -> Unit,
+    starts: KraftStarts,
 ) {
     item {
         Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
@@ -199,7 +205,7 @@ private fun LazyListScope.todaySection(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             ProminentButton(
-                                onClick = onStartFree,
+                                onClick = starts.startFree,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
                             ) { Text(stringResource(R.string.training_start)) }
                             OutlinedButton(
@@ -207,6 +213,11 @@ private fun LazyListScope.todaySection(
                                 shape = MaterialTheme.shapes.medium,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
                             ) { Text(stringResource(R.string.planning_title)) }
+                            OutlinedButton(
+                                onClick = starts.openBuilder,
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
+                            ) { Text(stringResource(R.string.session_builder_open)) }
                         }
                     } else {
                         todayPlans.forEach { plan -> TodayPlanCard(plan) { starter?.start(nav, plan) } }

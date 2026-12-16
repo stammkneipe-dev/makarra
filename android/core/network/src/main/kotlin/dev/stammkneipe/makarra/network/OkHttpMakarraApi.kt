@@ -48,6 +48,8 @@ import dev.stammkneipe.makarra.model.ProgramPatch
 import dev.stammkneipe.makarra.model.ProgramRun
 import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.SessionProposal
+import dev.stammkneipe.makarra.model.SessionProposalEntry
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.SwimSession
 import dev.stammkneipe.makarra.model.Template
@@ -119,6 +121,16 @@ class OkHttpMakarraApi(
         call(Route("GET", path("api", "exercises", id, "similar"))) {
             decode(ExerciseSuggestions.serializer(), it).suggestions
         }
+
+    override suspend fun sessionProposal(
+        muscles: List<Muscle>,
+        limit: Int,
+    ): List<SessionProposalEntry> {
+        val query = muscles.map { "muscles" to it.wire } + ("limit" to limit.toString())
+        return call(Route("GET", path("api", "session-proposal"), query)) {
+            decode(SessionProposal.serializer(), it).proposal
+        }
+    }
 
     override suspend fun gyms(): List<Gym> =
         call(Route("GET", path("api", "gyms"))) {

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Henry Sachs -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+<!-- Makarra body map, designed for issue #285. Not trademarked; see README.md. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400" width="200" height="400" role="img">
+  <title>Makarra body map, front</title>
+  <desc>Tapped muscle groups of the front view. The native apps draw the same geometry.</desc>
+  <style>
+    .skin { fill: #1a1a1a; fill-opacity: 0.10; }
+    .muscle rect { fill: #c2410c; stroke: #7c2d12; stroke-width: 1; }
+  </style>
+  <g id="silhouette" class="skin">
+
+    <rect x="82" y="20" width="36" height="40" rx="18"/>
+    <rect x="92" y="58" width="16" height="12" rx="4"/>
+    <rect x="66" y="68" width="68" height="120" rx="24"/>
+    <rect x="52" y="82" width="16" height="78" rx="8"/>
+    <rect x="40" y="156" width="14" height="78" rx="7"/>
+    <rect x="132" y="82" width="16" height="78" rx="8"/>
+    <rect x="146" y="156" width="14" height="78" rx="7"/>
+    <rect x="70" y="178" width="60" height="26" rx="12"/>
+    <rect x="72" y="196" width="24" height="94" rx="12"/>
+    <rect x="76" y="286" width="18" height="84" rx="9"/>
+    <rect x="104" y="196" width="24" height="94" rx="12"/>
+    <rect x="106" y="286" width="18" height="84" rx="9"/>
+  </g>
+
+  <g id="shoulders" class="muscle">
+    <title>shoulders</title>
+    <rect x="56" y="78" width="20" height="18" rx="9"/>
+    <rect x="124" y="78" width="20" height="18" rx="9"/>
+  </g>
+  <g id="chest" class="muscle">
+    <title>chest</title>
+    <rect x="80" y="92" width="18" height="20" rx="9"/>
+    <rect x="102" y="92" width="18" height="20" rx="9"/>
+  </g>
+  <g id="biceps" class="muscle">
+    <title>biceps</title>
+    <rect x="54" y="100" width="12" height="24" rx="6"/>
+    <rect x="134" y="100" width="12" height="24" rx="6"/>
+  </g>
+  <g id="forearms" class="muscle">
+    <title>forearms</title>
+    <rect x="42" y="166" width="10" height="40" rx="5"/>
+    <rect x="148" y="166" width="10" height="40" rx="5"/>
+  </g>
+  <g id="abs" class="muscle">
+    <title>abs</title>
+    <rect x="88" y="118" width="24" height="52" rx="8"/>
+  </g>
+  <g id="quads" class="muscle">
+    <title>quads</title>
+    <rect x="76" y="210" width="20" height="55" rx="10"/>
+    <rect x="104" y="210" width="20" height="55" rx="10"/>
+  </g>
+  <g id="calves" class="muscle">
+    <title>calves</title>
+    <rect x="80" y="300" width="14" height="45" rx="7"/>
+    <rect x="106" y="300" width="14" height="45" rx="7"/>
+  </g>
+</svg>

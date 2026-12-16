@@ -83,37 +83,57 @@ private struct WeekSummary: View {
 }
 
 /// Monday to Sunday with a dot per kind of training: orange for Kraft, green for Rad.
+/// No column is dimmed (#316): an unplanned future day is information, not a disabled
+/// control. Seven scaled columns wrap once they no longer fit; at accessibility sizes the
+/// week becomes a day list in the same order.
 private struct WeekDaysRow: View {
     let days: [KraftStats.WeekDay]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .footnote) private var columnMin: CGFloat = 32
     @ScaledMetric(relativeTo: .subheadline) private var headerHeight: CGFloat = 20
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.row) {
+            // Drawn, not a Text: the Dynamic Type audit reads the header as unscalable.
             Canvas { context, size in
                 let title = Text("Diese Woche")
-                    .font(.subheadline.weight(.semibold))
+                    .typeRole(.sectionHead)
                     .foregroundStyle(Color.ink)
                 context.draw(context.resolve(title), at: CGPoint(x: 0, y: size.height / 2), anchor: .leading)
             }
             .frame(height: headerHeight)
             .accessibilityHidden(true)
-            HStack(spacing: 0) {
-                ForEach(days) { day in
-                    WeekDayColumn(day: day)
-                        .frame(maxWidth: .infinity)
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Theme.Space.row) {
+                    ForEach(days) { WeekDayListRow(day: $0) }
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 0) {
+                        ForEach(days) { day in
+                            WeekDayColumn(day: day)
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: columnMin), spacing: 0)],
+                        alignment: .leading,
+                        spacing: Theme.Space.row
+                    ) {
+                        ForEach(days) { WeekDayColumn(day: $0) }
+                    }
                 }
             }
-            // One element for the whole week, so VoiceOver reads the days as a sentence.
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(KraftStats.weekAccessibilityLabel(days))
         }
         .padding(.vertical, Theme.Space.row)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(KraftStats.weekAccessibilityLabel(days))
     }
 }
 
 private struct WeekDayColumn: View {
     let day: KraftStats.WeekDay
-    @ScaledMetric(relativeTo: .caption) private var badge: CGFloat = 32
+    @ScaledMetric(relativeTo: .footnote) private var badge: CGFloat = 32
 
     var body: some View {
         VStack(spacing: Theme.Space.unit) {
@@ -132,12 +152,36 @@ private struct WeekDayColumn: View {
                     Circle().stroke(Color.ink, lineWidth: Theme.Size.cardStroke * 2)
                 }
             }
-            HStack(spacing: Theme.Space.unit) {
-                Dot(color: .kraft, filled: day.strength, ring: day.planned)
-                Dot(color: .rad, filled: day.bike)
-            }
+            WeekDayMarkers(day: day)
         }
-        .opacity(day.timing == .future && !day.planned ? 0.4 : 1)
+    }
+}
+
+/// The day list at accessibility sizes: the full name instead of a two-letter badge.
+private struct WeekDayListRow: View {
+    let day: KraftStats.WeekDay
+
+    var body: some View {
+        HStack(spacing: Theme.Space.row) {
+            // The column's ring is not here, so today also carries a word, never color alone.
+            Text(day.timing == .today ? "\(day.name) · \(String(localized: "Heute"))" : day.name)
+                .typeRole(.footnote)
+                .foregroundStyle(day.timing == .today ? Color.ink : Color.inkSecondary)
+            Spacer(minLength: 0)
+            WeekDayMarkers(day: day)
+        }
+    }
+}
+
+/// Filled = trained, outline = planned, none = free; today is marked on the label itself.
+private struct WeekDayMarkers: View {
+    let day: KraftStats.WeekDay
+
+    var body: some View {
+        HStack(spacing: Theme.Space.unit) {
+            Dot(color: .kraft, filled: day.strength, ring: day.planned)
+            Dot(color: .rad, filled: day.bike)
+        }
     }
 }
 
@@ -164,7 +208,6 @@ private struct WeeksChart: View {
         VStack(alignment: .leading, spacing: Theme.Space.row) {
             Text("Letzte 8 Wochen")
                 .typeRole(.sectionHead)
-                .foregroundStyle(Color.ink)
             Chart {
                 ForEach(weeks, id: \.weekStart) { week in
                     BarMark(

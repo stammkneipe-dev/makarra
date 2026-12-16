@@ -56,14 +56,30 @@ private struct PlanOverview: View {
     @State private var planSheet: PlanSheetRequest?
     @State private var savingTemplate: TemplateSaveRequest?
     @State private var sharing: StrengthWorkout?
+    @State private var builder: SessionBuilderModel?
 
     var body: some View {
         content
             .navigationTitle(AppTab.kraft.title)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        builder = SessionBuilderModel(app: training.app)
+                    } label: {
+                        Label("Nach Muskelgruppen", systemImage: "figure.strengthtraining.traditional")
+                    }
+                    .accessibilityIdentifier("open-session-builder")
+                }
+            }
             .task { await reload() }
             .refreshable { await reload() }
             .sheet(item: $howTo) { ref in
                 ExerciseDetailSheet(app: training.app, ref: ref)
+            }
+            .sheet(item: $builder) { model in
+                SessionBuilderSheet(model: model) { exercises in
+                    training.start(with: exercises)
+                }
             }
             .sheet(item: $planSheet, onDismiss: { Task { await training.load() } }) { request in
                 PlanSheet(planning: planning, prefill: request.prefill) { training.start(plan: $0) }

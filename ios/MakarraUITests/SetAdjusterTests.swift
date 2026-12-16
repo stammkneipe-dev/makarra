@@ -57,13 +57,17 @@ final class SetAdjusterTests: XCTestCase {
         XCTAssertTrue(app.buttons["Satz 3 wieder öffnen"].firstMatch.waitForExistence(timeout: 3), "the check needed a second tap")
     }
 
-    /// ADR-029: the open barbell sets show their plates per side under the weight;
+    /// ADR-029/#314: the open barbell sets show their plates per side under the weight;
     /// the done set shows nothing, and the caption follows the adjuster live.
     func testPlatesPerSideInRowAndAdjuster() {
         let app = launch()
-        let caption = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'pro Seite'")).firstMatch
-        XCTAssertTrue(caption.waitForExistence(timeout: 5), "plates caption missing in the live row")
-        XCTAssertEqual(caption.label, "pro Seite 20 Kilogramm.")
+        let captions = app.otherElements.matching(NSPredicate(format: "label CONTAINS 'pro Seite'"))
+        XCTAssertTrue(captions.firstMatch.waitForExistence(timeout: 5), "plates caption missing in the live row")
+        // Set 1 is done and stays compact; sets 2 and 3 carry the hint.
+        XCTAssertEqual(captions.count, 2)
+        XCTAssertEqual(captions.firstMatch.label, "pro Seite 20 Kilogramm.")
+        // The visible line names the unit and the reference (#314).
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == '20 kg pro Seite'")).count, 2)
         keepShot(app, name: "plates-live-row")
         weightChip(app).tap()
         XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 3))
