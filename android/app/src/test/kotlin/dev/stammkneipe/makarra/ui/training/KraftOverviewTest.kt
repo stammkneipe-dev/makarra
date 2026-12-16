@@ -42,7 +42,7 @@ private class OverviewFakeApi(
     planning: PlanningFakeApi,
     private val stats: StatsFakeApi,
 ) : MakarraApi by planning {
-    override suspend fun weeks() = stats.weeks()
+    override suspend fun weeks(weeks: Int) = stats.weeks()
 
     override suspend fun progression(): ProgressionOverview = decode(PROGRESSION_JSON)
 

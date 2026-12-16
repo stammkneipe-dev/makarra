@@ -254,7 +254,7 @@ private fun drawWeek(
     canvas.drawText(label, centerX, baseline, text)
 }
 
-private fun textPaint(
+internal fun textPaint(
     color: Int,
     size: Float,
     bold: Boolean,

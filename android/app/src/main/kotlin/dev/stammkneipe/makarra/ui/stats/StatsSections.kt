@@ -29,6 +29,7 @@ internal fun LazyListScope.statsSections(
     onOpenProgress: (dev.stammkneipe.makarra.model.ExerciseProgress) -> Unit,
 ) {
     weeksSection(state)
+    heatmapSections(state.weeks)
     musclesSection(state)
     progressionSection(state, onOpenProgress)
 }

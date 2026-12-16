@@ -212,7 +212,7 @@ interface MakarraApi {
 
     suspend fun trend(weeks: Int): TrendResponse
 
-    suspend fun weeks(): WeeksResponse
+    suspend fun weeks(weeks: Int = 8): WeeksResponse
 
     suspend fun progression(): ProgressionOverview
 
