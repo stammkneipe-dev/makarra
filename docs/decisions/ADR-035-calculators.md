@@ -21,7 +21,9 @@ Issue #290: neben dem geschätzten 1RM sollen kleine Rechner stehen: Wilks/DOTS,
 
 **Eingaben.** Gewicht 30–300 kg, Größe 100–250 cm, Alter 14–100 Jahre, Leistung 1–600 kg, Geschlecht männlich/weiblich. Die UI zeigt Alter und Geschlecht lokal, Größe und Gewicht bleiben freie Felder, die Leistung ist mit dem besten e1RM vorbelegt.
 
-**UI.** Ein kompakter „Rechner“-Block in der Kraft-Statistik unter der Progressionsliste (dort steht das e1RM), auf iOS und Android im selben Kartenstil. Strings de/en/es/pt.
+**UI.** Unter der Progressionsliste öffnet „Rechner“ auf iOS ein Sheet. Android zeigt die Eingaben direkt in der Karte. Gewicht und Leistung reichen für Wilks, DOTS und das Verhältnis zum Körpergewicht. Ein einzelnes e1RM ist kein Wettkampftotal. Deshalb vergeben wir keine Kraftstufen. Für den BMI braucht es Gewicht und Größe, für Körperfett und FFMI zusätzlich Alter und Geschlecht.
+
+Ab 20 Jahren gelten die [BMI-Kategorien der CDC](https://www.cdc.gov/bmi/adult-calculator/bmi-categories.html): Untergewicht unter 18,5, Normalgewicht ab 18,5, Übergewicht ab 25 und Adipositas ab 30. Ohne Alter und unter 20 zeigen wir nur den BMI. Die Skalen für Körperfett und FFMI zeigen Zahlen, keine Zielbereiche.
 
 ## Abgelehnt
 

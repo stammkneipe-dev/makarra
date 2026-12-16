@@ -12,7 +12,14 @@ package dev.stammkneipe.makarra.model
 object Calculators {
     enum class Sex { Male, Female }
 
-    enum class Field { BodyWeightKg, HeightCm, AgeYears, LiftKg }
+    enum class Field(
+        val range: ClosedFloatingPointRange<Double>,
+    ) {
+        BodyWeightKg(BODY_WEIGHT_RANGE),
+        HeightCm(HEIGHT_RANGE),
+        AgeYears(AGE_RANGE),
+        LiftKg(LIFT_RANGE),
+    }
 
     data class Inputs(
         val sex: Sex,

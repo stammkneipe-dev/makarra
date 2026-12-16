@@ -798,6 +798,7 @@
       "shouldTranslate": false
     },
     "%@ · %lld gemeinsame Muskeln": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -821,6 +822,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · %2$lld músculos em comum"
+          }
+        }
+      }
+    },
+    "%lld gemeinsame Muskeln": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld shared muscles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld músculos en común"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld músculos em comum"
           }
         }
       }
@@ -2541,28 +2564,6 @@
         }
       }
     },
-    "Alle Felder ausfüllen für ein Ergebnis.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fill in every field for a result."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rellena todos los campos para ver un resultado."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preencha todos os campos para ver um resultado."
-          }
-        }
-      }
-    },
     "Alle Pläne": {
       "localizations": {
         "en": {
@@ -4002,28 +4003,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Atualize"
-          }
-        }
-      }
-    },
-    "Bitte die markierten Werte prüfen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check the highlighted values."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Revisa los valores marcados."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verifique os valores destacados."
           }
         }
       }
@@ -6246,28 +6225,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "FFMI"
-          }
-        }
-      }
-    },
-    "FFMI normalisiert": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Normalized FFMI"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FFMI normalizado"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FFMI normalizado"
           }
         }
       }
@@ -9084,28 +9041,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gordura corporal"
-          }
-        }
-      }
-    },
-    "Körperfett schätzt Deurenberg aus BMI, Alter und Geschlecht, FFMI normiert Kouri auf 1,80 m. Wilks (1994) und DOTS (2019) sind Vergleichszahlen, keine Messung. Gewicht 30–300 kg, Größe 100–250 cm, Alter 14–100, Leistung 1–600 kg.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Body fat is Deurenberg's estimate from BMI, age and sex; FFMI is Kouri's, normalized to 1.80 m. Wilks (1994) and DOTS (2019) are comparison scores, not measurements. Weight 30–300 kg, height 100–250 cm, age 14–100, lift 1–600 kg."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La grasa corporal es la estimación de Deurenberg a partir del IMC, la edad y el sexo; el FFMI es el de Kouri, normalizado a 1,80 m. Wilks (1994) y DOTS (2019) son puntuaciones comparativas, no mediciones. Peso 30–300 kg, altura 100–250 cm, edad 14–100, carga 1–600 kg."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A gordura corporal é a estimativa de Deurenberg a partir do IMC, da idade e do sexo; o FFMI é o de Kouri, normalizado para 1,80 m. Wilks (1994) e DOTS (2019) são pontuações comparativas, não medições. Peso 30–300 kg, altura 100–250 cm, idade 14–100, carga 1–600 kg."
           }
         }
       }
@@ -12566,6 +12501,402 @@
         }
       }
     },
+    "%@ Punkte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ points"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ puntos"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pontos"
+          }
+        }
+      }
+    },
+    "%@ × Körpergewicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ × body weight"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ × peso corporal"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ × peso corporal"
+          }
+        }
+      }
+    },
+    "Adipositas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obesity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obesidad"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obesidade"
+          }
+        }
+      }
+    },
+    "Alter für Körperfett und FFMI ergänzen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add age for body fat and FFMI."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade tu edad para la grasa corporal y el FFMI."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicione a idade para a gordura corporal e o FFMI."
+          }
+        }
+      }
+    },
+    "Auf 1,80 m normiert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjusted to 1.80 m"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustado a 1,80 m"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustado para 1,80 m"
+          }
+        }
+      }
+    },
+    "Bestes e1RM": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best e1RM"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mejor e1RM"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melhor e1RM"
+          }
+        }
+      }
+    },
+    "CDC-Kategorien ab 20 Jahren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CDC categories from age 20"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Categorías de los CDC a partir de los 20 años"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Categorias do CDC a partir dos 20 anos"
+          }
+        }
+      }
+    },
+    "Fettfreie Masse pro m²": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fat-free mass per m²"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masa libre de grasa por m²"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Massa magra por m²"
+          }
+        }
+      }
+    },
+    "Gewicht und Leistung für Wilks und DOTS eingeben.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter weight and lift for Wilks and DOTS."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce tu peso y el peso levantado para Wilks y DOTS."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insira o peso corporal e a carga para Wilks e DOTS."
+          }
+        }
+      }
+    },
+    "Größe für den BMI, Alter für Körperfett und FFMI ergänzen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add height for BMI and age for body fat and FFMI."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade tu estatura para el IMC y tu edad para la grasa corporal y el FFMI."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicione a altura para o IMC e a idade para a gordura corporal e o FFMI."
+          }
+        }
+      }
+    },
+    "Kraft und Körperwerte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strength and body metrics"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuerza y composición corporal"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Força e composição corporal"
+          }
+        }
+      }
+    },
+    "Normalgewicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Healthy weight"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peso saludable"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peso saudável"
+          }
+        }
+      }
+    },
+    "Schätzung nach Deurenberg": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deurenberg estimate"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimación de Deurenberg"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimativa de Deurenberg"
+          }
+        }
+      }
+    },
+    "Untergewicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Underweight"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajo peso"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baixo peso"
+          }
+        }
+      }
+    },
+    "Vergleiche nur dieselbe Übung. Körperfett und FFMI sind Schätzungen. Der BMI unterscheidet nicht zwischen Muskeln und Fett.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare the same exercise only. Body fat and FFMI are estimates. BMI does not distinguish muscle from fat."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compara solo el mismo ejercicio. La grasa corporal y el FFMI son estimaciones. El IMC no distingue entre músculo y grasa."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare apenas o mesmo exercício. A gordura corporal e o FFMI são estimativas. O IMC não distingue músculo de gordura."
+          }
+        }
+      }
+    },
+    "Wilks, DOTS, Körperfett, FFMI und BMI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wilks, DOTS, body fat, FFMI and BMI"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wilks, DOTS, grasa corporal, FFMI e IMC"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wilks, DOTS, gordura corporal, FFMI e IMC"
+          }
+        }
+      }
+    },
+    "e1RM übernehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use e1RM"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar e1RM"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar e1RM"
+          }
+        }
+      }
+    },
+    "Übergewicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overweight"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobrepeso"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobrepeso"
+          }
+        }
+      }
+    },
     "Rechner": {
       "localizations": {
         "en": {
@@ -13029,6 +13360,7 @@
       }
     },
     "Satztyp": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -13046,6 +13378,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tipo de série"
+          }
+        }
+      }
+    },
+    "✓ %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✓ %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✓ %lld"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✓ %lld"
           }
         }
       }

@@ -102,11 +102,11 @@ fun KraftStatsScreen(
             }
             val bestE1rm =
                 when (val progression = state.progression) {
-                    is Load.Ready -> progression.value.mapNotNull { it.lastE1rmKg }.maxOrNull()
+                    is Load.Ready -> progression.value.maxByOrNull { it.lastE1rmKg ?: 0.0 }
                     else -> null
                 }
             item { DashSectionTitle(stringResource(R.string.stats_calc_title)) }
-            item { DashCard { CalculatorCard(bestE1rm) } }
+            item { DashCard { CalculatorCard(bestE1rm?.lastE1rmKg, bestE1rm?.exerciseDisplayName) } }
             section(R.string.stats_muscles_title, state.muscles) { list ->
                 item {
                     DashCard {
