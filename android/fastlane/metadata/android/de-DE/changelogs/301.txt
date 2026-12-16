@@ -1,0 +1,1 @@
+Muskelgruppen-Auswähler neu gestaltet: anatomische Figuren für Vorder- und Rückseite, antippbare Muskeln und klare Vorschlagsliste. Neu in den Einstellungen unter Training: „Bildschirm im Training an lassen“ (standardmäßig aus, kostet Akku) und als Schnellschalter in den Trainingsoptionen.

@@ -1,0 +1,1 @@
+Seletor de grupos musculares redesenhado: figuras anatômicas de frente e costas, músculos tocáveis e lista de sugestões clara. Novo em Configurações → Treino: "Manter tela ligada durante o treino" (desligado por padrão, gasta mais bateria) e atalho nas opções do treino.
