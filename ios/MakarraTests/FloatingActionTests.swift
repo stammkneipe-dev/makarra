@@ -118,6 +118,30 @@ struct FloatingActionTests {
         let bench = exercise("Bankdrücken", sets: [set(done: true), set(), set(warmup: true)])
         #expect(try draft([bench]).openSetCount == 2)
     }
+
+    /// #310: the list marks exactly the set the bar acts on.
+    @Test func highlightsTheNextSetAndOnlyThatOne() throws {
+        let bench = exercise("Bankdrücken", sets: [set(done: true), set()])
+        let next = try #require(try draft([bench]).setHighlight)
+        #expect(next == SetHighlight(target: target(bench, 1), status: .next))
+        #expect(next.status(exerciseID: bench.id, setID: bench.sets[1].id) == .next)
+        #expect(next.status(exerciseID: bench.id, setID: bench.sets[0].id) == nil)
+    }
+
+    @Test func highlightsTheRunningStopwatch() throws {
+        let plank = exercise("Plank", sets: [hold()])
+        var running = try draft([plank])
+        let started = running.startStopwatch(exerciseID: plank.id, setID: plank.sets[0].id, now: start)
+        #expect(started)
+        #expect(running.setHighlight == SetHighlight(target: target(plank, 0), status: .running))
+    }
+
+    @Test func marksNothingWhenFinishingOrWithNothingToDo() throws {
+        let done = try draft([exercise("Bankdrücken", sets: [set(done: true)])])
+        #expect(done.floatingAction == .finish)
+        #expect(done.setHighlight == nil)
+        #expect(try draft([]).setHighlight == nil)
+    }
 }
 
 @MainActor

@@ -9,6 +9,8 @@ struct SetRow: View {
     let set: WorkoutDraft.DraftSet
     /// "Aufwärmen 1" or "Satz 1", from `DraftExercise.label(of:)`.
     let label: String
+    /// Set while the bar acts on this set: "Als Nächstes" or "Läuft" (#310).
+    let status: SetHighlight.Status?
     let focused: FocusState<UUID?>.Binding
     @Binding var selection: SetValueSelection?
     let valueMorph: Namespace.ID
@@ -58,37 +60,47 @@ struct SetRow: View {
             training.toggleWarmup(exerciseID: exerciseID, setID: set.id)
         }
         // Ticked from the adjuster the row is out of the animation's transaction; this fades it in.
-        .listRowBackground((set.done ? Color.kraftSoft : Color.surface).animation(.smooth, value: set.done))
+        // A done set is plain paper with a filled check; only the set the bar acts on is tinted.
+        .listRowBackground(rowBackground.animation(.smooth, value: set.done))
         .sensoryFeedback(.success, trigger: set.done) { _, done in done }
     }
 
+    /// The soft kraft of the set the bar acts on, paper everywhere else.
+    private var rowBackground: Color {
+        status == nil ? Color.surface : Color.kraftSoft
+    }
+
     private var rowLine: some View {
-        Group {
-            // At accessibility sizes the chips share a second line (#141, #238); beside the label
-            // they would break per letter.
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Theme.Space.row) {
-                    HStack {
+        VStack(alignment: .leading, spacing: Theme.Space.unit) {
+            // The set label below carries the status for VoiceOver, so it is said once.
+            if let status { SetStatusHint(status: status, tint: Color.kraftInk).accessibilityHidden(true) }
+            Group {
+                // At accessibility sizes the chips share a second line (#141, #238); beside the label
+                // they would break per letter.
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: Theme.Space.row) {
+                        HStack {
+                            setLabel
+                            Spacer(minLength: Theme.Space.row)
+                            checkButton
+                        }
+                        HStack(spacing: Theme.Space.row) {
+                            chip(.reps)
+                            chip(.weight)
+                        }
+                    }
+                } else {
+                    // Label and chips have fixed widths, so the values form columns across all sets.
+                    HStack(spacing: Theme.Space.row) {
                         setLabel
-                        Spacer(minLength: Theme.Space.row)
+                            .frame(width: labelWidth, alignment: .leading)
+                        chip(.reps)
+                            .frame(width: chipWidth)
+                        chip(.weight)
+                            .frame(width: chipWidth)
+                        Spacer(minLength: 0)
                         checkButton
                     }
-                    HStack(spacing: Theme.Space.row) {
-                        chip(.reps)
-                        chip(.weight)
-                    }
-                }
-            } else {
-                // Label and chips have fixed widths, so the values form columns across all sets.
-                HStack(spacing: Theme.Space.row) {
-                    setLabel
-                        .frame(width: labelWidth, alignment: .leading)
-                    chip(.reps)
-                        .frame(width: chipWidth)
-                    chip(.weight)
-                        .frame(width: chipWidth)
-                    Spacer(minLength: 0)
-                    checkButton
                 }
             }
         }
@@ -115,7 +127,7 @@ struct SetRow: View {
                 .monospacedDigit()
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
+        .accessibilityLabel(status.map { "\(label), \(SetStatusHint.speech($0))" } ?? label)
         .typeRole(.footnote)
         .foregroundStyle(Color.inkSecondary)
         // On its own line at accessibility sizes the label may wrap rather than clip.
@@ -155,7 +167,8 @@ struct SetRow: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel(set.done ? "\(label) erledigt" : "\(label) erledigen")
+        // A done set reopens; an open one is checked off.
+        .accessibilityLabel(set.done ? "\(label) wieder öffnen" : "\(label) erledigen")
     }
 
     private var roleButton: some View {
@@ -203,7 +216,7 @@ private struct ValueChip: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(field == .reps ? "Wiederholungen" : "Gewicht in Kilogramm")
-        .accessibilityValue(field == .reps ? "\(set.reps) WH" : set.weightKg.map { "\(WeightInput.text(for: $0)) kg" } ?? String(localized: "leer"))
+        .accessibilityValue(accessibilityValue)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAdjustableAction { direction in
             switch direction {
@@ -214,19 +227,43 @@ private struct ValueChip: View {
         }
     }
 
-    private var digitsAndUnit: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.unit / 2) {
-            Text(verbatim: digits)
-                .typeRole(.body)
-                .monospacedDigit()
-                .foregroundStyle(Color.ink)
-                .contentTransition(.numericText())
-                .animation(.smooth, value: digits)
-            Text(unit)
-                .typeRole(.caption)
-                .foregroundStyle(Color.inkSecondary)
+    @ViewBuilder private var digitsAndUnit: some View {
+        if field == .weight, set.weightKg == nil, !set.done {
+            // No weight entered is a choice to make, not a value: "–" left open what checking
+            // the set would store (#311). A done set without a weight shows the 0 kg it logged.
+            HStack(spacing: Theme.Space.unit) {
+                Image(systemName: "plus.circle")
+                Text("Gewicht")
+            }
+            .font(.footnote)
+            .foregroundStyle(Color.inkSecondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.unit / 2) {
+                Text(verbatim: digits)
+                    .typeRole(.body)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.ink)
+                    .contentTransition(.numericText())
+                    .animation(.smooth, value: digits)
+                Text(unit)
+                    .typeRole(.caption)
+                    .foregroundStyle(Color.inkSecondary)
+            }
+            .lineLimit(1)
         }
-        .lineLimit(1)
+    }
+
+    /// What the chip reads in VoiceOver: the value, or for an empty weight what checking it off
+    /// would store.
+    private var accessibilityValue: String {
+        switch field {
+        case .reps: return "\(set.reps) WH"
+        case .weight:
+            if let weight = set.weightKg { return "\(WeightInput.text(for: weight)) kg" }
+            return set.done ? "0 kg" : String(localized: "Keine Eingabe, wird als 0 Kilogramm gespeichert")
+        }
     }
 
     private var fill: Color {
@@ -236,11 +273,11 @@ private struct ValueChip: View {
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: Theme.Radius.chip) }
 
-    /// An empty weight reads "–", so the column keeps its shape.
+    /// A done set without a weight reads the 0 kg it logged; an open one shows the action instead.
     private var digits: String {
         switch field {
         case .reps: "\(set.reps)"
-        case .weight: set.weightKg.map { WeightInput.text(for: $0) } ?? "–"
+        case .weight: set.weightKg.map { WeightInput.text(for: $0) } ?? (set.done ? "0" : "–")
         }
     }
 
@@ -319,6 +356,35 @@ private struct WeightFieldFrame: ViewModifier {
                 .frame(minWidth: accessibilitySize ? scaledWidth : nil)
         case .leading:
             content
+        }
+    }
+}
+
+/// "Als Nächstes" or "Läuft" above the values of the one set the bar acts on (#310). A word, not
+/// only a tint, so the marking reads without colour.
+struct SetStatusHint: View {
+    let status: SetHighlight.Status
+    var tint: Color = .kraftInk
+
+    var body: some View {
+        Text(title)
+            .font(.footnote)
+            .foregroundStyle(tint)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var title: LocalizedStringKey {
+        switch status {
+        case .next: "Als Nächstes"
+        case .running: "Läuft"
+        }
+    }
+
+    /// The same status for a VoiceOver label.
+    static func speech(_ status: SetHighlight.Status) -> String {
+        switch status {
+        case .next: String(localized: "Als Nächstes")
+        case .running: String(localized: "Läuft")
         }
     }
 }

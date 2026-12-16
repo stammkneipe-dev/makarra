@@ -187,13 +187,29 @@ struct SetAdjuster: View {
     private func digits(_ set: WorkoutDraft.DraftSet) -> String {
         switch current.field {
         case .reps: "\(set.reps)"
-        case .weight: set.weightKg.map { WeightInput.text(for: $0) } ?? "–"
+        // A done set without a weight shows the 0 kg it logged; an open one stays "–" and is
+        // explained underneath (#311).
+        case .weight: set.weightKg.map { WeightInput.text(for: $0) } ?? (set.done ? "0" : "–")
         }
     }
 
     /// The big value. It is text, so ± and the WH | kg switch roll its digits; the weight field
     /// sits under it for the keyboard and shows only while typing.
     private func value(_ set: WorkoutDraft.DraftSet) -> some View {
+        VStack(spacing: Theme.Space.unit) {
+            valueField(set)
+            // An empty weight is stored as 0 kg; say so before the set is checked off (#311).
+            if current.field == .weight, set.weightKg == nil, !set.done {
+                Text("Ohne Eingabe: 0 kg Zusatzgewicht")
+                    .font(.footnote)
+                    .foregroundStyle(Color.inkSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func valueField(_ set: WorkoutDraft.DraftSet) -> some View {
         let typing = current.field == .weight && focused.wrappedValue == set.id
         return ZStack {
             if current.field == .weight {
@@ -222,7 +238,7 @@ struct SetAdjuster: View {
             .opacity(typing ? 0 : 1)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(current.field == .reps ? "Wiederholungen" : "Gewicht in Kilogramm")
-            .accessibilityValue(current.field == .reps ? "\(set.reps) WH" : set.weightKg.map { "\(WeightInput.text(for: $0)) kg" } ?? String(localized: "leer"))
+            .accessibilityValue(accessibilityValue(set))
             .accessibilityAdjustableAction { direction in
                 switch direction {
                 case .increment: step(1, set: set)
@@ -231,6 +247,16 @@ struct SetAdjuster: View {
                 }
             }
             .accessibilityHidden(typing)
+        }
+    }
+
+    /// The value, or for an empty weight what checking it off stores.
+    private func accessibilityValue(_ set: WorkoutDraft.DraftSet) -> String {
+        switch current.field {
+        case .reps: return "\(set.reps) WH"
+        case .weight:
+            if let weight = set.weightKg { return "\(WeightInput.text(for: weight)) kg" }
+            return set.done ? "0 kg" : String(localized: "Keine Eingabe, wird als 0 Kilogramm gespeichert")
         }
     }
 

@@ -16,7 +16,37 @@ enum FloatingAction: Equatable, Sendable {
     case none
 }
 
+/// The one set the list marks while the bar acts on it (#310): the next open set in flow order, or
+/// the set whose stopwatch runs. `next` is "Als Nächstes", `running` is "Läuft".
+struct SetHighlight: Equatable {
+    enum Status: Equatable {
+        case next
+        case running
+    }
+
+    let target: SetTarget
+    let status: Status
+
+    /// The status for `exerciseID`/`setID`, nil for every other set.
+    func status(exerciseID: UUID, setID: UUID) -> Status? {
+        target.exercise == exerciseID && target.set == setID ? status : nil
+    }
+}
+
 extension WorkoutDraft {
+    /// What the bar does, as the set it does it on. Nil for `.finish` and `.none`, where no set is
+    /// marked.
+    var setHighlight: SetHighlight? {
+        switch floatingAction {
+        case .completeNext(let target, _), .startStopwatch(let target, _):
+            SetHighlight(target: target, status: .next)
+        case .stopStopwatch:
+            stopwatch.map { SetHighlight(target: SetTarget(exercise: $0.exerciseID, set: $0.setID), status: .running) }
+        case .finish, .none:
+            nil
+        }
+    }
+
     var floatingAction: FloatingAction {
         if stopwatch != nil { return .stopStopwatch }
         guard let path = nextOpenPath else { return canFinish ? .finish : .none }
