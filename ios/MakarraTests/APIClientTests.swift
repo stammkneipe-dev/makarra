@@ -70,6 +70,39 @@ struct APIClientTests {
         }
     }
 
+    private func thrownData<R>(_ client: APIClient, _ endpoint: Endpoint<R>) async -> APIError? {
+        do {
+            _ = try await client.sendData(endpoint)
+            return nil
+        } catch {
+            return error
+        }
+    }
+
+    @Test func exportRequestsTheApiDocument() throws {
+        let (api, _) = client(.http(status: 200, body: "{}"))
+        let request = try api.makeRequest(Endpoint<AccountExport>.export)
+        #expect(request.url?.absoluteString == "https://makarra.stammkneipe.dev/api/export")
+        #expect(request.httpMethod == "GET")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer \(token)")
+    }
+
+    /// The export can be a few MB, so it comes back as the server's bytes, not a decoded model.
+    @Test func exportBodyComesBackAsSent() async throws {
+        let body = #"{"user":{"id":"u1","email":"a@example.com"},"sessions":[]}"#
+        let (api, _) = client(.http(status: 200, body: body))
+        #expect(try await api.sendData(Endpoint<AccountExport>.export) == Data(body.utf8))
+    }
+
+    @Test func dataRequestMapsErrorsLikeSend() async {
+        let (unauthorized, _) = client(.http(status: 401, body: Fixture.errorUnauthorized))
+        #expect(await thrownData(unauthorized, Endpoint<AccountExport>.export) == .unauthorized(message: "A valid bearer token or session is required."))
+        let (limited, _) = client(.http(status: 429, body: #"{"error":{"code":"rate_limited","message":"Slow down."}}"#))
+        #expect(await thrownData(limited, Endpoint<AccountExport>.export) == .rateLimited)
+        let (offline, _) = client(.failure(.notConnectedToInternet))
+        #expect(await thrownData(offline, Endpoint<AccountExport>.export) == .transport(.notConnectedToInternet))
+    }
+
     @Test func productionBaseURLAndBearerHeader() async throws {
         let (api, transport) = client(.http(status: 200, body: Fixture.sessionList))
         let list = try await api.send(.sessions(limit: 20, type: .bike, before: CalendarDate("2026-11-30")))

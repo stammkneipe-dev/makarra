@@ -150,7 +150,7 @@ export const schemas1 = {
       { $ref: "#/components/schemas/Exercise" },
       {
         type: "object",
-        required: ["shared_secondary", "last_used_on"],
+        required: ["shared_secondary", "last_used_on", "equipment_available"],
         properties: {
           shared_secondary: {
             type: "integer",
@@ -163,6 +163,11 @@ export const schemas1 = {
             format: "date",
             description:
               "Day of the user's latest session with this exercise, null when never trained.",
+          },
+          equipment_available: {
+            type: "boolean",
+            description:
+              "Whether the active gym has this exercise's equipment. False candidates still appear, ranked after the available ones; true when no gym or no equipment is saved.",
           },
         },
       },
@@ -181,6 +186,9 @@ export const schemas1 = {
       "distance_m",
       "level",
       "warmup",
+      "set_type",
+      "rpe",
+      "rir",
     ],
     properties: {
       id: {
@@ -212,6 +220,23 @@ export const schemas1 = {
         type: "boolean",
         description:
           "True for a warm-up strength set. Warm-ups sit in warmup_sets; no statistic counts them.",
+      },
+      set_type: {
+        type: "string",
+        enum: ["normal", "drop", "failure", "rest_pause"],
+        description: "How the set was performed. New values may appear; treat unknown as normal.",
+      },
+      rpe: {
+        type: ["number", "null"],
+        minimum: 1,
+        maximum: 10,
+        description: "Rate of perceived exertion, 1 to 10 in half steps; null when not recorded.",
+      },
+      rir: {
+        type: ["integer", "null"],
+        minimum: 0,
+        maximum: 10,
+        description: "Reps in reserve, 0 to 10; null when not recorded.",
       },
     },
   },

@@ -17,7 +17,7 @@ export function impressumPage(visitor: Visitor): string {
   return publicPage(
     {
       path: "/impressum",
-      title: "Impressum – Makarra",
+      title: "Impressum, Makarra",
       description: "Impressum der Trainings-App Makarra: Anbieter und Kontakt.",
       extraHead: "",
     },

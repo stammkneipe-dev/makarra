@@ -7,7 +7,7 @@ struct OwnExercisesView: View {
 
     private enum EditTarget: Identifiable {
         case new
-        case existing(Exercise)
+        case existing(ExerciseSummary)
 
         var id: String {
             switch self {
@@ -75,7 +75,7 @@ struct OwnExercisesView: View {
     }
 
     @ViewBuilder
-    private func section(_ title: String, _ exercises: [Exercise]) -> some View {
+    private func section(_ title: String, _ exercises: [ExerciseSummary]) -> some View {
         if !exercises.isEmpty {
             Section(title) {
                 ForEach(exercises) { exercise in
@@ -91,7 +91,7 @@ struct OwnExercisesView: View {
         }
     }
 
-    private func archiveButton(_ exercise: Exercise) -> some View {
+    private func archiveButton(_ exercise: ExerciseSummary) -> some View {
         Button(
             exercise.isArchived ? String(localized: "Wiederherstellen") : String(localized: "Archivieren"),
             systemImage: exercise.isArchived ? "arrow.uturn.backward" : "archivebox"

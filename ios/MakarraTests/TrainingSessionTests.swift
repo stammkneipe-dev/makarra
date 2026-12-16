@@ -558,7 +558,7 @@ struct TimeSetStopwatchTests {
         #expect(rig.model.draft?.rest.endsAt == clock.now.addingTimeInterval(90))
         let body = try #require(rig.model.draft?.newWorkout())
         guard case .strength(_, _, _, let exercises) = body else { Issue.record("expected strength"); return }
-        #expect(exercises.first?.sets == [.hold(seconds: 52, weightKg: 10)])
+        #expect(exercises.first?.sets == [RatedSet(.hold(seconds: 52, weightKg: 10))])
     }
 
     @Test func theTargetGongsOnceAndTheStopwatchKeepsCounting() async throws {

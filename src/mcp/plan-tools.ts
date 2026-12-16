@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { ownerInput, athletesTool, athletePlan } from "./athletes";
+import { ownerInput, athletesTool, athletePlan, athletePlanList } from "./athletes";
 import { deletePlan, findPlan, findPlanByRequest, insertPlan, listPlans } from "../db/plans";
 import { findTemplate } from "../db/templates";
 import { planCreateSchema, planExerciseCreateSchema, planListQuerySchema } from "../plan-schemas";
 import { afterProgramPlan } from "../services/program-runs";
 import { preparePlan } from "../services/plans";
 import { dateSchema, zodIssues } from "../schemas";
-import type { Routine } from "../domain/routines";
+import { planSummary, templateExercises, type PlanSummaryInput } from "./plan-support";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
 import {
   DESTRUCTIVE,
@@ -48,36 +48,6 @@ type PlanBody =
   | { readonly ok: true; readonly body: z.infer<typeof planCreateSchema> }
   | { readonly ok: false; readonly error: string };
 
-type PlanExerciseBody = z.input<typeof planExerciseCreateSchema>;
-
-type PlanSetBody = PlanExerciseBody["sets"][number];
-
-/**
- * A strength set carries no interval fields; set-kind refuses them on strength exercises. A time
- * set carries its hold only, set-kind refuses distance and level there.
- */
-function planSetBody(set: Readonly<Routine["exercises"][number]["sets"][number]>): PlanSetBody {
-  const target = { reps: set.reps, weight_kg: set.weight_kg, rest_seconds: set.rest_seconds };
-
-  if (set.duration_s === null) return target;
-
-  if (set.distance_m === null && set.level === null)
-    return { ...target, duration_s: set.duration_s };
-
-  return { ...target, duration_s: set.duration_s, distance_m: set.distance_m, level: set.level };
-}
-
-/** The template's exercises as plan create exercises: same order, warm-ups, sets, and target weights. */
-function templateExercises(template: Readonly<Routine>): PlanExerciseBody[] {
-  return template.exercises.map((exercise) => ({
-    exercise_id: exercise.exercise_id,
-    notes: exercise.notes,
-    superset: exercise.superset,
-    warmup_sets: exercise.warmup_sets.map(planSetBody),
-    sets: exercise.sets.map(planSetBody),
-  }));
-}
-
 /** Builds the REST create body, so the plan passes exactly the checks POST /api/plans runs. */
 async function planBody(context: ToolContext, input: Readonly<CreateInput>): Promise<PlanBody> {
   if ((input.template_id === undefined) === (input.exercises === undefined))
@@ -109,13 +79,17 @@ function listPlansTool(registry: ToolRegistry, context: ToolContext): void {
     name: "list_plans",
     title: "List training plans",
     description:
-      "Planned workouts, oldest planned_on first. Filter with from and to, inclusive dates " +
+      "Planned workouts, oldest planned_on first, as summaries: date, title, status, and exercise " +
+      "count. detail: true adds exercises and sets. Filter with from and to, inclusive dates " +
       "YYYY-MM-DD (Europe/Berlin). Each plan's status is planned, done, or skipped.",
     annotations: READ_ONLY,
-    input: planListQuerySchema.extend({ owner: ownerInput }),
+    input: planListQuerySchema.extend({
+      owner: ownerInput,
+      detail: z.boolean().default(false).describe("Include exercises and sets"),
+    }),
     run: async (input) => {
       if (input.owner !== undefined && input.owner !== context.userId)
-        return athletePlan(context, input.owner, { kind: "list", query: input });
+        return athletePlanList(context, input.owner, input, input.detail);
 
       const plans = await listPlans(
         context.db,
@@ -125,7 +99,9 @@ function listPlansTool(registry: ToolRegistry, context: ToolContext): void {
         context.locale,
       );
 
-      return toolResult(plural(plans.length, "plan", "plans") + ".", { plans });
+      return toolResult(plural(plans.length, "plan", "plans") + ".", {
+        plans: input.detail ? plans : plans.map((plan: PlanSummaryInput) => planSummary(plan)),
+      });
     },
   });
 }
@@ -135,9 +111,8 @@ function createPlanTool(registry: ToolRegistry, context: ToolContext): void {
     name: "create_plan",
     title: "Create a training plan",
     description:
-      "Plans a workout for a day. Give exactly one of template_id (warm-ups and supersets kept) " +
-      "or exercises. title is required when there is no template. The app shows it on that day. " +
-      "Use search_exercises for exercise ids.",
+      "Plans a workout for a day: exactly one of template_id or exercises; title is required " +
+      "without a template. Use search_exercises for ids.",
     annotations: WRITE,
     input: createInput,
     run: async (input) => {
@@ -177,9 +152,8 @@ function deletePlanTool(registry: ToolRegistry, context: ToolContext): void {
     name: "delete_plan",
     title: "Delete a training plan",
     description:
-      "Deletes one of the user's plans by id, in any status. Logged sessions stay. A program " +
-      "plan deleted here is not counted as done; that run's open plans are replanned. A deleted " +
-      "routine plan does not come back. For an athlete, only your own plans still marked planned can be deleted.",
+      "Deletes one of the user's plans by id, any status. Logged sessions stay; a program plan is " +
+      "not counted as done and the run's open plans are replanned.",
     annotations: DESTRUCTIVE,
     input: z.strictObject({ id: z.string().min(1).max(80), owner: ownerInput }),
     run: async (input) => {

@@ -14,6 +14,55 @@ func ownExerciseJSON(
         + extra + "}"
 }
 
+/// A row as `GET /api/exercises?fields=summary` sends it (#201): no instructions, no
+/// display_instructions, and a display_name.
+private func summaryJSON(
+    id: String, name: String, kind: String = "strength", imageCount: Int = 0,
+    notes: String? = nil, video: String? = nil
+) -> String {
+    let quotedNotes = notes.map { "\"\($0)\"" } ?? "null"
+    let quotedVideo = video.map { "\"\($0)\"" } ?? "null"
+    return #"""
+    {"id":"\#(id)","user_id":null,"name":"\#(name)","muscle_group":"chest","kind":"\#(kind)","video_url":\#(quotedVideo),"name_de":null,"image_count":\#(imageCount),"created_at":"2026-12-01T00:00:00.000Z","muscles":[{"muscle":"chest","role":"primary"}],"equipment":"machine","notes":\#(quotedNotes),"archived_at":null,"measure":"reps","display_name":"\#(name)"}
+    """#
+}
+
+struct ExerciseSummaryDecodingTests {
+    @Test func decodesAListRowWithoutTheSteps() throws {
+        let row = try MakarraJSON.decode(ExerciseSummary.self, from: Data(summaryJSON(id: "o-1", name: "Brustpresse").utf8))
+        #expect(row.id == "o-1")
+        #expect(row.displayName == "Brustpresse")
+        #expect(row.primaryMuscle == .chest)
+        #expect(row.equipment == .machine)
+        #expect(!row.hasHowTo)
+    }
+
+    /// The `fields` parameter is additive: a Worker before #201 ignores it and sends the full row.
+    @Test func readsAFullExerciseFromAWorkerBeforeTheFieldsParameter() throws {
+        let row = try MakarraJSON.decode(ExerciseSummary.self, from: Data(ownExerciseJSON(id: "o-1", name: "Brustpresse").utf8))
+        #expect(row.id == "o-1")
+        #expect(row.notes == "Sitz 4")
+        #expect(row.isOwn)
+    }
+
+    @Test func theInfoButtonFollowsImagesANoteOrAVideo() throws {
+        func hasHowTo(_ json: String) throws -> Bool {
+            try MakarraJSON.decode(ExerciseSummary.self, from: Data(json.utf8)).hasHowTo
+        }
+        #expect(try hasHowTo(summaryJSON(id: "a", name: "A", imageCount: 2)))
+        #expect(try hasHowTo(summaryJSON(id: "b", name: "B", notes: "Sitz 4")))
+        #expect(try hasHowTo(summaryJSON(id: "c", name: "C", video: "https://example.com/v.mp4")))
+        #expect(try hasHowTo(summaryJSON(id: "d", name: "D")) == false)
+    }
+
+    @Test func aSummaryListSkipsAnUnknownKind() throws {
+        let json = #"{"exercises":["# + summaryJSON(id: "a", name: "A") + ","
+            + summaryJSON(id: "b", name: "B", kind: "yoga") + "]}"
+        let list = try MakarraJSON.decode(ExerciseSummaryList.self, from: Data(json.utf8))
+        #expect(list.exercises.map(\.id) == ["a"])
+    }
+}
+
 struct OwnExerciseDecodingTests {
     @Test func decodesAllNewFields() throws {
         let exercise = try MakarraJSON.decode(Exercise.self, from: Data(ownExerciseJSON(id: "o-1", name: "Brustpresse").utf8))
@@ -87,7 +136,7 @@ struct ExerciseCatalogStoreTests {
         await login.exerciseCatalog.load(using: login)
         await login.exerciseCatalog.load(using: login)
         #expect(transport.requests.count == 1)
-        #expect(transport.requests.first?.url?.query == "include_archived=true")
+        #expect(transport.requests.first?.url?.query == "include_archived=true&fields=summary")
         #expect(login.exerciseCatalog.own.map(\.id) == ["o-1"])
     }
 

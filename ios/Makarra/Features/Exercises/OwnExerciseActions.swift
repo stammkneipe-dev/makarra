@@ -4,7 +4,7 @@ import SwiftUI
 /// alert offers archiving, which keeps history and personal bests (ADR-013).
 struct OwnExerciseActions: View {
     let app: LoginState
-    let exercise: Exercise
+    let exercise: ExerciseSummary
     let done: () -> Void
     @State private var confirmingDelete = false
     @State private var inUse = false

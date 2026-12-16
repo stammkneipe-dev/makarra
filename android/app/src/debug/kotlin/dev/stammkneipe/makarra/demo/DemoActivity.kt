@@ -47,6 +47,7 @@ import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.SessionExercise
 import dev.stammkneipe.makarra.model.SetEntry
+import dev.stammkneipe.makarra.model.SetType
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.TemplateExercise
@@ -251,6 +252,14 @@ private object NoOpLiveActions : LiveActions {
         set: LocalId,
         reps: Int,
         weightKg: Double?,
+    ) = Unit
+
+    override fun editEffort(
+        exercise: LocalId,
+        set: LocalId,
+        setType: SetType,
+        rpe: Double?,
+        rir: Int?,
     ) = Unit
 
     override fun add(exercise: Exercise) = Unit

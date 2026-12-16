@@ -10,6 +10,7 @@ import {
 import { templateCreateSchema } from "../template-schemas";
 import { prepareTemplateExercises } from "../services/template-support";
 import { isActiveRoutine, newTemplate, planRoutine, sessionExercises } from "../services/templates";
+import type { Template } from "../types";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
 import { plural, READ_ONLY, toolError, toolResult, WRITE } from "./tool-kit";
 
@@ -102,19 +103,62 @@ async function createTemplate(context: ToolContext, input: Readonly<CreateInput>
   return toolResult("Template " + draft.title + " created.", { ...template });
 }
 
+/** The fields a template summary reads; the full Template fits. */
+type TemplateSummaryInput = {
+  readonly id: string;
+  readonly title: string;
+  readonly weekdays: Template["weekdays"];
+  readonly weights: Template["weights"];
+  readonly paused: boolean;
+  readonly exercises: readonly { readonly sets: readonly unknown[] }[];
+};
+
+type TemplateSummary = {
+  id: string;
+  title: string;
+  weekdays: Template["weekdays"];
+  weights: Template["weights"];
+  paused: boolean;
+  exercise_count: number;
+  set_count: number;
+};
+
+function templateSummary(template: TemplateSummaryInput): TemplateSummary {
+  let sets = 0;
+
+  for (const exercise of template.exercises) sets += exercise.sets.length;
+
+  return {
+    id: template.id,
+    title: template.title,
+    weekdays: template.weekdays,
+    weights: template.weights,
+    paused: template.paused,
+    exercise_count: template.exercises.length,
+    set_count: sets,
+  };
+}
+
 function templateToolsOf(registry: ToolRegistry, context: ToolContext): void {
   registry.add({
     name: "list_templates",
     title: "List templates",
     description:
-      "Reusable workouts. A template with weekdays (ISO, 1 is Monday) and not paused is a routine " +
-      "that plans itself for the next 7 days (Europe/Berlin).",
+      "Reusable workouts as summaries: title, weekdays, weights, and exercise count. detail: true " +
+      "adds exercises and sets. A template with weekdays (ISO, 1 is Monday) and not paused is a " +
+      "routine that plans itself for the next 7 days (Europe/Berlin).",
     annotations: READ_ONLY,
-    input: z.strictObject({}),
-    run: async () => {
+    input: z.strictObject({
+      detail: z.boolean().default(false).describe("Include exercises and sets"),
+    }),
+    run: async (input) => {
       const templates = await listTemplates(context.db, context.userId, context.locale);
 
-      return toolResult(plural(templates.length, "template", "templates") + ".", { templates });
+      return toolResult(plural(templates.length, "template", "templates") + ".", {
+        templates: input.detail
+          ? templates
+          : templates.map((template: TemplateSummaryInput) => templateSummary(template)),
+      });
     },
   });
 
@@ -122,9 +166,9 @@ function templateToolsOf(registry: ToolRegistry, context: ToolContext): void {
     name: "create_template",
     title: "Create a template",
     description:
-      "Creates a reusable workout from an exercise list (sets like create_plan) or from a logged " +
-      "strength session (session_id). weekdays makes it a routine; weights progressive takes each " +
-      "exercise's last weight (kg), fixed keeps the template's.",
+      "Creates a reusable workout from an exercise list (sets like create_plan) or a logged " +
+      "strength session (session_id). weekdays makes it a routine; weights progressive takes " +
+      "each exercise's last weight.",
     annotations: WRITE,
     input: createInput,
     run: (input) => createTemplate(context, input),

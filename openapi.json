@@ -249,7 +249,7 @@
           },
           {
             "type": "object",
-            "required": ["shared_secondary", "last_used_on"],
+            "required": ["shared_secondary", "last_used_on", "equipment_available"],
             "properties": {
               "shared_secondary": {
                 "type": "integer",
@@ -260,6 +260,10 @@
                 "type": ["string", "null"],
                 "format": "date",
                 "description": "Day of the user's latest session with this exercise, null when never trained."
+              },
+              "equipment_available": {
+                "type": "boolean",
+                "description": "Whether the active gym has this exercise's equipment. False candidates still appear, ranked after the available ones; true when no gym or no equipment is saved."
               }
             }
           }
@@ -276,7 +280,10 @@
           "duration_s",
           "distance_m",
           "level",
-          "warmup"
+          "warmup",
+          "set_type",
+          "rpe",
+          "rir"
         ],
         "properties": {
           "id": {
@@ -306,6 +313,23 @@
           "warmup": {
             "type": "boolean",
             "description": "True for a warm-up strength set. Warm-ups sit in warmup_sets; no statistic counts them."
+          },
+          "set_type": {
+            "type": "string",
+            "enum": ["normal", "drop", "failure", "rest_pause"],
+            "description": "How the set was performed. New values may appear; treat unknown as normal."
+          },
+          "rpe": {
+            "type": ["number", "null"],
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Rate of perceived exertion, 1 to 10 in half steps; null when not recorded."
+          },
+          "rir": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 10,
+            "description": "Reps in reserve, 0 to 10; null when not recorded."
           }
         }
       },
@@ -385,6 +409,313 @@
             "items": {
               "$ref": "#/components/schemas/Set"
             }
+          }
+        }
+      },
+      "Measurement": {
+        "type": "object",
+        "required": ["id", "measured_on", "kind", "value_cm", "notes", "created_at"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "measured_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "waist",
+              "chest",
+              "hips",
+              "neck",
+              "shoulders",
+              "arm_left",
+              "arm_right",
+              "forearm_left",
+              "forearm_right",
+              "thigh_left",
+              "thigh_right",
+              "calf_left",
+              "calf_right"
+            ]
+          },
+          "value_cm": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "notes": {
+            "type": ["string", "null"]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MeasurementCreate": {
+        "type": "object",
+        "required": ["measured_on", "kind", "value_cm"],
+        "properties": {
+          "measured_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "waist",
+              "chest",
+              "hips",
+              "neck",
+              "shoulders",
+              "arm_left",
+              "arm_right",
+              "forearm_left",
+              "forearm_right",
+              "thigh_left",
+              "thigh_right",
+              "calf_left",
+              "calf_right"
+            ]
+          },
+          "value_cm": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "notes": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "MeasurementPatch": {
+        "type": "object",
+        "properties": {
+          "measured_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "waist",
+              "chest",
+              "hips",
+              "neck",
+              "shoulders",
+              "arm_left",
+              "arm_right",
+              "forearm_left",
+              "forearm_right",
+              "thigh_left",
+              "thigh_right",
+              "calf_left",
+              "calf_right"
+            ]
+          },
+          "value_cm": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "notes": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "MeasurementList": {
+        "type": "object",
+        "required": ["entries"],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Measurement"
+            }
+          }
+        }
+      },
+      "MeasurementPoint": {
+        "type": "object",
+        "required": ["id", "measured_on", "value_cm", "notes"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "measured_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "value_cm": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "notes": {
+            "type": ["string", "null"]
+          }
+        }
+      },
+      "MeasurementTrendResponse": {
+        "type": "object",
+        "required": [
+          "kind",
+          "from",
+          "to",
+          "points",
+          "latest",
+          "delta_cm",
+          "window_delta_cm",
+          "slope_cm_per_week"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "waist",
+              "chest",
+              "hips",
+              "neck",
+              "shoulders",
+              "arm_left",
+              "arm_right",
+              "forearm_left",
+              "forearm_right",
+              "thigh_left",
+              "thigh_right",
+              "calf_left",
+              "calf_right"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeasurementPoint"
+            }
+          },
+          "latest": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MeasurementPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delta_cm": {
+            "type": ["number", "null"]
+          },
+          "window_delta_cm": {
+            "type": ["number", "null"]
+          },
+          "slope_cm_per_week": {
+            "type": ["number", "null"]
+          }
+        }
+      },
+      "ProgressPhoto": {
+        "type": "object",
+        "required": ["id", "taken_on", "pose", "content_type", "bytes", "notes", "created_at"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "taken_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "pose": {
+            "type": "string",
+            "enum": ["front", "side", "back"]
+          },
+          "content_type": {
+            "type": "string",
+            "enum": ["image/jpeg", "image/png", "image/webp"]
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "notes": {
+            "type": ["string", "null"]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProgressPhotoList": {
+        "type": "object",
+        "required": ["entries"],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressPhoto"
+            }
+          }
+        }
+      },
+      "PhotoCompare": {
+        "type": "object",
+        "required": ["pose", "before", "after"],
+        "properties": {
+          "pose": {
+            "type": "string",
+            "enum": ["front", "side", "back"]
+          },
+          "before": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProgressPhoto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "after": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProgressPhoto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ProgressPhotoUpload": {
+        "type": "object",
+        "required": ["taken_on", "pose", "file"],
+        "properties": {
+          "taken_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "pose": {
+            "type": "string",
+            "enum": ["front", "side", "back"]
+          },
+          "notes": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "format": "binary"
           }
         }
       },
@@ -768,6 +1099,19 @@
               "$ref": "#/components/schemas/Bodyweight"
             }
           },
+          "measurements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Measurement"
+            }
+          },
+          "progress_photos": {
+            "type": "array",
+            "description": "Metadata only; the image bytes stay in the private bucket.",
+            "items": {
+              "$ref": "#/components/schemas/ProgressPhoto"
+            }
+          },
           "plans": {
             "type": "array",
             "items": {
@@ -975,6 +1319,20 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WeekStat"
+            }
+          },
+          "days": {
+            "type": "array",
+            "description": "The days of the same window with training, oldest first; rest days are left out. Absent from a Worker before it.",
+            "items": {
+              "$ref": "#/components/schemas/TrainingDay"
+            }
+          },
+          "milestones": {
+            "type": "array",
+            "description": "Session and streak ladders over the same window, every step with achieved or not. Absent from a Worker before it.",
+            "items": {
+              "$ref": "#/components/schemas/Milestone"
             }
           }
         }
@@ -2243,6 +2601,74 @@
           }
         }
       },
+      "TrainingDay": {
+        "type": "object",
+        "required": [
+          "performed_on",
+          "sessions",
+          "strength_sessions",
+          "bike_sessions",
+          "swim_sessions",
+          "minutes",
+          "distance_m",
+          "level"
+        ],
+        "properties": {
+          "performed_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "sessions": {
+            "type": "integer",
+            "description": "Counted sessions of every type on the day."
+          },
+          "strength_sessions": {
+            "type": "integer"
+          },
+          "bike_sessions": {
+            "type": "integer"
+          },
+          "swim_sessions": {
+            "type": "integer"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "distance_m": {
+            "type": "integer"
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "description": "Heat intensity: 0 rest, 1 to 3 that many sessions, 4 four or more."
+          }
+        }
+      },
+      "Milestone": {
+        "type": "object",
+        "required": ["id", "kind", "threshold", "value", "achieved"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable across responses, for example \"sessions-100\" or \"streak-7\"."
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["sessions", "streak"]
+          },
+          "threshold": {
+            "type": "integer"
+          },
+          "value": {
+            "type": "integer",
+            "description": "Total sessions or longest streak; the same for every step of one kind."
+          },
+          "achieved": {
+            "type": "boolean"
+          }
+        }
+      },
       "ProgressionRule": {
         "description": "none keeps targets. linear adds increment_kg when every set reaches the reps at the target weight. double raises reps up to rep_max, then adds increment_kg and goes back to rep_min. Unknown kinds may appear later.",
         "oneOf": [
@@ -3457,6 +3883,102 @@
           }
         }
       },
+      "Gym": {
+        "type": "object",
+        "required": ["id", "name", "equipment", "active", "created_at"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "equipment": {
+            "type": "array",
+            "maxItems": 8,
+            "description": "Equipment of this location in canonical order, no duplicates. Empty when nothing is saved.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "barbell",
+                "dumbbell",
+                "kettlebell",
+                "cable",
+                "machine",
+                "bodyweight",
+                "band",
+                "other"
+              ]
+            }
+          },
+          "active": {
+            "type": "boolean",
+            "description": "The location the exercise picker and swap suggestions prefer. At most one per user."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "GymCreate": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "equipment": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "enum": [
+                "barbell",
+                "dumbbell",
+                "kettlebell",
+                "cable",
+                "machine",
+                "bodyweight",
+                "band",
+                "other"
+              ]
+            }
+          }
+        }
+      },
+      "GymPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "equipment": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "enum": [
+                "barbell",
+                "dumbbell",
+                "kettlebell",
+                "cable",
+                "machine",
+                "bodyweight",
+                "band",
+                "other"
+              ]
+            }
+          }
+        }
+      },
       "Entitlement": {
         "type": "object",
         "required": ["tier"],
@@ -4137,6 +4659,8 @@
     "/export": {
       "get": {
         "summary": "Account export as a JSON download (browser session); the app opens it in Safari",
+        "description": "Deprecated: the app moves to GET /api/export with its bearer token. Kept until no installed build opens this page.",
+        "deprecated": true,
         "security": [
           {
             "cookieAuth": []
@@ -4257,6 +4781,75 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/import": {
+      "get": {
+        "summary": "German workout import form (browser session)",
+        "description": "Upload a Hevy, Strong, or FitNotes CSV export. The file stays in the user's account and no third-party service is called.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTML upload form"
+          },
+          "302": {
+            "description": "Redirect to /login without a valid session"
+          }
+        }
+      }
+    },
+    "/import/preview": {
+      "post": {
+        "summary": "Parse an uploaded CSV and show the review with the exercise mapping",
+        "description": "multipart/form-data with file, or urlencoded csv text, and an optional source (hevy, strong, fitnotes). Same-origin Origin header required. Body at most 1 MB.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTML review page with unmatched exercise names"
+          },
+          "400": {
+            "description": "No CSV, an unknown format, or an unreadable file"
+          },
+          "403": {
+            "description": "Missing or foreign Origin header"
+          },
+          "413": {
+            "description": "File above 1 MB"
+          }
+        }
+      }
+    },
+    "/import/commit": {
+      "post": {
+        "summary": "Write the reviewed workouts and skip every one already imported",
+        "description": "Form fields batch and action=import|cancel, plus map:<source name> for each unmatched name. Same-origin Origin header required. Importing the same file twice adds nothing.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTML result with imported and skipped counts"
+          },
+          "302": {
+            "description": "Redirect to /import after cancel, or to /login without a session"
+          },
+          "400": {
+            "description": "Expired batch or a chosen name the catalog does not know"
+          },
+          "403": {
+            "description": "Missing or foreign Origin header"
           }
         }
       }
@@ -4890,7 +5483,7 @@
       ],
       "get": {
         "summary": "Similar exercises to swap in",
-        "description": "Swap suggestions for a running workout: same primary muscle and the same set shape (reps, hold, or cardio), archived exercises and the exercise itself left out. More shared secondary muscles first, then exercises the user has trained, most recent first, then name. The app may filter its cached catalog by primary muscle when offline.",
+        "description": "Swap suggestions for a running workout: same primary muscle and the same set shape (reps, hold, or cardio), archived exercises and the exercise itself left out. Exercises whose equipment the active gym has come first (#291), then more shared secondary muscles, then exercises the user has trained, most recent first, then name. The app may filter its cached catalog by primary muscle when offline.",
         "security": [
           {
             "bearerAuth": []
@@ -5110,7 +5703,7 @@
       },
       "post": {
         "summary": "Log a strength, bike, or swim session",
-        "description": "A strength session takes strength and cardio exercises. A cardio set needs duration_s and gets reps 1 and weight_kg 0 when they are omitted; a strength set needs reps and weight_kg and must not have duration_s; a set of a time exercise needs duration_s (seconds held), gets reps 1 and weight_kg 0 when omitted. A mismatch is 400. A repeated client_request_id returns 200 with the existing session and header X-Idempotent-Replay: true instead of inserting a second one.",
+        "description": "A strength session takes strength and cardio exercises. A cardio set needs duration_s and gets reps 1 and weight_kg 0 when they are omitted; a strength set needs reps and weight_kg and must not have duration_s; a set of a time exercise needs duration_s (seconds held), gets reps 1 and weight_kg 0 when omitted. A set takes optional set_type (normal, drop, failure, rest_pause), rpe (1 to 10, half steps) and rir (0 to 10). A mismatch is 400. A repeated client_request_id returns 200 with the existing session and header X-Idempotent-Replay: true instead of inserting a second one.",
         "security": [
           {
             "bearerAuth": []
@@ -5553,7 +6146,7 @@
       ],
       "post": {
         "summary": "Append a set",
-        "description": "Strength: reps and weight_kg, optional warmup true for a warm-up set. Cardio: duration_s, optional distance_m and level; warmup true is 400. A mismatch is 400.",
+        "description": "Strength: reps and weight_kg, optional warmup true for a warm-up set. Cardio: duration_s, optional distance_m and level; warmup true is 400. Optional set_type (normal, drop, failure, rest_pause), rpe (1 to 10, half steps) and rir (0 to 10) record how the set went. A mismatch is 400.",
         "security": [
           {
             "bearerAuth": []
@@ -5616,7 +6209,7 @@
       ],
       "patch": {
         "summary": "Update reps or weight, or the duration, distance, and level of a cardio interval",
-        "description": "Omitted fields stay, warmup included. warmup switches a strength set between warm-up and work set. duration_s on a strength set, reps other than 1 or warmup true on a cardio set, is 400.",
+        "description": "Omitted fields stay, warmup and set_type included. warmup switches a strength set between warm-up and work set. rpe or rir null clears a recorded rating. duration_s on a strength set, reps other than 1 or warmup true on a cardio set, is 400.",
         "security": [
           {
             "bearerAuth": []
@@ -5798,6 +6391,721 @@
           },
           "409": {
             "description": "Date exists. Body includes the existing id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/measurements": {
+      "get": {
+        "summary": "List measurements, newest first",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Measurements",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeasurementList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Record a measurement",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeasurementCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Measurement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A measurement of that kind already exists on that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/measurements/trend": {
+      "get": {
+        "summary": "Measurement window, delta, and slope for one kind",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "weeks",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 104,
+              "default": 26
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Trend",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeasurementTrendResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/measurements/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read a measurement",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Measurement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Measurement"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update a measurement",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeasurementPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Measurement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A measurement of that kind already exists on that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a measurement",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/progress-photos": {
+      "get": {
+        "summary": "List progress photos, newest first",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pose",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["front", "side", "back"]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Photos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressPhotoList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Upload a progress photo",
+        "description": "multipart/form-data with a JPEG, PNG, or WebP file of at most 10 MB. The bytes go to the private bucket; the response is metadata only.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressPhotoUpload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressPhoto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The photo bucket binding is not deployed yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/progress-photos/compare": {
+      "get": {
+        "summary": "The oldest and newest photo of one pose for a before/after view",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pose",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["front", "side", "back"]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Compare",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoCompare"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/progress-photos/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read photo metadata",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Photo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressPhoto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a photo and its bytes",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The photo bucket binding is not deployed yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/progress-photos/{id}/file": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Download the private photo bytes",
+        "description": "Authenticated streaming from the private bucket. Never a public URL; the response is no-store.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The photo bucket binding is not deployed yet",
             "content": {
               "application/json": {
                 "schema": {
@@ -9695,6 +11003,322 @@
           },
           "404": {
             "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gyms": {
+      "get": {
+        "summary": "The user's gyms, active first",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Gyms",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["gyms"],
+                  "properties": {
+                    "gyms": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Gym"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a gym; the first one becomes active",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GymCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Gym"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A gym with that name already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gyms/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "One gym",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Gym",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Gym"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing gym",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Rename a gym or replace its equipment",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GymPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Gym"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing gym",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A gym with that name already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a gym",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing gym",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gyms/{id}/active": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "summary": "Make this gym the active one",
+        "description": "Clears the previous active gym in the same batch. The picker and swap suggestions prefer equipment this gym has.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The active gym",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Gym"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing gym",
             "content": {
               "application/json": {
                 "schema": {

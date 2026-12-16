@@ -136,6 +136,37 @@ describe("weekly stats", () => {
       },
     ]);
   });
+});
+
+describe("weekly stats: training days and milestones", () => {
+  it("sends the window's training days and milestones", async () => {
+    const token = await userToken("rm-heatmap");
+    await createStrength(token, "2025-12-30");
+    await createBike(token, "2026-01-04");
+
+    const response = await getAt(NEW_YEAR_BERLIN, token, "/api/stats/weeks?weeks=2");
+    expect(response.status).toBe(200);
+    const stats = WeeksSchema.parse(await response.json());
+    expect(
+      stats.days.map((day) => [
+        day.performed_on,
+        day.sessions,
+        day.strength_sessions,
+        day.bike_sessions,
+        day.level,
+      ]),
+    ).toEqual([
+      ["2025-12-30", 1, 1, 0, 1],
+      ["2026-01-04", 1, 0, 1, 1],
+    ]);
+    expect(stats.days.every((day) => day.swim_sessions === 0)).toBe(true);
+    expect(stats.days.every((day) => day.distance_m === 0)).toBe(true);
+    expect(stats.milestones.filter((step) => step.achieved)).toEqual([]);
+    expect(stats.milestones.find((step) => step.id === "sessions-10")).toMatchObject({
+      value: 2,
+      achieved: false,
+    });
+  });
 
   it("lets a target query override the profile target for one response", async () => {
     const token = await userToken("rm-target");

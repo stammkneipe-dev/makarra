@@ -22,9 +22,8 @@ const FACTS = [
   "bodyweight (get_bodyweight_trend), plans (list_plans, create_plan, delete_plan; only your",
   "own plans for them). Never substitute your own data or omit owner for an athlete.",
   "",
-  "No tool logs or deletes a finished strength session, its sets, or a weigh-in. Say so and",
-  "point to the Makarra app. `get_exercise_settings` is read-only; the app stores machine",
-  "settings.",
+  "No tool deletes a logged session, its sets, or a weigh-in; a wrong session is fixed in the",
+  "Makarra app. `get_exercise_settings` is read-only; the app stores machine settings.",
 ].join("\n");
 
 const WRITES = [
@@ -47,7 +46,8 @@ const WEEK = [
   "2. Add a tool only when the question needs it:",
   "   - `get_muscle_volume` for sets per muscle this week versus the recent average.",
   "   - `list_sessions`, then `get_session`, for one workout. `type` is strength, bike, or swim.",
-  "     Page with `before` set to the oldest `performed_on` already seen.",
+  "     Page with `before` set to the oldest `performed_on` already seen. The list is a",
+  "     summary; `get_session` has the sets. Pass `detail` true only when you need every set.",
   "   - `get_profile` for the weekly target, height, and latest weigh-in.",
   "   - `get_bodyweight_trend` only if they asked about weight (`weeks` 1–104, default 26).",
   "   - `list_plans` with inclusive `from` and `to`, and `get_program_progress`, for what was",
@@ -63,14 +63,27 @@ const WEEK = [
 ].join("\n");
 
 const LOG = [
-  "# Log a weigh-in, a swim, or profile fields",
+  "# Log a strength session, a weigh-in, a swim, or profile fields",
   "",
   FACTS,
   "",
   WRITES,
   "",
-  "Show the arguments and wait for a yes before `log_bodyweight`, `log_swim`, or",
-  "`update_profile`.",
+  "Show the arguments and wait for a yes before `log_strength_session`, `log_bodyweight`,",
+  "`log_swim`, or `update_profile`.",
+  "",
+  "## Strength session",
+  "",
+  "`log_strength_session` records a workout that already happened: `performed_on` and",
+  "`exercises`. Each exercise has an `exercise_id` from `search_exercises`, its `sets`, and",
+  "optional `warmup_sets`, `notes`, and `superset`. A strength set has `reps` and `weight_kg`; a",
+  "time exercise such as a plank has `duration_s`; a cardio exercise has `duration_s` with",
+  "optional `distance_m` and `level`. The session takes optional `notes`,",
+  "`client_request_id`, and `plan_id`.",
+  "Show every exercise, its sets, and its weights before asking. With `plan_id` that plan is",
+  "marked done and its program run advances, as in the app; without it the session is",
+  "free-standing. A retry with the same `client_request_id` returns the earlier session. There",
+  "is no delete tool: a wrong session is removed in the app.",
   "",
   "## Weigh-in",
   "",
@@ -114,7 +127,7 @@ const PLAN = [
   "`measure` to time for a hold such as a plank.",
   "",
   "`list_templates`, `list_programs`, `list_sessions`, and `list_plans` are the only sources",
-  "for those ids.",
+  "for those ids. They return summaries; `detail` true adds exercises and sets.",
   "",
   "## Create",
   "",
@@ -151,7 +164,7 @@ const WEEK_DESCRIPTION =
   'Review a Makarra training week: sessions, the weekly strength target, muscle volume, and progress. Use for "Wie war meine Woche?", "Did I hit my target?", or "Show this week\'s training stats". Read only.';
 
 const LOG_DESCRIPTION =
-  'Log a weigh-in or a swim in Makarra, or show the bodyweight trend. Use for "Ich wiege 82,5 kg", "Log my swim", or "How has my weight changed?". Confirm before writing.';
+  'Log a strength session, a weigh-in, or a swim in Makarra, or show the bodyweight trend. Use for "Log this workout", "Ich wiege 82,5 kg", "Log my swim", or "How has my weight changed?". Confirm before writing.';
 
 const PLAN_DESCRIPTION =
   'Create or delete a Makarra plan, template, or program. Use for "Plan a workout for Tuesday", "Make a template from that session", "Start my program", or "Delete that plan". Confirm before writing.';
@@ -237,6 +250,7 @@ const PARAMETERS = new Set([
   "muscle_group",
   "performed_on",
   "planned_on",
+  "plan_id",
   "pool_length_m",
   "program_id",
   "query",
@@ -247,6 +261,7 @@ const PARAMETERS = new Set([
   "sessions_per_week",
   "start_weights",
   "template_id",
+  "warmup_sets",
   "weekly_strength_target",
   "weight_kg",
   "weights",

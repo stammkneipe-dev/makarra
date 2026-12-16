@@ -56,6 +56,9 @@ export const SetSchema = z.strictObject({
   distance_m: z.number().nullable(),
   level: z.number().nullable(),
   warmup: z.boolean(),
+  set_type: z.enum(["normal", "drop", "failure", "rest_pause"]),
+  rpe: z.number().nullable(),
+  rir: z.number().nullable(),
 });
 
 export const EntrySchema = z.strictObject({

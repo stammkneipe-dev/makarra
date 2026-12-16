@@ -1,20 +1,25 @@
 import { findProfile, updateProfile } from "../db/account";
 import { insertBodyweight } from "../db/bodyweight";
-import { findSession, findSessionByRequest, insertSession } from "../db/sessions";
 import { swimPace } from "../domain/swim";
 import { dateTaken } from "../services/bodyweight";
-import { bodyweightCreateSchema, profilePatchSchema, swimCreateSchema } from "../schemas";
+import { logSession } from "../services/sessions";
+import {
+  bodyweightCreateSchema,
+  profilePatchSchema,
+  strengthCreateSchema,
+  swimCreateSchema,
+} from "../schemas";
 import type { Bodyweight } from "../types";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
-import { toolError, toolResult, WRITE } from "./tool-kit";
+import { plural, toolError, toolResult, WRITE } from "./tool-kit";
 
 function logBodyweightTool(registry: ToolRegistry, context: ToolContext): void {
   registry.add({
     name: "log_bodyweight",
     title: "Log bodyweight",
     description:
-      "Records one weigh-in: weight_kg in kg (30 to 300), measured_on YYYY-MM-DD (Europe/Berlin). " +
-      "One per day; a taken day is refused with the existing entry's id.",
+      "Records one weigh-in: weight_kg and measured_on. One per day; a taken day is refused " +
+      "with the existing entry's id.",
     annotations: WRITE,
     input: bodyweightCreateSchema,
     run: async (input) => {
@@ -71,43 +76,69 @@ function logSwimTool(registry: ToolRegistry, context: ToolContext): void {
     name: "log_swim",
     title: "Log a swim",
     description:
-      "Records one swim session: duration_min (1 to 600), optional distance_m in whole meters, " +
-      "pool_length_m (whole meters, 10 to 100; 25 or 50 are the usual pools; null or omitted in " +
-      "open water), kcal (0 to 10000), notes, performed_on YYYY-MM-DD (Europe/Berlin). Repeat " +
-      "client_request_id to make a retry safe.",
+      "Records one swim: duration_min, optional distance_m, pool_length_m (null in open water), " +
+      "kcal, notes, performed_on. Repeat client_request_id to retry safely.",
     annotations: WRITE,
     input: swimCreateSchema,
     run: async (input) => {
-      const requestId = input.client_request_id;
+      const logged = await logSession(
+        context.db,
+        { ...input, type: "swim" },
+        context.userId,
+        context.locale,
+      );
 
-      const replay =
-        requestId === undefined
-          ? undefined
-          : await findSessionByRequest(context.db, requestId, context.userId, context.locale);
+      if (!logged.ok) return toolError(logged.body.error.code, logged.body.error.message);
 
-      if (replay !== undefined) return toolResult("Swim already logged.", { ...replay });
+      if (logged.replay) return toolResult("Swim already logged.", { ...logged.session });
 
-      const id = crypto.randomUUID();
-
-      await insertSession(context.db, {
-        id,
-        userId: context.userId,
-        clientRequestId: requestId ?? null,
-        performedOn: input.performed_on,
-        notes: input.notes ?? null,
-        nowIso: new Date().toISOString(),
-        type: "swim",
-        durationMin: input.duration_min,
-        distanceM: input.distance_m ?? null,
-        poolLengthM: input.pool_length_m ?? null,
-        kcal: input.kcal ?? null,
-      });
-
-      const session = await findSession(context.db, id, context.userId, context.locale);
       const pace = swimPace(input.duration_min, input.distance_m ?? null);
       const tail = pace === null ? "." : ", " + pace + " /100 m.";
 
-      return toolResult("Logged a swim on " + input.performed_on + tail, { ...session });
+      return toolResult("Logged a swim on " + input.performed_on + tail, { ...logged.session });
+    },
+  });
+}
+
+function logStrengthTool(registry: ToolRegistry, context: ToolContext): void {
+  registry.add({
+    name: "log_strength_session",
+    title: "Log a strength workout",
+    description:
+      "Records a finished strength workout: performed_on and exercises, each with an exercise_id " +
+      "from search_exercises, sets, optional warmup_sets, notes, and superset. Strength sets have " +
+      "reps and weight_kg, time sets duration_s, cardio duration_s with optional distance_m and " +
+      "level. Optional plan_id marks that plan done. Repeat client_request_id to retry safely.",
+    annotations: WRITE,
+    input: strengthCreateSchema,
+    run: async (input) => {
+      const { plan_id: planId, ...strength } = input;
+
+      const logged = await logSession(
+        context.db,
+        { ...strength, type: "strength" },
+        context.userId,
+        context.locale,
+        planId === undefined ? undefined : { planId, clock: context.clock },
+      );
+
+      if (!logged.ok) return toolError(logged.body.error.code, logged.body.error.message);
+
+      if (logged.replay)
+        return toolResult("Strength session already logged.", { ...logged.session });
+
+      const exercises = logged.session.type === "strength" ? logged.session.exercises.length : 0;
+      const done = planId === undefined ? "" : " Plan " + planId + " is done.";
+
+      return toolResult(
+        "Logged a strength session on " +
+          logged.session.performed_on +
+          " with " +
+          plural(exercises, "exercise", "exercises") +
+          "." +
+          done,
+        { ...logged.session },
+      );
     },
   });
 }
@@ -116,4 +147,5 @@ export const writeTools: readonly ToolRegistration[] = [
   logBodyweightTool,
   updateProfileTool,
   logSwimTool,
+  logStrengthTool,
 ];

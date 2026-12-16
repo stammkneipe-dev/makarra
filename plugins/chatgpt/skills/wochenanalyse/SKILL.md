@@ -22,9 +22,8 @@ as `owner` only for granted areas: training (list_sessions, get_session, get_wee
 bodyweight (get_bodyweight_trend), plans (list_plans, create_plan, delete_plan; only your
 own plans for them). Never substitute your own data or omit owner for an athlete.
 
-No tool logs or deletes a finished strength session, its sets, or a weigh-in. Say so and
-point to the Makarra app. `get_exercise_settings` is read-only; the app stores machine
-settings.
+No tool deletes a logged session, its sets, or a weigh-in; a wrong session is fixed in the
+Makarra app. `get_exercise_settings` is read-only; the app stores machine settings.
 
 This skill only reads. Do not call a write tool.
 
@@ -34,7 +33,8 @@ This skill only reads. Do not call a write tool.
 2. Add a tool only when the question needs it:
    - `get_muscle_volume` for sets per muscle this week versus the recent average.
    - `list_sessions`, then `get_session`, for one workout. `type` is strength, bike, or swim.
-     Page with `before` set to the oldest `performed_on` already seen.
+     Page with `before` set to the oldest `performed_on` already seen. The list is a
+     summary; `get_session` has the sets. Pass `detail` true only when you need every set.
    - `get_profile` for the weekly target, height, and latest weigh-in.
    - `get_bodyweight_trend` only if they asked about weight (`weeks` 1–104, default 26).
    - `list_plans` with inclusive `from` and `to`, and `get_program_progress`, for what was

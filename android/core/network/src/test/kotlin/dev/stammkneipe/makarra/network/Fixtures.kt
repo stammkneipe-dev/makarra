@@ -29,7 +29,7 @@ internal object Fixtures {
            "warmup_sets":[{"id":"w1","set_number":1,"reps":5,"weight_kg":40.0,"duration_s":null,"distance_m":null,
              "level":null,"warmup":true}],
            "sets":[{"id":"t1","set_number":1,"reps":8,"weight_kg":80.5,"duration_s":null,"distance_m":null,
-             "level":null,"warmup":false}]}]}
+             "level":null,"warmup":false,"set_type":"failure","rpe":9.5,"rir":1}]}]}
         """.trimIndent()
 
     val bikeSession =

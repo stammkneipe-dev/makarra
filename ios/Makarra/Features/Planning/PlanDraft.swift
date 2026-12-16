@@ -68,7 +68,7 @@ struct PlanItem: Equatable, Identifiable, Sendable {
     }
 
     /// A new exercise from the picker: three sets of eight, three 30 s holds, or one five-minute warm-up.
-    init(exercise: Exercise) {
+    init<Row: ExerciseRow>(exercise: Row) {
         let targets: Targets = if exercise.kind == .cardio {
             .cardio([Interval(interval: .starter, restSeconds: 0)])
         } else if exercise.measure == .time {

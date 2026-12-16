@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Bodyweight
 import dev.stammkneipe.makarra.model.CalendarDate
-import dev.stammkneipe.makarra.model.TrendPoint
 import dev.stammkneipe.makarra.model.TrendResponse
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
@@ -100,7 +99,10 @@ private fun TrendCard(trend: TrendResponse) {
                 color = MaterialTheme.colorScheme.tertiary,
             )
         }
-        TrendChart(trend.points)
+        TrendChart(
+            trend.points.map { it.weightKg },
+            stringResource(R.string.weight_chart, trend.points.size),
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
             trend.windowDeltaKg?.let {
                 Chip(stringResource(R.string.weight_window_delta, signedOneDecimal(it)))
@@ -112,36 +114,37 @@ private fun TrendCard(trend: TrendResponse) {
     }
 }
 
-/** A line through the server's points, oldest left. No points is an empty chart (#163: `latest` may be null). */
+/** A line through the server's values, oldest left. No values is an empty chart (#163: `latest` may be null). */
 @Composable
-internal fun TrendChart(points: List<TrendPoint>) {
+internal fun TrendChart(
+    values: List<Double>,
+    description: String,
+) {
     val line = MaterialTheme.colorScheme.tertiary
-    val description = stringResource(R.string.weight_chart, points.size)
     Canvas(Modifier.fillMaxWidth().height(160.dp).semantics { contentDescription = description }) {
-        val kgs = points.map { it.weightKg }
-        val low = kgs.minOrNull() ?: return@Canvas
-        val high = kgs.maxOrNull() ?: return@Canvas
+        val low = values.minOrNull() ?: return@Canvas
+        val high = values.maxOrNull() ?: return@Canvas
         val padSpan = ((high - low).takeIf { it > 0.0 } ?: 1.0) * DOMAIN_PAD_FRACTION
         val span = (high - low).takeIf { it > 0.0 } ?: 1.0
-        val stepX = if (points.size > 1) size.width / (points.size - 1) else 0f
+        val stepX = if (values.size > 1) size.width / (values.size - 1) else 0f
 
         fun at(index: Int): Offset {
-            val y = size.height * (1f - (((kgs[index] - low) + padSpan) / (span + 2 * padSpan)).toFloat())
-            return Offset(if (points.size > 1) index * stepX else size.width / 2, y)
+            val y = size.height * (1f - (((values[index] - low) + padSpan) / (span + 2 * padSpan)).toFloat())
+            return Offset(if (values.size > 1) index * stepX else size.width / 2, y)
         }
-        if (points.size == 1) {
+        if (values.size == 1) {
             drawCircle(line, radius = 4.dp.toPx(), center = at(0))
             return@Canvas
         }
         val path =
             Path().apply {
                 moveTo(at(0).x, at(0).y)
-                for (i in 1 until points.size) lineTo(at(i).x, at(i).y)
+                for (i in 1 until values.size) lineTo(at(i).x, at(i).y)
             }
         val area =
             Path().apply {
                 addPath(path)
-                lineTo(at(points.lastIndex).x, size.height)
+                lineTo(at(values.lastIndex).x, size.height)
                 lineTo(at(0).x, size.height)
                 close()
             }
@@ -224,3 +227,14 @@ private const val TREND_AREA_ALPHA = 0.35f
 
 /** Chart domain padding as a fraction of the value span, so endpoints do not touch the edges. */
 private const val DOMAIN_PAD_FRACTION = 0.1
+
+internal fun weightActions(model: WeightViewModel) =
+    object : WeightActions {
+        override fun add() = model.open(null)
+
+        override fun edit(entry: Bodyweight) = model.open(entry)
+
+        override fun delete(entry: Bodyweight) = model.startDelete(entry.id)
+
+        override fun dismissFailure() = model.dismissFailure()
+    }

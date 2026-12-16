@@ -23,6 +23,10 @@ data class SetEntry(
     @SerialName("distance_m") val distanceM: Int?,
     val level: Int?,
     val warmup: Boolean,
+    /** Set type and effort rating (issue #288); defaulted so an old server still decodes. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("set_type") val setType: SetType = SetType.Normal,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val rpe: Double? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val rir: Int? = null,
 )
 
 @Serializable
@@ -176,6 +180,9 @@ data class NewSet(
     @SerialName("distance_m") val distanceM: Int?,
     val level: Int?,
     @Transient val warmup: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("set_type") val setType: SetType = SetType.Normal,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val rpe: Double? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val rir: Int? = null,
 )
 
 @Serializable

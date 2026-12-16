@@ -77,6 +77,7 @@ extension Tracker: AppEnum {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Tracker"
     static let caseDisplayRepresentations: [Tracker: DisplayRepresentation] = [
         .weight: DisplayRepresentation(title: "Gewicht", image: .init(systemName: "scalemass")),
+        .measurements: DisplayRepresentation(title: "Maße", image: .init(systemName: "ruler")),
         .bike: DisplayRepresentation(title: "Rad", image: .init(systemName: "bicycle")),
         .swim: DisplayRepresentation(title: "Schwimmen", image: .init(systemName: "figure.pool.swim")),
     ]
