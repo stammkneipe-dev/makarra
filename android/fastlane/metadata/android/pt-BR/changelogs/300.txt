@@ -1,0 +1,1 @@
+Grande atualização: calculadoras Wilks/DOTS, FFMI, gordura corporal e IMC; mapa corporal para montar treinos rápido; tipos de série, RPE/RIR e semanas de descarga; mapa de calor, marcos e resumo mensal; perfis de academia; medidas corporais; português; novo visual com início antes das estatísticas; dados em cache offline; novas configurações de saúde, tokens e exportação.
