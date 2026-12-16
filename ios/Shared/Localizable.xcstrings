@@ -511,34 +511,6 @@
         }
       }
     },
-    "%@ entfernen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%@ entfernen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quitar %@"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remover %@"
-          }
-        }
-      }
-    },
     "%@ entfernen?": {
       "localizations": {
         "en": {
@@ -4037,34 +4009,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Execução %@"
-          }
-        }
-      }
-    },
-    "ausgewählt": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "new",
-            "value": "ausgewählt"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "selected"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "seleccionado"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "selecionado"
           }
         }
       }
@@ -10270,34 +10214,6 @@
         }
       }
     },
-    "Körperansicht": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Körperansicht"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Body view"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vista corporal"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vista do corpo"
-          }
-        }
-      }
-    },
     "Körperfett": {
       "localizations": {
         "en": {
@@ -10338,34 +10254,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Peso corporal"
-          }
-        }
-      }
-    },
-    "Körperkarte": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Körperkarte"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Body map"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mapa corporal"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mapa corporal"
           }
         }
       }
@@ -12795,34 +12683,6 @@
         }
       }
     },
-    "Neu vorschlagen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Neu vorschlagen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suggest again"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volver a proponer"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sugerir de novo"
-          }
-        }
-      }
-    },
     "Neue Fahrt": {
       "localizations": {
         "en": {
@@ -12908,34 +12768,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nova academia"
-          }
-        }
-      }
-    },
-    "nicht ausgewählt": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "new",
-            "value": "nicht ausgewählt"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "not selected"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "no seleccionado"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "não selecionado"
           }
         }
       }
@@ -16826,30 +16658,30 @@
         }
       }
     },
-    "Tippe die Muskelgruppen an, die du heute trainieren willst.": {
+    "Tippe auf Muskeln oder Namen.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "new",
-            "value": "Tippe die Muskelgruppen an, die du heute trainieren willst."
+            "value": "Tippe auf Muskeln oder Namen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap the muscle groups you want to train today."
+            "value": "Tap a muscle or its name."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toca los grupos musculares que quieras entrenar hoy."
+            "value": "Toca un músculo o su nombre."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toque os grupos musculares que quer treinar hoje."
+            "value": "Toque num músculo ou no nome."
           }
         }
       }
@@ -18185,6 +18017,34 @@
         }
       }
     },
+    "Übungen vorschlagen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Übungen vorschlagen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggest exercises"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sugerir ejercicios"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sugerir exercícios"
+          }
+        }
+      }
+    },
     "Übungen, Sätze und Intervalle werden mit Wiederholungen, Gewichten und Dauer übernommen.": {
       "localizations": {
         "en": {
@@ -18890,34 +18750,6 @@
         }
       }
     },
-    "Vorschlag laden": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Vorschlag laden"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Load suggestion"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cargar propuesta"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carregar sugestão"
-          }
-        }
-      }
-    },
     "Vorschläge": {
       "localizations": {
         "en": {
@@ -19100,6 +18932,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escolha o primeiro exercício e registre suas séries aqui."
+          }
+        }
+      }
+    },
+    "Wähle deine Muskeln.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Wähle deine Muskeln."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose your muscles."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige los músculos."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolha os músculos."
           }
         }
       }
