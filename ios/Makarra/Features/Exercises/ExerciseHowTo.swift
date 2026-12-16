@@ -91,8 +91,20 @@ struct ExerciseHowTo: Equatable, Sendable {
 
     /// Steps in the wanted language, or in the other offered one when that is all there is.
     func preferredSteps(in language: Language) -> (language: Language, steps: [String])? {
-        if !steps(in: language).isEmpty { return (language, steps(in: language)) }
-        return languages.first.map { ($0, steps(in: $0)) }
+        preferredSteps(in: language, appLanguage: Language.appLanguage)
+    }
+
+    func preferredSteps(
+        in language: Language,
+        appLanguage: String,
+    ) -> (language: Language, steps: [String])? {
+        let offered = languages(appLanguage: appLanguage)
+        let chosen = offered.contains(language) ? language : offered.first
+
+        guard let chosen else { return nil }
+
+        let list = steps(in: chosen, appLanguage: appLanguage)
+        return list.isEmpty ? nil : (chosen, list)
     }
 
     /// Which image shows at `date`: alternates through all frames, one every `frameSeconds`.

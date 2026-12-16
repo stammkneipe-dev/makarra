@@ -41,7 +41,9 @@ struct ExerciseHowToTests {
         #expect(howTo.languages(appLanguage: "es") == [.local, .english])
         #expect(howTo.languages(appLanguage: "de") == [.german, .english])
         #expect(howTo.languages(appLanguage: "en") == [.english])
-        #expect(howTo.preferredSteps(in: .local)?.steps.first == "Ponte bajo la barra.")
+        #expect(howTo.preferredSteps(in: .local, appLanguage: "es")?.steps.first == "Ponte bajo la barra.")
+        #expect(howTo.preferredSteps(in: .local, appLanguage: "de")?.steps.first == "Stell dich unter die Stange.")
+        #expect(howTo.preferredSteps(in: .german, appLanguage: "es")?.language == .local)
         #expect(ExerciseHowTo(exercise: try exercise(squatJSON)).languages(appLanguage: "de") == [.german, .english])
     }
 
