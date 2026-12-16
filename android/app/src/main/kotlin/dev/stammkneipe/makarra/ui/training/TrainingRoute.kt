@@ -12,11 +12,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseKind
+import dev.stammkneipe.makarra.model.Muscle
+import dev.stammkneipe.makarra.model.SessionProposalEntry
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.exercises.ExercisePicker
@@ -28,17 +34,19 @@ import dev.stammkneipe.makarra.ui.stats.StatsDeps
 import dev.stammkneipe.makarra.ui.stats.statsRoutes
 
 /**
- * What the live workout reads: the cached catalog and the server's ranked swap suggestions.
- * Tests and previews use the empty default.
+ * What the live workout and session builder read: the cached catalog, the server's ranked swap
+ * suggestions, and its session proposal. Tests and previews use the empty default.
  */
 data class ExerciseSources(
     val load: suspend () -> List<Exercise> = { emptyList() },
     val similar: suspend (String) -> List<Exercise> = { emptyList() },
+    val propose: suspend (List<Muscle>) -> List<SessionProposalEntry> = { emptyList() },
 )
 
 /** Routes inside the Kraft tab's graph. */
 object TrainingRoute {
     const val PICK = "training/pick"
+    const val BUILDER = "training/builder"
 }
 
 /**
@@ -62,7 +70,16 @@ fun kraftTab(
                 onAddExercise = { nav.navigate(TrainingRoute.PICK) },
                 sources = sources,
                 idle = { onStartFree ->
-                    KraftOverview(nav, planning, stats, starter, onStartFree)
+                    KraftOverview(
+                        nav,
+                        planning,
+                        stats,
+                        starter,
+                        KraftStarts(
+                            startFree = onStartFree,
+                            openBuilder = { nav.navigate(TrainingRoute.BUILDER) },
+                        ),
+                    )
                 },
             )
         },
@@ -77,6 +94,7 @@ fun kraftTab(
                     onBack = { nav.popBackStack() },
                 )
             }
+            builderRoute(model, today, sources, nav)
             planning?.let { deps ->
                 planningRoutes(nav, deps, starter, sources.load)
                 programRoutes(nav, deps, starter)
@@ -84,6 +102,38 @@ fun kraftTab(
             stats?.let { statsRoutes(nav, it) }
         },
     )
+}
+
+/** The body-map builder: muscles in, the server's proposal out, then the normal live start. */
+private fun NavGraphBuilder.builderRoute(
+    model: LiveWorkoutViewModel,
+    today: () -> CalendarDate,
+    sources: ExerciseSources,
+    nav: NavHostController,
+) {
+    composable(TrainingRoute.BUILDER) {
+        val builder = viewModel { SessionBuilderViewModel(sources.propose) }
+        val state by builder.state.collectAsStateWithLifecycle()
+        val title = stringResource(R.string.training_free_title)
+        SessionBuilderScreen(
+            state = state,
+            actions =
+                SessionBuilderActions(
+                    toggle = builder::toggle,
+                    side = builder::side,
+                    load = builder::load,
+                    remove = builder::remove,
+                    swap = builder::replace,
+                    add = builder::add,
+                    start = {
+                        model.startWith(state.exercises, title, today())
+                        nav.popBackStack()
+                    },
+                    back = { nav.popBackStack() },
+                ),
+            loadCatalog = sources.load,
+        )
+    }
 }
 
 /** #154's [ExercisePicker] without bike exercises: a bike ride is a session of its own, not a set. */

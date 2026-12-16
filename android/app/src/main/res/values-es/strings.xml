@@ -401,4 +401,15 @@
     <string name="plates_plus">más</string>
     <string name="plates_minus">menos</string>
     <string name="plates_kilogram">kilogramos</string>
+    <string name="session_builder_open">Por grupos musculares</string>
+    <string name="session_builder_title">Grupos musculares</string>
+    <string name="session_builder_front">Frontal</string>
+    <string name="session_builder_back">Espalda</string>
+    <string name="session_builder_hint">Toca los grupos musculares que quieras entrenar hoy.</string>
+    <string name="session_builder_suggest">Cargar propuesta</string>
+    <string name="session_builder_resuggest">Volver a proponer</string>
+    <string name="session_builder_failed">No se cargó la propuesta. Comprueba la conexión.</string>
+    <string name="session_builder_empty">No se encontró ningún ejercicio. Elige otros músculos.</string>
+    <string name="session_builder_selected">seleccionado</string>
+    <string name="session_builder_not_selected">no seleccionado</string>
 </resources>

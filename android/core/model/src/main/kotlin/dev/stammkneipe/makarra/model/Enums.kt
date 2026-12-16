@@ -189,6 +189,24 @@ enum class Muscle {
 
     @SerialName("abs")
     Abs,
+    ;
+
+    /** The wire id, also the query value of `GET /api/session-proposal`. */
+    val wire: String
+        get() =
+            when (this) {
+                Chest -> "chest"
+                Back -> "back"
+                Shoulders -> "shoulders"
+                Biceps -> "biceps"
+                Triceps -> "triceps"
+                Forearms -> "forearms"
+                Quads -> "quads"
+                Hamstrings -> "hamstrings"
+                Glutes -> "glutes"
+                Calves -> "calves"
+                Abs -> "abs"
+            }
 }
 
 /** Own exercises only. Unknown values from the server become null through [UnknownEquipmentAsNull]. */

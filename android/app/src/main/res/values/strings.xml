@@ -403,4 +403,15 @@
     <string name="plates_plus">plus</string>
     <string name="plates_minus">minus</string>
     <string name="plates_kilogram">Kilogramm</string>
+    <string name="session_builder_open">Nach Muskelgruppen</string>
+    <string name="session_builder_title">Muskelgruppen</string>
+    <string name="session_builder_front">Vorderseite</string>
+    <string name="session_builder_back">Rückseite</string>
+    <string name="session_builder_hint">Tippe die Muskelgruppen an, die du heute trainieren willst.</string>
+    <string name="session_builder_suggest">Vorschlag laden</string>
+    <string name="session_builder_resuggest">Neu vorschlagen</string>
+    <string name="session_builder_failed">Vorschlag nicht geladen. Prüfe die Verbindung.</string>
+    <string name="session_builder_empty">Keine Übung gefunden. Wähle andere Muskeln.</string>
+    <string name="session_builder_selected">ausgewählt</string>
+    <string name="session_builder_not_selected">nicht ausgewählt</string>
 </resources>
