@@ -23,8 +23,35 @@ while IFS= read -r file; do STRINGSDATA+=(--stringsdata "$file"); done < <(
 )
 [ ${#STRINGSDATA[@]} -gt 0 ] || { echo "strings-sync.sh: no .stringsdata in $DERIVED_DATA, build first" >&2; exit 1; }
 
+# xcstringstool writes `"key" : value` and sorts plural categories by name; the committed catalogs
+# use `"key": value` and CLDR order (zero, one, two, few, many, other). Rewrite to that format so a
+# sync only shows real changes.
+normalize() {
+  /usr/bin/python3 - "$@" <<'PY'
+import json, sys
+
+ORDER = ["zero", "one", "two", "few", "many", "other"]
+
+def walk(node, parent=None):
+    if isinstance(node, dict):
+        if parent == "plural":
+            node = {k: node[k] for k in sorted(node, key=lambda k: ORDER.index(k) if k in ORDER else len(ORDER))}
+        return {k: walk(v, k) for k, v in node.items()}
+    if isinstance(node, list):
+        return [walk(v) for v in node]
+    return node
+
+for path in sys.argv[1:]:
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(json.dumps(walk(data), indent=2, ensure_ascii=False) + "\n")
+PY
+}
+
 if [ "${1:-}" != "--check" ]; then
   xcrun xcstringstool sync "${CATALOGS[@]}" "${STRINGSDATA[@]}"
+  normalize "${CATALOGS[@]}"
   exit 0
 fi
 
@@ -37,6 +64,7 @@ for catalog in "${CATALOGS[@]}"; do
   COPIES+=("$WORK/$catalog")
 done
 xcrun xcstringstool sync "${COPIES[@]}" "${STRINGSDATA[@]}"
+normalize "${COPIES[@]}"
 for catalog in "${CATALOGS[@]}"; do
   if ! cmp -s "$catalog" "$WORK/$catalog"; then
     echo "strings-sync.sh: $catalog is out of date with the code; run ios/scripts/strings-sync.sh" >&2

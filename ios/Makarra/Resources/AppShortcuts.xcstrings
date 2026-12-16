@@ -1,58 +1,58 @@
 {
-  "sourceLanguage" : "de",
-  "strings" : {
-    "Fahrt in ${applicationName} eintragen" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "ar" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+  "sourceLanguage": "de",
+  "strings": {
+    "Fahrt in ${applicationName} eintragen": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "تسجيل رحلة في ${applicationName}",
               "رحلة جديدة في ${applicationName}"
             ]
           }
         },
-        "de" : {
-          "stringSet" : {
-            "state" : "new",
-            "values" : [
+        "de": {
+          "stringSet": {
+            "state": "new",
+            "values": [
               "Fahrt in ${applicationName} eintragen",
               "Neue Fahrt in ${applicationName}"
             ]
           }
         },
-        "en" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Log ride in ${applicationName}",
               "New ride in ${applicationName}"
             ]
           }
         },
-        "es" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Registrar salida en bici en ${applicationName}",
               "Nueva salida en bici en ${applicationName}"
             ]
           }
         },
-        "pt" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "pt": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Registrar pedalada no ${applicationName}",
               "Nova pedalada no ${applicationName}"
             ]
           }
         },
-        "uk" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "uk": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Записати поїздку в ${applicationName}",
               "Нова поїздка в ${applicationName}"
             ]
@@ -60,111 +60,111 @@
         }
       }
     },
-    "Pause überspringen in ${applicationName}" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "ar" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+    "Pause überspringen in ${applicationName}": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "تخطي الراحة في ${applicationName}"
             ]
           }
         },
-        "de" : {
-          "stringSet" : {
-            "state" : "new",
-            "values" : [
+        "de": {
+          "stringSet": {
+            "state": "new",
+            "values": [
               "Pause überspringen in ${applicationName}"
             ]
           }
         },
-        "en" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Skip rest in ${applicationName}"
             ]
           }
         },
-        "es" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Omitir descanso en ${applicationName}"
             ]
           }
         },
-        "pt" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "pt": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Pular descanso no ${applicationName}"
             ]
           }
         },
-        "uk" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "uk": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Пропустити відпочинок у ${applicationName}"
             ]
           }
         }
       }
     },
-    "Schwimmen in ${applicationName} eintragen" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "ar" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+    "Schwimmen in ${applicationName} eintragen": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "تسجيل السباحة في ${applicationName}",
               "إضافة سباحة إلى ${applicationName}"
             ]
           }
         },
-        "de" : {
-          "stringSet" : {
-            "state" : "new",
-            "values" : [
+        "de": {
+          "stringSet": {
+            "state": "new",
+            "values": [
               "Schwimmen in ${applicationName} eintragen",
               "Schwimmen eintragen in ${applicationName}"
             ]
           }
         },
-        "en" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Log swimming in ${applicationName}",
               "Add swimming to ${applicationName}"
             ]
           }
         },
-        "es" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Registrar natación en ${applicationName}",
               "Añadir natación a ${applicationName}"
             ]
           }
         },
-        "pt" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "pt": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Registrar natação no ${applicationName}",
               "Adicionar natação ao ${applicationName}"
             ]
           }
         },
-        "uk" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "uk": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Записати плавання в ${applicationName}",
               "Додати плавання в ${applicationName}"
             ]
@@ -172,58 +172,58 @@
         }
       }
     },
-    "Training starten in ${applicationName}" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "ar" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+    "Training starten in ${applicationName}": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "بدء حصة في ${applicationName}",
               "${applicationName} بدء الحصة"
             ]
           }
         },
-        "de" : {
-          "stringSet" : {
-            "state" : "new",
-            "values" : [
+        "de": {
+          "stringSet": {
+            "state": "new",
+            "values": [
               "Training starten in ${applicationName}",
               "${applicationName} Training starten"
             ]
           }
         },
-        "en" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Start workout in ${applicationName}",
               "${applicationName} start workout"
             ]
           }
         },
-        "es" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Iniciar entrenamiento en ${applicationName}",
               "${applicationName} iniciar entrenamiento"
             ]
           }
         },
-        "pt" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "pt": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Iniciar treino no ${applicationName}",
               "${applicationName} iniciar treino"
             ]
           }
         },
-        "uk" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "uk": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Почати тренування в ${applicationName}",
               "${applicationName} почати тренування"
             ]
@@ -231,58 +231,58 @@
         }
       }
     },
-    "Wiegen in ${applicationName}" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "ar" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+    "Wiegen in ${applicationName}": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "وزن باستخدام ${applicationName}",
               "تسجيل الوزن في ${applicationName}"
             ]
           }
         },
-        "de" : {
-          "stringSet" : {
-            "state" : "new",
-            "values" : [
+        "de": {
+          "stringSet": {
+            "state": "new",
+            "values": [
               "Wiegen in ${applicationName}",
               "Gewicht in ${applicationName} eintragen"
             ]
           }
         },
-        "en" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Weigh in with ${applicationName}",
               "Log weight in ${applicationName}"
             ]
           }
         },
-        "es" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Pesarme en ${applicationName}",
               "Registrar peso en ${applicationName}"
             ]
           }
         },
-        "pt" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "pt": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Registrar peso no ${applicationName}",
               "Pesar no ${applicationName}"
             ]
           }
         },
-        "uk" : {
-          "stringSet" : {
-            "state" : "translated",
-            "values" : [
+        "uk": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
               "Зважитися в ${applicationName}",
               "Записати вагу в ${applicationName}"
             ]
@@ -291,5 +291,5 @@
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }
