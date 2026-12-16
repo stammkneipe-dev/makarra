@@ -87,6 +87,13 @@ data class WidgetOpen(
     val id: Long,
 )
 
+/** A screen inside a tab to open from outside the shell, e.g. the onboarding's plan; [id] makes each a new event. */
+data class RouteOpen(
+    val destination: AppDestination,
+    val route: String,
+    val id: Long,
+)
+
 /** Bar or rail, chosen from the window width in dp. */
 enum class NavLayout {
     Bar,
@@ -109,6 +116,7 @@ fun MakarraNav(
     catalog: CatalogDeps? = null,
     screens: Map<AppDestination, TabContent> = emptyMap(),
     open: WidgetOpen? = null,
+    route: RouteOpen? = null,
 ) {
     val entry by navController.currentBackStackEntryAsState()
     // From the back stack, not remembered: a nested route (the catalog under Einstellungen) keeps its tab.
@@ -124,12 +132,7 @@ fun MakarraNav(
         ShellHost(navController, catalog, screens, open?.destination ?: AppDestination.Kraft, modifier)
     }
 
-    // A widget tap after the first frame: the NavHost keeps its first start destination, so navigate.
-    LaunchedEffect(open) {
-        val destination = open?.destination ?: return@LaunchedEffect
-        val currentDestination = navController.currentBackStackEntry?.destination ?: return@LaunchedEffect
-        if (AppDestination.of(currentDestination) != destination) select(destination)
-    }
+    OpenFromOutside(navController, open, route, select)
 
     val widthDp =
         with(LocalDensity.current) {
@@ -170,6 +173,28 @@ fun MakarraNav(
                 }
                 host(Modifier.weight(1f))
             }
+    }
+}
+
+/** A widget tap or a screen opened from outside the shell (the onboarding's plan); a new id opens it again. */
+@Composable
+private fun OpenFromOutside(
+    navController: NavHostController,
+    open: WidgetOpen?,
+    route: RouteOpen?,
+    select: (AppDestination) -> Unit,
+) {
+    // A widget tap after the first frame: the NavHost keeps its first start destination, so navigate.
+    LaunchedEffect(open) {
+        val destination = open?.destination ?: return@LaunchedEffect
+        val currentDestination = navController.currentBackStackEntry?.destination ?: return@LaunchedEffect
+        if (AppDestination.of(currentDestination) != destination) select(destination)
+    }
+    LaunchedEffect(route) {
+        val target = route ?: return@LaunchedEffect
+        val current = navController.currentBackStackEntry ?: return@LaunchedEffect
+        if (AppDestination.of(current.destination) != target.destination) select(target.destination)
+        navController.navigate(target.route)
     }
 }
 

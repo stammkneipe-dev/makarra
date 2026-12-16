@@ -47,6 +47,9 @@ import dev.stammkneipe.makarra.training.WorkoutEffects
 import dev.stammkneipe.makarra.training.WorkoutService
 import dev.stammkneipe.makarra.training.WorkoutStore
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
+import dev.stammkneipe.makarra.ui.onboarding.OnboardingController
+import dev.stammkneipe.makarra.ui.onboarding.OnboardingGate
+import dev.stammkneipe.makarra.ui.onboarding.SharedOnboardingSeenStore
 import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.MirrorPlanning
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
@@ -262,6 +265,10 @@ class AppGraph(
                     },
                 ),
         )
+
+    /** The first-run onboarding: shown once to a fresh account; the weekly target goes through [settings]. */
+    val onboarding =
+        OnboardingController(OnboardingGate(api, SharedOnboardingSeenStore(appContext)), settings) { locale }
 
     /**
      * Finish posts, then flushes the outbox (PLAN.md section 7). A 401 signs out like any signed-in call.

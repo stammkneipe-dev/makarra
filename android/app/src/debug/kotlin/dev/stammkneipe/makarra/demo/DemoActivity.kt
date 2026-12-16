@@ -98,7 +98,7 @@ import java.util.Locale
  * Debug-only store-screenshot scene host (`src/debug`, never in release builds).
  *
  * Launch with extras mirroring the iOS `MAKARRA_DEMO` modes:
- * `scene` = overview|live|stats|heatmap|builder|plan|history|settings, `dark` = true|false.
+ * `scene` = overview|live|stats|heatmap|builder|plan|history|settings|onboarding, `dark` = true|false.
  * Every scene renders the real production composables with seeded fake state:
  * no network, no account, no token store, no persistence. Exercise and plan
  * names are data, so they follow the app locale instead of a string resource.
@@ -119,6 +119,7 @@ class DemoActivity : ComponentActivity() {
                     SCENE_PLAN -> PlanScene()
                     SCENE_HISTORY -> HistoryScene()
                     SCENE_SETTINGS -> SettingsScene()
+                    SCENE_ONBOARDING -> OnboardingScene(intent.getStringExtra(EXTRA_STEP))
                     else -> OverviewScene()
                 }
             }
@@ -136,11 +137,13 @@ class DemoActivity : ComponentActivity() {
         const val SCENE_PLAN = "plan"
         const val SCENE_HISTORY = "history"
         const val SCENE_SETTINGS = "settings"
+        const val SCENE_ONBOARDING = "onboarding"
+        const val EXTRA_STEP = "dev.stammkneipe.makarra.demo.STEP"
     }
 }
 
 /** Fake-data names follow the locale; all UI chrome stays string resources. */
-private val demoEn: Boolean
+internal val demoEn: Boolean
     get() = Locale.getDefault().language == "en"
 
 private fun benchName() = if (demoEn) "Bench press" else "Bankdrücken"
