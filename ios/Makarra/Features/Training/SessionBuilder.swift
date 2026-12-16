@@ -146,10 +146,17 @@ struct SessionBuilderSheet: View {
                         .foregroundStyle(Color.inkSecondary)
                 }
                 ForEach(model.proposal) { item in row(item) }
-                Button("Übung hinzufügen", systemImage: "plus") { adding = true }
-                    .controlSize(.large)
-                    .buttonSizing(.flexible)
-                    .buttonStyle(.glass)
+                Button {
+                    adding = true
+                } label: {
+                    Label("Übung hinzufügen", systemImage: "plus")
+                        .font(.headline)
+                        .foregroundStyle(Color.ink)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(Color.surface, in: .rect(cornerRadius: Theme.Radius.card))
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
             }
             .padding(Theme.Space.edge)
         }
@@ -222,6 +229,7 @@ private struct BuilderButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .multilineTextAlignment(.center)
             .padding(.horizontal, Theme.Space.cardGap)
             .padding(.vertical, Theme.Space.row)
             .foregroundStyle(enabled ? Color.white : Color.inkSecondary)
