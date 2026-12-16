@@ -434,13 +434,11 @@
     <string name="session_builder_title">Muscle groups</string>
     <string name="session_builder_front">Front</string>
     <string name="session_builder_back">Back</string>
-    <string name="session_builder_hint">Tap the muscle groups you want to train today.</string>
-    <string name="session_builder_suggest">Load suggestion</string>
-    <string name="session_builder_resuggest">Suggest again</string>
+    <string name="session_builder_hint">Tap a muscle or its name.</string>
+    <string name="session_builder_suggest">Suggest exercises</string>
+    <string name="session_builder_review">Suggestion</string>
     <string name="session_builder_failed">Suggestion not loaded. Check the connection.</string>
     <string name="session_builder_empty">No exercise found. Pick other muscles.</string>
-    <string name="session_builder_selected">selected</string>
-    <string name="session_builder_not_selected">not selected</string>
     <string name="training_set_options">Set options</string>
     <string name="training_set_type_normal">Normal</string>
     <string name="training_set_type_drop">Drop</string>

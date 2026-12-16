@@ -120,7 +120,7 @@ private fun NavGraphBuilder.builderRoute(
             actions =
                 SessionBuilderActions(
                     toggle = builder::toggle,
-                    side = builder::side,
+                    editSelection = builder::editSelection,
                     load = builder::load,
                     remove = builder::remove,
                     swap = builder::replace,

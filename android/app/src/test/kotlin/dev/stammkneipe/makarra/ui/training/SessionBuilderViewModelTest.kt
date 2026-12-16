@@ -80,12 +80,32 @@ class SessionBuilderViewModelTest {
         }
 
     @Test
+    fun goingBackRetainsEditsOnlyForTheSameSelection() =
+        runTest {
+            val model = model()
+            model.toggle(Muscle.Chest)
+            model.load()
+            model.remove("bench")
+            model.editSelection()
+            assertFalse(model.state.value.canStart)
+            model.load()
+            assertEquals(listOf(row), model.state.value.exercises)
+            model.editSelection()
+            model.toggle(Muscle.Back)
+            model.load()
+            assertEquals(listOf(Muscle.Chest, Muscle.Back), asked)
+            assertEquals(listOf(bench, row), model.state.value.exercises)
+        }
+
+    @Test
     fun removeSwapAndAddEditTheList() =
         runTest {
             val model = model()
 
             model.toggle(Muscle.Chest)
             model.load()
+            model.replace("bench", bench)
+            assertEquals(listOf(bench, row), model.state.value.exercises)
             model.replace("row", fly)
             model.remove("bench")
             model.add(fly)
