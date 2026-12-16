@@ -1,0 +1,1 @@
+New: Ukrainian and Arabic (with right-to-left layout). Also: redesigned muscle-group picker with anatomical figures, "Keep screen on during workout" in settings, and tighter margins for shared story images.
