@@ -234,11 +234,11 @@ struct ShareTests {
     }
 
     @Test func safeZoneCoversTheStoryChrome() {
-        #expect(ShareSafeZone.topFraction == 0.13)
-        #expect(ShareSafeZone.bottomFraction == 0.18)
+        #expect(ShareSafeZone.topFraction == 0.11)
+        #expect(ShareSafeZone.bottomFraction == 0.13)
         #expect(ShareSafeZone.sideFraction == 0.05)
-        #expect(ShareSafeZone.rect(in: ShareFormat.story.size) == CGRect(x: 54, y: 250, width: 972, height: 1324))
-        #expect(ShareSafeZone.rect(in: ShareFormat.feed.size) == CGRect(x: 54, y: 176, width: 972, height: 931))
+        #expect(ShareSafeZone.rect(in: ShareFormat.story.size) == CGRect(x: 54, y: 211, width: 972, height: 1459))
+        #expect(ShareSafeZone.rect(in: ShareFormat.feed.size) == CGRect(x: 54, y: 149, width: 972, height: 1025))
     }
 
     /// A long list keeps the existing caps (top 3, records prefix 3 in the view) and its frame
