@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -20,14 +22,20 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Exercise
+import java.util.Locale
 
 private const val IMAGE_ASPECT = 4f / 3f
 
@@ -84,6 +92,13 @@ private fun Detail(
     exercise: Exercise,
     onSettings: (Exercise) -> Unit,
 ) {
+    val appLanguage = LocalConfiguration.current.locales[0].language
+    val localized = exercise.displayInstructions
+    // Only the selected app language and English: show the toggle only when this exercise has
+    // translated steps in the selected language; every other language stays hidden.
+    val hasTranslated = appLanguage != "en" && localized.isNotEmpty() && localized != exercise.instructions
+    var showEnglish by rememberSaveable(exercise.id) { mutableStateOf(false) }
+    val steps = if (hasTranslated && !showEnglish) localized else exercise.instructions
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -91,9 +106,23 @@ private fun Detail(
         for (index in 0 until exercise.imageCount) {
             ExerciseImage(exercise, index)
         }
-        if (exercise.displayInstructions.isNotEmpty()) {
+        if (hasTranslated) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = !showEnglish,
+                    onClick = { showEnglish = false },
+                    label = { Text(languageName(appLanguage)) },
+                )
+                FilterChip(
+                    selected = showEnglish,
+                    onClick = { showEnglish = true },
+                    label = { Text("English") },
+                )
+            }
+        }
+        if (steps.isNotEmpty()) {
             Text(stringResource(R.string.catalog_steps), style = MaterialTheme.typography.titleMedium)
-            exercise.displayInstructions.forEachIndexed { index, step ->
+            steps.forEachIndexed { index, step ->
                 Text("${index + 1}. $step", style = MaterialTheme.typography.bodyLarge)
             }
         }
@@ -123,4 +152,11 @@ private fun ExerciseImage(
             modifier = Modifier.fillMaxSize(),
         )
     }
+}
+
+/** A language's own name (Deutsch, Español, Українська, العربية); fallback to the code. */
+private fun languageName(tag: String): String {
+    val locale = Locale.forLanguageTag(tag)
+    val name = locale.getDisplayLanguage(locale).ifBlank { tag }
+    return name.replaceFirstChar { it.titlecase(locale) }
 }
