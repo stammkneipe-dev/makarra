@@ -21,6 +21,9 @@ enum DemoLaunch: String {
     /// Signed in with the network gone: every request fails, and only the offline cache answers.
     /// A UI test fills that cache in an earlier launch with `MAKARRA_DEMO_CACHE` set.
     case offline
+    /// A fresh account: no session, no plan run, so the Einführung opens after sign-in. Health
+    /// answers "allowed" without a sheet, and the profile `PATCH` is a `404`.
+    case onboarding
 
     static var current: DemoLaunch? {
         ProcessInfo.processInfo.environment["MAKARRA_DEMO"].flatMap(DemoLaunch.init(rawValue:))
@@ -68,6 +71,15 @@ enum DemoLaunch: String {
             watch: NoWatch(),
             watchStarter: NoWatch()
         )
+    }
+
+    /// The Einführung with its own scratch defaults and a Health store that never prompts.
+    @MainActor
+    func firstRun(app: LoginState) -> FirstRunModel {
+        let suite = "dev.stammkneipe.makarra.demo.firstRun"
+        UserDefaults().removePersistentDomain(forName: suite)
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        return FirstRunModel(app: app, healthSync: HealthSync(app: app, store: DemoHealthStore(), defaults: defaults), defaults: defaults)
     }
 
     /// Bankdrücken with its first set done and its rest running, then Rudern untouched, then
@@ -118,6 +130,17 @@ private final class DemoDraftStore: DraftStore {
 
     func load() -> WorkoutDraft? { draft.withLock { $0 } }
     func save(_ next: WorkoutDraft?) throws(DraftSaveError) { draft.withLock { $0 = next } }
+}
+
+private struct DemoHealthStore: HealthStore {
+    var isAvailable: Bool { true }
+    func requestAccess(_ scope: HealthScope) async -> Bool { true }
+    func writeStatus(_ scope: HealthScope) -> HealthWriteStatus { .allowed }
+    func rides(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthRide> { HealthBatch(items: [], anchor: Data()) }
+    func swims(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthSwim> { HealthBatch(items: [], anchor: Data()) }
+    func weights(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthWeight> { HealthBatch(items: [], anchor: Data()) }
+    func saveStrength(start: Date, end: Date, syncIdentifier: String) async throws {}
+    func saveWeight(kg: Double, at date: Date) async throws {}
 }
 
 private struct SilentNotifier: RestNotifier {
@@ -191,9 +214,14 @@ private struct DemoAPI {
         case ["api", "plans"]: return #"{"plans":[\#(plan)]}"#
         case ["api", "templates"]: return #"{"templates":[]}"#
         case ["api", "programs"]:
-            return demo == .programs
-                ? #"{"programs":[\#(program(id: "program-ganzkoerper", title: "Ganzkörper", workout: "Ganzkörper A")),\#(program(id: "program-oberkoerper", title: "Oberkörper", workout: "Oberkörper B"))]}"#
-                : #"{"programs":[]}"#
+            switch demo {
+            case .programs:
+                return #"{"programs":[\#(program(id: "program-ganzkoerper", title: "Ganzkörper", workout: "Ganzkörper A")),\#(program(id: "program-oberkoerper", title: "Oberkörper", workout: "Oberkörper B"))]}"#
+            case .onboarding:
+                return #"{"programs":[\#(program(id: ProgramSuggestion.fullBody2, title: "Ganzkörper Einsteiger", workout: "Ganzkörper A", perWeek: 2, about: "Zwei Ganzkörper-Einheiten pro Woche für den Einstieg.")),\#(program(id: ProgramSuggestion.dumbbells2, title: "Kurzhantel Ganzkörper", workout: "Kurzhantel A", perWeek: 2, about: "Zwei Einheiten pro Woche nur mit Kurzhanteln."))]}"#
+            default:
+                return #"{"programs":[]}"#
+            }
         case ["api", "program-runs", "current"]: return #"{"run":null}"#
         case ["api", "program-runs"]: return #"{"runs":[]}"#
         case ["api", "entitlement"]: return #"{"tier":"none"}"#
@@ -214,6 +242,7 @@ private struct DemoAPI {
             return #"{"exercise_id":"\#(segments[2])","settings":[]}"#
         case _ where segments.count == 4 && segments[0...1] == ["api", "exercises"] && segments[3] == "progression":
             return #"{"exercise_id":"\#(segments[2])","suggestion":{"kind":"no_history","sets":3,"reps":8}}"#
+        case ["api", "sessions"] where demo == .onboarding: return #"{"sessions":[]}"#
         case ["api", "sessions"]:
             let all = [("strength", strength(day(-1))), ("bike", bike(day(-1))), ("swim", swim(day(-1)))]
             return #"{"sessions":["# + all.filter { type == nil || $0.0 == type }.map(\.1).joined(separator: ",") + "]}"
@@ -223,9 +252,9 @@ private struct DemoAPI {
     }
 
     /// One Trainingsplan with a single workout, titled by the caller so a test can tell two apart.
-    private func program(id: String, title: String, workout: String) -> String { #"""
-    {"id":"\#(id)","builtin":true,"client_request_id":null,"title":"\#(title)","description":"Drei Einheiten die Woche.","display_title":"\#(title)","display_description":"Drei Einheiten die Woche.",
-     "experience":"beginner","equipment":"gym","sessions_per_week":3,"weeks":8,"deload_week":null,"deload_load_percent":70,"next_program_id":null,
+    private func program(id: String, title: String, workout: String, perWeek: Int = 3, about: String = "Drei Einheiten die Woche.") -> String { #"""
+    {"id":"\#(id)","builtin":true,"client_request_id":null,"title":"\#(title)","description":"\#(about)","display_title":"\#(title)","display_description":"\#(about)",
+     "experience":"beginner","equipment":"gym","sessions_per_week":\#(perWeek),"weeks":8,"deload_week":null,"deload_load_percent":70,"next_program_id":null,
      "workouts":[{"id":"\#(id)-w1","position":1,"title":"\#(workout)","display_title":"\#(workout)","exercises":[
        {"id":"\#(id)-e1","exercise_id":"barbell-bench-press-medium-grip","exercise_name":"Barbell Bench Press","exercise_name_de":"Bankdrücken","exercise_display_name":"Bankdrücken","position":1,
         "sets":3,"reps":8,"rest_seconds":120,"duration_s":null,"distance_m":null,"level":null,"main":true,"progression":{"kind":"linear","increment_kg":2.5,"deload_after":3,"deload_percent":10},"notes":null}]}],

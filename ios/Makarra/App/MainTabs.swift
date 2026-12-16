@@ -44,12 +44,19 @@ struct MainTabs: View {
     @State private var selection: AppTab = .kraft
     /// The app's one model (`MakarraApp`), so the accessory on the other tabs sees the same workout.
     let training: TrainingModel
+    @State private var firstRun: FirstRunModel
     private let router = IntentRouter.shared
     @Environment(\.scenePhase) private var scenePhase
 
     init(session: LoginState, training: TrainingModel) {
         self.session = session
         self.training = training
+        #if DEBUG
+        let firstRun = DemoLaunch.current?.firstRun(app: session) ?? FirstRunModel(app: session, healthSync: HealthSync(app: session))
+        #else
+        let firstRun = FirstRunModel(app: session, healthSync: HealthSync(app: session))
+        #endif
+        _firstRun = State(initialValue: firstRun)
     }
 
     var body: some View {
@@ -60,7 +67,7 @@ struct MainTabs: View {
                     case .kraft: KraftView(app: session, training: training)
                     case .tracking: TrackingView(app: session)
                     case .verlauf: VerlaufView(app: session)
-                    case .einstellungen: SettingsView(app: session)
+                    case .einstellungen: SettingsView(app: session) { Task { await firstRun.open() } }
                     }
                 }
             }
@@ -81,6 +88,10 @@ struct MainTabs: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { training.becameActive() }
+        }
+        .task(id: session.state == .offline) { await firstRun.evaluate() }
+        .fullScreenCover(isPresented: Binding(get: { firstRun.presented }, set: { if !$0 { firstRun.close() } })) {
+            FirstRunView(model: firstRun, healthAvailable: firstRun.healthSync.isAvailable)
         }
     }
 }

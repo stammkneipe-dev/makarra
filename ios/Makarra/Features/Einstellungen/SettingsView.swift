@@ -21,8 +21,11 @@ struct SettingsView: View {
     private let server: APIServer
     private let health: HealthSync
     private let app: LoginState
+    /// Opens the Einführung again; `MainTabs` owns it.
+    private let openIntro: () -> Void
 
-    init(app: LoginState) {
+    init(app: LoginState, openIntro: @escaping () -> Void) {
+        self.openIntro = openIntro
         _settings = State(initialValue: SettingsModel(app: app))
         server = app.server
         health = HealthSync(app: app)
@@ -99,6 +102,10 @@ struct SettingsView: View {
                 accountSection
                 coachBotSection(account.tokens)
                 DiagnosticsSection(app: app)
+                Section {
+                    Button("Einführung ansehen", systemImage: "sparkles", action: openIntro)
+                }
+                .listRowBackground(Color.surface)
                 Section {
                     Button("Abmelden") { settings.signOut() }
                 } footer: {

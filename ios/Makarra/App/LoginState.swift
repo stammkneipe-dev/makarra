@@ -226,6 +226,11 @@ final class LoginState {
         }
     }
 
+    /// A profile the server just returned from a `PATCH`, so the weekly ring shows it at once.
+    func profileChanged(_ profile: Profile) {
+        if case .signedIn = state { state = .signedIn(profile) }
+    }
+
     func signOut() {
         try? vault.delete()
         // Nothing cached survives a sign-out: the next account starts clean (issue #203).
