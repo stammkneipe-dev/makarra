@@ -69,10 +69,10 @@ describe("release 1 program contents", () => {
 });
 
 const BRAND_NAMES = [
-  ["power-and-pump-4", "Power & Pump"],
-  ["barbell-foundations-3", "Barbell Foundations"],
-  ["three-tiers-4", "Three Tiers"],
-  ["golden-era-split-6", "Golden Era Split"],
+  ["power-and-pump-4", "Power & Pump 4×"],
+  ["barbell-foundations-3", "Barbell Foundations 3×"],
+  ["three-tiers-4", "Three Tiers 4×"],
+  ["golden-era-split-6", "Golden Era Split 6×"],
 ] as const;
 
 describe("release 1 program languages", () => {
@@ -83,7 +83,7 @@ describe("release 1 program languages", () => {
     const spanish = await programsAs(token, "es-MX,es;q=0.9");
 
     expect(german.get("power-and-pump-4")).toMatchObject({
-      display_title: "Power & Pump",
+      display_title: "Power & Pump 4×",
       display_workouts: [
         "Oberkörper Kraft",
         "Unterkörper Kraft",
@@ -106,7 +106,7 @@ describe("release 1 program languages", () => {
       ],
     });
 
-    // The new programs keep their English brand name in every language (migration 0025).
+    // The new programs keep their English brand name in every language (migration 0025), with the frequency (0040).
     for (const [id, title] of BRAND_NAMES) expect(spanish.get(id)?.display_title).toBe(title);
   });
 
@@ -115,9 +115,9 @@ describe("release 1 program languages", () => {
     const english = await programsAs(token, "en");
     const spanish = await programsAs(token, "es");
 
-    expect(english.get("ganzkoerper-einsteiger-3")?.display_title).toBe("Full Body Beginner");
+    expect(english.get("ganzkoerper-einsteiger-3")?.display_title).toBe("Full Body Beginner 3×");
     expect(spanish.get("push-pull-curated-by-friends-5")?.display_title).toBe(
-      "Push Pull Curated by Friends",
+      "Push Pull Curated by Friends 5×",
     );
     expect(spanish.get("baddie-split-3")?.description).toMatch(/^Schwerpunkt Po/u);
     expect(spanish.get("baddie-split-3")?.display_description).toMatch(/^Enfoque en glúteos/u);

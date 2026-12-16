@@ -70,3 +70,33 @@ describe("built-in programs migration", () => {
     expect(result.results).toEqual([]);
   });
 });
+
+describe("built-in program titles", () => {
+  it("ends every built-in title in every locale with its weekly frequency, all distinct", async () => {
+    const result = await env.DB.prepare(
+      "SELECT p.sessions_per_week, 'de' AS locale, p.title FROM programs p WHERE p.user_id IS NULL" +
+        " UNION ALL SELECT p.sessions_per_week, t.locale, t.title FROM program_translations t" +
+        " JOIN programs p ON p.id = t.program_id WHERE p.user_id IS NULL AND t.locale IN ('en', 'es')",
+    ).all();
+
+    const rows = z
+      .array(z.object({ sessions_per_week: z.number(), locale: z.string(), title: z.string() }))
+      .parse(result.results);
+
+    expect(rows).toHaveLength(BUILTIN_IDS.length * 3);
+
+    for (const row of rows)
+      expect(row.title).toMatch(new RegExp(` ${row.sessions_per_week}×$`, "u"));
+
+    for (const locale of ["de", "en", "es"]) {
+      const titles = rows.filter((row) => row.locale === locale).map((row) => row.title);
+
+      expect(new Set(titles).size).toBe(titles.length);
+    }
+
+    const de = rows.filter((row) => row.locale === "de").map((row) => row.title);
+
+    expect(de).toContain("Ganzkörper Einsteiger 3×");
+    expect(de).toContain("Ganzkörper Einsteiger 2×");
+  });
+});
