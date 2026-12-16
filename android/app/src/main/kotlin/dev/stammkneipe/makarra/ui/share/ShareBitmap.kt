@@ -37,8 +37,8 @@ private const val HEADER_MAX_LINES = 3
  * inside this rect; the paper background stays full-bleed.
  */
 internal object ShareSafeZone {
-    const val TOP_FRACTION = 0.13f
-    const val BOTTOM_FRACTION = 0.18f
+    const val TOP_FRACTION = 0.11f
+    const val BOTTOM_FRACTION = 0.13f
     const val SIDE_FRACTION = 0.05f
 
     fun rect(

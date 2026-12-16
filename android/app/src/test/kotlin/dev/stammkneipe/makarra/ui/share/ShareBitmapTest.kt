@@ -191,14 +191,14 @@ class ShareBitmapTest {
 
     @Test
     fun safeZoneIsTheStoryChromeFractions() {
-        assertEquals(0.13f, ShareSafeZone.TOP_FRACTION)
-        assertEquals(0.18f, ShareSafeZone.BOTTOM_FRACTION)
+        assertEquals(0.11f, ShareSafeZone.TOP_FRACTION)
+        assertEquals(0.13f, ShareSafeZone.BOTTOM_FRACTION)
         assertEquals(0.05f, ShareSafeZone.SIDE_FRACTION)
         val rect = ShareSafeZone.rect(1080, 1920)
         assertTrue(kotlin.math.abs(rect.left - 54f) < 0.01f, "left=${rect.left}")
-        assertTrue(kotlin.math.abs(rect.top - 249.6f) < 0.01f, "top=${rect.top}")
+        assertTrue(kotlin.math.abs(rect.top - 211.2f) < 0.01f, "top=${rect.top}")
         assertTrue(kotlin.math.abs(rect.right - 1026f) < 0.01f, "right=${rect.right}")
-        assertTrue(kotlin.math.abs(rect.bottom - 1574.4f) < 0.01f, "bottom=${rect.bottom}")
+        assertTrue(kotlin.math.abs(rect.bottom - 1670.4f) < 0.01f, "bottom=${rect.bottom}")
     }
 
     private fun exercise(

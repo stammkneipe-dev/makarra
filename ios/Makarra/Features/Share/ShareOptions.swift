@@ -149,10 +149,10 @@ struct ShareOptions: Equatable, Sendable {
 
 /// Instagram story chrome (#294): the share of the canvas the story header, caption field and
 /// reply bar cover. Text and the lockup stay inside this rect on every variant and format; the
-/// photo stays full-bleed. Top is about 250 px at 1080x1920, bottom a little more.
+/// photo stays full-bleed. Top is about 210 px at 1080x1920, bottom about 250 px.
 enum ShareSafeZone {
-    static let topFraction: CGFloat = 0.13
-    static let bottomFraction: CGFloat = 0.18
+    static let topFraction: CGFloat = 0.11
+    static let bottomFraction: CGFloat = 0.13
     static let sideFraction: CGFloat = 0.05
 
     static func rect(in canvas: CGSize) -> CGRect {
