@@ -16,6 +16,7 @@ struct SettingsView: View {
     @AppStorage(RestCuePreference.gongKey) private var restGong = RestCuePreference.defaultOn
     @AppStorage(RestCuePreference.hapticKey) private var restHaptic = RestCuePreference.defaultOn
     @AppStorage(WarmupPreference.key) private var suggestWarmups = WarmupPreference.defaultOn
+    @AppStorage(KeepScreenOnPreference.key) private var keepScreenOn = KeepScreenOnPreference.defaultOn
 
     private let server: APIServer
     private let health: HealthSync
@@ -297,10 +298,23 @@ struct SettingsView: View {
                 .typeRole(.body)
             NavigationLink(String(localized: "Eigene Übungen")) { OwnExercisesView(app: app) }
                 .typeRole(.body)
+            // The label is drawn once and hidden from VoiceOver, which hears it on the switch:
+            // a Toggle row would otherwise announce it twice and the audit reads the label as
+            // its own node.
+            HStack {
+                Text("Bildschirm im Training an lassen")
+                    .typeRole(.body)
+                    .accessibilityHidden(true)
+                Spacer(minLength: Theme.Space.row)
+                Toggle("Bildschirm im Training an lassen", isOn: $keepScreenOn)
+                    .labelsHidden()
+                    .accessibilityLabel("Bildschirm im Training an lassen")
+                    .accessibilityIdentifier("settings.keep-screen-on")
+            }
         } header: {
             Text("Training")
         } footer: {
-            Text("Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft. Aufwärmsätze vorschlagen setzt vor jede Kraftübung mit Gewicht leere Stange, 50, 70 und 85 % des Arbeitsgewichts. Aufwärmsätze zählen nicht in Bestleistungen und Statistiken.")
+            Text("Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft. Aufwärmsätze vorschlagen setzt vor jede Kraftübung mit Gewicht leere Stange, 50, 70 und 85 % des Arbeitsgewichts. Aufwärmsätze zählen nicht in Bestleistungen und Statistiken. Bildschirm im Training an lassen verhindert, dass der Bildschirm während eines laufenden Trainings dimmt oder sperrt. Das kostet mehr Akku. Im Energiesparmodus oder mit adaptiver Energie kann iOS das Gerät trotzdem schlafen lassen; mit der Seitentaste sperrst du jederzeit.")
                 .typeRole(.caption)
                 .foregroundStyle(Color.inkTertiary)
         }
