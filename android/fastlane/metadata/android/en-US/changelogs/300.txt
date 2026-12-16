@@ -1,0 +1,1 @@
+Big update: calculators for Wilks/DOTS, FFMI, body fat and BMI; body map for quick session proposals; set types, RPE/RIR and deload weeks; heatmap, milestones and monthly recap; gym profiles; body measurements; Portuguese; new layout with start before stats; offline display of last-loaded data; plus settings for Apple Health, tokens and export.
