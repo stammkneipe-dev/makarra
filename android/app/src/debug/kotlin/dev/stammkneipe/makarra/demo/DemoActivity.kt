@@ -512,7 +512,6 @@ private fun BuilderScene() {
             BodyMap(
                 selection = selection,
                 onToggle = { selection = selection.toggle(it) },
-                onSide = { selection = selection.copy(side = it) },
             )
             Text(
                 stringResource(R.string.session_builder_hint),
