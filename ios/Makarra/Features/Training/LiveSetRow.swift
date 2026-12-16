@@ -35,8 +35,10 @@ struct SetRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.unit) {
             rowLine
-            if let plateHint {
-                PlatesLine(result: plateHint, settings: training.plateSettings)
+            // At accessibility sizes the caption lives inside rowLine, where the compact
+            // spacing keeps it clear of the floating bar.
+            if let plateHint, !dynamicTypeSize.isAccessibilitySize {
+                platesLine(plateHint)
             }
             if showsEffort {
                 effortRow
@@ -68,7 +70,7 @@ struct SetRow: View {
             // At accessibility sizes the chips share a second line (#141, #238); beside the label
             // they would break per letter.
             if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Theme.Space.row) {
+                VStack(alignment: .leading, spacing: Theme.Space.unit) {
                     HStack {
                         setLabel
                         Spacer(minLength: Theme.Space.row)
@@ -79,6 +81,7 @@ struct SetRow: View {
                         chip(.reps)
                         chip(.weight)
                     }
+                    if let plateHint { platesLine(plateHint) }
                 }
             } else {
                 // Label and chips have fixed widths, so the values form columns across all sets.
@@ -101,6 +104,7 @@ struct SetRow: View {
     private var effortButton: some View {
         Button { showsEffort.toggle() } label: {
             Image(systemName: showsEffort ? "chevron.up.circle" : set.hasEffort ? "ellipsis.circle.fill" : "ellipsis.circle")
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(set.hasEffort ? Color.kraft : Color.inkTertiary)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
@@ -172,6 +176,14 @@ struct SetRow: View {
         .background(Color.paper, in: Capsule())
     }
 
+    private func platesLine(_ hint: PlatesPerSide) -> some View {
+        PlatesLine(result: hint, settings: training.plateSettings)
+            // The caption starts at the weight column, not under the set number,
+            // and keeps at least 4 pt to the separator (2 pt come from the row inset).
+            .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 0 : labelWidth + chipWidth + Theme.Space.row * 2)
+            .padding(.bottom, Theme.Space.unit / 2)
+    }
+
     private func step(_ delta: Double) {
         focused.wrappedValue = nil
         training.stepWeight(by: delta, exerciseID: exerciseID, setID: set.id)
@@ -226,6 +238,8 @@ struct SetRow: View {
         } label: {
             Image(systemName: set.done ? "checkmark.circle.fill" : "circle")
                 .font(.title2)
+                // A symbol, not information: its 44 pt target stays, the glyph need not grow to AX5.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(set.done ? Color.kraft : Color.inkTertiary)
                 .contentTransition(.symbolEffect(.replace))
                 .symbolEffect(.bounce, value: set.done)

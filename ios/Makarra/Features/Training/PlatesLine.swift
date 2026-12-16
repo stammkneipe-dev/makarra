@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// The plates per side under a barbell set's weight (ADR-029, #275): the bar drawn
-/// with colored plates next to a small secondary caption, no unit. `nearest` prefixes
-/// ≈ and appends the signed difference; `noPlates` shows nothing. The graphic is
-/// decoration only — never color-only: the kg text and the spoken label carry it.
+/// The plates per side under a barbell set's weight (ADR-029, #275, #314): the bar drawn
+/// with colored plates next to a small secondary caption that names the unit and the
+/// reference. `nearest` prefixes ≈ and appends the signed difference against the total
+/// load; `noPlates` shows nothing. The graphic is decoration only — never color-only:
+/// the kg text and the spoken label carry it. When the caption and the bar no longer fit
+/// side by side, the caption moves under the bar and finally stands alone.
 struct PlatesLine: View {
     let result: PlatesPerSide
     let settings: PlateSettings
@@ -11,18 +13,43 @@ struct PlatesLine: View {
     var height: CGFloat = 18
     /// Widest the drawn bar may grow; plates thin out past it instead of clipping the row.
     var maxWidth: CGFloat = 120
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if let text = PlateHint.text(result) {
-            HStack(alignment: .center, spacing: Theme.Space.unit) {
-                PlateBar(perSide: PlateHint.perSide(result), settings: settings, height: height, maxWidth: maxWidth)
-                Text(verbatim: text.visible)
-                    .typeRole(.caption)
-                    .foregroundStyle(Color.inkSecondary)
+            Group {
+                // At accessibility sizes the words are the information; the drawing would only
+                // squeeze them.
+                if dynamicTypeSize.isAccessibilitySize {
+                    caption(text)
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .center, spacing: Theme.Space.row) {
+                            bar
+                            caption(text)
+                        }
+                        VStack(alignment: .leading, spacing: Theme.Space.row) {
+                            bar
+                            caption(text)
+                        }
+                        caption(text)
+                    }
+                }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(text.spoken)
         }
+    }
+
+    private var bar: some View {
+        PlateBar(perSide: PlateHint.perSide(result), settings: settings, height: height, maxWidth: maxWidth)
+    }
+
+    private func caption(_ text: PlateHint.Words) -> some View {
+        Text(verbatim: text.visible)
+            .typeRole(.footnote)
+            .foregroundStyle(Color.inkSecondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -147,16 +174,15 @@ enum PlateHint {
     static func text(_ result: PlatesPerSide) -> Words? {
         switch result {
         case .exact(let perSide):
-            return perSide.isEmpty ? barOnly : list(perSide, prefix: "", suffix: "")
+            return perSide.isEmpty ? barOnly : list(perSide)
         case .nearest(let perSide, let loadKg, let deltaKg):
-            let suffix = "(\(signed(deltaKg)) kg)"
             if perSide.isEmpty {
                 return Words(
-                    visible: "≈ \(String(localized: "nur Stange")) \(suffix)",
+                    visible: "≈ \(String(localized: "nur Stange")) · \(loadDelta(deltaKg))",
                     spoken: "≈ \(String(localized: "nur Stange")). \(spokenLoad(loadKg, deltaKg))"
                 )
             }
-            return list(perSide, prefix: "≈ ", suffix: " \(suffix)", loadKg: loadKg, deltaKg: deltaKg)
+            return list(perSide, prefix: "≈ ", loadKg: loadKg, deltaKg: deltaKg)
         case .belowBar:
             return barOnly
         case .noPlates:
@@ -165,15 +191,23 @@ enum PlateHint {
     }
 
     private static func list(
-        _ perSide: [Double], prefix: String, suffix: String,
+        _ perSide: [Double], prefix: String = "",
         loadKg: Double? = nil, deltaKg: Double? = nil
     ) -> Words {
-        let joined = perSide.map { WeightInput.text(for: $0) }.joined(separator: " · ")
+        let joined = perSide.map { WeightInput.text(for: $0) }.joined(separator: " + ")
+        var visible = "\(prefix)\(joined) kg \(String(localized: "pro Seite"))"
         var spoken = "\(String(localized: "pro Seite")) \(spokenList(perSide)) \(String(localized: "Kilogramm"))."
         if let loadKg, let deltaKg {
+            visible += " · \(loadDelta(deltaKg))"
             spoken += " \(spokenLoad(loadKg, deltaKg))"
         }
-        return Words(visible: "\(prefix)\(joined)\(suffix)", spoken: spoken)
+        return Words(visible: visible, spoken: spoken)
+    }
+
+    /// The signed difference always names the total load, so "−2,5 kg" next to per-side
+    /// plates cannot be read as a plate.
+    private static func loadDelta(_ deltaKg: Double) -> String {
+        "\(String(localized: "Last")) \(signed(deltaKg)) kg"
     }
 
     private static var barOnly: Words {
