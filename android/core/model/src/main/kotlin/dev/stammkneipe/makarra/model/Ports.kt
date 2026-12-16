@@ -102,6 +102,15 @@ interface MakarraApi {
      */
     suspend fun similarExercises(id: String): List<Exercise>
 
+    /**
+     * `GET /api/session-proposal` (issue #285): the session for the tapped muscles, ranked by the
+     * server. Unknown muscle ids the server does not know are skipped there.
+     */
+    suspend fun sessionProposal(
+        muscles: List<Muscle>,
+        limit: Int = 5,
+    ): List<SessionProposalEntry>
+
     /** Gym profiles and the one active choice (#291); the picker and swaps prefer its equipment. */
     suspend fun gyms(): List<Gym>
 

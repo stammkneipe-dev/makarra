@@ -139,7 +139,11 @@ class MakarraActivity : ComponentActivity() {
         kraftTab(
             live,
             holder.graph::today,
-            ExerciseSources(holder.graph::pickableExercises, holder.graph::similarExercises),
+            ExerciseSources(
+                holder.graph::pickableExercises,
+                holder.graph::similarExercises,
+                holder.graph::proposeSession,
+            ),
             holder.graph.planning,
             holder.graph.stats,
         )

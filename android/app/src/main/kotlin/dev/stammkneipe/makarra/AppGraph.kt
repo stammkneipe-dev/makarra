@@ -28,6 +28,7 @@ import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
 import dev.stammkneipe.makarra.model.DraftStore
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.HealthSink
+import dev.stammkneipe.makarra.model.Muscle
 import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.TokenStore
 import dev.stammkneipe.makarra.model.WatchEnding
@@ -332,6 +333,9 @@ class AppGraph(
      * caller filters its mirror by primary muscle instead.
      */
     suspend fun similarExercises(id: String): List<Exercise> = session.authorized { api.similarExercises(id) }
+
+    /** The ranked session for the tapped muscles (issue #285); the server owns the ranking. */
+    suspend fun proposeSession(muscles: List<Muscle>) = session.authorized { api.sessionProposal(muscles) }
 
     init {
         WorkoutStore.current = drafts
