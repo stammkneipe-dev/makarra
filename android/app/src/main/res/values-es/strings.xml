@@ -434,13 +434,11 @@
     <string name="session_builder_title">Grupos musculares</string>
     <string name="session_builder_front">Frontal</string>
     <string name="session_builder_back">Espalda</string>
-    <string name="session_builder_hint">Toca los grupos musculares que quieras entrenar hoy.</string>
-    <string name="session_builder_suggest">Cargar propuesta</string>
-    <string name="session_builder_resuggest">Volver a proponer</string>
+    <string name="session_builder_hint">Toca un músculo o su nombre.</string>
+    <string name="session_builder_suggest">Sugerir ejercicios</string>
+    <string name="session_builder_review">Sugerencia</string>
     <string name="session_builder_failed">No se cargó la propuesta. Comprueba la conexión.</string>
     <string name="session_builder_empty">No se encontró ningún ejercicio. Elige otros músculos.</string>
-    <string name="session_builder_selected">seleccionado</string>
-    <string name="session_builder_not_selected">no seleccionado</string>
     <string name="training_set_options">Opciones de la serie</string>
     <string name="training_set_type_normal">Normal</string>
     <string name="training_set_type_drop">Drop</string>

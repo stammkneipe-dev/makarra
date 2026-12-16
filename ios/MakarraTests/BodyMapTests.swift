@@ -4,12 +4,10 @@ import Testing
 @testable import Makarra
 
 struct BodyMapTests {
-    /// Forearms, calves and shoulders show on both sides, as they do on a body; the rest once.
     @Test func everyMuscleIsOnTheMap() {
-        let all = BodySide.allCases.flatMap { side in BodyMapLayout.groups(on: side).map(\.muscle) }
-
-        #expect(Set(all) == Set(Muscle.allCases))
-        #expect(all.count <= Muscle.allCases.count * 2)
+        let art = BodyMapArt.shared
+        #expect(Set(art.regions.map(\.muscle)) == Set(Muscle.allCases))
+        #expect(!art.outline.isEmpty)
     }
 
     @Test func selectionKeepsTaxonomyOrderWhateverTheTapOrder() {
@@ -35,9 +33,21 @@ struct BodyMapTests {
         #expect(selection.isEmpty)
     }
 
-    @Test func accessibilitySizesUseTheChecklist() {
-        #expect(BodyMapLayout.usesChecklist(.accessibility3))
-        #expect(!BodyMapLayout.usesChecklist(.large))
+    @Test func bothLimbsAndTorsoAreIndependentTargets() {
+        let art = BodyMapArt.shared
+        let targets: [(CGFloat, CGFloat, Muscle)] = [
+            (50, 86, .shoulders), (48, 116, .biceps), (80, 90, .chest), (92, 136, .abs),
+            (31, 166, .forearms), (75, 242, .quads), (295, 110, .back), (268, 116, .triceps),
+            (300, 201, .glutes), (300, 254, .hamstrings), (306, 346, .calves),
+        ]
+        for (x, y, expected) in targets {
+            let mirrored = (x > 200 ? 640 : 200) - x
+            for position in [x, mirrored] {
+                #expect(art.muscle(at: CGPoint(x: position, y: y), scale: 0.8) == expected)
+            }
+        }
+        #expect(art.muscle(at: CGPoint(x: 200, y: 120), scale: 0.8) == nil)
+        #expect(art.muscle(at: CGPoint(x: 100, y: 20), scale: 0.8) == nil)
     }
 
     @Test func aProposalSkipsAMuscleThisVersionDoesNotKnow() throws {

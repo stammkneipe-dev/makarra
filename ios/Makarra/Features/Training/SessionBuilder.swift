@@ -21,7 +21,7 @@ final class SessionBuilderModel {
         case idle
         case loading
         case failed(APIError)
-        case loaded
+        case loaded(BodyMapSelection)
     }
 
     let id = UUID()
@@ -40,13 +40,14 @@ final class SessionBuilderModel {
 
     func load() async {
         guard canLoad else { return }
+        let requested = selection
         phase = .loading
         do {
-            let response = try await app.send(.sessionProposal(muscles: selection.ordered))
+            let response = try await app.send(.sessionProposal(muscles: requested.ordered))
             proposal = response.proposal.map {
                 BuilderExercise(row: $0.exercise, matchedMuscles: $0.matchedMuscles, lastUsedOn: $0.lastUsedOn)
             }
-            phase = .loaded
+            phase = .loaded(requested)
         } catch {
             phase = .failed(error)
         }
@@ -64,9 +65,11 @@ final class SessionBuilderModel {
 
     /// Swaps in place, so the position the user saw stays.
     func replace<Row: ExerciseRow>(_ item: BuilderExercise, with exercise: Row) {
-        guard let index = proposal.firstIndex(where: { $0.id == item.id }) else { return }
-        proposal.removeAll { $0.id == exercise.id }
-        proposal.insert(BuilderExercise(row: exercise), at: min(index, proposal.count))
+        guard exercise.id != item.id else { return }
+        var updated = proposal.filter { $0.id != exercise.id }
+        guard let index = updated.firstIndex(of: item) else { return }
+        updated[index] = BuilderExercise(row: exercise)
+        proposal = updated
     }
 }
 
@@ -79,17 +82,17 @@ struct SessionBuilderSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var swapping: BuilderExercise?
     @State private var adding = false
+    @State private var reviewing = false
 
     private var app: LoginState { model.app }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Space.section) {
-                    BodyMapView(selection: $model.selection)
-                    proposalSection
-                }
-                .padding(Theme.Space.edge)
+                BodyMapView(selection: $model.selection)
+                    .disabled(model.phase == .loading)
+                    .padding(.horizontal, Theme.Space.edge)
+                    .padding(.vertical, Theme.Space.cardGap)
             }
             .scrollContentBackground(.hidden)
             .background(Color.paper)
@@ -100,59 +103,65 @@ struct SessionBuilderSheet: View {
                     Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() }
                 }
             }
-            .safeAreaInset(edge: .bottom) { startBar }
-            .sheet(item: $swapping) { item in
-                ExercisePicker(app: app) { exercise in
-                    model.replace(item, with: exercise)
-                }
-            }
-            .sheet(isPresented: $adding) {
-                ExercisePicker(app: app) { exercise in
-                    model.add(exercise)
-                }
-            }
+            .safeAreaInset(edge: .bottom) { suggestionBar }
+            .navigationDestination(isPresented: $reviewing) { review }
         }
+        .presentationDetents([.large])
     }
 
-    @ViewBuilder private var proposalSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.row) {
-            HStack {
-                Text("Vorschlag")
-                    .typeRole(.sectionHead)
-                Spacer()
-                Button(model.proposal.isEmpty ? "Vorschlag laden" : "Neu vorschlagen") {
-                    Task { await model.load() }
-                }
-                .buttonStyle(.glass)
-                .disabled(!model.canLoad)
-                .accessibilityIdentifier("session-proposal-load")
+    private var suggestionBar: some View {
+        VStack(spacing: Theme.Space.row) {
+            if case .failed(let error) = model.phase {
+                Text(error.userMessage)
+                    .typeRole(.subhead)
+                    .foregroundStyle(Color.danger)
             }
-            switch model.phase {
-            case .idle:
-                Text("Tippe die Muskelgruppen an, die du heute trainieren willst.")
-                    .typeRole(.caption)
-                    .foregroundStyle(Color.inkTertiary)
-            case .loading:
-                ProgressView()
-            case .failed(let error):
-                VStack(alignment: .leading, spacing: Theme.Space.row) {
-                    Text(error.userMessage)
-                        .typeRole(.caption)
-                        .foregroundStyle(Color.inkTertiary)
-                    Button("Erneut") { Task { await model.load() } }
-                        .buttonStyle(.glass)
+            Button {
+                Task {
+                    if model.phase != .loaded(model.selection) { await model.load() }
+                    reviewing = model.phase == .loaded(model.selection)
                 }
-            case .loaded where model.proposal.isEmpty:
-                Text("Keine Übung gefunden. Wähle andere Muskeln oder füge eine Übung hinzu.")
-                    .typeRole(.caption)
-                    .foregroundStyle(Color.inkTertiary)
-            case .loaded:
-                ForEach(model.proposal) { item in
-                    row(item)
+            } label: {
+                HStack {
+                    if model.phase == .loading { ProgressView() }
+                    Text("Übungen vorschlagen")
                 }
+                .frame(maxWidth: .infinity, minHeight: 32)
+            }
+            .disabled(!model.canLoad)
+            .accessibilityIdentifier("session-proposal-load")
+        }
+        .builderBar()
+    }
+
+    private var review: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Space.cardGap) {
+                Text(model.selection.ordered.map { String(localized: $0.label) }.joined(separator: " · "))
+                    .typeRole(.sectionHead)
+                    .foregroundStyle(Color.ink)
+                if model.proposal.isEmpty {
+                    Text("Keine Übung gefunden. Wähle andere Muskeln oder füge eine Übung hinzu.")
+                        .typeRole(.callout)
+                        .foregroundStyle(Color.inkSecondary)
+                }
+                ForEach(model.proposal) { item in row(item) }
                 Button("Übung hinzufügen", systemImage: "plus") { adding = true }
+                    .controlSize(.large)
+                    .buttonSizing(.flexible)
                     .buttonStyle(.glass)
             }
+            .padding(Theme.Space.edge)
+        }
+        .background(Color.paper)
+        .navigationTitle("Vorschlag")
+        .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom) { startBar }
+        .sheet(item: $swapping) { item in
+            ExercisePicker(app: app) { model.replace(item, with: $0) }
+        }
+        .sheet(isPresented: $adding) {
+            ExercisePicker(app: app) { model.add($0) }
         }
     }
 
@@ -162,14 +171,10 @@ struct SessionBuilderSheet: View {
                 Text(item.row.displayName)
                     .typeRole(.body)
                     .foregroundStyle(Color.ink)
-                Text(ExerciseCaption.text(item.row))
-                    .typeRole(.caption)
-                    .foregroundStyle(Color.inkTertiary)
-                if !item.matchedMuscles.isEmpty {
-                    Text(item.matchedMuscles.map { String(localized: $0.label) }.joined(separator: " · "))
-                        .typeRole(.caption)
-                        .foregroundStyle(Color.kraft)
-                }
+                let matched = item.matchedMuscles.map { String(localized: $0.label) }
+                Text(matched.isEmpty ? ExerciseCaption.text(item.row) : matched.joined(separator: " · "))
+                    .typeRole(.subhead)
+                    .foregroundStyle(Color.inkSecondary)
             }
             Spacer()
             Menu {
@@ -193,13 +198,34 @@ struct SessionBuilderSheet: View {
             dismiss()
         } label: {
             Label("Training starten", systemImage: "play.fill")
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .frame(maxWidth: .infinity, minHeight: 32)
         }
-        .buttonStyle(.glassProminent)
-        .tint(Color.kraftFill)
         .disabled(!model.canStart)
-        .padding(Theme.Space.edge)
-        .background(.bar)
         .accessibilityIdentifier("session-builder-start")
+        .builderBar()
+    }
+}
+
+private extension View {
+    func builderBar() -> some View {
+        self
+            .font(.headline)
+            .buttonStyle(BuilderButtonStyle())
+            .padding(.horizontal, Theme.Space.edge)
+            .padding(.vertical, Theme.Space.row)
+            .background(Color.paper)
+    }
+}
+
+private struct BuilderButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, Theme.Space.cardGap)
+            .padding(.vertical, Theme.Space.row)
+            .foregroundStyle(enabled ? Color.white : Color.inkSecondary)
+            .background(enabled ? Color.kraftFill : Color.hairline, in: .rect(cornerRadius: Theme.Radius.card))
+            .opacity(configuration.isPressed ? 0.85 : 1)
     }
 }
