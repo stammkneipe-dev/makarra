@@ -1,7 +1,7 @@
 import XCTest
 
-/// Choosing one Trainingsplan must open that plan's detail, not its neighbour's, and the two
-/// entries of the welcome card must open different pages. Offline through
+/// Choosing one Trainingsplan must open that plan's detail, not its neighbour's, and the plan
+/// finder must open from the list. Offline through
 /// `MAKARRA_DEMO=programs`, which serves two plans with different titles.
 @MainActor
 final class ProgramRoutingUITests: XCTestCase {
@@ -26,24 +26,13 @@ final class ProgramRoutingUITests: XCTestCase {
         open(app, plan: "Oberkörper", workout: "Oberkörper B")
     }
 
-    func testWelcomeChoicesOpenTheirOwnPage() {
+    func testPlanFinderOpensFromTheList() {
         let app = launch()
-        let questions = app.buttons["Drei Fragen"]
-        for _ in 0..<6 where !questions.exists {
-            app.swipeUp()
-        }
-        XCTAssertTrue(questions.waitForExistence(timeout: 10), "Drei Fragen missing")
-        questions.tap()
-        XCTAssertTrue(app.navigationBars["Trainingsplan finden"].waitForExistence(timeout: 10), "Drei Fragen opened another page")
-        app.navigationBars["Trainingsplan finden"].buttons.firstMatch.tap()
-
-        let allPlans = app.buttons["Alle Pläne"]
-        for _ in 0..<6 where !allPlans.exists {
-            app.swipeUp()
-        }
-        XCTAssertTrue(allPlans.waitForExistence(timeout: 10), "Alle Pläne missing")
-        allPlans.tap()
-        XCTAssertTrue(app.navigationBars["Trainingspläne"].waitForExistence(timeout: 10), "Alle Pläne opened another page")
+        openList(app)
+        let finder = app.buttons["Plan finden"]
+        XCTAssertTrue(finder.waitForExistence(timeout: 10), "Plan finden missing")
+        finder.tap()
+        XCTAssertTrue(app.navigationBars["Trainingsplan finden"].waitForExistence(timeout: 10), "Plan finden opened another page")
     }
 
     private func launch(demo: String = "programs") -> XCUIApplication {
@@ -55,11 +44,11 @@ final class ProgramRoutingUITests: XCTestCase {
     }
 
     private func openList(_ app: XCUIApplication) {
-        let allPlans = app.buttons["Alle Pläne"]
+        let allPlans = app.buttons["Trainingsplan wählen"]
         for _ in 0..<6 where !allPlans.exists {
             app.swipeUp()
         }
-        XCTAssertTrue(allPlans.waitForExistence(timeout: 10), "Alle Pläne entry missing")
+        XCTAssertTrue(allPlans.waitForExistence(timeout: 10), "Trainingsplan wählen entry missing")
         allPlans.tap()
         XCTAssertTrue(app.navigationBars["Trainingspläne"].waitForExistence(timeout: 10), "program list did not open")
     }

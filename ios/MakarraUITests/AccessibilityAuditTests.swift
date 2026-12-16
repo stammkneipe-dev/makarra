@@ -16,6 +16,24 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// Every step of the Einführung (#first-run), including the Health primer.
+    func testFirstRun() throws {
+        for size in TextSize.allCases {
+            let app = launch(.onboarding, size)
+            let next = app.buttons["first-run-next"]
+            for step in 1...4 {
+                XCTAssertTrue(next.waitForExistence(timeout: 10))
+                try audit(app, "Einführung \(step)", size)
+                for _ in 0..<6 where !next.isHittable { app.swipeUp() }
+                next.tap()
+            }
+            for _ in 0..<6 where !next.isHittable { app.swipeUp() }
+            next.tap()
+            XCTAssertTrue(app.buttons["Später entscheiden"].waitForExistence(timeout: 10))
+            try audit(app, "Einführung 5", size)
+        }
+    }
+
     func testKraftEmpty() throws {
         for size in TextSize.allCases {
             let app = launch(.empty, size)
@@ -117,6 +135,7 @@ final class AccessibilityAuditTests: XCTestCase {
         case signedOut = "signed-out"
         case empty
         case live
+        case onboarding
     }
 
     /// Every screen is audited at the default size and at the largest accessibility size, where

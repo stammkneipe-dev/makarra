@@ -30,8 +30,6 @@ struct ProgramSection: View {
                     case .completed, .ended, .unknown:
                         ProgramCompletionView(programs: programs, planning: planning, run: run) { path.append(ProgramRoute(id: $0)) }
                     }
-                } else if !programs.hasHistory {
-                    ProgramWelcomeCard(path: $path)
                 } else {
                     NavigationLink(value: ProgramsEntry.list) {
                         Label("Trainingsplan wählen", systemImage: "calendar.badge.checkmark")

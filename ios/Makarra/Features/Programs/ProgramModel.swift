@@ -16,8 +16,6 @@ final class ProgramModel {
 
     private(set) var programs: Loadable<[Program]> = .loading
     private(set) var run: ProgramRun?
-    /// Whether this account ever started a plan; nobody else sees the three questions first.
-    private(set) var hasHistory = true
     private(set) var runLoaded = false
     private(set) var busy = false
     var error: APIError?
@@ -52,11 +50,6 @@ final class ProgramModel {
         case .success(let value):
             run = value.run
             runLoaded = true
-            if value.run == nil, case .success(let runs) = await result(.programRuns) {
-                hasHistory = !runs.runs.isEmpty
-            } else {
-                hasHistory = true
-            }
         case .failure:
             break
         }
@@ -76,7 +69,6 @@ final class ProgramModel {
         do {
             let started = try await app.send(try encoded { () throws(UnencodableBody) in try .startProgramRun(body) })
             run = started
-            hasHistory = true
             if draft.pausesRoutines {
                 for overlap in draft.overlapping(routines) {
                     await planning.setPaused(overlap.routine, paused: true)
@@ -159,10 +151,8 @@ final class ProgramModel {
     }
 
     private func setWeeklyTarget(_ target: Int) async {
-        guard case .signedIn(let profile) = app.state else { return }
-        let update = ProfileUpdate(displayName: profile.displayName, heightCm: profile.heightCm, weeklyStrengthTarget: target)
         do {
-            _ = try await app.send(try encoded { () throws(UnencodableBody) in try .updateProfile(update) })
+            try await app.setWeeklyStrengthTarget(target)
         } catch {
             self.error = error
         }

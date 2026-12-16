@@ -43,6 +43,13 @@ struct ProgramListView: View {
             }
         case .loaded:
             List {
+                Section {
+                    // The same three questions as the Einführung, without touching the profile.
+                    NavigationLink(value: ProgramsEntry.onboarding) {
+                        Label("Plan finden", systemImage: "questionmark.bubble")
+                    }
+                }
+                .listRowBackground(Color.surface)
                 Section("Von Makarra") {
                     ForEach(programs.builtin) { program in
                         NavigationLink(value: ProgramRoute(id: program.id)) { ProgramRow(program: program) }

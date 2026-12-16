@@ -1,0 +1,73 @@
+import XCTest
+
+/// The Einführung end to end, offline through `MAKARRA_DEMO=onboarding` (a fresh account, a Health
+/// store that never prompts). `MAKARRA_SHOTS` names a folder for one PNG per step.
+@MainActor
+final class FirstRunUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    func testWalksEveryStepAndOpensTheSuggestedPlan() {
+        let app = XCUIApplication()
+        app.launchEnvironment["MAKARRA_DEMO"] = "onboarding"
+        app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+
+        let next = app.buttons["first-run-next"]
+        let skip = app.buttons["Überspringen"]
+        XCTAssertTrue(app.staticTexts["Willkommen bei Makarra"].waitForExistence(timeout: 10))
+        XCTAssertTrue(skip.exists)
+        shot(app, "1-welcome")
+        next.tap()
+
+        XCTAssertTrue(app.staticTexts["Wie oft pro Woche?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["2×"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == '2×' AND selected == true")).firstMatch.exists, "2× is preselected")
+        shot(app, "2-frequency")
+        next.tap()
+
+        XCTAssertTrue(app.staticTexts["Erfahrung und Geräte"].waitForExistence(timeout: 5))
+        shot(app, "3-profile")
+        next.tap()
+
+        XCTAssertTrue(app.staticTexts["Apple Health"].waitForExistence(timeout: 5))
+        XCTAssertFalse(skip.exists, "Health step must not offer a skip")
+        XCTAssertFalse(app.buttons["Zurück"].exists, "Health step must not offer a back")
+        XCTAssertEqual(app.buttons.matching(identifier: "first-run-next").count, 1)
+        shot(app, "4-health")
+        next.tap()
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertFalse(skip.exists)
+        next.tap()
+
+        XCTAssertTrue(app.staticTexts["Dein Plan"].waitForExistence(timeout: 5))
+        // From the demo fixture via the server list, not app copy.
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Ganzkörper Einsteiger'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Zwei Ganzkörper-Einheiten'")).firstMatch.exists)
+        shot(app, "5-plan")
+        app.buttons["Plan ansehen"].tap()
+        XCTAssertTrue(app.navigationBars["Ganzkörper Einsteiger"].waitForExistence(timeout: 10), "plan detail did not open")
+    }
+
+    func testReopensFromSettings() {
+        let app = XCUIApplication()
+        app.launchEnvironment["MAKARRA_DEMO"] = "onboarding"
+        app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+        let skip = app.buttons["Überspringen"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 10))
+        skip.tap()
+        app.tabBars.buttons["Einstellungen"].tap()
+        let entry = app.buttons["Einführung ansehen"]
+        for _ in 0..<10 where !entry.isHittable { app.swipeUp() }
+        entry.tap()
+        XCTAssertTrue(app.staticTexts["Willkommen bei Makarra"].waitForExistence(timeout: 10))
+    }
+
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        guard let folder = ProcessInfo.processInfo.environment["MAKARRA_SHOTS"] else { return }
+        let url = URL(fileURLWithPath: folder).appending(path: "\(name).png")
+        try? app.screenshot().pngRepresentation.write(to: url)
+    }
+}
