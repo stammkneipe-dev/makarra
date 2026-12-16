@@ -798,6 +798,7 @@
       "shouldTranslate": false
     },
     "%@ · %lld gemeinsame Muskeln": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -821,6 +822,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · %2$lld músculos em comum"
+          }
+        }
+      }
+    },
+    "%lld gemeinsame Muskeln": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld shared muscles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld músculos en común"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld músculos em comum"
           }
         }
       }
@@ -12923,6 +12946,7 @@
       }
     },
     "Satztyp": {
+      "extractionState": "stale",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -12940,6 +12964,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tipo de série"
+          }
+        }
+      }
+    },
+    "✓ %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✓ %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✓ %lld"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✓ %lld"
           }
         }
       }
