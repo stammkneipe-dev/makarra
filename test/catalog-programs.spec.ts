@@ -71,6 +71,12 @@ describe("built-in programs migration", () => {
   });
 });
 
+const IRON_BASICS = "Iron Basics 5×5";
+
+function partition<T extends { title: string }>(rows: readonly T[], title: string): [T[], T[]] {
+  return [rows.filter((row) => row.title === title), rows.filter((row) => row.title !== title)];
+}
+
 describe("built-in program titles", () => {
   it("ends every built-in title in every locale with its weekly frequency, all distinct", async () => {
     const result = await env.DB.prepare(
@@ -85,7 +91,16 @@ describe("built-in program titles", () => {
 
     expect(rows).toHaveLength(BUILTIN_IDS.length * 3);
 
-    for (const row of rows)
+    // "Iron Basics 5×5" already names its scheme; a frequency suffix reads as "5×5 3×" (migration 0041).
+    const [ironBasics, withFrequency] = partition(rows, IRON_BASICS);
+
+    expect(ironBasics.map(({ title }) => title)).toStrictEqual([
+      IRON_BASICS,
+      IRON_BASICS,
+      IRON_BASICS,
+    ]);
+
+    for (const row of withFrequency)
       expect(row.title).toMatch(new RegExp(` ${row.sessions_per_week}×$`, "u"));
 
     for (const locale of ["de", "en", "es"]) {
