@@ -73,6 +73,7 @@ const BRAND_NAMES = [
   ["barbell-foundations-3", "Barbell Foundations 3×"],
   ["three-tiers-4", "Three Tiers 4×"],
   ["golden-era-split-6", "Golden Era Split 6×"],
+  ["iron-basics-5x5-3", "Iron Basics 5×5"],
 ] as const;
 
 describe("release 1 program languages", () => {
@@ -108,6 +109,7 @@ describe("release 1 program languages", () => {
 
     // The new programs keep their English brand name in every language (migration 0025), with the frequency (0040).
     for (const [id, title] of BRAND_NAMES) expect(spanish.get(id)?.display_title).toBe(title);
+    expect(german.get("iron-basics-5x5-3")?.display_title).toBe("Iron Basics 5×5");
   });
 
   it("translates the older programs and keeps the friends' name", async () => {
