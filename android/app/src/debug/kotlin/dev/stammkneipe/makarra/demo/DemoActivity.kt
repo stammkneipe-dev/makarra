@@ -395,7 +395,7 @@ private fun LiveScene(rest: Boolean) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(draft.exercises.size, key = { index -> draft.exercises[index].id.value }) { index ->
-                    ExerciseCard(index, draft, NoOpLiveActions, onSwap = {})
+                    ExerciseCard(index, draft, NoOpLiveActions)
                 }
             }
         }

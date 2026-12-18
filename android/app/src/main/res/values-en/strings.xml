@@ -111,6 +111,8 @@
     <string name="training_hold_target">Target %1$s</string>
     <string name="training_cardio_level">Level %1$d</string>
     <string name="training_cardio_distance">%1$d m</string>
+    <string name="training_info_label">Execution %1$s</string>
+
     <string name="training_menu_label">Actions for %1$s</string>
     <string name="training_menu_link_next">Link with next exercise</string>
     <string name="training_menu_unlink">Break up superset</string>

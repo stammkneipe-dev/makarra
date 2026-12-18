@@ -16,6 +16,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.PlanStarter
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
@@ -45,6 +46,7 @@ fun NavGraphBuilder.programRoutes(
     nav: NavHostController,
     deps: PlanningDeps,
     starter: PlanStarter,
+    loadExercise: suspend (String) -> Exercise? = { null },
 ) {
     composable(ProgramRoute.LIST) {
         val model = viewModel { ProgramListViewModel(deps.api, deps.locale, deps.onUnauthorized) }
@@ -78,6 +80,7 @@ fun NavGraphBuilder.programRoutes(
             view = StartView(form, form.overlapping(routines), start),
             actions = ProgramDetailActions(id, detail, starting),
             onBack = { nav.popBackStack() },
+            loadExercise = loadExercise,
         )
     }
 }

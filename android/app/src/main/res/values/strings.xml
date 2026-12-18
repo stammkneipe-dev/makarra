@@ -113,6 +113,8 @@
     <string name="training_hold_target">Ziel %1$s</string>
     <string name="training_cardio_level">Stufe %1$d</string>
     <string name="training_cardio_distance">%1$d m</string>
+    <string name="training_info_label">Ausführung %1$s</string>
+
     <string name="training_menu_label">Aktionen für %1$s</string>
     <string name="training_menu_link_next">Mit nächster Übung verbinden</string>
     <string name="training_menu_unlink">Supersatz auflösen</string>

@@ -8,12 +8,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
@@ -25,6 +28,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -33,11 +37,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.model.ProgramEquipment
 import dev.stammkneipe.makarra.model.ProgramWorkout
+import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.BackButton
+import dev.stammkneipe.makarra.ui.exercises.ExerciseInfoHost
+import dev.stammkneipe.makarra.ui.exercises.rememberExerciseInfoController
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.WeekdayChips
@@ -55,9 +63,11 @@ fun ProgramDetailScreen(
     view: StartView,
     actions: ProgramDetailActions,
     onBack: () -> Unit,
+    loadExercise: suspend (String) -> Exercise? = { null },
 ) {
     val start = view.start
     val program = state.program
+    val info = rememberExerciseInfoController(loadExercise)
     Scaffold(
         topBar = {
             TopAppBar(
@@ -80,13 +90,14 @@ fun ProgramDetailScreen(
             when (program) {
                 Load.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 is Load.Failed -> Box(Modifier.padding(16.dp)) { FailureText(program.failure) }
-                is Load.Ready -> Body(program.value, state, view, actions)
+                is Load.Ready -> Body(program.value, state, view, actions, info::show)
             }
         }
     }
     if (start is StartState.Done && start.outcome is StartOutcome.NeedsReplace) {
         ReplaceDialog(actions::confirmReplace, actions::dismiss)
     }
+    ExerciseInfoHost(info)
 }
 
 @Composable
@@ -95,6 +106,7 @@ private fun Body(
     state: ProgramDetailState,
     view: StartView,
     actions: ProgramDetailActions,
+    onInfo: (String) -> Unit,
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -130,23 +142,38 @@ private fun Body(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        program.workouts.forEach { WorkoutCard(it) }
+        program.workouts.forEach { WorkoutCard(it, onInfo) }
         StartSection(program, view, actions)
     }
 }
 
 @Composable
-private fun WorkoutCard(workout: ProgramWorkout) {
+private fun WorkoutCard(
+    workout: ProgramWorkout,
+    onInfo: (String) -> Unit,
+) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(workout.displayTitle, style = MaterialTheme.typography.titleMedium)
             workout.exercises.forEach { exercise ->
                 val name = exercise.exerciseDisplayName
                 val line = stringResource(R.string.programs_exercise_line, name, exercise.sets, exercise.reps)
-                Text(
-                    line,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        line,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(
+                        onClick = { onInfo(exercise.exerciseId) },
+                        modifier = Modifier.size(Dash.largeTarget),
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_info),
+                            contentDescription = stringResource(R.string.training_info_label, name),
+                        )
+                    }
+                }
             }
         }
     }

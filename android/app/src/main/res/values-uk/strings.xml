@@ -111,6 +111,8 @@
     <string name="training_hold_target">Ціль %1$s</string>
     <string name="training_cardio_level">Рівень %1$d</string>
     <string name="training_cardio_distance">%1$d м</string>
+    <string name="training_info_label">Виконання %1$s</string>
+
     <string name="training_menu_label">Дії для %1$s</string>
     <string name="training_menu_link_next">Зв’язати з наступною вправою</string>
     <string name="training_menu_unlink">Роз’єднати суперсерію</string>
