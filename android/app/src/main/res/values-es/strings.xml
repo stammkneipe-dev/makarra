@@ -532,6 +532,8 @@
     <string name="onboarding_equipment_gym">Gimnasio</string>
     <string name="onboarding_equipment_dumbbells">Solo mancuernas</string>
     <string name="onboarding_health_title">Health Connect</string>
+    <string name="onboarding_health_checking">Comprobando Health Connect</string>
+
     <string name="onboarding_health_intro">Tú decides qué puede compartir Makarra con Health Connect. Sin él, todo queda en Makarra.</string>
     <string name="onboarding_health_write_title">Qué escribe Makarra</string>
     <string name="onboarding_health_read_title">Qué lee Makarra</string>

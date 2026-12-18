@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -102,6 +103,27 @@ class OnboardingFlowTest {
         assertTrue(!requested)
         compose.onNodeWithText("Später entscheiden").performScrollTo().performClick()
         assertEquals(OnboardingResult(Frequency.Two, null), result)
+    }
+
+    @Test
+    fun healthStepWaitsForTheAccessReadBeforeOfferingTheSheet() {
+        var requested = false
+        var access by mutableStateOf<HealthAccess?>(null)
+        compose.setContent {
+            MakarraTheme {
+                OnboardingFlow(
+                    OnboardingInputs(emptyList(), access),
+                    OnboardingCallbacks({ requested = true }, {}, {}),
+                    start = OnboardingStep.Health,
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("Health Connect wird geprüft").assertIsDisplayed()
+        compose.onNodeWithText("Weiter").assertDoesNotExist()
+        access = HealthAccess.Unavailable
+        compose.onNodeWithText("nicht verfügbar", substring = true).assertIsDisplayed()
+        next()
+        assertTrue(!requested)
     }
 
     @Test
