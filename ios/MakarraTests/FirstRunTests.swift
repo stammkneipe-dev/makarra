@@ -45,4 +45,19 @@ struct FirstRunTests {
         #expect(FirstRunStep.allCases.filter { !$0.isSkippable } == [.health])
         #expect(FirstRunStep.allCases.map(\.rawValue) == [1, 2, 3, 4, 5])
     }
+
+    @Test func requestTimeoutReturnsWhenTheOperationCompletes() async {
+        #expect(await TaskTimeout.completed(timeout: .seconds(5)) {})
+        #expect(!(await TaskTimeout.completed(timeout: .seconds(5)) { throw CancellationError() }))
+    }
+
+    @Test func requestTimeoutGivesUpOnAnOperationThatNeverCallsBack() async {
+        let clock = ContinuousClock()
+        let started = clock.now
+        let completed = await TaskTimeout.completed(timeout: .milliseconds(80)) {
+            try await Task.sleep(for: .seconds(60))
+        }
+        #expect(!completed)
+        #expect(clock.now - started < .seconds(5))
+    }
 }
