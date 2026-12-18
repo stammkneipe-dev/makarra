@@ -11613,19 +11613,25 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Intentar de nuevo"
+            "value": "Reintentar"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tentar de novo"
+            "value": "Tentar novamente"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Спробувати ще раз"
+            "value": "Спробувати знову"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
           }
         }
       }
@@ -31994,6 +32000,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Назад"
+          }
+        }
+      }
+    },
+    "Apple Health hat nicht geantwortet. Du kannst es erneut versuchen oder alles von Hand eintragen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health hat nicht geantwortet. Du kannst es erneut versuchen oder alles von Hand eintragen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health did not respond. You can try again or enter everything by hand."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Salud no respondió. Puedes intentarlo de nuevo o introducir todo a mano."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O app Saúde não respondeu. Você pode tentar de novo ou registrar tudo manualmente."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health не відповів. Спробуйте ще раз або вводьте все вручну."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يستجب Apple Health. يمكنك المحاولة مرة أخرى أو إدخال كل شيء يدويًا."
+          }
+        }
+      }
+    },
+    "Ohne Apple Health weiter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Apple Health weiter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue without Apple Health"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar sin Apple Salud"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar sem o app Saúde"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продовжити без Apple Health"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المتابعة بدون Apple Health"
           }
         }
       }

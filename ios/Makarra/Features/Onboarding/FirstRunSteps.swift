@@ -65,6 +65,16 @@ struct FirstRunHealth: View {
             button { Task { await model.requestHealth() } }
         } else if model.health == .running {
             ProgressView()
+        } else if model.health == .failed {
+            Text("Apple Health hat nicht geantwortet. Du kannst es erneut versuchen oder alles von Hand eintragen.")
+                .typeRole(.body)
+                .accessibilityFocused($statusFocused)
+                .onAppear { statusFocused = true }
+            button { Task { await model.requestHealth() } }
+            Button { if let step = model.step.next { model.step = step } } label: {
+                Text("Ohne Apple Health weiter")
+            }
+            .buttonStyle(.firstRunSecondary)
         } else {
             Text("Apple Health ist eingerichtet. Was du erlaubt hast, änderst du in der Health-App unter „Teilen → Apps → Makarra“.")
                 .typeRole(.body)

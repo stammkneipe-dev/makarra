@@ -105,13 +105,15 @@ struct SystemHealthStore: HealthStore {
         }
         // Swim distance is read from the workout's statistics, never written.
         let extraReads: Set<HKObjectType> = scope == .workouts ? [HKQuantityType(.distanceSwimming)] : []
-        do {
+        let store = store
+        return await TaskTimeout.completed(timeout: Self.requestTimeout) {
             try await store.requestAuthorization(toShare: types, read: Set(types.map { (type) -> HKObjectType in type }).union(extraReads))
-            return true
-        } catch {
-            return false
         }
     }
+
+    /// Long enough for a person reading the sheet, short enough that a lost HealthKit callback
+    /// never leaves the app on a spinner. The Einführung offers a retry after it.
+    static let requestTimeout: Duration = .seconds(120)
 
     /// The share types of `requestAccess` are the ones this reports on: strength workouts and
     /// body mass. iOS shows its sheet only for types not decided yet, so `.denied` stays until the

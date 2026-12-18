@@ -5,9 +5,10 @@ import Observation
 @MainActor
 @Observable
 final class FirstRunModel {
-    /// How the Health step stands. `returned` is after the iOS sheet closed, allowed or not.
+    /// How the Health step stands. `returned` is after the iOS sheet closed, allowed or not;
+    /// `failed` is HealthKit erroring or the request timing out (`TaskTimeout`).
     enum HealthRequest: Equatable {
-        case initial, running, returned
+        case initial, running, returned, failed
     }
 
     var answers = ProgramAnswers()
@@ -69,9 +70,9 @@ final class FirstRunModel {
     /// The one "Weiter" of the Health step: the iOS sheet for both scopes, through `HealthSync`.
     func requestHealth() async {
         health = .running
-        _ = await healthSync.connect(.workouts)
-        _ = await healthSync.connect(.bodyMass)
-        health = .returned
+        var ok = await healthSync.connect(.workouts)
+        if ok { ok = await healthSync.connect(.bodyMass) }
+        health = ok ? .returned : .failed
     }
 
     /// Skipping or closing: marks it seen, changes nothing on the server.
