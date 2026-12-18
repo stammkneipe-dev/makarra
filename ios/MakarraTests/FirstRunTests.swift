@@ -60,4 +60,15 @@ struct FirstRunTests {
         #expect(!completed)
         #expect(clock.now - started < .seconds(5))
     }
+
+    @Test func requestTimeoutPassesOnAValueAndThrowsOnTimeout() async throws {
+        let value = try await TaskTimeout.value(timeout: .seconds(5)) { "Makarra" }
+        #expect(value == "Makarra")
+        await #expect(throws: TaskTimeout.TimedOut.self) {
+            try await TaskTimeout.value(timeout: .milliseconds(80)) {
+                try await Task.sleep(for: .seconds(60))
+                return "late"
+            }
+        }
+    }
 }

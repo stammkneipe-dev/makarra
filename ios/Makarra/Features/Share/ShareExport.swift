@@ -60,11 +60,23 @@ enum ShareExport {
         return await addToPhotos { $0.addResource(with: .video, fileURL: url, options: nil) }
     }
 
+    /// Long enough to read the permission sheet and write a video; a lost Photos callback ends in `.failed`.
+    static let saveTimeout: Duration = .seconds(120)
+
     private static func addToPhotos(_ add: @escaping @Sendable (PHAssetCreationRequest) -> Void) async -> SaveResult {
-        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+        let status: PHAuthorizationStatus
+        do {
+            status = try await TaskTimeout.value(timeout: saveTimeout) {
+                await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+            }
+        } catch {
+            return .failed
+        }
         guard status == .authorized || status == .limited else { return .denied }
         do {
-            try await PHPhotoLibrary.shared().performChanges { add(PHAssetCreationRequest.forAsset()) }
+            try await TaskTimeout.value(timeout: saveTimeout) {
+                try await PHPhotoLibrary.shared().performChanges { add(PHAssetCreationRequest.forAsset()) }
+            }
             return .saved
         } catch {
             return .failed

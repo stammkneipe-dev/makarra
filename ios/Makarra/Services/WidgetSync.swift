@@ -88,7 +88,10 @@ struct SystemWeeklyReminder: WeeklyReminder {
     }
 
     func requestPermission() async -> Bool {
-        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+        let granted = try? await TaskTimeout.value(timeout: .seconds(120)) {
+            try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+        }
+        return granted ?? false
     }
 }
 

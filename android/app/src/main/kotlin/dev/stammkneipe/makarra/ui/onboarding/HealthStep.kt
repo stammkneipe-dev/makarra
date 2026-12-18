@@ -30,7 +30,13 @@ internal fun HealthStep(
     request: () -> Unit,
     next: () -> Unit,
 ) {
+    val checkingLabel = stringResource(R.string.onboarding_health_checking)
     when {
+        // Availability is read once; until it lands the primer must not offer a sheet that may not exist.
+        state.access == null ->
+            DashCard(Modifier.semantics { contentDescription = checkingLabel }) {
+                CircularProgressIndicator()
+            }
         state.access == HealthAccess.Unavailable -> {
             Paragraphs(R.string.onboarding_health_unavailable)
             PrimaryButton(R.string.onboarding_next, next)

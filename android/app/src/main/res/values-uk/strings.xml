@@ -532,6 +532,8 @@
     <string name="onboarding_equipment_gym">Спортзал</string>
     <string name="onboarding_equipment_dumbbells">Лише гантелі</string>
     <string name="onboarding_health_title">Health Connect</string>
+    <string name="onboarding_health_checking">Перевірка Health Connect</string>
+
     <string name="onboarding_health_intro">Ти вирішуєш, чим Makarra ділиться з Health Connect. Без нього все лишається в Makarra.</string>
     <string name="onboarding_health_write_title">Що Makarra записує</string>
     <string name="onboarding_health_read_title">Що Makarra читає</string>

@@ -13,7 +13,9 @@ struct SystemRestNotifier: RestNotifier {
     func schedule(at date: Date, title: String, body: String) async {
         let center = UNUserNotificationCenter.current()
         if await center.notificationSettings().authorizationStatus == .notDetermined {
-            _ = try? await center.requestAuthorization(options: [.alert, .sound])
+            _ = try? await TaskTimeout.value(timeout: .seconds(120)) {
+                try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+            }
         }
         let content = UNMutableNotificationContent()
         content.title = title

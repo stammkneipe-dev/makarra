@@ -535,6 +535,8 @@
     <string name="onboarding_equipment_gym">صالة رياضية</string>
     <string name="onboarding_equipment_dumbbells">دمبلز فقط</string>
     <string name="onboarding_health_title">Health Connect</string>
+    <string name="onboarding_health_checking">جارٍ التحقق من Health Connect</string>
+
     <string name="onboarding_health_intro">أنت تقرّر ما يمكن لـ Makarra مشاركته مع Health Connect. بدونه يبقى كل شيء في Makarra.</string>
     <string name="onboarding_health_write_title">ما يكتبه Makarra</string>
     <string name="onboarding_health_read_title">ما يقرؤه Makarra</string>
