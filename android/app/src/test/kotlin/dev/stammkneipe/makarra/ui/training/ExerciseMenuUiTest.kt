@@ -1,5 +1,8 @@
 package dev.stammkneipe.makarra.ui.training
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -175,6 +178,11 @@ class ExerciseMenuUiTest {
 
         compose.onNodeWithContentDescription("Satzoptionen").performClick()
         compose.waitForIdle()
+        val unset = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Nicht gesetzt")
+        compose.onNodeWithText("RPE").assert(unset)
+        compose.onNodeWithText("RIR").assert(unset)
+        compose.onNodeWithContentDescription("RPE höher").performClick()
+        compose.onNodeWithText("RPE 8").assertExists()
         compose.onNodeWithText("Wie Satz davor").performClick()
         compose.waitForIdle()
         val copied = active(model).exercises[0].sets.last()

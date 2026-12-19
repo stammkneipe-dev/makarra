@@ -36,6 +36,8 @@ import dev.stammkneipe.makarra.model.SetEntry
 import dev.stammkneipe.makarra.model.SetType
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.Stepper
+import dev.stammkneipe.makarra.ui.effortValue
+import dev.stammkneipe.makarra.ui.kraftChipColors
 import dev.stammkneipe.makarra.ui.rpeText
 import dev.stammkneipe.makarra.ui.setTypeLabel
 import dev.stammkneipe.makarra.ui.training.clock
@@ -194,6 +196,7 @@ private fun EffortRow(
             SetType.entries.forEach { type ->
                 FilterChip(
                     selected = set.setType == type,
+                    colors = kraftChipColors(),
                     onClick = { actions.setType(set.id, type) },
                     enabled = !saving,
                     label = { Text(setTypeLabel(type)) },
@@ -201,14 +204,14 @@ private fun EffortRow(
             }
         }
         Stepper(
-            stringResource(R.string.training_rpe_value, set.rpe?.let(::rpeText) ?: "–"),
+            effortValue(R.string.training_rpe_value, set.rpe?.let(::rpeText)),
             "${stringResource(R.string.training_rpe_minus)}, $label" to
                 "${stringResource(R.string.training_rpe_plus)}, $label",
             canDecrease = !saving && set.rpe != null,
             canIncrease = !saving,
         ) { actions.stepRpe(set.id, it) }
         Stepper(
-            stringResource(R.string.training_rir_value, set.rir?.toString() ?: "–"),
+            effortValue(R.string.training_rir_value, set.rir?.toString()),
             "${stringResource(R.string.training_rir_minus)}, $label" to
                 "${stringResource(R.string.training_rir_plus)}, $label",
             canDecrease = !saving && set.rir != null,

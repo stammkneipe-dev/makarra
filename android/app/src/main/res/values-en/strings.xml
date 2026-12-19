@@ -35,6 +35,8 @@
     <string name="catalog_edit">Edit</string>
     <string name="catalog_back">Back</string>
     <string name="catalog_steps">How to</string>
+    <string name="catalog_play">Play movement</string>
+    <string name="catalog_pause">Pause movement</string>
     <string name="catalog_image">Image %1$d of %2$d</string>
     <string name="catalog_missing">This exercise no longer exists.</string>
     <string name="catalog_settings">Machine settings</string>
@@ -446,6 +448,7 @@
     <string name="training_set_type_drop">Drop</string>
     <string name="training_set_type_failure">Failure</string>
     <string name="training_set_type_rest_pause">Rest-pause</string>
+    <string name="training_effort_unset">Not set</string>
     <string name="training_rpe_value">RPE %1$s</string>
     <string name="training_rir_value">RIR %1$s</string>
     <string name="training_rpe_minus">Lower RPE</string>

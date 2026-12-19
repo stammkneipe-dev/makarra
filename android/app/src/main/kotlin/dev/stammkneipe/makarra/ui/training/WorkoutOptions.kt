@@ -10,6 +10,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -32,6 +34,7 @@ import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.model.canFinish
 import dev.stammkneipe.makarra.model.openSetCount
 import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.exercises.Attempt
 import dev.stammkneipe.makarra.ui.exercises.MachineSettingsDeps
 import dev.stammkneipe.makarra.ui.exercises.attempt
@@ -83,7 +86,17 @@ internal fun WorkoutOptionsMenu(
             }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.settings_keep_screen_on)) },
-                trailingIcon = { Switch(checked = keepScreenOn, onCheckedChange = null) },
+                trailingIcon = {
+                    Switch(
+                        checked = keepScreenOn,
+                        onCheckedChange = null,
+                        colors =
+                            SwitchDefaults.colors(
+                                checkedTrackColor = dashColors().kraftFill,
+                                checkedThumbColor = Color.White,
+                            ),
+                    )
+                },
                 onClick = { pick { options.onKeepScreenOnChange(!keepScreenOn) } },
                 modifier =
                     Modifier.semantics {

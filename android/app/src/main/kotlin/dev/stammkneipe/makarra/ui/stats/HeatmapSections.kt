@@ -1,5 +1,6 @@
 package dev.stammkneipe.makarra.ui.stats
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
@@ -26,10 +26,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Milestone
@@ -39,16 +41,15 @@ import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
 import dev.stammkneipe.makarra.ui.planning.Load
+import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.share.MonthlyRecapDialog
 import dev.stammkneipe.makarra.ui.share.currentMonth
 import dev.stammkneipe.makarra.ui.share.heatmapSummary
 import java.time.LocalDate
-import java.util.Locale
 
 private val HEAT_CELL = 10.dp
 private val HEAT_GAP = 3.dp
 private val HEAT_CORNER = 2.dp
-private val HEAT_MONTH_ROW = 16.dp
 private const val HEAT_MAX_LEVEL = 4
 private const val HEAT_ALPHA_1 = 0.25f
 private const val HEAT_ALPHA_2 = 0.5f
@@ -116,7 +117,8 @@ internal fun TrainingHeatmap(
     modifier: Modifier = Modifier,
 ) {
     val weeks = remember(days, from, to) { heatWeeks(days, from, to) }
-    val months = remember(weeks) { heatMonths(weeks, Locale.getDefault()) }
+    val locale = currentLocale()
+    val months = remember(weeks, locale) { heatMonths(weeks, locale) }
     val context = LocalContext.current
     val summary = remember(weeks) { heatmapSummary(context, weeks) }
     val scroll = rememberScrollState()
@@ -126,16 +128,7 @@ internal fun TrainingHeatmap(
         verticalArrangement = Arrangement.spacedBy(Dash.row),
     ) {
         Column(Modifier.horizontalScroll(scroll)) {
-            Box(Modifier.size(width = (HEAT_CELL + HEAT_GAP) * weeks.size, height = HEAT_MONTH_ROW)) {
-                months.forEach { mark ->
-                    Text(
-                        mark.name,
-                        Modifier.offset(x = (HEAT_CELL + HEAT_GAP) * mark.week),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            HeatMonthRow(months, weeks.size, scroll)
             Row(horizontalArrangement = Arrangement.spacedBy(HEAT_GAP)) {
                 weeks.forEach { week ->
                     Column(verticalArrangement = Arrangement.spacedBy(HEAT_GAP)) {
@@ -170,6 +163,38 @@ internal fun TrainingHeatmap(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** Match the grid's individually rounded cells and gaps. Scrolling only changes label placement. */
+@Composable
+private fun HeatMonthRow(
+    months: List<HeatMonth>,
+    weekCount: Int,
+    scroll: ScrollState,
+) {
+    Layout(
+        content = {
+            months.forEach { mark ->
+                Text(
+                    mark.name,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+    ) { measurables, _ ->
+        val labels = measurables.map { it.measure(Constraints()) }
+        val gap = HEAT_GAP.roundToPx()
+        val step = HEAT_CELL.roundToPx() + gap
+        layout(weekCount * step, labels.maxOfOrNull { it.height } ?: 0) {
+            val viewport = scroll.value until scroll.value + scroll.viewportSize
+            labels.forEachIndexed { index, label ->
+                val nextWeek = months.getOrNull(index + 1)?.week ?: weekCount
+                val month = months[index].week * step until nextWeek * step - gap
+                heatLabelStart(month, viewport, label.width)?.let { label.placeRelative(it, 0) }
+            }
         }
     }
 }

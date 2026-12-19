@@ -14,13 +14,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import dev.stammkneipe.makarra.R
+
+@Composable
+internal fun Stepper(
+    value: String,
+    labels: Pair<String, String>,
+    canDecrease: Boolean = true,
+    canIncrease: Boolean = true,
+    onStep: (Int) -> Unit,
+) = Stepper(StepperValue(value), labels, canDecrease, canIncrease, onStep)
 
 /** Reserve both touch targets before wrapping the value. The caller owns units, limits and step size. */
 @Composable
 internal fun Stepper(
-    value: String,
+    value: StepperValue,
     labels: Pair<String, String>,
     canDecrease: Boolean = true,
     canIncrease: Boolean = true,
@@ -34,8 +45,10 @@ internal fun Stepper(
     ) {
         StepButton(R.drawable.ic_remove, labels.first, canDecrease) { onStep(-1) }
         Text(
-            value,
-            Modifier.weight(1f).widthIn(min = Dash.section),
+            value.text,
+            Modifier.weight(1f).widthIn(min = Dash.section).semantics {
+                value.state?.let { stateDescription = it }
+            },
             style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
             textAlign = TextAlign.Center,
         )

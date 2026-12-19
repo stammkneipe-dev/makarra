@@ -7,15 +7,22 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
 import dev.stammkneipe.makarra.training.MemoryDraftStore
 import dev.stammkneipe.makarra.training.RecordingEffects
 import dev.stammkneipe.makarra.training.exercise
+import dev.stammkneipe.makarra.ui.AppDestination
+import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -48,6 +55,20 @@ class LiveWorkoutScrollTest {
     }
 
     @Test
+    fun tabsHideOnScrollDownAndReturnOnScrollUp() {
+        val kraft = kraftTab(model(), { today }, ExerciseSources())
+        compose.setContent {
+            MakarraTheme { MakarraNav(screens = mapOf(AppDestination.Kraft to kraft)) }
+        }
+        val list = compose.onNode(hasScrollAction())
+        compose.onNodeWithText("Tracking").assertIsDisplayed()
+        list.performTouchInput { swipeUp() }
+        compose.onNodeWithText("Tracking").assertDoesNotExist()
+        list.performTouchInput { swipeDown() }
+        compose.onNodeWithText("Tracking").assertIsDisplayed()
+    }
+
+    @Test
     fun editingASetBelowTheFoldKeepsItsExerciseInPlace() {
         val model = model()
         compose.setContent {
@@ -60,10 +81,14 @@ class LiveWorkoutScrollTest {
         val last = "Übung 8"
         val list = compose.onNode(hasScrollAction())
         list.performScrollToNode(hasText(last))
+        val weight = compose.onAllNodesWithText("Körper").onLast()
+        weight.performScrollTo()
         compose.onNodeWithText(last).assertIsDisplayed()
         val before = list.firstVisibleItemValue()
 
-        // The last composed weight stepper belongs to the last visible card, the one just scrolled to.
+        // Open the weight adjuster on the last card, then edit without losing the scroll anchor.
+        weight.performClick()
+        compose.waitForIdle()
         compose.onAllNodesWithContentDescription("1 kg mehr").onLast().performClick()
         compose.waitForIdle()
 
