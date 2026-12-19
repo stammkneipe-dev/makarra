@@ -24,8 +24,11 @@ import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.training.MemoryDraftStore
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -50,7 +53,10 @@ class PhoneWatchLinkTest {
         val wakes = mutableListOf<String>()
         var heartSeriesBytes: ByteArray? = null
 
+        var failSnapshot = false
+
         override suspend fun putSnapshot(bytes: ByteArray) {
+            if (failSnapshot) throw WatchTransportException(IllegalStateException("Wearable.API is not available"))
             snapshots.add(bytes)
         }
 
@@ -416,6 +422,30 @@ class PhoneWatchLinkTest {
             runCurrent()
             context = assertIs<WatchContext.Workout>(transport.lastContext())
             assertEquals(HealthRecorder.Phone, context.snapshot.recorder)
+            assertEquals(HealthRecorder.Phone, store.draft?.recorder)
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class) // TestScope and advanceTimeBy are still marked experimental.
+    @Test
+    fun ackTimeoutWithoutWearableApiSettlesAsPhoneWithoutCrashing() =
+        runTest {
+            val store = MemoryDraftStore(draft(recorder = HealthRecorder.Phone))
+            val transport = RecordingTransport()
+            val uncaught = mutableListOf<Throwable>()
+            val ackScope =
+                CoroutineScope(
+                    StandardTestDispatcher(testScheduler) +
+                        SupervisorJob() +
+                        CoroutineExceptionHandler { _, failure -> uncaught.add(failure) },
+                )
+            val phone = link(store, transport, ackScope)
+            phone.publish(store.draft)
+            transport.failSnapshot = true
+
+            advanceTimeBy(8_000)
+            runCurrent()
+
+            assertEquals(emptyList(), uncaught)
             assertEquals(HealthRecorder.Phone, store.draft?.recorder)
         }
 
