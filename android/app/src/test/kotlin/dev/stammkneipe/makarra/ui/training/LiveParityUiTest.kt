@@ -109,16 +109,25 @@ class LiveParityUiTest {
     private fun active(model: LiveWorkoutViewModel) = assertIs<LiveState.Active>(model.state.value).draft
 
     @Test
-    fun discardingTheWorkoutRestoresBottomNavigationWithoutChangingRoutes() {
-        val store = MemoryDraftStore(draft(bank))
+    fun returningToStrengthKeepsTheDraftAndRestDeadlineUntilDiscard() {
+        val start = draft(bank, row)
+        val first = start.exercises.first()
+        val resting = toggle(start, first.id, first.sets.first().id)
+        val store = MemoryDraftStore(resting)
         val model = LiveWorkoutViewModel(store, reducer, clock, finisher = Recording(store))
         val kraft = kraftTab(model, { today }, ExerciseSources())
         compose.setContent {
             MakarraTheme { MakarraNav(screens = mapOf(AppDestination.Kraft to kraft)) }
         }
         compose.onNodeWithContentDescription("Trainingsoptionen").assertIsDisplayed()
-        compose.onNodeWithText("Tracking").assertDoesNotExist()
+        compose.onNodeWithText("Pause").assertIsDisplayed()
+        compose.onNodeWithText("Tracking").performClick()
+        compose.onNodeWithContentDescription("Trainingsoptionen").assertDoesNotExist()
+        compose.onNodeWithText("Kraft").performClick()
+        compose.onNodeWithContentDescription("Trainingsoptionen").assertIsDisplayed()
+        assertEquals(resting, active(model))
         compose.runOnIdle { model.discard() }
+        compose.onNodeWithContentDescription("Trainingsoptionen").assertDoesNotExist()
         compose.onNodeWithText("Tracking").assertIsDisplayed()
     }
 

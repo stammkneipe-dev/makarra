@@ -13,11 +13,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
 import dev.stammkneipe.makarra.training.MemoryDraftStore
 import dev.stammkneipe.makarra.training.RecordingEffects
 import dev.stammkneipe.makarra.training.exercise
+import dev.stammkneipe.makarra.ui.AppDestination
+import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -47,6 +52,20 @@ class LiveWorkoutScrollTest {
         var draft = reducer.free(today, "app-test", "Test", clock())
         repeat(8) { index -> draft = reducer.addExercise(draft, exercise("Übung ${index + 1}")) }
         return LiveWorkoutViewModel(MemoryDraftStore(draft), reducer, clock, RecordingEffects())
+    }
+
+    @Test
+    fun tabsHideOnScrollDownAndReturnOnScrollUp() {
+        val kraft = kraftTab(model(), { today }, ExerciseSources())
+        compose.setContent {
+            MakarraTheme { MakarraNav(screens = mapOf(AppDestination.Kraft to kraft)) }
+        }
+        val list = compose.onNode(hasScrollAction())
+        compose.onNodeWithText("Tracking").assertIsDisplayed()
+        list.performTouchInput { swipeUp() }
+        compose.onNodeWithText("Tracking").assertDoesNotExist()
+        list.performTouchInput { swipeDown() }
+        compose.onNodeWithText("Tracking").assertIsDisplayed()
     }
 
     @Test

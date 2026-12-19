@@ -76,7 +76,7 @@ enum class AppDestination(
 class TabContent(
     val start: @Composable (NavHostController) -> Unit,
     val routes: NavGraphBuilder.(NavHostController) -> Unit = {},
-    val hideBottomBarAtStart: @Composable () -> Boolean = { false },
+    val minimizeTabsOnScroll: @Composable () -> Boolean = { false },
 )
 
 /** From this width the shell uses a navigation rail instead of a bottom bar (PLAN.md section 11). */
@@ -143,24 +143,23 @@ fun MakarraNav(
                 .toInt()
         }
     when (NavLayout.forWidth(widthDp)) {
-        NavLayout.Bar ->
-            Scaffold(
-                bottomBar = {
-                    val root = entry?.destination?.route == current.name
-                    if (root && screens[current]?.hideBottomBarAtStart?.invoke() == true) return@Scaffold
-                    NavigationBar {
-                        AppDestination.entries.forEach { destination ->
-                            NavigationBarItem(
-                                selected = destination == current,
-                                onClick = { select(destination) },
-                                icon = { TabIcon(destination) },
-                                label = { Label(destination) },
-                                colors = barColors(),
-                            )
-                        }
+        NavLayout.Bar -> {
+            val root = entry?.destination?.route == current.name
+            val minimize = root && screens[current]?.minimizeTabsOnScroll?.invoke() == true
+            PhoneTabs(minimize, host) {
+                NavigationBar {
+                    AppDestination.entries.forEach { destination ->
+                        NavigationBarItem(
+                            selected = destination == current,
+                            onClick = { select(destination) },
+                            icon = { TabIcon(destination) },
+                            label = { Label(destination) },
+                            colors = barColors(),
+                        )
                     }
-                },
-            ) { padding -> host(Modifier.padding(padding)) }
+                }
+            }
+        }
         NavLayout.Rail ->
             Row(Modifier.fillMaxSize()) {
                 NavigationRail {
