@@ -4,6 +4,8 @@ import Testing
 
 private let validToken = "ft_" + String(repeating: "a", count: 43)
 private let profileJSON = #"{"display_name":"henry","height_cm":null,"weekly_strength_target":3,"latest_bodyweight":null}"#
+private let profileWithIDJSON = #"{"id":"u-1","display_name":"henry","height_cm":null,"weekly_strength_target":3,"latest_bodyweight":null}"#
+private let exportJSON = #"{"user":{"id":"u-9","email":"henry@example.com","created_at":"2026-01-01T00:00:00.000Z"}}"#
 private let unauthorizedJSON = #"{"error":{"code":"unauthorized","message":"A valid bearer token or session is required."}}"#
 
 private final class MemoryVault: TokenVault, @unchecked Sendable {
@@ -64,9 +66,31 @@ private struct StubAuthenticator: WebAuthenticator {
     }
 }
 
+private final class RoutedTransport: HTTPTransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var replies: [String: (Int, String)]
+    private var seen: [String] = []
+
+    init(_ replies: [String: (Int, String)]) { self.replies = replies }
+
+    var requests: [String] { lock.withLock { seen } }
+
+    func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        let path = request.url?.path ?? ""
+        let reply = lock.withLock { () -> (Int, String)? in
+            seen.append(path)
+            return replies[path]
+        }
+        guard let (status, body) = reply, let url = request.url,
+              let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)
+        else { throw URLError(.cannotConnectToHost) }
+        return (Data(body.utf8), response)
+    }
+}
+
 @MainActor
-private func makeSession(vault: MemoryVault, status: Int, body: String, cache: OfflineCache = makeCache(), recorder: Recorder = Recorder()) -> LoginState {
-    LoginState(vault: vault, cache: cache) { tokens in
+private func makeSession(vault: MemoryVault, status: Int, body: String, cache: OfflineCache = makeCache(), defaults: UserDefaults = .standard, recorder: Recorder = Recorder()) -> LoginState {
+    LoginState(vault: vault, cache: cache, defaults: defaults) { tokens in
         APIClient(transport: StubTransport(status: status, body: body) { request in
             recorder.authorization = request.value(forHTTPHeaderField: "Authorization")
         }, tokens: tokens)
@@ -336,5 +360,62 @@ struct SessionTests {
         #expect(offline.state == .offline)
         #expect(offline.profile?.weeklyStrengthTarget == 3)
         #expect(offline.cachedAt != nil)
+    }
+
+    // MARK: - Stable account identity
+
+    @Test func keepsTheStableAccountIDAcrossRelaunchAndDropsItOnSignOut() async throws {
+        let suite = "LoginStateTests-identity-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let vault = MemoryVault(validToken)
+        let session = makeSession(vault: vault, status: 200, body: profileWithIDJSON, defaults: defaults)
+        await session.restore()
+        #expect(session.stableAccountIdentity == "u-1")
+        #expect(session.accountIdentity == "u-1")
+
+        // A relaunch without a network still knows the account.
+        let offline = LoginState(vault: vault, defaults: defaults) { tokens in
+            APIClient(transport: UnreachableTransport(), tokens: tokens)
+        }
+        #expect(offline.stableAccountIdentity == "u-1")
+        #expect(offline.accountIdentity == "u-1")
+
+        offline.signOut()
+        #expect(offline.stableAccountIdentity == nil)
+        #expect(offline.accountIdentity == nil)
+    }
+
+    @Test func aProfileWithoutTheIDKeepsTheTokenScopeUntilTheExportResolvesIt() async throws {
+        let suite = "LoginStateTests-export-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let transport = RoutedTransport([
+            "/api/profile": (200, profileJSON),
+            "/api/export": (200, exportJSON),
+        ])
+        let session = LoginState(vault: MemoryVault(validToken), defaults: defaults) { tokens in
+            APIClient(transport: transport, tokens: tokens)
+        }
+        await session.restore()
+        #expect(session.stableAccountIdentity == nil)
+        #expect(session.accountIdentity == OfflineCache.scope(for: validToken))
+
+        #expect(await session.resolveAccountIdentity() == "u-9")
+        #expect(session.stableAccountIdentity == "u-9")
+        #expect(await session.resolveAccountIdentity() == "u-9")
+        #expect(transport.requests.filter { $0 == "/api/export" }.count == 1)
+    }
+
+    @Test func aProfilePatchWithoutTheIDDoesNotForgetTheStableID() async throws {
+        let suite = "LoginStateTests-patch-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let session = makeSession(vault: MemoryVault(), status: 200, body: profileWithIDJSON, defaults: defaults)
+        #expect(await session.signIn(pasted: validToken) == nil)
+        let bare = try MakarraJSON.decode(Profile.self, from: Data(profileJSON.utf8))
+        session.profileChanged(bare)
+        #expect(session.stableAccountIdentity == "u-1")
+        #expect(session.accountIdentity == "u-1")
     }
 }

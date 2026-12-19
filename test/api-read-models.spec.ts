@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { getAt, ProfileSchema, TrendSchema, weighIn, WeeksSchema } from "./read-flow";
+import { ExportSchema, getAt, ProfileSchema, TrendSchema, weighIn, WeeksSchema } from "./read-flow";
 import {
   createBike,
   createStrength,
@@ -204,7 +204,11 @@ describe("profile", () => {
     const token = await userToken("rm-profile");
     const read = await send(token, "GET", "/api/profile");
     expect(read.status).toBe(200);
+    const exported = await send(token, "GET", "/api/export");
+    expect(exported.status).toBe(200);
+    const { user } = ExportSchema.parse(await exported.json());
     expect(ProfileSchema.parse(await read.json())).toEqual({
+      id: user.id,
       display_name: "rm-profile",
       height_cm: null,
       weekly_strength_target: 2,
@@ -219,6 +223,7 @@ describe("profile", () => {
     const patched = await send(token, "PATCH", "/api/profile", patch);
     expect(patched.status).toBe(200);
     expect(ProfileSchema.parse(await patched.json())).toMatchObject({
+      id: user.id,
       display_name: "rm-profile",
       height_cm: 182,
       weekly_strength_target: 4,

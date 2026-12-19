@@ -914,6 +914,10 @@
           "latest_bodyweight"
         ],
         "properties": {
+          "id": {
+            "type": "string",
+            "description": "The account id that owns this profile. Optional for older Workers; clients then read GET /api/export user.id."
+          },
           "display_name": {
             "type": "string"
           },

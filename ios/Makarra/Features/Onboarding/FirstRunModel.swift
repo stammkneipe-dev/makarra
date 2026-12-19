@@ -38,11 +38,10 @@ final class FirstRunModel {
 
     /// Run once per sign-in. Reads who the account is and whether it trained yet.
     func evaluate() async {
-        guard case .signedIn = app.state, !presented,
-              case .success(let export) = await result(.export)
-        else { return }
-        userID = export.user.id
-        guard !seen.isSeen(userID: export.user.id) else { return }
+        guard case .signedIn = app.state, !presented else { return }
+        guard let userID = await app.resolveAccountIdentity() else { return }
+        self.userID = userID
+        guard !seen.isSeen(userID: userID) else { return }
         async let sessions = result(.sessions(limit: 1))
         async let current = result(.currentProgramRun)
         async let past = result(.programRuns)
@@ -56,7 +55,7 @@ final class FirstRunModel {
             await open()
         } else if activity == .active {
             // An account that already trained never needs it on this device.
-            seen.markSeen(userID: export.user.id)
+            seen.markSeen(userID: userID)
         }
     }
 

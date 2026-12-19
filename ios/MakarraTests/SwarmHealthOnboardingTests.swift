@@ -7,6 +7,8 @@ private let otherToken = "ft_" + String(repeating: "t", count: 43)
 private let connectedAt = Date(timeIntervalSince1970: 1_796_000_000)
 private let weighInJSON = #"{"id":"bw1","measured_on":"2026-11-29","weight_kg":78.4,"notes":null,"created_at":"2026-11-29T07:00:00.000Z"}"#
 private let profileJSON = #"{"display_name":"henry","height_cm":null,"weekly_strength_target":3,"latest_bodyweight":null}"#
+private let profileWithIDJSON = #"{"id":"u1","display_name":"henry","height_cm":null,"weekly_strength_target":3,"latest_bodyweight":null}"#
+private let profileOtherIDJSON = #"{"id":"u2","display_name":"henry","height_cm":null,"weekly_strength_target":3,"latest_bodyweight":null}"#
 private let ride = HealthRide(
     id: UUID(uuidString: "6A3F1C2E-0000-4000-8000-000000000011") ?? UUID(),
     start: connectedAt.addingTimeInterval(-7200),
@@ -187,6 +189,66 @@ struct HealthAccountBoundaryTests {
         #expect(transport.calls.isEmpty)
     }
 
+    @Test func healthConsentIsMigratedFromTheTokenScopeToTheStableID() async throws {
+        let suite = "w3-health-migrate"
+        let defaults = try defaults(suite)
+        let health = HealthFake()
+        let transport = BodyTransport([(200, profileWithIDJSON)])
+        let vault = MemoryVault(validToken)
+        let app = LoginState(vault: vault, defaults: defaults) { tokens in APIClient(transport: transport, tokens: tokens) }
+        let sync = HealthSync(app: app, store: health, defaults: defaults, now: { connectedAt })
+        #expect(await sync.connect(.workouts))
+        let legacy = try #require(app.legacyAccountIdentity)
+        #expect(defaults.string(forKey: HealthScope.workouts.ownerKey) == legacy)
+        let highWater = try JSONSerialization.data(withJSONObject: ["owner": legacy, "days": ["2026-11-29": 1_796_000_000.0]])
+        defaults.set(highWater, forKey: "health.bodyMass.dayHighWater")
+
+        // The profile now carries the server id: the same consent stays, restamped.
+        #expect(await app.signIn(pasted: validToken) == nil)
+        #expect(sync.isConnected(.workouts))
+        #expect(defaults.string(forKey: HealthScope.workouts.ownerKey) == "u1")
+        let stored = try JSONSerialization.jsonObject(with: try #require(defaults.data(forKey: "health.bodyMass.dayHighWater"))) as? [String: Any]
+        #expect(stored?["owner"] as? String == "u1")
+    }
+
+    @Test func signingInAgainToTheSameAccountKeepsHealthConnected() async throws {
+        let suite = "w3-health-reconnect"
+        let defaults = try defaults(suite)
+        let health = HealthFake()
+        let vault = MemoryVault(validToken)
+        let a = LoginState(vault: vault, defaults: defaults) { tokens in APIClient(transport: BodyTransport([(200, profileWithIDJSON)]), tokens: tokens) }
+        #expect(await a.signIn(pasted: validToken) == nil)
+        let syncA = HealthSync(app: a, store: health, defaults: defaults, now: { connectedAt })
+        #expect(await syncA.connect(.workouts))
+
+        // A fresh token for the same account is the same owner.
+        let b = LoginState(vault: MemoryVault(otherToken), defaults: defaults) { tokens in
+            APIClient(transport: BodyTransport([(200, profileWithIDJSON)]), tokens: tokens)
+        }
+        #expect(await b.signIn(pasted: otherToken) == nil)
+        let syncB = HealthSync(app: b, store: health, defaults: defaults, now: { connectedAt })
+        #expect(syncB.isConnected(.workouts))
+    }
+
+    @Test func anotherAccountWithAStableIDIsNotConnected() async throws {
+        let suite = "w3-health-other-id"
+        let defaults = try defaults(suite)
+        let health = HealthFake()
+        let vault = MemoryVault(validToken)
+        let a = LoginState(vault: vault, defaults: defaults) { tokens in APIClient(transport: BodyTransport([(200, profileWithIDJSON)]), tokens: tokens) }
+        #expect(await a.signIn(pasted: validToken) == nil)
+        let syncA = HealthSync(app: a, store: health, defaults: defaults, now: { connectedAt })
+        #expect(await syncA.connect(.workouts))
+
+        let b = LoginState(vault: MemoryVault(otherToken), defaults: defaults) { tokens in
+            APIClient(transport: BodyTransport([(200, profileOtherIDJSON)]), tokens: tokens)
+        }
+        #expect(await b.signIn(pasted: otherToken) == nil)
+        let syncB = HealthSync(app: b, store: health, defaults: defaults, now: { connectedAt })
+        #expect(!syncB.isConnected(.workouts))
+        #expect(try await syncB.importRides() == 0)
+    }
+
     @Test func connectForANewAccountClearsTheAnchorsAndOwner() async throws {
         let suite = "w3-health-account-connect"
         let defaults = try defaults(suite)
@@ -355,7 +417,7 @@ struct FirstRunOutcomeTests {
         let suite = "w3-firstrun-finish"
         let defaults = try defaults(suite)
         let transport = SwitchTransport()
-        let app = LoginState(vault: MemoryVault(validToken), cache: NoResponseCache()) { tokens in
+        let app = LoginState(vault: MemoryVault(validToken), cache: NoResponseCache(), defaults: defaults) { tokens in
             APIClient(transport: transport, tokens: tokens)
         }
         await app.restore()
@@ -364,6 +426,7 @@ struct FirstRunOutcomeTests {
         let model = FirstRunModel(app: app, healthSync: sync, defaults: defaults)
         await model.evaluate()
         #expect(model.presented)
+        #expect(model.userID == "u1")
 
         await model.finish(opening: nil)
         if case .failed = model.finishState {
