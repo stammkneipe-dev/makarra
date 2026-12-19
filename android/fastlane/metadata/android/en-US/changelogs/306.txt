@@ -1,0 +1,1 @@
+Workouts like on iOS: suggested weights, finish confirmation, bottom bar, custom exercises, save as template. Edit history, reorder/delete templates, stats charts, photo sharing, watch: rotary input.

@@ -103,6 +103,7 @@ android {
             // build machine's checkout path and revision state in the APK, which differs
             // between the release machine and the F-Droid build server. Off for release.
             vcsInfo.include = false
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
         }
     }
 
