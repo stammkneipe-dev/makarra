@@ -46,7 +46,9 @@ struct BikeTrackerPage: View {
         }
         .scrollContentBackground(.hidden)
         .background(Color.paper)
-        .task { if history.content.value == nil { await refresh() } }
+        .task {
+            if history.content.value == nil { await refresh() } else { await history.reloadIfStale() }
+        }
         .refreshable { await refresh() }
         .sheet(isPresented: $adding) {
             NewRideSheet(app: history) { await history.reload() }
@@ -146,13 +148,14 @@ private struct NewRideSheet: View {
     @State private var kcal = ""
     @State private var notes = ""
     @State private var saving = false
-    @State private var failure: APIError?
+    @State private var failure: String?
     @State private var requestID = "app-" + UUID().uuidString.lowercased()
 
     var body: some View {
         NavigationStack {
             Form {
                 DatePicker("Datum", selection: $date, in: ...Date(), displayedComponents: .date)
+                    .environment(\.timeZone, CalendarDate.berlin)
                 Stepper(value: $minutes, in: 1...600, step: 5) {
                     LabeledContent("Dauer", value: "\(minutes) min")
                 }
@@ -164,7 +167,7 @@ private struct NewRideSheet: View {
                 }
                 TextField("Notiz", text: $notes, axis: .vertical)
                 if let failure {
-                    Text(failure.userMessage).typeRole(.footnote).foregroundStyle(Color.danger)
+                    Text(failure).typeRole(.footnote).foregroundStyle(Color.danger)
                 }
             }
             .scrollDismissesKeyboard(.interactively)
@@ -181,21 +184,33 @@ private struct NewRideSheet: View {
 
     private func save() async {
         guard let day = CalendarDate.today(now: date) else { return }
+        let km: Double?
+        switch TrackerInput.kilometers(distance) {
+        case .empty: km = nil
+        case .value(let value): km = value
+        case .invalid:
+            failure = String(localized: "Strecke: Zahl von 0 bis 500 km, oder leer.")
+            return
+        }
+        let energy: Int?
+        switch TrackerInput.kcal(kcal) {
+        case .empty: energy = nil
+        case .value(let value): energy = value
+        case .invalid:
+            failure = String(localized: "Energie: ganze Zahl von 0 bis 10 000 kcal, oder leer.")
+            return
+        }
         saving = true
         defer { saving = false }
-        let km: Double? = switch WeightInput.parse(distance) {
-        case .value(let value): value
-        case .empty, .invalid: nil
-        }
         let ride = NewWorkout.bike(
             clientRequestID: requestID,
             performedOn: day,
             notes: notes.isEmpty ? nil : notes,
             durationMin: minutes,
             distanceKm: km,
-            kcal: Int(kcal)
+            kcal: energy
         )
-        failure = await app.create(ride)
+        failure = await app.create(ride)?.userMessage
         if failure == nil {
             await saved()
             dismiss()

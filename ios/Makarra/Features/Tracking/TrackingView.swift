@@ -59,6 +59,12 @@ struct TrackingView: View {
             router.pending = nil
             add(requested)
         }
+        .onChange(of: app.workoutsRevision) { _, _ in
+            Task {
+                await rides.reloadIfStale()
+                await swims.reloadIfStale()
+            }
+        }
     }
 
     @ViewBuilder

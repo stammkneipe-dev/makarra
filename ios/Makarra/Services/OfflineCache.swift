@@ -14,6 +14,9 @@ protocol ResponseCache: Sendable {
     func save(_ data: Data, for key: String, scope: String) -> Bool
     func load(for key: String, scope: String) -> CachedResponse?
     func remove(for key: String, scope: String)
+    /// Drops every cached read whose key starts with `prefix`, for example all session pages after
+    /// a confirmed write (#44).
+    func remove(matching prefix: String, scope: String)
     func keepOnly(scope: String)
     func removeAll()
 }
@@ -24,6 +27,7 @@ struct NoResponseCache: ResponseCache {
     func save(_ data: Data, for key: String, scope: String) -> Bool { false }
     func load(for key: String, scope: String) -> CachedResponse? { nil }
     func remove(for key: String, scope: String) {}
+    func remove(matching prefix: String, scope: String) {}
     func keepOnly(scope: String) {}
     func removeAll() {}
 }
@@ -54,8 +58,24 @@ struct OfflineCache: ResponseCache {
         digest(token)
     }
 
+    /// The key travels encoded in the file name, so `remove(matching:)` can find a resource's
+    /// entries without a separate index.
     static func fileName(for key: String) -> String {
-        digest(key) + ".json"
+        Data(key.utf8).base64EncodedString()
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "=", with: "") + ".json"
+    }
+
+    private static func key(fromFileName name: String) -> String? {
+        guard name.hasSuffix(".json") else { return nil }
+        var encoded = String(name.dropLast(5))
+            .replacingOccurrences(of: "_", with: "/")
+            .replacingOccurrences(of: "-", with: "+")
+        let padding = encoded.count % 4
+        if padding > 0 { encoded += String(repeating: "=", count: 4 - padding) }
+        guard let data = Data(base64Encoded: encoded) else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 
     private static func digest(_ text: String) -> String {
@@ -99,6 +119,15 @@ struct OfflineCache: ResponseCache {
     /// Drops one entry, for example after its bytes no longer decode against the current model.
     func remove(for key: String, scope: String) {
         try? FileManager.default.removeItem(at: url(for: key, scope: scope))
+    }
+
+    func remove(matching prefix: String, scope: String) {
+        let folder = directory.appending(path: scope, directoryHint: .isDirectory)
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for file in files {
+            guard let key = Self.key(fromFileName: file.lastPathComponent), key.hasPrefix(prefix) else { continue }
+            try? FileManager.default.removeItem(at: file)
+        }
     }
 
     func remove(scope: String) {
