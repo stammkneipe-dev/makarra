@@ -318,6 +318,34 @@ class DefaultWorkoutReducer(
         setId: LocalId,
     ): WorkoutDraft = LiveEdits.toggleWarmup(draft, exerciseId, setId)
 
+    override fun addWorkSet(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+    ): WorkoutDraft = LiveMenuEdits.addWorkSet(draft, exerciseId, newId)
+
+    override fun addWarmupSet(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+    ): WorkoutDraft = LiveMenuEdits.addWarmupSet(draft, exerciseId, newId)
+
+    override fun setRest(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        seconds: Int,
+    ): WorkoutDraft = LiveMenuEdits.setRest(draft, exerciseId, seconds)
+
+    override fun copyPrevious(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        setId: LocalId,
+    ): WorkoutDraft = LiveMenuEdits.copyPrevious(draft, exerciseId, setId)
+
+    override fun moveExercise(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        move: ExerciseMove,
+    ): WorkoutDraft = LiveMenuEdits.moveExercise(draft, exerciseId, move)
+
     override fun swapExercise(
         draft: WorkoutDraft,
         exerciseId: LocalId,

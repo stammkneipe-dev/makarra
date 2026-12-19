@@ -104,6 +104,13 @@ final class WeightModel {
         entries.first { $0.id == id }
     }
 
+    /// The listed entry, or the row fetched by its id when the conflict's day is older than the
+    /// loaded page (#45), so it can still be edited.
+    func resolveEntry(id: String) async -> Bodyweight? {
+        if let existing = entry(id: id) { return existing }
+        return try? await app.send(.bodyweight(id: id))
+    }
+
     func clearError() {
         error = nil
     }
@@ -177,6 +184,10 @@ struct BodyweightWeight: Encodable, Sendable, Equatable {
 }
 
 extension Endpoint where Response == Bodyweight {
+    static func bodyweight(id: String) -> Self {
+        Endpoint(.get, ["api", "bodyweight", id])
+    }
+
     static func updateBodyweight(id: String, _ update: BodyweightUpdate) throws(UnencodableBody) -> Self {
         Endpoint(.patch, ["api", "bodyweight", id], body: try MakarraJSON.encode(update))
     }

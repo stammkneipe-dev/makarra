@@ -26,10 +26,14 @@ final class TrainingModel {
     /// A failed skip or delete on a plan card.
     private(set) var planError: APIError?
     /// A finish whose session was saved but whose plan could not be marked done. The draft is gone,
-    /// so the Kraft tab offers a retry instead of the "Nicht gespeichert" alert (#128).
+    /// so the Kraft tab offers a retry instead of the "Nicht gespeichert" alert (#128). Stored per
+    /// account until the plan is confirmed (#22); "Later" hides the alert but keeps the retry.
     private(set) var unmarkedPlan: UnmarkedPlan?
+    /// True while the alert should be shown after a finish; dismissed by "Later" without clearing
+    /// `unmarkedPlan`, which stays visible in the Kraft tab until confirmed.
+    private(set) var unmarkedPlanPromptVisible = false
 
-    struct UnmarkedPlan: Equatable, Identifiable {
+    struct UnmarkedPlan: Equatable, Identifiable, Codable {
         let planID: String
         let sessionID: String
         /// Exercises this workout swapped out (issue #276); empty keeps the request as before.
@@ -39,7 +43,9 @@ final class TrainingModel {
     }
 
     /// The last draft write did not reach the disk, so a crash would lose the workout (#134). The
-    /// draft on screen is intact; the next edit or `retryDraftSave()` writes it again.
+    /// draft on screen is intact; the next edit or `retryDraftSave()` writes it again. A failed
+    /// removal after finish or discard also sets this flag (#15); the Kraft root shows the warning
+    /// and retry then, while `pendingRemovalID` stops the stale file resurrecting on relaunch.
     private(set) var draftSaveFailed = false
 
     @ObservationIgnored let app: LoginState
@@ -57,6 +63,7 @@ final class TrainingModel {
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
     @ObservationIgnored private let watch: any WatchMirror
     @ObservationIgnored private let watchStarter: any WatchWorkoutStarter
+    @ObservationIgnored private let defaults: UserDefaults
     /// The recorder choice of the last start: waits for the watch, falls back to the phone.
     @ObservationIgnored private var choosing: Task<Void, Never>?
     @ObservationIgnored private var choosingAttempt: UUID?
@@ -64,6 +71,14 @@ final class TrainingModel {
     @ObservationIgnored private var prefilling: Task<Void, Never>?
     @ObservationIgnored private var restWatch: (end: Date, task: Task<Void, Never>)?
     @ObservationIgnored private var stopwatchCue: (at: Date, task: Task<Void, Never>)?
+    /// The signed-in account that owns the live draft; nil in tests and before profile restore.
+    @ObservationIgnored private var owner: String?
+    /// A draft loaded from disk whose owner is not known yet, or belongs to someone else.
+    @ObservationIgnored private var quarantinedDraft: WorkoutDraft?
+    /// The request ID of a draft whose file removal failed (#15), hidden across relaunch.
+    @ObservationIgnored private var pendingRemovalID: String?
+
+    private static let pendingRemovalKey = "training.pendingDraftRemoval"
 
     /// A rest end noticed later than this was missed while the app was suspended; the
     /// notification rang then, so the cues stay quiet.
@@ -84,7 +99,8 @@ final class TrainingModel {
         announce: @escaping @MainActor (String) -> Void = { VoiceOverAnnouncer.post($0) },
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         watch: (any WatchMirror)? = nil,
-        watchStarter: (any WatchWorkoutStarter)? = nil
+        watchStarter: (any WatchWorkoutStarter)? = nil,
+        defaults: UserDefaults = .standard
     ) {
         self.app = app
         self.store = store
@@ -101,10 +117,29 @@ final class TrainingModel {
         self.sleep = sleep
         self.watch = watch ?? PhoneWatchLink.shared
         self.watchStarter = watchStarter ?? SystemWatchStarter.shared
-        draft = store.load()
-        if var repaired = draft, repaired.repairWatchValues() {
-            draft = repaired
-            try? store.save(repaired)
+        self.defaults = defaults
+        owner = app.profile?.displayName
+        pendingRemovalID = defaults.string(forKey: Self.pendingRemovalKey)
+        if let saved = store.load() {
+            if let savedOwner = saved.owner, savedOwner != owner {
+                // Another account's draft, or the owner check has not finished yet (#2).
+                quarantinedDraft = saved
+            } else if saved.clientRequestID == pendingRemovalID {
+                // The removal did not reach disk before the app quit (#15): keep hiding it and
+                // offer the same retry warning after relaunch.
+                draftSaveFailed = true
+            } else {
+                var adopted = saved
+                var changed = false
+                if adopted.owner == nil, let owner {
+                    adopted.owner = owner
+                    changed = true
+                }
+                // Values a watch recorded outside the Worker bounds are repaired on restore (#11).
+                if adopted.repairWatchValues() { changed = true }
+                if changed { try? store.save(adopted) }
+                draft = adopted
+            }
         }
         self.session.recover(hasDraft: draft != nil)
         watchRest(draft?.rest.endsAt)
@@ -137,6 +172,7 @@ final class TrainingModel {
 
     /// Today's plans and the next six days.
     func load() async {
+        reconcileAccount()
         guard let today = CalendarDate.today(now: now()), let end = today.adding(days: 6) else {
             phase = .failed(.invalidRequest("no calendar date"))
             return
@@ -206,7 +242,10 @@ final class TrainingModel {
             for target in targets {
                 guard let self else { return }
                 guard let kg = try? await app.send(.progression(exerciseID: target.exerciseID)).suggestion.suggestedWeightKg,
-                      var latest = draft, latest.clientRequestID == requestID
+                      var latest = draft, latest.clientRequestID == requestID,
+                      // A swap keeps the entry UUID but changes the catalog id (#12); a hint for
+                      // the old exercise must not fill the new one's sets.
+                      latest.exercises.first(where: { $0.id == target.id })?.exerciseID == target.exerciseID
                 else { continue }
                 latest.prefill(exerciseID: target.id, weightKg: kg)
                 if latest != draft { update(latest) }
@@ -227,6 +266,7 @@ final class TrainingModel {
     /// changes; the plan keeps its exercise and its progression.
     func swapExercise<Row: ExerciseRow>(exerciseID: UUID, to exercise: Row) {
         edit { $0.swapExercise(exerciseID: exerciseID, to: exercise) }
+        prefillWeights()
     }
 
     func copyPrevious(exerciseID: UUID, setID: UUID) {
@@ -267,6 +307,7 @@ final class TrainingModel {
             announce(String(localized: "Weiter mit \(next)"))
         } else if let end = current.rest.endsAt, end > now(), current.recorder != .watch {
             // A recording watch buzzes at the wrist; a notification would buzz it twice.
+            guard draft?.rest.endsAt == end else { return }
             await notifier.schedule(at: end, title: current.rest.notificationTitle, body: next)
         }
     }
@@ -280,6 +321,7 @@ final class TrainingModel {
         await notifier.cancel()
         let name = current.exercises.first { $0.id == exerciseID }?.name ?? current.title
         if let target = current.stopwatch?.targetAt, target > now(), current.recorder != .watch {
+            guard draft?.stopwatch?.targetAt == target else { return }
             await notifier.schedule(at: target, title: String(localized: "Zeit erreicht"), body: name)
         }
     }
@@ -319,8 +361,9 @@ final class TrainingModel {
     }
 
     func setReps(_ reps: Int, exerciseID: UUID, setID: UUID) {
-        guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
-        current.exercises[path.exercise].sets[path.set].reps = SetLimits.reps(reps)
+        guard WorkoutDraft.DraftSet.repsRange.contains(reps),
+              var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
+        current.exercises[path.exercise].sets[path.set].reps = reps
         update(current)
     }
 
@@ -336,6 +379,7 @@ final class TrainingModel {
 
     /// The set weight within the shared Worker bounds (#11); nil keeps the set bodyweight.
     func setWeight(_ weight: Double?, exerciseID: UUID, setID: UUID) {
+        if let weight, !WeightInput.range.contains(weight) { return }
         guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
         if let weight {
             guard weight.isFinite else { return }
@@ -374,8 +418,19 @@ final class TrainingModel {
         update(current)
     }
 
-    func skipRest() async {
+    /// Skips the running rest. From a lock-screen or widget button, `workoutID` and
+    /// `expectedEndsAt` must match the current draft and its rest (#47), so an old button cannot
+    /// end a newer rest or cancel a stopwatch's notification.
+    func skipRest(workoutID: String? = nil, expectedEndsAt: Date? = nil) async {
         guard var current = draft else { return }
+        if let workoutID {
+            guard current.clientRequestID == workoutID else { return }
+        }
+        if let expectedEndsAt {
+            guard current.rest.endsAt == expectedEndsAt else { return }
+        } else if workoutID != nil {
+            return
+        }
         current.rest.skip()
         update(current)
         await notifier.cancel()
@@ -397,17 +452,52 @@ final class TrainingModel {
     /// Posts the completed sets once, then marks the plan done. A failed post keeps the draft for a
     /// retry through `client_request_id`. Once the post succeeded the draft is cleared either way; a
     /// failed plan update is kept in `unmarkedPlan` for `retryPlanCompletion()`, which is idempotent.
+    ///
+    /// The first finish attempt freezes the end time (#9) and the submitted payload (#25): edits
+    /// during submission are rejected (#8), a retry replays the frozen payload, and newer edits
+    /// made before the retry are reconciled onto the saved session afterwards.
     func finish() async {
         await choosing?.value
-        guard var current = draft, current.canFinish, !finishing else { return }
-        if current.repairWatchValues() { update(current) }
-        guard let body = current.newWorkout() else { return }
+        guard let existing = draft, existing.canFinish, !finishing else { return }
+        if let owner, let draftOwner = existing.owner, owner != draftOwner { return }
+        if let problem = existing.validationProblem {
+            finishError = .invalidRequest(problem.message)
+            return
+        }
+        finishError = nil
+        var current = existing
+        if current.endedAt == nil {
+            current.endedAt = now()
+            current.rest.skip()
+            current.stopwatch = nil
+            draft = current
+            persist(current, removedID: nil)
+            watchRest(nil)
+            watchStopwatch(nil)
+            watch.sync(current)
+            syncActivity(current)
+            // Stop Health collection at the frozen end now; a retry later uploads only (#9).
+            if current.recorder == .phone, current.healthSaved != true {
+                await choosing?.value
+                if await session.finish(at: current.endedAt ?? now(), syncIdentifier: current.clientRequestID) {
+                    current.healthSaved = true
+                    draft = current
+                    persist(current, removedID: nil)
+                }
+            }
+        }
+        guard let frozen = current.submitted ?? WorkoutDraft.Submitted(from: current) else { return }
+        if current.submitted == nil {
+            current.submitted = frozen
+            draft = current
+            persist(current, removedID: nil)
+        }
         finishing = true
         defer { finishing = false }
 
         let create: Endpoint<Workout>
         do {
-            create = try .createSession(body)
+            create = try .createSession(frozen.workout)
         } catch {
             finishError = .invalidRequest(error.detail)
             return
@@ -419,44 +509,64 @@ final class TrainingModel {
             finishError = error
             return
         }
-        if let planID = current.planID {
-            let swapped = current.exercises.compactMap(\.replacesExerciseID).reduce(into: [String]()) { unique, id in
+        if let newer = draft, WorkoutDraft.Submitted(from: newer) != frozen {
+            do {
+                try await reconcile(newer: newer, submitted: frozen, saved: workout)
+            } catch {
+                finishError = error
+                return
+            }
+        }
+        let latest = draft ?? current
+        if let planID = latest.planID {
+            let swapped = latest.exercises.compactMap(\.replacesExerciseID).reduce(into: [String]()) { unique, id in
                 if !unique.contains(id) { unique.append(id) }
             }
             let pending = UnmarkedPlan(planID: planID, sessionID: workout.id, swappedExerciseIDs: swapped)
-            if await !markDone(pending) { unmarkedPlan = pending }
+            if await !markDone(pending) {
+                unmarkedPlan = pending
+                unmarkedPlanPromptVisible = true
+                persistPendingPlan(pending)
+            }
         }
-        if current.recorder == .watch {
-            let endedAt = now()
+        let end = latest.endedAt ?? now()
+        if latest.recorder == .watch {
             watch.end(
-                WatchEnding(clientRequestID: current.clientRequestID, outcome: .saved, at: endedAt),
+                WatchEnding(clientRequestID: latest.clientRequestID, outcome: .saved, at: end),
                 fallback: WatchFallbackRecord(
-                    workout: current.clientRequestID,
-                    start: Self.exportStart(startedAt: current.startedAt, end: endedAt, cardioSeconds: current.cardioSeconds),
-                    end: endedAt
+                    workout: latest.clientRequestID,
+                    start: Self.exportStart(startedAt: latest.startedAt, end: end, cardioSeconds: latest.cardioSeconds),
+                    end: end
                 )
             )
         }
         update(nil)
         if case .strength(let saved) = workout {
             finished = saved
-            finishedDurationSeconds = current.startedAt.map { max(0, Int(now().timeIntervalSince($0))) }
+            finishedDurationSeconds = latest.startedAt.map { max(0, Int(end.timeIntervalSince($0))) }
         }
         await notifier.cancel()
-        await saveToHealth(current)
+        await saveToHealth(latest)
         await load()
     }
 
     /// Marks the plan of a saved workout done again after `finish()` could not. Takes the pending
     /// plan, because the alert clears `unmarkedPlan` before its button runs.
     func retryPlanCompletion(_ pending: UnmarkedPlan) async {
-        unmarkedPlan = nil
-        if await !markDone(pending) { unmarkedPlan = pending }
+        if await markDone(pending) {
+            if unmarkedPlan == pending { unmarkedPlan = nil }
+            unmarkedPlanPromptVisible = false
+            clearPendingPlan()
+        } else {
+            unmarkedPlan = pending
+            persistPendingPlan(pending)
+        }
         await load()
     }
 
+    /// "Later": hides the alert but keeps the persistent retry until the plan is confirmed (#22).
     func dismissUnmarkedPlan() {
-        unmarkedPlan = nil
+        unmarkedPlanPromptVisible = false
     }
 
     private func markDone(_ pending: UnmarkedPlan) async -> Bool {
@@ -468,6 +578,31 @@ final class TrainingModel {
         } catch {
             return false
         }
+    }
+
+    private var pendingPlanKey: String? {
+        guard let owner else { return nil }
+        return "training.pendingPlan.\(owner)"
+    }
+
+    private func persistPendingPlan(_ pending: UnmarkedPlan) {
+        guard let key = pendingPlanKey, let data = try? MakarraJSON.encode(pending) else { return }
+        defaults.set(data, forKey: key)
+    }
+
+    private func clearPendingPlan() {
+        guard let key = pendingPlanKey else { return }
+        defaults.removeObject(forKey: key)
+    }
+
+    private func loadPendingPlan() {
+        guard unmarkedPlan == nil,
+              let key = pendingPlanKey,
+              let data = defaults.data(forKey: key),
+              let pending = try? MakarraJSON.decode(UnmarkedPlan.self, from: data)
+        else { return }
+        unmarkedPlan = pending
+        unmarkedPlanPromptVisible = false
     }
 
     /// Marks the plan skipped, then reloads the week so the card shows the server's status.
@@ -502,6 +637,7 @@ final class TrainingModel {
 
     func discard() async {
         await choosing?.value
+        guard !finishing else { return }
         if let current = draft, current.recorder == .watch {
             watch.end(WatchEnding(clientRequestID: current.clientRequestID, outcome: .discarded, at: now()))
         }
@@ -548,8 +684,8 @@ final class TrainingModel {
     /// recording watch saves its own workout once it hears `.saved`, so the phone writes nothing.
     private func saveToHealth(_ draft: WorkoutDraft) async {
         await choosing?.value
-        guard draft.recorder != .watch else { return }
-        let end = now()
+        guard draft.recorder != .watch, draft.healthSaved != true else { return }
+        let end = draft.endedAt ?? now()
         if await session.finish(at: end, syncIdentifier: draft.clientRequestID) { return }
         let start = Self.exportStart(startedAt: draft.startedAt, end: end, cardioSeconds: draft.cardioSeconds)
         await health.exportStrength(start: start, end: end, syncIdentifier: draft.clientRequestID)
@@ -600,24 +736,43 @@ final class TrainingModel {
         stopwatchCue = (target, task)
     }
 
-    /// Writes the draft on screen again, for example when the app becomes active.
+    /// Writes the draft on screen again, for example when the app becomes active. After a failed
+    /// removal (#15) `draft` is nil and this retries deleting the stale file.
     func retryDraftSave() {
         guard draftSaveFailed else { return }
-        persist(draft)
+        persist(draft, removedID: draft == nil ? pendingRemovalID : nil)
     }
 
-    private func persist(_ next: WorkoutDraft?) {
+    private func persist(_ next: WorkoutDraft?, removedID: String?) {
         do {
             try store.save(next)
             draftSaveFailed = false
+            if removedID != nil || next == nil {
+                pendingRemovalID = nil
+                defaults.removeObject(forKey: Self.pendingRemovalKey)
+            }
         } catch {
             draftSaveFailed = true
+            if let removedID {
+                pendingRemovalID = removedID
+                if owner != nil { defaults.set(removedID, forKey: Self.pendingRemovalKey) }
+            }
         }
     }
 
     func update(_ next: WorkoutDraft?) {
+        // While a finish is in flight the submitted draft is frozen (#8): phone and Watch edits
+        // are rejected rather than acknowledged and then thrown away with the cleared draft.
+        if finishing, next != nil { return }
+        var next = next
+        if let owner, next != nil {
+            next?.owner = owner
+        }
+        // Editing after a failed finish resumes collection; the frozen end time is dropped (#9).
+        if next != nil, next?.endedAt != nil { next?.endedAt = nil }
+        let leavingID = next == nil ? draft?.clientRequestID : nil
         draft = next
-        persist(next)
+        persist(next, removedID: leavingID)
         watchRest(next?.rest.endsAt)
         watchStopwatch(next?.stopwatch)
         watch.sync(next)
@@ -655,8 +810,9 @@ extension TrainingModel {
     /// is in the background, so a rest started from the watch with the phone locked gets its
     /// activity now.
     func becameActive() {
+        reconcileAccount()
         if draftSaveFailed {
-            persist(draft)
+            persist(draft, removedID: draft == nil ? pendingRemovalID : nil)
         } else if var saved = store.load(), saved.clientRequestID == draft?.clientRequestID, saved != draft {
             if saved.repairWatchValues() { try? store.save(saved) }
             return update(saved)
@@ -664,14 +820,90 @@ extension TrainingModel {
         syncActivity(draft)
     }
 
-    /// Drops what belonged to the signed-out account. The draft stays, as its file always did.
+    /// Drops what belonged to the signed-out account and detaches every timer, Watch mirror and
+    /// Live Activity (#2). The owned draft stays on disk tagged with its owner and is shown again
+    /// only after that account signs back in.
     func signedOut() {
+        if let current = draft {
+            var tagged = current
+            tagged.owner = owner ?? tagged.owner
+            draft = tagged
+            persist(tagged, removedID: nil)
+        }
+        detachTimersAndSurfaces()
+        draft = nil
+        quarantinedDraft = nil
+        owner = nil
+        unmarkedPlanPromptVisible = false
         phase = .loading
         finished = nil
         finishedDurationSeconds = nil
         finishError = nil
         planError = nil
         unmarkedPlan = nil
+        let session = self.session
+        let notifier = self.notifier
+        Task {
+            await notifier.cancel()
+            await session.discard()
+        }
+    }
+
+    private func detachTimersAndSurfaces() {
+        choosing?.cancel()
+        choosing = nil
+        prefilling?.cancel()
+        prefilling = nil
+        watchRest(nil)
+        watchStopwatch(nil)
+        watch.sync(nil)
+        syncActivity(nil)
+    }
+
+    /// Resumes a draft only when it belongs to the signed-in account (#2), quarantining one that
+    /// belongs to another account. Also restores a pending plan completion for this account (#22).
+    private func reconcileAccount() {
+        guard let current = app.profile?.displayName else { return }
+        if owner != current, let saved = draft, let savedOwner = saved.owner, savedOwner != current {
+            try? store.quarantine(owner: savedOwner)
+            detachTimersAndSurfaces()
+            draft = nil
+        }
+        if let saved = quarantinedDraft {
+            quarantinedDraft = nil
+            if saved.owner == current {
+                var adopted = saved
+                adopted.owner = current
+                draft = adopted
+                watchRest(adopted.rest.endsAt)
+                watchStopwatch(adopted.stopwatch)
+                watch.sync(adopted)
+                syncActivity(adopted)
+            } else if let savedOwner = saved.owner {
+                try? store.quarantine(owner: savedOwner)
+            }
+        }
+        if draft == nil, let restored = try? store.restoreQuarantined(owner: current) {
+            if restored.clientRequestID == pendingRemovalID {
+                draftSaveFailed = true
+            } else {
+                var adopted = restored
+                adopted.owner = current
+                draft = adopted
+                persist(adopted, removedID: nil)
+                watchRest(adopted.rest.endsAt)
+                watchStopwatch(adopted.stopwatch)
+                watch.sync(adopted)
+                syncActivity(adopted)
+            }
+        }
+        owner = current
+        if var stamped = draft, stamped.owner != current {
+            stamped.owner = current
+            draft = stamped
+            persist(stamped, removedID: nil)
+        }
+        loadPendingPlan()
     }
 }
 

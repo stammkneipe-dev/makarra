@@ -68,7 +68,7 @@ enum LogFormat {
     static func set(_ set: SetEntry, timed: Bool = false, locale: Locale = .current) -> String {
         if timed, let seconds = set.durationS { return HoldFormat.hold(seconds: seconds, weightKg: set.weightKg, locale: locale) }
         if let interval = set.cardio { return CardioFormat.interval(interval, locale: locale) }
-        return "\(set.reps) × \(kg(set.weightKg, locale: locale))"
+        return "\(set.reps) × \(loadKg(set.weightKg, locale: locale))"
     }
 
     /// "Drop · RPE 8,5 · RIR 2" for a set with a set type or rating (#288); nil for a plain set.
@@ -84,6 +84,11 @@ enum LogFormat {
 
     static func kg(_ value: Double, locale: Locale = .current) -> String {
         String(localized: "\(value.formatted(.number.precision(.fractionLength(0...1)).locale(locale))) kg")
+    }
+
+    /// Sets carry quarter kilos like 61.25 kg through to history (#55); body mass keeps one decimal.
+    static func loadKg(_ value: Double, locale: Locale = .current) -> String {
+        String(localized: "\(value.formatted(.number.precision(.fractionLength(0...2)).locale(locale))) kg")
     }
 }
 
@@ -143,6 +148,10 @@ final class WorkoutHistory {
     @ObservationIgnored private var paging = false
     /// Bumped by every reload, so a page that arrives after a newer reload is dropped.
     @ObservationIgnored private var generation = 0
+    /// Oldest `performed_on` the server returned so far, including types this build skips (#39).
+    @ObservationIgnored private var oldestDate: CalendarDate?
+    /// The workout revision the current content came from; nil until the first page loaded (#38).
+    @ObservationIgnored private var loadedRevision: Int?
 
     init(app: LoginState, scope: WorkoutScope = .all) {
         self.app = app
@@ -151,51 +160,100 @@ final class WorkoutHistory {
 
     var workouts: [Workout] { content.value ?? [] }
 
+    /// True when a confirmed write changed the workouts since this list last loaded (#38).
+    var isStale: Bool { loadedRevision != app.workoutsRevision }
+
+    func reloadIfStale() async {
+        guard isStale else { return }
+        await reload()
+    }
+
     /// Fetches the first page again. The old list stays on screen until the new one replaces it;
     /// a new scope shows the placeholder, because the old list belongs to another filter.
     func reload(scope next: WorkoutScope? = nil) async {
         if let next, next != scope {
             scope = next
             content = .loading
+            oldestDate = nil
+            reachedEnd = false
         } else {
             content = content.reloading
         }
         generation += 1
         let current = generation
+        let revision = app.workoutsRevision
         let result = await page(before: nil)
         guard current == generation else { return }
         switch result {
         case .success(let page):
-            reachedEnd = page.count < Self.pageSize
+            oldestDate = page.oldestPerformedOn
+            reachedEnd = page.rawCount < Self.pageSize
+            loadedRevision = revision
             error = nil
         case .failure(let failure):
             if content.value != nil { error = failure }
         }
-        content = content.finished(result)
+        content = content.finished(result.map(\.sessions))
     }
 
     func loadMore() async {
-        guard !paging, !reachedEnd, let loaded = content.value else { return }
+        guard !paging, !reachedEnd, content.value != nil, let cursor = oldestDate,
+              let inclusive = cursor.adding(days: 1)
+        else { return }
         paging = true
         defer { paging = false }
         let current = generation
-        let result = await page(before: loaded.last?.performedOn.adding(days: 1))
+        let result = await page(before: inclusive)
         guard current == generation else { return }
         switch result {
-        case .success(let page):
-            let known = Swift.Set(workouts.map(\.id))
-            let fresh = page.filter { !known.contains($0.id) }
-            content = content.map { $0 + fresh }
-            reachedEnd = page.count < Self.pageSize || fresh.isEmpty
-            error = nil
         case .failure(let failure):
             error = failure
+        case .success(let page):
+            let known = Swift.Set(workouts.map(\.id))
+            let fresh = page.sessions.filter { !known.contains($0.id) }
+            if !fresh.isEmpty {
+                append(fresh)
+                oldestDate = page.oldestPerformedOn ?? cursor
+                reachedEnd = page.rawCount < Self.pageSize
+                error = nil
+                return
+            }
+            guard page.rawCount >= Self.pageSize else {
+                reachedEnd = true
+                error = nil
+                return
+            }
+            // The boundary day alone fills a page, so an inclusive query keeps returning the same
+            // rows; skip to the day before it so older days are not lost (#39).
+            await loadOlderPage(before: cursor, generation: current)
         }
     }
 
-    private func page(before: CalendarDate?) async -> Result<[Workout], APIError> {
+    private func loadOlderPage(before cursor: CalendarDate, generation current: Int) async {
+        let result = await page(before: cursor)
+        guard current == generation else { return }
+        switch result {
+        case .failure(let failure):
+            error = failure
+        case .success(let page):
+            let known = Swift.Set(workouts.map(\.id))
+            append(page.sessions.filter { !known.contains($0.id) })
+            error = nil
+            let next = page.oldestPerformedOn
+            let advanced = next.map { $0 < cursor } ?? false
+            oldestDate = next ?? cursor
+            reachedEnd = page.rawCount < Self.pageSize || !advanced
+        }
+    }
+
+    private func append(_ fresh: [Workout]) {
+        guard !fresh.isEmpty else { return }
+        content = content.map { $0 + fresh }
+    }
+
+    private func page(before: CalendarDate?) async -> Result<WorkoutList, APIError> {
         do {
-            return .success(try await app.send(.sessions(limit: Self.pageSize, type: scope.filter, before: before)).sessions)
+            return .success(try await app.send(.sessions(limit: Self.pageSize, type: scope.filter, before: before)))
         } catch {
             return .failure(error)
         }

@@ -92,7 +92,7 @@ private struct PlanOverview: View {
             .logErrorAlert(training.planError) { training.clearPlanError() }
             .alert("Training gespeichert", item: unmarkedPlan) { pending in
                 Button("Erneut versuchen") { Task { await training.retryPlanCompletion(pending) } }
-                Button("Später", role: .cancel) {}
+                Button("Später", role: .cancel) { training.dismissUnmarkedPlan() }
             } message: { _ in
                 Text("Der Plan konnte nicht als erledigt markiert werden. Das Training ist im Verlauf.")
             }
@@ -136,7 +136,9 @@ private struct PlanOverview: View {
     }
 
     private var unmarkedPlan: Binding<TrainingModel.UnmarkedPlan?> {
-        Binding { training.unmarkedPlan } set: { if $0 == nil { training.dismissUnmarkedPlan() } }
+        Binding {
+            training.unmarkedPlanPromptVisible ? training.unmarkedPlan : nil
+        } set: { if $0 == nil { training.dismissUnmarkedPlan() } }
     }
 
     private func card(_ plan: Plan, showsDate: Bool, start: (() -> Void)?) -> some View {
@@ -175,6 +177,21 @@ private struct PlanOverview: View {
         case .loaded(let today, let upcoming):
             let todayFirst = KraftLayout.todayFirst(today: today, run: programs.run)
             List {
+                if training.draftSaveFailed {
+                    DraftSaveWarning { training.retryDraftSave() }
+                }
+                if let pending = training.unmarkedPlan, !training.unmarkedPlanPromptVisible {
+                    Section {
+                        VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                            Text("Der Plan konnte nicht als erledigt markiert werden. Das Training ist im Verlauf.")
+                                .typeRole(.footnote)
+                                .foregroundStyle(Color.inkSecondary)
+                            Button("Erneut versuchen") { Task { await training.retryPlanCompletion(pending) } }
+                                .typeRole(.footnote)
+                        }
+                        .listRowBackground(Color.surface)
+                    }
+                }
                 if let finished = training.finished {
                     FinishedWorkoutSection(workout: finished, saveAsTemplate: { savingTemplate = $0 }, share: { sharing = finished }) {
                         training.finished = nil

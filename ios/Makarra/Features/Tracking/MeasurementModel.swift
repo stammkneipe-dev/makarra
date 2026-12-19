@@ -13,6 +13,8 @@ final class MeasurementModel {
     private(set) var kind = MeasurementKind.waist.rawValue
 
     @ObservationIgnored private let app: LoginState
+    /// Bumped by every trend load, so a late reply for an old kind cannot replace the chart (#28).
+    @ObservationIgnored private var trendGeneration = 0
 
     init(app: LoginState) {
         self.app = app
@@ -25,26 +27,37 @@ final class MeasurementModel {
         await load()
     }
 
-    /// Switches the trend to another kind and reloads only that.
+    /// Switches the trend to another kind and reloads only that. The old chart is cleared at
+    /// once, so a failed or slow reply can never show another body part's trend under the new label.
     func select(_ next: String) async {
         guard next != kind else { return }
         kind = next
-        await loadTrend()
+        trend = nil
+        error = nil
+        trendGeneration += 1
+        let generation = trendGeneration
+        await loadTrend(kind: next, generation: generation)
     }
 
     func load() async {
         entries = entries.reloading
+        let requestedKind = kind
+        trendGeneration += 1
+        let generation = trendGeneration
         async let listResult = result(.measurements(limit: Self.listLimit))
-        async let trendResult = result(.measurementTrend(kind: kind, weeks: Self.trendWeeks))
+        async let trendResult = result(.measurementTrend(kind: requestedKind, weeks: Self.trendWeeks))
         let (loadedList, loadedTrend) = await (listResult, trendResult)
         entries = entries.finished(loadedList.map(\.entries))
-        trend = try? loadedTrend.get()
+        guard generation == trendGeneration, requestedKind == kind else { return }
+        if case .success(let value) = loadedTrend { trend = value }
         // A failed first load has its own screen; a failed trend next to a list is an alert.
         if case .loaded = entries, case .failure(let failure) = loadedTrend { error = failure }
     }
 
-    private func loadTrend() async {
-        switch await result(.measurementTrend(kind: kind, weeks: Self.trendWeeks)) {
+    private func loadTrend(kind requested: String, generation: Int) async {
+        let loaded = await result(.measurementTrend(kind: requested, weeks: Self.trendWeeks))
+        guard generation == trendGeneration, requested == kind else { return }
+        switch loaded {
         case .success(let value): trend = value
         case .failure(let failure): error = failure
         }
@@ -84,6 +97,13 @@ final class MeasurementModel {
         entries.value?.first { $0.id == id }
     }
 
+    /// The listed entry, or the row fetched by its id when the conflict's day is older than the
+    /// loaded page (#45), so it can still be edited.
+    func resolveEntry(id: String) async -> Measurement? {
+        if let existing = entry(id: id) { return existing }
+        return try? await app.send(.measurement(id: id))
+    }
+
     func clearError() {
         error = nil
     }
@@ -108,11 +128,17 @@ final class MeasurementModel {
     }
 }
 
+extension Endpoint where Response == Measurement {
+    /// `GET /api/measurements/:id`, used when a conflict points at a row outside the loaded page (#45).
+    static func measurement(id: String) -> Self {
+        Endpoint(.get, ["api", "measurements", id])
+    }
+}
+
 /// The cm field's text: a comma or a dot, kept inside the server's 1...500 range.
 enum MeasurementInput {
     static func parse(_ text: String) -> Double? {
-        let trimmed = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
-        guard let value = Double(trimmed), MeasurementKind.range.contains(value) else { return nil }
+        guard let value = WeightInput.normalizedNumber(text), MeasurementKind.range.contains(value) else { return nil }
         return value
     }
 

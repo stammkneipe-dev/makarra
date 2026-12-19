@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// The workout in progress. It is saved after every change and sent as one `POST /api/sessions`
@@ -88,6 +89,11 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
 
     static let defaultRestSeconds = 120
 
+    /// Server caps for one logged strength session (`src/schemas.ts`, `src/set-schemas.ts`).
+    static let maxWarmupSets = 10
+    static let maxWorkSets = 100
+    static let maxLoggedExercises = 50
+
     /// Created once when the workout starts; every retry of the final post reuses it.
     let clientRequestID: String
     let planID: String?
@@ -106,6 +112,16 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
     /// Watch command ids already committed into this draft (#5, #10). Optional and persisted with
     /// the draft, so a replay after a phone relaunch is acknowledged without applying it twice.
     var appliedWatchCommands: [UUID]? = nil
+    /// The account that owns the draft (issue: cross-account draft leak). Optional so old drafts load.
+    var owner: String?
+    /// Frozen at the first finish attempt so a retry keeps the original Health duration (#9).
+    var endedAt: Date?
+    /// The payload sent by the first finish attempt; retries replay it and newer edits are
+    /// reconciled onto the saved session afterwards (#25).
+    var submitted: Submitted?
+    /// True once the phone recorder saved the Health workout at the frozen end (#9), so a retry
+    /// uploads only and does not write Health again.
+    var healthSaved: Bool?
 
     static func from(plan: Plan, performedOn: CalendarDate, clientRequestID: String) -> WorkoutDraft {
         WorkoutDraft(
@@ -207,18 +223,25 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
         }
         return (running.exerciseID, running.setID)
     }
+
 }
 
 protocol DraftStore: Sendable {
     func load() -> WorkoutDraft?
     /// Throws when the draft did not reach the disk; the caller keeps it in memory and retries.
     func save(_ draft: WorkoutDraft?) throws(DraftSaveError)
+    /// Moves the stored draft out of the shared slot into one account's quarantine (#2).
+    func quarantine(owner: String) throws(DraftSaveError)
+    /// Brings back an account's quarantined draft, if one exists, into the active slot.
+    func restoreQuarantined(owner: String) throws(DraftSaveError) -> WorkoutDraft?
     /// Endings and fallback records the watch has not acknowledged yet (#6, #7).
     func loadWatchPending() -> WatchPendingState
     func saveWatchPending(_ state: WatchPendingState)
 }
 
 extension DraftStore {
+    func quarantine(owner: String) throws(DraftSaveError) {}
+    func restoreQuarantined(owner: String) throws(DraftSaveError) -> WorkoutDraft? { nil }
     func loadWatchPending() -> WatchPendingState { WatchPendingMemory.shared.load(store: self) }
     func saveWatchPending(_ state: WatchPendingState) { WatchPendingMemory.shared.save(state, store: self) }
 }
@@ -240,6 +263,11 @@ struct FileDraftStore: DraftStore {
 
     init(url: URL) {
         self.url = url
+    }
+
+    private func quarantineURL(owner: String) -> URL {
+        let digest = SHA256.hash(data: Data(owner.utf8)).map { String(format: "%02x", $0) }.joined()
+        return url.deletingLastPathComponent().appending(path: url.lastPathComponent + "." + digest + ".quarantine")
     }
 
     func load() -> WorkoutDraft? {
@@ -283,6 +311,35 @@ struct FileDraftStore: DraftStore {
             try MakarraJSON.encode(state).write(to: pendingURL, options: .atomic)
         } catch {
             // An ending or fallback stays pending in memory; the next save retries the file.
+        }
+    }
+
+    func quarantine(owner: String) throws(DraftSaveError) {
+        let destination = quarantineURL(owner: owner)
+        do {
+            let manager = FileManager.default
+            guard manager.fileExists(atPath: url.path(percentEncoded: false)) else { return }
+            if manager.fileExists(atPath: destination.path(percentEncoded: false)) {
+                try manager.removeItem(at: destination)
+            }
+            try manager.moveItem(at: url, to: destination)
+        } catch {
+            throw DraftSaveError(detail: error.localizedDescription)
+        }
+    }
+
+    func restoreQuarantined(owner: String) throws(DraftSaveError) -> WorkoutDraft? {
+        let source = quarantineURL(owner: owner)
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: source.path(percentEncoded: false)) else { return nil }
+        do {
+            if !manager.fileExists(atPath: url.path(percentEncoded: false)) {
+                try manager.moveItem(at: source, to: url)
+            }
+            guard let data = try? Data(contentsOf: url) else { return nil }
+            return try? MakarraJSON.decode(WorkoutDraft.self, from: data)
+        } catch {
+            throw DraftSaveError(detail: error.localizedDescription)
         }
     }
 }

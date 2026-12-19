@@ -1,12 +1,14 @@
 import SwiftUI
 
 /// The sheet for an exercise's machine settings (#94): up to five rows of name and value, suggested
-/// names as chips, saved on "Fertig".
+/// names as chips, saved on "Fertig". It edits only a list the server confirmed (#40): while the
+/// load is pending or failed it shows progress or retry, never an empty editable list that a
+/// save would PUT over stored seat and pad settings.
 struct MachineSettingsEditor: View {
     let app: LoginState
     let exerciseID: String
     let name: String
-    @State private var draft: MachineSettingsDraft
+    @State private var draft: MachineSettingsDraft?
     @State private var saving = false
     @State private var failure: String?
     @FocusState private var focused: Field?
@@ -21,44 +23,31 @@ struct MachineSettingsEditor: View {
         self.app = app
         self.exerciseID = exerciseID
         self.name = name
-        let stored = app.machineSettings.settings(for: exerciseID)
-        var draft = MachineSettingsDraft(stored)
-        if stored.isEmpty { draft.add() }
-        _draft = State(initialValue: draft)
     }
+
+    private var state: MachineSettingsStore.LoadState { app.machineSettings.state(for: exerciseID) }
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    ForEach(draft.rows) { row in
-                        rowFields(row)
+            Group {
+                switch state {
+                case .loaded:
+                    form
+                case .failed(let error):
+                    ContentUnavailableView {
+                        Label("Nicht geladen", systemImage: "wifi.exclamationmark")
+                    } description: {
+                        Text(error.userMessage)
+                    } actions: {
+                        Button("Erneut") { Task { await load(retry: true) } }
+                            .buttonStyle(.glass)
                     }
-                    .onDelete { draft.remove(atOffsets: $0) }
-                    if draft.canAdd {
-                        Button("Einstellung hinzufügen", systemImage: "plus") { focusNew(draft.add()) }
-                    }
-                } footer: {
-                    Text(footer)
-                        .typeRole(.caption)
-                        .foregroundStyle(draft.problem == nil ? Color.inkTertiary : Color.danger)
-                }
-                .listRowBackground(Color.surface)
-                if !draft.suggestions.isEmpty {
-                    Section("Vorschläge") {
-                        SuggestionChips(labels: draft.suggestions) { label in
-                            focusNew(draft.add(label: label), value: true)
-                        }
-                    }
-                    .listRowBackground(Color.surface)
-                }
-                if let failure {
-                    Text(failure).typeRole(.footnote).foregroundStyle(Color.danger)
+                case .idle, .loading:
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .scrollContentBackground(.hidden)
             .background(Color.paper)
-            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Einstellungen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -67,13 +56,58 @@ struct MachineSettingsEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig", systemImage: "checkmark", role: .confirm) { Task { await save() } }
-                        .disabled(!draft.canSave || saving)
+                        .disabled(draft == nil || !(draft?.canSave ?? false) || saving || !app.machineSettings.isLoaded(exerciseID))
                 }
             }
+            .task(id: exerciseID) { await load(retry: false) }
         }
     }
 
-    private var footer: String {
+    private var form: some View {
+        Form {
+            if let current = draft {
+                Section {
+                    ForEach(current.rows) { row in
+                        rowFields(row, draft: current)
+                    }
+                    .onDelete { draft?.remove(atOffsets: $0) }
+                    if current.canAdd {
+                        Button("Einstellung hinzufügen", systemImage: "plus") { focusNew(draft?.add()) }
+                    }
+                } footer: {
+                    Text(footer(current))
+                        .typeRole(.caption)
+                        .foregroundStyle(current.problem == nil ? Color.inkTertiary : Color.danger)
+                }
+                .listRowBackground(Color.surface)
+                if !current.suggestions.isEmpty {
+                    Section("Vorschläge") {
+                        SuggestionChips(labels: current.suggestions) { label in
+                            focusNew(draft?.add(label: label), value: true)
+                        }
+                    }
+                    .listRowBackground(Color.surface)
+                }
+                if let failure {
+                    Text(failure).typeRole(.footnote).foregroundStyle(Color.danger)
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private func load(retry: Bool) async {
+        await app.machineSettings.load(exerciseID: exerciseID, using: app, retry: retry)
+        guard app.machineSettings.isLoaded(exerciseID) else { return }
+        guard draft == nil else { return }
+        let stored = app.machineSettings.settings(for: exerciseID)
+        var next = MachineSettingsDraft(stored)
+        if stored.isEmpty { next.add() }
+        draft = next
+    }
+
+    private func footer(_ draft: MachineSettingsDraft) -> String {
         switch draft.problem {
         case .incomplete: String(localized: "Jede Einstellung braucht Name und Wert.")
         case .duplicateLabel: String(localized: "Jeder Name nur einmal.")
@@ -82,21 +116,21 @@ struct MachineSettingsEditor: View {
     }
 
     @ViewBuilder
-    private func rowFields(_ row: MachineSettingsDraft.Row) -> some View {
+    private func rowFields(_ row: MachineSettingsDraft.Row, draft: MachineSettingsDraft) -> some View {
         HStack(spacing: Theme.Space.cardGap) {
-            TextField("Name", text: Binding(get: { row.label }, set: { draft.setLabel($0, id: row.id) }), prompt: Text("Sitz"))
+            TextField("Name", text: Binding(get: { row.label }, set: { self.draft?.setLabel($0, id: row.id) }), prompt: Text("Sitz"))
                 .focused($focused, equals: .label(row.id))
                 .textInputAutocapitalization(.sentences)
                 .submitLabel(.next)
                 .onSubmit { focused = .value(row.id) }
                 .accessibilityLabel("Name der Einstellung")
-            TextField("Wert", text: Binding(get: { row.value }, set: { draft.setValue($0, id: row.id) }), prompt: Text("4"))
+            TextField("Wert", text: Binding(get: { row.value }, set: { self.draft?.setValue($0, id: row.id) }), prompt: Text("4"))
                 .focused($focused, equals: .value(row.id))
                 .multilineTextAlignment(.trailing)
                 .accessibilityLabel(row.label.isEmpty ? String(localized: "Wert") : String(localized: "Wert für \(row.label)"))
         }
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "Löschen") { draft.remove(id: row.id) }
+        .accessibilityAction(named: "Löschen") { self.draft?.remove(id: row.id) }
     }
 
     private func focusNew(_ id: UUID?, value: Bool = false) {
@@ -105,6 +139,7 @@ struct MachineSettingsEditor: View {
     }
 
     private func save() async {
+        guard let draft, draft.canSave, app.machineSettings.isLoaded(exerciseID) else { return }
         saving = true
         defer { saving = false }
         do {

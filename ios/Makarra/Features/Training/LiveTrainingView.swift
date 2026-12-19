@@ -10,6 +10,8 @@ struct LiveTrainingView: View {
     @FocusState private var focusedWeight: UUID?
     /// The reps or weight chip the docked adjuster edits; nil while no value is being changed.
     @State private var adjusting: SetValueSelection?
+    /// The set whose typed weight is currently invalid; blocks completion until corrected (#41).
+    @State private var invalidWeightSet: UUID?
     /// The value that flies between its chip and the adjuster.
     @Namespace private var valueMorph
     /// The same device setting as Einstellungen → Training (#373), so the decision can be made
@@ -27,6 +29,9 @@ struct LiveTrainingView: View {
                     if training.draftSaveFailed {
                         DraftSaveWarning { training.retryDraftSave() }
                     }
+                    if let problem = draft.validationProblem {
+                        DraftValidationWarning(problem: problem)
+                    }
                     if draft.exercises.isEmpty {
                         EmptyWorkout { picking = true }
                             .listRowBackground(Color.surface)
@@ -36,11 +41,11 @@ struct LiveTrainingView: View {
                         Section {
                             ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
                                 if let seconds = set.hold {
-                                    TimeSetRow(training: training, exerciseID: exercise.id, set: set, seconds: seconds, label: exercise.label(of: set, letter: letter), status: highlight?.status(exerciseID: exercise.id, setID: set.id), focused: $focusedWeight)
+                                    TimeSetRow(training: training, exerciseID: exercise.id, set: set, seconds: seconds, label: exercise.label(of: set, letter: letter), status: highlight?.status(exerciseID: exercise.id, setID: set.id), focused: $focusedWeight, invalidWeightSet: $invalidWeightSet)
                                 } else if let interval = set.cardio {
                                     CardioSetRow(training: training, exerciseID: exercise.id, set: set, interval: interval, number: index + 1, status: highlight?.status(exerciseID: exercise.id, setID: set.id))
                                 } else {
-                                    SetRow(training: training, exerciseID: exercise.id, set: set, label: exercise.label(of: set, letter: letter), status: highlight?.status(exerciseID: exercise.id, setID: set.id), focused: $focusedWeight, selection: $adjusting, valueMorph: valueMorph)
+                                    SetRow(training: training, exerciseID: exercise.id, set: set, label: exercise.label(of: set, letter: letter), status: highlight?.status(exerciseID: exercise.id, setID: set.id), focused: $focusedWeight, selection: $adjusting, weightInvalid: invalidWeightSet == set.id, valueMorph: valueMorph)
                                 }
                             }
                         } header: {
@@ -108,11 +113,13 @@ struct LiveTrainingView: View {
                         Button { picking = true } label: {
                             Label("Übung hinzufügen", systemImage: "plus")
                         }
+                        .disabled(training.finishing)
                     }
                 }
                 .safeAreaBar(edge: .bottom) {
-                    BottomBar(training: training, draft: draft, adjusting: $adjusting, focused: $focusedWeight, valueMorph: valueMorph) { confirmingFinish = true }
+                    BottomBar(training: training, draft: draft, adjusting: $adjusting, invalidWeightSet: $invalidWeightSet, focused: $focusedWeight, valueMorph: valueMorph) { confirmingFinish = true }
                 }
+                .disabled(training.finishing)
                 // Ticking the set off, in its row or in the adjuster, puts the adjuster away.
                 .onChange(of: draft) { previous, next in
                     if let open = adjusting, next.shouldCloseAdjuster(open, after: previous) { $adjusting.select(nil, reduceMotion: reduceMotion) }
@@ -197,8 +204,20 @@ private struct ExerciseHeader: View {
     }
 }
 
+/// The draft has a row the Worker would refuse (#11, #23); finish is blocked until fixed.
+private struct DraftValidationWarning: View {
+    let problem: WorkoutDraft.ValidationProblem
+
+    var body: some View {
+        Label(problem.message, systemImage: "exclamationmark.triangle.fill")
+            .typeRole(.footnote)
+            .foregroundStyle(Color.danger)
+            .listRowBackground(Color.surface)
+    }
+}
+
 /// Non-blocking: the workout on screen is fine, only the crash copy on disk is stale (#134).
-private struct DraftSaveWarning: View {
+struct DraftSaveWarning: View {
     let retry: () -> Void
 
     var body: some View {
@@ -289,6 +308,7 @@ private struct BottomBar: View {
     let training: TrainingModel
     let draft: WorkoutDraft
     @Binding var adjusting: SetValueSelection?
+    @Binding var invalidWeightSet: UUID?
     let focused: FocusState<UUID?>.Binding
     let valueMorph: Namespace.ID
     let confirmFinish: () -> Void
@@ -300,7 +320,7 @@ private struct BottomBar: View {
         GlassEffectContainer(spacing: Theme.Space.cardGap) {
             Group {
                 if let current = adjusting {
-                    SetAdjuster(training: training, draft: draft, current: current, selection: $adjusting, focused: focused, valueMorph: valueMorph)
+                    SetAdjuster(training: training, draft: draft, current: current, selection: $adjusting, focused: focused, invalidWeightSet: $invalidWeightSet, valueMorph: valueMorph)
                         .glassEffectID(GlassID.action, in: glass)
                 } else {
                     timerAndAction

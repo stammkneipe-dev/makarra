@@ -296,6 +296,46 @@
       },
       "shouldTranslate": false
     },
+    "%@ · %@: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@: %3$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@: %3$@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@: %3$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@: %3$@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@: %3$@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@: %3$@"
+          }
+        }
+      }
+    },
     "%@ · %lld gemeinsame Muskeln": {
       "extractionState": "stale",
       "localizations": {
@@ -611,6 +651,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Позначити %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ %@, Kraft geplant": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@، قوة مخطط لها"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@, Kraft geplant"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@, strength planned"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@, fuerza planificada"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@, força planejada"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@, сила запланована"
           }
         }
       }
@@ -1815,6 +1895,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@: %2$@ підходів цього тижня"
+          }
+        }
+      }
+    },
+    "%@: %lld Aufwärmsätze, höchstens %lld.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld مجموعات إحماء، بحد أقصى %3$lld."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld Aufwärmsätze, höchstens %3$lld."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld warm-up sets, at most %3$lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld series de calentamiento, como máximo %3$lld."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld séries de aquecimento, no máximo %3$lld."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld розминочних підходів, не більше %3$lld."
+          }
+        }
+      }
+    },
+    "%@: %lld Sätze, höchstens %lld.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld مجموعات، بحد أقصى %3$lld."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld Sätze, höchstens %3$lld."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld sets, at most %3$lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld series, como máximo %3$lld."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld séries, no máximo %3$lld."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld підходів, не більше %3$lld."
           }
         }
       }
@@ -3832,6 +3992,46 @@
         }
       }
     },
+    "%lld Wiederholungen": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld تكرارات"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Wiederholungen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld reps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld repeticiones"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld repetições"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld повторень"
+          }
+        }
+      }
+    },
     "%lld/%lld": {
       "localizations": {
         "de": {
@@ -5658,6 +5858,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple Health"
+          }
+        }
+      }
+    },
+    "Apple Health hat nicht geantwortet. Du kannst es erneut versuchen oder alles von Hand eintragen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health hat nicht geantwortet. Du kannst es erneut versuchen oder alles von Hand eintragen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health did not respond. You can try again or enter everything by hand."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Salud no respondió. Puedes intentarlo de nuevo o introducir todo a mano."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O app Saúde não respondeu. Você pode tentar de novo ou registrar tudo manualmente."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health не відповів. Спробуйте ще раз або вводьте все вручну."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يستجب Apple Health. يمكنك المحاولة مرة أخرى أو إدخال كل شيء يدويًا."
           }
         }
       }
@@ -8302,6 +8542,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тривалість %@"
+          }
+        }
+      }
+    },
+    "Dauer außerhalb von 1 bis 36000 Sekunden.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المدة خارج النطاق من 1 إلى 36000 ثانية."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dauer außerhalb von 1 bis 36000 Sekunden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duration outside 1 to 36000 seconds."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duración fuera de 1 a 36000 segundos."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duração fora de 1 a 36000 segundos."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тривалість поза межами від 1 до 36000 секунд."
           }
         }
       }
@@ -10996,6 +11276,40 @@
         }
       }
     },
+    "Energie: ganze Zahl von 0 bis 10 000 kcal, oder leer.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الطاقة: عدد صحيح من 0 إلى 10000 سعرة حرارية، أو فارغ."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energy: whole number from 0 to 10,000 kcal, or blank."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energía: número entero de 0 a 10 000 kcal o vacío."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energia: número inteiro de 0 a 10 000 kcal ou vazio."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Енергія: ціле число від 0 до 10 000 ккал або порожньо."
+          }
+        }
+      }
+    },
     "Entfernen": {
       "localizations": {
         "ar": {
@@ -11604,6 +11918,12 @@
             "value": "إعادة المحاولة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -11626,12 +11946,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Спробувати знову"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erneut versuchen"
           }
         }
       }
@@ -13479,6 +13793,46 @@
         }
       }
     },
+    "Gewicht außerhalb von 0 bis 500 kg.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوزن خارج النطاق من 0 إلى 500 كغم."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht außerhalb von 0 bis 500 kg."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight outside 0 to 500 kg."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peso fuera de 0 a 500 kg."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peso fora de 0 a 500 kg."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вага поза межами від 0 до 500 кг."
+          }
+        }
+      }
+    },
     "Gewicht eintragen": {
       "localizations": {
         "ar": {
@@ -13543,6 +13897,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вага в кілограмах"
+          }
+        }
+      }
+    },
+    "Gewicht muss zwischen 0 und 500 kg liegen.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يجب أن يكون الوزن بين 0 و500 كغم."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewicht muss zwischen 0 und 500 kg liegen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight must be between 0 and 500 kg."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El peso debe estar entre 0 y 500 kg."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O peso deve estar entre 0 e 500 kg."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вага має бути від 0 до 500 кг."
           }
         }
       }
@@ -22164,6 +22558,46 @@
         }
       }
     },
+    "Ohne Apple Health weiter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Apple Health weiter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue without Apple Health"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar sin Apple Salud"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar sem o app Saúde"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продовжити без Apple Health"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المتابعة بدون Apple Health"
+          }
+        }
+      }
+    },
     "Ohne Eingabe: 0 kg Zusatzgewicht": {
       "localizations": {
         "ar": {
@@ -23419,6 +23853,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Рест-пауза"
+          }
+        }
+      }
+    },
+    "Restende": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نهاية الراحة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restende"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest end"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fin del descanso"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fim do descanso"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кінець відпочинку"
           }
         }
       }
@@ -25810,6 +26284,74 @@
         }
       }
     },
+    "Strecke: ganze Zahl von 0 bis 100 000 m, oder leer.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المسافة: عدد صحيح من 0 إلى 100000 م، أو فارغ."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distance: whole number from 0 to 100,000 m, or blank."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distancia: número entero de 0 a 100 000 m o vacío."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distância: número inteiro de 0 a 100 000 m ou vazio."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відстань: ціле число від 0 до 100 000 м або порожньо."
+          }
+        }
+      }
+    },
+    "Strecke: Zahl von 0 bis 500 km, oder leer.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المسافة: رقم من 0 إلى 500 كم، أو فارغ."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distance: number from 0 to 500 km, or blank."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distancia: número de 0 a 500 km o vacío."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distância: número de 0 a 500 km ou vazio."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відстань: число від 0 до 500 км або порожньо."
+          }
+        }
+      }
+    },
     "Studio": {
       "localizations": {
         "ar": {
@@ -25942,6 +26484,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Рівень %lld"
+          }
+        }
+      }
+    },
+    "Stufe außerhalb von 0 bis 50.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المستوى خارج النطاق من 0 إلى 50."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stufe außerhalb von 0 bis 50."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level outside 0 to 50."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivel fuera de 0 a 50."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nível fora de 0 a 50."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рівень поза межами від 0 до 50."
           }
         }
       }
@@ -30756,6 +31338,46 @@
         }
       }
     },
+    "Wiederholungen außerhalb von 1 bis 100.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التكرارات خارج النطاق من 1 إلى 100."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederholungen außerhalb von 1 bis 100."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps outside 1 to 100."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repeticiones fuera de 1 a 100."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repetições fora de 1 a 100."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторення поза межами від 1 до 100."
+          }
+        }
+      }
+    },
     "Wiederholungen und Gewicht vom Satz davor": {
       "localizations": {
         "ar": {
@@ -31448,6 +32070,46 @@
         }
       }
     },
+    "Zeit außerhalb von 1 bis 36000 Sekunden.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوقت خارج النطاق من 1 إلى 36000 ثانية."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeit außerhalb von 1 bis 36000 Sekunden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time outside 1 to 36000 seconds."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo fuera de 1 a 36000 segundos."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo fora de 1 a 36000 segundos."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Час поза межами від 1 до 36000 секунд."
+          }
+        }
+      }
+    },
     "Zeit erreicht": {
       "localizations": {
         "ar": {
@@ -31716,6 +32378,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Цільовий час"
+          }
+        }
+      }
+    },
+    "Zu viele Übungen: %lld von höchstens %lld.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمارين كثيرة جدًا: %1$lld من بحد أقصى %2$lld."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu viele Übungen: %1$lld von höchstens %2$lld."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many exercises: %1$lld of at most %2$lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demasiados ejercicios: %1$lld de como máximo %2$lld."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muitos exercícios: %1$lld de no máximo %2$lld."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Забагато вправ: %1$lld із щонайбільше %2$lld."
           }
         }
       }
@@ -32000,86 +32702,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Назад"
-          }
-        }
-      }
-    },
-    "Apple Health hat nicht geantwortet. Du kannst es erneut versuchen oder alles von Hand eintragen.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Health hat nicht geantwortet. Du kannst es erneut versuchen oder alles von Hand eintragen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Health did not respond. You can try again or enter everything by hand."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Salud no respondió. Puedes intentarlo de nuevo o introducir todo a mano."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O app Saúde não respondeu. Você pode tentar de novo ou registrar tudo manualmente."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Health не відповів. Спробуйте ще раз або вводьте все вручну."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لم يستجب Apple Health. يمكنك المحاولة مرة أخرى أو إدخال كل شيء يدويًا."
-          }
-        }
-      }
-    },
-    "Ohne Apple Health weiter": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ohne Apple Health weiter"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continue without Apple Health"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continuar sin Apple Salud"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continuar sem o app Saúde"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Продовжити без Apple Health"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المتابعة بدون Apple Health"
           }
         }
       }

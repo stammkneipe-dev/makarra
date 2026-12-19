@@ -196,8 +196,11 @@ extension Endpoint where Response == Deleted {
 }
 
 extension CalendarDate {
+    /// The time zone of the backend's calendar days; date pickers show and save the same day (#32).
+    static let berlin = TimeZone(identifier: "Europe/Berlin") ?? .current
+
     /// The calendar date in Berlin, the day the backend counts weeks and plans by.
-    static func today(now: Date, timeZone: TimeZone = TimeZone(identifier: "Europe/Berlin") ?? .current) -> CalendarDate? {
+    static func today(now: Date, timeZone: TimeZone = CalendarDate.berlin) -> CalendarDate? {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let parts = calendar.dateComponents([.year, .month, .day], from: now)

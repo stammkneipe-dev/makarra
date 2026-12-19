@@ -58,6 +58,10 @@ final class LoginState {
     private(set) var cachedAt: Date?
     /// The cached profile while the server is unreachable, so the weekly target survives a launch.
     private(set) var cachedProfile: Profile?
+    /// Bumped after a confirmed write so on-demand lists kept alive across tabs reload (#38).
+    private(set) var workoutsRevision = 0
+    private(set) var bodyweightRevision = 0
+    private(set) var measurementsRevision = 0
     private let vault: any TokenVault
     private let makeClient: @Sendable (any TokenSource) -> APIClient
 
@@ -120,6 +124,7 @@ final class LoginState {
             let (response, data) = try await client.sendWithData(endpoint)
             SyncStamp.record()
             saveToCache(endpoint, data: data)
+            recordWrite(endpoint)
             cachedAt = nil
             if state == .offline { Task { await reconnect() } }
             return response
@@ -326,6 +331,35 @@ final class LoginState {
         } catch {
             cache.remove(for: Self.cacheKey(endpoint), scope: scope)
             return nil
+        }
+    }
+
+    /// A confirmed write changed a resource: drop its cached reads so an offline fallback never
+    /// resurrects deleted or edited rows (#44), and bump the matching list revision (#38).
+    private func recordWrite<Response>(_ endpoint: Endpoint<Response>) {
+        guard endpoint.method != .get else { return }
+        if let scope = cacheScope {
+            for prefix in Self.cacheReadPrefixes(affectedBy: endpoint.path) {
+                cache.remove(matching: prefix, scope: scope)
+            }
+        }
+        guard endpoint.path.count >= 2, endpoint.path[0] == "api" else { return }
+        switch endpoint.path[1] {
+        case "sets", "session-exercises", "sessions": workoutsRevision += 1
+        case "bodyweight": bodyweightRevision += 1
+        case "measurements": measurementsRevision += 1
+        default: break
+        }
+    }
+
+    /// The cached `GET` prefixes a write to `path` may have made stale.
+    static func cacheReadPrefixes(affectedBy path: [String]) -> [String] {
+        guard path.count >= 2, path[0] == "api" else { return [] }
+        switch path[1] {
+        case "sets", "session-exercises", "sessions": return ["GET api/sessions", "GET api/stats"]
+        case "bodyweight": return ["GET api/bodyweight", "GET api/profile"]
+        case "plans": return ["GET api/plans", "GET api/stats"]
+        default: return ["GET api/\(path[1])"]
         }
     }
 
