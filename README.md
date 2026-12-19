@@ -16,10 +16,11 @@ Trainingslog fürs Studio: Pläne, Live-Training mit Pausen-Timer, Fortschritt u
 
 [App Store](https://apps.apple.com/de/app/makarra/id6841664338) · [GitHub Releases](https://github.com/stammkneipe-dev/makarra/releases) · Google Play: geschlossener Test
 
-**Android im Play Store testen**, in zwei Schritten mit demselben Google-Konto:
+**Android im Play Store testen**, mit demselben Google-Konto:
 
 1. [Der Gruppe makarra-testers beitreten](https://groups.google.com/g/makarra-testers)
-2. [Tester werden und im Play Store installieren](https://play.google.com/apps/testing/dev.stammkneipe.makarra)
+2. [Tester werden](https://play.google.com/apps/testing/dev.stammkneipe.makarra)
+3. [Im Play Store installieren](https://play.google.com/store/apps/details?id=dev.stammkneipe.makarra) (nach dem Beitreten kann es ein paar Minuten dauern)
 
 Die beiden Obtainium-Configs teilen sich dieselbe App-ID (`dev.stammkneipe.makarra`) — pro Gerät geht nur eine; „mit Watch“ ist die Play-Variante, „ohne Google“ die foss-Variante ohne Play Services.
 <!-- F-Droid: Badge und Link erst nach der Aufnahme in F-Droid eintragen. -->

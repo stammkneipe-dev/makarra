@@ -78,7 +78,8 @@ function androidSection(): string {
     `<p>${escapeHtml(copy.ANDROID_TEXT)}</p>` +
     `<p>${escapeHtml(copy.PLAY_TEST_INTRO)}</p><ol>` +
     `<li><a href="${escapeHtml(copy.PLAY_GROUP_URL)}">Der Gruppe makarra-testers beitreten</a></li>` +
-    `<li><a href="${escapeHtml(copy.PLAY_OPT_IN_URL)}">Tester werden und im Play Store installieren</a></li>` +
+    `<li><a href="${escapeHtml(copy.PLAY_OPT_IN_URL)}">Tester werden</a></li>` +
+    `<li><a href="${escapeHtml(copy.PLAY_STORE_URL)}">Im Play Store installieren</a> (nach dem Beitreten kann es ein paar Minuten dauern)</li>` +
     "</ol>" +
     '<div class="android-links">' +
     `<a href="${escapeHtml(copy.OBTAINIUM_WATCH_URL)}">Obtainium – mit Watch</a>` +

@@ -97,12 +97,14 @@ export const ANDROID_TEXT =
   "Makarra gibt es auch für Android. Im Google Play Store läuft gerade der geschlossene Test. " +
   "Daneben kannst du die App über Obtainium installieren oder die APK von GitHub laden.";
 
-export const PLAY_TEST_INTRO =
-  "Im Play Store testen, in zwei Schritten mit demselben Google-Konto:";
+export const PLAY_TEST_INTRO = "Im Play Store testen, mit demselben Google-Konto:";
 
 export const PLAY_GROUP_URL = "https://groups.google.com/g/makarra-testers";
 
 export const PLAY_OPT_IN_URL = "https://play.google.com/apps/testing/dev.stammkneipe.makarra";
+
+export const PLAY_STORE_URL =
+  "https://play.google.com/store/apps/details?id=dev.stammkneipe.makarra";
 
 export const OBTAINIUM_WATCH_URL =
   "https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22dev.stammkneipe.makarra%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fstammkneipe-dev%2Fmakarra%22%2C%22author%22%3A%22stammkneipe-dev%22%2C%22name%22%3A%22Makarra%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22makarra-%5B0-9%5D%2B%5C%5C%5C%5C.%5B0-9%5D%2B%5C%5C%5C%5C.%5B0-9%5D%2B%28-%5B0-9A-Za-z.-%5D%2B%29%3F-play%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22about%5C%22%3A%5C%22Trainingslog%20f%5C%5Cu00fcrs%20Studio%20%5C%5Cu2014%20Konto-Sync%20%5C%5Cu00fcber%20makarra.stammkneipe.dev%2C%20ohne%20Werbung%20und%20ohne%20Tracking%2C%20mit%20Watch-Link.%5C%22%7D%22%7D";
