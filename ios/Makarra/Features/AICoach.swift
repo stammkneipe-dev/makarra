@@ -2,7 +2,7 @@ import SwiftUI
 
 struct CoachCard: Decodable, Sendable {
     enum Kind: String, Decodable, Sendable {
-        case start, ready, days, targets, progression, swap, note, end, delete
+        case start, ready, schedule, edit, days, targets, progression, swap, note, end, delete
     }
     let kind: Kind
     let summary: String
@@ -17,7 +17,8 @@ struct CoachCard: Decodable, Sendable {
     var title: LocalizedStringKey {
         switch kind {
         case .start: destructive ? "Laufenden Plan beenden und wechseln" : "Diesen Plan starten"
-        case .ready: "Training einplanen"
+        case .ready, .schedule: "Training einplanen"
+        case .edit: "Plan bearbeiten"
         case .days: "Trainingstage ändern (1 = Mo)"
         case .targets: "Sätze und Wiederholungen ändern"
         case .progression: "Progression ändern"
@@ -154,6 +155,12 @@ struct AICoach: View {
                     if busy { ProgressView() }
                 }.padding()
             }.defaultScrollAnchor(.bottom)
+            if pending == nil && draft.isEmpty && !busy {
+                ViewThatFits(in: .horizontal) {
+                    HStack { planActions }
+                    VStack { planActions }
+                }.buttonStyle(.bordered).tint(Color.kraftFill)
+            }
             HStack {
                 TextField("Frage zum Training", text: $draft, axis: .vertical)
                     .lineLimit(1...4).textFieldStyle(.roundedBorder)
@@ -166,9 +173,16 @@ struct AICoach: View {
         }
     }
 
+    @ViewBuilder private var planActions: some View {
+        Button("Training planen") { draft = String(localized: "Schlag mir einen Trainingsplan vor.") + " " }
+        Button("Plan bearbeiten") { draft = String(localized: "Plan bearbeiten") + ": " }
+    }
+
     private func confirmation(_ card: CoachCard) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(verbatim: card.summary).font(.headline)
+            ForEach(Array(card.summary.components(separatedBy: "\n\n").enumerated()), id: \.offset) { _, section in
+                Text(verbatim: section).font(.body).fixedSize(horizontal: false, vertical: true)
+            }
             Button(card.title, role: card.destructive ? .destructive : nil) { decide(card, accept: true) }
                 .buttonStyle(.borderedProminent).tint(card.destructive ? Color.red : Color.kraftFill)
             Button("Verwerfen") { decide(card, accept: false) }
@@ -220,7 +234,7 @@ struct AICoach: View {
             pending = nil
             if accept && receipt.ok {
                 lines.append(CoachLine(body: String(localized: "Änderung gespeichert"), mine: false))
-                if let finished, card.kind == .start || card.kind == .ready {
+                if let finished, [.start, .ready, .schedule].contains(card.kind) {
                     dismiss()
                     await finished()
                 }
