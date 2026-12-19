@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,7 +27,6 @@ import dev.stammkneipe.makarra.ui.Dash
  * strength exercises offer warm-up suggestion, add work/warm-up set, change rest, swap, remember
  * machine settings, superset linking, and the exercise order moves.
  */
-@Suppress("LongMethod") // One menu entry per iOS ExerciseMenu action.
 @Composable
 internal fun ExerciseMenu(
     exerciseName: String,
@@ -40,78 +40,80 @@ internal fun ExerciseMenu(
         IconButton(onClick = { open = true }, modifier = Modifier.size(Dash.largeTarget)) {
             Icon(painterResource(R.drawable.ic_more), contentDescription = description)
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.large) {
             val pick = { action: () -> Unit ->
                 open = false
                 action()
             }
             if (!choices.isCardio) {
-                if (choices.offersWarmupRamp) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.training_menu_suggest_warmups)) },
-                        enabled = choices.canSuggestWarmups,
-                        onClick = { pick(actions.suggestWarmups) },
-                    )
-                    if (!choices.canSuggestWarmups) {
-                        Text(
-                            stringResource(R.string.training_warmup_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = Dash.pad, vertical = Dash.unit),
-                        )
-                    }
+                SetMenuItems(choices, actions, pick)
+                MenuItem(R.string.training_menu_change_rest, R.drawable.ic_timer, choices.canChangeRest) {
+                    pick(actions.changeRest)
                 }
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.training_menu_add_set)) },
-                    enabled = choices.canAddWorkSet,
-                    onClick = { pick(actions.addWorkSet) },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.training_menu_add_warmup)) },
-                    enabled = choices.canAddWarmupSet,
-                    onClick = { pick(actions.addWarmupSet) },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.training_menu_change_rest)) },
-                    enabled = choices.canChangeRest,
-                    onClick = { pick(actions.changeRest) },
-                )
                 if (choices.canSwap) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.training_menu_swap)) },
-                        onClick = { pick(actions.swap) },
-                    )
+                    MenuItem(R.string.training_menu_swap, R.drawable.ic_swap_vert) { pick(actions.swap) }
                 }
                 if (choices.canRememberSettings) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.training_menu_remember_settings)) },
-                        onClick = { pick(actions.rememberSettings) },
-                    )
+                    MenuItem(R.string.training_menu_remember_settings, R.drawable.ic_save) {
+                        pick(actions.rememberSettings)
+                    }
                 }
-                if (choices.canLinkNext) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.training_menu_link_next)) },
-                        onClick = { pick(actions.linkNext) },
-                    )
+                if (choices.canLinkNext || choices.inSuperset) {
+                    HorizontalDivider()
+                    if (choices.inSuperset) {
+                        MenuItem(R.string.training_menu_unlink, R.drawable.ic_link_off) { pick(actions.unlink) }
+                    } else {
+                        MenuItem(R.string.training_menu_link_next, R.drawable.ic_link) { pick(actions.linkNext) }
+                    }
                 }
-                if (choices.inSuperset) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.training_menu_unlink)) },
-                        onClick = { pick(actions.unlink) },
-                    )
-                }
+                if (choices.moves.isNotEmpty()) HorizontalDivider()
             }
             choices.moves.forEach { move ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(move.title())) },
-                    onClick = {
-                        open = false
-                        actions.move(move)
-                    },
-                )
+                MenuItem(move.title(), move.icon()) { pick { actions.move(move) } }
             }
         }
     }
+}
+
+@Composable
+private fun SetMenuItems(
+    choices: MenuChoices,
+    actions: MenuActions,
+    pick: (() -> Unit) -> Unit,
+) {
+    if (choices.offersWarmupRamp) {
+        MenuItem(R.string.training_menu_suggest_warmups, R.drawable.ic_warmup, choices.canSuggestWarmups) {
+            pick(actions.suggestWarmups)
+        }
+        if (!choices.canSuggestWarmups) {
+            Text(
+                stringResource(R.string.training_warmup_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Dash.pad, vertical = Dash.unit),
+            )
+        }
+        HorizontalDivider()
+    }
+    MenuItem(R.string.training_menu_add_set, R.drawable.ic_add_set, choices.canAddWorkSet) { pick(actions.addWorkSet) }
+    MenuItem(R.string.training_menu_add_warmup, R.drawable.ic_add, choices.canAddWarmupSet) {
+        pick(actions.addWarmupSet)
+    }
+}
+
+@Composable
+private fun MenuItem(
+    title: Int,
+    icon: Int,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(stringResource(title)) },
+        leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
+        enabled = enabled,
+        onClick = onClick,
+    )
 }
 
 internal fun ExerciseMove.title(): Int =
