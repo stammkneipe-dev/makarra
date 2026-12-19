@@ -32,7 +32,7 @@ struct RestLiveActivity: Widget {
                             .foregroundStyle(.secondary)
                         Spacer()
                         if isRunning(context.state, stale: context.isStale), context.state.stopwatchStartedAt == nil {
-                            Button(intent: SkipRestIntent()) {
+                            Button(intent: SkipRestIntent(workoutID: context.state.workoutID, expectedRestEndsAt: context.state.restEndsAt)) {
                                 Text("Überspringen")
                             }
                             .tint(Color.kraft)
@@ -190,7 +190,7 @@ private struct LockScreenRest: View {
                     .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(Color.kraft)
                 if isRunning(state, stale: stale), state.stopwatchStartedAt == nil {
-                    Button(intent: SkipRestIntent()) {
+                    Button(intent: SkipRestIntent(workoutID: state.workoutID, expectedRestEndsAt: state.restEndsAt)) {
                         Text("Überspringen")
                     }
                     .buttonStyle(.bordered)

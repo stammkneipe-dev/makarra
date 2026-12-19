@@ -190,6 +190,7 @@ private struct WeekDayMarkers: View {
         HStack(spacing: Theme.Space.unit) {
             Dot(color: .kraft, filled: day.strength, ring: day.planned)
             Dot(color: .rad, filled: day.bike)
+            Dot(color: .wasser, filled: day.swim)
         }
     }
 }

@@ -18,6 +18,6 @@ enum HoldFormat {
     /// "30 s", or "30 s · 10 kg" with a plate.
     static func hold(seconds: Int, weightKg: Double?, locale: Locale = .current) -> String {
         guard let weightKg, weightKg > 0 else { return duration(seconds) }
-        return duration(seconds) + " · " + LogFormat.kg(weightKg, locale: locale)
+        return duration(seconds) + " · " + LogFormat.loadKg(weightKg, locale: locale)
     }
 }

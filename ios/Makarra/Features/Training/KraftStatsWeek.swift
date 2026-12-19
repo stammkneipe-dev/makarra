@@ -17,6 +17,7 @@ extension KraftStats {
         let name: String
         let strength: Bool
         let bike: Bool
+        let swim: Bool
         let timing: DayTiming
         /// Today or later, an open plan and no strength session yet: drawn as an empty Kraft ring.
         var planned = false
@@ -64,6 +65,7 @@ extension KraftStats {
                 name: names[offset],
                 strength: strength,
                 bike: logged.contains { if case .bike = $0 { true } else { false } },
+                swim: logged.contains { if case .swim = $0 { true } else { false } },
                 timing: date < today ? .past : date == today ? .today : .future,
                 planned: date >= today && !strength && plans.contains { $0.plannedOn == date && $0.status == .planned }
             )
@@ -73,13 +75,24 @@ extension KraftStats {
     /// One sentence for the whole row, for example "Diese Woche: Montag Kraft, Mittwoch Kraft und Rad".
     static func weekAccessibilityLabel(_ days: [WeekDay]) -> String {
         let trained = days.compactMap { day -> String? in
+            if day.swim {
+                let kinds: [String] = [
+                    day.strength ? String(localized: "Kraft") : nil,
+                    day.bike ? String(localized: "Rad") : nil,
+                    String(localized: "Schwimmen"),
+                ].compactMap { $0 }
+                let list = kinds.joined(separator: ", ")
+                return day.planned
+                    ? String(localized: "\(day.name) \(list), Kraft geplant")
+                    : "\(day.name) \(list)"
+            }
             switch (day.strength, day.bike, day.planned) {
-            case (true, true, _): String(localized: "\(day.name) Kraft und Rad")
-            case (true, false, _): String(localized: "\(day.name) Kraft")
-            case (false, true, true): String(localized: "\(day.name) Rad, Kraft geplant")
-            case (false, true, false): String(localized: "\(day.name) Rad")
-            case (false, false, true): String(localized: "\(day.name) geplant")
-            case (false, false, false): nil
+            case (true, true, _): return String(localized: "\(day.name) Kraft und Rad")
+            case (true, false, _): return String(localized: "\(day.name) Kraft")
+            case (false, true, true): return String(localized: "\(day.name) Rad, Kraft geplant")
+            case (false, true, false): return String(localized: "\(day.name) Rad")
+            case (false, false, true): return String(localized: "\(day.name) geplant")
+            case (false, false, false): return nil
             }
         }
         return trained.isEmpty

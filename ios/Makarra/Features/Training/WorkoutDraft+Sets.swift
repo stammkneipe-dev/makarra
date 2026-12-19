@@ -25,10 +25,22 @@ extension WorkoutDraft {
         }
     }
 
+    /// Whether a work set may be added: the Worker accepts at most 100 work sets per exercise (#23).
+    func canAddWorkSet(exerciseID: UUID) -> Bool {
+        guard let exercise = exercises.first(where: { $0.id == exerciseID }), !exercise.isCardio else { return false }
+        return exercise.sets.filter { !$0.isWarmup }.count < Self.maxWorkSets
+    }
+
+    /// Whether a warm-up may be added: the Worker accepts at most 10 warm-ups per exercise (#23).
+    func canAddWarmupSet(exerciseID: UUID) -> Bool {
+        guard let exercise = exercises.first(where: { $0.id == exerciseID }) else { return false }
+        return exercise.sets.filter(\.isWarmup).count < Self.maxWarmupSets
+    }
+
     /// Appends an open work set copied from the last work set: reps, weight, rest, and a time
     /// set's seconds. A cardio exercise gets none.
     mutating func addWorkSet(exerciseID: UUID) {
-        guard let index = exercises.firstIndex(where: { $0.id == exerciseID }), !exercises[index].isCardio else { return }
+        guard canAddWorkSet(exerciseID: exerciseID), let index = exercises.firstIndex(where: { $0.id == exerciseID }) else { return }
         let last = exercises[index].sets.last { !$0.isWarmup }
         let rest = last?.restSeconds ?? Self.defaultRestSeconds
         var next = exercises[index].isTimed

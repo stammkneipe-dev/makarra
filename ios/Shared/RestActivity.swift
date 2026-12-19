@@ -24,6 +24,9 @@ struct RestActivityAttributes: ActivityAttributes {
         var stopwatchStartedAt: Date?
         /// The planned seconds of that set, nil without a target.
         var stopwatchTargetS: Int?
+        /// The workout this activity belongs to (#47), so a stale widget button cannot skip the
+        /// rest of a later workout. Optional so running activities from before still decode.
+        var workoutID: String?
 
         var restStartsAt: Date? {
             restEndsAt.map { $0.addingTimeInterval(-TimeInterval(restSeconds)) }
@@ -45,19 +48,44 @@ struct RestActivityAttributes: ActivityAttributes {
 struct SkipRestIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Pause überspringen"
 
+    /// The rest this button was drawn for (#47); both nil for an activity from before they existed.
+    @Parameter(title: "Training")
+    var workoutID: String?
+    @Parameter(title: "Restende")
+    var expectedRestEndsAt: Date?
+
     init() {}
 
+    init(workoutID: String?, expectedRestEndsAt: Date?) {
+        self.workoutID = workoutID
+        self.expectedRestEndsAt = expectedRestEndsAt
+    }
+
     func perform() async throws -> some IntentResult {
-        await RestSkip.run()
+        await RestSkip.run(workoutID: workoutID, expectedRestEndsAt: expectedRestEndsAt)
         return .result()
     }
 }
 
 @MainActor
 enum RestSkip {
+    struct Request: Equatable, Sendable {
+        let workoutID: String?
+        let expectedRestEndsAt: Date?
+    }
+
     static var handler: (@MainActor @Sendable () async -> Void)?
+    /// The identity of the button tap the handler is serving; `LiveTraining.skipRest()` reads it.
+    static var pendingRequest: Request?
 
     static func run() async {
+        pendingRequest = nil
         await handler?()
+    }
+
+    static func run(workoutID: String?, expectedRestEndsAt: Date?) async {
+        pendingRequest = Request(workoutID: workoutID, expectedRestEndsAt: expectedRestEndsAt)
+        await handler?()
+        pendingRequest = nil
     }
 }

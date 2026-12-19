@@ -13,6 +13,8 @@ struct SetRow: View {
     let status: SetHighlight.Status?
     let focused: FocusState<UUID?>.Binding
     @Binding var selection: SetValueSelection?
+    /// True while the weight field holds text outside `WeightInput.range` (#41).
+    let weightInvalid: Bool
     let valueMorph: Namespace.ID
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -259,6 +261,7 @@ struct SetRow: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
+        .disabled(weightInvalid && !set.done)
         // A done set reopens; an open one is checked off.
         .accessibilityLabel(set.done ? "\(label) wieder öffnen" : "\(label) erledigen")
     }
@@ -351,7 +354,7 @@ private struct ValueChip: View {
     /// would store.
     private var accessibilityValue: String {
         switch field {
-        case .reps: return "\(set.reps) WH"
+        case .reps: return String(localized: "\(set.reps) Wiederholungen")
         case .weight:
             if let weight = set.weightKg { return "\(WeightInput.text(for: weight)) kg" }
             return set.done ? "0 kg" : String(localized: "Keine Eingabe, wird als 0 Kilogramm gespeichert")
@@ -391,6 +394,8 @@ struct WeightField: View {
     let exerciseID: UUID
     let set: WorkoutDraft.DraftSet
     let focused: FocusState<UUID?>.Binding
+    /// Set while the typed text cannot be parsed or is outside `WeightInput.range` (#41).
+    let invalid: Binding<Bool>
     var layout: Layout = .trailing
     @State private var text = ""
     /// 76 pt at the default size; at accessibility sizes the field grows with its digits.
@@ -407,8 +412,10 @@ struct WeightField: View {
                 .focused(focused, equals: set.id)
                 .fixedSize(horizontal: layout != .trailing, vertical: false)
                 .frame(minWidth: 40, minHeight: 44)
-                .foregroundStyle(WeightInput.parse(text) == .invalid ? Color.danger : Color.ink)
+                .foregroundStyle(invalid.wrappedValue ? Color.danger : Color.ink)
                 .accessibilityLabel("Gewicht in Kilogramm")
+                .accessibilityValue(invalid.wrappedValue ? WeightInput.rangeMessage : WeightInput.text(for: set.weightKg))
+                .accessibilityHint(invalid.wrappedValue ? WeightInput.rangeMessage : "")
             Text("kg")
                 .typeRole(.footnote)
                 .foregroundStyle(Color.inkSecondary)
@@ -417,16 +424,26 @@ struct WeightField: View {
         .modifier(WeightFieldFrame(layout: layout, accessibilitySize: dynamicTypeSize.isAccessibilitySize, scaledWidth: scaledWidth))
         .contentShape(Rectangle())
         .onTapGesture { focused.wrappedValue = set.id }
-        .onAppear { text = WeightInput.text(for: set.weightKg) }
+        .onAppear {
+            text = WeightInput.text(for: set.weightKg)
+            invalid.wrappedValue = false
+        }
         .onChange(of: text) { _, new in
+            let wasInvalid = invalid.wrappedValue
             switch WeightInput.parse(new) {
-            case .empty: training.setWeight(nil, exerciseID: exerciseID, setID: set.id)
-            case .value(let weight): training.setWeight(weight, exerciseID: exerciseID, setID: set.id)
-            case .invalid: break
+            case .empty:
+                invalid.wrappedValue = false
+                training.setWeight(nil, exerciseID: exerciseID, setID: set.id)
+            case .value(let weight):
+                invalid.wrappedValue = false
+                training.setWeight(weight, exerciseID: exerciseID, setID: set.id)
+            case .invalid:
+                invalid.wrappedValue = true
+                if !wasInvalid { VoiceOverAnnouncer.post(WeightInput.rangeMessage) }
             }
         }
         .onChange(of: focused.wrappedValue == set.id) { _, isFocused in
-            if !isFocused { text = WeightInput.text(for: set.weightKg) }
+            if !isFocused, !invalid.wrappedValue { text = WeightInput.text(for: set.weightKg) }
         }
         // A step, "Wie Satz davor", or a prefill changes the weight from outside the field.
         .onChange(of: set.weightKg) { _, weight in
