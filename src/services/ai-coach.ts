@@ -2,6 +2,7 @@ import { z } from "zod";
 import { history, record, reserve, remaining, consented } from "../db/ai-coach";
 import { berlinToday, addDays } from "../domain/dates";
 import type { ToolContext } from "../mcp/tool-kit";
+import { readCoachTool } from "../mcp/ai-reads";
 import { runAgent, type Reply } from "./ai-agent";
 import { client, offline, type Provider, type Failure } from "./ai-provider";
 
@@ -47,12 +48,14 @@ async function respond(
 
   if (gate.text !== "YES") return { kind: "reply", text: refusal, card: null };
 
-  const past = await history(ctx.db, ctx.userId, now);
+  const context = input.onboarding
+    ? { programs: await readCoachTool(ctx, { read: "list_programs" }) }
+    : { history: (await history(ctx.db, ctx.userId, now)).slice(-4) };
 
   const data = {
     today: berlinToday(now),
     locale: ctx.locale,
-    history: past.slice(-4),
+    ...context,
     message: input.message,
     onboarding: input.onboarding,
   };

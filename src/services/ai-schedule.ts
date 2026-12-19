@@ -1,4 +1,5 @@
 import { findExercise } from "../db/exercises";
+import { localizedExercise } from "../db/exercise-translations";
 import { findPlan, planStatements } from "../db/plans";
 import { replaceExercises } from "../db/plan-edit";
 import { berlinToday } from "../domain/dates";
@@ -44,7 +45,9 @@ export async function prepareDay(ctx: ToolContext, day: Day) {
       const target = item.reps ?? `${item.seconds} s`;
       const weight = item.kg === undefined ? "" : ` · ${item.kg} kg`;
 
-      return `${row.name}: ${item.sets} × ${target}${weight} · ⏱ ${item.rest} s`;
+      const localized = await localizedExercise(ctx.db, row, ctx.locale);
+
+      return `${localized.display_name}: ${item.sets} × ${target}${weight} · ⏱ ${item.rest} s`;
     }),
   );
 
@@ -69,6 +72,12 @@ export async function replacement(ctx: ToolContext, action: Edit) {
     action.day.date < berlinToday(ctx.clock())
   )
     return null;
+
+  for (const exercise of old.exercises) {
+    if (exercise.notes !== null || exercise.superset !== null || exercise.warmup_sets.length > 0)
+      return null;
+  }
+
   const draft = await prepareDay(ctx, action.day);
 
   if (!draft) return null;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { berlinToday } from "../domain/dates";
 import { readTools } from "./read-tools";
 import { programTools } from "./program-tools";
 import { planTools } from "./plan-tools";
@@ -33,7 +34,7 @@ export async function readCoachTool(
           request.read === "search_exercises"
             ? { query: request.query }
             : request.read === "list_plans"
-              ? { detail: true }
+              ? { detail: true, from: berlinToday(context.clock()) }
               : {};
 
         const parsed = await spec.input["~standard"].validate(args);

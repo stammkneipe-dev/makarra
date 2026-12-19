@@ -107,6 +107,28 @@ it("validates the target and consumes an owner-bound proposal exactly once", asy
   expect((await notes()).split("Strong")).toHaveLength(2);
 });
 
+it("offers an onboarding program from the MCP catalogue", async () => {
+  const { ctx } = await setup("ai-onboard");
+
+  const input = {
+    id: crypto.randomUUID(),
+    message: "Plan",
+    onboarding: { frequency: 2, equipment: "home", target: 2 },
+  };
+
+  const action = { kind: "start", id: "zuhause-ganzkoerper-2", weekdays: [1, 4] };
+
+  const reply = await chat(
+    ctx,
+    input,
+    "test",
+    config,
+    gateway(call("propose", JSON.stringify({ action }))),
+  );
+
+  expect(reply).toMatchObject({ kind: "reply", card: { kind: "start" } });
+});
+
 it("creates two dated plans through MCP and only replaces the confirmed revision", async () => {
   const { ctx } = await setup("ai-schedule");
   const other = await setup("ai-schedule-other");
