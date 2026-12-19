@@ -6,15 +6,25 @@ struct KraftWeekSection: View {
     let stats: KraftStatsModel
 
     var body: some View {
-        if let response = stats.weeks, let current = response.weeks.last {
-            Section {
-                WeekSummary(current: current, target: response.target)
-                if !stats.weekDays.isEmpty {
-                    WeekDaysRow(days: stats.weekDays)
+        if let response = stats.weeks {
+            if let current = stats.currentWeek {
+                Section {
+                    WeekSummary(current: current, target: response.target)
+                    if !stats.weekDays.isEmpty {
+                        WeekDaysRow(days: stats.weekDays)
+                    }
+                    WeeksChart(weeks: Array(response.weeks.suffix(8)), target: response.target)
                 }
-                WeeksChart(weeks: Array(response.weeks.suffix(8)), target: response.target)
+                .listRowBackground(Color.surface)
+            } else {
+                Section {
+                    Text("Diese Woche noch nicht geladen")
+                        .typeRole(.subhead)
+                        .foregroundStyle(Color.inkSecondary)
+                        .accessibilityIdentifier("kraft-week-stale")
+                }
+                .listRowBackground(Color.surface)
             }
-            .listRowBackground(Color.surface)
         }
     }
 }

@@ -68,7 +68,7 @@ struct AddEntryIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let opened = IntentRouter.shared.addEntry(tracker, signedIn: LoginState().hasToken)
+        let opened = IntentRouter.shared.addEntry(tracker, signedIn: SessionCoordinator.shared.session.hasToken)
         return .result(dialog: IntentDialog(stringLiteral: opened ? tracker.addLabel : SignInPrompt.spoken))
     }
 }
@@ -109,7 +109,7 @@ struct LogWeightIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let outcome = await QuickLog(app: LoginState()).logWeight(kg, on: date)
+        let outcome = await QuickLog(app: SessionCoordinator.shared.session).logWeight(kg, on: date)
         return .result(dialog: IntentDialog(stringLiteral: outcome.spoken()))
     }
 }
@@ -140,17 +140,17 @@ struct ExerciseQuery: EntityStringQuery {
     @MainActor
     func entities(for identifiers: [String]) async throws -> [ExerciseEntity] {
         let wanted = Set(identifiers)
-        return await QuickLog(app: LoginState()).exercises().filter { wanted.contains($0.id) }.map(ExerciseEntity.init)
+        return await QuickLog(app: SessionCoordinator.shared.session).exercises().filter { wanted.contains($0.id) }.map(ExerciseEntity.init)
     }
 
     @MainActor
     func entities(matching string: String) async throws -> [ExerciseEntity] {
-        await QuickLog(app: LoginState()).exercises(matching: string).map(ExerciseEntity.init)
+        await QuickLog(app: SessionCoordinator.shared.session).exercises(matching: string).map(ExerciseEntity.init)
     }
 
     @MainActor
     func suggestedEntities() async throws -> [ExerciseEntity] {
-        await QuickLog(app: LoginState()).exercises().prefix(20).map(ExerciseEntity.init)
+        await QuickLog(app: SessionCoordinator.shared.session).exercises().prefix(20).map(ExerciseEntity.init)
     }
 }
 

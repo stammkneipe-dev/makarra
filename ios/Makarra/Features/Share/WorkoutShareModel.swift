@@ -14,8 +14,9 @@ final class WorkoutShareModel {
 
     /// One week of sessions fits easily; the week row only needs the days up to the workout.
     static let weekSessionLimit = 50
-    /// Enough sessions back that an old best still counts.
-    static let historyLimit = 100
+    /// Enough sessions back that an old best still counts; the server's all-time best guards the
+    /// edge where even that window can miss an older record (finding #50).
+    static let historyLimit = ShareStats.historyLimit
 
     init(workout: StrengthWorkout, durationSeconds: Int?, app: LoginState, now: @escaping @Sendable () -> Date = { Date() }) {
         self.workout = workout
@@ -26,10 +27,10 @@ final class WorkoutShareModel {
 
     func load() async {
         let ids = Array(Swift.Set(workout.exercises.filter { !ShareStats.strengthSets($0).isEmpty }.map(\.exerciseID)))
-        async let histories = loadHistories(ids)
+        async let context = loadContexts(ids)
         async let sessions = try? app.send(.sessions(limit: Self.weekSessionLimit, before: workout.performedOn.adding(days: 1)))
-        let (loadedHistories, loadedSessions) = await (histories, sessions)
-        stats.records = ShareStats.records(workout, histories: loadedHistories)
+        let (loaded, loadedSessions) = await (context, sessions)
+        stats.records = ShareStats.records(workout, histories: loaded.histories, allTimeBests: loaded.bests)
         if let list = loadedSessions, let today = CalendarDate.today(now: now()) {
             stats.week = ShareStats.week(workout, sessions: list.sessions, target: target, today: today)
         }
@@ -39,16 +40,23 @@ final class WorkoutShareModel {
         app.profile?.weeklyStrengthTarget
     }
 
-    private func loadHistories(_ ids: [String]) async -> [String: ExerciseHistory] {
-        await withTaskGroup(of: (String, ExerciseHistory?).self) { group in
+    private func loadContexts(_ ids: [String]) async -> (histories: [String: ExerciseHistory], bests: [String: PersonalBest]) {
+        await withTaskGroup(of: (String, ExerciseHistory?, PersonalBest?).self) { group in
             for id in ids {
-                group.addTask { [app] in (id, try? await app.send(.history(exerciseID: id, limit: Self.historyLimit))) }
+                group.addTask { [app] in
+                    async let history = try? app.send(.history(exerciseID: id, limit: Self.historyLimit))
+                    async let best = try? app.send(.personalBest(exerciseID: id))
+                    let (loadedHistory, loadedBest) = await (history, best)
+                    return (id, loadedHistory, loadedBest)
+                }
             }
-            var result: [String: ExerciseHistory] = [:]
-            for await (id, history) in group {
-                if let history { result[id] = history }
+            var histories: [String: ExerciseHistory] = [:]
+            var bests: [String: PersonalBest] = [:]
+            for await (id, history, best) in group {
+                if let history { histories[id] = history }
+                if let best { bests[id] = best }
             }
-            return result
+            return (histories, bests)
         }
     }
 }

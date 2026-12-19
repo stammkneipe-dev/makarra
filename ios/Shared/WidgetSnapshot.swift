@@ -45,6 +45,9 @@ struct WidgetSnapshot: Codable, Sendable, Equatable {
     var week: Week?
     var weight: Weight?
     let updatedAt: Date
+    /// Hash of the bearer token that wrote the snapshot. A new account never inherits another
+    /// account's remaining field or reminder (finding #16).
+    var owner: String? = nil
 
     static let fileName = "widget-snapshot.json"
 

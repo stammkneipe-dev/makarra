@@ -23,6 +23,29 @@ final class OfflineCacheUITests: XCTestCase {
         XCTAssertTrue(historyRow(offline).waitForExistence(timeout: 10), "cached history missing")
     }
 
+    func testOfflineSettingsStillOffersSignOutAndHealth() {
+        let cache = UUID().uuidString
+
+        let online = launch(demo: "empty", cache: cache)
+        openTab(online, "Einstellungen")
+        let onlineSignOut = online.buttons["Abmelden"]
+        XCTAssertTrue(onlineSignOut.waitForExistence(timeout: 15) || {
+            for _ in 0..<10 where !onlineSignOut.exists { online.swipeUp() }
+            return onlineSignOut.exists
+        }(), "online sign out missing")
+        online.terminate()
+
+        let offline = launch(demo: "offline", cache: cache)
+        XCTAssertTrue(offline.staticTexts["offline-banner"].waitForExistence(timeout: 15), "offline banner missing")
+        openTab(offline, "Einstellungen")
+        let signOut = offline.buttons["Abmelden"]
+        for _ in 0..<6 where !signOut.exists { offline.swipeUp() }
+        XCTAssertTrue(signOut.exists, "offline sign out hidden")
+        let health = offline.staticTexts["Apple Health"]
+        for _ in 0..<4 where !health.exists { offline.swipeDown() }
+        XCTAssertTrue(health.exists, "offline Health controls hidden")
+    }
+
     private func historyRow(_ app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label CONTAINS 'Bankdrücken'")).firstMatch
     }
