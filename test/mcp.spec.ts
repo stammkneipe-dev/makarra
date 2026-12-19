@@ -23,6 +23,7 @@ const READ_TOOLS = [
   "list_athletes",
   "list_templates",
   "list_programs",
+  "list_ready_workouts",
   "get_program_progress",
   "get_exercise_settings",
 ];

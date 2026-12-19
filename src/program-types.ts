@@ -1,3 +1,5 @@
+import type { WorkoutCategory } from "./domain/workout-catalog";
+import type { ExerciseEquipment } from "./exercise-types";
 import type { AccountExport, DateString, Weekday } from "./types";
 
 /** Kept in their own file so src/types.ts stays under 300 lines (ADR Trainingspläne). */
@@ -18,7 +20,8 @@ export type ProgramWarmupSet = { reps: number; weight_kg: number | null; rest_se
 
 export type ProgramExperience = "beginner" | "intermediate";
 
-export type ProgramEquipment = "gym" | "dumbbells";
+/** home is bodyweight only (ADR-037); old apps skip programs with a value they do not know. */
+export type ProgramEquipment = "gym" | "dumbbells" | "home";
 
 export type ProgramExercise = {
   id: string;
@@ -27,6 +30,8 @@ export type ProgramExercise = {
   exercise_name_de: string | null;
   /** The name in the request's language (Accept-Language, ADR-019); falls back like display_name. */
   exercise_display_name: string;
+  /** Equipment of the exercise (ADR-037); null when the catalog does not know it. */
+  exercise_equipment: ExerciseEquipment | null;
   position: number;
   sets: number;
   reps: number;
@@ -48,6 +53,8 @@ export type ProgramWorkout = {
   position: number;
   title: string;
   display_title: string;
+  /** Rough length of one session (ADR-037). */
+  estimated_minutes: number;
   exercises: ProgramExercise[];
 };
 
@@ -67,6 +74,10 @@ export type Program = {
   display_title: string;
   display_description: string | null;
   next_program_id: string | null;
+  /** [equipment]: the section the apps show it in (ADR-037). */
+  categories: WorkoutCategory[];
+  /** Equipment its exercises need beyond bodyweight, canonical order (ADR-037). */
+  requires: ExerciseEquipment[];
   workouts: ProgramWorkout[];
   created_at: string;
   updated_at: string;

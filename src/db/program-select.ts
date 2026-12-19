@@ -1,3 +1,5 @@
+import { displayNameColumn, displayNameJoin } from "./exercise-display";
+
 // The program reads in the request's language (ADR-019); kept apart so programs.ts stays under 300 lines.
 
 /**
@@ -18,3 +20,14 @@ export const WORKOUT_SELECT =
   " FROM program_workouts w" +
   " LEFT JOIN program_workout_translations t ON t.workout_id = w.id AND t.locale = ?2" +
   " WHERE w.program_id IN (SELECT value FROM json_each(?1)) ORDER BY w.position";
+
+/** ?1 the program ids as JSON, ?2 the locale. */
+export const PROGRAM_EXERCISE_SELECT =
+  "SELECT pe.id, pe.workout_id, pe.exercise_id, pe.position, pe.sets, pe.reps, pe.rest_seconds," +
+  " pe.duration_s, pe.distance_m, pe.level, pe.main, pe.progression, pe.warmup_sets, pe.notes, pe.superset," +
+  " e.name AS exercise_name, e.name_de AS exercise_name_de, e.equipment AS exercise_equipment," +
+  displayNameColumn(2) +
+  " FROM program_exercises pe" +
+  " JOIN exercises e ON e.id = pe.exercise_id JOIN program_workouts pw ON pw.id = pe.workout_id" +
+  displayNameJoin(2) +
+  " WHERE pw.program_id IN (SELECT value FROM json_each(?1)) ORDER BY pe.position";

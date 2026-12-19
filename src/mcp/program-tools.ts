@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { listPrograms } from "../db/programs";
 import { currentRun, findRun } from "../db/program-runs";
+import { listReadyWorkouts } from "../db/ready-workouts";
 import { berlinToday } from "../domain/dates";
 import { programCreateSchema, programRunCreateSchema } from "../program-schemas";
 import { startProgramRun } from "../services/program-runs";
@@ -23,6 +24,8 @@ type ProgramSummaryInput = {
   readonly sessions_per_week: number;
   readonly weeks: number;
   readonly deload_week: number | null;
+  readonly categories: readonly Program["categories"][number][];
+  readonly requires: readonly Program["requires"][number][];
   readonly workouts: readonly unknown[];
 };
 
@@ -35,6 +38,8 @@ type ProgramSummary = {
   sessions_per_week: number;
   weeks: number;
   deload_week?: number;
+  categories: readonly Program["categories"][number][];
+  requires: readonly Program["requires"][number][];
   workout_count: number;
 };
 
@@ -48,6 +53,8 @@ function programSummary(program: ProgramSummaryInput): ProgramSummary {
     equipment: program.equipment,
     sessions_per_week: program.sessions_per_week,
     weeks: program.weeks,
+    categories: program.categories,
+    requires: program.requires,
     workout_count: program.workouts.length,
   };
 
@@ -62,6 +69,7 @@ function readTools(registry: ToolRegistry, context: ToolContext): void {
     title: "List training programs",
     description:
       "Multi-week programs as summaries: built-in first (builtin: true), then the user's own. " +
+      "requires lists equipment beyond bodyweight; equipment home means bodyweight only. " +
       "detail: true adds workouts, exercises, targets, and progression rules. " +
       WEIGHTS,
     annotations: READ_ONLY,
@@ -100,6 +108,25 @@ function readTools(registry: ToolRegistry, context: ToolContext): void {
 
       return toolResult(run === undefined ? "No program running." : run.title + ".", {
         run: run ?? null,
+      });
+    },
+  });
+}
+
+function readyWorkoutTools(registry: ToolRegistry, context: ToolContext): void {
+  registry.add({
+    name: "list_ready_workouts",
+    title: "List ready workouts",
+    description:
+      "Makarra's built-in single workouts (mostly 10-15 min at home) with categories, requires " +
+      "(equipment beyond bodyweight) and estimated_minutes. Plan one with create_plan.",
+    annotations: READ_ONLY,
+    input: z.strictObject({}),
+    run: async () => {
+      const workouts = await listReadyWorkouts(context.db, context.locale);
+
+      return toolResult(plural(workouts.length, "ready workout", "ready workouts") + ".", {
+        ready_workouts: workouts,
       });
     },
   });
@@ -153,4 +180,4 @@ function writeTools(registry: ToolRegistry, context: ToolContext): void {
   });
 }
 
-export const programTools: readonly ToolRegistration[] = [readTools, writeTools];
+export const programTools: readonly ToolRegistration[] = [readTools, readyWorkoutTools, writeTools];

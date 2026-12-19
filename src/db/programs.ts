@@ -1,8 +1,8 @@
 import type { z } from "zod";
 import type { Locale } from "../domain/locale";
 import type { NewProgramWorkout } from "../domain/programs";
-import { displayNameColumn, displayNameJoin } from "./exercise-display";
-import { PROGRAM_SELECT, WORKOUT_SELECT } from "./program-select";
+import { estimatedMinutes, programRequires } from "../domain/workout-catalog";
+import { PROGRAM_EXERCISE_SELECT, PROGRAM_SELECT, WORKOUT_SELECT } from "./program-select";
 import {
   programExerciseRowSchema,
   programRowSchema,
@@ -47,19 +47,7 @@ async function loadWorkouts(
 
   const [workoutResult, exerciseResult] = await Promise.all([
     db.prepare(WORKOUT_SELECT).bind(ids, locale).all(),
-    db
-      .prepare(
-        "SELECT pe.id, pe.workout_id, pe.exercise_id, pe.position, pe.sets, pe.reps, pe.rest_seconds," +
-          " pe.duration_s, pe.distance_m, pe.level, pe.main, pe.progression, pe.warmup_sets, pe.notes, pe.superset," +
-          " e.name AS exercise_name, e.name_de AS exercise_name_de," +
-          displayNameColumn(2) +
-          " FROM program_exercises pe" +
-          " JOIN exercises e ON e.id = pe.exercise_id JOIN program_workouts pw ON pw.id = pe.workout_id" +
-          displayNameJoin(2) +
-          " WHERE pw.program_id IN (SELECT value FROM json_each(?1)) ORDER BY pe.position",
-      )
-      .bind(ids, locale)
-      .all(),
+    db.prepare(PROGRAM_EXERCISE_SELECT).bind(ids, locale).all(),
   ]);
 
   const byWorkout = new Map<string, ProgramExercise[]>();
@@ -78,7 +66,8 @@ async function loadWorkouts(
     const { program_id: programId, ...workout } = programWorkoutRowSchema.parse(raw);
     const list = byProgram.get(programId) ?? [];
 
-    list.push({ ...workout, exercises: byWorkout.get(workout.id) ?? [] });
+    const exercises = byWorkout.get(workout.id) ?? [];
+    list.push({ ...workout, estimated_minutes: estimatedMinutes(exercises), exercises });
     byProgram.set(programId, list);
   }
 
@@ -112,8 +101,12 @@ export async function programsWhere(
 
   const programs: Program[] = [];
 
-  for (const { user_id: owner, ...row } of rows)
-    programs.push({ ...row, builtin: owner === null, workouts: workouts.get(row.id) ?? [] });
+  for (const { user_id: owner, ...row } of rows) {
+    const list = workouts.get(row.id) ?? [];
+    const derived = { categories: [row.equipment], requires: programRequires(list) };
+
+    programs.push({ ...row, builtin: owner === null, ...derived, workouts: list });
+  }
 
   return programs;
 }

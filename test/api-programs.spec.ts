@@ -40,6 +40,12 @@ const BUILTIN_IDS = [
   "power-and-pump-4",
   "golden-era-split-6",
   "baddie-split-3",
+  "zuhause-ganzkoerper-1",
+  "zuhause-ganzkoerper-2",
+  "zuhause-ganzkoerper-3",
+  "zuhause-band-2",
+  "zuhause-band-3",
+  "kettlebell-ganzkoerper-2",
 ];
 
 describe("program list", () => {

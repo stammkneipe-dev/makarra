@@ -1,5 +1,9 @@
 import { Hono } from "hono";
 import { findProgram, listPrograms } from "../db/programs";
+import { fittingItems } from "../domain/workout-catalog";
+import { validationError } from "../http";
+import { availableQuerySchema } from "../program-schemas";
+import { zodIssues } from "../schemas";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
 
@@ -9,7 +13,14 @@ export function programReadRoutes(): Hono<TrainingEnv> {
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/api/programs", async (c) => {
-    return c.json({ programs: await listPrograms(c.env.DB, c.get("userId"), c.get("locale")) });
+    const query = availableQuerySchema.safeParse(c.req.query());
+
+    if (!query.success)
+      return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
+
+    const programs = await listPrograms(c.env.DB, c.get("userId"), c.get("locale"));
+
+    return c.json({ programs: fittingItems(programs, query.data.available) });
   });
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
