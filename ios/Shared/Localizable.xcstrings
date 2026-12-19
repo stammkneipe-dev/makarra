@@ -298,6 +298,12 @@
     },
     "%@ · %@: %@": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@: %3$@"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -323,12 +329,6 @@
           }
         },
         "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$@: %3$@"
-          }
-        },
-        "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · %2$@: %3$@"
@@ -657,6 +657,12 @@
     },
     "%@ %@, Kraft geplant": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@، قوة مخطط لها"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -685,12 +691,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ %2$@, сила запланована"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ %2$@، قوة مخطط لها"
           }
         }
       }
@@ -1901,6 +1901,12 @@
     },
     "%@: %lld Aufwärmsätze, höchstens %lld.": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld مجموعات إحماء، بحد أقصى %3$lld."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1930,17 +1936,17 @@
             "state": "translated",
             "value": "%1$@: %2$lld розминочних підходів, не більше %3$lld."
           }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@: %2$lld مجموعات إحماء، بحد أقصى %3$lld."
-          }
         }
       }
     },
     "%@: %lld Sätze, höchstens %lld.": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld مجموعات، بحد أقصى %3$lld."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -1969,12 +1975,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@: %2$lld підходів, не більше %3$lld."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@: %2$lld مجموعات، بحد أقصى %3$lld."
           }
         }
       }
@@ -3994,6 +3994,12 @@
     },
     "%lld Wiederholungen": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld تكرارات"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -4022,12 +4028,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld повторень"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld تكرارات"
           }
         }
       }
@@ -8548,6 +8548,12 @@
     },
     "Dauer außerhalb von 1 bis 36000 Sekunden.": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المدة خارج النطاق من 1 إلى 36000 ثانية."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -8576,12 +8582,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тривалість поза межами від 1 до 36000 секунд."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المدة خارج النطاق من 1 إلى 36000 ثانية."
           }
         }
       }
@@ -11276,6 +11276,40 @@
         }
       }
     },
+    "Energie: ganze Zahl von 0 bis 10 000 kcal, oder leer.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الطاقة: عدد صحيح من 0 إلى 10000 سعرة حرارية، أو فارغ."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energy: whole number from 0 to 10,000 kcal, or blank."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energía: número entero de 0 a 10 000 kcal o vacío."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energia: número inteiro de 0 a 10 000 kcal ou vazio."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Енергія: ціле число від 0 до 10 000 ккал або порожньо."
+          }
+        }
+      }
+    },
     "Entfernen": {
       "localizations": {
         "ar": {
@@ -13761,6 +13795,12 @@
     },
     "Gewicht außerhalb von 0 bis 500 kg.": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوزن خارج النطاق من 0 إلى 500 كغم."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -13789,12 +13829,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вага поза межами від 0 до 500 кг."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الوزن خارج النطاق من 0 إلى 500 كغم."
           }
         }
       }
@@ -13869,6 +13903,12 @@
     },
     "Gewicht muss zwischen 0 und 500 kg liegen.": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يجب أن يكون الوزن بين 0 و500 كغم."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -13897,12 +13937,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вага має бути від 0 до 500 кг."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يجب أن يكون الوزن بين 0 و500 كغم."
           }
         }
       }
@@ -23825,6 +23859,12 @@
     },
     "Restende": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نهاية الراحة"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -23853,12 +23893,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Кінець відпочинку"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نهاية الراحة"
           }
         }
       }
@@ -26250,6 +26284,74 @@
         }
       }
     },
+    "Strecke: ganze Zahl von 0 bis 100 000 m, oder leer.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المسافة: عدد صحيح من 0 إلى 100000 م، أو فارغ."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distance: whole number from 0 to 100,000 m, or blank."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distancia: número entero de 0 a 100 000 m o vacío."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distância: número inteiro de 0 a 100 000 m ou vazio."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відстань: ціле число від 0 до 100 000 м або порожньо."
+          }
+        }
+      }
+    },
+    "Strecke: Zahl von 0 bis 500 km, oder leer.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المسافة: رقم من 0 إلى 500 كم، أو فارغ."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distance: number from 0 to 500 km, or blank."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distancia: número de 0 a 500 km o vacío."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distância: número de 0 a 500 km ou vazio."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відстань: число від 0 до 500 км або порожньо."
+          }
+        }
+      }
+    },
     "Studio": {
       "localizations": {
         "ar": {
@@ -26388,6 +26490,12 @@
     },
     "Stufe außerhalb von 0 bis 50.": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المستوى خارج النطاق من 0 إلى 50."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -26416,12 +26524,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Рівень поза межами від 0 до 50."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المستوى خارج النطاق من 0 إلى 50."
           }
         }
       }
@@ -31238,6 +31340,12 @@
     },
     "Wiederholungen außerhalb von 1 bis 100.": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التكرارات خارج النطاق من 1 إلى 100."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -31266,12 +31374,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Повторення поза межами від 1 до 100."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "التكرارات خارج النطاق من 1 إلى 100."
           }
         }
       }
@@ -31970,6 +32072,12 @@
     },
     "Zeit außerhalb von 1 bis 36000 Sekunden.": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوقت خارج النطاق من 1 إلى 36000 ثانية."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -31998,12 +32106,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Час поза межами від 1 до 36000 секунд."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الوقت خارج النطاق من 1 إلى 36000 ثانية."
           }
         }
       }
@@ -32282,6 +32384,12 @@
     },
     "Zu viele Übungen: %lld von höchstens %lld.": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمارين كثيرة جدًا: %1$lld من بحد أقصى %2$lld."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -32310,12 +32418,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Забагато вправ: %1$lld із щонайбільше %2$lld."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تمارين كثيرة جدًا: %1$lld من بحد أقصى %2$lld."
           }
         }
       }

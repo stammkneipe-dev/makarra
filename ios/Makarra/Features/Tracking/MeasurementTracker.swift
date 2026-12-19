@@ -185,6 +185,7 @@ private struct MeasurementSheet: View {
     @State private var saving = false
     @State private var failure: String?
     @State private var takenID: String?
+    @State private var takenEntry: Measurement?
 
     var body: some View {
         NavigationStack {
@@ -194,6 +195,7 @@ private struct MeasurementSheet: View {
                     LabeledContent("Körperteil", value: MeasurementKind.title(of: entry.kind))
                 } else {
                     DatePicker("Datum", selection: $date, in: ...Date(), displayedComponents: .date)
+                        .environment(\.timeZone, CalendarDate.berlin)
                     Picker("Körperteil", selection: $kind) {
                         ForEach(MeasurementKind.allCases) { kind in
                             Text(kind.title).tag(kind.rawValue)
@@ -210,7 +212,7 @@ private struct MeasurementSheet: View {
                 if let failure {
                     Text(failure).typeRole(.footnote).foregroundStyle(Color.danger)
                 }
-                if let takenID, let existing = measurements.entry(id: takenID) {
+                if let existing = takenEntry ?? takenID.flatMap({ measurements.entry(id: $0) }) {
                     Button("Bestehende Messung bearbeiten") { switchTo(.edit(existing)) }
                 }
             }
@@ -261,6 +263,8 @@ private struct MeasurementSheet: View {
         case .dateTaken(let id):
             failure = String(localized: "Für diesen Tag gibt es dieses Maß schon.")
             takenID = id
+            takenEntry = nil
+            if let id { takenEntry = await measurements.resolveEntry(id: id) }
         case .failed(let error): failure = error.userMessage
         }
     }

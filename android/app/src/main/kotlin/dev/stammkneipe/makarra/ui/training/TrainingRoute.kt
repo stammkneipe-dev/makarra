@@ -26,6 +26,7 @@ import dev.stammkneipe.makarra.model.SessionProposalEntry
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.exercises.ExercisePicker
+import dev.stammkneipe.makarra.ui.exercises.MachineSettingsDeps
 import dev.stammkneipe.makarra.ui.planning.PlanStarter
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.planning.planningRoutes
@@ -43,6 +44,8 @@ data class ExerciseSources(
     val propose: suspend (List<Muscle>) -> List<SessionProposalEntry> = { emptyList() },
     /** One full exercise row from the local mirror, so how-to works offline. */
     val info: (suspend (String) -> Exercise?)? = null,
+    /** Machine settings API for "Einstellungen merken" in the live exercise menu; null hides the action. */
+    val settings: MachineSettingsDeps? = null,
 ) {
     /** The full row for one exercise id, from the mirror when wired and the loaded catalog otherwise. */
     suspend fun exercise(id: String): Exercise? = info?.invoke(id) ?: load().firstOrNull { it.id == id }
@@ -84,6 +87,7 @@ fun kraftTab(
                             startFree = onStartFree,
                             openBuilder = { nav.navigate(TrainingRoute.BUILDER) },
                         ),
+                        loadExercise = sources::exercise,
                     )
                 },
             )
@@ -101,7 +105,7 @@ fun kraftTab(
             }
             builderRoute(model, today, sources, nav)
             planning?.let { deps ->
-                planningRoutes(nav, deps, starter, sources.load)
+                planningRoutes(nav, deps, starter, sources.load, sources::exercise)
                 programRoutes(nav, deps, starter, sources::exercise)
             }
             stats?.let { statsRoutes(nav, it) }
