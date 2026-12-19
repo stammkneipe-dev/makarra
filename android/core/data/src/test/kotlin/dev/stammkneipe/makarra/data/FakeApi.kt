@@ -35,6 +35,7 @@ import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.model.ProgramPatch
 import dev.stammkneipe.makarra.model.ProgramRun
 import dev.stammkneipe.makarra.model.ProgramRunPatch
+import dev.stammkneipe.makarra.model.Progression
 import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.model.RepeatProgramRun
 import dev.stammkneipe.makarra.model.Session
@@ -245,6 +246,11 @@ internal class FakeApi : MakarraApi {
 
     override suspend fun deleteTemplate(id: String) = unexpected("deleteTemplate")
 
+    override suspend fun templateFromSession(
+        sessionId: String,
+        title: String,
+    ): Template = unexpected("templateFromSession")
+
     override suspend fun programs(locale: String): List<Program> = unexpected("programs")
 
     override suspend fun program(
@@ -285,6 +291,8 @@ internal class FakeApi : MakarraApi {
     override suspend fun history(exerciseId: String): ExerciseHistory = unexpected("history")
 
     override suspend fun personalBest(exerciseId: String): PersonalBest = unexpected("personalBest")
+
+    override suspend fun exerciseProgression(exerciseId: String): Progression? = unexpected("exerciseProgression")
 
     override suspend fun muscleVolume(weeks: Int): MuscleVolume = unexpected("muscleVolume")
 

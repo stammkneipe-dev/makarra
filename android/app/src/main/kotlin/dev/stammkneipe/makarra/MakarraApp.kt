@@ -50,6 +50,7 @@ import dev.stammkneipe.makarra.ui.exercises.MachineSettingsDeps
 import dev.stammkneipe.makarra.ui.login.LoginScreen
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingRoute
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingShow
+import dev.stammkneipe.makarra.ui.planning.LocalTemplateSaver
 import dev.stammkneipe.makarra.ui.programs.ProgramRoute
 import dev.stammkneipe.makarra.ui.settings.settingsTab
 import dev.stammkneipe.makarra.ui.share.LocalShareSource
@@ -69,6 +70,7 @@ private fun AppLocals(
     CompositionLocalProvider(
         LocalGymEquipment provides equipment,
         LocalShareSource provides graph.shareSource,
+        LocalTemplateSaver provides graph.templateSaver,
         content = content,
     )
 }
@@ -117,8 +119,8 @@ class MakarraActivity : ComponentActivity() {
             MakarraTheme {
                 val state by session.state.collectAsStateWithLifecycle()
                 val update by holder.graph.updateRequired.collectAsStateWithLifecycle()
-                val gymsFlow = holder.graph.gyms.gyms
-                val gyms by gymsFlow.collectAsStateWithLifecycle()
+                val gyms by holder.graph.gyms.gyms
+                    .collectAsStateWithLifecycle()
                 val equipment =
                     gyms
                         .firstOrNull { it.active }
@@ -183,6 +185,7 @@ class MakarraActivity : ComponentActivity() {
                         .firstOrNull { it.id == id }
                 },
                 settings = MachineSettingsDeps(holder.graph.api) { holder.graph.session.signOut() },
+                create = holder.graph.catalog,
             ),
             holder.graph.planning,
             holder.graph.stats,

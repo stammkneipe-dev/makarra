@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -106,6 +107,21 @@ private fun Detail(
         for (index in 0 until exercise.imageCount) {
             ExerciseImage(exercise, index)
         }
+        // iOS ExerciseDetailView order: video under the title block, then machine settings, the note, the steps.
+        exercise.watchableVideo()?.let { video ->
+            val uri = LocalUriHandler.current
+            OutlinedButton(
+                onClick = { uri.openUri(video) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.catalog_video)) }
+        }
+        if (onSettings != null) {
+            OutlinedButton(
+                onClick = { onSettings(exercise) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.catalog_settings)) }
+        }
+        exercise.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         if (hasTranslated) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
@@ -126,14 +142,13 @@ private fun Detail(
                 Text("${index + 1}. $step", style = MaterialTheme.typography.bodyLarge)
             }
         }
-        exercise.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-        if (onSettings != null) {
-            OutlinedButton(
-                onClick = { onSettings(exercise) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.catalog_settings)) }
-        }
     }
+}
+
+/** The video link when it is a web address; anything else (a blank or a bare path) offers no button. */
+internal fun Exercise.watchableVideo(): String? {
+    val url = videoUrl?.trim() ?: return null
+    return url.takeIf { it.startsWith("https://") || it.startsWith("http://") }
 }
 
 @Composable

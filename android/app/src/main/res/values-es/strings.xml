@@ -118,7 +118,6 @@
     <string name="training_menu_unlink">Deshacer superserie</string>
     <string name="training_menu_suggest_warmups">Sugerir calentamiento</string>
     <string name="training_menu_swap">Cambiar ejercicio</string>
-    <string name="training_keep_screen_on">Mantener pantalla encendida</string>
     <string name="swap_title">Cambiar ejercicio</string>
     <string name="swap_search">Buscar ejercicio</string>
     <string name="swap_offline">Sin conexión: ejercicios con el mismo músculo principal del catálogo guardado.</string>
@@ -575,6 +574,35 @@
     <string name="planning_distance_km">%1$s km</string>
     <string name="planning_set_one">1 serie</string>
     <string name="planning_interval_one">1 intervalo</string>
+    <!-- parity-a -->
+    <string name="training_options">Opciones del entrenamiento</string>
+    <string name="training_end_early">Terminar antes de tiempo</string>
+    <string name="training_discard_workout">Descartar entrenamiento</string>
+    <string name="training_finish_title">¿Terminar entrenamiento?</string>
+    <string name="training_finish_all_done">Todas las series hechas.</string>
+    <string name="training_keep_training">Seguir entrenando</string>
+    <string name="training_end_workout">Terminar entrenamiento</string>
+    <string name="training_bar_set_done">Serie hecha</string>
+    <string name="training_complete_label">Completar %1$s</string>
+    <string name="training_start_label">Iniciar %1$s</string>
+    <string name="training_stopwatch_stop_bar">Detener cronómetro</string>
+    <string name="training_stopwatch_title">Cronómetro</string>
+    <string name="training_stopwatch_target">%1$s · Objetivo %2$s</string>
+    <string name="training_interval_label">Intervalo %1$d</string>
+    <string name="training_settings_spoken">Ajustes: %1$s</string>
+    <string name="catalog_video">Ver video</string>
+    <string name="catalog_create_own">Crear “%1$s” como ejercicio propio</string>
+    <string name="planning_save_as_template">Guardar como plantilla</string>
+    <string name="planning_template_name">Nombre</string>
+    <string name="planning_template_from_session_hint">Se copian ejercicios, series e intervalos con repeticiones, pesos y duración.</string>
+    <string name="planning_template_saved">Plantilla guardada</string>
+    <string name="planning_template_saved_text">“%1$s” ya está en Plantillas, en la pestaña Fuerza.</string>
+    <string name="planning_template_not_saved">No guardado</string>
+    <plurals name="training_finish_open">
+        <item quantity="one">Queda %1$d serie abierta. Las series abiertas no se guardan.</item>
+        <item quantity="other">Quedan %1$d series abiertas. Las series abiertas no se guardan.</item>
+    </plurals>
+    <!-- /parity-a -->
     <!-- parity-d -->
     <string name="settings_reminder_title">Recordatorio</string>
     <string name="settings_sign_out">Cerrar sesión</string>

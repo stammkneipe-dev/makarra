@@ -206,7 +206,7 @@ private fun menuChoices(
 
 /** "Satz 2" or "Aufwärmen 1", counted by position inside the warm-ups or the work sets. */
 @Composable
-private fun setLabel(
+internal fun setLabel(
     exercise: DraftExercise,
     set: DraftSet,
 ): String {

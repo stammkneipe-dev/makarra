@@ -183,6 +183,12 @@ interface MakarraApi {
 
     suspend fun deleteTemplate(id: String)
 
+    /** `POST /api/sessions/{id}/template` ("Als Vorlage speichern"): a template from one session's logged sets. */
+    suspend fun templateFromSession(
+        sessionId: String,
+        title: String,
+    ): Template
+
     suspend fun programs(locale: String): List<Program>
 
     suspend fun program(
@@ -246,6 +252,12 @@ interface MakarraApi {
     suspend fun history(exerciseId: String): ExerciseHistory
 
     suspend fun personalBest(exerciseId: String): PersonalBest
+
+    /**
+     * `GET /api/exercises/{id}/progression`: the next-session suggestion the live workout prefills weights from
+     * (#125). Null when the suggestion `kind` is newer than this build.
+     */
+    suspend fun exerciseProgression(exerciseId: String): Progression?
 
     suspend fun muscleVolume(weeks: Int): MuscleVolume
 

@@ -41,6 +41,7 @@ import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
 import dev.stammkneipe.makarra.model.ExerciseMove
 import dev.stammkneipe.makarra.model.ExerciseProgress
+import dev.stammkneipe.makarra.model.FloatingAction
 import dev.stammkneipe.makarra.model.HealthRecorder
 import dev.stammkneipe.makarra.model.HistoryEntry
 import dev.stammkneipe.makarra.model.LiftSummary
@@ -99,9 +100,9 @@ import dev.stammkneipe.makarra.ui.tracking.HistoryActions
 import dev.stammkneipe.makarra.ui.tracking.HistoryScreen
 import dev.stammkneipe.makarra.ui.tracking.HistoryState
 import dev.stammkneipe.makarra.ui.training.BodyMap
-import dev.stammkneipe.makarra.ui.training.ExerciseCard
 import dev.stammkneipe.makarra.ui.training.LiveActions
-import dev.stammkneipe.makarra.ui.training.RestBanner
+import dev.stammkneipe.makarra.ui.training.LiveState
+import dev.stammkneipe.makarra.ui.training.LiveWorkoutScreen
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -135,6 +136,7 @@ class DemoActivity : ComponentActivity() {
                     SCENE_EXERCISE -> ExerciseScene()
                     SCENE_SHARE -> ShareScene()
                     SCENE_ONBOARDING -> OnboardingScene(intent.getStringExtra(EXTRA_STEP))
+                    ParityScenes.LIVE, ParityScenes.POSTED, ParityScenes.PICKER, ParityScenes.DETAIL -> ParityScene(scene)
                     else -> OverviewScene()
                 }
             }
@@ -355,7 +357,7 @@ private fun DashMutedText(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-private object NoOpLiveActions : LiveActions {
+internal object NoOpLiveActions : LiveActions {
     override fun toggle(
         exercise: LocalId,
         set: LocalId,
@@ -386,6 +388,8 @@ private object NoOpLiveActions : LiveActions {
     ) = Unit
 
     override fun completeStopwatch() = Unit
+
+    override fun perform(action: FloatingAction) = Unit
 
     override fun linkWithNext(exercise: LocalId) = Unit
 
@@ -447,7 +451,7 @@ private fun set(
         holdSeconds = null,
     )
 
-private fun demoDraft(withRest: Boolean): WorkoutDraft {
+internal fun demoDraft(withRest: Boolean): WorkoutDraft {
     val bench =
         DraftExercise(
             id = LocalId("ex-bench"),
@@ -496,27 +500,10 @@ private fun demoDraft(withRest: Boolean): WorkoutDraft {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
+/** The real live screen with the demo draft: options menu, exercise cards and the floating bar. */
 @Composable
 private fun LiveScene(rest: Boolean) {
-    val draft = demoDraft(rest)
-    Scaffold(
-        topBar = { TopAppBar(title = { Text(draft.title) }) },
-        containerColor = MaterialTheme.colorScheme.background,
-    ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
-            (draft.rest as? RestState.Running)?.let { RestBanner(it, onSkip = {}) }
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(draft.exercises.size, key = { index -> draft.exercises[index].id.value }) { index ->
-                    ExerciseCard(index, draft, NoOpLiveActions)
-                }
-            }
-        }
-    }
+    LiveWorkoutScreen(LiveState.Active(demoDraft(rest)), NoOpLiveActions, onAddExercise = {})
 }
 
 @Composable

@@ -150,9 +150,13 @@ class FinishWorkoutTest {
             assertIs<ApiFailure.Unavailable>(assertIs<FinishOutcome.Failed>(failed).failure)
             assertEquals("app-fixed", assertNotNull(store.draft).clientRequestId)
 
+            assertNull(finish.takePostedSessionId())
             reply(201, SESSION)
             assertEquals(FinishOutcome.Posted, finish.finish())
             assertNull(store.draft)
+            // "Als Vorlage speichern" posts to the server's id, handed out once.
+            assertEquals("s1", finish.takePostedSessionId())
+            assertNull(finish.takePostedSessionId())
             val sent = posts().map { it.body?.utf8().orEmpty() }
             assertEquals(2, sent.size)
             sent.forEach { assertTrue(it.contains(""""client_request_id":"app-fixed""""), it) }

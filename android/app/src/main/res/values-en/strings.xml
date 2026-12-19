@@ -118,7 +118,6 @@
     <string name="training_menu_unlink">Break up superset</string>
     <string name="training_menu_suggest_warmups">Suggest warm-ups</string>
     <string name="training_menu_swap">Swap exercise</string>
-    <string name="training_keep_screen_on">Keep screen on</string>
     <string name="swap_title">Swap exercise</string>
     <string name="swap_search">Search exercise</string>
     <string name="swap_offline">Offline: exercises with the same primary muscle from the cached catalog.</string>
@@ -575,6 +574,35 @@
     <string name="planning_distance_km">%1$s km</string>
     <string name="planning_set_one">1 set</string>
     <string name="planning_interval_one">1 interval</string>
+    <!-- parity-a -->
+    <string name="training_options">Workout options</string>
+    <string name="training_end_early">End workout early</string>
+    <string name="training_discard_workout">Discard workout</string>
+    <string name="training_finish_title">End workout?</string>
+    <string name="training_finish_all_done">All sets done.</string>
+    <string name="training_keep_training">Keep training</string>
+    <string name="training_end_workout">End workout</string>
+    <string name="training_bar_set_done">Set done</string>
+    <string name="training_complete_label">Complete %1$s</string>
+    <string name="training_start_label">Start %1$s</string>
+    <string name="training_stopwatch_stop_bar">Stop stopwatch</string>
+    <string name="training_stopwatch_title">Stopwatch</string>
+    <string name="training_stopwatch_target">%1$s · Target %2$s</string>
+    <string name="training_interval_label">Interval %1$d</string>
+    <string name="training_settings_spoken">Settings: %1$s</string>
+    <string name="catalog_video">Watch video</string>
+    <string name="catalog_create_own">Create “%1$s” as your own exercise</string>
+    <string name="planning_save_as_template">Save as template</string>
+    <string name="planning_template_name">Name</string>
+    <string name="planning_template_from_session_hint">Exercises, sets and intervals are copied with reps, weights and duration.</string>
+    <string name="planning_template_saved">Template saved</string>
+    <string name="planning_template_saved_text">“%1$s” is now under Templates in the Strength tab.</string>
+    <string name="planning_template_not_saved">Not saved</string>
+    <plurals name="training_finish_open">
+        <item quantity="one">%1$d set still open. Open sets are not saved.</item>
+        <item quantity="other">%1$d sets still open. Open sets are not saved.</item>
+    </plurals>
+    <!-- /parity-a -->
     <!-- parity-d -->
     <string name="settings_reminder_title">Reminder</string>
     <string name="settings_sign_out">Sign out</string>

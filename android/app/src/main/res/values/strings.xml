@@ -120,7 +120,6 @@
     <string name="training_menu_unlink">Supersatz auflösen</string>
     <string name="training_menu_suggest_warmups">Aufwärmen vorschlagen</string>
     <string name="training_menu_swap">Übung tauschen</string>
-    <string name="training_keep_screen_on">Bildschirm an lassen</string>
     <string name="swap_title">Übung tauschen</string>
     <string name="swap_search">Übung suchen</string>
     <string name="swap_offline">Offline: Übungen mit demselben Hauptmuskel aus dem gespeicherten Katalog.</string>
@@ -577,6 +576,35 @@
     <string name="planning_distance_km">%1$s km</string>
     <string name="planning_set_one">1 Satz</string>
     <string name="planning_interval_one">1 Intervall</string>
+    <!-- parity-a -->
+    <string name="training_options">Trainingsoptionen</string>
+    <string name="training_end_early">Training vorzeitig beenden</string>
+    <string name="training_discard_workout">Training verwerfen</string>
+    <string name="training_finish_title">Training beenden?</string>
+    <string name="training_finish_all_done">Alle Sätze erledigt.</string>
+    <string name="training_keep_training">Weiter trainieren</string>
+    <string name="training_end_workout">Training beenden</string>
+    <string name="training_bar_set_done">Satz erledigt</string>
+    <string name="training_complete_label">%1$s erledigen</string>
+    <string name="training_start_label">%1$s starten</string>
+    <string name="training_stopwatch_stop_bar">Stoppuhr stoppen</string>
+    <string name="training_stopwatch_title">Stoppuhr</string>
+    <string name="training_stopwatch_target">%1$s · Ziel %2$s</string>
+    <string name="training_interval_label">Intervall %1$d</string>
+    <string name="training_settings_spoken">Einstellungen: %1$s</string>
+    <string name="catalog_video">Video ansehen</string>
+    <string name="catalog_create_own">„%1$s“ als eigene Übung anlegen</string>
+    <string name="planning_save_as_template">Als Vorlage speichern</string>
+    <string name="planning_template_name">Name</string>
+    <string name="planning_template_from_session_hint">Übungen, Sätze und Intervalle werden mit Wiederholungen, Gewichten und Dauer übernommen.</string>
+    <string name="planning_template_saved">Vorlage gespeichert</string>
+    <string name="planning_template_saved_text">„%1$s“ steht jetzt unter Vorlagen im Kraft-Tab.</string>
+    <string name="planning_template_not_saved">Nicht gespeichert</string>
+    <plurals name="training_finish_open">
+        <item quantity="one">Noch %1$d Satz offen. Offene Sätze werden nicht gespeichert.</item>
+        <item quantity="other">Noch %1$d Sätze offen. Offene Sätze werden nicht gespeichert.</item>
+    </plurals>
+    <!-- /parity-a -->
     <!-- parity-d -->
     <string name="settings_reminder_title">Erinnerung</string>
     <string name="settings_sign_out">Abmelden</string>

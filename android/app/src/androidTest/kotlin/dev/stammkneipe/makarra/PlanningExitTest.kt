@@ -377,8 +377,10 @@ class PlanningExitTest {
         waitForAccessibilityNode(text(R.string.planning_week))
 
         clickAccessibility(text(R.string.planning_start))
-        waitForAccessibilityNode(text(R.string.training_discard))
-        clickAccessibility(text(R.string.training_discard))
+        waitForAccessibilityNode(text(R.string.training_options))
+        clickAccessibility(text(R.string.training_options))
+        waitForAccessibilityNode(text(R.string.training_discard_workout))
+        clickAccessibility(text(R.string.training_discard_workout))
         waitForAccessibilityNode(text(R.string.training_discard_title))
         clickAccessibility(text(R.string.training_discard))
         waitForAccessibilityNode(text(R.string.planning_start))
