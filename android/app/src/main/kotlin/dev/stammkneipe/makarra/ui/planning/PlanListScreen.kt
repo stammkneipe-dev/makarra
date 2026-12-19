@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ApiFailure
+import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.Template
@@ -46,6 +47,8 @@ import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.BackButton
+import dev.stammkneipe.makarra.ui.exercises.ExerciseInfoHost
+import dev.stammkneipe.makarra.ui.exercises.rememberExerciseInfoController
 
 /**
  * #160: today through six days, then the templates and routines. Only today's open plans can be started;
@@ -57,7 +60,9 @@ fun PlanListScreen(
     state: PlanListState,
     actions: PlanListActions,
     onBack: () -> Unit,
+    loadExercise: suspend (String) -> Exercise? = { null },
 ) {
+    val info = rememberExerciseInfoController(loadExercise)
     Scaffold(
         topBar = {
             TopAppBar(
@@ -88,15 +93,17 @@ fun PlanListScreen(
         ) {
             state.failure?.let { failure -> item { FailureRow(failure, actions::dismissFailure) } }
             if (state.offline) item { Muted(R.string.planning_offline_list) }
-            plans(state, actions)
+            plans(state, actions, info::show)
             templates(state.templates, actions)
         }
     }
+    ExerciseInfoHost(info)
 }
 
 private fun LazyListScope.plans(
     state: PlanListState,
     actions: PlanListActions,
+    onInfo: (String) -> Unit,
 ) {
     item { DashSectionTitle(stringResource(R.string.planning_week)) }
     when (val plans = state.plans) {
@@ -108,7 +115,7 @@ private fun LazyListScope.plans(
             } else {
                 items(plans.value, key = { "plan-${it.id}" }) { plan ->
                     val startable = plan.plannedOn == state.today && plan.status == PlanStatus.Planned
-                    PlanCard(plan, startable, actions)
+                    PlanCard(plan, startable, actions, onInfo)
                 }
             }
     }
@@ -140,6 +147,7 @@ private fun PlanCard(
     plan: Plan,
     startable: Boolean,
     actions: PlanListActions,
+    onInfo: (String) -> Unit,
 ) {
     DashCard {
         Text(
@@ -148,6 +156,7 @@ private fun PlanCard(
             color = if (startable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         PlanSummary(plan)
+        PlanExerciseRows(plan, onInfo)
         if (startable) {
             ProminentButton(
                 onClick = { actions.start(plan) },

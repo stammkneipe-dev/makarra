@@ -45,6 +45,7 @@ import dev.stammkneipe.makarra.ui.UpdateRequiredScreen
 import dev.stammkneipe.makarra.ui.WidgetOpen
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.exercises.LocalGymEquipment
+import dev.stammkneipe.makarra.ui.exercises.MachineSettingsDeps
 import dev.stammkneipe.makarra.ui.login.LoginScreen
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingRoute
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingShow
@@ -165,6 +166,7 @@ class MakarraActivity : ComponentActivity() {
                         .exercises()
                         .firstOrNull { it.id == id }
                 },
+                settings = MachineSettingsDeps(holder.graph.api) { holder.graph.session.signOut() },
             ),
             holder.graph.planning,
             holder.graph.stats,

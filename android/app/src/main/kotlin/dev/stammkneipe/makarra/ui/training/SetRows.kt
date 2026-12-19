@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,11 +45,18 @@ import dev.stammkneipe.makarra.model.DraftSet
 import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
+import dev.stammkneipe.makarra.model.ExerciseMove
+import dev.stammkneipe.makarra.model.MAX_WARMUP_SETS
+import dev.stammkneipe.makarra.model.MAX_WORK_SETS
 import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.Plates
 import dev.stammkneipe.makarra.model.SetPath
 import dev.stammkneipe.makarra.model.SetType
 import dev.stammkneipe.makarra.model.WorkoutDraft
+import dev.stammkneipe.makarra.model.canCopyPrevious
+import dev.stammkneipe.makarra.model.canMoveExercise
+import dev.stammkneipe.makarra.model.canSuggestWarmups
+import dev.stammkneipe.makarra.model.isCardioEntry
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.Stepper
 import dev.stammkneipe.makarra.ui.rpeText
@@ -70,7 +78,13 @@ internal fun ExerciseCard(
     val exercise = draft.exercises[index]
     val supersets = DefaultWatchFlow.blocks(draft.exercises).filter { it.size > 1 }
     val groupIndex = supersets.indexOfFirst { index in it }
-    val choices = menuChoices(draft, index, inSuperset = groupIndex >= 0)
+    val choices =
+        menuChoices(
+            draft,
+            index,
+            inSuperset = groupIndex >= 0,
+            canRememberSettings = handlers.canRememberSettings,
+        )
     val next = DefaultWatchFlow.nextOpenSet(draft.exercises)
     val colors = MaterialTheme.colorScheme
     Card(
@@ -93,7 +107,7 @@ internal fun ExerciseCard(
                         onStop = actions::completeStopwatch,
                     )
                 } else {
-                    RepSetRow(label, set, actions, exercise, plates)
+                    RepSetRow(label, set, actions, exercise, plates, draft)
                 }
             }
         }
@@ -139,33 +153,54 @@ internal data class MenuActions(
     val unlink: () -> Unit,
     val suggestWarmups: () -> Unit,
     val swap: () -> Unit,
+    val addWorkSet: () -> Unit = {},
+    val addWarmupSet: () -> Unit = {},
+    val changeRest: () -> Unit = {},
+    val rememberSettings: () -> Unit = {},
+    val move: (ExerciseMove) -> Unit = {},
 )
 
-/** What the menu of one exercise offers; the screen decides from the draft (issue #158). */
+/** What the menu of one exercise offers; the screen decides from the draft (issue #158, iOS parity). */
 internal data class MenuChoices(
     val canLinkNext: Boolean,
     val inSuperset: Boolean,
     val canSuggestWarmups: Boolean,
     val canSwap: Boolean,
+    val isCardio: Boolean = false,
+    val offersWarmupRamp: Boolean = true,
+    val canAddWorkSet: Boolean = true,
+    val canAddWarmupSet: Boolean = true,
+    val canChangeRest: Boolean = true,
+    val canRememberSettings: Boolean = false,
+    val moves: List<ExerciseMove> = emptyList(),
 )
 
-/** Link is offered when a next exercise exists and is not already in the same superset; warm-ups for reps. */
+/** The choices of one exercise: cardio only moves; strength offers warm-ups, sets, rest, swap and link. */
 private fun menuChoices(
     draft: WorkoutDraft,
     index: Int,
     inSuperset: Boolean,
+    canRememberSettings: Boolean,
 ): MenuChoices {
     val exercise = draft.exercises[index]
     val next = draft.exercises.getOrNull(index + 1)
     val joined = exercise.superset != null && next?.superset == exercise.superset
+    val cardio = exercise.isCardioEntry()
+    val reps = !cardio && exercise.kind == ExerciseKind.Strength && exercise.measure == ExerciseMeasure.Reps
     return MenuChoices(
-        canLinkNext = next != null && !joined,
+        canLinkNext = next != null && !joined && !cardio && !next.isCardioEntry(),
         inSuperset = inSuperset,
-        canSuggestWarmups = exercise.kind == ExerciseKind.Strength && exercise.measure == ExerciseMeasure.Reps,
+        canSuggestWarmups = reps && canSuggestWarmups(exercise),
         canSwap =
-            exercise.kind != ExerciseKind.Cardio &&
-                exercise.sets.none { it.cardio != null } &&
+            !cardio &&
                 exercise.sets.any { !it.done },
+        isCardio = cardio,
+        offersWarmupRamp = reps,
+        canAddWorkSet = !cardio && exercise.sets.count { !it.warmup } < MAX_WORK_SETS,
+        canAddWarmupSet = !cardio && exercise.sets.count { it.warmup } < MAX_WARMUP_SETS,
+        canChangeRest = !cardio,
+        canRememberSettings = canRememberSettings && !cardio,
+        moves = ExerciseMove.entries.filter { canMoveExercise(draft, exercise.id, it) },
     )
 }
 
@@ -180,6 +215,7 @@ private fun setLabel(
 }
 
 /** Reps and weight steppers and the done button (issue #155 step 5). A done set is read-only. */
+@Suppress("LongParameterList") // The row edits one set with its exercise, draft, actions and plates.
 @Composable
 private fun RepSetRow(
     label: String,
@@ -187,6 +223,7 @@ private fun RepSetRow(
     actions: LiveActions,
     exercise: DraftExercise,
     plates: PlateSettings,
+    draft: WorkoutDraft,
 ) {
     val edit = { reps: Int, weight: Double? -> actions.edit(exercise.id, set.id, reps, weight) }
     // Set type, RPE and RIR stay behind this toggle (issue #288), so the default row is unchanged.
@@ -202,7 +239,7 @@ private fun RepSetRow(
             Spacer(Modifier.weight(1f))
             DoneButton(set.done, label) { actions.toggle(exercise.id, set.id) }
         }
-        if (showsEffort && !set.done) EffortRow(set, actions, exercise)
+        if (showsEffort && !set.done) EffortRow(set, actions, exercise, draft)
         // The barbell plates follow the stepper live (ADR-029); done sets show nothing.
         val weightKg = set.weightKg
         if (!set.done && exercise.equipment == ExerciseEquipment.Barbell && weightKg != null) {
@@ -266,12 +303,21 @@ private fun EffortRow(
     set: DraftSet,
     actions: LiveActions,
     exercise: DraftExercise,
+    draft: WorkoutDraft,
 ) {
     FlowRow(
         Modifier.padding(end = Dash.pad, bottom = Dash.row),
         horizontalArrangement = Arrangement.spacedBy(Dash.row),
         verticalArrangement = Arrangement.spacedBy(Dash.unit),
     ) {
+        if (canCopyPrevious(draft, exercise.id, set.id)) {
+            TextButton(onClick = { actions.copyPrevious(exercise.id, set.id) }) {
+                Text(stringResource(R.string.training_copy_previous))
+            }
+        }
+        TextButton(onClick = { actions.toggleWarmup(exercise.id, set.id) }) {
+            Text(stringResource(if (set.warmup) R.string.training_as_work_set else R.string.training_as_warmup))
+        }
         SetType.entries.forEach { type ->
             FilterChip(
                 selected = set.setType == type,

@@ -51,6 +51,7 @@ import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.ExerciseMove
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.RestState
@@ -197,6 +198,30 @@ interface LiveActions {
 
     fun suggestWarmups(exercise: LocalId)
 
+    fun addWorkSet(exercise: LocalId)
+
+    fun addWarmupSet(exercise: LocalId)
+
+    fun setRest(
+        exercise: LocalId,
+        seconds: Int,
+    )
+
+    fun copyPrevious(
+        exercise: LocalId,
+        set: LocalId,
+    )
+
+    fun toggleWarmup(
+        exercise: LocalId,
+        set: LocalId,
+    )
+
+    fun moveExercise(
+        exercise: LocalId,
+        move: ExerciseMove,
+    )
+
     fun swap(
         exercise: LocalId,
         replacement: Exercise,
@@ -251,6 +276,30 @@ class ViewModelLiveActions(
 
     override fun suggestWarmups(exercise: LocalId) = model.suggestWarmups(exercise)
 
+    override fun addWorkSet(exercise: LocalId) = model.addWorkSet(exercise)
+
+    override fun addWarmupSet(exercise: LocalId) = model.addWarmupSet(exercise)
+
+    override fun setRest(
+        exercise: LocalId,
+        seconds: Int,
+    ) = model.setRest(exercise, seconds)
+
+    override fun copyPrevious(
+        exercise: LocalId,
+        set: LocalId,
+    ) = model.copyPrevious(exercise, set)
+
+    override fun toggleWarmup(
+        exercise: LocalId,
+        set: LocalId,
+    ) = model.toggleWarmup(exercise, set)
+
+    override fun moveExercise(
+        exercise: LocalId,
+        move: ExerciseMove,
+    ) = model.moveExercise(exercise, move)
+
     override fun swap(
         exercise: LocalId,
         replacement: Exercise,
@@ -294,7 +343,7 @@ private fun StartScreen(
 }
 
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
-@Suppress("LongParameterList") // State, actions, callbacks, plates (ADR-029), swap sources (#276) and options (#373).
+@Suppress("LongParameterList", "LongMethod") // State, actions, callbacks, plates, sources, options and dialogs.
 @Composable
 fun LiveWorkoutScreen(
     state: LiveState.Active,
@@ -310,8 +359,19 @@ fun LiveWorkoutScreen(
     val notice = state.notice
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     var swapping by remember { mutableStateOf<LocalId?>(null) }
+    var resting by remember { mutableStateOf<LocalId?>(null) }
+    var remembering by remember { mutableStateOf<LocalId?>(null) }
+    var ordering by rememberSaveable { mutableStateOf(false) }
     val info = rememberExerciseInfoController(sources::exercise)
-    val handlers = ExerciseListHandlers(add = onAddExercise, swap = { swapping = it }, info = info::show)
+    val handlers =
+        ExerciseListHandlers(
+            add = onAddExercise,
+            swap = { swapping = it },
+            info = info::show,
+            rest = { resting = it },
+            settings = { remembering = it },
+            canRememberSettings = sources.settings != null,
+        )
     // #214: the phone gong of a watch-recorded workout sounds only while this screen is resumed.
     // #373: the screen stays on only while it is resumed too; the flag goes with the composition.
     val resumed = rememberResumed(options.onForeground)
@@ -334,7 +394,12 @@ fun LiveWorkoutScreen(
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(draft.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                    WorkoutActions(finishing, actions::finish) { confirmDiscard = true }
+                    WorkoutActions(
+                        finishing = finishing,
+                        canOrder = draft.exercises.size > 1,
+                        onOrder = { ordering = true },
+                        onFinish = actions::finish,
+                    ) { confirmDiscard = true }
                 }
             }
         },
@@ -358,16 +423,48 @@ fun LiveWorkoutScreen(
         )
     }
     SwapDialog(swapping, draft, actions, sources) { swapping = null }
+    draft.exercises.firstOrNull { it.id == resting }?.let { exercise ->
+        RestDialog(
+            exercise = exercise,
+            onSave = { seconds ->
+                actions.setRest(exercise.id, seconds)
+                resting = null
+            },
+            onDismiss = { resting = null },
+        )
+    }
+    val settings = sources.settings
+    if (settings != null) {
+        draft.exercises.firstOrNull { it.id == remembering }?.let { exercise ->
+            MachineSettingsDialog(exercise, settings) { remembering = null }
+        }
+    }
+    if (ordering) {
+        OrderDialog(
+            draft = draft,
+            onMove = actions::moveExercise,
+            onDismiss = { ordering = false },
+        )
+    }
     ExerciseInfoHost(info)
 }
 
 @Composable
 private fun WorkoutActions(
     finishing: Boolean,
+    canOrder: Boolean,
+    onOrder: () -> Unit,
     onFinish: () -> Unit,
     onDiscard: () -> Unit,
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(GAP)) {
+        if (canOrder) {
+            TextButton(
+                onClick = onOrder,
+                enabled = !finishing,
+                modifier = Modifier.heightIn(min = TOUCH_TARGET),
+            ) { Text(stringResource(R.string.training_order_title)) }
+        }
         TextButton(
             onClick = onDiscard,
             enabled = !finishing,
@@ -411,6 +508,9 @@ internal data class ExerciseListHandlers(
     val add: () -> Unit,
     val swap: (LocalId) -> Unit,
     val info: (String) -> Unit,
+    val rest: (LocalId) -> Unit = {},
+    val settings: (LocalId) -> Unit = {},
+    val canRememberSettings: Boolean = false,
 )
 
 @Composable
