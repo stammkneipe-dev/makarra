@@ -37,6 +37,8 @@
     <string name="catalog_edit">Bearbeiten</string>
     <string name="catalog_back">Zurück</string>
     <string name="catalog_steps">Anleitung</string>
+    <string name="catalog_play">Bewegungsablauf abspielen</string>
+    <string name="catalog_pause">Bewegungsablauf pausieren</string>
     <string name="catalog_image">Bild %1$d von %2$d</string>
     <string name="catalog_missing">Diese Übung gibt es nicht mehr.</string>
     <string name="catalog_settings">Maschineneinstellungen</string>

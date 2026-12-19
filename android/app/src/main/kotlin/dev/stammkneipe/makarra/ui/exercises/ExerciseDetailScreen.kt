@@ -1,12 +1,9 @@
 package dev.stammkneipe.makarra.ui.exercises
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -26,24 +23,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.ui.kraftChipColors
 import java.util.Locale
 
-private const val IMAGE_ASPECT = 4f / 3f
-
-/**
- * #154 step 3: [Exercise.displayInstructions] and the images `0 until imageCount` from [Exercise.imageUrl]. An image
- * that fails to load leaves its box empty.
- */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun ExerciseDetailScreen(
@@ -61,15 +51,11 @@ fun ExerciseDetailScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    FlowRow(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(shown?.displayName.orEmpty())
-                        if (shown?.isOwn == true && onEdit != null) {
-                            TextButton(onClick = { onEdit(shown) }) { Text(stringResource(R.string.catalog_edit)) }
-                        }
+                    Text(shown?.displayName.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
+                actions = {
+                    if (shown?.isOwn == true && onEdit != null) {
+                        TextButton(onClick = { onEdit(shown) }) { Text(stringResource(R.string.catalog_edit)) }
                     }
                 },
                 navigationIcon = { BackButton(onBack) },
@@ -104,9 +90,7 @@ private fun Detail(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        for (index in 0 until exercise.imageCount) {
-            ExerciseImage(exercise, index)
-        }
+        if (exercise.imageCount > 0) ExercisePositions(exercise)
         // iOS ExerciseDetailView order: video under the title block, then machine settings, the note, the steps.
         exercise.watchableVideo()?.let { video ->
             val uri = LocalUriHandler.current
@@ -123,14 +107,16 @@ private fun Detail(
         }
         exercise.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         if (hasTranslated) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = !showEnglish,
+                    colors = kraftChipColors(),
                     onClick = { showEnglish = false },
                     label = { Text(languageName(appLanguage)) },
                 )
                 FilterChip(
                     selected = showEnglish,
+                    colors = kraftChipColors(),
                     onClick = { showEnglish = true },
                     label = { Text("English") },
                 )
@@ -149,26 +135,6 @@ private fun Detail(
 internal fun Exercise.watchableVideo(): String? {
     val url = videoUrl?.trim() ?: return null
     return url.takeIf { it.startsWith("https://") || it.startsWith("http://") }
-}
-
-@Composable
-private fun ExerciseImage(
-    exercise: Exercise,
-    index: Int,
-) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .aspectRatio(IMAGE_ASPECT)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        AsyncImage(
-            model = exercise.imageUrl(index),
-            contentDescription = stringResource(R.string.catalog_image, index + 1, exercise.imageCount),
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize(),
-        )
-    }
 }
 
 /** A language's own name (Deutsch, Español, Українська, العربية); fallback to the code. */

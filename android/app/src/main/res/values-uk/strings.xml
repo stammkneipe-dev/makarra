@@ -35,6 +35,8 @@
     <string name="catalog_edit">Редагувати</string>
     <string name="catalog_back">Назад</string>
     <string name="catalog_steps">Як виконувати</string>
+    <string name="catalog_play">Відтворити рух</string>
+    <string name="catalog_pause">Призупинити рух</string>
     <string name="catalog_image">Зображення %1$d з %2$d</string>
     <string name="catalog_missing">Цієї вправи більше немає.</string>
     <string name="catalog_settings">Налаштування тренажера</string>

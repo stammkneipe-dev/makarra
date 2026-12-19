@@ -35,6 +35,8 @@
     <string name="catalog_edit">Edit</string>
     <string name="catalog_back">Back</string>
     <string name="catalog_steps">How to</string>
+    <string name="catalog_play">Play movement</string>
+    <string name="catalog_pause">Pause movement</string>
     <string name="catalog_image">Image %1$d of %2$d</string>
     <string name="catalog_missing">This exercise no longer exists.</string>
     <string name="catalog_settings">Machine settings</string>

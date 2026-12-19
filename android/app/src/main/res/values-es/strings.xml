@@ -35,6 +35,8 @@
     <string name="catalog_edit">Editar</string>
     <string name="catalog_back">Atrás</string>
     <string name="catalog_steps">Instrucciones</string>
+    <string name="catalog_play">Reproducir el movimiento</string>
+    <string name="catalog_pause">Pausar el movimiento</string>
     <string name="catalog_image">Imagen %1$d de %2$d</string>
     <string name="catalog_missing">Este ejercicio ya no existe.</string>
     <string name="catalog_settings">Ajustes de máquina</string>

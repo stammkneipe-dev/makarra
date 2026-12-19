@@ -38,6 +38,8 @@
     <string name="catalog_edit">تعديل</string>
     <string name="catalog_back">رجوع</string>
     <string name="catalog_steps">التعليمات</string>
+    <string name="catalog_play">تشغيل عرض الحركة</string>
+    <string name="catalog_pause">إيقاف عرض الحركة مؤقتًا</string>
     <string name="catalog_image">الصورة %1$d من %2$d</string>
     <string name="catalog_missing">هذا التمرين لم يعد موجودًا.</string>
     <string name="catalog_settings">إعدادات الآلة</string>
