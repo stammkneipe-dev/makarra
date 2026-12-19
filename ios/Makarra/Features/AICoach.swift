@@ -67,7 +67,13 @@ private struct CoachLine: Identifiable {
 struct AICoach: View {
     let app: LoginState
     var answers: ProgramAnswers?
+    var preferences = ""
     var finished: (() async -> Void)?
+
+    static func available(in app: LoginState) async -> Bool {
+        let status: CoachStatus? = try? await app.send(Endpoint(.get, ["api", "coach", "status"]))
+        return status?.available == true && status?.provider != nil
+    }
     private enum Phase { case loading, offline, consent(CoachProvider), chat }
     @State private var phase = Phase.loading
     @State private var lines: [CoachLine] = []
@@ -160,6 +166,9 @@ struct AICoach: View {
                     HStack { planActions }
                     VStack { planActions }
                 }.buttonStyle(.bordered).tint(Color.kraftFill)
+                Button("Wann ist mein nächstes Training?") {
+                    draft = String(localized: "Wann ist mein nächstes Training?")
+                }.buttonStyle(.bordered).tint(Color.kraftFill)
             }
             HStack {
                 TextField("Frage zum Training", text: $draft, axis: .vertical)
@@ -212,7 +221,10 @@ struct AICoach: View {
         lines = history.turns.flatMap { [CoachLine(body: $0.message, mine: true), CoachLine(body: $0.reply, mine: false)] }
         phase = .chat
         if let answers, !proposed {
-            try await send(String(localized: "Schlag mir einen Trainingsplan vor."), answers: answers)
+            let request = [String(localized: "Schlag mir einen Trainingsplan vor."),
+                           answers.experience.label, preferences.trimmingCharacters(in: .whitespacesAndNewlines)]
+                .filter { !$0.isEmpty }.joined(separator: "\n")
+            try await send(request, answers: answers)
             proposed = true
         }
     }
