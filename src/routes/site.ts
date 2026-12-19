@@ -81,10 +81,20 @@ export function siteFallback(c: Context<{ Bindings: Env }>): Response {
   const isRead = c.req.method === "GET" || c.req.method === "HEAD";
 
   if (isRead && url.pathname !== "/" && url.pathname.endsWith("/"))
-    return c.redirect(url.pathname.replace(/\/+$/u, "") + url.search, 301);
+    return c.redirect(canonicalPath(url.pathname) + url.search, 301);
 
   if (url.pathname.startsWith("/api/"))
     return c.json(errorBody("not_found", "No such route."), 404);
 
   return c.html(notFoundPage(), 404);
+}
+
+/**
+ * Same-origin path without the trailing slash. Leading slashes and backslashes collapse to one
+ * slash, because a Location of `//host` or `/\host` sends the browser to another origin.
+ */
+function canonicalPath(pathname: string): string {
+  const trimmed = pathname.replace(/\/+$/u, "").replace(/^[/\\]+/u, "");
+
+  return `/${trimmed}`;
 }

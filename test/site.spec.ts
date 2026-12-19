@@ -204,6 +204,21 @@ describe("public site hardening", () => {
     expect(response.status).toBe(301);
     expect(response.headers.get("location")).toBe("/impressum");
   });
+
+  it.each(["//evil.example/", "/%5Cevil.example/", "///evil.example/", "///"])(
+    "keeps the trailing-slash redirect for %s on this origin",
+    async (path) => {
+      const response = await appFetch(path);
+      const location = String(response.headers.get("location"));
+
+      expect(response.status).toBe(301);
+      expect(location).toMatch(/^\/[^/\\]*/u);
+      expect(location.slice(1, 2)).not.toMatch(/[/\\]/u);
+      expect(new URL(location, "https://makarra.stammkneipe.dev").host).toBe(
+        "makarra.stammkneipe.dev",
+      );
+    },
+  );
 });
 
 function cssToken(block: string, name: string): string {
