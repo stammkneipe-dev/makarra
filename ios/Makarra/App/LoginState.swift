@@ -51,6 +51,11 @@ final class LoginState {
 
     static let logoutMarkerKey = "dev.stammkneipe.makarra.logoutPending"
     private static let planRangesKey = "__plans-ranges__"
+    /// One stable server user id per token scope, so a relaunch or an offline start still knows
+    /// which account device-local data (Health consent, the workout draft) belongs to.
+    private static let accountIDPrefix = "account.userID."
+
+    private static func accountIDKey(scope: String) -> String { accountIDPrefix + scope }
 
     private(set) var state: State
     /// Set by a 426 `client_outdated` (ADR-027): the root shows a blocking update screen. The
@@ -140,12 +145,37 @@ final class LoginState {
         return (try? vault.token()).flatMap { APIToken($0) } != nil
     }
 
-    /// Stable identity of the verified bearer token for device-local data such as Health consent
-    /// and anchors (#1), the same scope the offline cache uses. Nil while signed out. A token
-    /// rotation for the same account is a new identity and asks to reconnect Health explicitly.
-    var accountIdentity: String? {
-        guard let token = try? vault.token(), APIToken(token) != nil else { return nil }
-        return OfflineCache.scope(for: token)
+    /// The server's stable user id for the signed-in account, remembered per token scope. Nil
+    /// while signed out or before the first profile answer after the update.
+    var stableAccountIdentity: String? {
+        guard !logoutRetryNeeded, let token = try? vault.token(), APIToken(token) != nil else { return nil }
+        return defaults.string(forKey: Self.accountIDKey(scope: OfflineCache.scope(for: token)))
+    }
+
+    /// The identity device-local data used before the stable id existed: the token scope. Only
+    /// for migrating consent and draft owners, never for new data.
+    var legacyAccountIdentity: String? { cacheScope }
+
+    /// Stable identity for device-local data such as Health consent and anchors. It falls back
+    /// to the token scope until the first profile answer after the update, so nothing asks to
+    /// reconnect in that window; a token rotation stays the same account once the id is known.
+    var accountIdentity: String? { stableAccountIdentity ?? legacyAccountIdentity }
+
+    /// Resolves the stable account id once: from the last profile answer, or on a Worker that
+    /// does not send it yet, from the export document. Cheap after the first success.
+    @discardableResult
+    func resolveAccountIdentity() async -> String? {
+        if let known = stableAccountIdentity { return known }
+        guard !logoutRetryNeeded, let token = try? vault.token(), APIToken(token) != nil else { return nil }
+        if let id = profile?.id {
+            rememberAccountIdentity(id, token: token)
+            return id
+        }
+        guard let export = try? await send(.export) else { return nil }
+        // A late answer after sign-out or a token switch must not stamp the old account again.
+        guard !logoutRetryNeeded, (try? vault.token()) == token else { return nil }
+        rememberAccountIdentity(export.user.id, token: token)
+        return export.user.id
     }
 
     /// The stored token's kind for the diagnostics; the value itself never leaves the vault read.
@@ -344,6 +374,7 @@ final class LoginState {
         state = .signedIn(profile)
         cachedProfile = nil
         guard let scope = cacheScope else { return }
+        if let id = profile.id { defaults.set(id, forKey: Self.accountIDKey(scope: scope)) }
         if let data = try? MakarraJSON.encode(profile) {
             cache.save(data, for: Self.cacheKey(.profile), scope: scope)
         }
@@ -363,6 +394,7 @@ final class LoginState {
         restoreTask = nil
         // Nothing cached survives a sign-out: the next account starts clean (issue #203).
         cache.removeAll()
+        clearAccountIdentities()
         staleSources.removeAll()
         cachedAt = nil
         cachedProfile = nil
@@ -447,6 +479,7 @@ final class LoginState {
         cachedAt = nil
         staleSources.removeAll()
         cache.keepOnly(scope: OfflineCache.scope(for: token))
+        if let id = profile.id { rememberAccountIdentity(id, token: token) }
     }
 
     /// The last profile, for a launch that cannot reach the server. Undecodable bytes (an older
@@ -502,6 +535,18 @@ final class LoginState {
         logoutRetryNeeded = false
         if defaults.object(forKey: Self.logoutMarkerKey) != nil {
             defaults.removeObject(forKey: Self.logoutMarkerKey)
+        }
+    }
+
+    private func rememberAccountIdentity(_ id: String, token: String) {
+        let key = Self.accountIDKey(scope: OfflineCache.scope(for: token))
+        if defaults.string(forKey: key) != id { defaults.set(id, forKey: key) }
+    }
+
+    /// A sign-out drops every remembered id; the tokens they belonged to are gone with it.
+    private func clearAccountIdentities() {
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(Self.accountIDPrefix) {
+            defaults.removeObject(forKey: key)
         }
     }
 

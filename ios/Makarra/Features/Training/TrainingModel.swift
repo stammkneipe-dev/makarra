@@ -118,7 +118,7 @@ final class TrainingModel {
         self.watch = watch ?? PhoneWatchLink.shared
         self.watchStarter = watchStarter ?? SystemWatchStarter.shared
         self.defaults = defaults
-        owner = app.profile?.displayName
+        owner = app.stableAccountIdentity ?? app.profile?.displayName
         pendingRemovalID = defaults.string(forKey: Self.pendingRemovalKey)
         if let saved = store.load() {
             if let savedOwner = saved.owner, savedOwner != owner {
@@ -172,6 +172,9 @@ final class TrainingModel {
 
     /// Today's plans and the next six days.
     func load() async {
+        // The owner of the draft is the server id; on a Worker that does not send it with the
+        // profile yet, the export resolves it once.
+        _ = await app.resolveAccountIdentity()
         reconcileAccount()
         guard let today = CalendarDate.today(now: now()), let end = today.adding(days: 6) else {
             phase = .failed(.invalidRequest("no calendar date"))
@@ -862,23 +865,30 @@ extension TrainingModel {
 
     /// Resumes a draft only when it belongs to the signed-in account (#2), quarantining one that
     /// belongs to another account. Also restores a pending plan completion for this account (#22).
+    ///
+    /// The owner is the stable server user id. A draft stamped before that id existed carries the
+    /// display name instead; it counts as this account only while the name still matches, and is
+    /// restamped with the id in the same pass, so a later rename cannot lose it again.
     private func reconcileAccount() {
-        guard let current = app.profile?.displayName else { return }
-        if owner != current, let saved = draft, let savedOwner = saved.owner, savedOwner != current {
+        guard let profile = app.profile else { return }
+        let stable = app.stableAccountIdentity
+        let current = stable ?? profile.displayName
+        let legacyName = profile.displayName
+        // Only a known stable id makes the display name a legacy stamp; without it the name is
+        // still the best owner this Worker can offer.
+        let legacyIsCurrent = stable != nil && legacyName != current
+        func isLegacy(_ saved: String) -> Bool { legacyIsCurrent && saved == legacyName }
+
+        if owner != current, let saved = draft, let savedOwner = saved.owner,
+           savedOwner != current, !isLegacy(savedOwner) {
             try? store.quarantine(owner: savedOwner)
             detachTimersAndSurfaces()
             draft = nil
         }
         if let saved = quarantinedDraft {
             quarantinedDraft = nil
-            if saved.owner == current {
-                var adopted = saved
-                adopted.owner = current
-                draft = adopted
-                watchRest(adopted.rest.endsAt)
-                watchStopwatch(adopted.stopwatch)
-                watch.sync(adopted)
-                syncActivity(adopted)
+            if saved.owner == current || saved.owner.map(isLegacy) == true {
+                adopt(saved, owner: current)
             } else if let savedOwner = saved.owner {
                 try? store.quarantine(owner: savedOwner)
             }
@@ -887,14 +897,15 @@ extension TrainingModel {
             if restored.clientRequestID == pendingRemovalID {
                 draftSaveFailed = true
             } else {
-                var adopted = restored
-                adopted.owner = current
-                draft = adopted
-                persist(adopted, removedID: nil)
-                watchRest(adopted.rest.endsAt)
-                watchStopwatch(adopted.stopwatch)
-                watch.sync(adopted)
-                syncActivity(adopted)
+                adopt(restored, owner: current)
+            }
+        }
+        // A quarantine written before the stable id is filed under the display name.
+        if draft == nil, legacyIsCurrent, let restored = try? store.restoreQuarantined(owner: legacyName) {
+            if restored.owner == nil || restored.owner == legacyName {
+                adopt(restored, owner: current)
+            } else if let savedOwner = restored.owner {
+                try? store.quarantine(owner: savedOwner)
             }
         }
         owner = current
@@ -904,6 +915,18 @@ extension TrainingModel {
             persist(stamped, removedID: nil)
         }
         loadPendingPlan()
+    }
+
+    /// Takes a draft back as this account's and restamps its owner, so the migration happens once.
+    private func adopt(_ saved: WorkoutDraft, owner current: String) {
+        var adopted = saved
+        adopted.owner = current
+        draft = adopted
+        persist(adopted, removedID: nil)
+        watchRest(adopted.rest.endsAt)
+        watchStopwatch(adopted.stopwatch)
+        watch.sync(adopted)
+        syncActivity(adopted)
     }
 }
 

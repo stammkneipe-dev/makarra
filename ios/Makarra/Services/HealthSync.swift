@@ -107,7 +107,7 @@ final class HealthSync {
     var isConnected: Bool { isConnected(.workouts) || isConnected(.bodyMass) }
 
     func isConnected(_ scope: HealthScope) -> Bool {
-        guard let identity = app.accountIdentity,
+        guard let identity = currentIdentity(),
               defaults.string(forKey: scope.ownerKey) == identity,
               connectedAt(scope) != nil
         else { return false }
@@ -117,7 +117,7 @@ final class HealthSync {
     /// Asks iOS for access and remembers the scope as connected for the verified account. iOS
     /// never tells an app whether read access was denied; a denied read just returns nothing.
     func connect(_ scope: HealthScope) async -> Bool {
-        guard await store.requestAccess(scope), let identity = app.accountIdentity else { return false }
+        guard await store.requestAccess(scope), let identity = currentIdentity() else { return false }
         let previousOwner = defaults.string(forKey: scope.ownerKey)
         if previousOwner != identity {
             // Another account's consent, anchors and cutoffs never carry over (#1).
@@ -337,7 +337,7 @@ final class HealthSync {
     /// Writes a weigh-in made in the app.
     @discardableResult
     func exportWeight(kg: Double, at date: Date) async -> Bool {
-        guard let identity = app.accountIdentity, isConnected(.bodyMass) else { return false }
+        guard let identity = currentIdentity(), isConnected(.bodyMass) else { return false }
         do {
             try await store.saveWeight(kg: kg, at: date)
         } catch {
@@ -357,6 +357,30 @@ final class HealthSync {
 
     // MARK: - Account binding and cancellation
 
+    /// The account identity device-local Health state belongs to. Before the stable server id
+    /// existed this was the token scope; the first time the id is known the stored consent and
+    /// high-water marks are restamped, so the same account stays connected instead of being
+    /// asked again (#1).
+    private func currentIdentity() -> String? {
+        guard let stable = app.stableAccountIdentity else { return app.legacyAccountIdentity }
+        migrateLegacyOwner(to: stable)
+        return stable
+    }
+
+    /// Rewrites owner fields this build wrote under the token scope. Only the current token's
+    /// scope is migrated, so another account's consent is never adopted.
+    private func migrateLegacyOwner(to stable: String) {
+        guard let legacy = app.legacyAccountIdentity, legacy != stable else { return }
+        for scope in HealthScope.allCases where defaults.string(forKey: scope.ownerKey) == legacy {
+            defaults.set(stable, forKey: scope.ownerKey)
+        }
+        if let data = defaults.data(forKey: Self.weightHighWaterKey),
+           let highWater = try? MakarraJSON.decode(WeightHighWater.self, from: data),
+           highWater.owner == legacy {
+            saveHighWater(highWater.days, owner: stable)
+        }
+    }
+
     private struct ImportContext {
         let scope: HealthScope
         let identity: String
@@ -372,7 +396,7 @@ final class HealthSync {
     }
 
     private func importContext(_ scope: HealthScope) -> ImportContext? {
-        guard let identity = app.accountIdentity, isConnected(scope),
+        guard let identity = currentIdentity(), isConnected(scope),
               let gateID = ensureGate(scope),
               let gate = Self.gates[gateID]
         else { return nil }
@@ -380,7 +404,7 @@ final class HealthSync {
     }
 
     private func isCurrent(_ context: ImportContext) -> Bool {
-        guard !context.gate.isInvalid, let identity = app.accountIdentity, identity == context.identity,
+        guard !context.gate.isInvalid, let identity = currentIdentity(), identity == context.identity,
               defaults.string(forKey: context.scope.ownerKey) == context.identity,
               defaults.string(forKey: context.scope.gateKey) == context.gateID,
               connectedAt(context.scope) != nil

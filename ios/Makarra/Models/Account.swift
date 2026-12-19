@@ -29,6 +29,9 @@ struct Profile: Codable, Sendable, Equatable {
         }
     }
 
+    /// The account id, from a Worker that sends it. Optional so an older Worker still decodes;
+    /// `LoginState` then reads the id from the export document once.
+    let id: String?
     let displayName: String
     @Nullable var heightCm: Int?
     let weeklyStrengthTarget: Int
@@ -39,6 +42,7 @@ struct Profile: Codable, Sendable, Equatable {
     @Nullable var latestBodyweight: LatestBodyweight?
 
     enum CodingKeys: String, CodingKey {
+        case id
         case displayName = "display_name"
         case heightCm = "height_cm"
         case weeklyStrengthTarget = "weekly_strength_target"

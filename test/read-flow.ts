@@ -66,6 +66,7 @@ export const PhotoCompareSchema = z.strictObject({
 });
 
 export const ProfileSchema = z.strictObject({
+  id: z.string().optional(),
   display_name: z.string(),
   height_cm: z.number().nullable(),
   weekly_strength_target: z.number(),

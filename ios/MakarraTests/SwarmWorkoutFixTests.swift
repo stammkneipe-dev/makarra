@@ -32,8 +32,9 @@ private let w2PlanDoneJSON = #"""
  "exercises":[],"created_at":"2026-12-01T20:00:00.000Z","updated_at":"2026-12-02T18:00:00.000Z"}
 """#
 
-private func w2Profile(_ name: String) -> String {
-    #"{"display_name":"\#(name)","height_cm":null,"weekly_strength_target":3,"bar_weight_kg":20,"enabled_plates_kg":[],"plate_colors":{},"latest_bodyweight":null}"#
+private func w2Profile(_ name: String, id: String? = nil) -> String {
+    let idPart = id.map { #""id":"\#($0)","# } ?? ""
+    return #"{\#(idPart)"display_name":"\#(name)","height_cm":null,"weekly_strength_target":3,"bar_weight_kg":20,"enabled_plates_kg":[],"plate_colors":{},"latest_bodyweight":null}"#
 }
 
 private actor W2Gate {
@@ -175,7 +176,7 @@ private func w2Model(
     token: String = w2TokenA,
     restore: Bool = false
 ) async -> (TrainingModel, LoginState) {
-    let login = LoginState(vault: W2Vault(token)) { tokens in APIClient(transport: transport, tokens: tokens) }
+    let login = LoginState(vault: W2Vault(token), defaults: defaults) { tokens in APIClient(transport: transport, tokens: tokens) }
     if restore { await login.restore() }
     var sync = health
     if let healthStore, sync == nil {
@@ -208,7 +209,7 @@ struct SwarmDraftOwnershipTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = FileDraftStore(url: directory.appending(path: "workout-draft.json"))
         let transport = W2Transport([
-            "GET /api/profile": (200, w2Profile("anna")),
+            "GET /api/profile": (200, w2Profile("anna", id: "u-anna")),
             "GET /api/plans": (200, #"{"plans":[]}"#),
         ])
         let (modelA, loginA) = await w2Model(transport, store: store, token: w2TokenA, restore: true)
@@ -216,14 +217,14 @@ struct SwarmDraftOwnershipTests {
         modelA.startFree()
         modelA.addExercise(try MakarraJSON.decode(Exercise.self, from: Data(w2ExerciseJSON.utf8)))
         #expect(modelA.draft != nil)
-        #expect(store.load()?.owner == "anna")
+        #expect(store.load()?.owner == "u-anna")
         modelA.signedOut()
         #expect(modelA.draft == nil)
         // The file stays quarantined for anna, not deleted.
-        #expect(store.load()?.owner == "anna")
+        #expect(store.load()?.owner == "u-anna")
 
         // B signs in on the same device: the draft is not loaded, not shown, and gets quarantined.
-        transport.set("GET /api/profile", (200, w2Profile("berta")))
+        transport.set("GET /api/profile", (200, w2Profile("berta", id: "u-berta")))
         let (modelB, _) = await w2Model(transport, store: store, token: w2TokenB, restore: true)
         #expect(modelB.draft == nil)
         await modelB.load()
@@ -232,12 +233,78 @@ struct SwarmDraftOwnershipTests {
 
         // A signs back in, possibly with a rotated token: the quarantine restores the draft.
         let freshToken = "ft_" + String(repeating: "c", count: 43)
-        transport.set("GET /api/profile", (200, w2Profile("anna")))
+        transport.set("GET /api/profile", (200, w2Profile("anna", id: "u-anna")))
         let (modelA2, _) = await w2Model(transport, store: store, token: freshToken, restore: true)
         await modelA2.load()
         #expect(modelA2.draft != nil)
-        #expect(modelA2.draft?.owner == "anna")
+        #expect(modelA2.draft?.owner == "u-anna")
         _ = loginA
+    }
+
+    @Test func aRenameKeepsTheDraftOfTheSameAccount() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "swarm-w2-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = FileDraftStore(url: directory.appending(path: "workout-draft.json"))
+        let transport = W2Transport([
+            "GET /api/profile": (200, w2Profile("anna", id: "u-anna")),
+            "GET /api/plans": (200, #"{"plans":[]}"#),
+        ])
+        let (model, _) = await w2Model(transport, store: store, restore: true)
+        await model.load()
+        model.startFree()
+        model.addExercise(try MakarraJSON.decode(Exercise.self, from: Data(w2ExerciseJSON.utf8)))
+        #expect(model.draft?.owner == "u-anna")
+
+        // The same account under a new display name: the id keeps the draft.
+        transport.set("GET /api/profile", (200, w2Profile("anna-neu", id: "u-anna")))
+        await model.load()
+        #expect(model.draft != nil)
+        #expect(model.draft?.owner == "u-anna")
+        #expect(store.load()?.owner == "u-anna")
+    }
+
+    @Test func aDisplayNameStampedDraftIsMigratedOnceToTheStableID() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "swarm-w2-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = FileDraftStore(url: directory.appending(path: "workout-draft.json"))
+        let day = try #require(CalendarDate("2026-12-02"))
+        var legacy = WorkoutDraft.free(performedOn: day, clientRequestID: "app-legacy")
+        legacy.owner = "anna"
+        try store.save(legacy)
+        let transport = W2Transport([
+            "GET /api/profile": (200, w2Profile("anna", id: "u-anna")),
+            "GET /api/plans": (200, #"{"plans":[]}"#),
+        ])
+        let (model, _) = await w2Model(transport, store: store, restore: true)
+        await model.load()
+        #expect(model.draft?.clientRequestID == "app-legacy")
+        #expect(model.draft?.owner == "u-anna")
+        #expect(store.load()?.owner == "u-anna")
+    }
+
+    @Test func anotherAccountWithTheSameDisplayNameDoesNotGetTheDraft() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "swarm-w2-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = FileDraftStore(url: directory.appending(path: "workout-draft.json"))
+        let transport = W2Transport([
+            "GET /api/profile": (200, w2Profile("anna", id: "u-a")),
+            "GET /api/plans": (200, #"{"plans":[]}"#),
+        ])
+        let (modelA, _) = await w2Model(transport, store: store, restore: true)
+        await modelA.load()
+        modelA.startFree()
+        modelA.addExercise(try MakarraJSON.decode(Exercise.self, from: Data(w2ExerciseJSON.utf8)))
+        modelA.signedOut()
+
+        // Same display name, different account id: not this account's draft.
+        transport.set("GET /api/profile", (200, w2Profile("anna", id: "u-b")))
+        let (modelB, _) = await w2Model(transport, store: store, token: w2TokenB, restore: true)
+        await modelB.load()
+        #expect(modelB.draft == nil)
+        #expect(store.load() == nil)
     }
 
     @Test func signOutDetachesTimersWatchAndLiveActivity() async throws {
