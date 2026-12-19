@@ -37,6 +37,7 @@ import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
+import dev.stammkneipe.makarra.model.ExerciseMove
 import dev.stammkneipe.makarra.model.ExerciseProgress
 import dev.stammkneipe.makarra.model.HealthRecorder
 import dev.stammkneipe.makarra.model.LiftSummary
@@ -299,6 +300,30 @@ private object NoOpLiveActions : LiveActions {
     override fun unlink(exercise: LocalId) = Unit
 
     override fun suggestWarmups(exercise: LocalId) = Unit
+
+    override fun addWorkSet(exercise: LocalId) = Unit
+
+    override fun addWarmupSet(exercise: LocalId) = Unit
+
+    override fun setRest(
+        exercise: LocalId,
+        seconds: Int,
+    ) = Unit
+
+    override fun copyPrevious(
+        exercise: LocalId,
+        set: LocalId,
+    ) = Unit
+
+    override fun toggleWarmup(
+        exercise: LocalId,
+        set: LocalId,
+    ) = Unit
+
+    override fun moveExercise(
+        exercise: LocalId,
+        move: ExerciseMove,
+    ) = Unit
 
     override fun swap(
         exercise: LocalId,

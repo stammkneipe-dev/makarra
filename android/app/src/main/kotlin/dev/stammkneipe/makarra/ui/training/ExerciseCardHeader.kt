@@ -56,6 +56,11 @@ internal fun ExerciseCardHeader(
                 unlink = { actions.unlink(exercise.id) },
                 suggestWarmups = { actions.suggestWarmups(exercise.id) },
                 swap = { handlers.swap(exercise.id) },
+                addWorkSet = { actions.addWorkSet(exercise.id) },
+                addWarmupSet = { actions.addWarmupSet(exercise.id) },
+                changeRest = { handlers.rest(exercise.id) },
+                rememberSettings = { handlers.settings(exercise.id) },
+                move = { move -> actions.moveExercise(exercise.id, move) },
             ),
         )
     }

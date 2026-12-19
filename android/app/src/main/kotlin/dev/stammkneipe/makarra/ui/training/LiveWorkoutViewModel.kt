@@ -9,6 +9,7 @@ import dev.stammkneipe.makarra.model.DraftStore
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
+import dev.stammkneipe.makarra.model.ExerciseMove
 import dev.stammkneipe.makarra.model.HealthRecorder
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.NewSet
@@ -259,6 +260,30 @@ class LiveWorkoutViewModel(
         exerciseId: LocalId,
         setId: LocalId,
     ) = edit { draft -> reducer.toggleWarmup(draft, exerciseId, setId) }
+
+    /** Appends a work set copied from the last work set; cardio and the server's cap change nothing. */
+    fun addWorkSet(exerciseId: LocalId) = edit { draft -> reducer.addWorkSet(draft, exerciseId) }
+
+    /** Adds a warm-up after the last warm-up; cardio and the server's cap change nothing. */
+    fun addWarmupSet(exerciseId: LocalId) = edit { draft -> reducer.addWarmupSet(draft, exerciseId) }
+
+    /** Sets the rest of the open work sets, clamped to 0…900. */
+    fun setRest(
+        exerciseId: LocalId,
+        seconds: Int,
+    ) = edit { draft -> reducer.setRest(draft, exerciseId, seconds) }
+
+    /** "Wie Satz davor": reps and weight of the previous work set into this open one. */
+    fun copyPrevious(
+        exerciseId: LocalId,
+        setId: LocalId,
+    ) = edit { draft -> reducer.copyPrevious(draft, exerciseId, setId) }
+
+    /** Moves an exercise or its superset block; a running rest and stopwatch keep going. */
+    fun moveExercise(
+        exerciseId: LocalId,
+        move: ExerciseMove,
+    ) = edit { draft -> reducer.moveExercise(draft, exerciseId, move) }
 
     /** Replaces the exercise of this workout only (issue #276); the plan and its progression stay. */
     fun swapExercise(

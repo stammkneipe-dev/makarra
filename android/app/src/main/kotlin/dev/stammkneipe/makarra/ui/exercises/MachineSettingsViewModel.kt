@@ -129,6 +129,12 @@ class MachineSettingsViewModel(
     ) = SettingRow(nextKey++, label, value)
 }
 
+/** What the live workout needs to open the machine settings editor for one exercise. */
+class MachineSettingsDeps(
+    val api: MakarraApi,
+    val onUnauthorized: suspend () -> Unit,
+)
+
 /** What the settings screen can ask for. */
 class SettingsActions(
     val onAdd: () -> Unit,
