@@ -115,6 +115,7 @@ The importer (`scripts/seed-exercises.mjs`, phase 4) reads the pinned `dist/exer
 - `videoUrl` → `video_url`
 - `instructions` → `instructions` (JSON array, English)
 - `images` → `image_count`; the files are copied once into the public R2 bucket `makarra-images` as `<id>/<n>.jpg` and served by Cloudflare's CDN at `images.makarra.stammkneipe.dev`, with no Worker in the path
+- Migration `0043_catalog_stretching_cardio.sql` (`scripts/seed-exercises-rest.mjs`) adds the categories 0002 skipped: 123 `stretching` rows as `kind = strength` (held stretches `measure = time`, `muscles = []` so they never count as hard sets) and 14 `cardio` rows as `kind = cardio`. German names come from `data/exercises-stretching-cardio.de.json`; German steps are still missing, so the apps show English steps. Images: `scripts/upload-catalog-images.sh` (needs Henry, writes to R2) before the remote migration. It also applies the upstream corrections free-exercise-db #52, #53, #55, #56, #57, #58, #59 and #60.
 
 `data/exercises.de.json` holds `name_de` and `instructions_de` per slug, translated once (gym German, informal "du", imperial lengths in cm). The importer joins it and writes `migrations/0005_catalog_details.sql`; it fails on a missing slug or a step count that differs from the English one. `name` stays English because coach agents address exercises by it; clients show `name_de` when present.
 
