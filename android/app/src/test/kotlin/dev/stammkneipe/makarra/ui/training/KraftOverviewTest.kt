@@ -194,7 +194,7 @@ class KraftOverviewTest {
                 SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Woche 2 von 12 · Einheit 5 von 36"),
             )
         compose.onNodeWithText("Als Nächstes: A2").assertExists()
-        // The empty day then makes the free start prominent, as on iOS.
+        // The empty day still offers both starts, as on iOS.
         compose.onNodeWithText("Ohne Plan starten").assertExists()
     }
 

@@ -251,7 +251,12 @@ private fun ExerciseRow(
                 Icon(painterResource(R.drawable.ic_close), stringResource(R.string.planning_remove_exercise, name))
             }
         }
-        val sets = stringResource(R.string.planning_sets, exercise.sets.size)
+        val sets =
+            if (exercise.sets.size == 1) {
+                stringResource(R.string.planning_set_one)
+            } else {
+                stringResource(R.string.planning_sets, exercise.sets.size)
+            }
         StepRow(sets, name) { delta -> actions.edit { it.sets(index, delta) } }
         val seconds = first?.durationS
         val target =
