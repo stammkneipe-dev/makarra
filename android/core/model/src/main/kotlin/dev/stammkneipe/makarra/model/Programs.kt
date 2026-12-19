@@ -95,6 +95,8 @@ data class ProgramWorkout(
     val title: String,
     @SerialName("display_title") val displayTitle: String,
     @Serializable(with = KnownElementsSerializer::class) val exercises: List<ProgramExercise>,
+    /** Rough length of one session (ADR-037); null from a server before it. */
+    @SerialName("estimated_minutes") val estimatedMinutes: Int? = null,
 )
 
 @Serializable
@@ -116,6 +118,10 @@ data class Program(
     val workouts: List<ProgramWorkout>,
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
+    /** ADR-037: the first one is the section; unknown ids are dropped. Empty from an older server. */
+    @Serializable(with = KnownElementsSerializer::class) val categories: List<WorkoutCategory> = emptyList(),
+    /** ADR-037: equipment beyond bodyweight; null from an older server, then [WorkoutFit] uses [equipment]. */
+    @Serializable(with = RequiredEquipmentSerializer::class) val requires: List<ExerciseEquipment>? = null,
 )
 
 @Serializable

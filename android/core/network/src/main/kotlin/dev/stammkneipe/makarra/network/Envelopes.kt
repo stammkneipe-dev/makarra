@@ -7,8 +7,10 @@ import dev.stammkneipe.makarra.model.KnownElementsSerializer
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.model.ProgramRun
+import dev.stammkneipe.makarra.model.ReadyWorkout
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.Template
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 // The list routes wrap their array in one key (openapi.json). Each list drops elements this build
@@ -32,6 +34,13 @@ internal data class PlanList(
 @Serializable
 internal data class TemplateList(
     @Serializable(with = KnownElementsSerializer::class) val templates: List<Template>,
+)
+
+@Serializable
+internal data class ReadyWorkoutList(
+    @SerialName("ready_workouts")
+    @Serializable(with = KnownElementsSerializer::class)
+    val readyWorkouts: List<ReadyWorkout>,
 )
 
 @Serializable

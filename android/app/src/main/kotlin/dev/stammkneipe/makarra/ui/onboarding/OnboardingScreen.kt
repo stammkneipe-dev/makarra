@@ -108,8 +108,8 @@ fun OnboardingFlow(
                     PlanStep(
                         inputs.programs?.let { ProgramSuggestion.pick(answers, it) },
                         loading = inputs.programs == null,
-                        onOpen = { id -> callbacks.finish(OnboardingResult(frequency, id)) },
-                        onLater = { callbacks.finish(OnboardingResult(frequency, null)) },
+                        onOpen = { id -> callbacks.finish(OnboardingResult(frequency, id, equipment)) },
+                        onLater = { callbacks.finish(OnboardingResult(frequency, null, equipment)) },
                     )
             }
         }

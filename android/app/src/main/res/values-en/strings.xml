@@ -804,4 +804,28 @@
     <string name="starter_ex_calf">Standing calf raise on machine</string>
     <string name="starter_legs">Legs</string>
     <!-- /parity-b -->
+    <!-- home-workouts (ADR-037) -->
+    <string name="onboarding_equipment_home">At home, no equipment</string>
+    <string name="home_category_gym">Gym</string>
+    <string name="home_category_home">At home</string>
+    <string name="home_category_dumbbells">Dumbbells</string>
+    <string name="home_category_full_body">Full body</string>
+    <string name="home_category_upper_body">Upper body</string>
+    <string name="home_category_lower_body">Legs &amp; glutes</string>
+    <string name="home_category_core">Core</string>
+    <string name="home_category_mobility">Mobility</string>
+    <string name="home_minutes">about %1$d min</string>
+    <string name="home_requires_none">No equipment</string>
+    <string name="home_requires">Needs: %1$s</string>
+    <string name="home_ready_title">Ready workouts</string>
+    <string name="home_ready_footer">Matched to your equipment. Change it in Settings › My equipment.</string>
+    <string name="home_ready_none">No ready workouts fit your equipment yet.</string>
+    <string name="home_programs_hidden">%1$d plans do not fit your equipment.</string>
+    <string name="home_equipment_title">My equipment</string>
+    <string name="home_equipment_hint">Plans and ready workouts show only what you can do with it. Stays on this device.</string>
+    <string name="home_equipment_gym">Gym</string>
+    <string name="home_equipment_band">Band</string>
+    <string name="home_equipment_kettlebell">Kettlebell</string>
+    <string name="home_equipment_dumbbells">Dumbbells</string>
+    <string name="home_equipment_bodyweight_only">Bodyweight only</string>
 </resources>

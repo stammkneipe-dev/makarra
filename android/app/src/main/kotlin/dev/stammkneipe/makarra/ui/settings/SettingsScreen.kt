@@ -110,6 +110,7 @@ private fun SettingsList(
                 DashCard { TrainingSettings(state, actions, entries.catalog) }
             }
         }
+        item(key = SettingsSection.Equipment.name) { entries.equipment() }
         item(key = SettingsSection.Plates.name) { PlatesSettingsItem(state, actions) }
         services.gyms?.let { store -> item(key = SettingsSection.Gyms.name) { GymsSection(store) } }
         item(key = SettingsSection.Reminder.name) {
@@ -136,6 +137,7 @@ private fun SettingsList(
 internal enum class SettingsSection {
     Profile,
     Training,
+    Equipment,
     Plates,
     Gyms,
     Reminder,
@@ -151,6 +153,8 @@ internal enum class SettingsSection {
 class SettingsEntries(
     val catalog: @Composable () -> Unit = {},
     val onboarding: @Composable () -> Unit = {},
+    /** "Meine Ausstattung" (ADR-037), device only. */
+    val equipment: @Composable () -> Unit = {},
 )
 
 @Composable

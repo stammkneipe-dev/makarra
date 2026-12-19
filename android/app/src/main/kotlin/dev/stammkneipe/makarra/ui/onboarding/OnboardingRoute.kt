@@ -52,7 +52,7 @@ fun OnboardingRoute(
             skip = { scope.launch { controller.skip() } },
             finish = { result ->
                 scope.launch {
-                    controller.finish(result.frequency)
+                    controller.finish(result.frequency, result.equipment)
                     result.openProgram?.let(onOpenProgram)
                 }
             },

@@ -804,4 +804,28 @@
     <string name="starter_ex_calf">Panturrilha em pé na máquina</string>
     <string name="starter_legs">Pernas</string>
     <!-- /parity-b -->
+    <!-- home-workouts (ADR-037) -->
+    <string name="onboarding_equipment_home">Em casa, sem equipamento</string>
+    <string name="home_category_gym">Academia</string>
+    <string name="home_category_home">Em casa</string>
+    <string name="home_category_dumbbells">Halteres</string>
+    <string name="home_category_full_body">Corpo inteiro</string>
+    <string name="home_category_upper_body">Parte superior</string>
+    <string name="home_category_lower_body">Pernas e glúteos</string>
+    <string name="home_category_core">Core</string>
+    <string name="home_category_mobility">Mobilidade</string>
+    <string name="home_minutes">cerca de %1$d min</string>
+    <string name="home_requires_none">Sem equipamento</string>
+    <string name="home_requires">Precisa: %1$s</string>
+    <string name="home_ready_title">Treinos prontos</string>
+    <string name="home_ready_footer">De acordo com o seu equipamento. Altere em Ajustes › Meu equipamento.</string>
+    <string name="home_ready_none">Ainda não há treinos prontos para o seu equipamento.</string>
+    <string name="home_programs_hidden">%1$d planos não combinam com o seu equipamento.</string>
+    <string name="home_equipment_title">Meu equipamento</string>
+    <string name="home_equipment_hint">Planos e treinos prontos mostram só o que dá para fazer com ele. Fica neste aparelho.</string>
+    <string name="home_equipment_gym">Academia</string>
+    <string name="home_equipment_band">Elástico</string>
+    <string name="home_equipment_kettlebell">Kettlebell</string>
+    <string name="home_equipment_dumbbells">Halteres</string>
+    <string name="home_equipment_bodyweight_only">Só peso corporal</string>
 </resources>

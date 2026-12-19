@@ -9,11 +9,14 @@ import dev.stammkneipe.makarra.model.DefaultCalendarRules
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.model.Plan
+import dev.stammkneipe.makarra.model.ReadyWorkout
+import dev.stammkneipe.makarra.model.ReadyWorkoutPlan
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.TemplateExercise
 import dev.stammkneipe.makarra.model.WorkoutType
+import dev.stammkneipe.makarra.model.appRequestId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -72,7 +75,19 @@ sealed interface PlanSheetStep {
 
     /** Saved for another day or as a routine: the sheet closes. */
     data object Saved : PlanSheetStep
+
+    /** A ready workout became today's plan; the route starts it like any plan. */
+    data class Start(
+        val plan: Plan,
+    ) : PlanSheetStep
 }
+
+/** "Fertige Trainings": the server's list, the one being planned, and a failed plan call. */
+data class ReadySource(
+    val workouts: List<ReadyWorkout> = emptyList(),
+    val planning: String? = null,
+    val failure: ApiFailure? = null,
+)
 
 /**
  * [lastWorkout] is the newest strength workout with sets, for "Letztes Training wiederholen". [loaded] is
@@ -83,6 +98,7 @@ data class PlanSheetState(
     val templates: List<Template> = emptyList(),
     val lastWorkout: StrengthSession? = null,
     val loaded: Boolean = false,
+    val ready: ReadySource = ReadySource(),
 ) {
     /** The suggested starters show only to someone who has no template yet (iOS `showsStarters`). */
     val showsStarters: Boolean
@@ -126,6 +142,33 @@ class PlanEditorViewModel(
             }
         val repeatable = last?.takeIf { session -> session.exercises.any { it.sets.isNotEmpty() } }
         mutableState.update { it.copy(lastWorkout = repeatable) }
+        loadReady()
+    }
+
+    /** An older server has no route (404): then the section stays empty. */
+    private suspend fun loadReady() {
+        val listed = signedIn(deps.onUnauthorized) { deps.api.readyWorkouts(deps.locale()) }
+        if (listed is Call.Ok) mutableState.update { it.copy(ready = it.ready.copy(workouts = listed.value)) }
+    }
+
+    /**
+     * `POST /api/ready-workouts/{id}/plan` for Berlin today. One request id per tap, so a retry of the
+     * same call replays instead of planning twice. Needs the server: offline shows the failure.
+     */
+    fun chooseReady(workout: ReadyWorkout) {
+        if (mutableState.value.ready.planning != null) return
+        mutableState.update { it.copy(ready = it.ready.copy(planning = workout.id, failure = null)) }
+        val body = ReadyWorkoutPlan(DefaultCalendarRules.berlinToday(deps.clock()), appRequestId())
+        viewModelScope.launch {
+            val sent = signedIn(deps.onUnauthorized) { deps.api.planReadyWorkout(workout.id, body).value }
+            mutableState.update { state ->
+                val ready = state.ready.copy(planning = null)
+                when (sent) {
+                    is Call.Ok -> state.copy(step = PlanSheetStep.Start(sent.value), ready = ready)
+                    is Call.Err -> state.copy(ready = ready.copy(failure = sent.failure))
+                }
+            }
+        }
     }
 
     fun repeat(

@@ -82,6 +82,10 @@ enum class ProgramEquipment {
 
     @SerialName("dumbbells")
     Dumbbells,
+
+    /** Bodyweight only (ADR-037). An app without this value skips such a program in a list. */
+    @SerialName("home")
+    Home,
 }
 
 @Serializable

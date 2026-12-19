@@ -37,6 +37,7 @@ import dev.stammkneipe.makarra.auth.SessionState
 import dev.stammkneipe.makarra.auth.SessionViewModel
 import dev.stammkneipe.makarra.data.KeystoreTokenStore
 import dev.stammkneipe.makarra.model.ExerciseEquipment
+import dev.stammkneipe.makarra.model.HomeEquipment
 import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
@@ -47,6 +48,7 @@ import dev.stammkneipe.makarra.ui.WidgetOpen
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.exercises.LocalGymEquipment
 import dev.stammkneipe.makarra.ui.exercises.MachineSettingsDeps
+import dev.stammkneipe.makarra.ui.home.LocalHomeEquipment
 import dev.stammkneipe.makarra.ui.login.LoginScreen
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingRoute
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingShow
@@ -67,8 +69,10 @@ private fun AppLocals(
     graph: AppGraph,
     content: @Composable () -> Unit,
 ) {
+    val home by graph.equipment.equipment.collectAsStateWithLifecycle(HomeEquipment())
     CompositionLocalProvider(
         LocalGymEquipment provides equipment,
+        LocalHomeEquipment provides home,
         LocalShareSource provides graph.shareSource,
         LocalTemplateSaver provides graph.templateSaver,
         content = content,

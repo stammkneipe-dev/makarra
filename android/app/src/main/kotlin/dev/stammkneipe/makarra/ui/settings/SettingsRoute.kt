@@ -23,6 +23,7 @@ import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.health.HealthAccess
 import dev.stammkneipe.makarra.health.HealthConnect
 import dev.stammkneipe.makarra.health.HealthPermissions
+import dev.stammkneipe.makarra.model.HomeEquipment
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.Profile
@@ -30,6 +31,8 @@ import dev.stammkneipe.makarra.model.ProfilePatch
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.exercises.CatalogEntry
 import dev.stammkneipe.makarra.ui.exercises.CatalogRoute
+import dev.stammkneipe.makarra.ui.home.EquipmentSection
+import dev.stammkneipe.makarra.ui.home.EquipmentStore
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingEntry
 import kotlinx.coroutines.launch
 
@@ -42,6 +45,8 @@ class SettingsExtras(
     val health: suspend () -> HealthAccess = { HealthAccess.Unavailable },
     /** "Über & Diagnose": the snapshot the app graph builds from BuildConfig, the token kind and the outbox. */
     val diagnostics: suspend () -> DiagnosticsSnapshot? = { null },
+    /** ADR-037 "Meine Ausstattung"; null hides the section. */
+    val equipment: EquipmentStore? = null,
 )
 
 /** What the settings tab needs from the app graph. [onSignedOut] is the one sign-out of PLAN.md section 10. */
@@ -70,10 +75,18 @@ fun settingsTab(
                 SettingsEntries(
                     catalog = { CatalogEntry { nav.navigate(CatalogRoute.LIST) } },
                     onboarding = { OnboardingEntry(onReplayOnboarding) },
+                    equipment = { deps.extras.equipment?.let { EquipmentEntry(it) } },
                 ),
             )
         },
     )
+
+@Composable
+private fun EquipmentEntry(store: EquipmentStore) {
+    val scope = rememberCoroutineScope()
+    val value by store.equipment.collectAsStateWithLifecycle(HomeEquipment())
+    EquipmentSection(value) { next -> scope.launch { store.save(next) } }
+}
 
 @Composable
 private fun SettingsRoute(

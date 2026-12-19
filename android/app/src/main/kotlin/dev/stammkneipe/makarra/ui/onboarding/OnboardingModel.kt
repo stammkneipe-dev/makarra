@@ -1,5 +1,7 @@
 package dev.stammkneipe.makarra.ui.onboarding
 
+import dev.stammkneipe.makarra.model.HomeEquipment
+import dev.stammkneipe.makarra.model.HomeItem
 import dev.stammkneipe.makarra.model.Program
 
 /** How often the person wants to train, as asked in the onboarding. Mirrors iOS `ProgramAnswers.Frequency`. */
@@ -18,7 +20,22 @@ enum class Frequency {
 
 enum class Experience { New, UnderAYear, OverAYear }
 
-enum class Equipment { Gym, Dumbbells }
+/** The third answer is ADR-037's "Zuhause ohne Geräte"; Einstellungen refines it later. */
+enum class Equipment {
+    Gym,
+    Dumbbells,
+    Home,
+    ;
+
+    /** The first "Meine Ausstattung" this answer stands for. */
+    val homeEquipment: HomeEquipment
+        get() =
+            when (this) {
+                Gym -> HomeEquipment(gym = true)
+                Dumbbells -> HomeEquipment(gym = false, items = setOf(HomeItem.Dumbbells))
+                Home -> HomeEquipment.Bodyweight
+            }
+}
 
 /** The onboarding answers. Two, not three: a newcomer should start with a week they can keep. */
 data class ProgramAnswers(
@@ -52,6 +69,9 @@ object ProgramSuggestion {
     const val UPPER_LOWER_4 = "oberkoerper-unterkoerper-4"
     const val PUSH_PULL_LEGS_3 = "push-pull-beine-3"
     const val PUSH_PULL_LEGS_6 = "push-pull-beine-6"
+    const val HOME_1 = "zuhause-ganzkoerper-1"
+    const val HOME_2 = "zuhause-ganzkoerper-2"
+    const val HOME_3 = "zuhause-ganzkoerper-3"
 
     fun bestId(answers: ProgramAnswers): String =
         when (answers.equipment) {
@@ -60,6 +80,12 @@ object ProgramSuggestion {
                     Frequency.One -> DUMBBELLS_1
                     Frequency.Two -> DUMBBELLS_2
                     else -> DUMBBELLS_3
+                }
+            Equipment.Home ->
+                when (answers.frequency) {
+                    Frequency.One -> HOME_1
+                    Frequency.Two -> HOME_2
+                    else -> HOME_3
                 }
             Equipment.Gym -> gym(answers.experience, answers.frequency)
         }

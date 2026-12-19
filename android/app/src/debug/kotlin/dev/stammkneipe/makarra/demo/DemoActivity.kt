@@ -138,6 +138,7 @@ class DemoActivity : ComponentActivity() {
                     SCENE_ONBOARDING -> OnboardingScene(intent.getStringExtra(EXTRA_STEP))
                     ParityScenes.LIVE, ParityScenes.POSTED, ParityScenes.PICKER, ParityScenes.DETAIL -> ParityScene(scene)
                     in ParityBScenes.all -> ParityBScene(scene)
+                    in HomeScenes.all -> HomeScene(scene)
                     else -> OverviewScene()
                 }
             }

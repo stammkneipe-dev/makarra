@@ -168,6 +168,7 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.navigation.compose)
     implementation(libs.browser)
+    implementation(libs.datastore)
     implementation(libs.glance.appwidget)
     // Play flavor only: the Wear Data Layer. The foss flavor must not see these (verifyFossNoGms below).
     add("playImplementation", libs.play.services.wearable)

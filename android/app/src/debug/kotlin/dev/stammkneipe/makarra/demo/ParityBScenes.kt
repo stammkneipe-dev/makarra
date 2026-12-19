@@ -77,7 +77,7 @@ internal fun ParityBScene(scene: String) {
             PlanEditorScreen(
                 PlanSheetState(lastWorkout = demoWorkout(), loaded = true),
                 today,
-                NoPlanActions,
+                NoPlanEditorActions,
             )
     }
 }
@@ -245,7 +245,7 @@ private object DemoEditor : WorkoutEditorActions {
     override fun delete() = Unit
 }
 
-private object NoPlanActions : PlanEditorActions {
+internal object NoPlanEditorActions : PlanEditorActions {
     override fun chooseEmpty() = Unit
 
     override fun choose(template: Template) = Unit
