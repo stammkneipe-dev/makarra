@@ -75,6 +75,7 @@ import dev.stammkneipe.makarra.ui.tracking.TrackingImport
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import dev.stammkneipe.makarra.wear.PhoneWatchLink
 import dev.stammkneipe.makarra.wear.WatchLinkStore
+import dev.stammkneipe.makarra.wear.WatchReportingFinisher
 import dev.stammkneipe.makarra.wear.defaultWatchTransport
 import dev.stammkneipe.makarra.widget.GlanceWidgetRefresher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -280,21 +281,24 @@ class AppGraph(
      * and writes Health Connect at the watch version with that series.
      */
     val finisher: Finisher =
-        SignedInFinisher(
-            FinishWorkout(
-                drafts,
-                reducer,
-                api,
-                outbox,
-                clock,
-                FinishHealth(
-                    health,
-                    heartSeries = { draft -> watchLink.seriesAtFinish(draft.clientRequestId) },
-                    beforeHealth = { draft -> watchLink.publishEnded(WatchEnding.Saved(clock())) },
+        WatchReportingFinisher(
+            SignedInFinisher(
+                FinishWorkout(
+                    drafts,
+                    reducer,
+                    api,
+                    outbox,
+                    clock,
+                    FinishHealth(
+                        health,
+                        heartSeries = { draft -> watchLink.seriesAtFinish(draft.clientRequestId) },
+                        beforeHealth = { draft -> watchLink.publishEnded(WatchEnding.Saved(clock())) },
+                    ),
                 ),
+                session,
+                flusher,
             ),
-            session,
-            flusher,
+            watchLink.watchFinish,
         )
 
     fun liveWorkout(): LiveWorkoutViewModel {
@@ -316,6 +320,8 @@ class AppGraph(
         ).also { model ->
             // #253: a draft the watch applied (or the ack settled) refreshes this screen in place.
             watchLink.onDraftApplied = model::refreshFromWatch
+            // A finish tapped on the watch runs the screen's own finish (#406 semantics).
+            watchLink.watchFinish.onRequested = model::finish
             // #172: the week of the posted session for the share card; unreadable means no ring.
             model.loadWeek = { date ->
                 when (val weeks = signedIn({ session.signOut() }) { api.weeks() }) {

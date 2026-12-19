@@ -100,6 +100,15 @@ data class WatchWeek(
  * Phone to watch. The phone is authoritative.
  * [steps] holds at most 60 open sets. [applied] is the command ids the phone has applied.
  * [heartRateBpm] is the latest sample, or null when the watch is not recording.
+ *
+ * The finish fields mirror iOS `WatchSnapshot` after #406; all default to null, so an older peer
+ * neither writes nor needs them:
+ * - [workSetsDone]: done sets without warm-ups. Null from a phone that cannot finish from the
+ *   watch; the watch then never sends [WatchCommand.Action.Finish].
+ * - [finishing]: the phone is posting this workout right now.
+ * - [finishFailed]: the phone's POST of the watch's finish failed; the watch offers a retry.
+ * - [revision]: grows with every snapshot the phone writes; an older one for the same workout is
+ *   ignored.
  */
 @Serializable
 data class WatchSnapshot(
@@ -115,6 +124,10 @@ data class WatchSnapshot(
     val stopwatch: WatchStopwatch?,
     val heartRateBpm: Int?,
     val ended: WatchEnding?,
+    val workSetsDone: Int? = null,
+    val finishing: Boolean? = null,
+    val finishFailed: Boolean? = null,
+    val revision: Long? = null,
 )
 
 @Serializable
@@ -186,6 +199,41 @@ data class WatchCommand(
         @Serializable
         @SerialName("skipRest")
         data object SkipRest : Action
+
+        /**
+         * "Training beenden" on the watch, for the draft with this `clientRequestId` only. Sent
+         * only when the snapshot carries [WatchSnapshot.workSetsDone]: an older phone cannot
+         * decode it.
+         */
+        @Serializable
+        @SerialName("finish")
+        data class Finish(
+            val workout: String,
+        ) : Action
+    }
+}
+
+/**
+ * The bounds `POST /api/sessions` accepts (`src/set-schemas.ts`, iOS `SetLimits`): reps 1–100 and
+ * weight 0–500 kg. The watch never offers a value outside them.
+ */
+object WatchSetLimits {
+    const val MIN_REPS = 1
+    const val MAX_REPS = 100
+    const val MIN_WEIGHT_KG = 0.0
+    const val MAX_WEIGHT_KG = 500.0
+
+    /** One rotary step on the weight: the phone's 1 kg weight button step. */
+    const val WEIGHT_STEP_KG = 1.0
+
+    private const val HUNDREDTHS = 100.0
+
+    fun reps(value: Int): Int = value.coerceIn(MIN_REPS, MAX_REPS)
+
+    /** Clamped and rounded to hundredths, as the phone stores it: 61.25 kg keeps its fraction. */
+    fun weightKg(value: Double): Double {
+        val clamped = value.coerceIn(MIN_WEIGHT_KG, MAX_WEIGHT_KG)
+        return kotlin.math.round(clamped * HUNDREDTHS) / HUNDREDTHS
     }
 }
 

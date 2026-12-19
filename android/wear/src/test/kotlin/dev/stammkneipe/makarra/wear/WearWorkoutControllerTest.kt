@@ -316,4 +316,19 @@ class WearWorkoutControllerTest {
             assertEquals(1, recorder.starts)
             assertEquals(1, side.acks.size)
         }
+
+    @Test
+    fun thePhonesFinishingIsTimedFromItsFirstSnapshot() =
+        runTest {
+            controller.onContext(workout(recorder = HealthRecorder.Phone))
+            val finishing = WatchContext.Workout(snapshot(recorder = HealthRecorder.Phone).copy(finishing = true))
+            now = t0.plusSeconds(3)
+            controller.onContext(finishing)
+            now = t0.plusSeconds(10)
+            controller.onContext(finishing)
+            assertEquals(t0.plusSeconds(3), recording().finishingSince)
+
+            controller.onContext(workout(recorder = HealthRecorder.Phone))
+            assertEquals(null, recording().finishingSince)
+        }
 }
