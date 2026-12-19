@@ -311,7 +311,12 @@ extension Endpoint where Response == TokenList {
 }
 
 extension Endpoint where Response == ExerciseList {
-    static var exercises: Self { Endpoint(.get, ["api", "exercises"]) }
+    static var exercises: Self { exercises(gymActive: false) }
+
+    /// `gym=active` only when a gym is configured. The server then hides what that studio cannot do.
+    static func exercises(gymActive: Bool) -> Self {
+        Endpoint(.get, ["api", "exercises"], query: GymActiveQuery.items(active: gymActive))
+    }
 }
 
 extension Endpoint where Response == Exercise {

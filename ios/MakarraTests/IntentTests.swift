@@ -145,10 +145,19 @@ struct IntentTests {
     }
 
     @Test func spotlightGetsOnlyStrengthExercisesAndFiltersByName() async throws {
-        let all = await quickLog(ScriptTransport([(200, catalogJSON)])).exercises()
+        let gyms = #"{"gyms":[]}"#
+        let all = await quickLog(ScriptTransport([(200, gyms), (200, catalogJSON)])).exercises()
         #expect(all.map(\.id) == ["bench", "row"])
-        let rows = await quickLog(ScriptTransport([(200, catalogJSON)])).exercises(matching: "row")
+        let plain = ScriptTransport([(200, gyms), (200, catalogJSON)])
+        let rows = await quickLog(plain).exercises(matching: "row")
         #expect(rows.map(\.id) == ["row"])
+        let plainURL = try #require(plain.requests.last?.url)
+        #expect(URLComponents(url: plainURL, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "gym" } != true)
+        let activeGyms = #"{"gyms":[{"id":"g1","name":"Keller","equipment":["dumbbell"],"active":true,"created_at":"2026-12-15T10:00:00.000Z"}]}"#
+        let filtered = ScriptTransport([(200, activeGyms), (200, catalogJSON)])
+        _ = await quickLog(filtered).exercises()
+        let filteredURL = try #require(filtered.requests.last?.url)
+        #expect(URLComponents(url: filteredURL, resolvingAgainstBaseURL: false)?.queryItems?.contains(URLQueryItem(name: "gym", value: "active")) == true)
         let entity = ExerciseEntity(try #require(all.first))
         #expect(entity.id == "bench")
         #expect(entity.name == "Barbell Bench Press")
