@@ -50,22 +50,23 @@ final class TrainingModel {
 
     @ObservationIgnored let app: LoginState
     @ObservationIgnored private let store: any DraftStore
-    @ObservationIgnored private let notifier: any RestNotifier
-    @ObservationIgnored private let now: @Sendable () -> Date
+    @ObservationIgnored let notifier: any RestNotifier
+    @ObservationIgnored let now: @Sendable () -> Date
     @ObservationIgnored private let activity: any RestActivityController
     @ObservationIgnored private let defaultRest: @MainActor () -> Int
-    @ObservationIgnored private let health: HealthSync
+    @ObservationIgnored let health: HealthSync
     @ObservationIgnored private let session: WorkoutSessionLink
     @ObservationIgnored private let feedback: any RestFeedback
     @ObservationIgnored private let cues: @MainActor () -> RestCues
     @ObservationIgnored private let warmups: @MainActor () -> Bool
-    @ObservationIgnored private let announce: @MainActor (String) -> Void
+    @ObservationIgnored let announce: @MainActor (String) -> Void
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
     @ObservationIgnored private let watch: any WatchMirror
     @ObservationIgnored private let watchStarter: any WatchWorkoutStarter
     @ObservationIgnored private let defaults: UserDefaults
     /// The recorder choice of the last start: waits for the watch, falls back to the phone.
     @ObservationIgnored private var choosing: Task<Void, Never>?
+    @ObservationIgnored private var choosingAttempt: UUID?
     @ObservationIgnored private var activitySync: Task<Void, Never>?
     @ObservationIgnored private var prefilling: Task<Void, Never>?
     @ObservationIgnored private var restWatch: (end: Date, task: Task<Void, Never>)?
@@ -129,10 +130,14 @@ final class TrainingModel {
                 draftSaveFailed = true
             } else {
                 var adopted = saved
+                var changed = false
                 if adopted.owner == nil, let owner {
                     adopted.owner = owner
-                    try? store.save(adopted)
+                    changed = true
                 }
+                // Values a watch recorded outside the Worker bounds are repaired on restore (#11).
+                if adopted.repairWatchValues() { changed = true }
+                if changed { try? store.save(adopted) }
                 draft = adopted
             }
         }
@@ -362,19 +367,26 @@ final class TrainingModel {
         update(current)
     }
 
-    /// ± `delta` reps on a set, kept inside `DraftSet.repsRange`.
+    /// ± `delta` reps on a set, kept inside the shared Worker bounds (#11). A restored out-of-range
+    /// value is pulled back in by the first step, so it can be repaired before finishing.
     func stepReps(by delta: Int, exerciseID: UUID, setID: UUID) {
         guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
-        let reps = current.exercises[path.exercise].sets[path.set].reps + delta
-        guard WorkoutDraft.DraftSet.repsRange.contains(reps) else { return }
+        let reps = SetLimits.reps(current.exercises[path.exercise].sets[path.set].reps + delta)
+        guard reps != current.exercises[path.exercise].sets[path.set].reps else { return }
         current.exercises[path.exercise].sets[path.set].reps = reps
         update(current)
     }
 
+    /// The set weight within the shared Worker bounds (#11); nil keeps the set bodyweight.
     func setWeight(_ weight: Double?, exerciseID: UUID, setID: UUID) {
         if let weight, !WeightInput.range.contains(weight) { return }
         guard var current = draft, let path = indices(in: current, exerciseID: exerciseID, setID: setID) else { return }
-        current.exercises[path.exercise].sets[path.set].weightKg = weight
+        if let weight {
+            guard weight.isFinite else { return }
+            current.exercises[path.exercise].sets[path.set].weightKg = SetLimits.weightKg(weight)
+        } else {
+            current.exercises[path.exercise].sets[path.set].weightKg = nil
+        }
         update(current)
     }
 
@@ -519,7 +531,14 @@ final class TrainingModel {
         }
         let end = latest.endedAt ?? now()
         if latest.recorder == .watch {
-            watch.end(WatchEnding(clientRequestID: latest.clientRequestID, outcome: .saved, at: end))
+            watch.end(
+                WatchEnding(clientRequestID: latest.clientRequestID, outcome: .saved, at: end),
+                fallback: WatchFallbackRecord(
+                    workout: latest.clientRequestID,
+                    start: Self.exportStart(startedAt: latest.startedAt, end: end, cardioSeconds: latest.cardioSeconds),
+                    end: end
+                )
+            )
         }
         update(nil)
         if case .strength(let saved) = workout {
@@ -647,9 +666,12 @@ final class TrainingModel {
         update(next)
         let starter = watchStarter
         let id = next.clientRequestID
+        let attempt = UUID()
+        choosingAttempt = attempt
         choosing = Task { [weak self] in
-            let mirrored = await starter.start()
-            guard let self, !mirrored, var current = self.draft, current.clientRequestID == id else { return }
+            let mirrored = await starter.start(workout: id)
+            guard let self, self.choosingAttempt == attempt, !Task.isCancelled else { return }
+            guard !mirrored, var current = self.draft, current.clientRequestID == id else { return }
             // The snapshot now says `.phone`; a watch session arriving late discards itself.
             current.recorder = .phone
             update(current)
@@ -738,7 +760,7 @@ final class TrainingModel {
         }
     }
 
-    private func update(_ next: WorkoutDraft?) {
+    func update(_ next: WorkoutDraft?) {
         // While a finish is in flight the submitted draft is frozen (#8): phone and Watch edits
         // are rejected rather than acknowledged and then thrown away with the cleared draft.
         if finishing, next != nil { return }
@@ -791,7 +813,8 @@ extension TrainingModel {
         reconcileAccount()
         if draftSaveFailed {
             persist(draft, removedID: draft == nil ? pendingRemovalID : nil)
-        } else if let saved = store.load(), saved.clientRequestID == draft?.clientRequestID, saved != draft {
+        } else if var saved = store.load(), saved.clientRequestID == draft?.clientRequestID, saved != draft {
+            if saved.repairWatchValues() { try? store.save(saved) }
             return update(saved)
         }
         syncActivity(draft)
@@ -889,9 +912,13 @@ extension TrainingModel {
 extension TrainingModel {
     /// "Training beenden" from the watch: the phone button's finish, plan, Health and `.saved`
     /// included, but only for the workout the watch showed. A finish for another or no draft does
-    /// nothing.
-    func finish(fromWatch workout: String) async {
-        guard draft?.clientRequestID == workout else { return }
+    /// nothing. The outcome tells the phone link whether to confirm failure to the watch (#19).
+    func finish(fromWatch workout: String) async -> WatchFinishOutcome {
+        guard draft?.clientRequestID == workout, draft?.canFinish == true else { return .ignored }
+        finishError = nil
         await finish()
+        if draft == nil { return .saved }
+        if let error = finishError { return .failed(error) }
+        return .ignored
     }
 }

@@ -65,7 +65,7 @@ private final class Rig {
     let channel = FakeChannel()
     let clock = Clock()
     var haptics = 0
-    lazy var model = WatchWorkoutModel(channel: channel, now: { [clock] in clock.now }, sleep: { _ in }, haptic: { [unowned self] in haptics += 1 })
+    lazy var model = WatchWorkoutModel(channel: channel, now: { [clock] in clock.now }, sleep: { _ in }, haptic: { [unowned self] in haptics += 1 }, outboxStore: MemoryWatchOutboxStore())
 
     var heading: String? {
         if case .set(_, let set) = model.screen { set.heading } else { nil }

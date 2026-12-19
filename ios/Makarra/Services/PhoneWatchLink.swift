@@ -6,6 +6,73 @@ protocol WatchMirror {
     func sync(_ draft: WorkoutDraft?)
     /// Tells a recording watch to save (after the server took the workout) or to discard it.
     func end(_ ending: WatchEnding)
+    /// The same ending plus what the phone needs to export the workout itself if the watch's
+    /// Health save fails (#7). Older mirrors keep only the ending.
+    func end(_ ending: WatchEnding, fallback: WatchFallbackRecord?)
+}
+
+extension WatchMirror {
+    func end(_ ending: WatchEnding, fallback: WatchFallbackRecord?) {
+        end(ending)
+    }
+}
+
+/// The active range and identifiers of a workout the watch recorded, kept until the watch reports
+/// whether its Health save succeeded (#7).
+struct WatchFallbackRecord: Codable, Sendable, Equatable {
+    let workout: String
+    let start: Date
+    let end: Date
+}
+
+/// Endings and fallback work the phone must keep across a relaunch until the watch acknowledges
+/// them (#6, #7).
+struct WatchPendingState: Codable, Sendable, Equatable {
+    var endings: [WatchEnding] = []
+    var fallbacks: [String: WatchFallbackRecord] = [:]
+
+    var isEmpty: Bool { endings.isEmpty && fallbacks.isEmpty }
+}
+
+/// In-memory fallback for test draft stores that do not keep a sidecar file. Keyed by the store
+/// instance, so separate tests and separate accounts never see each other's pending endings.
+final class WatchPendingMemory: @unchecked Sendable {
+    static let shared = WatchPendingMemory()
+    private let lock = NSLock()
+    /// The store reference stays alive with its entry, so a freed store's address is never reused
+    /// for another test's store and can never inherit its pending endings.
+    private var states: [ObjectIdentifier: (owner: AnyObject, state: WatchPendingState)] = [:]
+
+    func load<Store: DraftStore>(store: Store) -> WatchPendingState {
+        let key = ObjectIdentifier(store as AnyObject)
+        return lock.withLock { states[key]?.state ?? WatchPendingState() }
+    }
+
+    func save<Store: DraftStore>(_ state: WatchPendingState, store: Store) {
+        let owner = store as AnyObject
+        let key = ObjectIdentifier(owner)
+        lock.withLock {
+            if state.isEmpty {
+                states.removeValue(forKey: key)
+            } else {
+                states[key] = (owner, state)
+            }
+        }
+    }
+}
+
+/// What the phone did with a watch finish command (#19).
+enum WatchFinishOutcome: Equatable, Sendable {
+    case saved
+    case failed(APIError)
+    case ignored
+}
+
+/// What applying one watch command to the phone's draft did.
+enum WatchApplyOutcome: Equatable {
+    case committed
+    case ignored
+    case alreadyApplied
 }
 
 /// The phone end of issue #69 phase 2b: pushes a snapshot after every draft change and applies the
@@ -20,17 +87,25 @@ final class PhoneWatchLink: WatchMirror {
     private let activity: any RestActivityController
     private let notifier: any RestNotifier
     private let now: @Sendable () -> Date
+    private let fallback: @MainActor (WatchFallbackRecord) async -> Bool
+    private let recorded: @MainActor (String) -> Void
     private var ledger = CommandLedger()
     /// The watch version of the newest command batch; nil until a watch sent one this launch.
     private(set) var lastWatchVersion: String?
     /// Nil until a model or the saved draft said what runs: pushing a guess would clear the watch.
     private var state: WatchContext?
-    /// Repeated in every later context: the application context keeps only the newest one, and a
-    /// watch out of reach must still learn how its workout ended.
-    private var ending: WatchEnding?
+    /// Endings this phone has not heard the recording watch acknowledge yet (#6). Repeated in
+    /// every later context, and persisted with their fallback metadata across a relaunch.
+    private var endings: [WatchEnding] = []
+    private var fallbacks: [String: WatchFallbackRecord] = [:]
+    private var ending: WatchEnding? { endings.last }
     /// A finish from the watch is saving; a duplicate arriving meanwhile is confirmed, and the
-    /// watch keeps showing the save until `.saved`.
+    /// watch keeps showing the save until the terminal result.
     private var finishing = false
+    /// The draft whose finish POST failed for good; the next snapshot tells the watch (#19).
+    private var finishFailedFor: String?
+    /// Monotonic revision of the phone's contexts (#19).
+    private var lastRevision = 0
 
     init(
         channel: any WatchChannel,
@@ -38,7 +113,11 @@ final class PhoneWatchLink: WatchMirror {
         store: any DraftStore = FileDraftStore(),
         activity: any RestActivityController = SystemRestActivity(),
         notifier: any RestNotifier = SystemRestNotifier(),
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        fallback: (@MainActor (WatchFallbackRecord) async -> Bool)? = nil,
+        recorded: @escaping @MainActor (String) -> Void = { workout in
+            SystemWatchStarter.shared.acknowledge(workout: workout)
+        }
     ) {
         self.channel = channel
         self.model = model
@@ -46,6 +125,14 @@ final class PhoneWatchLink: WatchMirror {
         self.activity = activity
         self.notifier = notifier
         self.now = now
+        self.fallback = fallback ?? { [model] record in
+            guard let model = model() else { return false }
+            return await model.watchHealthFallback(record)
+        }
+        self.recorded = recorded
+        let pending = store.loadWatchPending()
+        endings = pending.endings
+        fallbacks = pending.fallbacks
         channel.onReceive = { [weak self] data in
             Task { await self?.receive(data) }
         }
@@ -55,54 +142,147 @@ final class PhoneWatchLink: WatchMirror {
     func sync(_ draft: WorkoutDraft?) {
         guard let draft else {
             state = ending.map(WatchContext.ended) ?? .idle
-            return push()
+            push()
+            return
         }
+        finishFailedFor = nil
         var snapshot = draft.watchSnapshot
         snapshot.ended = ending
+        snapshot.applied = mergeApplied(draft.appliedWatchCommands ?? [], ledger.ids)
         state = .workout(snapshot)
         push()
     }
 
+    private func mergeApplied(_ first: [UUID], _ second: [UUID]) -> [UUID] {
+        var ids = first
+        for id in second where !ids.contains(id) { ids.append(id) }
+        return ids
+    }
+
     func end(_ ending: WatchEnding) {
-        self.ending = ending
+        end(ending, fallback: nil)
+    }
+
+    func end(_ ending: WatchEnding, fallback: WatchFallbackRecord?) {
+        endings.removeAll { $0.clientRequestID == ending.clientRequestID }
+        endings.append(ending)
+        if let fallback {
+            fallbacks[ending.clientRequestID] = fallback
+        } else if ending.outcome == .discarded {
+            fallbacks.removeValue(forKey: ending.clientRequestID)
+        }
+        persistPending()
         state = .ended(ending)
         push()
     }
 
-    /// Applies each new command of the watch's batch once, in order, then confirms them all in a
-    /// snapshot. Unknown or repeated commands change nothing. Without a live model, after a cold
-    /// background launch with the phone locked, the saved draft takes them. Each command changes
-    /// the draft before its first suspension, so a batch arriving meanwhile cannot reorder them.
+    /// Applies each new command of the watch's batch once, in order, then confirms only committed
+    /// commands in a snapshot. Unknown or repeated commands change nothing. Without a live model,
+    /// after a cold background launch with the phone locked, the saved draft takes them. Each
+    /// command changes the draft and its persisted command id before its first suspension, so a
+    /// batch arriving meanwhile cannot reorder them and a replay after relaunch cannot repeat one
+    /// (#5, #10).
     func receive(_ data: Data) async {
         guard let commands = WatchWire.commands(from: data) else { return }
         if let version = commands.compactMap(\.appVersion).last { lastWatchVersion = version }
-        if state == nil, model() == nil { sync(store.load()) }
         for command in commands {
-            // A finish needs the model; unconfirmed, the watch sends it again once one runs.
-            if case .finish = command.action, model() == nil { continue }
-            guard ledger.admit(command.id) else { continue }
-            await apply(command)
+            if ledger.contains(command.id) { continue }
+            if await handleLinkCommand(command) {
+                _ = ledger.admit(command.id)
+                continue
+            }
+            if case .finish(let workout) = command.action {
+                if model() == nil { continue }
+                await handleFinish(command, workout: workout)
+                continue
+            }
+            if isCommittedInDraft(command.id) {
+                _ = ledger.admit(command.id)
+                continue
+            }
+            if let model = model() {
+                let outcome = await model.applyWatch(
+                    command.action,
+                    commandID: command.id,
+                    at: command.sentAt.map { min($0, now()) }
+                )
+                if outcome == .committed || outcome == .alreadyApplied {
+                    _ = ledger.admit(command.id)
+                }
+            } else {
+                await applyWithoutModel(command)
+            }
         }
-        // Confirms every command, also one that changed nothing or arrived twice: the watch
-        // resends until it sees the confirmation.
         push()
     }
 
-    private func apply(_ command: WatchCommand) async {
-        // A replayed tap counts from when it happened, never from the future. A 2b watch sends no
-        // tap time; the command then counts from its arrival.
-        let tapped = command.sentAt.map { min($0, now()) }
-        if let model = model() {
-            guard case .finish = command.action else { return await model.apply(command.action, at: tapped) }
-            finishing = true
-            defer { finishing = false }
-            return await model.apply(command.action, at: tapped)
+    /// Commands the link owns rather than the draft: the watch's recording ack and its ending
+    /// result (#6, #7, #24).
+    private func handleLinkCommand(_ command: WatchCommand) async -> Bool {
+        switch command.action {
+        case .recording(let workout):
+            recorded(workout)
+            return true
+        case .endingResult(let workout, let result):
+            await applyEndingResult(workout: workout, result: result)
+            return true
+        default:
+            return false
         }
-        guard var draft = store.load() else { return sync(nil) }
+    }
+
+    private func handleFinish(_ command: WatchCommand, workout: String) async {
+        guard let model = model() else { return }
+        // A duplicate while the first save is in flight only gets a fresh saving snapshot; the
+        // command stays unacknowledged until the save has a definitive result (#19).
+        if finishing { return }
+        if model.draft?.clientRequestID == workout,
+           model.draft?.appliedWatchCommands?.contains(command.id) == true {
+            _ = ledger.admit(command.id)
+            return
+        }
+        finishing = true
+        finishFailedFor = nil
+        let outcome = await model.finish(fromWatch: workout)
+        finishing = false
+        switch outcome {
+        case .saved:
+            _ = ledger.admit(command.id)
+        case .failed:
+            finishFailedFor = workout
+            _ = ledger.admit(command.id)
+        case .ignored:
+            _ = ledger.admit(command.id)
+        }
+    }
+
+    private func isCommittedInDraft(_ id: UUID) -> Bool {
+        guard let draft = model()?.draft ?? store.load() else { return false }
+        return draft.appliedWatchCommands?.contains(id) == true
+    }
+
+    private func applyWithoutModel(_ command: WatchCommand) async {
+        guard var draft = store.load() else {
+            sync(nil)
+            return
+        }
+        if draft.repairWatchValues() {
+            try? store.save(draft)
+        }
+        if draft.appliedWatchCommands?.contains(command.id) == true {
+            _ = ledger.admit(command.id)
+            return
+        }
         let rest = draft.rest
-        guard draft.apply(command.action, at: tapped ?? now()) else { return }
-        // No model to show a warning; the next edit in the app writes the draft again.
-        try? store.save(draft)
+        let tapped = command.sentAt.map { min($0, now()) } ?? now()
+        guard draft.apply(command.action, at: tapped) else { return }
+        draft.recordWatchCommand(command.id)
+        do {
+            try store.save(draft)
+        } catch {
+            return
+        }
+        _ = ledger.admit(command.id)
         sync(draft)
         await activity.sync(draft)
         guard draft.rest != rest else { return }
@@ -113,17 +293,69 @@ final class PhoneWatchLink: WatchMirror {
         }
     }
 
+    private func applyEndingResult(workout: String, result: WatchEndingResult) async {
+        let hadEnding = endings.contains { $0.clientRequestID == workout }
+        endings.removeAll { $0.clientRequestID == workout }
+        switch result {
+        case .saved, .discarded:
+            fallbacks.removeValue(forKey: workout)
+        case .saveFailed:
+            if let record = fallbacks[workout], await fallback(record) {
+                fallbacks.removeValue(forKey: workout)
+            }
+        }
+        persistPending()
+        if finishFailedFor == workout { finishFailedFor = nil }
+        if hadEnding {
+            sync(model()?.draft ?? store.load())
+        }
+    }
+
+    private func retryFallbacks() async {
+        guard !fallbacks.isEmpty else { return }
+        var changed = false
+        for (workout, record) in fallbacks where !endings.contains(where: { $0.clientRequestID == workout }) {
+            if await fallback(record) {
+                fallbacks.removeValue(forKey: workout)
+                changed = true
+            }
+        }
+        if changed { persistPending() }
+    }
+
+    private func persistPending() {
+        store.saveWatchPending(WatchPendingState(endings: endings, fallbacks: fallbacks))
+    }
+
     /// A fresh launch knows nothing yet: the saved draft is what runs until a model takes over.
     private func connected() {
-        guard state != nil || model() != nil else { return sync(store.load()) }
-        push()
+        if state == nil, model() == nil {
+            sync(store.load())
+        } else {
+            push()
+        }
+        if !fallbacks.isEmpty {
+            Task { [weak self] in await self?.retryFallbacks() }
+        }
+    }
+
+    private func nextRevision() -> Int {
+        let millis = Int(now().timeIntervalSince1970 * 1000)
+        lastRevision = max(lastRevision + 1, millis)
+        return lastRevision
     }
 
     private func push() {
         guard var context = state else { return }
         if case .workout(var snapshot) = context {
-            snapshot.applied = ledger.ids
+            // Merge only what this link already knows; never call the model closure here, which
+            // can outlive a caller that handed over an unowned reference and arrive asynchronously.
+            snapshot.applied = mergeApplied(snapshot.applied ?? [], ledger.ids)
             if finishing { snapshot.finishing = true }
+            if let failed = finishFailedFor, failed == snapshot.clientRequestID {
+                snapshot.finishFailed = true
+            }
+            snapshot.revision = nextRevision()
             context = .workout(snapshot)
         }
         guard let data = WatchWire.encode(context) else { return }
@@ -186,11 +418,45 @@ extension WorkoutDraft {
         )
     }
 
-    static let maxWatchReps = 999
-    static let maxWatchWeightKg = 1000.0
+    static let maxWatchReps = SetLimits.reps.upperBound
+    static let maxWatchWeightKg = SetLimits.weightKg.upperBound
 
     static func validWatchValues(reps: Int, weightKg: Double?) -> Bool {
-        (0...maxWatchReps).contains(reps) && (weightKg.map { $0.isFinite && (0...maxWatchWeightKg).contains($0) } ?? true)
+        SetLimits.reps.contains(reps) && (weightKg.map { $0.isFinite && SetLimits.weightKg.contains($0) } ?? true)
+    }
+
+    /// Pulls values a restored draft or a snapshot carried outside the Worker's bounds back into
+    /// them, so a set saved by an older watch build can still be finished (#11). True if changed.
+    @discardableResult
+    mutating func repairWatchValues() -> Bool {
+        var changed = false
+        for exerciseIndex in exercises.indices {
+            for setIndex in exercises[exerciseIndex].sets.indices {
+                let set = exercises[exerciseIndex].sets[setIndex]
+                let reps = SetLimits.reps(set.reps)
+                if reps != set.reps {
+                    exercises[exerciseIndex].sets[setIndex].reps = reps
+                    changed = true
+                }
+                if let weight = set.weightKg {
+                    let repaired: Double? = weight.isFinite ? SetLimits.weightKg(weight) : nil
+                    if repaired != weight {
+                        exercises[exerciseIndex].sets[setIndex].weightKg = repaired
+                        changed = true
+                    }
+                }
+            }
+        }
+        return changed
+    }
+
+    /// Remembers a committed watch command inside the draft, atomically with its edit (#5, #10).
+    mutating func recordWatchCommand(_ id: UUID) {
+        var commands = appliedWatchCommands ?? []
+        guard !commands.contains(id) else { return }
+        commands.append(id)
+        if commands.count > CommandLedger.capacity { commands.removeFirst(commands.count - CommandLedger.capacity) }
+        appliedWatchCommands = commands
     }
 
     func openSet(_ target: SetTarget) -> DraftSet? {
@@ -212,24 +478,25 @@ extension WorkoutDraft {
                 }
                 guard stopStopwatch(now: date) != nil else { return false }
             } else {
-                exercises[path.exercise].sets[path.set].reps = reps
-                exercises[path.exercise].sets[path.set].weightKg = weightKg
+                exercises[path.exercise].sets[path.set].reps = SetLimits.reps(reps)
+                exercises[path.exercise].sets[path.set].weightKg = weightKg ?? set.weightKg
             }
             exercises[path.exercise].sets[path.set].done = true
+            seedNextWeight(after: path)
             startCountdown(after(path), now: date)
             return true
         case .edit(let target, let reps, let weightKg):
             guard let set = openSet(target), !set.usesStopwatch, Self.validWatchValues(reps: reps, weightKg: weightKg),
                   let path = path(of: target)
             else { return false }
-            exercises[path.exercise].sets[path.set].reps = reps
-            exercises[path.exercise].sets[path.set].weightKg = weightKg
+            exercises[path.exercise].sets[path.set].reps = SetLimits.reps(reps)
+            exercises[path.exercise].sets[path.set].weightKg = weightKg ?? set.weightKg
             return true
         case .skipRest:
             guard rest.skippable(by: date) else { return false }
             rest.skip()
             return true
-        case .finish:
+        case .finish, .recording, .endingResult:
             // Saving needs the model's finish path (POST, plan, Health); `receive` keeps it for one.
             return false
         }
@@ -257,41 +524,103 @@ extension RestTimer {
 }
 
 extension TrainingModel {
-    /// A watch command, applied like the matching taps in the live workout. A complete starts its
-    /// countdown at `date`, when it was tapped on the watch; nil means now. On a time or cardio
-    /// set it is Start, then Stopp, each at its tap, so a replayed Stopp keeps the seconds the
-    /// watch measured (issue #93).
-    func apply(_ action: WatchCommand.Action, at date: Date?) async {
+    /// Applies one watch command atomically into the live draft and persists its command id with
+    /// the edit. Values and completion land in one update; nothing is acknowledged before that
+    /// update has committed (#10). Mirrors the phone's seeding on completion (#14).
+    func applyWatch(_ action: WatchCommand.Action, commandID: UUID, at date: Date?) async -> WatchApplyOutcome {
+        let tapped = date ?? now()
         switch action {
         case .complete(let target, let reps, let weightKg):
-            guard let set = draft?.openSet(target) else { return }
+            guard var current = draft, let set = current.openSet(target) else { return .ignored }
+            if current.appliedWatchCommands?.contains(commandID) == true { return .alreadyApplied }
+            guard let path = current.path(of: target) else { return .ignored }
             if set.usesStopwatch {
-                if draft?.stopwatch?.setID == target.set {
-                    await stopStopwatch(at: date)
-                } else {
-                    await startStopwatch(exerciseID: target.exercise, setID: target.set, at: date)
+                if current.stopwatch?.setID == target.set {
+                    guard current.stopStopwatch(now: tapped) != nil else { return .ignored }
+                    current.exercises[path.exercise].sets[path.set].done = true
+                    current.seedNextWeight(after: path)
+                    let after = current.after(path)
+                    current.startCountdown(after, now: tapped)
+                    current.recordWatchCommand(commandID)
+                    update(current)
+                    await notifier.cancel()
+                    await scheduleRestCue(after, in: current, at: tapped, path: path)
+                    return .committed
                 }
-                return
+                guard current.startStopwatch(exerciseID: target.exercise, setID: target.set, now: tapped) else { return .ignored }
+                current.recordWatchCommand(commandID)
+                update(current)
+                await notifier.cancel()
+                let name = current.exercises.first { $0.id == target.exercise }?.name ?? current.title
+                if let targetAt = current.stopwatch?.targetAt, targetAt > tapped, current.recorder != .watch {
+                    await notifier.schedule(at: targetAt, title: String(localized: "Zeit erreicht"), body: name)
+                }
+                return .committed
             }
-            guard WorkoutDraft.validWatchValues(reps: reps, weightKg: weightKg) else { return }
-            setValues(target, reps: reps, weightKg: weightKg)
-            await toggleSet(exerciseID: target.exercise, setID: target.set, at: date)
+            guard WorkoutDraft.validWatchValues(reps: reps, weightKg: weightKg) else { return .ignored }
+            current.exercises[path.exercise].sets[path.set].reps = SetLimits.reps(reps)
+            current.exercises[path.exercise].sets[path.set].weightKg = weightKg ?? set.weightKg
+            current.exercises[path.exercise].sets[path.set].done = true
+            current.seedNextWeight(after: path)
+            let after = current.after(path)
+            current.startCountdown(after, now: tapped)
+            current.recordWatchCommand(commandID)
+            update(current)
+            await scheduleRestCue(after, in: current, at: tapped, path: path)
+            return .committed
         case .edit(let target, let reps, let weightKg):
-            guard let set = draft?.openSet(target), !set.usesStopwatch, WorkoutDraft.validWatchValues(reps: reps, weightKg: weightKg) else { return }
-            setValues(target, reps: reps, weightKg: weightKg)
+            guard var current = draft, let set = current.openSet(target), !set.usesStopwatch,
+                  WorkoutDraft.validWatchValues(reps: reps, weightKg: weightKg), let path = current.path(of: target)
+            else { return .ignored }
+            if current.appliedWatchCommands?.contains(commandID) == true { return .alreadyApplied }
+            current.exercises[path.exercise].sets[path.set].reps = SetLimits.reps(reps)
+            current.exercises[path.exercise].sets[path.set].weightKg = weightKg ?? set.weightKg
+            current.recordWatchCommand(commandID)
+            update(current)
+            return .committed
         case .skipRest:
-            guard let rest = draft?.rest, date.map(rest.skippable) ?? true else { return }
-            await skipRest()
-        case .finish(let workout):
-            await finish(fromWatch: workout)
+            guard var current = draft, current.rest.skippable(by: tapped) else { return .ignored }
+            if current.appliedWatchCommands?.contains(commandID) == true { return .alreadyApplied }
+            current.rest.skip()
+            current.recordWatchCommand(commandID)
+            update(current)
+            await notifier.cancel()
+            return .committed
+        case .finish, .recording, .endingResult:
+            return .ignored
         }
     }
 
-    private func setValues(_ target: SetTarget, reps: Int, weightKg: Double?) {
-        edit { draft in
-            guard let path = draft.path(of: target) else { return }
-            draft.exercises[path.exercise].sets[path.set].reps = reps
-            draft.exercises[path.exercise].sets[path.set].weightKg = weightKg
+    /// The rest cue `toggleSet` plays after checking a set off, including the watch's haptic
+    /// split (ADR-014).
+    private func scheduleRestCue(_ after: AfterSet, in current: WorkoutDraft, at date: Date, path: SetPath) async {
+        let next = current.nextSetName ?? current.exercises[path.exercise].name
+        if after == .next {
+            await notifier.cancel()
+            announce(String(localized: "Weiter mit \(next)"))
+        } else if let end = current.rest.endsAt, end > date, current.recorder != .watch {
+            await notifier.schedule(at: end, title: current.rest.notificationTitle, body: next)
+        }
+    }
+
+    /// The phone-side Health export for a watch-recorded workout whose watch save failed (#7).
+    /// Uses the same client request id, so a retry replaces rather than duplicates.
+    func watchHealthFallback(_ record: WatchFallbackRecord) async -> Bool {
+        guard health.isConnected(.workouts) else { return true }
+        guard record.end > record.start else { return true }
+        return await health.exportStrength(start: record.start, end: record.end, syncIdentifier: record.workout)
+    }
+
+    /// Compatibility entry point: applies an action with a fresh command id, like a tap without
+    /// the watch's outbox wrapper.
+    func apply(_ action: WatchCommand.Action, at date: Date?) async {
+        switch action {
+        case .finish(let workout):
+            _ = await finish(fromWatch: workout)
+        case .recording, .endingResult:
+            break
+        case .complete, .edit, .skipRest:
+            _ = await applyWatch(action, commandID: UUID(), at: date)
         }
     }
 }

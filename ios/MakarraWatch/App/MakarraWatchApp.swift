@@ -9,9 +9,16 @@ struct MakarraWatchApp: App {
 
     init() {
         let channel = SystemWatchChannel.shared
-        _model = State(initialValue: WatchWorkoutModel(
+        let model = WatchWorkoutModel(
             channel: channel, haptic: { WKInterfaceDevice.current().play(.notification) }, health: WatchAppDelegate.health
-        ))
+        )
+        _model = State(initialValue: model)
+        WatchAppDelegate.health.onRecordingStarted = { [weak model] workout in
+            model?.recordingStarted(workout)
+        }
+        WatchAppDelegate.health.onEndingResult = { [weak model] workout, result in
+            model?.endingResult(workout: workout, result: result)
+        }
         channel.activate()
     }
 

@@ -11,13 +11,20 @@ final class FirstRunModel {
         case initial, running, returned, failed
     }
 
+    /// The final step's weekly target save; only a success (or an explicit skip) closes the intro.
+    enum FinishState: Equatable {
+        case ready, saving, failed(APIError)
+    }
+
     var answers = ProgramAnswers()
     var step = FirstRunStep.welcome
     private(set) var presented = false
     /// The live list from `GET /api/programs`; the plan step shows a placeholder while it loads.
     private(set) var programs: Loadable<[Program]> = .loading
     private(set) var health = HealthRequest.initial
+    private(set) var finishState = FinishState.ready
     private(set) var userID: String?
+    @ObservationIgnored private var healthBefore: (workouts: Bool, bodyMass: Bool)?
 
     @ObservationIgnored let app: LoginState
     @ObservationIgnored let healthSync: HealthSync
@@ -68,11 +75,32 @@ final class FirstRunModel {
     }
 
     /// The one "Weiter" of the Health step: the iOS sheet for both scopes, through `HealthSync`.
+    /// Both scopes must succeed together; a partial connection is rolled back (#36).
     func requestHealth() async {
         health = .running
+        let prior = (healthSync.isConnected(.workouts), healthSync.isConnected(.bodyMass))
+        healthBefore = prior
         var ok = await healthSync.connect(.workouts)
         if ok { ok = await healthSync.connect(.bodyMass) }
-        health = ok ? .returned : .failed
+        if ok {
+            healthBefore = nil
+            health = .returned
+        } else {
+            rollbackHealth(from: prior)
+            health = .failed
+        }
+    }
+
+    /// Explicitly continues without Health, dropping anything this step enabled (#36).
+    func declineHealth() {
+        if let prior = healthBefore { rollbackHealth(from: prior) }
+        healthBefore = nil
+        if let next = step.next { step = next }
+    }
+
+    private func rollbackHealth(from prior: (workouts: Bool, bodyMass: Bool)) {
+        if !prior.workouts, healthSync.isConnected(.workouts) { healthSync.disconnect(.workouts) }
+        if !prior.bodyMass, healthSync.isConnected(.bodyMass) { healthSync.disconnect(.bodyMass) }
     }
 
     /// Skipping or closing: marks it seen, changes nothing on the server.
@@ -81,11 +109,26 @@ final class FirstRunModel {
         presented = false
     }
 
-    /// "Fertig" or a plan: the weekly ring follows the chosen frequency from day one.
+    /// Retries the weekly goal save or, on success, finishes the Einführung (#37).
     func finish(opening programID: String?) async {
+        guard finishState != .saving else { return }
+        finishState = .saving
         if app.profile?.weeklyStrengthTarget != answers.frequency.weeklyTarget {
-            try? await app.setWeeklyStrengthTarget(answers.frequency.weeklyTarget)
+            do {
+                try await app.setWeeklyStrengthTarget(answers.frequency.weeklyTarget)
+            } catch {
+                finishState = .failed(error)
+                return
+            }
         }
+        finishState = .ready
+        close()
+        if let programID { IntentRouter.shared.pending = .showProgram(id: programID) }
+    }
+
+    /// Explicitly continues without saving the weekly goal; the account still counts as seen.
+    func skipFinish(opening programID: String?) {
+        finishState = .ready
         close()
         if let programID { IntentRouter.shared.pending = .showProgram(id: programID) }
     }

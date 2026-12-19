@@ -109,6 +109,9 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
     var recorder: HealthRecorder?
     /// The running stopwatch, nil when none runs.
     var stopwatch: Stopwatch?
+    /// Watch command ids already committed into this draft (#5, #10). Optional and persisted with
+    /// the draft, so a replay after a phone relaunch is acknowledged without applying it twice.
+    var appliedWatchCommands: [UUID]? = nil
     /// The account that owns the draft (issue: cross-account draft leak). Optional so old drafts load.
     var owner: String?
     /// Frozen at the first finish attempt so a retry keeps the original Health duration (#9).
@@ -231,11 +234,16 @@ protocol DraftStore: Sendable {
     func quarantine(owner: String) throws(DraftSaveError)
     /// Brings back an account's quarantined draft, if one exists, into the active slot.
     func restoreQuarantined(owner: String) throws(DraftSaveError) -> WorkoutDraft?
+    /// Endings and fallback records the watch has not acknowledged yet (#6, #7).
+    func loadWatchPending() -> WatchPendingState
+    func saveWatchPending(_ state: WatchPendingState)
 }
 
 extension DraftStore {
     func quarantine(owner: String) throws(DraftSaveError) {}
     func restoreQuarantined(owner: String) throws(DraftSaveError) -> WorkoutDraft? { nil }
+    func loadWatchPending() -> WatchPendingState { WatchPendingMemory.shared.load(store: self) }
+    func saveWatchPending(_ state: WatchPendingState) { WatchPendingMemory.shared.save(state, store: self) }
 }
 
 /// The draft could not be written or removed, for example on a full disk (#134).
@@ -277,6 +285,32 @@ struct FileDraftStore: DraftStore {
             try MakarraJSON.encode(draft).write(to: url, options: .atomic)
         } catch {
             throw DraftSaveError(detail: error.localizedDescription)
+        }
+    }
+
+    private var pendingURL: URL {
+        url.deletingLastPathComponent().appending(path: "watch-pending.json")
+    }
+
+    func loadWatchPending() -> WatchPendingState {
+        guard let data = try? Data(contentsOf: pendingURL),
+              let state = try? MakarraJSON.decode(WatchPendingState.self, from: data)
+        else { return WatchPendingState() }
+        return state
+    }
+
+    func saveWatchPending(_ state: WatchPendingState) {
+        do {
+            guard !state.isEmpty else {
+                if FileManager.default.fileExists(atPath: pendingURL.path(percentEncoded: false)) {
+                    try FileManager.default.removeItem(at: pendingURL)
+                }
+                return
+            }
+            try FileManager.default.createDirectory(at: pendingURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try MakarraJSON.encode(state).write(to: pendingURL, options: .atomic)
+        } catch {
+            // An ending or fallback stays pending in memory; the next save retries the file.
         }
     }
 

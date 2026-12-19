@@ -185,7 +185,10 @@ private struct DemoTransport: HTTPTransport {
         if demo == .offline { throw URLError(.notConnectedToInternet) }
         let url = request.url ?? URL(fileURLWithPath: "/")
         let type = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "type" }?.value
-        let body = request.httpMethod == "GET" ? DemoAPI(now: Date(), demo: demo).body(path: url.path(), type: type) : nil
+        // The intro saves its weekly goal; the demo answers it like the profile read, so the
+        // happy path reaches the plan while a real failed PATCH keeps the intro open (#37).
+        let writesProfile = request.httpMethod == "PATCH" && url.path == "/api/profile"
+        let body = request.httpMethod == "GET" || writesProfile ? DemoAPI(now: Date(), demo: demo).body(path: url.path(), type: type) : nil
         let response = HTTPURLResponse(url: url, statusCode: body == nil ? 404 : 200, httpVersion: nil, headerFields: nil)
         return (Data((body ?? DemoAPI.notFound).utf8), response ?? URLResponse())
     }
