@@ -144,7 +144,9 @@ class PhoneWatchLinkTest {
             link(MemoryDraftStore(draft), transport).publish(draft)
 
             val context = assertIs<WatchContext.Workout>(transport.lastContext())
-            assertEquals(DefaultWatchFlow.snapshot(draft, emptyList(), null), context.snapshot)
+            // The link stamps every snapshot with a growing revision (#406); the rest is the flow's.
+            assertNotNull(context.snapshot.revision)
+            assertEquals(DefaultWatchFlow.snapshot(draft, emptyList(), null), context.snapshot.copy(revision = null))
         }
 
     @Test
