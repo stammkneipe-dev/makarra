@@ -7,7 +7,18 @@ import { PlanSchema } from "./plan-flow";
 import { ProgramListSchema, ProgramSchema } from "./program-flow";
 import { send, userToken } from "./training-flow";
 
-const HOME_PROGRAMS = ["zuhause-ganzkoerper-1", "zuhause-ganzkoerper-2", "zuhause-ganzkoerper-3"];
+const BODYWEIGHT_PROGRAMS = [
+  "zuhause-ganzkoerper-1",
+  "zuhause-ganzkoerper-2",
+  "zuhause-ganzkoerper-3",
+];
+
+const HOME_PROGRAMS = [
+  ...BODYWEIGHT_PROGRAMS,
+  "zuhause-band-2",
+  "zuhause-band-3",
+  "kettlebell-ganzkoerper-2",
+];
 
 const READY_IDS = [
   "zuhause-ganzkoerper-15",
@@ -15,6 +26,8 @@ const READY_IDS = [
   "zuhause-oberkoerper-15",
   "zuhause-core-10",
   "zuhause-ganzkoerper-30",
+  "zuhause-band-15",
+  "zuhause-kettlebell-15",
 ];
 
 const ReadyExerciseSchema = z.strictObject({
@@ -96,18 +109,22 @@ describe("workout catalog domain", () => {
 });
 
 describe("home program list", () => {
-  it("lists three bodyweight-only home programs with categories and requires", async () => {
+  it("lists the home programs with categories and requires", async () => {
     const token = await userToken("home-list");
     const all = await programs(token);
     const home = withEquipment(all, ["home"]);
 
     expect(idsOf(home)).toEqual(HOME_PROGRAMS);
 
+    const requires: string[][] = [];
+
     for (const program of home) {
+      requires.push(program.requires);
       expect(program.categories).toEqual(["home"]);
-      expect(program.requires).toEqual([]);
       expect(program.title).toMatch(new RegExp(` ${program.sessions_per_week}×$`, "u"));
     }
+
+    expect(requires).toEqual([[], [], [], ["band"], ["band"], ["kettlebell"]]);
 
     const [gym] = withEquipment(all, ["gym"]);
 
@@ -120,13 +137,19 @@ describe("home program list", () => {
   it("filters programs by available equipment; empty means bodyweight only", async () => {
     const token = await userToken("home-filter");
 
-    expect(idsOf(await programs(token, "?available="))).toEqual(HOME_PROGRAMS);
+    expect(idsOf(await programs(token, "?available="))).toEqual(BODYWEIGHT_PROGRAMS);
+    expect(idsOf(await programs(token, "?available=band"))).toEqual([
+      ...BODYWEIGHT_PROGRAMS,
+      "zuhause-band-2",
+      "zuhause-band-3",
+    ]);
 
     expect(idsOf(await programs(token, "?available=dumbbell,kettlebell"))).toEqual([
       "kurzhantel-ganzkoerper-2",
       "kurzhantel-ganzkoerper-1",
       "kurzhantel-ganzkoerper-3",
-      ...HOME_PROGRAMS,
+      ...BODYWEIGHT_PROGRAMS,
+      "kettlebell-ganzkoerper-2",
     ]);
 
     expect((await send(token, "GET", "/api/programs?available=spaceship")).status).toBe(400);
@@ -162,35 +185,41 @@ describe("home program start and content", () => {
     expect(ProgramSchema.parse(await read.json()).display_title).toBe("Home Full Body 2×");
   });
 
-  it("uses only bodyweight catalog exercises and keeps every reference after the rebuild", async () => {
+  it("uses only bodyweight, band and kettlebell, never null, and keeps every reference", async () => {
     const result = await env.DB.prepare(
       "SELECT DISTINCT e.equipment FROM program_exercises pe JOIN exercises e ON e.id = pe.exercise_id" +
         " JOIN program_workouts w ON w.id = pe.workout_id JOIN programs p ON p.id = w.program_id" +
         " WHERE p.equipment = 'home' UNION SELECT DISTINCT e.equipment FROM ready_workout_exercises re" +
-        " JOIN exercises e ON e.id = re.exercise_id",
+        " JOIN exercises e ON e.id = re.exercise_id ORDER BY 1",
     ).all();
 
-    expect(result.results).toEqual([{ equipment: "bodyweight" }]);
+    expect(result.results).toEqual([
+      { equipment: "band" },
+      { equipment: "bodyweight" },
+      { equipment: "kettlebell" },
+    ]);
     expect((await env.DB.prepare("PRAGMA foreign_key_check").all()).results).toEqual([]);
   });
 });
 
 describe("ready workouts", () => {
-  it("lists five short home workouts with categories, requires and minutes", async () => {
+  it("lists the short home workouts with categories, requires and minutes", async () => {
     const token = await userToken("ready-list");
     const response = await send(token, "GET", "/api/ready-workouts");
     const { ready_workouts: workouts } = ReadyListSchema.parse(await response.json());
     const minutes: number[] = [];
+    const requires: string[][] = [];
 
     expect(idsOf(workouts)).toEqual(READY_IDS);
 
     for (const workout of workouts) {
       minutes.push(workout.estimated_minutes);
+      requires.push(workout.requires);
       expect(workout.categories[0]).toBe("home");
-      expect(workout.requires).toEqual([]);
     }
 
-    expect(minutes).toEqual([15, 15, 15, 10, 30]);
+    expect(minutes).toEqual([15, 15, 15, 10, 30, 15, 15]);
+    expect(requires).toEqual([[], [], [], [], [], ["band"], ["kettlebell"]]);
 
     const filtered = await send(token, "GET", "/api/ready-workouts?available=");
 

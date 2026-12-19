@@ -43,6 +43,9 @@ const BUILTIN_IDS = [
   "zuhause-ganzkoerper-1",
   "zuhause-ganzkoerper-2",
   "zuhause-ganzkoerper-3",
+  "zuhause-band-2",
+  "zuhause-band-3",
+  "kettlebell-ganzkoerper-2",
 ];
 
 describe("program list", () => {

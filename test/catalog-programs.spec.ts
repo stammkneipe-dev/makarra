@@ -22,12 +22,15 @@ const BUILTIN_IDS = [
   "zuhause-ganzkoerper-1",
   "zuhause-ganzkoerper-2",
   "zuhause-ganzkoerper-3",
+  "zuhause-band-2",
+  "zuhause-band-3",
+  "kettlebell-ganzkoerper-2",
 ];
 
 const IdRows = z.array(z.object({ id: z.string(), next_program_id: z.string().nullable() }));
 
 describe("built-in programs migration", () => {
-  it("seeds the nineteen programs in order, each pointing at an existing next program", async () => {
+  it("seeds the twenty-two programs in order, each pointing at an existing next program", async () => {
     const result = await env.DB.prepare(
       "SELECT id, next_program_id FROM programs WHERE user_id IS NULL ORDER BY position",
     ).all();
@@ -56,7 +59,7 @@ describe("built-in programs migration", () => {
       )
       .parse(result.results);
 
-    expect(rows).toHaveLength(248);
+    expect(rows).toHaveLength(280);
 
     const cardio = rows.filter((row) => row.kind !== "strength").map((row) => row.exercise_id);
 

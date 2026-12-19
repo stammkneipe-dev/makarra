@@ -50,7 +50,9 @@ Abgelehnt: Server-eigene Labels (`display_name` pro Kategorie) – mehr Überset
 ### Zuhause-Stufen und Onboarding
 
 - **Stufe 1 (dieser PR): nur Körpergewicht.** Inhalt mit `requires = []`.
-- **Stufe 2: Körpergewicht plus Band, Kettlebell oder Kurzhanteln.** Kein eigenes Programm nötig: die Kurzhantel-Programme passen über `requires`; Band-Inhalt kommt, wenn Katalog-Review es hergibt.
+- **Stufe 2: Körpergewicht plus Band oder Kettlebell (dieser PR).** Eigene Programme und Einheiten mit `requires = ["band"]` bzw. `["kettlebell"]`; sie erscheinen nur, wenn das Equipment vorhanden ist. Die Kurzhantel-Programme passen ebenfalls über `requires`.
+- **Equipment in den Apps:** im Onboarding gefragt und in den Einstellungen änderbar (Henry). Die Apps schicken es als `?available=`; der Server speichert nichts dazu.
+- Onboarding-Label „Zuhause ohne Geräte“ ist freigegeben.
 - **Onboarding:** Die bestehende Frage „Welche Geräte?“ bekommt eine dritte Antwort „Zuhause ohne Geräte“, keine neue Seite. `ProgramSuggestion` wählt dann `zuhause-ganzkoerper-1/2/3` nach Häufigkeit. Fehlt die ID (älterer Server), greift der bestehende Fallback auf das erste eingebaute Programm.
 
 ### Fertige Einheiten
@@ -113,7 +115,19 @@ Progression wie bei den Körpergewichtsübungen der Kurzhantel-Programme: `doubl
 | `zuhause-core-10`        | Core 10 min               | home, core       | Dead Bug 2×10, Reverse Crunch 2×12, Unterarmstütz 2×30 s, Seitstütz 2×20 s, Russian Twist 2×16                           | 10  |
 | `zuhause-ganzkoerper-30` | Zuhause Ganzkörper 30 min | home, full_body  | Kniebeuge 3×15, Liegestütz 3×10, einbeinige Brücke 3×10, Bankdips 3×10, Brücke 3×15, Dead Bug 2×10, Unterarmstütz 3×30 s | 30  |
 
-Mobility 10 min fehlt: der Katalog hat keine Dehnübung (siehe Ist-Zustand). Offene Frage an Henry.
+Stufe 2:
+
+| ID                         | Titel                        | requires   | Inhalt                                                                                                                                                                                   |
+| -------------------------- | ---------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `zuhause-band-2`           | Zuhause mit Band 2×          | band       | A: Kniebeuge mit Band, Liegestütz erhöht, Aufrechtes Rudern mit Band, Brücke, Unterarmstütz; B: Good Morning mit Band, Schulterdrücken mit Band, Band Pull-Apart, Monster Walk, Dead Bug |
+| `zuhause-band-3`           | Zuhause mit Band 3×          | band       | mehr Sätze, Liegestütz, einbeinige Brücke, Seitheben und Wadenheben mit Band, Step-up                                                                                                    |
+| `kettlebell-ganzkoerper-2` | Kettlebell Ganzkörper 2×     | kettlebell | A: Goblet Squat, einarmiges Bodenpressen, einarmiges Rudern, Brücke, Unterarmstütz; B: einarmiger Swing, einarmiges Schulterdrücken, einbeiniges Kreuzheben, Liegestütz, Dead Bug        |
+| `zuhause-band-15`          | Band Ganzkörper 15 min       | band       | Kniebeuge, Schulterdrücken, Aufrechtes Rudern, Pull-Apart, Good Morning (alle mit Band)                                                                                                  |
+| `zuhause-kettlebell-15`    | Kettlebell Ganzkörper 15 min | kettlebell | Goblet Squat, Swing, Rudern, Bodenpressen, Unterarmstütz                                                                                                                                 |
+
+Band-Übungen steigern nur Wiederholungen (`increment_kg: 0`); am Ende nimmt man ein stärkeres Band. Kettlebell-Übungen steigern erst Wiederholungen, dann 4 kg (übliche Kettlebell-Stufe). Alle Band-Übungen stellen das Band unter die Füße; Übungen mit Anker an Pfosten oder Bank sind ausgelassen.
+
+**Mobility 10 min** braucht Dehnübungen. Der Katalog-Import (PR #429, Migration 0043) bringt alle 137 übersprungenen free-exercise-db-Zeilen (123 Dehnungen, 14 Ausdauer). Die Einheit `zuhause-mobility-10` kommt nach dessen Merge in einer eigenen Migration auf diesem Branch, damit #427 nicht von #429 abhängt.
 
 ## Phase 3: Körperstellen schonen (eigener PR, nicht in diesem)
 
@@ -123,7 +137,7 @@ Nicht diagnosebasiert. Nutzer wählen Körperstellen, die sie schonen wollen, ke
 - **Pro Katalogübung:** `joint_load: {region: "low" | "medium" | "high"}`; fehlend heißt „nicht bewertet“, bis das Review fertig ist, danach `low`. Dazu `movement_flags: ("jumping" | "deep_knee_flexion" | "kneeling" | "overhead" | "spinal_flexion_loaded" | "wrist_extension_loaded")[]`. Speicher: Tabelle `exercise_joint_load(exercise_id, region, level)` und Spalte `exercises.movement_flags` (JSON), beide nur für Katalogzeilen, `reviewed_at` pro Übung. Die API gibt nur geprüfte Werte aus.
 - **Filter (Client):** gewählte Regionen; Übungen mit `high` auf einer gewählten Region werden ausgeblendet oder markiert, `medium` mit Hinweis. Programme und Einheiten zeigen „schont: Knie, Rücken“, abgeleitet: keine ihrer Übungen hat `high` auf der Region. Tausch-Vorschlag über `GET /api/exercises/:id/similar`, nach geringerer Last sortiert.
 - **Sprache:** über die Übung, nie über die Gesundheit: „belastet das Knie stark“, „knieschonend“. Keine Krankheitsnamen in UI oder Daten.
-- **Fester Hinweis überall, wo es erscheint:** „Allgemeine Einschätzung, keine medizinische Beratung. Bei Beschwerden oder Erkrankungen sprich vorher mit Ärztin, Arzt oder Physiotherapie.“
+- **Fester Hinweis überall, wo es erscheint (Henry, 2026-12-19):** „Diese Angaben beschreiben die Übung, nicht deinen Körper. Wenn dir etwas wehtut oder du eine Verletzung hast, frag lieber in der Physiotherapie oder ärztlich nach.“
 - **MDR:** Die Angaben beschreiben Übungen allgemein und für alle gleich; keine patientenspezifische Empfehlung. So bleibt die App außerhalb der Medizinprodukte-Zweckbestimmung. Das ist eine Einschätzung, keine Rechtsprüfung.
 - **Datenschutz (DSGVO Art. 9):** Die Auswahl kann auf Gesundheit schließen lassen. Standard: nur auf dem Gerät (UserDefaults / DataStore), Filter im Client. Der Server liefert nur Übungs-Metadaten und erfährt die Auswahl nie. Server-Sync (mehrere Geräte, MCP) ist eine offene Frage: braucht ausdrückliche Einwilligung, Eintrag in der Datenschutzerklärung, Export und Löschung.
 - **Onboarding:** optionale Unterfrage „Möchtest du bestimmte Körperstellen schonen?“ auf der Geräte-Seite, Standard keine, überspringbar. Keine neue Seite.
@@ -138,8 +152,6 @@ Nicht diagnosebasiert. Nutzer wählen Körperstellen, die sie schonen wollen, ke
 
 ## Offene Fragen an Henry
 
-- Mobility: Dehnübungen in den Katalog aufnehmen (eigene Katalogzeilen mit Bildern)?
-- Equipment-Quelle in den Apps: Onboarding-Antwort, aktives Gym-Profil oder beides?
-- Zuhause-Programme mit Band/Kettlebell (Stufe 2) jetzt oder nach Phase 3?
-- Wer reviewt die Gelenklast (Physio im Bekanntenkreis)?
+- Gelenklast-Review (Phase 3): wer prüft die Liste?
 - Regionen-Auswahl je auf dem Server speichern (Sync, MCP)? Dann Einwilligung und Datenschutzerklärung.
+- Deutsche Schritte für die 137 neuen Katalogzeilen: über die bestehende Übersetzungs-Pipeline nachziehen?
