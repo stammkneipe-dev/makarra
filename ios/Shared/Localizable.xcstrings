@@ -30556,6 +30556,76 @@
         }
       }
     },
+    "Der KI-Coach berücksichtigt deine Erfahrung, Geräte und Trainingstage. Du entscheidest, ob du den Plan übernimmst.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "The AI coach considers your experience, equipment and training days. You decide whether to use the plan." } },
+        "es": { "stringUnit": { "state": "translated", "value": "El entrenador de IA tiene en cuenta tu experiencia, equipo y días de entrenamiento. Tú decides si aceptas el plan." } },
+        "pt": { "stringUnit": { "state": "translated", "value": "O treinador de IA considera sua experiência, seus equipamentos e seus dias de treino. Você decide se aceita o plano." } },
+        "uk": { "stringUnit": { "state": "translated", "value": "ШІ-тренер врахує ваш досвід, обладнання та дні тренувань. Ви вирішуєте, чи приймати план." } },
+        "ar": { "stringUnit": { "state": "translated", "value": "يراعي مدرّب الذكاء الاصطناعي خبرتك ومعداتك وأيام تدريبك. وأنت تقرر ما إذا كنت ستعتمد الخطة." } }
+      }
+    },
+    "Ziel und Zeit pro Training (optional)": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Goal and time per workout (optional)" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Objetivo y tiempo por sesión (opcional)" } },
+        "pt": { "stringUnit": { "state": "translated", "value": "Objetivo e tempo por treino (opcional)" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Мета й час на тренування (необов’язково)" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "الهدف والوقت لكل تمرين (اختياري)" } }
+      }
+    },
+    "Mit KI-Coach planen": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Plan with the AI coach" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Planificar con el entrenador de IA" } },
+        "pt": { "stringUnit": { "state": "translated", "value": "Planejar com o treinador de IA" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Скласти план із ШІ-тренером" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "التخطيط مع مدرّب الذكاء الاصطناعي" } }
+      }
+    },
+    "Vorschlag ohne KI": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Get a suggestion without AI" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Ver una propuesta sin IA" } },
+        "pt": { "stringUnit": { "state": "translated", "value": "Ver sugestão sem IA" } },
+        "uk": { "stringUnit": { "state": "translated", "value": "Отримати пропозицію без ШІ" } },
+        "ar": { "stringUnit": { "state": "translated", "value": "عرض اقتراح دون ذكاء اصطناعي" } }
+      }
+    },
+    "Wann ist mein nächstes Training?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When is my next workout?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Cuándo es mi próximo entrenamiento?"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando é meu próximo treino?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коли моє наступне тренування?"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متى موعد تمريني القادم؟"
+          }
+        }
+      }
+    },
     "Wann": {
       "localizations": {
         "ar": {
