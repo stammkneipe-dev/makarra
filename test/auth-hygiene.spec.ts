@@ -83,6 +83,28 @@ describe("daily auth hygiene sweep", () => {
   });
 });
 
+async function plantBatch(userId: string, id: string, expiresAt: string): Promise<void> {
+  await env.DB.prepare(
+    "INSERT INTO import_batches (id, user_id, source, filename, payload, created_at, expires_at)" +
+      " VALUES (?1, ?2, 'hevy', NULL, 'x', ?3, ?4)",
+  )
+    .bind(id, userId, PAST, expiresAt)
+    .run();
+}
+
+describe("daily import batch sweep", () => {
+  it("deletes expired import batches and keeps open ones", async () => {
+    const userId = await plantedUser("hygiene-imports");
+    await plantBatch(userId, "hygiene-batch-expired", PAST);
+    await plantBatch(userId, "hygiene-batch-open", FUTURE);
+
+    await runCron();
+
+    expect(await exists("import_batches", "id", "hygiene-batch-expired")).toBe(0);
+    expect(await exists("import_batches", "id", "hygiene-batch-open")).toBe(1);
+  });
+});
+
 describe("daily share and key cache sweep", () => {
   it("deletes expired share invitations and keeps open ones", async () => {
     const userId = await plantedUser("hygiene-shares");
