@@ -36,12 +36,14 @@ final class FirstRunModel {
     @ObservationIgnored let app: LoginState
     @ObservationIgnored let healthSync: HealthSync
     @ObservationIgnored private let seen: FirstRunSeenStore
+    @ObservationIgnored private let defaults: UserDefaults
 
     init(app: LoginState, healthSync: HealthSync, defaults: UserDefaults = .standard, activeGrace: Duration = .seconds(30)) {
         self.app = app
         self.activeGrace = activeGrace
         self.healthSync = healthSync
         seen = FirstRunSeenStore(defaults: defaults)
+        self.defaults = defaults
     }
 
     /// Run once per sign-in. Reads who the account is and whether it trained yet.
@@ -161,13 +163,20 @@ final class FirstRunModel {
             }
         }
         finishState = .ready
+        saveEquipment()
         close()
         if let programID { IntentRouter.shared.pending = .showProgram(id: programID) }
+    }
+
+    /// The equipment answer becomes "Meine Ausstattung" (ADR-037); Einstellungen can change it.
+    private func saveEquipment() {
+        EquipmentPreference.save(EquipmentChoice(answers.equipment), to: defaults)
     }
 
     /// Explicitly continues without saving the weekly goal; the account still counts as seen.
     func skipFinish(opening programID: String?) {
         finishState = .ready
+        saveEquipment()
         close()
         if let programID { IntentRouter.shared.pending = .showProgram(id: programID) }
     }

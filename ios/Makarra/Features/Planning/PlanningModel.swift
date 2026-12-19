@@ -14,6 +14,8 @@ final class PlanningModel {
 
     private(set) var templates: [Template] = []
     private(set) var lastWorkout: StrengthWorkout?
+    /// Built-in single workouts (ADR-037); empty when the Worker predates them.
+    private(set) var readyWorkouts: [ReadyWorkout] = []
     private(set) var loaded = false
     private(set) var saving = false
     private(set) var error: APIError?
@@ -45,6 +47,23 @@ final class PlanningModel {
             loaded = true
         } catch {
             self.error = error
+        }
+        // Optional: a Worker without the route answers 404 and the section stays away.
+        if let list = try? await app.send(.readyWorkouts) { readyWorkouts = list.readyWorkouts }
+    }
+
+    /// A ready workout as today's plan, through the server so the plan is an ordinary one.
+    func plan(_ workout: ReadyWorkout, requestID: String = PlanDraft.newRequestID()) async -> Plan? {
+        guard !saving, let today else { return nil }
+        saving = true
+        defer { saving = false }
+        do {
+            return try await app.send(try encoded { () throws(UnencodableBody) in
+                try .planReadyWorkout(id: workout.id, on: today, requestID: requestID)
+            })
+        } catch {
+            self.error = error
+            return nil
         }
     }
 

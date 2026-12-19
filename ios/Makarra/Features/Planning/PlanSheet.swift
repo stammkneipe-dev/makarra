@@ -22,7 +22,7 @@ struct PlanSheet: View {
                 if let binding = Binding($draft) {
                     PlanEditor(planning: planning, draft: binding, save: save)
                 } else {
-                    PlanSourceList(planning: planning) { draft = $0 }
+                    PlanSourceList(planning: planning, choose: { draft = $0 }, startReady: startReady)
                 }
             }
             .background(Color.paper)
@@ -43,6 +43,12 @@ struct PlanSheet: View {
         }
     }
 
+    private func startReady(_ workout: ReadyWorkout) {
+        Task {
+            if let plan = await planning.plan(workout) { startable = plan }
+        }
+    }
+
     private func save() {
         guard let current = draft else { return }
         Task {
@@ -59,6 +65,8 @@ struct PlanSheet: View {
 private struct PlanSourceList: View {
     let planning: PlanningModel
     let choose: (PlanDraft) -> Void
+    let startReady: (ReadyWorkout) -> Void
+    @AppStorage(EquipmentPreference.key) private var equipmentRaw = EquipmentPreference.unsetRaw
 
     var body: some View {
         List {
@@ -94,6 +102,12 @@ private struct PlanSourceList: View {
                 }
                 .listRowBackground(Color.surface)
             }
+            ReadyWorkoutSections(
+                workouts: planning.readyWorkouts,
+                equipment: EquipmentPreference.choice(raw: equipmentRaw),
+                busy: planning.saving,
+                start: startReady
+            )
             Section {
                 Button { choose(.empty()) } label: {
                     SourceRow(title: String(localized: "Leer"), detail: String(localized: "Übungen selbst auswählen"))

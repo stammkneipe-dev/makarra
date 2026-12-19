@@ -8207,6 +8207,7 @@
       }
     },
     "Das aktive Gym bevorzugt seine Geräte in der Übungsauswahl und bei Tauschvorschlägen.": {
+      "extractionState": "stale",
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -29995,6 +29996,7 @@
       }
     },
     "Von Makarra": {
+      "extractionState": "stale",
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -32748,6 +32750,12 @@
     },
     "Das Abmelden ist noch nicht vollständig. Der alte Token liegt noch im Schlüsselbund.": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يكتمل تسجيل الخروج بعد. لا يزال الرمز القديم في سلسلة المفاتيح."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -32771,17 +32779,17 @@
             "state": "translated",
             "value": "Вихід ще не завершено. Старий токен досі в ключниці."
           }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لم يكتمل تسجيل الخروج بعد. لا يزال الرمز القديم في سلسلة المفاتيح."
-          }
         }
       }
     },
     "Abmelden erneut versuchen": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة محاولة تسجيل الخروج"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -32805,17 +32813,17 @@
             "state": "translated",
             "value": "Повторити вихід"
           }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إعادة محاولة تسجيل الخروج"
-          }
         }
       }
     },
     "Diese Woche noch nicht geladen": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتم تحميل هذا الأسبوع بعد"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -32839,17 +32847,17 @@
             "state": "translated",
             "value": "Цей тиждень ще не завантажено"
           }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لم يتم تحميل هذا الأسبوع بعد"
-          }
         }
       }
     },
     "Neuer Rekord (letzte 100 Einheiten)": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رقم قياسي جديد (آخر 100 تمرين)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -32873,17 +32881,17 @@
             "state": "translated",
             "value": "Новий рекорд (останні 100 тренувань)"
           }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "رقم قياسي جديد (آخر 100 تمرين)"
-          }
         }
       }
     },
     "Das Wochenziel konnte nicht gespeichert werden: %@": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر حفظ الهدف الأسبوعي: %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -32907,17 +32915,17 @@
             "state": "translated",
             "value": "Не вдалося зберегти тижневу мету: %@"
           }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تعذّر حفظ الهدف الأسبوعي: %@"
-          }
         }
       }
     },
     "Ohne Speichern fortfahren": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المتابعة دون حفظ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -32941,17 +32949,17 @@
             "state": "translated",
             "value": "Продовжити без збереження"
           }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المتابعة دون حفظ"
-          }
         }
       }
     },
     "Speichern fehlgeschlagen": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فشل الحفظ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -32975,17 +32983,17 @@
             "state": "translated",
             "value": "Не вдалося зберегти"
           }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فشل الحفظ"
-          }
         }
       }
     },
     "Nicht verbunden – %lld Sätze offen": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غير متصل – %lld مجموعات مفتوحة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -33009,11 +33017,685 @@
             "state": "translated",
             "value": "Немає зв’язку – відкрито %lld підходів"
           }
-        },
+        }
+      }
+    },
+    "Alles": {
+      "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "غير متصل – %lld مجموعات مفتوحة"
+            "value": "الكل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tudo"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Усе"
+          }
+        }
+      }
+    },
+    "Band": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حزام مقاومة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Band"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banda"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elástico"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Еспандер"
+          }
+        }
+      }
+    },
+    "Beweglichkeit": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المرونة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobility"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movilidad"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobilidade"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мобільність"
+          }
+        }
+      }
+    },
+    "braucht %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحتاج إلى %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "needs %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "necesita %@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "precisa de %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "потрібно: %@"
+          }
+        }
+      }
+    },
+    "ca. %lld min": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نحو %lld دقيقة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "about %lld min"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aprox. %lld min"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cerca de %lld min"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "бл. %lld хв"
+          }
+        }
+      }
+    },
+    "Fertige Trainings · %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمارين جاهزة · %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready workouts · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenamientos listos · %@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treinos prontos · %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готові тренування · %@"
+          }
+        }
+      }
+    },
+    "Ganzkörper": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الجسم كله"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full body"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuerpo completo"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corpo inteiro"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Усе тіло"
+          }
+        }
+      }
+    },
+    "Kettlebell": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كيتلبل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kettlebell"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesa rusa"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kettlebell"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гиря"
+          }
+        }
+      }
+    },
+    "Körpergewicht geht immer. Ohne Auswahl siehst du nur Pläne und Trainings ohne Geräte.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وزن الجسم متاح دائمًا. إذا لم تختر شيئًا فلن ترى إلا الخطط والتمارين التي لا تحتاج إلى معدات."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bodyweight always works. With nothing selected you only see plans and workouts without equipment."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El peso corporal siempre sirve. Sin selección solo ves planes y entrenamientos sin material."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O peso corporal funciona sempre. Sem seleção vês apenas planos e treinos sem equipamento."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Власна вага підходить завжди. Без вибору ти бачиш лише плани й тренування без обладнання."
+          }
+        }
+      }
+    },
+    "Meine Ausstattung": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معداتي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My equipment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi material"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O meu equipamento"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Моє обладнання"
+          }
+        }
+      }
+    },
+    "Meine Ausstattung zeigt nur Pläne und fertige Trainings, die du damit machen kannst. Sie bleibt auf diesem Gerät. Das aktive Gym bevorzugt seine Geräte in der Übungsauswahl und bei Tauschvorschlägen.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعرض «معداتي» فقط الخطط والتمارين الجاهزة التي يمكنك أداؤها بها، وتبقى على هذا الجهاز. وتُفضّل الصالة النشطة معداتها عند اختيار التمارين واقتراحات الاستبدال."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My equipment shows only plans and ready workouts you can do with it. It stays on this device. The active gym prefers its equipment in the exercise picker and swap suggestions."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi material muestra solo planes y entrenamientos listos que puedes hacer con él. Se queda en este dispositivo. El gimnasio activo prioriza su material en el selector de ejercicios y en las sugerencias de cambio."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O meu equipamento mostra só planos e treinos prontos que consegues fazer com ele. Fica neste dispositivo. O ginásio ativo dá prioridade ao seu equipamento na escolha de exercícios e nas sugestões de troca."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Моє обладнання показує лише плани й готові тренування, які ти можеш з ним виконати. Воно зберігається лише на цьому пристрої. Активний зал надає перевагу своєму обладнанню у виборі вправ і пропозиціях заміни."
+          }
+        }
+      }
+    },
+    "Noch nichts gewählt: Du siehst alle Pläne und Trainings.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تختر شيئًا بعد: ستظهر لك كل الخطط والتمارين."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing selected yet: you see all plans and workouts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no has elegido nada: ves todos los planes y entrenamientos."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda nada escolhido: vês todos os planos e treinos."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ще нічого не вибрано: ти бачиш усі плани й тренування."
+          }
+        }
+      }
+    },
+    "Nur Körpergewicht": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وزن الجسم فقط"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bodyweight only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo peso corporal"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só peso corporal"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лише власна вага"
+          }
+        }
+      }
+    },
+    "Oberkörper": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الجزء العلوي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper body"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tren superior"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parte superior"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Верх тіла"
+          }
+        }
+      }
+    },
+    "ohne Geräte": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدون معدات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no equipment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sin material"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sem equipamento"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "без обладнання"
+          }
+        }
+      }
+    },
+    "Pläne, die mehr Ausstattung brauchen, sind ausgeblendet. Ändern unter Einstellungen › Meine Ausstattung.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخطط التي تحتاج إلى معدات أكثر مخفية. يمكنك تغيير ذلك من الإعدادات › معداتي."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plans that need more equipment are hidden. Change this under Settings › My equipment."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los planes que necesitan más material están ocultos. Cámbialo en Ajustes › Mi material."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os planos que precisam de mais equipamento estão ocultos. Altera em Definições › O meu equipamento."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плани, яким потрібно більше обладнання, приховано. Змінити: Налаштування › Моє обладнання."
+          }
+        }
+      }
+    },
+    "Plant es für heute": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يخطّطه لليوم"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plans it for today"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo planifica para hoy"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planeia-o para hoje"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Планує на сьогодні"
+          }
+        }
+      }
+    },
+    "Unterkörper": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الجزء السفلي"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower body"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tren inferior"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parte inferior"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Низ тіла"
+          }
+        }
+      }
+    },
+    "Zuhause": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في المنزل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En casa"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Em casa"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вдома"
+          }
+        }
+      }
+    },
+    "Zuhause ohne Geräte": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في المنزل بدون معدات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At home, no equipment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En casa sin material"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Em casa sem equipamento"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вдома без обладнання"
           }
         }
       }

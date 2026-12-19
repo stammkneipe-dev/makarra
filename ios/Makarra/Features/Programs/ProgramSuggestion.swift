@@ -33,7 +33,7 @@ struct ProgramAnswers: Equatable, Sendable {
     }
 
     enum Equipment: CaseIterable, Identifiable, Sendable {
-        case gym, dumbbells
+        case gym, dumbbells, home
 
         var id: Self { self }
 
@@ -41,6 +41,7 @@ struct ProgramAnswers: Equatable, Sendable {
             switch self {
             case .gym: String(localized: "Studio")
             case .dumbbells: String(localized: "Nur Kurzhanteln")
+            case .home: String(localized: "Zuhause ohne Geräte")
             }
         }
     }
@@ -62,9 +63,15 @@ enum ProgramSuggestion {
     static let upperLower = "oberkoerper-unterkoerper-4"
     static let pushPullLegs3 = "push-pull-beine-3"
     static let pushPullLegs6 = "push-pull-beine-6"
+    static let home1 = "zuhause-ganzkoerper-1"
+    static let home2 = "zuhause-ganzkoerper-2"
+    static let home3 = "zuhause-ganzkoerper-3"
 
     static func bestID(_ answers: ProgramAnswers) -> String {
         switch (answers.equipment, answers.experience, answers.frequency) {
+        case (.home, _, .one): home1
+        case (.home, _, .two): home2
+        case (.home, _, _): home3
         case (.dumbbells, _, .one): dumbbells1
         case (.dumbbells, _, .two): dumbbells2
         case (.dumbbells, _, _): dumbbells
