@@ -8,6 +8,7 @@ struct ProgramListView: View {
     let openProgram: (String) -> Void
     @State private var doomed: Program?
     @State private var composing = false
+    @AppStorage(EquipmentPreference.key) private var equipmentRaw = EquipmentPreference.unsetRaw
 
     var body: some View {
         content
@@ -50,12 +51,24 @@ struct ProgramListView: View {
                     }
                 }
                 .listRowBackground(Color.surface)
-                Section("Von Makarra") {
-                    ForEach(programs.builtin) { program in
-                        NavigationLink(value: ProgramRoute(id: program.id)) { ProgramRow(program: program) }
+                let equipment = EquipmentPreference.choice(raw: equipmentRaw)
+                let fitting = programs.builtin.filter { equipment.fits($0.requires) }
+                ForEach(CategorySections.group(fitting, by: \.section)) { section in
+                    Section(section.category.label) {
+                        ForEach(section.items) { program in
+                            NavigationLink(value: ProgramRoute(id: program.id)) { ProgramRow(program: program) }
+                        }
                     }
+                    .listRowBackground(Color.surface)
                 }
-                .listRowBackground(Color.surface)
+                if fitting.count < programs.builtin.count {
+                    Section {
+                        Text("Pläne, die mehr Ausstattung brauchen, sind ausgeblendet. Ändern unter Einstellungen › Meine Ausstattung.")
+                            .typeRole(.caption)
+                            .foregroundStyle(Color.inkTertiary)
+                    }
+                    .listRowBackground(Color.surface)
+                }
                 Section("Meine Pläne") {
                     ForEach(programs.own) { program in
                         NavigationLink(value: ProgramRoute(id: program.id)) { ProgramRow(program: program) }
@@ -108,7 +121,12 @@ struct ProgramBadges: View {
     let program: Program
 
     var body: some View {
-        let labels = [ProgramFormat.experience(program.experience), ProgramFormat.equipment(program.equipment)].compactMap(\.self)
+        let labels = [
+            ProgramFormat.experience(program.experience),
+            ProgramFormat.equipment(program.equipment),
+            program.estimatedMinutes.map(ProgramFormat.minutes),
+            program.requires.map(ProgramFormat.requires),
+        ].compactMap(\.self)
         Text(labels.joined(separator: " · "))
             .typeRole(.footnote)
             .foregroundStyle(Color.inkTertiary)

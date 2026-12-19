@@ -6,6 +6,8 @@ import Foundation
 enum ProgramEquipment: String, Codable, Sendable {
     case gym
     case dumbbells
+    /// Bodyweight only (ADR-037). An app before it skips these programs.
+    case home
 }
 
 /// Server-extensible like the exercise kind; an unknown value never fails the program.
@@ -137,6 +139,8 @@ struct ProgramWorkout: Codable, Sendable, Equatable, Identifiable {
     let title: String
     /// The title in the app language (ADR-019); nil from a Worker that predates it.
     var displayTitle: String? = nil
+    /// Rough length of one session (ADR-037); nil from a Worker that predates it.
+    @OrAbsent var estimatedMinutes: Int? = nil
     let exercises: [ProgramExercise]
 
     enum CodingKeys: String, CodingKey {
@@ -144,6 +148,7 @@ struct ProgramWorkout: Codable, Sendable, Equatable, Identifiable {
         case position
         case title
         case displayTitle = "display_title"
+        case estimatedMinutes = "estimated_minutes"
         case exercises
     }
 
@@ -166,6 +171,10 @@ struct Program: Codable, Sendable, Equatable, Identifiable {
     @Nullable var deloadWeek: Int?
     let deloadLoadPercent: Int
     @Nullable var nextProgramID: String?
+    /// ADR-037; absent from a Worker that predates it. Unknown ids are ignored.
+    @OrAbsent var categoriesRaw: [String] = []
+    /// Equipment beyond bodyweight (ADR-037); nil from a Worker that predates it, which filters nothing.
+    @OrAbsent var requiresRaw: [String]? = nil
     let workouts: [ProgramWorkout]
     let createdAt: Date
     let updatedAt: Date
@@ -185,6 +194,8 @@ struct Program: Codable, Sendable, Equatable, Identifiable {
         case deloadWeek = "deload_week"
         case deloadLoadPercent = "deload_load_percent"
         case nextProgramID = "next_program_id"
+        case categoriesRaw = "categories"
+        case requiresRaw = "requires"
         case workouts
         case createdAt = "created_at"
         case updatedAt = "updated_at"
@@ -194,6 +205,16 @@ struct Program: Codable, Sendable, Equatable, Identifiable {
 
     var shownTitle: String { displayTitle ?? title }
     var shownDescription: String? { displayDescription ?? description }
+
+    /// The first known category, else the one `equipment` implies (a Worker before ADR-037).
+    var section: WorkoutCategory {
+        WorkoutCategory.known(categoriesRaw).first ?? WorkoutCategory(equipment)
+    }
+
+    var requires: [ExerciseEquipment]? { requiresRaw.map(EquipmentNeed.parse) }
+
+    /// The longest session, so the row never promises less than a workout takes.
+    var estimatedMinutes: Int? { workouts.compactMap(\.estimatedMinutes).max() }
 
     /// Each exercise once, main lifts first, in the order the workouts use them.
     var mainExercises: [ProgramExercise] {

@@ -24,6 +24,9 @@ enum DemoLaunch: String {
     /// A fresh account: no session, no plan run, so the Einführung opens after sign-in. Health
     /// answers "allowed" without a sheet, and the profile `PATCH` is a `404`.
     case onboarding
+    /// Home programs and ready workouts (ADR-037) next to a gym plan; planning a ready workout
+    /// answers with a plan for today.
+    case home
 
     static var current: DemoLaunch? {
         ProcessInfo.processInfo.environment["MAKARRA_DEMO"].flatMap(DemoLaunch.init(rawValue:))
@@ -199,7 +202,9 @@ private struct DemoTransport: HTTPTransport {
         // The intro saves its weekly goal; the demo answers it like the profile read, so the
         // happy path reaches the plan while a real failed PATCH keeps the intro open (#37).
         let writesProfile = request.httpMethod == "PATCH" && url.path == "/api/profile"
-        let body = request.httpMethod == "GET" || writesProfile ? DemoAPI(now: Date(), demo: demo).body(path: url.path(), type: type) : nil
+        let plansReady = request.httpMethod == "POST" && url.path.hasPrefix("/api/ready-workouts/") && url.path.hasSuffix("/plan")
+        let api = DemoAPI(now: Date(), demo: demo)
+        let body = plansReady ? api.readyPlan : request.httpMethod == "GET" || writesProfile ? api.body(path: url.path(), type: type) : nil
         let response = HTTPURLResponse(url: url, statusCode: body == nil ? 404 : 200, httpVersion: nil, headerFields: nil)
         return (Data((body ?? DemoAPI.notFound).utf8), response ?? URLResponse())
     }
@@ -231,11 +236,14 @@ private struct DemoAPI {
             switch demo {
             case .programs:
                 return #"{"programs":[\#(program(id: "program-ganzkoerper", title: "Ganzkörper", workout: "Ganzkörper A")),\#(program(id: "program-oberkoerper", title: "Oberkörper", workout: "Oberkörper B"))]}"#
+            case .home:
+                return #"{"programs":[\#(program(id: ProgramSuggestion.fullBody2, title: "Ganzkörper Einsteiger", workout: "Ganzkörper A", perWeek: 2)),\#(program(id: ProgramSuggestion.dumbbells2, title: "Kurzhantel Ganzkörper", workout: "Kurzhantel A", perWeek: 2, equipment: "dumbbells", requires: #"["dumbbell","kettlebell"]"#)),\#(program(id: ProgramSuggestion.home2, title: "Zuhause Ganzkörper 2×", workout: "Zuhause A", perWeek: 2, equipment: "home", requires: "[]")),\#(program(id: "zuhause-band-2", title: "Zuhause mit Band 2×", workout: "Band A", perWeek: 2, equipment: "home", requires: #"["band"]"#))]}"#
             case .onboarding:
-                return #"{"programs":[\#(program(id: ProgramSuggestion.fullBody2, title: "Ganzkörper Einsteiger", workout: "Ganzkörper A", perWeek: 2, about: "Zwei Ganzkörper-Einheiten pro Woche für den Einstieg.")),\#(program(id: ProgramSuggestion.dumbbells2, title: "Kurzhantel Ganzkörper", workout: "Kurzhantel A", perWeek: 2, about: "Zwei Einheiten pro Woche nur mit Kurzhanteln."))]}"#
+                return #"{"programs":[\#(program(id: ProgramSuggestion.home2, title: "Zuhause Ganzkörper 2×", workout: "Zuhause A", perWeek: 2, equipment: "home", requires: "[]")),\#(program(id: ProgramSuggestion.fullBody2, title: "Ganzkörper Einsteiger", workout: "Ganzkörper A", perWeek: 2, about: "Zwei Ganzkörper-Einheiten pro Woche für den Einstieg.")),\#(program(id: ProgramSuggestion.dumbbells2, title: "Kurzhantel Ganzkörper", workout: "Kurzhantel A", perWeek: 2, about: "Zwei Einheiten pro Woche nur mit Kurzhanteln."))]}"#
             default:
                 return #"{"programs":[]}"#
             }
+        case ["api", "ready-workouts"] where demo == .home: return readyWorkouts
         case ["api", "program-runs", "current"]: return #"{"run":null}"#
         case ["api", "program-runs"]: return #"{"runs":[]}"#
         case ["api", "entitlement"]: return #"{"tier":"none"}"#
@@ -266,10 +274,14 @@ private struct DemoAPI {
     }
 
     /// One Trainingsplan with a single workout, titled by the caller so a test can tell two apart.
-    private func program(id: String, title: String, workout: String, perWeek: Int = 3, about: String = "Drei Einheiten die Woche.") -> String { #"""
+    private func program(
+        id: String, title: String, workout: String, perWeek: Int = 3, about: String = "Drei Einheiten die Woche.",
+        equipment: String = "gym", requires: String = #"["barbell","cable"]"#
+    ) -> String { #"""
     {"id":"\#(id)","builtin":true,"client_request_id":null,"title":"\#(title)","description":"\#(about)","display_title":"\#(title)","display_description":"\#(about)",
-     "experience":"beginner","equipment":"gym","sessions_per_week":\#(perWeek),"weeks":8,"deload_week":null,"deload_load_percent":70,"next_program_id":null,
-     "workouts":[{"id":"\#(id)-w1","position":1,"title":"\#(workout)","display_title":"\#(workout)","exercises":[
+     "experience":"beginner","equipment":"\#(equipment)","sessions_per_week":\#(perWeek),"weeks":8,"deload_week":null,"deload_load_percent":70,"next_program_id":null,
+     "categories":["\#(equipment)"],"requires":\#(requires),
+     "workouts":[{"id":"\#(id)-w1","position":1,"title":"\#(workout)","display_title":"\#(workout)","estimated_minutes":30,"exercises":[
        {"id":"\#(id)-e1","exercise_id":"barbell-bench-press-medium-grip","exercise_name":"Barbell Bench Press","exercise_name_de":"Bankdrücken","exercise_display_name":"Bankdrücken","position":1,
         "sets":3,"reps":8,"rest_seconds":120,"duration_s":null,"distance_m":null,"level":null,"main":true,"progression":{"kind":"linear","increment_kg":2.5,"deload_after":3,"deload_percent":10},"notes":null}]}],
      "created_at":"2026-01-01T00:00:00.000Z","updated_at":"2026-01-01T00:00:00.000Z"}
@@ -302,6 +314,27 @@ private struct DemoAPI {
     }
 
     /// Normally yesterday's finished plan (#228). The planned demo uses it before the workout.
+    /// Two bodyweight workouts and one with a band, in different sections.
+    private var readyWorkouts: String {
+        func workout(_ id: String, _ title: String, _ categories: String, _ requires: String, _ minutes: Int) -> String {
+            #"{"id":"\#(id)","title":"\#(title)","description":null,"display_title":"\#(title)","display_description":null,"categories":\#(categories),"requires":\#(requires),"estimated_minutes":\#(minutes),"exercises":[{"id":"\#(id)-1","exercise_id":"bodyweight-squat","exercise_name":"Bodyweight Squat","exercise_name_de":"Kniebeuge mit Körpergewicht","exercise_display_name":"Kniebeuge mit Körpergewicht","exercise_measure":"reps","exercise_equipment":"bodyweight","position":1,"sets":3,"reps":12,"rest_seconds":60,"duration_s":null},{"id":"\#(id)-2","exercise_id":"plank","exercise_name":"Plank","exercise_name_de":"Unterarmstütz","exercise_display_name":"Unterarmstütz","exercise_measure":"time","exercise_equipment":"bodyweight","position":2,"sets":2,"reps":1,"rest_seconds":60,"duration_s":30}]}"#
+        }
+        let all = [
+            workout("zuhause-ganzkoerper-15", "Zuhause Ganzkörper 15 min", #"["home","full_body"]"#, "[]", 15),
+            workout("zuhause-core-10", "Core 10 min", #"["core","home"]"#, "[]", 10),
+            workout("zuhause-band-15", "Band Oberkörper 15 min", #"["home","upper_body"]"#, #"["band"]"#, 15),
+        ]
+        return #"{"ready_workouts":["# + all.joined(separator: ",") + "]}"
+    }
+
+    /// What `POST /api/ready-workouts/:id/plan` answers: a plan for today.
+    var readyPlan: String { #"""
+    {"id":"p-ready","client_request_id":"app-ready","planned_on":"\#(day(0))","title":"Zuhause Ganzkörper 15 min","notes":null,"status":"planned","session_id":null,
+     "exercises":[{"id":"pr1","exercise_id":"bodyweight-squat","exercise_name":"Bodyweight Squat","exercise_name_de":"Kniebeuge mit Körpergewicht","exercise_equipment":"bodyweight","position":1,"notes":null,
+       "sets":[{"id":"prs1","set_number":1,"reps":12,"weight_kg":null,"rest_seconds":60,"duration_s":null,"distance_m":null,"level":null}]}],
+     "created_at":"\#(day(0))T06:00:00.000Z","updated_at":"\#(day(0))T06:00:00.000Z"}
+    """# }
+
     private var plan: String {
         let day = day(demo == .planned ? 0 : -1)
         let state = demo == .planned ? #""status":"planned","session_id":null"# : #""status":"done","session_id":"s-1""#

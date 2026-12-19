@@ -66,7 +66,20 @@ enum ProgramFormat {
         switch equipment {
         case .gym: String(localized: "Studio")
         case .dumbbells: String(localized: "Kurzhanteln")
+        case .home: String(localized: "Zuhause")
         }
+    }
+
+    /// "ca. 15 min".
+    static func minutes(_ minutes: Int) -> String {
+        String(localized: "ca. \(minutes) min")
+    }
+
+    /// "ohne Geräte" for bodyweight only, else what it needs: "braucht Kurzhantel, Kettlebell".
+    static func requires(_ requires: [ExerciseEquipment]) -> String {
+        if requires.isEmpty { return String(localized: "ohne Geräte") }
+        let names = requires.map { String(localized: $0.label) }.formatted(.list(type: .and).locale(locale))
+        return String(localized: "braucht \(names)")
     }
 
     static func deload(percent: Int) -> String {
