@@ -78,7 +78,7 @@ describe("public MCP setup", () => {
     expect(html.match(/<h1>/gu)).toHaveLength(1);
     expect(html).toContain('aria-label="Auf dieser Seite"');
 
-    for (const id of ["verbindung", "zugriff", "client", "hilfe"]) {
+    for (const id of ["verbindung", "zugriff", "plugins", "client", "hilfe"]) {
       expect(html).toContain(`href="#${id}"`);
       expect(html).toContain(`id="${id}"`);
     }
@@ -87,6 +87,18 @@ describe("public MCP setup", () => {
     expect(html).toContain("Streamable HTTP");
     expect(html).toContain("Bearer ${MAKARRA_API_TOKEN}");
     expect(html).toContain("~/.copilot/mcp-config.json");
+    expect(html).toContain("/plugin marketplace add stammkneipe-dev/makarra");
+    expect(html).toContain("/plugin install makarra@stammkneipe-dev");
+    expect(html).toContain("Benutzerdefinierten Konnektor hinzufügen");
+    expect(html).toContain("Add custom MCP server");
+    expect(html).toContain(
+      "opencode mcp add makarra --global --url https://makarra.stammkneipe.dev/mcp",
+    );
+    expect(html).toContain("codex mcp add makarra --url https://makarra.stammkneipe.dev/mcp");
+    expect(html).toContain(
+      "grok mcp add --transport http makarra https://makarra.stammkneipe.dev/mcp",
+    );
+    expect(html).toContain("/add-plugin https://github.com/stammkneipe-dev/makarra");
     expect(html).toContain('href="/dashboard#api-tokens">Zur Token-Verwaltung</a>');
     expect(html).toContain('href="/dashboard#api-tokens">Token-Verwaltung</a>');
     expect(html).toContain("Ory-Login-Token gehört nicht");
