@@ -33,6 +33,8 @@ import dev.stammkneipe.makarra.model.MuscleVolume
 import dev.stammkneipe.makarra.model.NewBikeSession
 import dev.stammkneipe.makarra.model.NewBodyweight
 import dev.stammkneipe.makarra.model.NewMeasurement
+import dev.stammkneipe.makarra.model.NewPlan
+import dev.stammkneipe.makarra.model.NewProgram
 import dev.stammkneipe.makarra.model.NewProgramRun
 import dev.stammkneipe.makarra.model.NewStrengthSession
 import dev.stammkneipe.makarra.model.NewSwimSession
@@ -46,7 +48,9 @@ import dev.stammkneipe.makarra.model.ProfilePatch
 import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.model.ProgramPatch
 import dev.stammkneipe.makarra.model.ProgramRun
+import dev.stammkneipe.makarra.model.ProgramRunPatch
 import dev.stammkneipe.makarra.model.ProgressionOverview
+import dev.stammkneipe.makarra.model.RepeatProgramRun
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.SessionProposal
 import dev.stammkneipe.makarra.model.SessionProposalEntry
@@ -242,6 +246,9 @@ class OkHttpMakarraApi(
 
     override suspend fun deletePlan(id: String) = delete("api", "plans", id)
 
+    override suspend fun createPlan(body: NewPlan): Idempotent<Plan> =
+        create(Plan.serializer(), path("api", "plans"), encode(PlanBody.serializer(), body.toBody()))
+
     override suspend fun templates(): List<Template> =
         call(Route("GET", path("api", "templates"))) { decode(TemplateList.serializer(), it).templates }
 
@@ -292,8 +299,36 @@ class OkHttpMakarraApi(
             if (empty || text.isEmpty() || text == "null") null else decode(CurrentRun.serializer(), reply).run
         }
 
+    override suspend fun createProgram(body: NewProgram): Idempotent<Program> =
+        create(Program.serializer(), path("api", "programs"), encode(NewProgram.serializer(), body))
+
+    override suspend fun deleteProgram(id: String) = delete("api", "programs", id)
+
     override suspend fun startProgramRun(body: NewProgramRun): Idempotent<ProgramRun> =
         create(ProgramRun.serializer(), path("api", "program-runs"), encode(NewProgramRun.serializer(), body))
+
+    override suspend fun repeatProgramRun(body: RepeatProgramRun): Idempotent<ProgramRun> =
+        create(ProgramRun.serializer(), path("api", "program-runs"), encode(RepeatProgramRun.serializer(), body))
+
+    /** One key per call: `ProgramRunPatch` is strict and every key changes the run. */
+    override suspend fun updateProgramRun(
+        id: String,
+        patch: ProgramRunPatch,
+    ): ProgramRun {
+        val body =
+            buildJsonObject {
+                when (patch) {
+                    is ProgramRunPatch.ChangeDays ->
+                        put("weekdays", buildJsonArray { patch.weekdays.sorted().forEach { add(JsonPrimitive(it)) } })
+                    is ProgramRunPatch.SetProgressive -> put("progressive", patch.progressive)
+                    ProgramRunPatch.End -> put("status", "ended")
+                    ProgramRunPatch.Dismiss -> put("dismissed", true)
+                }
+            }
+        return call(Route("PATCH", path("api", "program-runs", id), body = body)) {
+            decode(ProgramRun.serializer(), it)
+        }
+    }
 
     override suspend fun nextProgramPlan(runId: String): Plan =
         call(Route("POST", path("api", "program-runs", runId, "next-plan"), body = JsonObject(emptyMap()))) {

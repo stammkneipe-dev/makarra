@@ -7,6 +7,8 @@ import dev.stammkneipe.makarra.model.ErrorCode
 import dev.stammkneipe.makarra.model.ErrorDetails
 import dev.stammkneipe.makarra.model.Idempotent
 import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.NewPlan
+import dev.stammkneipe.makarra.model.NewProgram
 import dev.stammkneipe.makarra.model.NewProgramRun
 import dev.stammkneipe.makarra.model.NextProgramWorkout
 import dev.stammkneipe.makarra.model.Outbox
@@ -19,7 +21,9 @@ import dev.stammkneipe.makarra.model.ProgramEquipment
 import dev.stammkneipe.makarra.model.ProgramExperience
 import dev.stammkneipe.makarra.model.ProgramPatch
 import dev.stammkneipe.makarra.model.ProgramRun
+import dev.stammkneipe.makarra.model.ProgramRunPatch
 import dev.stammkneipe.makarra.model.ProgramRunStatus
+import dev.stammkneipe.makarra.model.RepeatProgramRun
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.TemplateWeights
 import dev.stammkneipe.makarra.model.TemplateWrite
@@ -51,6 +55,26 @@ internal class PlanningFakeApi : MakarraApi by unexpected {
     var currentRunReply: () -> ProgramRun? = { null }
     var startReply: (NewProgramRun) -> Idempotent<ProgramRun> = { Idempotent(run("r1"), false) }
     var nextPlanReply: (String) -> Plan = { plan("p-next", "2026-12-09") }
+    val createdPlans = mutableListOf<NewPlan>()
+    var createPlanReply: (NewPlan) -> Idempotent<Plan> = {
+        Idempotent(plan("p-new", it.plannedOn.iso, title = it.title), false)
+    }
+    val createdPrograms = mutableListOf<NewProgram>()
+    var createProgramReply: (NewProgram) -> Idempotent<Program> = {
+        Idempotent(program("own-new", builtin = false, title = it.title), false)
+    }
+    var deleteProgramReply: (String) -> Unit = {}
+    val runPatches = mutableListOf<Pair<String, ProgramRunPatch>>()
+    var updateRunReply: (String, ProgramRunPatch) -> ProgramRun = { id, patch ->
+        when (patch) {
+            is ProgramRunPatch.ChangeDays -> run(id).copy(weekdays = patch.weekdays)
+            is ProgramRunPatch.SetProgressive -> run(id).copy(progressive = patch.progressive)
+            ProgramRunPatch.End -> run(id).copy(status = ProgramRunStatus.Ended)
+            ProgramRunPatch.Dismiss -> run(id).copy(status = ProgramRunStatus.Completed)
+        }
+    }
+    val repeatedRuns = mutableListOf<RepeatProgramRun>()
+    var repeatReply: (RepeatProgramRun) -> Idempotent<ProgramRun> = { Idempotent(run("r-again"), false) }
 
     override suspend fun plans(
         from: CalendarDate,
@@ -130,6 +154,38 @@ internal class PlanningFakeApi : MakarraApi by unexpected {
     override suspend fun nextProgramPlan(runId: String): Plan {
         calls += "nextProgramPlan $runId"
         return nextPlanReply(runId)
+    }
+
+    override suspend fun createPlan(body: NewPlan): Idempotent<Plan> {
+        calls += "createPlan ${body.plannedOn.iso}"
+        createdPlans += body
+        return createPlanReply(body)
+    }
+
+    override suspend fun createProgram(body: NewProgram): Idempotent<Program> {
+        calls += "createProgram"
+        createdPrograms += body
+        return createProgramReply(body)
+    }
+
+    override suspend fun deleteProgram(id: String) {
+        calls += "deleteProgram $id"
+        deleteProgramReply(id)
+    }
+
+    override suspend fun updateProgramRun(
+        id: String,
+        patch: ProgramRunPatch,
+    ): ProgramRun {
+        calls += "updateProgramRun $id"
+        runPatches += id to patch
+        return updateRunReply(id, patch)
+    }
+
+    override suspend fun repeatProgramRun(body: RepeatProgramRun): Idempotent<ProgramRun> {
+        calls += "repeatProgramRun ${body.repeatOf}"
+        repeatedRuns += body
+        return repeatReply(body)
     }
 }
 

@@ -1,7 +1,11 @@
 package dev.stammkneipe.makarra.ui.training
 
 import android.Manifest
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -15,6 +19,10 @@ import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.MuscleVolume
+import dev.stammkneipe.makarra.model.ProgramLiftResult
+import dev.stammkneipe.makarra.model.ProgramRunPatch
+import dev.stammkneipe.makarra.model.ProgramRunStatus
+import dev.stammkneipe.makarra.model.ProgramSummary
 import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.training.MemoryDraftStore
 import dev.stammkneipe.makarra.training.MemoryOutbox
@@ -28,6 +36,7 @@ import dev.stammkneipe.makarra.ui.planning.PlanningFakeApi
 import dev.stammkneipe.makarra.ui.planning.PlanningFakeMirror
 import dev.stammkneipe.makarra.ui.planning.plan
 import dev.stammkneipe.makarra.ui.planning.planningQueue
+import dev.stammkneipe.makarra.ui.planning.run
 import dev.stammkneipe.makarra.ui.stats.MUSCLES_JSON
 import dev.stammkneipe.makarra.ui.stats.StatsDeps
 import dev.stammkneipe.makarra.ui.stats.StatsFakeApi
@@ -104,9 +113,11 @@ class KraftOverviewTest {
                 .boundsInWindow.top
         assertTrue(todayTop < statsTop, "today $todayTop stats $statsTop")
 
+        compose.onNodeWithText("Training planen").assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Nach Muskelgruppen"))
         compose.onNodeWithText("Nach Muskelgruppen").assertIsDisplayed()
-        compose.onNodeWithText("Pläne und Vorlagen").assertIsDisplayed()
-        compose.onNodeWithText("Training starten").performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Ohne Plan starten"))
+        compose.onNodeWithText("Ohne Plan starten").performClick()
         compose.waitForIdle()
         assertTrue(model.state.value is LiveState.Active, model.state.value.toString())
     }
@@ -129,7 +140,9 @@ class KraftOverviewTest {
         assertTrue(todayTop < statsTop, "today $todayTop stats $statsTop")
         compose.onNodeWithText("Push").assertIsDisplayed()
         compose.onNodeWithText("Starten").assertIsDisplayed()
-        compose.onNodeWithText("Freies Training").assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Ohne Plan starten"))
+        compose.onNodeWithText("Ohne Plan starten").assertIsDisplayed()
+        compose.onNodeWithText("Training planen").assertIsDisplayed()
         val source = "Bestes e1RM · Bankdrücken · 93.3 kg"
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(source))
         compose.onNodeWithText(source).assertIsDisplayed()
@@ -153,6 +166,95 @@ class KraftOverviewTest {
         compose.waitForIdle()
         compose.onNodeWithText("1. Lege dich flach auf die Bank.").assertExists()
     }
+
+    @Test
+    fun withoutARunTheProgramSectionOffersTheChoiceBelowTheWeek() {
+        planning.plansReply = { emptyList() }
+        setOverview()
+
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Trainingsplan wählen"))
+        val week = top("Kraft diese Woche")
+        val program = top("Trainingsplan wählen")
+        assertTrue(top("Heute ist nichts geplant") < week && week < program, "week $week program $program")
+    }
+
+    @Test
+    fun aRunWithItsOwnStartComesBeforeTodayWhenNothingIsPlanned() {
+        planning.plansReply = { emptyList() }
+        planning.currentRunReply = { run("r1") }
+        setOverview()
+
+        val program = top("GZCLP")
+        val today = top("Heute ist nichts geplant")
+        assertTrue(program < today, "program $program today $today")
+        // TalkBack reads the bar as one element: the plan, then its progress.
+        compose
+            .onNode(hasContentDescription("Trainingsplan GZCLP"))
+            .assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Woche 2 von 12 · Einheit 5 von 36"),
+            )
+        compose.onNodeWithText("Als Nächstes: A2").assertExists()
+        // The empty day then makes the free start prominent, as on iOS.
+        compose.onNodeWithText("Ohne Plan starten").assertExists()
+    }
+
+    @Test
+    fun theRunMenuEndsTheRunAfterAConfirm() {
+        planning.plansReply = { listOf(plan("p1", "2026-12-08")) }
+        planning.currentRunReply = { run("r1") }
+        setOverview()
+
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Plan bearbeiten"))
+        compose.onNodeWithContentDescription("Plan bearbeiten").performClick()
+        compose.onNodeWithText("Tage ändern").assertIsDisplayed()
+        compose.onNodeWithText("Gewichte mitwachsen lassen").assertIsDisplayed()
+        compose.onNodeWithText("Plan beenden").performClick()
+        compose.onNodeWithText("Plan beenden?").assertIsDisplayed()
+        compose.onNodeWithText("Beenden").performClick()
+        compose.waitForIdle()
+
+        assertTrue(planning.runPatches.single().second == ProgramRunPatch.End, planning.runPatches.toString())
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Trainingsplan wählen"))
+    }
+
+    @Test
+    fun aFinishedRunShowsTheSummaryWithRepeatAndClose() {
+        planning.plansReply = { listOf(plan("p1", "2026-12-08")) }
+        val lifts = listOf(ProgramLiftResult("squat", "Squat", null, "Kniebeuge", 60.0, 97.5, 37.5))
+        planning.currentRunReply = {
+            val summary = ProgramSummary(36, 52_300.0, lifts)
+            run("r1").copy(status = ProgramRunStatus.Completed, next = null, summary = summary)
+        }
+        setOverview()
+
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Trainingsplan abgeschlossen"))
+        compose.onNodeWithText("36 Einheiten erledigt").assertExists()
+        compose.onNodeWithText("52,3 t bewegt").assertExists()
+        compose.onNodeWithText("60 → 97,5 kg (+37,5 kg)").assertExists()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Schließen"))
+        compose.onNodeWithText("Wiederholen").assertExists()
+        compose.onNodeWithText("Schließen").performClick()
+        compose.waitForIdle()
+        assertTrue(planning.runPatches.single().second == ProgramRunPatch.Dismiss, planning.runPatches.toString())
+    }
+
+    @Test
+    fun planningFromTheEmptyDayOpensTheSheet() {
+        planning.plansReply = { emptyList() }
+        setOverview()
+
+        compose.onNodeWithText("Training planen").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Leer").assertIsDisplayed()
+        compose.onNodeWithText("Leer").performClick()
+        compose.onNodeWithText("Wann").assertExists()
+    }
+
+    private fun top(text: String): Float =
+        compose
+            .onAllNodesWithText(text)[0]
+            .fetchSemanticsNode()
+            .boundsInWindow.top
 
     private fun setOverview(sources: ExerciseSources = ExerciseSources()) {
         compose.setContent {

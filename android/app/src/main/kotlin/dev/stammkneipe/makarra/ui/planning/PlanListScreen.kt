@@ -93,6 +93,12 @@ fun PlanListScreen(
         ) {
             state.failure?.let { failure -> item { FailureRow(failure, actions::dismissFailure) } }
             if (state.offline) item { Muted(R.string.planning_offline_list) }
+            item {
+                ProminentButton(
+                    onClick = actions::newPlan,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
+                ) { Text(stringResource(R.string.planning_plan_title)) }
+            }
             plans(state, actions, info::show)
             templates(state.templates, actions)
         }
