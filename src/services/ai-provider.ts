@@ -100,6 +100,23 @@ export function offline(status: number): Failure {
   };
 }
 
+async function decode(response: Pick<Response, "json">): Promise<Completion> {
+  const body = z.json().parse(await response.json());
+  const error = failure.safeParse(body);
+
+  if (error.success) return offline(error.data.error.code ?? 500);
+
+  if (z.object({ error: z.json() }).safeParse(body).success) {
+    console.error("coach upstream embedded error");
+
+    return offline(500);
+  }
+
+  const text = envelope.parse(body).choices[0]?.message.content;
+
+  return text === undefined ? offline(500) : { kind: "text", text: text.trim() };
+}
+
 export function client(config: Provider, transport: typeof fetch = fetch): Complete {
   const deadline = Date.now() + 45000;
 
@@ -113,7 +130,7 @@ export function client(config: Provider, transport: typeof fetch = fetch): Compl
         config.COACH_BASE_URL.replace(/\/$/u, "") + "/chat/completions",
         {
           method: "POST",
-          redirect: "error",
+          redirect: "manual",
           signal: AbortSignal.timeout(timeout),
           headers: {
             "Content-Type": "application/json",
@@ -133,17 +150,16 @@ export function client(config: Provider, transport: typeof fetch = fetch): Compl
         },
       );
 
-      if (!response.ok) return offline(response.status);
-      const body = z.json().parse(await response.json());
-      const error = failure.safeParse(body);
+      if (!response.ok) {
+        console.error("coach upstream", response.status, limit);
 
-      if (error.success) return offline(error.data.error.code ?? 500);
+        return offline(response.status);
+      }
 
-      if (z.object({ error: z.json() }).safeParse(body).success) return offline(500);
-      const text = envelope.parse(body).choices[0]?.message.content;
+      return await decode(response);
+    } catch (error) {
+      console.error("coach failure", limit, error instanceof Error ? error.name : "unknown");
 
-      return text === undefined ? offline(500) : { kind: "text", text: text.trim() };
-    } catch {
       return offline(500);
     }
   };
