@@ -110,6 +110,8 @@ class PlanCardsUiTest {
 
         override fun newTemplate() = Unit
 
+        override fun newPlan() = Unit
+
         override fun editTemplate(template: Template) = Unit
 
         override fun pause(

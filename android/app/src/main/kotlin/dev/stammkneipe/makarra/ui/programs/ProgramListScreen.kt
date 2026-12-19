@@ -3,7 +3,6 @@ package dev.stammkneipe.makarra.ui.programs
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,114 +10,170 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Program
-import dev.stammkneipe.makarra.model.ProgramRun
-import dev.stammkneipe.makarra.ui.ProminentButton
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.DashSectionTitle
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
 
 /**
- * #161: the active run with "Heutiges Training" (disabled without a next session), then every program.
- * No run is the list alone.
+ * iOS `ProgramListView` ("Trainingspläne"): Makarra's programs, then own ones. An own program is deleted by a
+ * swipe (with a TalkBack action) and a confirm; "Aus Vorlagen zusammenstellen" sits under the own programs
+ * when there are templates to compose from. The running program lives on the Kraft tab, as on iOS.
  */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun ProgramListScreen(
     state: ProgramListState,
-    onOpen: (Program) -> Unit,
-    onToday: () -> Unit,
-    onDismissFailure: () -> Unit,
-    onBack: () -> Unit,
+    hasTemplates: Boolean,
+    actions: ProgramListActions,
 ) {
+    var doomed by rememberSaveable { mutableStateOf<String?>(null) }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.programs_title)) },
-                navigationIcon = { BackButton(onBack) },
+                navigationIcon = { BackButton(actions::back) },
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(Dash.edge),
+            verticalArrangement = Arrangement.spacedBy(Dash.row),
         ) {
             state.failure?.let { failure ->
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { FailureText(failure) }
-                        TextButton(onClick = onDismissFailure, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(stringResource(R.string.planning_ok))
-                        }
+                        TextButton(
+                            onClick = actions::dismissFailure,
+                            modifier = Modifier.heightIn(min = Dash.touchTarget),
+                        ) { Text(stringResource(R.string.planning_ok)) }
                     }
                 }
             }
-            state.run?.let { run -> item { RunCard(run, state.fetchingPlan, onToday) } }
             when (val programs = state.programs) {
                 Load.Loading ->
                     item {
-                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxWidth().padding(Dash.pad), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator()
                         }
                     }
                 is Load.Failed -> item { FailureText(programs.failure) }
-                is Load.Ready -> items(programs.value, key = Program::id) { program -> ProgramRow(program, onOpen) }
+                is Load.Ready -> sections(state, hasTemplates, actions) { doomed = it.id }
             }
+        }
+    }
+    state.own.firstOrNull { it.id == doomed }?.let { program ->
+        AlertDialog(
+            onDismissRequest = { doomed = null },
+            title = { Text(stringResource(R.string.programs_delete_title)) },
+            text = { Text(stringResource(R.string.programs_delete_text, program.displayTitle)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    actions.delete(program)
+                    doomed = null
+                }) { Text(stringResource(R.string.planning_delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { doomed = null }) { Text(stringResource(R.string.programs_cancel)) }
+            },
+        )
+    }
+}
+
+private fun LazyListScope.sections(
+    state: ProgramListState,
+    hasTemplates: Boolean,
+    actions: ProgramListActions,
+    onDelete: (Program) -> Unit,
+) {
+    item { DashSectionTitle(stringResource(R.string.programs_builtin)) }
+    items(state.builtin, key = { "builtin-${it.id}" }) { program -> ProgramRow(program, actions::open) }
+    item { Box(Modifier.padding(top = Dash.gap)) { DashSectionTitle(stringResource(R.string.programs_mine)) } }
+    items(state.own, key = { "own-${it.id}" }) { program -> OwnProgramRow(program, actions::open, onDelete) }
+    if (state.own.isEmpty()) {
+        item {
+            Text(
+                stringResource(R.string.programs_none_own),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    // Without own templates there is nothing to compose from.
+    if (hasTemplates) {
+        item {
+            OutlinedButton(
+                onClick = actions::compose,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
+            ) { Text(stringResource(R.string.programs_compose)) }
         }
     }
 }
 
+/** An own program: swipe from the end to delete, as iOS; TalkBack gets the same action. */
+@OptIn(ExperimentalMaterial3Api::class) // SwipeToDismissBox is still experimental in Material 3.
 @Composable
-private fun RunCard(
-    run: ProgramRun,
-    fetching: Boolean,
-    onToday: () -> Unit,
+private fun OwnProgramRow(
+    program: Program,
+    onOpen: (Program) -> Unit,
+    onDelete: (Program) -> Unit,
 ) {
-    val next = run.next
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.programs_running), style = MaterialTheme.typography.labelLarge)
-            Text(run.title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                stringResource(R.string.programs_progress, run.sessionsDone, run.sessionsTotal),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                if (next == null) {
-                    stringResource(R.string.programs_no_next)
-                } else {
-                    stringResource(R.string.programs_next, next.workoutTitle, next.week)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            ProminentButton(
-                onClick = onToday,
-                enabled = next != null && !fetching,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.programs_today)) }
+    val swipe = rememberSwipeToDismissBoxState()
+    LaunchedEffect(swipe.currentValue) {
+        if (swipe.currentValue == SwipeToDismissBoxValue.EndToStart) {
+            onDelete(program)
+            swipe.snapTo(SwipeToDismissBoxValue.Settled)
         }
     }
+    val label = stringResource(R.string.planning_delete)
+    SwipeToDismissBox(
+        state = swipe,
+        backgroundContent = {
+            Box(Modifier.fillMaxSize().padding(horizontal = Dash.pad), contentAlignment = Alignment.CenterEnd) {
+                Text(label, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        enableDismissFromStartToEnd = false,
+        modifier =
+            Modifier.semantics {
+                customActions = listOf(CustomAccessibilityAction(label) { onDelete(program).let { true } })
+            },
+    ) { ProgramRow(program, onOpen) }
 }
 
 @Composable
@@ -129,13 +184,12 @@ private fun ProgramRow(
     ListItem(
         headlineContent = { Text(program.displayTitle) },
         supportingContent = {
-            val frequency = stringResource(R.string.programs_frequency, program.sessionsPerWeek, program.weeks)
-            Text(if (program.builtin) frequency else frequency + " · " + stringResource(R.string.programs_own))
+            Text(stringResource(R.string.programs_frequency, program.sessionsPerWeek, program.weeks))
         },
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
+                .heightIn(min = Dash.touchTarget)
                 .clickable(role = Role.Button) { onOpen(program) },
     )
 }
