@@ -208,7 +208,7 @@ struct WatchHealthTests {
 
     @Test func theWorkoutModelShowsTheHeartRate() async {
         let rig = Rig()
-        let model = WatchWorkoutModel(channel: SilentChannel(), now: { start }, sleep: { _ in }, health: rig.health)
+        let model = WatchWorkoutModel(channel: SilentChannel(), now: { start }, sleep: { _ in }, health: rig.health, outboxStore: MemoryWatchOutboxStore())
         #expect(model.heartRate == nil)
         rig.health.startRequested()
         model.apply(workout("app-a", recorder: .watch))

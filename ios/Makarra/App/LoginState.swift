@@ -100,6 +100,14 @@ final class LoginState {
         (try? vault.token()).flatMap { APIToken($0) } != nil
     }
 
+    /// Stable identity of the verified bearer token for device-local data such as Health consent
+    /// and anchors (#1), the same scope the offline cache uses. Nil while signed out. A token
+    /// rotation for the same account is a new identity and asks to reconnect Health explicitly.
+    var accountIdentity: String? {
+        guard let token = try? vault.token(), APIToken(token) != nil else { return nil }
+        return OfflineCache.scope(for: token)
+    }
+
     /// The stored token's kind for the diagnostics; the value itself never leaves the vault read.
     var signInKind: SignInKind {
         SignInKind.from((try? vault.token()).flatMap { APIToken($0) })

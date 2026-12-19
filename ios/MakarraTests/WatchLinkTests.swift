@@ -58,13 +58,14 @@ private struct NoTransport: HTTPTransport {
 @MainActor
 private final class Rig {
     let channel = FakeWatchChannel()
+    let store = MemoryDraftStore()
     var model: TrainingModel?
-    lazy var link = PhoneWatchLink(channel: channel) { [unowned self] in self.model }
+    lazy var link = PhoneWatchLink(channel: channel, model: { [unowned self] in self.model }, store: store)
 
     init() {
         let login = LoginState(vault: MemoryVault()) { tokens in APIClient(transport: NoTransport(), tokens: tokens) }
         model = TrainingModel(
-            app: login, store: MemoryDraftStore(), notifier: SilentNotifier(), activity: NoActivity(), now: { start }, defaultRest: { 90 },
+            app: login, store: store, notifier: SilentNotifier(), activity: NoActivity(), now: { start }, defaultRest: { 90 },
             session: FakeWorkoutSession(), feedback: RecordingRestFeedback(), cues: { RestCues(gong: false, haptic: false) },
             warmups: { false }, announce: { _ in }, sleep: { _ in }, watch: link, watchStarter: FakeWatchStarter()
         )

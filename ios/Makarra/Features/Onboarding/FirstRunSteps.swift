@@ -71,10 +71,11 @@ struct FirstRunHealth: View {
                 .accessibilityFocused($statusFocused)
                 .onAppear { statusFocused = true }
             button { Task { await model.requestHealth() } }
-            Button { if let step = model.step.next { model.step = step } } label: {
+            Button { model.declineHealth() } label: {
                 Text("Ohne Apple Health weiter")
             }
             .buttonStyle(.firstRunSecondary)
+            .disabled(model.health == .running)
         } else {
             Text("Apple Health ist eingerichtet. Was du erlaubt hast, änderst du in der Health-App unter „Teilen → Apps → Makarra“.")
                 .typeRole(.body)
@@ -110,7 +111,12 @@ struct FirstRunHealth: View {
 
 struct FirstRunPlan: View {
     let model: FirstRunModel
-    @State private var finishing = false
+
+    private var saving: Bool { model.finishState == .saving }
+
+    private var failure: APIError? {
+        if case .failed(let error) = model.finishState { error } else { nil }
+    }
 
     var body: some View {
         Text("Dein Wochenziel: \(model.answers.frequency.weeklyTarget) Krafttrainings")
@@ -122,26 +128,38 @@ struct FirstRunPlan: View {
             // `pick` falls back to the first built-in plan when the suggested id is missing.
             if let pick = model.suggestion {
                 FirstRunPlanCard(program: pick.best)
-                Button { finish(pick.best.id) } label: {
-                    Text("Plan ansehen")
+                if let failure {
+                    Text("Das Wochenziel konnte nicht gespeichert werden: \(failure.userMessage)")
+                        .typeRole(.subhead)
+                        .foregroundStyle(Color.danger)
+                    Button { finish(pick.best.id) } label: {
+                        Text("Erneut versuchen")
+                    }
+                    .buttonStyle(.firstRunPrimary)
+                    .disabled(saving)
+                    Button { model.skipFinish(opening: pick.best.id) } label: {
+                        Text("Ohne Speichern fortfahren")
+                    }
+                    .buttonStyle(.firstRunSecondary)
+                    .disabled(saving)
+                } else {
+                    Button { finish(pick.best.id) } label: {
+                        Text("Plan ansehen")
+                    }
+                    .buttonStyle(.firstRunPrimary)
+                    .disabled(saving)
+                    Button { finish(nil) } label: {
+                        Text("Später entscheiden")
+                    }
+                    .buttonStyle(.firstRunSecondary)
+                    .disabled(saving)
                 }
-                .buttonStyle(.firstRunPrimary)
-                .disabled(finishing)
             }
         }
-        Button { finish(nil) } label: {
-            Text("Später entscheiden")
-        }
-        .buttonStyle(.firstRunSecondary)
-        .disabled(finishing)
     }
 
     private func finish(_ id: String?) {
-        finishing = true
-        Task {
-            await model.finish(opening: id)
-            finishing = false
-        }
+        Task { await model.finish(opening: id) }
     }
 }
 

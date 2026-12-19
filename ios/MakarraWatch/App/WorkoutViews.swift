@@ -27,12 +27,17 @@ struct WorkoutRoot: View {
                     if model.disconnected(at: timeline.date) {
                         OfflineBanner()
                     }
+                    if model.finishFailed {
+                        FinishFailedBanner()
+                    }
                     switch screen {
                     case .startOnPhone: StartOnPhoneView()
                     case .set(let snapshot, let set): SetView(model: model, snapshot: snapshot, set: set)
                     case .stopwatch(_, let running): StopwatchView(model: model, running: running)
                     case .rest(let snapshot, let end): RestView(model: model, snapshot: snapshot, endsAt: end)
                     case .done(let snapshot): DoneView(model: model, snapshot: snapshot) { confirmingFinish = true }
+                    case .waiting(let snapshot, let remaining):
+                        WaitingView(model: model, snapshot: snapshot, remaining: remaining) { confirmingFinish = true }
                     case .saving: SavingView()
                     }
                 }
@@ -59,7 +64,7 @@ private extension WatchWorkoutModel.Screen {
     /// The running workout's screens; the done screen has the button in its body.
     var offersFinishInToolbar: Bool {
         switch self {
-        case .set, .stopwatch, .rest: true
+        case .set, .stopwatch, .rest, .waiting: true
         case .startOnPhone, .done, .saving: false
         }
     }
@@ -98,6 +103,17 @@ struct SavingView: View {
         }
         .padding()
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The phone's POST failed definitively; the save is over and can be retried (#19).
+struct FinishFailedBanner: View {
+    var body: some View {
+        Label(String(localized: "Speichern fehlgeschlagen"), systemImage: "exclamationmark.triangle.fill")
+            .font(.caption2)
+            .foregroundStyle(.orange)
+            .lineLimit(2)
+            .minimumScaleFactor(0.8)
     }
 }
 
@@ -194,12 +210,24 @@ struct SetView: View {
 
     private var repsField: some View {
         value(.reps, text: String(localized: "\(model.reps) Wdh."), label: String(localized: "Wiederholungen"))
-            .digitalCrownRotation(repsBinding, from: 0, through: 999, by: 1, sensitivity: .low)
+            .digitalCrownRotation(
+                repsBinding,
+                from: Double(SetLimits.reps.lowerBound),
+                through: Double(SetLimits.reps.upperBound),
+                by: 1,
+                sensitivity: .low
+            )
     }
 
     private var weightField: some View {
         value(.weight, text: WatchWeight.text(model.weightKg), label: String(localized: "Gewicht"))
-            .digitalCrownRotation(weightBinding, from: 0, through: 1000, by: WatchWorkoutModel.weightStep, sensitivity: .medium)
+            .digitalCrownRotation(
+                weightBinding,
+                from: SetLimits.weightKg.lowerBound,
+                through: SetLimits.weightKg.upperBound,
+                by: WatchWorkoutModel.weightStep,
+                sensitivity: .medium
+            )
     }
 
     private var weightText: String { WatchWeight.text(model.weightKg) }
@@ -375,11 +403,47 @@ struct DoneView: View {
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 } else {
+                    if snapshot.finishFailed == true {
+                        Text(String(localized: "Speichern fehlgeschlagen"))
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
+                            .multilineTextAlignment(.center)
+                    }
                     FinishButton(model: model, confirm: confirmFinish)
                         .buttonStyle(.borderedProminent)
                         .tint(.kraftFill)
                 }
             }
+        }
+    }
+}
+
+/// The projected open sets ran out before `setsDone` reached `setsTotal`; the phone must
+/// reconnect to confirm the rest instead of showing "done" with sets still open (#21).
+struct WaitingView: View {
+    let model: WatchWorkoutModel
+    let snapshot: WatchSnapshot
+    let remaining: Int
+    let confirmFinish: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                Image(systemName: "iphone.slash")
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text(String(localized: "Nicht verbunden – \(remaining) Sätze offen"))
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.7)
+                if snapshot.workSetsDone != nil {
+                    FinishButton(model: model, confirm: confirmFinish)
+                        .buttonStyle(.borderedProminent)
+                        .tint(.kraftFill)
+                }
+            }
+            .padding()
         }
     }
 }

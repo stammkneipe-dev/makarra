@@ -14,6 +14,8 @@ final class WeightModel {
     /// Connected, but no reading came from Health for a week: the read permission may be off.
     /// Set after each import, so it never flashes before the first one finished.
     private(set) var healthQuiet = false
+    /// Why the last Health import did nothing; nil after it succeeded (#34).
+    private(set) var healthFailure: HealthSyncFailure?
 
     @ObservationIgnored private let app: LoginState
     @ObservationIgnored let health: HealthSync
@@ -40,7 +42,9 @@ final class WeightModel {
         } catch {
             self.error = error
         }
+        healthConnected = health.isConnected(.bodyMass)
         healthQuiet = health.weightsQuiet
+        healthFailure = health.lastFailure
     }
 
     func connectHealth() async {

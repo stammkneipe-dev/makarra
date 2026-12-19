@@ -27,7 +27,7 @@ struct WatchSnapshot: Codable, Sendable, Equatable {
     /// One open set in workout order and what checking it off starts, assuming every set before
     /// it was checked off first.
     struct Step: Codable, Sendable, Equatable {
-        let set: NextSet
+        var set: NextSet
         let after: AfterSet
     }
 
@@ -58,6 +58,12 @@ struct WatchSnapshot: Codable, Sendable, Equatable {
     /// True while the phone saves this workout, so the watch keeps showing the save even after the
     /// phone confirmed its finish command.
     var finishing: Bool? = nil
+    /// Increases with every context the phone sends for this workout; a late message or
+    /// application context with an older value is ignored (#19).
+    var revision: Int? = nil
+    /// The phone's POST of this finish failed for good; the watch stops showing the save and can
+    /// retry, never staying "saving" on a stale snapshot (#19).
+    var finishFailed: Bool? = nil
 
     /// "Training beenden" on the watch: a phone that can take it, and a done work set.
     var canFinish: Bool { clientRequestID != nil && (workSetsDone ?? 0) > 0 }
@@ -112,6 +118,29 @@ enum WorkoutSyncVersion {
     static let watch = 2
 }
 
+/// What the recording watch did with a workout's ending; sent back so the phone stops repeating
+/// it and falls back to its own export when the watch save failed (#6, #7).
+enum WatchEndingResult: String, Codable, Sendable, Equatable {
+    case saved
+    case saveFailed
+    case discarded
+}
+
+/// Bounds `POST /api/sessions` accepts, shared by the watch and phone so neither offers a value
+/// the Worker rejects (#11). Reps are 1–100 and weight 0–500 kg.
+enum SetLimits {
+    static let reps = 1...100
+    static let weightKg = 0.0...500.0
+
+    static func reps(_ value: Int) -> Int {
+        min(max(value, reps.lowerBound), reps.upperBound)
+    }
+
+    static func weightKg(_ value: Double) -> Double {
+        min(max(value, weightKg.lowerBound), weightKg.upperBound)
+    }
+}
+
 /// Nothing running on the phone, or the running workout.
 enum WatchContext: Codable, Sendable, Equatable {
     case idle
@@ -136,6 +165,10 @@ struct WatchCommand: Codable, Sendable, Equatable {
         case skipRest
         /// "Training beenden" on the watch, for the draft with this `clientRequestID` only (#223).
         case finish(workout: String)
+        /// The watch bound its Health session to this draft, so the phone may pick it as recorder (#24).
+        case recording(workout: String)
+        /// The recording watch processed an ending: saved, failed to save, or discarded it (#6, #7).
+        case endingResult(workout: String, result: WatchEndingResult)
 
         /// True for an edit of `target`; a later complete or edit of the same set carries newer values.
         func edits(_ target: SetTarget) -> Bool {
@@ -199,14 +232,14 @@ extension WatchSnapshot {
     /// stopped here counts from its tap, as the phone will when the commands arrive.
     func playing(_ commands: [WatchCommand]) -> WatchSnapshot {
         guard !commands.isEmpty else { return self }
-        let steps = steps ?? []
+        var steps = self.steps ?? []
         var out = self
         var index = 0
         var current = next
         for command in commands {
             let at = command.sentAt ?? .distantPast
             switch command.action {
-            case .complete(let target, _, _):
+            case .complete(let target, _, let weightKg):
                 guard let set = current, set.target == target, index < steps.count else {
                     // Stopp on a stopwatch the phone started off the shown set: it ends there.
                     if out.stopwatch?.target == target { out.stopwatch = nil }
@@ -222,15 +255,26 @@ extension WatchSnapshot {
                 out.restEndsAt = steps[index].after.countdownEnd(from: at)
                 out.setsDone += 1
                 if !set.warmup, let done = out.workSetsDone { out.workSetsDone = done + 1 }
+                // Mirror the phone's seeding: the next open work set takes this set's load, so a
+                // later tap on a blank field does not send nil and revert it to bodyweight (#14).
+                let lifted = weightKg ?? set.weightKg
+                if !set.warmup, !set.cardio, let lifted,
+                   let next = steps[(index + 1)...].firstIndex(where: {
+                       $0.set.target.exercise == target.exercise && !$0.set.warmup && !$0.set.cardio && $0.set.weightKg == nil
+                   }) {
+                    steps[next].set = steps[next].set.with(reps: steps[next].set.reps, weightKg: lifted)
+                }
                 index += 1
                 current = index < steps.count ? steps[index].set : nil
             case .edit(let target, let reps, let weightKg):
                 guard let set = current, set.target == target, !set.usesStopwatch else { continue }
-                current = set.with(reps: reps, weightKg: weightKg)
+                current = set.with(reps: reps, weightKg: weightKg ?? set.weightKg)
+                // Keep the shown step in sync so a later complete carries the edited load.
+                if index < steps.count { steps[index].set = current ?? set }
             case .skipRest:
                 guard let end = out.restEndsAt, end > at, !steps.isEmpty else { continue }
                 out.restEndsAt = nil
-            case .finish:
+            case .finish, .recording, .endingResult:
                 // Changes nothing to play forward; the watch shows the save instead.
                 continue
             }

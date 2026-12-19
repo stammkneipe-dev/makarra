@@ -12,6 +12,11 @@ enum HealthScope: String, CaseIterable, Sendable {
     /// When Henry connected the scope, as seconds since 1970; 0 means not connected.
     var connectedKey: String { "health.\(rawValue).connectedAt" }
     var anchorKey: String { "health.\(rawValue).anchor" }
+    /// The verified account identity that granted consent for this scope (#1).
+    var ownerKey: String { "health.\(rawValue).owner" }
+    /// The id of the running import gate, replaced on disconnect or account change (#35).
+    var gateKey: String { "health.\(rawValue).gate" }
+    var generationKey: String { "health.\(rawValue).generation" }
     /// Swims run their own anchored query beside the rides of `workouts`.
     static let swimAnchorKey = "health.workouts.swimAnchor"
 }
@@ -47,16 +52,40 @@ struct HealthRide: Sendable, Equatable {
     let id: UUID
     let start: Date
     let end: Date
+    /// Active duration from `HKWorkout.duration`, without pauses; nil falls back to `end - start`.
+    let duration: TimeInterval
     let distanceKm: Double?
     let kcal: Double?
     let sourceName: String
     let fromThisApp: Bool
+
+    init(
+        id: UUID,
+        start: Date,
+        end: Date,
+        duration: TimeInterval? = nil,
+        distanceKm: Double?,
+        kcal: Double?,
+        sourceName: String,
+        fromThisApp: Bool
+    ) {
+        self.id = id
+        self.start = start
+        self.end = end
+        self.duration = max(0, duration ?? end.timeIntervalSince(start))
+        self.distanceKm = distanceKm
+        self.kcal = kcal
+        self.sourceName = sourceName
+        self.fromThisApp = fromThisApp
+    }
 }
 
 struct HealthSwim: Sendable, Equatable {
     let id: UUID
     let start: Date
     let end: Date
+    /// Active duration from `HKWorkout.duration`, without pauses; nil falls back to `end - start`.
+    let duration: TimeInterval
     let distanceM: Double?
     let kcal: Double?
     /// `HKMetadataKeyLapLength` in meters, when the recording app set it.
@@ -64,6 +93,30 @@ struct HealthSwim: Sendable, Equatable {
     let location: SwimLocation
     let sourceName: String
     let fromThisApp: Bool
+
+    init(
+        id: UUID,
+        start: Date,
+        end: Date,
+        duration: TimeInterval? = nil,
+        distanceM: Double?,
+        kcal: Double?,
+        lapLengthM: Double?,
+        location: SwimLocation,
+        sourceName: String,
+        fromThisApp: Bool
+    ) {
+        self.id = id
+        self.start = start
+        self.end = end
+        self.duration = max(0, duration ?? end.timeIntervalSince(start))
+        self.distanceM = distanceM
+        self.kcal = kcal
+        self.lapLengthM = lapLengthM
+        self.location = location
+        self.sourceName = sourceName
+        self.fromThisApp = fromThisApp
+    }
 }
 
 struct HealthWeight: Sendable, Equatable {
@@ -71,6 +124,13 @@ struct HealthWeight: Sendable, Equatable {
     let measuredAt: Date
     let kg: Double
     let fromThisApp: Bool
+}
+
+/// A read failed in a way the sync can tell apart from a temporary error. An anchor this version
+/// cannot decode is dropped and the query restarted without it, so the stored bytes never wedge
+/// the import forever.
+enum HealthStoreError: Error, Sendable, Equatable {
+    case invalidAnchor
 }
 
 /// One anchored query result. `anchor` is opaque; passing it back returns only newer samples.
@@ -141,6 +201,7 @@ struct SystemHealthStore: HealthStore {
                 id: workout.uuid,
                 start: workout.startDate,
                 end: workout.endDate,
+                duration: workout.duration,
                 distanceKm: workout.statistics(for: distance)?.sumQuantity()?.doubleValue(for: .meterUnit(with: .kilo)),
                 kcal: workout.statistics(for: energy)?.sumQuantity()?.doubleValue(for: .kilocalorie()),
                 sourceName: workout.sourceRevision.source.name,
@@ -164,6 +225,7 @@ struct SystemHealthStore: HealthStore {
                 id: workout.uuid,
                 start: workout.startDate,
                 end: workout.endDate,
+                duration: workout.duration,
                 distanceM: workout.statistics(for: distance)?.sumQuantity()?.doubleValue(for: .meter()),
                 kcal: workout.statistics(for: energy)?.sumQuantity()?.doubleValue(for: .kilocalorie()),
                 lapLengthM: (workout.metadata?[HKMetadataKeyLapLength] as? HKQuantity)?.doubleValue(for: .meter()),
@@ -223,7 +285,14 @@ struct SystemHealthStore: HealthStore {
 
     private static func decode(_ data: Data?) throws -> HKQueryAnchor? {
         guard let data else { return nil }
-        return try NSKeyedUnarchiver.unarchivedObject(ofClass: HKQueryAnchor.self, from: data)
+        do {
+            guard let anchor = try NSKeyedUnarchiver.unarchivedObject(ofClass: HKQueryAnchor.self, from: data) else {
+                throw HealthStoreError.invalidAnchor
+            }
+            return anchor
+        } catch {
+            throw HealthStoreError.invalidAnchor
+        }
     }
 
     private static func encode(_ anchor: HKQueryAnchor) throws -> Data {
