@@ -118,6 +118,11 @@ export async function programsWhere(
   return programs;
 }
 
+/** Programs the user ?2 may see; callers bind userId as ?2. */
+const VISIBLE =
+  "(p.user_id IS NULL AND (p.listed = 1 OR EXISTS (SELECT 1 FROM program_grants g" +
+  " WHERE g.program_id = p.id AND g.user_id = ?2))) OR p.user_id = ?2";
+
 /**
  * Listed built-in programs, unlisted ones the user holds a code grant for, and the user's own.
  * locale picks display_title and display_description; German shows the stored texts.
@@ -127,21 +132,17 @@ export function listPrograms(
   userId: string,
   locale: Locale,
 ): Promise<Program[]> {
-  const where =
-    "(p.user_id IS NULL AND (p.listed = 1 OR EXISTS (SELECT 1 FROM program_grants g" +
-    " WHERE g.program_id = p.id AND g.user_id = ?2))) OR p.user_id = ?2";
-
-  return programsWhere(db, where, [userId], locale);
+  return programsWhere(db, VISIBLE, [userId], locale);
 }
 
-/** A built-in program or one of the user's own. */
+/** A program listPrograms would show the user, so unlisted ones need a code grant. */
 export async function findProgram(
   db: Readonly<D1Database>,
   id: string,
   userId: string,
   locale: Locale,
 ): Promise<Program | undefined> {
-  const where = "(p.user_id IS NULL OR p.user_id = ?2) AND p.id = ?3";
+  const where = "(" + VISIBLE + ") AND p.id = ?3";
   const [program] = await programsWhere(db, where, [userId, id], locale);
 
   return program;

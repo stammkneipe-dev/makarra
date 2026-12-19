@@ -2,7 +2,6 @@ import { Hono } from "hono";
 import { deleteUser, findUser } from "../db/account";
 import { accountExport } from "../db/account-export";
 import { errorBody, validationError } from "../http";
-import { identityGate } from "../identity-gate";
 import { forgetUserAccess } from "../services/account-cleanup";
 import { deleteUserPhotos } from "../services/photos";
 import { EXPORT_RETRY_AFTER_SECONDS, exportRefusal } from "./export-limit";
@@ -71,10 +70,9 @@ function accountDeleteRoutes(): Hono<TrainingEnv> {
     await deleteUserPhotos(c.env, userId);
     await deleteUser(c.env.DB, userId);
     // Best effort and after the D1 delete: an orphaned tuple grants nothing, the id never returns,
-    // and a Talos key without its D1 user gets a 401. Tier tuples stay: billing owns them, and they
+    // a Talos key without its D1 user gets a 401, and revoked OAuth grants end MCP refresh tokens. Tier tuples stay: billing owns them, and they
     // belong to the stammkneipe.dev (Ory) identity, which outlives the Makarra account.
-    const gate = identityGate(c.env);
-    await forgetUserAccess(gate, userId);
+    await forgetUserAccess(c.env, userId);
 
     return c.json({ deleted: true, id: userId });
   });
