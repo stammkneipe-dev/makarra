@@ -134,6 +134,15 @@ class SettingsViewModelTest {
     private val model = SettingsViewModel(api, { signOuts += 1 }, MemoryMirror(), SettingsLocal(prefs, reminder))
 
     @Test
+    fun signOutRunsTheOneSignOutWithoutAServerCall() =
+        runTest {
+            model.signOut()
+
+            assertEquals(1, signOuts)
+            assertEquals(emptyList(), api.calls)
+        }
+
+    @Test
     fun deleteSendsTheTypedEmailAndSignsOutOnlyOnSuccess() =
         runTest {
             api.deleteReply = {

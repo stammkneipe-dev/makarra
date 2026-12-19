@@ -2,7 +2,6 @@ package dev.stammkneipe.makarra.wear
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,7 +28,6 @@ import dev.stammkneipe.makarra.model.ClockText
 import dev.stammkneipe.makarra.model.SetTarget
 import dev.stammkneipe.makarra.model.WatchCommand
 import dev.stammkneipe.makarra.model.WatchNextSet
-import dev.stammkneipe.makarra.model.WeightText
 import dev.stammkneipe.makarra.model.playing
 import kotlinx.coroutines.delay
 import java.time.Duration
@@ -38,10 +36,12 @@ import java.util.UUID
 
 /**
  * The watch workout screen (issue #169): the open set, its stopwatch, the running rest, and the
- * heart rate — nothing else. There is no finish or discard here; both happen on the phone. Taps
- * land in the outbox at once and play forward over the snapshot until the phone confirms them.
- * In ambient mode the heart rate and the ticking stop: the display is not refreshed with live
- * sensor values there.
+ * heart rate. The layout follows the Apple Watch app (`ios/MakarraWatch/App/WorkoutViews.swift`):
+ * reps and weight side by side on the set, turned with the rotary input like the Digital Crown,
+ * and "Training beenden" as a flag at the top while a set, stopwatch, or rest shows, or as a
+ * button once every set is done; both ask first. Discard stays on the phone. Taps land in the
+ * outbox at once and play forward over the snapshot until the phone confirms them. In ambient
+ * mode the heart rate and the ticking stop, and the set shows its values as one line.
  */
 @Composable
 fun WorkoutScreen(
@@ -70,6 +70,12 @@ fun WorkoutScreen(
     }
 
     MaterialTheme {
+        var confirmingFinish by remember { mutableStateOf(false) }
+        val recording =
+            when (val current = state) {
+                is WearUiState.Recording -> current
+                else -> null
+            }
         Column(
             Modifier
                 .fillMaxSize()
@@ -81,9 +87,23 @@ fun WorkoutScreen(
             WorkoutBody(
                 state,
                 RecordingFrame(pending, now, ambient, localStopwatch),
-                RecordingActions({ localStopwatch = it }, ::enqueue),
+                RecordingActions({ localStopwatch = it }, ::enqueue) { confirmingFinish = true },
             )
         }
+        // Always asked first, as on the phone and the Apple Watch: a raised wrist must not end it.
+        FinishDialog(
+            visible = confirmingFinish && recording != null,
+            onDismiss = { confirmingFinish = false },
+            onConfirm = {
+                confirmingFinish = false
+                val current = recording ?: return@FinishDialog
+                val played = current.snapshot.playing(pending)
+                val finish = FinishUi.of(current.snapshot, played, pending, current.finishingSince, Instant.now())
+                if (finish.supported && finish.canFinish) {
+                    enqueue(WatchCommand.Action.Finish(current.snapshot.clientRequestId))
+                }
+            },
+        )
     }
 }
 
@@ -124,10 +144,11 @@ private data class RecordingFrame(
     val localStopwatch: Pair<SetTarget, Instant>?,
 )
 
-/** The two taps of the recording screen, bundled to keep its signature readable. */
+/** The taps of the recording screen, bundled to keep its signature readable. */
 private class RecordingActions(
     val onLocalStopwatch: (Pair<SetTarget, Instant>?) -> Unit,
     val onEnqueue: (WatchCommand.Action) -> Unit,
+    val onFinish: () -> Unit,
 )
 
 @Composable
@@ -138,6 +159,14 @@ private fun RecordingContent(
 ) {
     val played = state.snapshot.playing(frame.pending)
     val next = played.next
+    val finish = FinishUi.of(state.snapshot, played, frame.pending, state.finishingSince, frame.now)
+    if (finish.failed) FinishFailedBanner()
+    if (finish.saving) {
+        SavingContent()
+        return
+    }
+    // The Apple Watch toolbar's flag: on the running screens; the done screen has its own button.
+    if (finish.supported && next != null) FinishFlag(finish.canFinish, actions.onFinish)
     Text(state.snapshot.title, textAlign = TextAlign.Center)
     Text(
         stringResource(R.string.wear_sets_done, played.setsDone, state.snapshot.setsTotal),
@@ -147,7 +176,7 @@ private fun RecordingContent(
         Text(stringResource(R.string.wear_heart_rate, state.heartRateBpm), textAlign = TextAlign.Center)
     }
     if (next == null) {
-        Text(stringResource(R.string.wear_done_finish_on_phone), textAlign = TextAlign.Center)
+        DoneContent(played, finish, actions.onFinish)
         return
     }
     Text(next.heading, textAlign = TextAlign.Center)
@@ -168,25 +197,10 @@ private fun RecordingContent(
     }
     if (next.usesStopwatch) {
         StopwatchControls(next, stopwatchStartedAt != null, actions.onLocalStopwatch, actions.onEnqueue)
-    } else {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            Button(
-                onClick = {
-                    actions.onEnqueue(
-                        WatchCommand.Action.Edit(next.target, (next.reps - 1).coerceAtLeast(1), next.weightKg),
-                    )
-                },
-                modifier = Modifier.weight(1f),
-            ) { Text(stringResource(R.string.wear_fewer_reps)) }
-            Button(
-                onClick = { actions.onEnqueue(WatchCommand.Action.Edit(next.target, next.reps + 1, next.weightKg)) },
-                modifier = Modifier.weight(1f),
-            ) { Text(stringResource(R.string.wear_more_reps)) }
-        }
-        Button(
-            onClick = { actions.onEnqueue(WatchCommand.Action.Complete(next.target, next.reps, next.weightKg)) },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.wear_complete)) }
+    } else if (played.restEndsAt?.isAfter(frame.now) != true) {
+        // As on the Apple Watch, the rest screen does not edit or complete the next set: the
+        // rotary input must not change it while the rest runs.
+        SetEditor(next, frame.ambient, actions.onEnqueue)
     }
 }
 
@@ -216,14 +230,14 @@ private fun StopwatchControls(
 private val WatchNextSet.usesStopwatch: Boolean
     get() = cardio || timed
 
-/** "Satz 2 · 8 × 50 kg"; a timed or cardio set shows its target seconds instead. */
+/**
+ * "Satz 2"; a timed or cardio set adds its target seconds. Reps and weight of a rep set show in
+ * the [SetEditor] fields below instead, as on the Apple Watch.
+ */
 private fun setLine(next: WatchNextSet): String {
-    val target = next.targetSeconds?.let { "$it s" }
-    val work = target ?: "${next.reps} × ${next.weightKg?.let(::trimWeight) ?: "KG"}"
-    return "${next.label} · $work"
+    val target = next.targetSeconds?.takeIf { next.usesStopwatch }?.let { "$it s" }
+    return if (target == null) next.label else "${next.label} · $target"
 }
-
-private fun trimWeight(weightKg: Double): String = WeightText.display(weightKg)
 
 /** Seconds as `m:ss`, the stopwatch and rest clock of the watch. */
 private fun clock(seconds: Long): String = ClockText.mmss(seconds)

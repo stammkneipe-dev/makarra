@@ -48,13 +48,13 @@ import dev.stammkneipe.makarra.ui.Stepper
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
 
-/** #165: profile, training, reminder, tier and codes, tokens, export, account deletion. */
+/** #165: profile, training, plates, gyms, reminder, Health, account, tokens, diagnostics, sign-out. */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun SettingsScreen(
     state: SettingsState,
     actions: SettingsActions,
-    catalog: @Composable () -> Unit = {},
+    entries: SettingsEntries = SettingsEntries(),
     services: SettingsServices = SettingsServices(),
 ) {
     Scaffold(
@@ -71,17 +71,22 @@ fun SettingsScreen(
                     }
                 }
             }
-            SettingsList(state, services, actions, catalog, Modifier.weight(1f))
+            SettingsList(state, services, actions, entries, Modifier.weight(1f))
         }
     }
 }
 
+/**
+ * The section order of iOS `SettingsView` (#136): athlete settings first, then reminder and Health,
+ * Konto and the Coach-Bot tokens, diagnostics, the intro, and Abmelden last. The catalog row sits in
+ * Training where iOS lists "Eigene Übungen".
+ */
 @Composable
 private fun SettingsList(
     state: SettingsState,
     services: SettingsServices,
     actions: SettingsActions,
-    catalog: @Composable () -> Unit,
+    entries: SettingsEntries,
     modifier: Modifier,
 ) {
     LazyColumn(
@@ -89,7 +94,7 @@ private fun SettingsList(
         contentPadding = PaddingValues(Dash.edge),
         verticalArrangement = Arrangement.spacedBy(Dash.section),
     ) {
-        item {
+        item(key = SettingsSection.Profile.name) {
             Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
                 Header(R.string.settings_profile)
                 when (val profile = state.profile) {
@@ -99,27 +104,54 @@ private fun SettingsList(
                 }
             }
         }
-        item {
+        item(key = SettingsSection.Training.name) {
             Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
                 Header(R.string.settings_training)
-                DashCard { TrainingSettings(state, actions, services) }
+                DashCard { TrainingSettings(state, actions, entries.catalog) }
             }
         }
-        item { PlatesSettingsItem(state, actions) }
-        services.gyms?.let { store -> item { GymsSection(store) } }
-        item { catalog() }
-        item {
+        item(key = SettingsSection.Plates.name) { PlatesSettingsItem(state, actions) }
+        services.gyms?.let { store -> item(key = SettingsSection.Gyms.name) { GymsSection(store) } }
+        item(key = SettingsSection.Reminder.name) {
             Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
-                Header(R.string.settings_membership)
-                DashCard { TierRow(state.tier) }
-                DashCard { RedeemForm(actions::redeem) }
+                Header(R.string.settings_reminder_title)
+                DashCard { ReminderSetting(state, actions) }
             }
         }
-        state.redeemed?.let { item { Text(it.label, style = MaterialTheme.typography.bodyMedium) } }
-        tokens(state.tokens, actions)
+        item(key = SettingsSection.Health.name) {
+            Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
+                Header(R.string.health_title)
+                DashCard { HealthRow(services.health, actions::connectHealth) }
+            }
+        }
         accountItems(state, actions)
+        tokens(state.tokens, actions)
+        diagnosticsItems(state.diagnostics)
+        item(key = SettingsSection.Intro.name) { entries.onboarding() }
+        signOutItem(actions::signOut)
     }
 }
+
+/** The settings sections top to bottom, as iOS `SettingsView` lists them. Keys of the list items. */
+internal enum class SettingsSection {
+    Profile,
+    Training,
+    Plates,
+    Gyms,
+    Reminder,
+    Health,
+    Account,
+    Tokens,
+    Diagnostics,
+    Intro,
+    SignOut,
+}
+
+/** Rows other features own: the #212 catalog in Training and the onboarding replay before Abmelden. */
+class SettingsEntries(
+    val catalog: @Composable () -> Unit = {},
+    val onboarding: @Composable () -> Unit = {},
+)
 
 @Composable
 internal fun Header(title: Int) {
@@ -197,10 +229,9 @@ private fun TargetStepper(
 }
 
 @Composable
-private fun TierRow(tier: Tier?) {
+internal fun TierRow(tier: Tier) {
     val label =
         when (tier) {
-            null -> R.string.settings_tier_unknown
             Tier.None -> R.string.settings_tier_none
             Tier.Plus -> R.string.settings_tier_plus
             Tier.Premium -> R.string.settings_tier_premium
@@ -215,7 +246,7 @@ private fun TierRow(tier: Tier?) {
 }
 
 @Composable
-private fun RedeemForm(onRedeem: (String) -> Unit) {
+internal fun RedeemForm(onRedeem: (String) -> Unit) {
     var code by rememberSaveable { mutableStateOf("") }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(

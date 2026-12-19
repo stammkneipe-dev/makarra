@@ -110,7 +110,7 @@ fun kraftTab(
             builderRoute(model, today, sources, nav)
             planning?.let { deps ->
                 planningRoutes(nav, deps, starter, sources.load, sources::exercise)
-                programRoutes(nav, deps, starter, sources::exercise)
+                programRoutes(nav, deps, sources::exercise)
             }
             stats?.let { statsRoutes(nav, it) }
         },

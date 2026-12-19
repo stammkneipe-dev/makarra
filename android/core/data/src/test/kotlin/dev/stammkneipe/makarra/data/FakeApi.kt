@@ -20,6 +20,8 @@ import dev.stammkneipe.makarra.model.Muscle
 import dev.stammkneipe.makarra.model.MuscleVolume
 import dev.stammkneipe.makarra.model.NewBikeSession
 import dev.stammkneipe.makarra.model.NewBodyweight
+import dev.stammkneipe.makarra.model.NewPlan
+import dev.stammkneipe.makarra.model.NewProgram
 import dev.stammkneipe.makarra.model.NewProgramRun
 import dev.stammkneipe.makarra.model.NewStrengthSession
 import dev.stammkneipe.makarra.model.NewSwimSession
@@ -32,8 +34,10 @@ import dev.stammkneipe.makarra.model.ProfilePatch
 import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.model.ProgramPatch
 import dev.stammkneipe.makarra.model.ProgramRun
+import dev.stammkneipe.makarra.model.ProgramRunPatch
 import dev.stammkneipe.makarra.model.Progression
 import dev.stammkneipe.makarra.model.ProgressionOverview
+import dev.stammkneipe.makarra.model.RepeatProgramRun
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.SessionProposalEntry
 import dev.stammkneipe.makarra.model.StrengthSession
@@ -231,6 +235,13 @@ internal class FakeApi : MakarraApi {
         write("deletePlan $id")
     }
 
+    var createPlanReply: (NewPlan) -> Idempotent<Plan> = { unexpected("createPlan") }
+
+    override suspend fun createPlan(body: NewPlan): Idempotent<Plan> {
+        write("createPlan ${body.clientRequestId}")
+        return createPlanReply(body)
+    }
+
     override suspend fun createTemplate(body: TemplateWrite): Idempotent<Template> = unexpected("createTemplate")
 
     override suspend fun deleteTemplate(id: String) = unexpected("deleteTemplate")
@@ -255,6 +266,19 @@ internal class FakeApi : MakarraApi {
     override suspend fun currentProgramRun(): ProgramRun? = unexpected("currentProgramRun")
 
     override suspend fun startProgramRun(body: NewProgramRun): Idempotent<ProgramRun> = unexpected("startProgramRun")
+
+    override suspend fun createProgram(body: NewProgram): Idempotent<Program> = unexpected("createProgram")
+
+    override suspend fun deleteProgram(id: String) = unexpected("deleteProgram")
+
+    override suspend fun repeatProgramRun(body: RepeatProgramRun): Idempotent<ProgramRun> {
+        unexpected("repeatProgramRun")
+    }
+
+    override suspend fun updateProgramRun(
+        id: String,
+        patch: ProgramRunPatch,
+    ): ProgramRun = unexpected("updateProgramRun")
 
     override suspend fun nextProgramPlan(runId: String): Plan = unexpected("nextProgramPlan")
 

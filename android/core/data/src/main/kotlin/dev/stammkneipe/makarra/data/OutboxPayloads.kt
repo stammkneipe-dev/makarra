@@ -2,6 +2,7 @@ package dev.stammkneipe.makarra.data
 
 import dev.stammkneipe.makarra.model.NewBikeSession
 import dev.stammkneipe.makarra.model.NewBodyweight
+import dev.stammkneipe.makarra.model.NewPlan
 import dev.stammkneipe.makarra.model.NewStrengthSession
 import dev.stammkneipe.makarra.model.NewSwimSession
 import dev.stammkneipe.makarra.model.OutboxKind
@@ -108,6 +109,12 @@ data class PatchTemplatePayload(
             )
     }
 }
+
+/** [OutboxKind.CreatePlan]: a one-off plan made offline; its `client_request_id` makes the retry a replay. */
+@Serializable
+data class CreatePlanPayload(
+    val body: NewPlan,
+)
 
 /** [OutboxKind.DeleteSession]. */
 @Serializable

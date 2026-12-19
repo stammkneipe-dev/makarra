@@ -3,6 +3,7 @@ package dev.stammkneipe.makarra.ui.share
 import android.app.Application
 import android.content.Intent
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasClickAction
@@ -34,6 +35,8 @@ import java.time.YearMonth
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+
+private const val EDITOR_RENDER_MS = 10_000L
 
 /** #172 acceptance: a real bitmap, no ring for a null week, and no external asset call. */
 @RunWith(RobolectricTestRunner::class)
@@ -159,26 +162,25 @@ class ShareBitmapTest {
     fun everyShareKeyShipsInAllThreeLanguages() = assertKeysShip("share_")
 
     @Test
-    fun theFirstShareKeepsItsPngUntilTheDialogCloses() {
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theFirstShareKeepsItsPngUntilTheEditorCloses() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val png = File(app.cacheDir, "shared/workout-share.png")
         png.delete()
         compose.setContent { MakarraTheme { ShareCard(session(), week, onDismiss = {}) } }
+        val share = compose.onAllNodesWithText("Teilen").filter(hasClickAction()).onFirst()
+        compose.waitUntil(EDITOR_RENDER_MS) { SemanticsProperties.Disabled !in share.fetchSemanticsNode().config }
 
-        compose
-            .onAllNodesWithText("Teilen")
-            .filter(hasClickAction())
-            .onFirst()
-            .performClick()
+        share.performClick()
         compose.waitForIdle()
 
         val chooser = assertNotNull(shadowOf(app).nextStartedActivity)
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
         assertTrue(png.exists(), "First-share PNG was deleted while the recipient still needs it")
 
-        compose.onNodeWithText("Abbrechen").performClick()
+        compose.onNodeWithContentDescription("Schließen").performClick()
         compose.waitForIdle()
-        assertTrue(!png.exists(), "Closing the dialog must clean up its PNG")
+        assertTrue(!png.exists(), "Closing the editor must clean up its PNG")
     }
 
     @Test

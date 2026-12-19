@@ -7,6 +7,7 @@ import dev.stammkneipe.makarra.model.WatchBindingDecision
 import dev.stammkneipe.makarra.model.WatchBindingRules
 import dev.stammkneipe.makarra.model.WatchContext
 import dev.stammkneipe.makarra.model.WatchEnding
+import dev.stammkneipe.makarra.model.WatchFinishRules
 import dev.stammkneipe.makarra.model.WatchRecorderRules
 import dev.stammkneipe.makarra.model.WatchSnapshot
 import kotlinx.coroutines.CancellationException
@@ -29,11 +30,16 @@ sealed interface WearUiState {
     /** No workout on the phone: start one there. */
     data object Idle : WearUiState
 
-    /** A workout is open; [heartRateBpm] is the live sample while recording, else the snapshot's. */
+    /**
+     * A workout is open; [heartRateBpm] is the live sample while recording, else the snapshot's.
+     * [finishingSince] is when the phone first said it is saving this workout, for the watch's
+     * 30 s save window ([WatchFinishRules]).
+     */
     data class Recording(
         val snapshot: WatchSnapshot,
         val recording: Boolean,
         val heartRateBpm: Int?,
+        val finishingSince: Instant? = null,
     ) : WearUiState
 
     /** The phone saved this workout; the series went out and the exercise ended. */
@@ -77,6 +83,7 @@ class WearWorkoutController(
     private var series: List<HeartSample> = emptyList()
     private var vibratedForRestEndsAt: Instant? = null
     private var liveHeartRateBpm: Int? = null
+    private var finishingSince: Instant? = null
 
     /** One phone context arrived: bind, keep, replace, or end by [WatchBindingRules]. */
     suspend fun onContext(context: WatchContext) {
@@ -230,11 +237,16 @@ class WearWorkoutController(
     private fun show(context: WatchContext) {
         if (context !is WatchContext.Workout) return
         val snapshot = context.snapshot
+        val previous = mutableUiState.value
+        val sameWorkout =
+            previous is WearUiState.Recording && previous.snapshot.clientRequestId == snapshot.clientRequestId
+        finishingSince = WatchFinishRules.finishingSince(finishingSince.takeIf { sameWorkout }, snapshot, clock())
         mutableUiState.value =
             WearUiState.Recording(
                 snapshot = snapshot,
                 recording = boundId == snapshot.clientRequestId,
                 heartRateBpm = liveHeartRateBpm ?: snapshot.heartRateBpm,
+                finishingSince = finishingSince,
             )
     }
 }

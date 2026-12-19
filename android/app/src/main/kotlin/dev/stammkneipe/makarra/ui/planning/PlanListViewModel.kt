@@ -56,6 +56,9 @@ interface PlanListActions {
 
     fun newTemplate()
 
+    /** "Training planen": a one-off plan for today or a date (iOS `PlanSheet`). */
+    fun newPlan()
+
     fun editTemplate(template: Template)
 
     fun pause(

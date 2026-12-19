@@ -167,6 +167,8 @@ private class PlayingState(
             is WatchCommand.Action.Complete -> complete(action, command.sentAt)
             is WatchCommand.Action.Edit -> edit(action)
             WatchCommand.Action.SkipRest -> skipRest(command.sentAt)
+            // The phone saves and answers; the watch shows the save from the outbox, not the steps.
+            is WatchCommand.Action.Finish -> Unit
         }
     }
 
@@ -188,6 +190,7 @@ private class PlayingState(
                 stopwatch = null,
                 restEndsAt = steps[index].after.countdownEnd(at),
                 setsDone = out.setsDone + 1,
+                workSetsDone = out.workSetsDone?.let { done -> if (set.warmup) done else done + 1 },
             )
         index += 1
         current = steps.getOrNull(index)?.set
@@ -227,8 +230,83 @@ private class PlayingState(
 private val WatchNextSet.usesStopwatch: Boolean
     get() = cardio || timed
 
+/**
+ * "Training beenden" on the watch (iOS `WatchWorkoutModel` after #406), pure. The watch sends a
+ * [WatchCommand.Action.Finish]; the phone posts and answers with `finishing`, `finishFailed`, or
+ * the saved ending. A finish older than [FINISH_TIMEOUT_SECONDS] stops holding the saving screen,
+ * so a lost or stuck save never leaves the watch on a spinner.
+ */
+object WatchFinishRules {
+    const val FINISH_TIMEOUT_SECONDS = 30L
+
+    /** The phone takes a finish from the watch: it writes `workSetsDone` (older phones do not). */
+    fun supported(snapshot: WatchSnapshot): Boolean = snapshot.workSetsDone != null
+
+    /**
+     * A finish for [snapshot]'s workout is on its way, or the phone said it is saving since
+     * [finishingSince]; either for less than [FINISH_TIMEOUT_SECONDS] at [now].
+     */
+    fun saving(
+        snapshot: WatchSnapshot,
+        pending: List<WatchCommand>,
+        finishingSince: Instant?,
+        now: Instant,
+    ): Boolean {
+        val sent =
+            pending.lastOrNull { command ->
+                val action = command.action
+                action is WatchCommand.Action.Finish && action.workout == snapshot.clientRequestId
+            }
+        return recent(sent?.sentAt, now) || recent(finishingSince, now)
+    }
+
+    /** When the phone first said `finishing`, kept while it says so; null once it stops. */
+    fun finishingSince(
+        previous: Instant?,
+        snapshot: WatchSnapshot,
+        now: Instant,
+    ): Instant? = if (snapshot.finishing == true) previous ?: now else null
+
+    /** Needs a done work set (as on the phone), a phone that takes it, and no save running. */
+    fun canFinish(
+        played: WatchSnapshot,
+        saving: Boolean,
+    ): Boolean = (played.workSetsDone ?: 0) > 0 && !saving
+
+    private fun recent(
+        since: Instant?,
+        now: Instant,
+    ): Boolean = since != null && Duration.between(since, now).seconds < FINISH_TIMEOUT_SECONDS
+}
+
 private fun AfterSet.countdownEnd(from: Instant): Instant? =
     when (this) {
         is AfterSet.Rest -> if (seconds > 0) from.plusSeconds(seconds.toLong()) else null
         AfterSet.Next -> null
+    }
+
+/**
+ * The phone stamps every snapshot with a growing `revision` (iOS #406). The Data Layer may hand
+ * the watch an older write late; one for the same workout with a lower revision is ignored.
+ */
+object WatchRevisionRules {
+    fun isStale(
+        current: WatchContext?,
+        incoming: WatchContext,
+    ): Boolean {
+        val old = current.workoutSnapshot()
+        val new = incoming.workoutSnapshot()
+        val oldRevision = old?.revision
+        val newRevision = new?.revision
+        return oldRevision != null &&
+            newRevision != null &&
+            old.clientRequestId == new.clientRequestId &&
+            newRevision < oldRevision
+    }
+}
+
+private fun WatchContext?.workoutSnapshot(): WatchSnapshot? =
+    when (this) {
+        is WatchContext.Workout -> snapshot
+        WatchContext.Idle, is WatchContext.Ended, null -> null
     }
