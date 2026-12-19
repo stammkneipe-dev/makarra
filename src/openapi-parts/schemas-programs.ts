@@ -1,6 +1,7 @@
 // Programs (ADR Trainingspläne). Weights are kg; a dumbbell weight is per dumbbell.
 
-import { exerciseDisplayNameProperty } from "./exercise-locale";
+import { exerciseDisplayNameProperty, exerciseEquipmentProperty } from "./exercise-locale";
+import { catalogFields, estimatedMinutesField } from "./ready-workouts";
 
 const nullableInt = { type: ["integer", "null"] };
 const nullableString = { type: ["string", "null"] };
@@ -97,6 +98,7 @@ const ProgramExercise = {
     id: { type: "string" },
     position: { type: "integer" },
     ...targetFields,
+    ...exerciseEquipmentProperty,
     notes: nullableString,
     superset: {
       type: ["integer", "null"],
@@ -118,6 +120,7 @@ const ProgramWorkout = {
       description:
         "The title in the language of the request (locale query, else Accept-Language). Falls back to title; own programs always show their own.",
     },
+    ...estimatedMinutesField,
     exercises: { type: "array", items: ref("ProgramExercise") },
   },
 };
@@ -126,7 +129,12 @@ const programFields = {
   title: { type: "string", minLength: 1, maxLength: 120 },
   description: { type: ["string", "null"], maxLength: 2000 },
   experience: { type: "string", enum: ["beginner", "intermediate"] },
-  equipment: { type: "string", enum: ["gym", "dumbbells"] },
+  equipment: {
+    type: "string",
+    enum: ["gym", "dumbbells", "home"],
+    description:
+      "home is bodyweight only. New values may appear; skip programs with an unknown one.",
+  },
   sessions_per_week: { type: "integer", minimum: 1, maximum: 7 },
   weeks: { type: "integer", minimum: 1, maximum: 26 },
   deload_week: { type: ["integer", "null"], minimum: 1, maximum: 26 },
@@ -164,6 +172,7 @@ const Program = {
       description: "The description in the language of the request; falls back to description.",
     },
     next_program_id: nullableString,
+    ...catalogFields,
     workouts: { type: "array", items: ref("ProgramWorkout") },
     created_at: { type: "string", format: "date-time" },
     updated_at: { type: "string", format: "date-time" },

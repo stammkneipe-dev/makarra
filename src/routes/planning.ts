@@ -3,6 +3,7 @@ import { planRoutes } from "./plans";
 import { programReadRoutes } from "./program-reads";
 import { programRunRoutes } from "./program-runs";
 import { programRoutes } from "./programs";
+import { readyWorkoutRoutes } from "./ready-workouts";
 import { templateFromSessionRoutes } from "./template-from-session";
 import { templateRoutes } from "./templates";
 import type { Clock } from "./training-support";
@@ -17,6 +18,7 @@ export function planningRoutes(clock: Clock): Hono<{ Bindings: Env }> {
   app.use("/api/sessions/:id/template", requireUser);
   app.use("/api/programs/*", requireUser);
   app.use("/api/program-runs/*", requireUser);
+  app.use("/api/ready-workouts/*", requireUser);
 
   app.route("/", planRoutes(clock));
   app.route("/", templateRoutes(clock));
@@ -24,6 +26,7 @@ export function planningRoutes(clock: Clock): Hono<{ Bindings: Env }> {
   app.route("/", programReadRoutes());
   app.route("/", programRoutes());
   app.route("/", programRunRoutes(clock));
+  app.route("/", readyWorkoutRoutes());
 
   return app;
 }

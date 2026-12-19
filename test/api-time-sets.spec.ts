@@ -40,7 +40,9 @@ describe("time sets migration", () => {
 
   it("gives the built-in programs' plank a 30 s target", async () => {
     const rows = await env.DB.prepare(
-      "SELECT DISTINCT reps, duration_s FROM program_exercises WHERE exercise_id = 'plank'",
+      // Home programs (0042) hold longer as they get harder; they never had a reps plank.
+      "SELECT DISTINCT reps, duration_s FROM program_exercises WHERE exercise_id = 'plank'" +
+        " AND workout_id NOT LIKE 'zuhause-%'",
     ).all();
 
     expect(rows.results).toEqual([{ reps: 1, duration_s: 30 }]);

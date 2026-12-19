@@ -361,6 +361,15 @@ ADR Trainingspläne (`docs/decisions/ADR-010-programs.md`, number assigned at me
 
 `GET/POST /api/programs`, `GET/PATCH/DELETE /api/programs/:id` (built-in: `409`). `GET/POST /api/program-runs` (second active start `409` with `details.reason = "active_run"` unless `replace: true`), `GET /api/program-runs/current`, `GET/PATCH /api/program-runs/:id`, `POST /api/program-runs/:id/next-plan`. Session `n` is workout `(n - 1) mod workouts`; the run ends after `weeks × sessions_per_week` counted sessions. A plan with `program_run_id` going to `done` through `PATCH /api/plans/:id` counts; skip, delete, and run changes re-plan the open plans. The cron plans run weekdays like routines. Pure logic: `src/domain/programs.ts`, `src/domain/program-progression.ts`. Dumbbell weights are per dumbbell. Export includes own programs and runs. MCP: `list_programs`, `get_program_progress`, `start_program`, `create_program`.
 
+## Home workouts and ready workouts
+
+ADR-037, `docs/design/home-workouts-categories.md`. Migration `0042_home_workouts.sql` rebuilds `programs` so `equipment` accepts `home` (bodyweight only) and seeds `zuhause-ganzkoerper-1/2/3` plus `ready_workouts` (built-in single workouts, 10–30 min). Programs gain `categories`, `requires` (equipment beyond bodyweight) and per workout `estimated_minutes`; `GET /api/programs?available=…` filters by equipment. `GET /api/ready-workouts[/:id]`, `POST /api/ready-workouts/:id/plan` (a normal plan). MCP: `list_ready_workouts`. Old apps skip `home` programs (`KnownElements`).
+
+- [x] Worker: migration, routes, MCP, OpenAPI, tests
+- [ ] iOS: home answer in onboarding, sections, ready workouts as plan source, filters
+- [ ] Android: same
+- [ ] Phase 3: joint-load metadata after human review
+
 ## Account lifecycle
 
 `GET /api/export` (bearer) and `GET /export` (session) return one JSON document with everything the user owns: user, profile, identities (issuer, subject, email), custom exercises (archived included), all training sessions with entries and sets, and all bodyweight rows. Not paginated. Both paths share the rate-limit binding `EXPORT_LIMIT`: 5 exports a minute per user, then `429` with `error.code = "conflict"`, `details.reason = "rate_limited"` and `Retry-After: 60` (#130). The limit is per Cloudflare location, not exact. Size: the document grows linearly with logged sessions; a heavy user (1,000 strength sessions of 6 exercises x 4 sets) is about 5 MB of JSON (measured locally: ~0.8 KB per session with one exercise and two sets), which a Worker assembles within its 128 MB. Beyond that the next step is a streamed or async export, not a bigger single document.
