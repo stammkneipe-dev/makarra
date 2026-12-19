@@ -169,11 +169,40 @@ class OutboxFlusher(
                 api.deleteSession(decode(DeleteSessionPayload.serializer(), json).id)
                 true
             }
+            OutboxKind.PatchSession,
+            OutboxKind.PatchSet,
+            OutboxKind.DeleteSet,
+            OutboxKind.DeleteSessionExercise,
+            OutboxKind.DeleteTemplate,
+            -> sendEdit(entry.kind, json)
             OutboxKind.CreatePlan -> {
                 api.createPlan(decode(CreatePlanPayload.serializer(), json).body)
                 true
             }
         }
+    }
+
+    /** The history edits and the template delete; one call each, like [send]. */
+    private suspend fun sendEdit(
+        kind: OutboxKind,
+        json: String,
+    ): Boolean {
+        when (kind) {
+            OutboxKind.PatchSession -> {
+                val payload = decode(PatchSessionPayload.serializer(), json)
+                api.updateSession(payload.sessionId, payload.change)
+            }
+            OutboxKind.PatchSet -> {
+                val payload = decode(PatchSetPayload.serializer(), json)
+                api.updateSet(payload.setId, payload.patch)
+            }
+            OutboxKind.DeleteSet -> api.deleteSet(decode(DeleteSetPayload.serializer(), json).setId)
+            OutboxKind.DeleteSessionExercise ->
+                api.deleteSessionExercise(decode(DeleteSessionExercisePayload.serializer(), json).entryId)
+            OutboxKind.DeleteTemplate -> api.deleteTemplate(decode(DeleteTemplatePayload.serializer(), json).id)
+            else -> return false
+        }
+        return true
     }
 
     private fun <T> decode(

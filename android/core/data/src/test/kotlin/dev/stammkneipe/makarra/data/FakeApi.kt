@@ -23,6 +23,8 @@ import dev.stammkneipe.makarra.model.NewBodyweight
 import dev.stammkneipe.makarra.model.NewPlan
 import dev.stammkneipe.makarra.model.NewProgram
 import dev.stammkneipe.makarra.model.NewProgramRun
+import dev.stammkneipe.makarra.model.NewSessionExercise
+import dev.stammkneipe.makarra.model.NewSet
 import dev.stammkneipe.makarra.model.NewStrengthSession
 import dev.stammkneipe.makarra.model.NewSwimSession
 import dev.stammkneipe.makarra.model.OwnExerciseWrite
@@ -39,7 +41,11 @@ import dev.stammkneipe.makarra.model.Progression
 import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.model.RepeatProgramRun
 import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.SessionChange
+import dev.stammkneipe.makarra.model.SessionExercise
 import dev.stammkneipe.makarra.model.SessionProposalEntry
+import dev.stammkneipe.makarra.model.SetEntry
+import dev.stammkneipe.makarra.model.SetPatch
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.SwimSession
 import dev.stammkneipe.makarra.model.Template
@@ -176,6 +182,43 @@ internal class FakeApi : MakarraApi {
 
     override suspend fun deleteSession(id: String) = write("deleteSession $id")
 
+    override suspend fun session(id: String): Session = unexpected("session")
+
+    var sessionReply: (String) -> Session = { unexpected("updateSession") }
+
+    override suspend fun updateSession(
+        id: String,
+        change: SessionChange,
+    ): Session {
+        write("updateSession $id ${change::class.simpleName}")
+        return sessionReply(id)
+    }
+
+    override suspend fun addSessionExercise(
+        sessionId: String,
+        body: NewSessionExercise,
+    ): SessionExercise = unexpected("addSessionExercise")
+
+    override suspend fun deleteSessionExercise(id: String) = write("deleteSessionExercise $id")
+
+    override suspend fun addSet(
+        entryId: String,
+        set: NewSet,
+        warmup: Boolean,
+    ): SetEntry = unexpected("addSet")
+
+    var setReply: (String) -> SetEntry = { unexpected("updateSet") }
+
+    override suspend fun updateSet(
+        id: String,
+        patch: SetPatch,
+    ): SetEntry {
+        write("updateSet $id")
+        return setReply(id)
+    }
+
+    override suspend fun deleteSet(id: String) = write("deleteSet $id")
+
     override suspend fun updatePlanStatus(
         id: String,
         status: PlanStatus,
@@ -244,7 +287,7 @@ internal class FakeApi : MakarraApi {
 
     override suspend fun createTemplate(body: TemplateWrite): Idempotent<Template> = unexpected("createTemplate")
 
-    override suspend fun deleteTemplate(id: String) = unexpected("deleteTemplate")
+    override suspend fun deleteTemplate(id: String) = write("deleteTemplate $id")
 
     override suspend fun templateFromSession(
         sessionId: String,

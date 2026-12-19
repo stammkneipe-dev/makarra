@@ -3,7 +3,6 @@ package dev.stammkneipe.makarra.ui.tracking
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,23 +19,18 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,20 +41,17 @@ import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Session
-import dev.stammkneipe.makarra.model.SetEntry
-import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.model.WorkoutType
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashMetric
-import dev.stammkneipe.makarra.ui.effortLabel
-import dev.stammkneipe.makarra.ui.exercises.BackButton
+import dev.stammkneipe.makarra.ui.SwipeAction
+import dev.stammkneipe.makarra.ui.SwipeRow
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.planning.dayTitle
-import dev.stammkneipe.makarra.ui.share.ShareCard
 
-/** #162: chips for all, strength, bike, swim; newest first; delete per row; a strength row opens read-only. */
+/** #162: chips for all, strength, bike, swim; newest first; swipe a row to delete it, tap to open its detail. */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun HistoryScreen(
@@ -150,33 +141,28 @@ private fun FilterChips(
     }
 }
 
+/** A session row like iOS `WorkoutRow`: tap opens the detail (every type), swipe from the end deletes. */
 @Composable
 internal fun SessionRow(
     session: Session,
     actions: HistoryActions,
 ) {
     val title = sessionTitle(session)
-    val open =
-        if (session is Session.Strength) {
-            Modifier.clickable(role = Role.Button) { actions.open(session) }
-        } else {
-            Modifier
-        }
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        overlineContent = { Text(dayTitle(session.performedOn, currentLocale())) },
-        headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium) },
-        supportingContent = { Text(sessionSummary(session)) },
-        trailingContent = {
-            IconButton(onClick = { actions.delete(session) }) {
-                Icon(
-                    painterResource(R.drawable.ic_close),
-                    contentDescription = stringResource(R.string.tracking_delete_session, title),
-                )
-            }
-        },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).then(open),
-    )
+    val delete = SwipeAction(stringResource(R.string.tracking_delete_session, title), { actions.delete(session) }, true)
+    SwipeRow(end = delete) {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+            overlineContent = { Text(dayTitle(session.performedOn, currentLocale())) },
+            headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium) },
+            supportingContent = { Text(sessionSummary(session)) },
+            trailingContent = { Text("›", style = MaterialTheme.typography.titleLarge) },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button) { actions.open(session) },
+        )
+    }
 }
 
 @Composable
@@ -209,69 +195,6 @@ internal fun sessionSummary(session: Session): String =
                 session.session.kcal?.let { stringResource(R.string.tracking_kcal, it) },
             ).joinToString(" · ")
     }
-
-/**
- * A past strength session, read-only (#162: editing is out of scope). #172: "Teilen" opens the same
- * share card as after posting. Only strength sessions reach this screen; bike and swim show no action.
- */
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
-@Composable
-fun StrengthDetailScreen(
-    session: Session.Strength?,
-    week: WeekStat? = null,
-    onBack: () -> Unit,
-) {
-    var showShare by rememberSaveable { mutableStateOf(false) }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(session?.let { dayTitle(it.performedOn, currentLocale()) }.orEmpty()) },
-                navigationIcon = { BackButton(onBack) },
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.background,
-    ) { padding ->
-        LazyColumn(
-            Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (session == null) {
-                item { Muted(stringResource(R.string.tracking_session_gone)) }
-                return@LazyColumn
-            }
-            item {
-                OutlinedButton(
-                    onClick = { showShare = true },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.share_share)) }
-            }
-            session.session.notes?.let { notes -> item { Text(notes, style = MaterialTheme.typography.bodyMedium) } }
-            items(session.session.exercises, key = { it.id }) { entry ->
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(entry.exerciseDisplayName, style = MaterialTheme.typography.titleMedium)
-                    entry.warmupSets.forEach { set ->
-                        Muted(stringResource(R.string.tracking_warmup_set, setLine(set)))
-                    }
-                    entry.sets.forEach { set -> Text(setLine(set), style = MaterialTheme.typography.bodyMedium) }
-                }
-            }
-        }
-    }
-    if (showShare && session != null) {
-        ShareCard(session.session, week) { showShare = false }
-    }
-}
-
-@Composable
-private fun setLine(set: SetEntry): String {
-    val line =
-        when (val seconds = set.durationS) {
-            null -> stringResource(R.string.tracking_set_reps, set.setNumber, set.reps, oneDecimal(set.weightKg))
-            else -> stringResource(R.string.tracking_set_time, set.setNumber, seconds)
-        }
-    return effortLabel(set)?.let { "$line · $it" } ?: line
-}
 
 @Composable
 internal fun Muted(text: String) {

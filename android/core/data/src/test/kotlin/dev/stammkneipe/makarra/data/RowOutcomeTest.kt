@@ -43,6 +43,11 @@ class RowOutcomeTest {
                 OutboxKind.DeletePlan,
                 OutboxKind.PatchPlan,
                 OutboxKind.PatchTemplate,
+                OutboxKind.PatchSession,
+                OutboxKind.PatchSet,
+                OutboxKind.DeleteSet,
+                OutboxKind.DeleteSessionExercise,
+                OutboxKind.DeleteTemplate,
             )
         gone.forEach { assertEquals(RowOutcome.Drop, outcomeOf(it, ApiFailure.NotFound(missing))) }
         val parked = RowOutcome.Park("404 NotFound: Not found.")

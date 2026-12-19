@@ -27,7 +27,9 @@ import dev.stammkneipe.makarra.model.DefaultCalendarRules
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.Plan
+import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.Template
+import dev.stammkneipe.makarra.model.TemplateExercise
 import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.exercises.ExercisePicker
@@ -99,6 +101,8 @@ fun NavGraphBuilder.planningRoutes(
                     override fun newPlan() = nav.navigate(PlanningRoute.NEW_PLAN)
 
                     override fun editTemplate(template: Template) = nav.navigate(PlanningRoute.template(template.id))
+
+                    override fun deleteTemplate(template: Template) = model.deleteTemplate(template)
 
                     override fun pause(
                         template: Template,
@@ -187,6 +191,16 @@ private fun PlanSheetRoute(
                 override fun chooseEmpty() = model.chooseEmpty()
 
                 override fun choose(template: Template) = model.choose(template)
+
+                override fun repeat(
+                    session: StrengthSession,
+                    fallbackTitle: String,
+                ) = model.repeat(session, fallbackTitle)
+
+                override fun chooseStarter(
+                    title: String,
+                    exercises: List<TemplateExercise>,
+                ) = model.chooseStarter(title, exercises)
 
                 override fun edit(change: (PlanDraft) -> PlanDraft) = model.edit(change)
 

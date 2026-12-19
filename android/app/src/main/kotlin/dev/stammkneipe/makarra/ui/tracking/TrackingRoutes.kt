@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -30,16 +31,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultCalendarRules
+import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.MeasurementApi
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.WeekStat
@@ -48,7 +53,6 @@ import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.dashColors
-import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.signedIn
 import dev.stammkneipe.makarra.widget.WidgetRefresher
@@ -58,11 +62,17 @@ object TrackingRoute {
     const val BIKE_NEW = "tracking/bike/new"
     const val SWIM_NEW = "tracking/swim/new"
     private const val SESSION = "history/session"
+    private const val TRACKED = "tracking/session"
     const val ID = "id"
 
+    /** A workout opened from Verlauf. */
     fun session(id: String) = "$SESSION/$id"
 
+    /** A ride or swim opened from its Tracking page, like iOS `BikeTracker` and `SwimTracker`. */
+    fun tracked(id: String) = "$TRACKED/$id"
+
     internal const val SESSION_PATTERN = "$SESSION/{$ID}"
+    internal const val TRACKED_PATTERN = "$TRACKED/{$ID}"
 }
 
 /** The pages of the Tracking tab, like iOS `Tracker`. */
@@ -84,6 +94,7 @@ fun trackingTab(
     measurements: MeasurementApi,
     import: TrackingImport = TrackingImport.None,
     widgets: WidgetRefresher = WidgetRefresher.None,
+    loadExercises: suspend () -> List<Exercise> = { emptyList() },
 ): TabContent {
     val refresh: suspend () -> Unit = { deps.mirror.refreshSessions() }
     return TabContent(
@@ -101,12 +112,16 @@ fun trackingTab(
                 LaunchedEffect(state.status) { if (state.status == FormStatus.Saved) nav.popBackStack() }
                 SwimSheet(state, deps.today(), model::edit, model::submit) { nav.popBackStack() }
             }
+            workoutDetailRoute(TrackingRoute.TRACKED_PATTERN, nav, deps, loadExercises)
         },
     )
 }
 
-/** #162: the Verlauf tab, and the read-only strength detail below it. */
-fun historyTab(deps: TrackingDeps): TabContent =
+/** #162: the Verlauf tab, and the workout detail below it (iOS `VerlaufView` → `WorkoutDetail`). */
+fun historyTab(
+    deps: TrackingDeps,
+    loadExercises: suspend () -> List<Exercise> = { emptyList() },
+): TabContent =
     TabContent(
         start = { nav ->
             val model = viewModel(key = "history") { HistoryViewModel(deps) }
@@ -114,37 +129,44 @@ fun historyTab(deps: TrackingDeps): TabContent =
             LaunchedEffect(Unit) { model.load() }
             HistoryScreen(state, sessionActions(model) { nav.navigate(TrackingRoute.session(it.id)) })
         },
-        routes = { nav ->
-            composable(TrackingRoute.SESSION_PATTERN) { entry ->
-                val id = entry.arguments?.getString(TrackingRoute.ID).orEmpty()
-                val session by produceState<Session.Strength?>(null, id) { value = strengthOf(deps, id) }
-                val week by produceState<WeekStat?>(null, session) {
-                    value = session?.let { weekOf(deps, it.performedOn) }
-                }
-                StrengthDetailScreen(session, week) { nav.popBackStack() }
-            }
-        },
+        routes = { nav -> workoutDetailRoute(TrackingRoute.SESSION_PATTERN, nav, deps, loadExercises) },
     )
 
-/** The server's week holding [date] for the share card (#172); null when unread, then no ring. */
-private suspend fun weekOf(
+/**
+ * The detail of one logged workout under [pattern]. The editor reads the mirror first, then the server; a
+ * delete goes back to the list. "Übung hinzufügen" opens the catalog picker without bike, which is a session.
+ */
+private fun NavGraphBuilder.workoutDetailRoute(
+    pattern: String,
+    nav: NavHostController,
     deps: TrackingDeps,
-    date: CalendarDate,
-): WeekStat? =
-    when (val weeks = signedIn(deps.onUnauthorized) { deps.api.weeks() }) {
-        is Call.Ok -> weeks.value.weeks.firstOrNull { date.iso in it.weekStart.iso..it.weekEnd.iso }
-        is Call.Err -> null
+    loadExercises: suspend () -> List<Exercise>,
+) {
+    composable(pattern) { entry ->
+        val id = entry.arguments?.getString(TrackingRoute.ID).orEmpty()
+        val model = viewModel(key = "workout-$id") { WorkoutEditorViewModel(deps, id) }
+        val state by model.state.collectAsStateWithLifecycle()
+        var picking by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(id) { model.load() }
+        LaunchedEffect(state.deleted) { if (state.deleted) nav.popBackStack() }
+        val performedOn = state.session?.performedOn
+        val week by produceState<WeekStat?>(null, performedOn) {
+            value = performedOn?.let { weekOf(deps, it) }
+        }
+        if (picking) {
+            BackHandler { picking = false }
+            ExercisePickScreen(loadExercises, onPick = {
+                model.addExercise(it)
+                picking = false
+            }) { picking = false }
+            return@composable
+        }
+        WorkoutDetailScreen(
+            state,
+            model,
+            DetailContext(deps.today(), week, onAddExercise = { picking = true }, onBack = { nav.popBackStack() }),
+        )
     }
-
-/** The mirror's copy of [id]; refreshed once when the mirror does not hold it yet. */
-private suspend fun strengthOf(
-    deps: TrackingDeps,
-    id: String,
-): Session.Strength? {
-    fun find(list: List<Session>) = list.filterIsInstance<Session.Strength>().firstOrNull { it.id == id }
-    find(deps.mirror.sessions())?.let { return it }
-    signedIn(deps.onUnauthorized) { deps.mirror.refreshSessions() }
-    return find(deps.mirror.sessions())
 }
 
 private fun sessionActions(
@@ -197,6 +219,7 @@ private fun TrackingStart(
     }
     if (trackingSheets(weight, weightState, measurements, measurementState, deps.today())) return
     val weekStart = DefaultCalendarRules.isoWeekStart(deps.today())
+    val openTracked: (Session) -> Unit = { nav.navigate(TrackingRoute.tracked(it.id)) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -216,8 +239,8 @@ private fun TrackingStart(
                 TrackerPage.Weight -> weightPage(weightState, weightActions(weight))
                 TrackerPage.Measurements ->
                     measurementPage(measurementState, measurementActions(measurements))
-                TrackerPage.Bike -> sessionPage(ridesState, weekStart, sessionActions(rides) {})
-                TrackerPage.Swim -> sessionPage(swimsState, weekStart, sessionActions(swims) {})
+                TrackerPage.Bike -> sessionPage(ridesState, weekStart, sessionActions(rides, openTracked))
+                TrackerPage.Swim -> sessionPage(swimsState, weekStart, sessionActions(swims, openTracked))
             }
         }
     }

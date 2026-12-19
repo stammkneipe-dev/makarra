@@ -3,6 +3,7 @@ package dev.stammkneipe.makarra.ui.planning
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.stammkneipe.makarra.data.DeletePlanPayload
+import dev.stammkneipe.makarra.data.DeleteTemplatePayload
 import dev.stammkneipe.makarra.data.PatchPlanPayload
 import dev.stammkneipe.makarra.data.PatchTemplatePayload
 import dev.stammkneipe.makarra.data.encodeOutboxPayload
@@ -61,6 +62,9 @@ interface PlanListActions {
 
     fun editTemplate(template: Template)
 
+    /** iOS `RoutineViews` swipe "Löschen" after the confirm; offline the delete is queued. */
+    fun deleteTemplate(template: Template)
+
     fun pause(
         template: Template,
         paused: Boolean,
@@ -74,6 +78,7 @@ interface PlanListActions {
  * server, so a replayed create never shows twice. Offline the last mirror stays with a hint, not an error.
  * Routine plans come from the server; this never writes a plan for a routine day.
  */
+@Suppress("TooManyFunctions") // One method per list action and source row, like iOS PlanningModel.
 class PlanListViewModel(
     private val api: MakarraApi,
     private val mirror: PlanningMirror,
@@ -196,6 +201,32 @@ class PlanListViewModel(
         state.copy(templates = state.templates.map { list -> list.map { if (it.id == saved.id) saved else it } })
     }
 
+    /** Deletes the template or routine; offline the DELETE is queued and the row leaves the list. */
+    fun deleteTemplate(template: Template) =
+        write(
+            call = {
+                api.deleteTemplate(template.id)
+                val payload = DeleteTemplatePayload(template.id)
+                val replacement =
+                    OutboxEntry(
+                        LocalId.random(),
+                        OutboxKind.DeleteTemplate,
+                        encodeOutboxPayload(DeleteTemplatePayload.serializer(), payload),
+                        clock(),
+                        attempts = 0,
+                    )
+                // Like a plan delete: a queued pause of this template is replaced by the delete, so a stale row
+                // cannot land after it. The replayed delete is a 404, which the flusher drops.
+                outbox.supersede({ it.templateTarget() == template.id }, replacement)
+            },
+            enqueue = {
+                val payload = DeleteTemplatePayload(template.id)
+                outbox.queue(OutboxKind.DeleteTemplate, DeleteTemplatePayload.serializer(), payload, clock())
+            },
+            queued = { state -> state.hideTemplate(template.id) },
+            apply = { state, _ -> state.hideTemplate(template.id) },
+        )
+
     fun dismissFailure() = mutableState.update { it.copy(failure = null) }
 
     private suspend fun Load<List<Plan>>.withQueuedPlans(extra: List<OutboxEntry>): Load<List<Plan>> =
@@ -288,19 +319,6 @@ private fun queuedPlans(
     }
 }
 
-/** A queued routine pause wins over the stored `paused`, the last queued PATCH first. */
-private fun queuedTemplates(
-    templates: List<Template>,
-    pending: List<OutboxEntry>,
-): List<Template> {
-    val paused =
-        pending
-            .filter { it.kind == OutboxKind.PatchTemplate }
-            .mapNotNull { decodeOutboxPayload(PatchTemplatePayload.serializer(), it.payloadJson) }
-            .associate { it.id to it.paused }
-    return templates.map { template -> paused[template.id]?.let { template.copy(paused = it) } ?: template }
-}
-
 /**
  * A direct online write is newer than anything queued for the same target. A delete supersedes every older
  * plan intent; any other write only supersedes its own kind, so a queued delete survives a stale card's skip
@@ -357,7 +375,7 @@ private suspend fun supersedeTemplate(
 private val Call<Unit>.offline: Boolean
     get() = this is Call.Err && failure.isOffline
 
-private fun <T> Load<T>.map(change: (T) -> T): Load<T> =
+internal fun <T> Load<T>.map(change: (T) -> T): Load<T> =
     when (this) {
         is Load.Ready -> Load.Ready(change(value))
         else -> this

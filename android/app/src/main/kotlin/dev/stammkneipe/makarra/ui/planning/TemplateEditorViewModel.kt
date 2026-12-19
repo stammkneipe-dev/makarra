@@ -3,10 +3,16 @@ package dev.stammkneipe.makarra.ui.planning
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.stammkneipe.makarra.model.ApiFailure
+import dev.stammkneipe.makarra.model.DEFAULT_REST_SECONDS
 import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.ExerciseBlocks
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
+import dev.stammkneipe.makarra.model.ExerciseMove
 import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.REST_MAX_SECONDS
+import dev.stammkneipe.makarra.model.REST_MIN_SECONDS
+import dev.stammkneipe.makarra.model.REST_STEP_SECONDS
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.TemplateExercise
 import dev.stammkneipe.makarra.model.TemplateSet
@@ -118,7 +124,6 @@ fun Template.toWrite(): TemplateWrite =
 /** Default sets of a newly added exercise; the server fills `rest_seconds` the same way. */
 private const val DEFAULT_SETS = 3
 private const val DEFAULT_REPS = 10
-private const val DEFAULT_REST_SECONDS = 120
 private const val DEFAULT_HOLD_SECONDS = 60
 
 /** Weight steps of the editor, like the live workout. */
@@ -181,7 +186,7 @@ internal fun linkedNumbers(
 }
 
 /** A timed exercise never joins a superset. */
-private fun TemplateExercise.cannotSuperset(): Boolean = timed || exerciseMeasure == ExerciseMeasure.Time
+internal fun TemplateExercise.cannotSuperset(): Boolean = timed || exerciseMeasure == ExerciseMeasure.Time
 
 private fun List<TemplateExercise>.withSupersets(numbers: List<Int?>): List<TemplateExercise> =
     mapIndexed { i, exercise -> exercise.copy(superset = numbers[i]) }
@@ -331,6 +336,29 @@ class TemplateEditorViewModel(
         }
     }
 
+    /** Rest of the work sets of exercise [index] in 15 s steps, 0…900 s (iOS `PlanItem+Rest`); warm-ups keep theirs. */
+    fun changeRest(
+        index: Int,
+        delta: Int,
+    ) = changeExercise(index) { exercise ->
+        val current = exercise.sets.firstOrNull()?.restSeconds ?: DEFAULT_REST_SECONDS
+        val rest = (current + delta * REST_STEP_SECONDS).coerceIn(REST_MIN_SECONDS, REST_MAX_SECONDS)
+        exercise.copy(sets = exercise.sets.map { it.copy(restSeconds = rest) })
+    }
+
+    /** "An den Anfang", "Nach oben", "Nach unten" (iOS `PlanEditor` context menu); a superset moves as one block. */
+    fun move(
+        index: Int,
+        move: ExerciseMove,
+    ) = edit { state ->
+        val reordering = ExerciseBlocks.moved(state.exercises.flowEntries(), index, move) ?: return@edit state
+        val moved =
+            reordering.order.mapIndexed { position, from ->
+                state.exercises[from].copy(superset = reordering.supersets[position])
+            }
+        state.copy(exercises = moved.renumbered())
+    }
+
     /** Links exercises [index] and the next one into one superset (same number); a refused link changes nothing. */
     fun linkWithNext(index: Int) =
         edit { state ->
@@ -473,6 +501,16 @@ class TemplateEditorActions(
         setIndex: Int,
         warmup: Boolean = false,
     ) = model.removeSet(index, setIndex, warmup)
+
+    fun rest(
+        index: Int,
+        delta: Int,
+    ) = model.changeRest(index, delta)
+
+    fun move(
+        index: Int,
+        move: ExerciseMove,
+    ) = model.move(index, move)
 
     fun linkNext(index: Int) = model.linkWithNext(index)
 

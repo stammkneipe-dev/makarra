@@ -28,6 +28,13 @@ enum class OutboxKind {
     CreatePlan,
     PatchTemplate,
     DeleteSession,
+
+    /** Edits of a logged workout from the history (iOS `WorkoutEditor`); each targets a row the server has. */
+    PatchSession,
+    PatchSet,
+    DeleteSet,
+    DeleteSessionExercise,
+    DeleteTemplate,
 }
 
 data class OutboxEntry(
@@ -154,6 +161,41 @@ interface MakarraApi {
     suspend fun createSwim(body: NewSwimSession): Idempotent<SwimSession>
 
     suspend fun deleteSession(id: String)
+
+    /** `GET /api/sessions/{id}`: one workout as the server stores it, read again after each edit. */
+    suspend fun session(id: String): Session
+
+    /**
+     * `PATCH /api/sessions/{id}` with one field of [change]; the answer is the whole session. Superset links
+     * go through [SessionChange.Order] too, so a link that changes several entries is one atomic request.
+     */
+    suspend fun updateSession(
+        id: String,
+        change: SessionChange,
+    ): Session
+
+    /** `POST /api/sessions/{id}/exercises`: appends an exercise with its sets to a logged strength workout. */
+    suspend fun addSessionExercise(
+        sessionId: String,
+        body: NewSessionExercise,
+    ): SessionExercise
+
+    suspend fun deleteSessionExercise(id: String)
+
+    /** `POST /api/session-exercises/{id}/sets`; [warmup] appends a warm-up. */
+    suspend fun addSet(
+        entryId: String,
+        set: NewSet,
+        warmup: Boolean,
+    ): SetEntry
+
+    /** `PATCH /api/sets/{id}` with only the fields [patch] carries. */
+    suspend fun updateSet(
+        id: String,
+        patch: SetPatch,
+    ): SetEntry
+
+    suspend fun deleteSet(id: String)
 
     suspend fun plans(
         from: CalendarDate,

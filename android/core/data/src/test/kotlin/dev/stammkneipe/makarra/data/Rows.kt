@@ -12,6 +12,7 @@ import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.SetEntry
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.TemplateWeights
@@ -54,6 +55,10 @@ internal object Rows {
         createdAt = "2026-12-07T10:00:00Z",
         updatedAt = "2026-12-07T10:00:00Z",
     )
+
+    fun session(id: String): Session = Session.Strength(strength(id))
+
+    fun set(id: String) = SetEntry(id, 1, 8, 82.5, null, null, null, false)
 
     fun bike(id: String) =
         BikeSession(

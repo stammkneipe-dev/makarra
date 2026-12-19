@@ -137,6 +137,7 @@ class DemoActivity : ComponentActivity() {
                     SCENE_SHARE -> ShareScene()
                     SCENE_ONBOARDING -> OnboardingScene(intent.getStringExtra(EXTRA_STEP))
                     ParityScenes.LIVE, ParityScenes.POSTED, ParityScenes.PICKER, ParityScenes.DETAIL -> ParityScene(scene)
+                    in ParityBScenes.all -> ParityBScene(scene)
                     else -> OverviewScene()
                 }
             }
@@ -740,6 +741,8 @@ private object NoOpPlanActions : PlanListActions {
     override fun newPlan() = Unit
 
     override fun editTemplate(template: Template) = Unit
+
+    override fun deleteTemplate(template: Template) = Unit
 
     override fun pause(
         template: Template,
