@@ -99,6 +99,9 @@ describe("landing page extras", () => {
 
     expect(group).toBeGreaterThan(-1);
     expect(optIn).toBeGreaterThan(group);
+    expect(
+      html.indexOf('href="https://play.google.com/store/apps/details?id=dev.stammkneipe.makarra"'),
+    ).toBeGreaterThan(optIn);
     expect(html).toContain("Obtainium");
     expect(html).toContain("https://github.com/stammkneipe-dev/makarra/releases/latest");
   });
