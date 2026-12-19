@@ -5,7 +5,7 @@ import {
 } from "@modelcontextprotocol/server";
 import { exerciseTools } from "./exercise-tools";
 import { muscleTools } from "./muscle-tools";
-import { planTools } from "./plan-tools";
+import { planningTools } from "./schedule-tools";
 import { programTools } from "./program-tools";
 import { readTools } from "./read-tools";
 import { statsTools } from "./stats-tools";
@@ -55,7 +55,7 @@ export function mcpServer(context: ToolContext): McpServer {
     ...readTools,
     ...statsTools,
     ...muscleTools,
-    ...planTools,
+    ...planningTools,
     ...templateTools,
     ...programTools,
     ...writeTools,

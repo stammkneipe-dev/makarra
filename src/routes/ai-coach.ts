@@ -6,7 +6,7 @@ import { clearHistory, consent, consented, history, remaining } from "../db/ai-c
 import { identityGate } from "../identity-gate";
 import { confirm } from "../services/ai-actions";
 import { chat, messageSchema } from "../services/ai-coach";
-import { client, profile, provider } from "../services/ai-provider";
+import { profile, provider } from "../services/ai-provider";
 import type { TrainingEnv, Clock } from "./training-support";
 import { localeMiddleware, requireUser } from "./training-support";
 
@@ -123,7 +123,7 @@ function operations(clock: Clock): Hono<TrainingEnv> {
       const input = messageSchema.safeParse(body);
 
       if (!input.success) return c.json({ error: { code: "validation" } }, 400);
-      const result = await chat(ctx, input.data, id, client(config));
+      const result = await chat(ctx, input.data, id, config);
 
       if (result.kind === "offline") {
         const retryAfter = result.retryAfter ?? 60;

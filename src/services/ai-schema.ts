@@ -3,8 +3,33 @@ import { weekdaysSchema } from "../template-schemas";
 
 const id = z.string().min(1).max(100);
 
-const action = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("start"), id, weekdays: weekdaysSchema }),
+const exercise = z
+  .strictObject({
+    id,
+    sets: z.int().min(1).max(5),
+    reps: z.int().min(1).max(50).optional(),
+    seconds: z.int().min(1).max(600).optional(),
+    kg: z.number().positive().optional(),
+    rest: z.int().min(0).max(300),
+  })
+  .readonly();
+
+export const day = z
+  .strictObject({
+    date: z.iso.date(),
+    title: z.string().trim().min(1).max(80),
+    exercises: z.array(exercise).min(1).max(8).readonly(),
+  })
+  .readonly();
+
+export const days = z.array(day).min(1).max(7).readonly();
+export const edit = z.strictObject({ id, day });
+export const start = z.strictObject({ id, weekdays: weekdaysSchema });
+
+export const action = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("schedule"), days }),
+  edit.extend({ kind: z.literal("edit") }),
+  start.extend({ kind: z.literal("start") }),
   z.strictObject({ kind: z.literal("ready"), id, date: z.iso.date() }),
   z.strictObject({ kind: z.literal("note"), id, text: z.string().trim().min(1).max(400) }),
   z.strictObject({ kind: z.literal("delete"), id }),
