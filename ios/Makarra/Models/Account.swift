@@ -147,19 +147,45 @@ struct Health: Codable, Sendable, Equatable {
 
 struct WorkoutList: Codable, Sendable, Equatable {
     let sessions: [Workout]
+    /// Rows the server returned before unknown workout types were skipped, for paging (#39).
+    let rawCount: Int
+    /// Oldest `performed_on` among all returned rows, including skipped types, for paging (#39).
+    let oldestPerformedOn: CalendarDate?
 
     enum CodingKeys: String, CodingKey {
         case sessions
     }
 
+    private struct RawSession: Decodable {
+        let performedOn: CalendarDate
+
+        enum CodingKeys: String, CodingKey {
+            case performedOn = "performed_on"
+        }
+    }
+
     init(sessions: [Workout]) {
         self.sessions = sessions
+        rawCount = sessions.count
+        oldestPerformedOn = sessions.map(\.performedOn).min()
     }
 
     /// Skips workout types newer than this app version instead of failing the list.
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         sessions = try container.decode(KnownElements<Workout>.self, forKey: .sessions).elements
+        if let raw = try? container.decode([RawSession].self, forKey: .sessions) {
+            rawCount = raw.count
+            oldestPerformedOn = raw.map(\.performedOn).min()
+        } else {
+            rawCount = sessions.count
+            oldestPerformedOn = sessions.map(\.performedOn).min()
+        }
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(sessions, forKey: .sessions)
     }
 }
 

@@ -74,6 +74,10 @@ final class LoginState {
     private var staleSources: [String: Date] = [:]
     /// The cached profile while the server is unreachable, so the weekly target survives a launch.
     private(set) var cachedProfile: Profile?
+    /// Bumped after a confirmed write so on-demand lists kept alive across tabs reload (#38).
+    private(set) var workoutsRevision = 0
+    private(set) var bodyweightRevision = 0
+    private(set) var measurementsRevision = 0
     private let vault: any TokenVault
     private let defaults: UserDefaults
     private let makeClient: @Sendable (any TokenSource) -> APIClient
@@ -159,7 +163,9 @@ final class LoginState {
             let (response, data) = try await client.sendWithData(endpoint)
             guard isCurrent(scope) else { return response }
             SyncStamp.record()
-            saveToCache(endpoint, data: data, scope: OfflineCache.scope(for: scope.token))
+            let cacheScope = OfflineCache.scope(for: scope.token)
+            saveToCache(endpoint, data: data, scope: cacheScope)
+            recordWrite(endpoint, scope: cacheScope)
             if visible { clearStale(for: Self.cacheKey(endpoint)) }
             if state == .offline { Task { await reconnect() } }
             return response
@@ -566,6 +572,38 @@ final class LoginState {
         ranges = remaining
         if let data = try? MakarraJSON.encode(ranges) {
             cache.save(data, for: Self.planRangesKey, scope: scope)
+        }
+    }
+
+    /// A confirmed write changed a resource: drop its cached reads so an offline fallback never
+    /// resurrects deleted or edited rows (#44), and bump the matching list revision (#38). Uses
+    /// the initiating token's scope, never a newer account's cache.
+    private func recordWrite<Response>(_ endpoint: Endpoint<Response>, scope: String) {
+        guard endpoint.method != .get else { return }
+        let prefixes = Self.cacheReadPrefixes(affectedBy: endpoint.path)
+        for prefix in prefixes {
+            cache.remove(matching: prefix, scope: scope)
+            let staleKeys = staleSources.keys.filter { $0.hasPrefix(prefix) }
+            for key in staleKeys { staleSources.removeValue(forKey: key) }
+        }
+        if !prefixes.isEmpty { cachedAt = staleSources.values.max() }
+        guard endpoint.path.count >= 2, endpoint.path[0] == "api" else { return }
+        switch endpoint.path[1] {
+        case "sets", "session-exercises", "sessions": workoutsRevision += 1
+        case "bodyweight": bodyweightRevision += 1
+        case "measurements": measurementsRevision += 1
+        default: break
+        }
+    }
+
+    /// The cached `GET` prefixes a write to `path` may have made stale.
+    static func cacheReadPrefixes(affectedBy path: [String]) -> [String] {
+        guard path.count >= 2, path[0] == "api" else { return [] }
+        switch path[1] {
+        case "sets", "session-exercises", "sessions": return ["GET api/sessions", "GET api/stats"]
+        case "bodyweight": return ["GET api/bodyweight", "GET api/profile"]
+        case "plans": return ["GET api/plans", "GET api/stats"]
+        default: return ["GET api/\(path[1])"]
         }
     }
 

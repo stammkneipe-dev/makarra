@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -18,6 +19,7 @@ import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.training.MemoryDraftStore
 import dev.stammkneipe.makarra.training.MemoryOutbox
 import dev.stammkneipe.makarra.training.RecordingEffects
+import dev.stammkneipe.makarra.training.exercise
 import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
@@ -133,7 +135,26 @@ class KraftOverviewTest {
         compose.onNodeWithText(source).assertIsDisplayed()
     }
 
-    private fun setOverview() {
+    @Test
+    fun plannedTodayShowsExerciseRowsAndInfo() {
+        planning.plansReply = { listOf(plan("p1", "2026-12-08")) }
+        val bank =
+            exercise("bench").copy(
+                displayName = "Bankdrücken",
+                instructions = listOf("Lege dich flach auf die Bank."),
+                displayInstructions = listOf("Lege dich flach auf die Bank."),
+                imageCount = 0,
+            )
+        setOverview(ExerciseSources(info = { id -> bank.takeIf { it.id == id } }))
+
+        compose.onNodeWithText("Bankdrücken").assertExists()
+        compose.onNodeWithText("1 × 8 · 60 kg").assertExists()
+        compose.onNodeWithContentDescription("Ausführung Bankdrücken").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("1. Lege dich flach auf die Bank.").assertExists()
+    }
+
+    private fun setOverview(sources: ExerciseSources = ExerciseSources()) {
         compose.setContent {
             MakarraTheme {
                 MakarraNav(
@@ -143,7 +164,7 @@ class KraftOverviewTest {
                                 kraftTab(
                                     model,
                                     today = { CalendarDate("2026-12-08") },
-                                    sources = ExerciseSources(),
+                                    sources = sources,
                                     planning = planningDeps,
                                     stats = statsDeps,
                                 ),

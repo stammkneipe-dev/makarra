@@ -37,6 +37,15 @@ final class WorkoutEditor {
 
     @ObservationIgnored let app: LoginState
     @ObservationIgnored private let now: @Sendable () -> Date
+    /// One FIFO write gate for the editor, so quick edits cannot race each other (#43).
+    @ObservationIgnored private var writing = false
+    @ObservationIgnored private var writeWaiters: [CheckedContinuation<Void, Never>] = []
+    @ObservationIgnored private var pendingWrites = 0
+
+    private struct SetUpdate {
+        let set: NewSet
+        let warmup: Bool?
+    }
 
     init(workout: Workout, app: LoginState, now: @escaping @Sendable () -> Date = { Date() }) {
         self.workout = workout
@@ -59,67 +68,107 @@ final class WorkoutEditor {
 
     func setReps(_ reps: Int, of set: SetEntry) async {
         guard reps != set.reps, set.cardio == nil else { return }
-        await update(set, to: .strength(reps: reps, weightKg: set.weightKg))
+        await editSet(set.id) { current in
+            guard current.cardio == nil, current.reps != reps else { return nil }
+            return SetUpdate(set: .strength(reps: reps, weightKg: current.weightKg), warmup: nil)
+        }
     }
 
     func setWeight(_ weight: Double, of set: SetEntry) async {
         guard weight != set.weightKg, set.cardio == nil else { return }
-        await update(set, to: .strength(reps: set.reps, weightKg: weight))
+        await editSet(set.id) { current in
+            guard current.cardio == nil, current.weightKg != weight else { return nil }
+            return SetUpdate(set: .strength(reps: current.reps, weightKg: weight), warmup: nil)
+        }
     }
 
     /// Switches a strength set between warm-up and work set (ADR-009).
     func toggleWarmup(_ set: SetEntry, timed: Bool = false) async {
-        if timed, let seconds = set.durationS {
-            return await update(set, to: .hold(seconds: seconds, weightKg: set.weightKg), warmup: !set.warmup)
+        if timed, set.durationS != nil {
+            await editSet(set.id) { current in
+                guard let seconds = current.durationS else { return nil }
+                return SetUpdate(set: .hold(seconds: seconds, weightKg: current.weightKg), warmup: !current.warmup)
+            }
+            return
         }
         guard set.cardio == nil else { return }
-        await update(set, to: .strength(reps: set.reps, weightKg: set.weightKg), warmup: !set.warmup)
+        await editSet(set.id) { current in
+            guard current.cardio == nil else { return nil }
+            return SetUpdate(set: .strength(reps: current.reps, weightKg: current.weightKg), warmup: !current.warmup)
+        }
     }
 
     /// Copies the last warm-up, or adds the empty bar for 10.
     func appendWarmup(to entry: WorkoutExercise) async {
-        let last = entry.warmupSets.last
-        let half = max(HoldFormat.step, (entry.sets.first?.durationS ?? HoldFormat.starter) / 2)
-        let set: NewSet = entry.isTimed
-            ? .hold(seconds: last?.durationS ?? half, weightKg: 0)
-            : .strength(reps: last?.reps ?? 10, weightKg: last?.weightKg ?? WarmupRamp.barKg)
-        do {
-            await write(try .appendSet(entryID: entry.id, set, warmup: true))
-        } catch {
-            self.error = .invalidRequest(error.detail)
+        await serialized { [self] in
+            guard let latest = currentExercise(id: entry.id) else { return }
+            let last = latest.warmupSets.last
+            let half = max(HoldFormat.step, (latest.sets.first?.durationS ?? HoldFormat.starter) / 2)
+            let set: NewSet = latest.isTimed
+                ? .hold(seconds: last?.durationS ?? half, weightKg: 0)
+                : .strength(reps: last?.reps ?? 10, weightKg: last?.weightKg ?? WarmupRamp.barKg)
+            await appendSetPayload(entryID: latest.id, set: set, warmup: true)
         }
     }
 
     /// The seconds of a time set (ADR-016); the weight stays.
     func setHold(_ seconds: Int, of set: SetEntry) async {
         guard seconds != set.durationS else { return }
-        await update(set, to: .hold(seconds: seconds, weightKg: set.weightKg))
+        await editSet(set.id) { current in
+            guard current.durationS != seconds else { return nil }
+            return SetUpdate(set: .hold(seconds: seconds, weightKg: current.weightKg), warmup: nil)
+        }
     }
 
     func setHoldWeight(_ weight: Double, of set: SetEntry) async {
-        guard weight != set.weightKg, let seconds = set.durationS else { return }
-        await update(set, to: .hold(seconds: seconds, weightKg: weight))
+        guard weight != set.weightKg, set.durationS != nil else { return }
+        await editSet(set.id) { current in
+            guard let seconds = current.durationS, current.weightKg != weight else { return nil }
+            return SetUpdate(set: .hold(seconds: seconds, weightKg: weight), warmup: nil)
+        }
     }
 
     /// Sends the duration, level, and distance of a cardio set; a strength set is left alone.
     func setInterval(_ interval: CardioInterval, of set: SetEntry) async {
         guard let current = set.cardio, current != interval else { return }
-        await update(set, to: .cardio(interval))
+        await editSet(set.id) { latest in
+            guard latest.cardio != nil else { return nil }
+            return SetUpdate(set: .cardio(interval), warmup: nil)
+        }
+    }
+
+    /// Changes only the duration of a cardio interval, from the latest stored level/distance (#43).
+    func setCardioDuration(_ durationS: Int, of set: SetEntry) async {
+        guard set.cardio?.durationS != durationS else { return }
+        await editSet(set.id) { latest in
+            guard var interval = latest.cardio, interval.durationS != durationS else { return nil }
+            interval.durationS = durationS
+            return SetUpdate(set: .cardio(interval), warmup: nil)
+        }
+    }
+
+    /// Changes only the level of a cardio interval, from the latest stored duration/distance (#43).
+    func setCardioLevel(_ level: Int?, of set: SetEntry) async {
+        guard set.cardio?.level != level else { return }
+        await editSet(set.id) { latest in
+            guard var interval = latest.cardio, interval.level != level else { return nil }
+            interval.level = level
+            return SetUpdate(set: .cardio(interval), warmup: nil)
+        }
     }
 
     /// Copies the last set, so the usual "one more like that" is one tap. A cardio entry copies
     /// the interval.
     func appendSet(to entry: WorkoutExercise) async {
-        let last = entry.sets.last
-        let set: NewSet = if entry.isTimed {
-            .hold(seconds: last?.durationS ?? HoldFormat.starter, weightKg: last?.weightKg ?? 0)
-        } else {
-            last?.cardio.map(NewSet.cardio) ?? .strength(reps: last?.reps ?? Self.defaultReps, weightKg: last?.weightKg ?? 0)
-        }
-        do {
-            await write(try .appendSet(entryID: entry.id, set))
-        } catch {
-            self.error = .invalidRequest(error.detail)
+        await serialized { [self] in
+            guard let latest = currentExercise(id: entry.id) else { return }
+            let last = latest.sets.last
+            let set: NewSet = if latest.isTimed {
+                .hold(seconds: last?.durationS ?? HoldFormat.starter, weightKg: last?.weightKg ?? 0)
+            } else {
+                last?.cardio.map(NewSet.cardio) ?? .strength(reps: last?.reps ?? Self.defaultReps, weightKg: last?.weightKg ?? 0)
+            }
+            await appendSetPayload(entryID: latest.id, set: set, warmup: false)
         }
     }
 
@@ -164,6 +213,12 @@ final class WorkoutEditor {
 
     /// Deletes the whole workout. True when the server confirmed it.
     func delete() async -> Bool {
+        await serialized { [self] in
+            await performDelete()
+        }
+    }
+
+    private func performDelete() async -> Bool {
         do {
             _ = try await app.send(.deleteSession(id: workout.id))
             changed = true
@@ -224,9 +279,36 @@ final class WorkoutEditor {
         }
     }
 
-    private func update(_ set: SetEntry, to next: NewSet, warmup: Bool? = nil) async {
+    private func currentSet(id: String) -> SetEntry? {
+        guard case .strength(let session) = workout else { return nil }
+        return session.exercises.lazy.flatMap { $0.allSets }.first { $0.id == id }
+    }
+
+    private func currentExercise(id: String) -> WorkoutExercise? {
+        guard case .strength(let session) = workout else { return nil }
+        return session.exercises.first { $0.id == id }
+    }
+
+    /// Applies a set change to the latest stored copy of that set when its turn in the write
+    /// queue comes, so an earlier weight edit is not overwritten by a later reps edit (#43).
+    private func editSet(_ setID: String, _ change: @escaping @MainActor (SetEntry) -> SetUpdate?) async {
+        await serialized { [self] in
+            guard let current = currentSet(id: setID), let update = change(current) else { return }
+            await updateSetPayload(setID: setID, set: update.set, warmup: update.warmup ?? current.warmup)
+        }
+    }
+
+    private func updateSetPayload(setID: String, set: NewSet, warmup: Bool) async {
         do {
-            await write(try .updateSet(id: set.id, next, warmup: warmup ?? set.warmup))
+            await performWrite(try .updateSet(id: setID, set, warmup: warmup))
+        } catch {
+            self.error = .invalidRequest(error.detail)
+        }
+    }
+
+    private func appendSetPayload(entryID: String, set: NewSet, warmup: Bool) async {
+        do {
+            await performWrite(try .appendSet(entryID: entryID, set, warmup: warmup))
         } catch {
             self.error = .invalidRequest(error.detail)
         }
@@ -244,10 +326,38 @@ final class WorkoutEditor {
         self.error = error
     }
 
-    /// Sends one write, then reloads whether it worked or not.
-    func write<Response>(_ endpoint: Endpoint<Response>) async {
+    /// Runs one write at a time in call order. `saving` stays true while any write is queued.
+    private func serialized<Result>(_ operation: @MainActor () async -> Result) async -> Result {
+        pendingWrites += 1
         saving = true
-        defer { saving = false }
+        await acquireWrite()
+        let result = await operation()
+        releaseWrite()
+        pendingWrites -= 1
+        saving = pendingWrites > 0
+        return result
+    }
+
+    private func acquireWrite() async {
+        guard writing else {
+            writing = true
+            return
+        }
+        await withCheckedContinuation { continuation in
+            writeWaiters.append(continuation)
+        }
+    }
+
+    private func releaseWrite() {
+        if writeWaiters.isEmpty {
+            writing = false
+        } else {
+            writeWaiters.removeFirst().resume()
+        }
+    }
+
+    /// Sends one write, then reloads whether it worked or not.
+    private func performWrite<Response>(_ endpoint: Endpoint<Response>) async {
         do {
             _ = try await app.send(endpoint)
             changed = true
@@ -255,6 +365,13 @@ final class WorkoutEditor {
             self.error = error
         }
         await reload()
+    }
+
+    /// Sends one write through the editor's queue, then reloads whether it worked or not.
+    func write<Response>(_ endpoint: Endpoint<Response>) async {
+        await serialized { [self] in
+            await performWrite(endpoint)
+        }
     }
 }
 

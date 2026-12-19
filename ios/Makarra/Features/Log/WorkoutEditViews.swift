@@ -247,17 +247,13 @@ private struct EditableCardioRow: View {
 
     private var duration: Binding<Int> {
         Binding(get: { interval.durationS }, set: { next in
-            var changed = interval
-            changed.durationS = next
-            Task { await editor.setInterval(changed, of: set) }
+            Task { await editor.setCardioDuration(next, of: set) }
         })
     }
 
     private var level: Binding<Int> {
         Binding(get: { interval.level ?? 0 }, set: { next in
-            var changed = interval
-            changed.level = next
-            Task { await editor.setInterval(changed, of: set) }
+            Task { await editor.setCardioLevel(next, of: set) }
         })
     }
 }

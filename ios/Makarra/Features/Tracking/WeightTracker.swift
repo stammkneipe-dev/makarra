@@ -192,6 +192,7 @@ private struct WeighInSheet: View {
     @State private var saving = false
     @State private var failure: String?
     @State private var takenID: String?
+    @State private var takenEntry: Bodyweight?
 
     var body: some View {
         NavigationStack {
@@ -200,6 +201,7 @@ private struct WeighInSheet: View {
                     LabeledContent("Datum", value: entry.measuredOn.name())
                 } else {
                     DatePicker("Datum", selection: $date, in: ...Date(), displayedComponents: .date)
+                        .environment(\.timeZone, CalendarDate.berlin)
                 }
                 LabeledContent("Gewicht") {
                     HStack(spacing: Theme.Space.unit) {
@@ -211,7 +213,7 @@ private struct WeighInSheet: View {
                 if let failure {
                     Text(failure).typeRole(.footnote).foregroundStyle(Color.danger)
                 }
-                if let takenID, let existing = weight.entry(id: takenID) {
+                if let existing = takenEntry ?? takenID.flatMap({ weight.entry(id: $0) }) {
                     Button("Bestehende Wiegung bearbeiten") { switchTo(.edit(existing)) }
                 }
             }
@@ -249,7 +251,7 @@ private struct WeighInSheet: View {
         switch target {
         case .new:
             guard let day = CalendarDate.today(now: date) else { return }
-            outcome = await weight.create(on: day, weightKg: kg, notes: note, measuredAt: date)
+            outcome = await weight.create(on: day, weightKg: kg, notes: note, measuredAt: day.noon(in: CalendarDate.berlin) ?? date)
         case .edit(let entry):
             outcome = await weight.update(entry, weightKg: kg, notes: note)
         }
@@ -258,6 +260,8 @@ private struct WeighInSheet: View {
         case .dateTaken(let id):
             failure = String(localized: "Für diesen Tag gibt es schon eine Wiegung.")
             takenID = id
+            takenEntry = nil
+            if let id { takenEntry = await weight.resolveEntry(id: id) }
         case .failed(let error): failure = error.userMessage
         }
     }

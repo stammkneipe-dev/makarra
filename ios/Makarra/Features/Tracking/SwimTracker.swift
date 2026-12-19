@@ -47,7 +47,9 @@ struct SwimTrackerPage: View {
         }
         .scrollContentBackground(.hidden)
         .background(Color.paper)
-        .task { if history.content.value == nil { await refresh() } }
+        .task {
+            if history.content.value == nil { await refresh() } else { await history.reloadIfStale() }
+        }
         .refreshable { await refresh() }
         .sheet(isPresented: $adding) {
             NewSwimSheet(app: history) { await history.reload() }
@@ -169,13 +171,14 @@ private struct NewSwimSheet: View {
     @State private var kcal = ""
     @State private var notes = ""
     @State private var saving = false
-    @State private var failure: APIError?
+    @State private var failure: String?
     @State private var requestID = "app-" + UUID().uuidString.lowercased()
 
     var body: some View {
         NavigationStack {
             Form {
                 DatePicker("Datum", selection: $date, in: ...Date(), displayedComponents: .date)
+                    .environment(\.timeZone, CalendarDate.berlin)
                 Stepper(value: $minutes, in: 1...600, step: 5) {
                     LabeledContent("Dauer", value: "\(minutes) min")
                 }
@@ -185,7 +188,7 @@ private struct NewSwimSheet: View {
                 Picker("Becken", selection: $pool) {
                     ForEach(SwimPool.allCases) { Text($0.title).tag($0) }
                 }
-                if let pace = LogFormat.pace(durationMin: minutes, distanceM: Int(meters)) {
+                if let pace = LogFormat.pace(durationMin: minutes, distanceM: TrackerInput.meters(meters).value) {
                     LabeledContent("Pace", value: pace + " /100 m")
                 }
                 LabeledContent("Energie") {
@@ -193,7 +196,7 @@ private struct NewSwimSheet: View {
                 }
                 TextField("Notiz", text: $notes, axis: .vertical)
                 if let failure {
-                    Text(failure.userMessage).typeRole(.footnote).foregroundStyle(Color.danger)
+                    Text(failure).typeRole(.footnote).foregroundStyle(Color.danger)
                 }
             }
             .scrollDismissesKeyboard(.interactively)
@@ -210,6 +213,22 @@ private struct NewSwimSheet: View {
 
     private func save() async {
         guard let day = CalendarDate.today(now: date) else { return }
+        let distanceM: Int?
+        switch TrackerInput.meters(meters) {
+        case .empty: distanceM = nil
+        case .value(let value): distanceM = value
+        case .invalid:
+            failure = String(localized: "Strecke: ganze Zahl von 0 bis 100 000 m, oder leer.")
+            return
+        }
+        let energy: Int?
+        switch TrackerInput.kcal(kcal) {
+        case .empty: energy = nil
+        case .value(let value): energy = value
+        case .invalid:
+            failure = String(localized: "Energie: ganze Zahl von 0 bis 10 000 kcal, oder leer.")
+            return
+        }
         saving = true
         defer { saving = false }
         let swim = NewWorkout.swim(
@@ -217,11 +236,11 @@ private struct NewSwimSheet: View {
             performedOn: day,
             notes: notes.isEmpty ? nil : notes,
             durationMin: minutes,
-            distanceM: Int(meters),
+            distanceM: distanceM,
             poolLengthM: pool.lengthM,
-            kcal: Int(kcal)
+            kcal: energy
         )
-        failure = await app.create(swim)
+        failure = await app.create(swim)?.userMessage
         if failure == nil {
             await saved()
             dismiss()
