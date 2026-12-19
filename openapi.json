@@ -263,7 +263,7 @@
               },
               "equipment_available": {
                 "type": "boolean",
-                "description": "Whether the active gym has this exercise's equipment. False candidates still appear, ranked after the available ones; true when no gym or no equipment is saved."
+                "description": "Whether the active gym shows this exercise (equipment, allow list; ADR-038). False candidates still appear, ranked later; denied ones never appear. True when no gym or no equipment is saved."
               }
             }
           }
@@ -1214,7 +1214,7 @@
         }
       },
       "Progression": {
-        "description": "Next work suggestion from the latest strength session that contains the exercise.",
+        "description": "Next work suggestion from the latest strength session that contains the exercise. With available weights at the active gym, add_weight uses the heaviest available load at most 2.5 kg above; if the next load is a bigger jump (over 2.5 kg and over 10 %), it asks for 15 reps first; at the top of the range it keeps adding reps (ADR-038).",
         "oneOf": [
           {
             "type": "object",
@@ -4120,9 +4120,107 @@
           }
         }
       },
+      "EquipmentId": {
+        "type": "string",
+        "enum": [
+          "dumbbells",
+          "kettlebells",
+          "barbell",
+          "ez_bar",
+          "trap_bar",
+          "bands",
+          "adjustable_bench",
+          "flat_bench",
+          "decline_bench",
+          "bench_press_rack",
+          "incline_bench_press_rack",
+          "decline_bench_press_rack",
+          "squat_rack",
+          "preacher_bench",
+          "pull_up_bar",
+          "dip_bars",
+          "captains_chair",
+          "roman_chair",
+          "lat_pulldown",
+          "cable",
+          "cable_crossover",
+          "cable_row",
+          "butterfly",
+          "reverse_butterfly",
+          "leg_extension",
+          "leg_curl",
+          "leg_press",
+          "chest_press",
+          "smith_machine",
+          "other_machines",
+          "exercise_ball",
+          "bosu_ball",
+          "ab_wheel",
+          "sled",
+          "battle_ropes",
+          "suspension_trainer"
+        ],
+        "description": "Detailed equipment id. Apps own the labels and must skip ids they do not know; new ids are only appended."
+      },
+      "WeightRange": {
+        "type": "object",
+        "required": ["min_kg", "max_kg", "step_kg"],
+        "additionalProperties": false,
+        "description": "Loads min_kg, min_kg + step_kg, … up to max_kg. At most 400 steps.",
+        "properties": {
+          "min_kg": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "max_kg": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "step_kg": {
+            "type": "number",
+            "minimum": 0.25,
+            "maximum": 100
+          }
+        }
+      },
+      "GymWeights": {
+        "type": "object",
+        "required": ["equipment", "ranges"],
+        "additionalProperties": false,
+        "description": "Available loads for one equipment id; with exercise_id they apply to that exercise only and win over the equipment entry. Barbells use the plate settings instead.",
+        "properties": {
+          "equipment": {
+            "$ref": "#/components/schemas/EquipmentId"
+          },
+          "exercise_id": {
+            "type": ["string", "null"],
+            "default": null
+          },
+          "ranges": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/WeightRange"
+            }
+          }
+        }
+      },
       "Gym": {
         "type": "object",
-        "required": ["id", "name", "equipment", "active", "created_at"],
+        "required": [
+          "id",
+          "name",
+          "equipment",
+          "equipment_detail",
+          "weights",
+          "exercise_allow",
+          "exercise_deny",
+          "active",
+          "created_at"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -4133,7 +4231,7 @@
           "equipment": {
             "type": "array",
             "maxItems": 8,
-            "description": "Equipment of this location in canonical order, no duplicates. Empty when nothing is saved.",
+            "description": "Coarse equipment for older apps, canonical order, no duplicates, derived from equipment_detail. Empty when nothing is saved.",
             "items": {
               "type": "string",
               "enum": [
@@ -4147,6 +4245,38 @@
                 "other"
               ]
             }
+          },
+          "equipment_detail": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "Detailed equipment in canonical order, no duplicates. Given on a write, it replaces equipment, which is then derived from it.",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentId"
+            }
+          },
+          "weights": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "One entry per equipment and exercise_id.",
+            "items": {
+              "$ref": "#/components/schemas/GymWeights"
+            }
+          },
+          "exercise_allow": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string"
+            },
+            "description": "Exercise ids shown at this gym even without their equipment."
+          },
+          "exercise_deny": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string"
+            },
+            "description": "Exercise ids hidden at this gym in lists with gym=active, swaps and session proposals. Never also in exercise_allow."
           },
           "active": {
             "type": "boolean",
@@ -4184,6 +4314,38 @@
                 "other"
               ]
             }
+          },
+          "equipment_detail": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "Detailed equipment in canonical order, no duplicates. Given on a write, it replaces equipment, which is then derived from it.",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentId"
+            }
+          },
+          "weights": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "One entry per equipment and exercise_id.",
+            "items": {
+              "$ref": "#/components/schemas/GymWeights"
+            }
+          },
+          "exercise_allow": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string"
+            },
+            "description": "Exercise ids shown at this gym even without their equipment."
+          },
+          "exercise_deny": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string"
+            },
+            "description": "Exercise ids hidden at this gym in lists with gym=active, swaps and session proposals. Never also in exercise_allow."
           }
         }
       },
@@ -4213,6 +4375,38 @@
                 "other"
               ]
             }
+          },
+          "equipment_detail": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "Detailed equipment in canonical order, no duplicates. Given on a write, it replaces equipment, which is then derived from it.",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentId"
+            }
+          },
+          "weights": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "One entry per equipment and exercise_id.",
+            "items": {
+              "$ref": "#/components/schemas/GymWeights"
+            }
+          },
+          "exercise_allow": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string"
+            },
+            "description": "Exercise ids shown at this gym even without their equipment."
+          },
+          "exercise_deny": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string"
+            },
+            "description": "Exercise ids hidden at this gym in lists with gym=active, swaps and session proposals. Never also in exercise_allow."
           }
         }
       },
@@ -5121,6 +5315,17 @@
               "default": "full"
             },
             "description": "summary leaves the steps out (ExerciseSummary), a fraction of the bytes; GET /api/exercises/{id} has them. Unknown values are 400."
+          },
+          {
+            "name": "gym",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["all", "active"],
+              "default": "all"
+            },
+            "description": "active: only exercises the active gym shows (ADR-038): denied ones go, allowed ones stay, the rest need their equipment. Own exercises and unmapped catalog rows always stay."
           },
           {
             "name": "locale",
@@ -9338,6 +9543,17 @@
               "examples": ["", "band,kettlebell", "dumbbell"]
             },
             "description": "Comma-separated equipment the user has (catalog vocabulary). Only items whose requires fit are listed. Bodyweight is always available; an empty value means bodyweight only. Without the parameter everything is listed."
+          },
+          {
+            "name": "gym",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["all", "active"],
+              "default": "all"
+            },
+            "description": "active: only workouts whose every exercise the active gym can do; a denied exercise drops the workout (ADR-038)."
           }
         ],
         "responses": {
@@ -11880,7 +12096,7 @@
       ],
       "put": {
         "summary": "Make this gym the active one",
-        "description": "Clears the previous active gym in the same batch. The picker and swap suggestions prefer equipment this gym has.",
+        "description": "Clears the previous active gym in the same batch. Exercise lists with gym=active, swaps, session proposals and progression follow this gym (ADR-038).",
         "security": [
           {
             "bearerAuth": []

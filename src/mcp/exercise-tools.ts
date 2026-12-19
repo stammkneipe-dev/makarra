@@ -5,6 +5,7 @@ import { findExerciseSettings } from "../db/exercise-settings";
 import { mcpExerciseCreateSchema } from "../exercise-schemas";
 import { createOwnExercise } from "../services/own-exercises";
 import { exerciseIdSchema } from "../set-schemas";
+import { gymTools } from "./gym-tools";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
 import { issueText, plural, READ_ONLY, toolError, toolResult, WRITE } from "./tool-kit";
 
@@ -68,4 +69,5 @@ function exerciseSettingsTool(registry: ToolRegistry, context: ToolContext): voi
 export const exerciseTools: readonly ToolRegistration[] = [
   createExerciseTool,
   exerciseSettingsTool,
+  ...gymTools,
 ];

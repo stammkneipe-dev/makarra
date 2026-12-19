@@ -1,6 +1,7 @@
-import type { Exercise, ExerciseEquipment } from "../exercise-types";
+import type { Exercise } from "../exercise-types";
 import type { Muscle } from "../muscle-types";
-import { equipmentAvailable } from "./gyms";
+import type { GymFilter } from "./gyms";
+import { gymHas, NO_GYM_FILTER } from "./gyms";
 import { fallbackMuscle, MUSCLES } from "./muscles";
 
 /**
@@ -85,15 +86,15 @@ function byHistory(left: Readonly<SimilarExercise>, right: Readonly<SimilarExerc
 
 /**
  * Swap suggestions for `current` from the user's catalog and their training history (issue #276):
- * same primary muscle, same mode, not archived, not the exercise itself. The active gym's equipment
- * comes first (#291), then more shared secondary muscles, then exercises used before, most recent
+ * same primary muscle, same mode, not archived, not the exercise itself. What the active gym can do
+ * comes first (#291, ADR-038), then more shared secondary muscles, then exercises used before, most recent
  * first, then name and id so equal candidates keep one order.
  */
 export function similarExercises(
   current: Readonly<Exercise>,
   catalog: readonly Readonly<Exercise>[],
   history: readonly Readonly<ExerciseUse>[],
-  available?: readonly ExerciseEquipment[],
+  gym: Readonly<GymFilter> = NO_GYM_FILTER,
 ): SimilarExercise[] {
   const mode = exerciseMode(current);
   const lastUsed = new Map(history.map((entry) => [entry.exercise_id, entry.last_used_on]));
@@ -109,7 +110,7 @@ export function similarExercises(
       exercise: candidate,
       shared_secondary: sharedSecondary(current, candidate),
       last_used_on: lastUsed.get(candidate.id) ?? null,
-      available: equipmentAvailable(candidate.equipment, available),
+      available: gymHas(candidate, gym),
     });
   }
 

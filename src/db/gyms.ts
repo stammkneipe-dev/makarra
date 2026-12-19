@@ -1,7 +1,19 @@
 import { gymRowSchema } from "../gym-schemas";
 import type { Gym } from "../gym-types";
 
-const GYM_SELECT = "SELECT id, name, equipment, is_active, created_at FROM gyms";
+const GYM_SELECT =
+  "SELECT id, name, equipment, equipment_detail, weights, exercise_allow, exercise_deny," +
+  " is_active, created_at FROM gyms";
+
+/** The ADR-038 columns in bind order: equipment_detail, weights, exercise_allow, exercise_deny. */
+function detailColumns(gym: Readonly<Gym>): [string, string, string, string] {
+  return [
+    JSON.stringify(gym.equipment_detail),
+    JSON.stringify(gym.weights),
+    JSON.stringify(gym.exercise_allow),
+    JSON.stringify(gym.exercise_deny),
+  ];
+}
 
 /** Active first, then by name; the settings list shows the active one on top. */
 export async function listGyms(db: Readonly<D1Database>, userId: string): Promise<Gym[]> {
@@ -50,8 +62,9 @@ export async function insertGym(
 ): Promise<boolean> {
   const result = await db
     .prepare(
-      "INSERT INTO gyms (id, user_id, name, equipment, is_active, created_at)" +
-        " VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (user_id, name) DO NOTHING",
+      "INSERT INTO gyms (id, user_id, name, equipment, is_active, created_at, equipment_detail," +
+        " weights, exercise_allow, exercise_deny)" +
+        " VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) ON CONFLICT (user_id, name) DO NOTHING",
     )
     .bind(
       gym.id,
@@ -60,6 +73,7 @@ export async function insertGym(
       JSON.stringify(gym.equipment),
       gym.active ? 1 : 0,
       gym.created_at,
+      ...detailColumns(gym),
     )
     .run();
 
@@ -73,8 +87,11 @@ export async function updateGym(
   userId: string,
 ): Promise<boolean> {
   const result = await db
-    .prepare("UPDATE OR IGNORE gyms SET name = ?3, equipment = ?4 WHERE id = ?1 AND user_id = ?2")
-    .bind(gym.id, userId, gym.name, JSON.stringify(gym.equipment))
+    .prepare(
+      "UPDATE OR IGNORE gyms SET name = ?3, equipment = ?4, equipment_detail = ?5, weights = ?6," +
+        " exercise_allow = ?7, exercise_deny = ?8 WHERE id = ?1 AND user_id = ?2",
+    )
+    .bind(gym.id, userId, gym.name, JSON.stringify(gym.equipment), ...detailColumns(gym))
     .run();
 
   return result.meta.changes === 1;

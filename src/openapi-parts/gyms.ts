@@ -1,4 +1,5 @@
 // Gym profiles (#291): REST CRUD and the one active choice.
+import { gymDetailProperties, gymDetailSchemas } from "./gym-detail";
 
 const EQUIPMENT = [
   "barbell",
@@ -53,9 +54,20 @@ const idParameter = {
 };
 
 export const gymSchemas = {
+  ...gymDetailSchemas,
   Gym: {
     type: "object",
-    required: ["id", "name", "equipment", "active", "created_at"],
+    required: [
+      "id",
+      "name",
+      "equipment",
+      "equipment_detail",
+      "weights",
+      "exercise_allow",
+      "exercise_deny",
+      "active",
+      "created_at",
+    ],
     properties: {
       id: {
         type: "string",
@@ -67,12 +79,13 @@ export const gymSchemas = {
         type: "array",
         maxItems: 8,
         description:
-          "Equipment of this location in canonical order, no duplicates. Empty when nothing is saved.",
+          "Coarse equipment for older apps, canonical order, no duplicates, derived from equipment_detail. Empty when nothing is saved.",
         items: {
           type: "string",
           enum: EQUIPMENT,
         },
       },
+      ...gymDetailProperties,
       active: {
         type: "boolean",
         description:
@@ -102,6 +115,7 @@ export const gymSchemas = {
           enum: EQUIPMENT,
         },
       },
+      ...gymDetailProperties,
     },
   },
   GymPatch: {
@@ -122,6 +136,7 @@ export const gymSchemas = {
           enum: EQUIPMENT,
         },
       },
+      ...gymDetailProperties,
     },
   },
 };
@@ -231,7 +246,7 @@ export const gymPaths = {
     put: {
       summary: "Make this gym the active one",
       description:
-        "Clears the previous active gym in the same batch. The picker and swap suggestions prefer equipment this gym has.",
+        "Clears the previous active gym in the same batch. Exercise lists with gym=active, swaps, session proposals and progression follow this gym (ADR-038).",
       security: bearer,
       responses: {
         "200": gymResponse("The active gym"),

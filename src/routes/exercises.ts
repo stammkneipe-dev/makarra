@@ -1,19 +1,10 @@
 import { Hono } from "hono";
-import {
-  localizedExercise,
-  localizedExercises,
-  summarizedExercises,
-} from "../db/exercise-translations";
-import { deleteExercise, findExercise, listExerciseRows, listExercises } from "../db/exercises";
-import {
-  exerciseCreateSchema,
-  exerciseListQuerySchema,
-  exercisePatchSchema,
-} from "../exercise-schemas";
+import { localizedExercise } from "../db/exercise-translations";
+import { deleteExercise, findExercise } from "../db/exercises";
+import { exerciseCreateSchema, exercisePatchSchema } from "../exercise-schemas";
 import { errorBody, validationError } from "../http";
 import { zodIssues } from "../schemas";
-import { exerciseSettingsRoutes } from "./exercise-settings";
-import { exerciseSimilarRoutes } from "./exercise-similar";
+import { exerciseListRoutes } from "./exercise-list";
 import { createOwnExercise, exerciseUsed, patchOwnExercise } from "../services/own-exercises";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
@@ -23,37 +14,16 @@ const GLOBAL_CONFLICT = errorBody("conflict", "Global exercises cannot be change
 export function exerciseRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
 
+  app.route("/", exerciseListRoutes());
   app.route("/", exerciseCollectionRoutes());
   app.route("/", exerciseItemRoutes());
-  app.route("/", exerciseSimilarRoutes());
   app.route("/", exerciseDeleteRoutes());
-  app.route("/", exerciseSettingsRoutes());
 
   return app;
 }
 
 function exerciseCollectionRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
-
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
-  app.get("/api/exercises", async (c) => {
-    const query = exerciseListQuerySchema.safeParse(c.req.query());
-
-    if (!query.success)
-      return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
-
-    const scope = query.data.include_archived === "true" ? "all" : "active";
-
-    if (query.data.fields === "summary") {
-      const rows = await listExerciseRows(c.env.DB, c.get("userId"), scope);
-
-      return c.json({ exercises: await summarizedExercises(c.env.DB, rows, c.get("locale")) });
-    }
-
-    const exercises = await listExercises(c.env.DB, c.get("userId"), scope);
-
-    return c.json({ exercises: await localizedExercises(c.env.DB, exercises, c.get("locale")) });
-  });
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.post("/api/exercises", async (c) => {
