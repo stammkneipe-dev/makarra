@@ -8,15 +8,31 @@ import { findProgram } from "../db/programs";
 import { findReadyWorkout } from "../db/ready-workouts";
 import { findSession } from "../db/sessions";
 import { findPlan } from "../db/plans";
+import { schedule, replacement } from "./ai-schedule";
 
 export async function describe(
   ctx: ToolContext,
   a: Action,
 ): Promise<{ summary: string; run: string | null } | null> {
-  const { db, userId, locale } = ctx;
+  if (a.kind === "edit") return replacement(ctx, a);
+
+  if (a.kind === "schedule") {
+    const draft = await schedule(ctx, a);
+
+    return draft ? { run: null, summary: draft.summary } : null;
+  }
 
   if (a.kind !== "start" && a.kind !== "ready" && a.kind !== "note" && a.kind !== "delete")
     return describeRun(ctx, a);
+
+  return describeTarget(ctx, a);
+}
+
+async function describeTarget(
+  ctx: ToolContext,
+  a: Extract<Action, { kind: "start" | "ready" | "note" | "delete" }>,
+) {
+  const { db, userId, locale } = ctx;
   const current = await currentRun(db, userId, berlinToday(ctx.clock()), locale);
   const active = current?.status === "active" ? current : null;
   const run = active?.id ?? null;

@@ -6,6 +6,40 @@ import { chat, refusal } from "../src/services/ai-coach";
 import { setup, now, db } from "./ai-flow";
 import { logSession } from "./program-run-flow";
 import { send } from "./training-flow";
+import { listPlans } from "../src/db/plans";
+import type { Provider } from "../src/services/ai-provider";
+
+const config: Provider = {
+  COACH_ALLOWLIST: "",
+  COACH_ENABLED: "true",
+  COACH_BASE_URL: "https://example.com/v1",
+  COACH_API_KEY: "fixture",
+  COACH_MODEL: "fixture",
+};
+
+function call(name: string, args: string) {
+  return Response.json({
+    choices: [
+      {
+        index: 0,
+        finish_reason: "tool_calls",
+        message: {
+          role: "assistant",
+          content: null,
+          tool_calls: [
+            { type: "function", id: crypto.randomUUID(), function: { name, arguments: args } },
+          ],
+        },
+      },
+    ],
+  });
+}
+
+function gateway(...outputs: readonly { readonly clone: () => Response }[]): typeof fetch {
+  const queue = [Response.json({ choices: [{ message: { content: "YES" } }] }), ...outputs];
+
+  return () => Promise.resolve(queue.shift()?.clone() ?? new Response(null, { status: 500 }));
+}
 
 it("refuses out-of-scope messages before any tool and counts the request", async () => {
   const { ctx } = await setup("ai-refuse");
@@ -15,10 +49,11 @@ it("refuses out-of-scope messages before any tool and counts the request", async
     ctx,
     { id: crypto.randomUUID(), message: "Do my homework" },
     "test",
+    config,
     () => {
       calls += 1;
 
-      return Promise.resolve({ kind: "text", text: "NO" });
+      return Promise.resolve(Response.json({ choices: [{ message: { content: "NO" } }] }));
     },
   );
 
@@ -50,10 +85,16 @@ it("validates the target and consumes an owner-bound proposal exactly once", asy
   const other = await setup("ai-other");
   const id = await logSession(token, "2026-12-02", ["barbell-squat"], 40);
   const action = { kind: "note", id, text: "Strong" };
-  const outputs = ["YES", JSON.stringify({ read: "list_sessions" }), JSON.stringify({ action })];
 
-  const response = await chat(ctx, { id: crypto.randomUUID(), message: "Add a note" }, "test", () =>
-    Promise.resolve({ kind: "text", text: z.string().parse(outputs.shift()) }),
+  const response = await chat(
+    ctx,
+    { id: crypto.randomUUID(), message: "Add a note" },
+    "test",
+    config,
+    gateway(
+      call("read", JSON.stringify({ read: "list_sessions" })),
+      call("propose", JSON.stringify({ action })),
+    ),
   );
 
   const result = z.object({ card: z.object({ token: z.string() }) }).parse(response);
@@ -64,6 +105,48 @@ it("validates the target and consumes an owner-bound proposal exactly once", asy
   expect(await confirm(ctx, result.card.token, false)).toBe(true);
   expect(await confirm(ctx, result.card.token, false)).toBe(true);
   expect((await notes()).split("Strong")).toHaveLength(2);
+});
+
+it("creates two dated plans through MCP and only replaces the confirmed revision", async () => {
+  const { ctx } = await setup("ai-schedule");
+  const other = await setup("ai-schedule-other");
+  const plans = () => listPlans(db, ctx.userId, null, null, ctx.locale);
+  const exercise = { id: "barbell-squat", sets: 3, reps: 8, rest: 75 };
+  const day = { date: "2026-12-21", title: "A", exercises: [exercise] };
+  const days = [day, { ...day, date: "2026-12-23", title: "B" }];
+
+  const propose = async (name: string, args: string) => {
+    const reply = await chat(
+      ctx,
+      { id: crypto.randomUUID(), message: "Plan" },
+      "test",
+      config,
+      gateway(call(name, args)),
+    );
+
+    return z.object({ card: z.object({ token: z.string(), summary: z.string() }) }).parse(reply)
+      .card;
+  };
+
+  const draft = await propose("create_schedule", JSON.stringify({ days }));
+  expect(draft.summary).toContain("3 × 8");
+  expect(await plans()).toHaveLength(0);
+  expect(await confirm(ctx, draft.token, false)).toBe(true);
+  const created = await plans();
+  expect(created).toHaveLength(2);
+  const id = z.string().parse(created[0]?.id);
+  const revised = { ...day, exercises: [{ ...exercise, reps: 10 }] };
+  const edit = { id, day: revised };
+  expect(await card(other.ctx, { kind: "edit", ...edit })).toBeNull();
+  const first = await propose("edit_plan", JSON.stringify(edit));
+  const stale = await propose("edit_plan", JSON.stringify(edit));
+  expect((await plans())[0]?.exercises[0]?.sets[0]?.reps).toBe(8);
+  expect(await confirm(ctx, first.token, false)).toBe(true);
+  expect(await confirm(ctx, stale.token, false)).toBe(false);
+  const updated = await plans();
+  expect(updated[0]?.id).toBe(id);
+  expect(updated[0]?.exercises[0]?.sets[0]?.reps).toBe(10);
+  expect(updated[1]?.exercises[0]?.sets[0]?.reps).toBe(8);
 });
 
 it("rejects expired, dismissed and revoked proposals", async () => {

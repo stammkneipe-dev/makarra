@@ -29,7 +29,13 @@ export async function readCoachTool(
     add(spec) {
       if (spec.name !== request.read || spec.annotations.readOnlyHint !== true) return;
       calls.push(async () => {
-        const args = request.read === "search_exercises" ? { query: request.query } : {};
+        const args =
+          request.read === "search_exercises"
+            ? { query: request.query }
+            : request.read === "list_plans"
+              ? { detail: true }
+              : {};
+
         const parsed = await spec.input["~standard"].validate(args);
 
         if (parsed.issues !== undefined) return "Invalid input";

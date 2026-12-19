@@ -31,7 +31,10 @@ export async function card(ctx: ToolContext, a: Action): Promise<Card | null> {
     summary: details.summary,
     token,
     destructive:
-      a.kind === "delete" || a.kind === "end" || (a.kind === "start" && details.run !== null),
+      a.kind === "edit" ||
+      a.kind === "delete" ||
+      a.kind === "end" ||
+      (a.kind === "start" && details.run !== null),
   };
 }
 

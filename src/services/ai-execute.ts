@@ -5,9 +5,9 @@ import type { ToolContext } from "../mcp/tool-kit";
 import type { Action } from "./ai-schema";
 import { appendNote, editTargets } from "../db/ai-edits";
 import { patchRun } from "../db/program-run-patch";
-import { afterProgramPlan, startProgramRun } from "./program-runs";
+import { startProgramRun } from "./program-runs";
 import { planReadyWorkout } from "./ready-workouts";
-import { deletePlan, findPlan } from "../db/plans";
+import { confirmedWrite } from "../mcp/ai-writes";
 
 export async function execute(ctx: ToolContext, a: Action, run: string | null): Promise<boolean> {
   const { db, userId, clock, locale } = ctx;
@@ -15,6 +15,10 @@ export async function execute(ctx: ToolContext, a: Action, run: string | null): 
   const nowIso = new Date(clock()).toISOString();
 
   switch (a.kind) {
+    case "schedule":
+    case "edit":
+    case "delete":
+      return confirmedWrite(ctx, a, run);
     case "start":
       return (
         await startProgramRun(
@@ -30,22 +34,6 @@ export async function execute(ctx: ToolContext, a: Action, run: string | null): 
       return (await planReadyWorkout(db, a.id, { planned_on: a.date }, userId, locale)).ok;
     case "note":
       return appendNote(db, userId, a.id, a.text, nowIso);
-    case "delete": {
-      const plan = await findPlan(db, a.id, userId, locale);
-
-      if (plan?.status !== "planned") return false;
-      await deletePlan(db, a.id, userId);
-      await afterProgramPlan(
-        db,
-        plan,
-        { status: "deleted", sessionId: null },
-        userId,
-        clock,
-        locale,
-      );
-
-      return true;
-    }
 
     case "days":
     case "progression":
