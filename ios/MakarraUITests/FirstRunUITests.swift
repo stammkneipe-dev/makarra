@@ -50,6 +50,25 @@ final class FirstRunUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Ganzkörper Einsteiger"].waitForExistence(timeout: 10), "plan detail did not open")
     }
 
+    /// A Health request that never answers still offers a way on (lost HealthKit callback).
+    func testHealthWaitCanBeSkipped() {
+        let app = XCUIApplication()
+        app.launchEnvironment["MAKARRA_DEMO"] = "onboarding"
+        app.launchEnvironment["MAKARRA_DEMO_HEALTH_HANG"] = "1"
+        app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+        let next = app.buttons["first-run-next"]
+        XCTAssertTrue(app.staticTexts["Willkommen bei Makarra"].waitForExistence(timeout: 10))
+        for _ in 0..<3 { next.tap() }
+        XCTAssertTrue(app.staticTexts["Apple Health"].waitForExistence(timeout: 5))
+        next.tap()
+        let skip = app.buttons["first-run-health-skip"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 5), "waiting Health step must offer a skip")
+        shot(app, "4b-health-waiting")
+        skip.tap()
+        XCTAssertTrue(app.staticTexts["Dein Plan"].waitForExistence(timeout: 5))
+    }
+
     func testReopensFromSettings() {
         let app = XCUIApplication()
         app.launchEnvironment["MAKARRA_DEMO"] = "onboarding"

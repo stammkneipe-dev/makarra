@@ -143,6 +143,9 @@ struct HealthBatch<Item: Sendable>: Sendable {
 protocol HealthStore: Sendable {
     var isAvailable: Bool { get }
     func requestAccess(_ scope: HealthScope) async -> Bool
+    /// One sheet for several scopes; iOS still lets the user toggle each type. True when the
+    /// request completed, which says nothing about read access.
+    func requestAccess(_ scopes: Set<HealthScope>) async -> Bool
     /// Write access as iOS reports it; reading is never reported.
     func writeStatus(_ scope: HealthScope) -> HealthWriteStatus
     func rides(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthRide>
@@ -152,27 +155,52 @@ protocol HealthStore: Sendable {
     func saveWeight(kg: Double, at date: Date) async throws
 }
 
+extension HealthStore {
+    /// Fakes ask one scope after the other; `SystemHealthStore` asks all in one HealthKit call.
+    func requestAccess(_ scopes: Set<HealthScope>) async -> Bool {
+        var completed = !scopes.isEmpty
+        for scope in HealthScope.allCases where scopes.contains(scope) {
+            if !(await requestAccess(scope)) { completed = false }
+        }
+        return completed
+    }
+}
+
 struct SystemHealthStore: HealthStore {
     private let store = HKHealthStore()
 
     var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
     func requestAccess(_ scope: HealthScope) async -> Bool {
-        guard isAvailable else { return false }
-        let types: Set<HKSampleType> = switch scope {
-        case .workouts: [HKObjectType.workoutType()]
-        case .bodyMass: [HKQuantityType(.bodyMass)]
-        }
+        await requestAccess([scope])
+    }
+
+    /// One `requestAuthorization` for every scope. Two calls back to back showed a second sheet
+    /// while the first was still closing, and users reported a spinner after "Erlauben".
+    func requestAccess(_ scopes: Set<HealthScope>) async -> Bool {
+        guard isAvailable, !scopes.isEmpty else { return false }
+        let share: Set<HKSampleType> = Set(scopes.map(Self.shareType))
         // Swim distance is read from the workout's statistics, never written.
-        let extraReads: Set<HKObjectType> = scope == .workouts ? [HKQuantityType(.distanceSwimming)] : []
+        let extraReads: Set<HKObjectType> = scopes.contains(.workouts) ? [HKQuantityType(.distanceSwimming)] : []
+        let read = Set(share.map { (type) -> HKObjectType in type }).union(extraReads)
         let store = store
-        return await TaskTimeout.completed(timeout: Self.requestTimeout) {
-            try await store.requestAuthorization(toShare: types, read: Set(types.map { (type) -> HKObjectType in type }).union(extraReads))
+        let completed = await TaskTimeout.completed(timeout: Self.requestTimeout) {
+            try await store.requestAuthorization(toShare: share, read: read)
+        }
+        // A lost callback after the user allowed: the share decision is still readable.
+        return completed || scopes.allSatisfy { writeStatus($0) == .allowed }
+    }
+
+    private static func shareType(_ scope: HealthScope) -> HKSampleType {
+        switch scope {
+        case .workouts: HKObjectType.workoutType()
+        case .bodyMass: HKQuantityType(.bodyMass)
         }
     }
 
     /// Long enough for a person reading the sheet, short enough that a lost HealthKit callback
-    /// never leaves the app on a spinner. The Einführung offers a retry after it.
+    /// never leaves the app on a spinner. The Einführung offers a retry after it, gives up 30 s
+    /// after the app is active again (`FirstRunModel.activeGrace`), and can always be skipped.
     static let requestTimeout: Duration = .seconds(120)
 
     /// The share types of `requestAccess` are the ones this reports on: strength workouts and

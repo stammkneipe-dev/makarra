@@ -117,7 +117,25 @@ final class HealthSync {
     /// Asks iOS for access and remembers the scope as connected for the verified account. iOS
     /// never tells an app whether read access was denied; a denied read just returns nothing.
     func connect(_ scope: HealthScope) async -> Bool {
-        guard await store.requestAccess(scope), let identity = currentIdentity() else { return false }
+        guard await store.requestAccess(scope) else { return false }
+        return record(scope)
+    }
+
+    /// Asks for several scopes in one iOS sheet, then records each like `connect(_:)`. Returns the
+    /// scopes now connected; an unanswered request connects none.
+    func connect(_ scopes: Set<HealthScope>) async -> Set<HealthScope> {
+        guard await store.requestAccess(scopes) else { return [] }
+        return Set(scopes.filter(record))
+    }
+
+    /// Records the scopes whose writing iOS already reports as allowed, without asking. For a
+    /// request abandoned after its sheet closed but its callback never came.
+    func connectAllowed(_ scopes: Set<HealthScope>) -> Set<HealthScope> {
+        Set(scopes.filter { store.writeStatus($0) == .allowed && record($0) })
+    }
+
+    private func record(_ scope: HealthScope) -> Bool {
+        guard let identity = currentIdentity() else { return false }
         let previousOwner = defaults.string(forKey: scope.ownerKey)
         if previousOwner != identity {
             // Another account's consent, anchors and cutoffs never carry over (#1).
@@ -141,8 +159,7 @@ final class HealthSync {
     /// only place to change a decision. Nothing is marked connected here.
     func requestAccessAgain() async {
         guard store.isAvailable else { return }
-        _ = await store.requestAccess(.workouts)
-        _ = await store.requestAccess(.bodyMass)
+        _ = await store.requestAccess(Set(HealthScope.allCases))
     }
 
     /// What iOS reports about writing one scope, for the Apple Health section.
