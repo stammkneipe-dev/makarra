@@ -1,6 +1,7 @@
 package dev.stammkneipe.makarra.ui.ai
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -176,7 +177,21 @@ private fun Chat(
             if (model.saved) Text(stringResource(R.string.ai_done))
             if (model.busy) CircularProgressIndicator()
         }
+        if (model.pending == null && model.draft.isEmpty() && !model.busy) PlanActions(model)
         Composer(model)
+    }
+}
+
+@Composable
+private fun PlanActions(model: AiModel) {
+    val suggest = stringResource(R.string.ai_suggest)
+    val edit = stringResource(R.string.programs_edit_run)
+    val colors = ButtonDefaults.textButtonColors(contentColor = dashColors().kraftFill)
+    FlowRow {
+        TextButton({ model.draft = "$suggest " }, colors = colors) {
+            Text(stringResource(R.string.planning_plan_title))
+        }
+        TextButton({ model.draft = "$edit: " }, colors = colors) { Text(edit) }
     }
 }
 
@@ -207,7 +222,9 @@ private fun Confirmation(
     val label = if (card.kind == "start" && card.destructive) R.string.ai_switch else labels[card.kind]
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Dash.edge)) {
-            Text(card.summary, style = MaterialTheme.typography.titleMedium)
+            card.summary.split("\n\n").forEach { section ->
+                Text(section, Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyLarge)
+            }
             val fill = if (card.destructive) MaterialTheme.colorScheme.error else dashColors().kraftFill
             if (label != null) {
                 Button(
@@ -227,6 +244,8 @@ private val labels =
     mapOf(
         "start" to R.string.ai_start,
         "ready" to R.string.ai_ready,
+        "schedule" to R.string.ai_ready,
+        "edit" to R.string.programs_edit_run,
         "days" to R.string.ai_days,
         "targets" to R.string.ai_targets,
         "progression" to R.string.ai_progression,
