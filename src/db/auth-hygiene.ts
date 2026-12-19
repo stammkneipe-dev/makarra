@@ -4,6 +4,7 @@ const SWEEP_LIMIT = 1000;
 /**
  * Deletes auth rows no read path can use any more: expired browser sessions, expired share
  * invitations, expired Talos keys, and key cache rows too old to admit a key without the gate.
+ * Expired import batches go too; each holds up to one upload.
  * Revoked, unexpired key rows stay: they refuse the key at once, even while the gate is down.
  */
 export async function sweepExpiredAuthRows(
@@ -34,5 +35,10 @@ export async function sweepExpiredAuthRows(
           " WHERE expires_at <= ?1 OR (revoked_at IS NULL AND verified_at <= ?2) LIMIT ?3)",
       )
       .bind(cutoffs.nowIso, cutoffs.keyStaleBeforeIso, SWEEP_LIMIT),
+    db
+      .prepare(
+        "DELETE FROM import_batches WHERE id IN (SELECT id FROM import_batches WHERE expires_at <= ?1 LIMIT ?2)",
+      )
+      .bind(cutoffs.nowIso, SWEEP_LIMIT),
   ]);
 }

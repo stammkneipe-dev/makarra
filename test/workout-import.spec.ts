@@ -163,6 +163,41 @@ describe("workout import review", () => {
   });
 });
 
+describe("workout import batch cap", () => {
+  it("keeps one open batch per user and commits the latest", async () => {
+    const { email, session } = await signedIn("import-batch-cap");
+    const first = batchOf(await reviewOf(session));
+    await reviewOf(session);
+    const latest = batchOf(await reviewOf(session));
+
+    expect(
+      await count(
+        "SELECT count(*) AS n FROM import_batches ib JOIN users u ON u.id = ib.user_id" +
+          " WHERE u.email = ?1",
+        email,
+      ),
+    ).toBe(1);
+
+    const stale = await post("/import/commit", session, [
+      ["batch", first],
+      ["action", "import"],
+      [MAPPED_UNICORN, "Barbell Squat"],
+    ]);
+
+    expect(stale.status).toBe(400);
+    expect(await sessionCount(email)).toBe(0);
+
+    const commit = await post("/import/commit", session, [
+      ["batch", latest],
+      ["action", "import"],
+      [MAPPED_UNICORN, "Barbell Squat"],
+    ]);
+
+    expect(commit.status).toBe(200);
+    expect(await sessionCount(email)).toBe(2);
+  });
+});
+
 describe("workout import access", () => {
   it("refuses a write without the same origin", async () => {
     const { session } = await signedIn("import-csrf");

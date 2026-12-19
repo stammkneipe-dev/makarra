@@ -1,6 +1,6 @@
 import { listExerciseRows } from "../db/exercises";
 import {
-  deleteExpiredImportBatches,
+  deleteUserImportBatches,
   deleteImportBatch,
   existingDedupeKeys,
   findImportBatch,
@@ -137,7 +137,7 @@ export async function previewImport(
   const alreadyImported = await importedCount(db, userId, parsed.file.source, keys);
   const batchId = crypto.randomUUID();
 
-  await deleteExpiredImportBatches(db, userId, nowIso);
+  await deleteUserImportBatches(db, userId);
   await insertImportBatch(db, {
     id: batchId,
     userId,

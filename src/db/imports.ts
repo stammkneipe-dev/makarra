@@ -72,15 +72,12 @@ export async function deleteImportBatch(
     .run();
 }
 
-export async function deleteExpiredImportBatches(
+/** Every batch of this user, open or expired; a new upload replaces them, one open batch per user. */
+export async function deleteUserImportBatches(
   db: Readonly<D1Database>,
   userId: string,
-  nowIso: string,
 ): Promise<void> {
-  await db
-    .prepare("DELETE FROM import_batches WHERE user_id = ?1 AND expires_at <= ?2")
-    .bind(userId, nowIso)
-    .run();
+  await db.prepare("DELETE FROM import_batches WHERE user_id = ?1").bind(userId).run();
 }
 
 /** Which of these workout identities this user already imported from this source. */
