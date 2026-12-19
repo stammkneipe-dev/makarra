@@ -116,14 +116,14 @@ it("offers an onboarding program from the MCP catalogue", async () => {
     onboarding: { frequency: 2, equipment: "home", target: 2 },
   };
 
-  const action = { kind: "start", id: "zuhause-ganzkoerper-2", weekdays: [1, 4] };
+  const program = { id: "zuhause-ganzkoerper-2", weekdays: [1, 4] };
 
   const reply = await chat(
     ctx,
     input,
     "test",
     config,
-    gateway(call("propose", JSON.stringify({ action }))),
+    gateway(call("start_program", JSON.stringify(program))),
   );
 
   expect(reply).toMatchObject({ kind: "reply", card: { kind: "start" } });

@@ -24,11 +24,12 @@ export const day = z
 
 export const days = z.array(day).min(1).max(7).readonly();
 export const edit = z.strictObject({ id, day });
+export const start = z.strictObject({ id, weekdays: weekdaysSchema });
 
 export const action = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("schedule"), days }),
   edit.extend({ kind: z.literal("edit") }),
-  z.strictObject({ kind: z.literal("start"), id, weekdays: weekdaysSchema }),
+  start.extend({ kind: z.literal("start") }),
   z.strictObject({ kind: z.literal("ready"), id, date: z.iso.date() }),
   z.strictObject({ kind: z.literal("note"), id, text: z.string().trim().min(1).max(400) }),
   z.strictObject({ kind: z.literal("delete"), id }),
