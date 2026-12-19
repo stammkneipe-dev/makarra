@@ -2,6 +2,15 @@ import Foundation
 import Testing
 @testable import Makarra
 
+@Test(arguments: ["schedule", "edit"])
+func coachPlanProposal(kind: String) throws {
+    let data = Data(#"{"text":"Plan","card":{"kind":"\#(kind)","summary":"A\n\nB","destructive":false,"token":"plan"}}"#.utf8)
+    let card = try #require(MakarraJSON.decode(CoachReply.self, from: data).card)
+    #expect(card.kind.rawValue == kind)
+    #expect(card.summary == "A\n\nB")
+    #expect(try card.decision(accept: true).path.last == "confirm")
+}
+
 @MainActor
 @Test func coachNeverReadsOfflineConsentOrChat() {
     #expect(!LoginState.isCacheable(["api", "coach", "status"]))
