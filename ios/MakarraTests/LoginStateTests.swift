@@ -199,6 +199,14 @@ struct SessionTests {
         #expect(session.state == .signedOut)
     }
 
+    @Test func dropsAStoredTokenOn401WithoutAJSONBody() async {
+        let vault = MemoryVault(validToken)
+        let session = makeSession(vault: vault, status: 401, body: "<html>proxy login</html>")
+        await session.restore()
+        #expect(vault.stored == nil)
+        #expect(session.state == .signedOut)
+    }
+
     @Test func signsOutOnAnyUnauthorizedError() async {
         let vault = MemoryVault()
         let session = makeSession(vault: vault, status: 200, body: profileJSON)

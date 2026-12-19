@@ -85,9 +85,14 @@ private struct RecordStats: View {
     let records: [WorkoutShareStats.Record]
 
     var body: some View {
-        Label("Neuer Rekord", systemImage: "trophy.fill")
-            .font(OverlayFont.headline)
-            .labelStyle(.titleAndIcon)
+        Label(
+            records.contains(where: \.bounded)
+                ? String(localized: "Neuer Rekord (letzte 100 Einheiten)")
+                : String(localized: "Neuer Rekord"),
+            systemImage: "trophy.fill"
+        )
+        .font(OverlayFont.headline)
+        .labelStyle(.titleAndIcon)
         ForEach(records.prefix(ShareStats.topLimit)) { record in
             VStack(alignment: .leading, spacing: 2) {
                 Text(record.name)

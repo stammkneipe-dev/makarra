@@ -43,9 +43,18 @@ private final class ScriptTransport: HTTPTransport, @unchecked Sendable {
 }
 
 @MainActor
-private func quickLog(_ transport: ScriptTransport, token: String? = validToken) -> QuickLog {
+private func quickLog(
+    _ transport: ScriptTransport,
+    token: String? = validToken,
+    onSaved: (@MainActor (_ kg: Double, _ measuredAt: Date) async -> Void)? = { _, _ in }
+) -> QuickLog {
     let login = LoginState(vault: MemoryVault(token)) { tokens in APIClient(transport: transport, tokens: tokens) }
-    return QuickLog(app: login, now: { now })
+    return QuickLog(app: login, now: { now }, onSaved: onSaved)
+}
+
+@MainActor
+private final class SavedSideEffect {
+    var calls: [(kg: Double, at: Date)] = []
 }
 
 private func body(_ request: URLRequest?) throws -> [String: Any] {
@@ -81,6 +90,24 @@ struct IntentTests {
         let transport = ScriptTransport([])
         #expect(await quickLog(transport).logWeight(301, on: nil) == .outOfRange)
         #expect(transport.requests.isEmpty)
+    }
+
+    @Test func savedWeightRunsSharedExportAndWidgetSideEffects() async throws {
+        let transport = ScriptTransport([(201, weighInJSON)])
+        let effects = SavedSideEffect()
+        let outcome = await quickLog(transport, onSaved: { kg, at in effects.calls.append((kg, at)) }).logWeight(78.44, on: nil)
+        #expect(outcome == .saved(kg: 78.4, on: try #require(CalendarDate("2026-11-30"))))
+        #expect(effects.calls.count == 1)
+        #expect(effects.calls.first?.kg == 78.4)
+        #expect(effects.calls.first?.at == now)
+    }
+
+    @Test func failedWeightSaveDoesNotRunSuccessSideEffects() async throws {
+        let transport = ScriptTransport([(409, takenJSON)])
+        let effects = SavedSideEffect()
+        let outcome = await quickLog(transport, onSaved: { kg, at in effects.calls.append((kg, at)) }).logWeight(78.4, on: nil)
+        #expect(outcome == .dateTaken(on: try #require(CalendarDate("2026-11-30"))))
+        #expect(effects.calls.isEmpty)
     }
 
     @Test func everyIntentAsksToSignInWithoutAToken() async {

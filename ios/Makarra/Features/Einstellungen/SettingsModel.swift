@@ -39,10 +39,12 @@ final class SettingsModel {
     }
 
     func load() async {
+        let started = app.sessionGeneration
         async let profile = result(.profile)
         async let export = result(.export)
         async let tokens = result(.tokens)
         let loaded = await (profile, export, tokens)
+        guard started == app.sessionGeneration else { return }
         do {
             let profile = try loaded.0.get()
             PlateSettingsStore.save(profile.plateSettings)
@@ -69,9 +71,12 @@ final class SettingsModel {
             actionError = .invalidRequest(error.detail)
             return
         }
+        let started = app.sessionGeneration
         do {
             let profile = try await app.send(endpoint)
+            guard started == app.sessionGeneration else { return }
             PlateSettingsStore.save(profile.plateSettings)
+            app.profileChanged(profile, from: started)
             profileIssues = [:]
             profileSaved = true
             if var account { account.profile = profile; phase = .loaded(account) }

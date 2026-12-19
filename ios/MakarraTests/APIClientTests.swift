@@ -187,6 +187,15 @@ struct APIClientTests {
         #expect(await thrown(api, .profile) == .unauthorized(message: "A valid bearer token or session is required."))
     }
 
+    @Test func unauthorizedWithoutOurErrorBodyIsStillUnauthorized() async {
+        let (empty, _) = client(.http(status: 401, body: ""))
+        #expect(await thrown(empty, .profile) == .unauthorized(message: ""))
+        let (html, _) = client(.http(status: 401, body: "<html>Login at proxy</html>"))
+        #expect(await thrown(html, .profile) == .unauthorized(message: ""))
+        let (htmlData, _) = client(.http(status: 401, body: "<html>Login at proxy</html>"))
+        #expect(await thrownData(htmlData, Endpoint<AccountExport>.export) == .unauthorized(message: ""))
+    }
+
     @Test func validationCarriesIssues() async {
         let (api, _) = client(.http(status: 400, body: Fixture.errorValidation))
         #expect(await thrown(api, .weeks()) == .validation(message: "Invalid session.", issues: [.init(path: "duration_min", message: "Not allowed on a strength session.")]))

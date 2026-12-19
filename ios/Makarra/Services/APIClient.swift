@@ -128,6 +128,12 @@ struct APIClient: Sendable {
 
         guard (200..<300).contains(http.statusCode) else {
             if http.statusCode == 429 { throw .rateLimited }
+            if http.statusCode == 401 {
+                // A 401 ends the session regardless of the body: proxies and intermediaries may
+                // reply without our ErrorBody (finding #52).
+                let message = (try? MakarraJSON.decode(ErrorBody.self, from: data))?.error.message ?? ""
+                throw .unauthorized(message: message)
+            }
             let body: ErrorBody
             do {
                 body = try MakarraJSON.decode(ErrorBody.self, from: data)

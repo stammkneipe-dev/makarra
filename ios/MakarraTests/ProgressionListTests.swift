@@ -87,4 +87,12 @@ struct KraftStatsModelTests {
         let overview = try #require(transport.urls.first { $0.path == "/api/stats/progression" })
         #expect(overview.query == "weeks=8")
     }
+
+    @Test func currentWeekRejectsAnOlderCachedRow() throws {
+        let response = try MakarraJSON.decode(WeeksResponse.self, from: Data(Fixture.weeks.utf8))
+        let currentToday = try #require(CalendarDate("2026-12-02"))
+        #expect(KraftStatsModel.currentWeek(in: response.weeks, today: currentToday)?.weekStart.description == "2026-11-30")
+        let nextMonday = try #require(CalendarDate("2026-12-07"))
+        #expect(KraftStatsModel.currentWeek(in: response.weeks, today: nextMonday) == nil)
+    }
 }

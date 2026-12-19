@@ -39,6 +39,19 @@ final class LoginState {
         let storeURL: URL?
     }
 
+    private struct RequestScope {
+        let token: String
+        let generation: UInt64
+    }
+
+    private struct PlanRange: Codable, Equatable {
+        let from: String
+        let to: String
+    }
+
+    static let logoutMarkerKey = "dev.stammkneipe.makarra.logoutPending"
+    private static let planRangesKey = "__plans-ranges__"
+
     private(set) var state: State
     /// Set by a 426 `client_outdated` (ADR-027): the root shows a blocking update screen. The
     /// session, the outbox, and the draft stay untouched, so an update continues where it stopped.
@@ -56,6 +69,9 @@ final class LoginState {
     private let cache: any ResponseCache
     /// When the screen last showed cached data instead of a live answer; nil once a request succeeds.
     private(set) var cachedAt: Date?
+    /// Cached responses currently behind visible screens, keyed by what was read. An unrelated live
+    /// answer clears only its own key, so a stale list keeps its warning (finding #31).
+    private var staleSources: [String: Date] = [:]
     /// The cached profile while the server is unreachable, so the weekly target survives a launch.
     private(set) var cachedProfile: Profile?
     /// Bumped after a confirmed write so on-demand lists kept alive across tabs reload (#38).
@@ -63,17 +79,30 @@ final class LoginState {
     private(set) var bodyweightRevision = 0
     private(set) var measurementsRevision = 0
     private let vault: any TokenVault
+    private let defaults: UserDefaults
     private let makeClient: @Sendable (any TokenSource) -> APIClient
+    /// Bumped on every sign-in and sign-out. Work started under an older generation never writes
+    /// cache, profile, or triggers sign-out again (finding #3).
+    private var generation: UInt64 = 0
+    private var signedInToken: String?
+    /// Durable fail-closed marker: a failed keychain delete keeps the UI signed out and intents
+    /// without a token until a retry succeeds (finding #4).
+    private(set) var logoutRetryNeeded: Bool
+    private var restoreTask: (generation: UInt64, task: Task<Void, Never>)?
 
     init(
         vault: any TokenVault = KeychainTokenStore(),
         cache: any ResponseCache = NoResponseCache(),
+        defaults: UserDefaults = .standard,
         makeClient: @escaping @Sendable (any TokenSource) -> APIClient = { APIClient(server: .configured, tokens: $0) }
     ) {
         self.vault = vault
         self.cache = cache
+        self.defaults = defaults
         self.makeClient = makeClient
-        state = (try? vault.token()).flatMap { APIToken($0) } != nil ? .restoring : .signedOut
+        let pending = defaults.bool(forKey: Self.logoutMarkerKey)
+        logoutRetryNeeded = pending
+        state = !pending && (try? vault.token()).flatMap { APIToken($0) } != nil ? .restoring : .signedOut
     }
 
     var client: APIClient { makeClient(vault) }
@@ -99,46 +128,77 @@ final class LoginState {
 
     var server: APIServer { client.server }
 
+    /// The cache scope of the signed-in account, used to tie widget snapshots to their owner.
+    var ownerScope: String? { cacheScope }
+
+    /// Visible to callers that must not apply a late response to another session.
+    var sessionGeneration: UInt64 { generation }
+
     /// Whether a well-formed token is stored. Intents check this before they touch the network.
     var hasToken: Bool {
-        (try? vault.token()).flatMap { APIToken($0) } != nil
+        guard !logoutRetryNeeded else { return false }
+        return (try? vault.token()).flatMap { APIToken($0) } != nil
     }
 
     /// The stored token's kind for the diagnostics; the value itself never leaves the vault read.
     var signInKind: SignInKind {
-        SignInKind.from((try? vault.token()).flatMap { APIToken($0) })
+        guard !logoutRetryNeeded else { return SignInKind.from(nil) }
+        return SignInKind.from((try? vault.token()).flatMap { APIToken($0) })
     }
 
     /// Every signed-in request goes through here, so any `401` ends the session in one place. A
     /// transport failure first answers from the offline cache; only a miss reports the error.
-    func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Response {
+    /// `visible` is false for background reads (widget refresh) that must not show the offline
+    /// banner over live screens.
+    func send<Response>(_ endpoint: Endpoint<Response>, visible: Bool = true) async throws(APIError) -> Response {
+        let scope: RequestScope
+        do {
+            scope = try requestScope()
+        } catch {
+            handle(error)
+            throw error
+        }
+        let client = makeClient(FixedToken(value: scope.token))
         do {
             let (response, data) = try await client.sendWithData(endpoint)
+            guard isCurrent(scope) else { return response }
             SyncStamp.record()
-            saveToCache(endpoint, data: data)
-            recordWrite(endpoint)
-            cachedAt = nil
+            let cacheScope = OfflineCache.scope(for: scope.token)
+            saveToCache(endpoint, data: data, scope: cacheScope)
+            recordWrite(endpoint, scope: cacheScope)
+            if visible { clearStale(for: Self.cacheKey(endpoint)) }
             if state == .offline { Task { await reconnect() } }
             return response
         } catch {
-            if case .transport = error, let cached = cachedResponse(endpoint) {
-                cachedAt = cached.savedAt
+            guard isCurrent(scope) else { throw error }
+            if case .transport = error, let cached = cachedResponse(endpoint, scope: OfflineCache.scope(for: scope.token)) {
+                if visible { markStale(for: Self.cacheKey(endpoint), savedAt: cached.savedAt) }
                 return cached.value
             }
-            handle(error)
+            handle(error, scope: scope)
             throw error
         }
     }
 
     /// Like `send`, for a body the app keeps as received, such as the export document.
     func sendData<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Data {
+        let scope: RequestScope
+        do {
+            scope = try requestScope()
+        } catch {
+            handle(error)
+            throw error
+        }
+        let client = makeClient(FixedToken(value: scope.token))
         do {
             let data = try await client.sendData(endpoint)
+            guard isCurrent(scope) else { return data }
             SyncStamp.record()
             if state == .offline { Task { await reconnect() } }
             return data
         } catch {
-            handle(error)
+            guard isCurrent(scope) else { throw error }
+            handle(error, scope: scope)
             throw error
         }
     }
@@ -151,22 +211,50 @@ final class LoginState {
         } catch {
             throw .invalidRequest(error.detail)
         }
+        let startGeneration = generation
         _ = try await send(endpoint)
+        guard generation == startGeneration else { return }
         signOut()
     }
 
     /// Restores a stored token on launch. A token the server no longer accepts is removed. An
     /// unreachable server keeps the token and opens the app `offline` instead of the login.
     func restore() async {
+        let started = generation
+        if let existing = restoreTask, existing.generation == started {
+            await existing.task.value
+            return
+        }
+        let task = Task { await self.performRestore(generation: started) }
+        restoreTask = (started, task)
+        await task.value
+        if restoreTask?.generation == started { restoreTask = nil }
+    }
+
+    private func performRestore(generation started: UInt64) async {
+        guard !logoutRetryNeeded else {
+            state = .signedOut
+            return
+        }
         guard let stored = try? vault.token(), APIToken(stored) != nil else {
             state = .signedOut
             return
         }
-        switch await fetchProfile(using: vault) {
-        case .success(let profile):
-            signedIn(profile)
-        case .failure(.rejected): signOut()
-        case .failure:
+        guard started == generation else { return }
+        let outcome = await fetchProfile(using: FixedToken(value: stored))
+        guard started == generation, !logoutRetryNeeded, (try? vault.token()) == stored else { return }
+        switch outcome {
+        case .success(let payload):
+            SyncStamp.record()
+            cache.save(payload.data, for: Self.cacheKey(.profile), scope: OfflineCache.scope(for: stored))
+            signedIn(payload.profile, token: stored)
+        case .failure(let error):
+            if case .unauthorized = error {
+                signOut()
+                return
+            }
+            if case .clientOutdated = error { handle(error) }
+            signedInToken = stored
             // A running session that loses the network keeps the profile it already has.
             if case .signedIn(let profile) = state { cachedProfile = profile }
             state = .offline
@@ -176,24 +264,31 @@ final class LoginState {
 
     /// Retries the profile check while `offline`, for example when the app becomes active again.
     func reconnect() async {
-        guard state == .offline || cachedAt != nil else { return }
+        guard state == .offline || !staleSources.isEmpty else { return }
         await restore()
     }
 
     /// Verifies a pasted token before storing it, so a typo never lands in the keychain.
     func signIn(pasted raw: String) async -> PasteFailure? {
         guard let token = APIToken(raw) else { return .notAToken }
+        let started = generation
         switch await fetchProfile(using: FixedToken(value: token.value)) {
-        case .success(let profile):
+        case .success(let payload):
+            guard started == generation else { return .rejected }
             do {
                 try vault.save(token.value)
             } catch {
                 return .keychain
             }
-            signedIn(profile)
+            clearLogoutMarker()
+            SyncStamp.record()
+            cache.save(payload.data, for: Self.cacheKey(.profile), scope: OfflineCache.scope(for: token.value))
+            signedIn(payload.profile, token: token.value)
             return nil
-        case .failure(let failure):
-            return failure
+        case .failure(let error):
+            if case .unauthorized = error { return .rejected }
+            if case .clientOutdated = error, started == generation { handle(error) }
+            return .unreachable
         }
     }
 
@@ -201,6 +296,7 @@ final class LoginState {
     /// The token is checked against the profile before it is stored, like a pasted one.
     func signInWithBrowser(using authenticator: any WebAuthenticator, deviceName: String) async -> BrowserFailure? {
         guard let start = AppLogin.startURL(server: server) else { return .unreachable }
+        let started = generation
         let callback: URL
         do {
             callback = try await authenticator.authenticate(url: start, callbackScheme: AppLogin.callbackScheme)
@@ -220,9 +316,10 @@ final class LoginState {
         } catch {
             if case .unauthorized = error { return .rejected }
             // A 426 is not "unreachable": it must open the blocking update screen (ADR-027).
-            if case .clientOutdated = error { handle(error) }
+            if case .clientOutdated = error, started == generation { handle(error) }
             return .unreachable
         }
+        guard started == generation else { return .cancelled }
         switch await signIn(pasted: issued.token) {
         case nil: return nil
         case .keychain: return .keychain
@@ -231,15 +328,34 @@ final class LoginState {
         }
     }
 
-    /// A profile the server just returned from a `PATCH`, so the weekly ring shows it at once.
-    func profileChanged(_ profile: Profile) {
-        if case .signedIn = state { state = .signedIn(profile) }
+    /// A profile the server just returned from a `PATCH`, so the weekly ring and share target show
+    /// it at once, and the next offline launch reads it from the cache (finding #26). A late
+    /// response from an older session never overwrites the current account (finding #3).
+    func profileChanged(_ profile: Profile, from generation: UInt64) {
+        guard generation == self.generation, case .signedIn = state else { return }
+        state = .signedIn(profile)
+        cachedProfile = nil
+        guard let scope = cacheScope else { return }
+        if let data = try? MakarraJSON.encode(profile) {
+            cache.save(data, for: Self.cacheKey(.profile), scope: scope)
+        }
+        clearStale(for: Self.cacheKey(.profile))
     }
 
+    func profileChanged(_ profile: Profile) {
+        profileChanged(profile, from: generation)
+    }
+
+    /// Sign-out fails closed: UI, cache and intents drop the session immediately. If the keychain
+    /// delete itself fails, a durable marker keeps the next launch signed out and the login screen
+    /// offers a retry (finding #4).
     func signOut() {
-        try? vault.delete()
+        generation &+= 1
+        signedInToken = nil
+        restoreTask = nil
         // Nothing cached survives a sign-out: the next account starts clean (issue #203).
         cache.removeAll()
+        staleSources.removeAll()
         cachedAt = nil
         cachedProfile = nil
         state = .signedOut
@@ -247,40 +363,82 @@ final class LoginState {
         gymStore.reset()
         machineSettings.reset()
         entitlements.reset()
+        do {
+            try vault.delete()
+            clearLogoutMarker()
+        } catch {
+            logoutRetryNeeded = true
+            defaults.set(true, forKey: Self.logoutMarkerKey)
+        }
+    }
+
+    /// Retries a keychain delete that failed during sign-out. The marker stays until it succeeds.
+    func retryPendingLogout() {
+        guard logoutRetryNeeded else { return }
+        do {
+            try vault.delete()
+            clearLogoutMarker()
+        } catch {
+            logoutRetryNeeded = true
+        }
+    }
+
+    /// Reconciles the keychain with an authenticated foreground session, for example after an
+    /// intent removed a revoked token (finding #17).
+    func reconcileVault() {
+        guard !logoutRetryNeeded else { return }
+        switch state {
+        case .signedIn, .offline:
+            guard let stored = try? vault.token(), APIToken(stored) != nil, stored == signedInToken else {
+                signOut()
+                return
+            }
+        case .restoring, .signedOut:
+            break
+        }
     }
 
     /// Any `401` from the API means the token was revoked or deleted. A `426` blocks the UI but
     /// keeps the session and everything unsent (ADR-027).
     func handle(_ error: APIError) {
         switch error {
-        case .unauthorized: signOut()
+        case .unauthorized:
+            signOut()
+        case .missingToken:
+            switch state {
+            case .signedIn, .offline: signOut()
+            case .restoring, .signedOut: break
+            }
         case .clientOutdated(let message, let storeURL):
             updateRequired = UpdateRequired(message: message, storeURL: storeURL)
         default: break
         }
     }
 
-    private func fetchProfile(using tokens: any TokenSource) async -> Result<Profile, PasteFailure> {
+    private func handle(_ error: APIError, scope: RequestScope) {
+        guard isCurrent(scope) else { return }
+        handle(error)
+    }
+
+    private func fetchProfile(using tokens: any TokenSource) async -> Result<(profile: Profile, data: Data), APIError> {
         do {
             let (profile, data) = try await makeClient(tokens).sendWithData(.profile)
-            SyncStamp.record()
-            if let token = try? tokens.token() {
-                cache.save(data, for: Self.cacheKey(.profile), scope: OfflineCache.scope(for: token))
-            }
-            return .success(profile)
+            return .success((profile: profile, data: data))
         } catch {
-            if case .unauthorized = error { return .failure(.rejected) }
-            if case .clientOutdated = error { handle(error) }
-            return .failure(.unreachable)
+            return .failure(error)
         }
     }
 
     /// A sign-in that reached the server: the profile is live, and another account's cache goes.
-    private func signedIn(_ profile: Profile) {
+    private func signedIn(_ profile: Profile, token: String) {
+        generation &+= 1
+        signedInToken = token
+        restoreTask = nil
         state = .signedIn(profile)
         cachedProfile = nil
         cachedAt = nil
-        if let scope = cacheScope { cache.keepOnly(scope: scope) }
+        staleSources.removeAll()
+        cache.keepOnly(scope: OfflineCache.scope(for: token))
     }
 
     /// The last profile, for a launch that cannot reach the server. Undecodable bytes (an older
@@ -293,48 +451,142 @@ final class LoginState {
         else { return }
         do {
             cachedProfile = try MakarraJSON.decode(Profile.self, from: entry.data)
-            cachedAt = entry.savedAt
+            markStale(for: Self.cacheKey(.profile), savedAt: entry.savedAt)
         } catch {
             cache.remove(for: Self.cacheKey(.profile), scope: scope)
         }
     }
 
     private var cacheScope: String? {
-        guard let token = try? vault.token() else { return nil }
+        guard !logoutRetryNeeded, let token = try? vault.token() else { return nil }
         return OfflineCache.scope(for: token)
+    }
+
+    private func requestScope() throws(APIError) -> RequestScope {
+        guard !logoutRetryNeeded else { throw .missingToken }
+        let token: String?
+        do {
+            token = try vault.token()
+        } catch {
+            throw .tokenStore(error)
+        }
+        guard let token, !token.isEmpty else { throw .missingToken }
+        return RequestScope(token: token, generation: generation)
+    }
+
+    private func isCurrent(_ scope: RequestScope) -> Bool {
+        guard scope.generation == generation, !logoutRetryNeeded else { return false }
+        guard let stored = try? vault.token(), stored == scope.token else { return false }
+        return true
+    }
+
+    private func markStale(for key: String, savedAt: Date) {
+        staleSources[key] = savedAt
+        cachedAt = staleSources.values.max()
+    }
+
+    private func clearStale(for key: String) {
+        staleSources.removeValue(forKey: key)
+        cachedAt = staleSources.values.max()
+    }
+
+    private func clearLogoutMarker() {
+        logoutRetryNeeded = false
+        if defaults.object(forKey: Self.logoutMarkerKey) != nil {
+            defaults.removeObject(forKey: Self.logoutMarkerKey)
+        }
     }
 
     /// Writes a successful read. Writes, errors, and the two bulk account routes stay out of the
     /// cache: the export is the whole account and the token list is not needed offline.
-    private func saveToCache<Response>(_ endpoint: Endpoint<Response>, data: Data) {
-        guard endpoint.method == .get, endpoint.requiresToken, Self.isCacheable(endpoint.path),
-              let scope = cacheScope
-        else { return }
+    private func saveToCache<Response>(_ endpoint: Endpoint<Response>, data: Data, scope: String) {
+        guard endpoint.method == .get, endpoint.requiresToken, Self.isCacheable(endpoint.path) else { return }
         cache.save(data, for: Self.cacheKey(endpoint), scope: scope)
+        recordPlanRange(endpoint, scope: scope)
     }
 
-    private func cachedResponse<Response>(_ endpoint: Endpoint<Response>) -> (value: Response, savedAt: Date)? {
-        guard endpoint.method == .get, endpoint.requiresToken, Self.isCacheable(endpoint.path),
-              let scope = cacheScope,
-              let entry = cache.load(for: Self.cacheKey(endpoint), scope: scope)
+    private func cachedResponse<Response>(_ endpoint: Endpoint<Response>, scope: String) -> (value: Response, savedAt: Date)? {
+        guard endpoint.method == .get, endpoint.requiresToken, Self.isCacheable(endpoint.path) else { return nil }
+        let key = Self.cacheKey(endpoint)
+        if let entry = cache.load(for: key, scope: scope) {
+            do {
+                return (try MakarraJSON.decode(Response.self, from: entry.data), entry.savedAt)
+            } catch {
+                cache.remove(for: key, scope: scope)
+                removePlanRange(key: key, scope: scope)
+                return nil
+            }
+        }
+        return cachedPlanCovering(endpoint, scope: scope)
+    }
+
+    /// Plans are cached by their exact range. A request whose range is fully covered by a cached
+    /// range may reuse it, filtered to the requested days; a partial or unrelated range never
+    /// stands in and hides upcoming workouts (finding #29).
+    private func cachedPlanCovering<Response>(_ endpoint: Endpoint<Response>, scope: String) -> (value: Response, savedAt: Date)? {
+        guard Response.self == PlanList.self, endpoint.method == .get, endpoint.requiresToken,
+              endpoint.path == ["api", "plans"],
+              let fromText = endpoint.query.first(where: { $0.name == "from" })?.value,
+              let toText = endpoint.query.first(where: { $0.name == "to" })?.value,
+              let from = CalendarDate(fromText), let to = CalendarDate(toText),
+              let index = cache.load(for: Self.planRangesKey, scope: scope),
+              let ranges = try? MakarraJSON.decode([PlanRange].self, from: index.data)
         else { return nil }
-        do {
-            return (try MakarraJSON.decode(Response.self, from: entry.data), entry.savedAt)
-        } catch {
-            cache.remove(for: Self.cacheKey(endpoint), scope: scope)
-            return nil
+        for range in ranges where range.from <= fromText && range.to >= toText {
+            let rangeKey = "GET api/plans?from=\(range.from)&to=\(range.to)"
+            guard let entry = cache.load(for: rangeKey, scope: scope) else { continue }
+            do {
+                let list = try MakarraJSON.decode(PlanList.self, from: entry.data)
+                let filtered = PlanList(plans: list.plans.filter { $0.plannedOn >= from && $0.plannedOn <= to })
+                let data = try MakarraJSON.encode(filtered)
+                let value = try MakarraJSON.decode(Response.self, from: data)
+                return (value, entry.savedAt)
+            } catch {
+                cache.remove(for: rangeKey, scope: scope)
+                removePlanRange(key: rangeKey, scope: scope)
+            }
+        }
+        return nil
+    }
+
+    private func recordPlanRange<Response>(_ endpoint: Endpoint<Response>, scope: String) {
+        guard endpoint.path == ["api", "plans"],
+              let from = endpoint.query.first(where: { $0.name == "from" })?.value,
+              let to = endpoint.query.first(where: { $0.name == "to" })?.value
+        else { return }
+        var ranges = cache.load(for: Self.planRangesKey, scope: scope)
+            .flatMap { try? MakarraJSON.decode([PlanRange].self, from: $0.data) } ?? []
+        guard !ranges.contains(where: { $0.from == from && $0.to == to }) else { return }
+        ranges.append(PlanRange(from: from, to: to))
+        if let data = try? MakarraJSON.encode(ranges) {
+            cache.save(data, for: Self.planRangesKey, scope: scope)
+        }
+    }
+
+    private func removePlanRange(key: String, scope: String) {
+        guard let index = cache.load(for: Self.planRangesKey, scope: scope),
+              var ranges = try? MakarraJSON.decode([PlanRange].self, from: index.data)
+        else { return }
+        let remaining = ranges.filter { "GET api/plans?from=\($0.from)&to=\($0.to)" != key }
+        guard remaining.count != ranges.count else { return }
+        ranges = remaining
+        if let data = try? MakarraJSON.encode(ranges) {
+            cache.save(data, for: Self.planRangesKey, scope: scope)
         }
     }
 
     /// A confirmed write changed a resource: drop its cached reads so an offline fallback never
-    /// resurrects deleted or edited rows (#44), and bump the matching list revision (#38).
-    private func recordWrite<Response>(_ endpoint: Endpoint<Response>) {
+    /// resurrects deleted or edited rows (#44), and bump the matching list revision (#38). Uses
+    /// the initiating token's scope, never a newer account's cache.
+    private func recordWrite<Response>(_ endpoint: Endpoint<Response>, scope: String) {
         guard endpoint.method != .get else { return }
-        if let scope = cacheScope {
-            for prefix in Self.cacheReadPrefixes(affectedBy: endpoint.path) {
-                cache.remove(matching: prefix, scope: scope)
-            }
+        let prefixes = Self.cacheReadPrefixes(affectedBy: endpoint.path)
+        for prefix in prefixes {
+            cache.remove(matching: prefix, scope: scope)
+            let staleKeys = staleSources.keys.filter { $0.hasPrefix(prefix) }
+            for key in staleKeys { staleSources.removeValue(forKey: key) }
         }
+        if !prefixes.isEmpty { cachedAt = staleSources.values.max() }
         guard endpoint.path.count >= 2, endpoint.path[0] == "api" else { return }
         switch endpoint.path[1] {
         case "sets", "session-exercises", "sessions": workoutsRevision += 1
@@ -360,17 +612,36 @@ final class LoginState {
         return route != "api/export" && route != "api/tokens"
     }
 
-    /// One entry per read route. `from`/`to` are a rolling week window, so their values are left
-    /// out: tomorrow's request still finds the week that was loaded today.
+    /// One entry per exact read. Query values, including a plans `from`/`to` range, are part of
+    /// the key: an ISO week, a rolling week and a history window are different reads.
     static func cacheKey<Response>(_ endpoint: Endpoint<Response>) -> String {
         let query = endpoint.query.map { item in
-            switch item.name {
-            case "from", "to": "\(item.name)=*"
-            default: "\(item.name)=\(item.value ?? "")"
-            }
+            "\(item.name)=\(item.value ?? "")"
         }.joined(separator: "&")
         let path = endpoint.path.joined(separator: "/")
         return query.isEmpty ? "GET \(path)" : "GET \(path)?\(query)"
+    }
+}
+
+/// One session per app process, shared by the foreground UI and one-shot AppIntents so a 401 in
+/// either ends the same session (finding #17).
+@MainActor
+final class SessionCoordinator {
+    static let shared = SessionCoordinator()
+
+    private var stored: LoginState?
+
+    private init() {}
+
+    var session: LoginState {
+        if let stored { return stored }
+        let created = LoginState(cache: OfflineCache())
+        stored = created
+        return created
+    }
+
+    func register(_ session: LoginState) {
+        stored = session
     }
 }
 

@@ -13,6 +13,17 @@ struct TokenEntryView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if session.logoutRetryNeeded {
+                    Section {
+                        Text("Das Abmelden ist noch nicht vollständig. Der alte Token liegt noch im Schlüsselbund.")
+                            .typeRole(.footnote)
+                            .foregroundStyle(Color.danger)
+                        Button("Abmelden erneut versuchen") {
+                            session.retryPendingLogout()
+                        }
+                    }
+                    .listRowBackground(Color.surface)
+                }
                 Section {
                     VStack(alignment: .leading, spacing: Theme.Space.row) {
                         Text("Willkommen bei \(AppName.current)")
