@@ -10,24 +10,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,7 +27,6 @@ import androidx.core.content.FileProvider
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.WeekStat
-import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.planning.currentLocale
 import java.io.File
 import java.io.FileOutputStream
@@ -45,7 +34,6 @@ import java.io.IOException
 
 private val RING_SIZE = 72.dp
 private const val SHARE_FOLDER = "shared"
-private const val SHARE_FILE = "workout-share.png"
 
 /**
  * The card as the share image shows it (#172): paper background, ink headline and date, one line per
@@ -110,54 +98,19 @@ private fun WeekRing(count: Int) {
 }
 
 /**
- * The share dialog (#172): preview, then "Teilen" sends the rendered PNG through the system sheet
- * (`ACTION_SEND`, `image/png`). The file lives in the cache and is deleted when the dialog closes.
+ * "Teilen" after a workout and in its detail (#172) opens the photo editor, as iOS "Foto teilen" opens
+ * `WorkoutShareEditor`. [week] and [title] are only for the static [ShareCardPreview]; the editor loads
+ * the week itself.
  */
 @Composable
 fun ShareCard(
     session: StrengthSession,
-    week: WeekStat?,
-    title: String? = null,
+    @Suppress("UnusedParameter") week: WeekStat?, // Kept so the live workout and history callers stay unchanged.
+    @Suppress("UnusedParameter") title: String? = null,
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val locale = currentLocale()
-    var file by remember { mutableStateOf<File?>(null) }
-    val ownedFile = file
-    DisposableEffect(ownedFile) {
-        onDispose { ownedFile?.delete() }
-    }
-    val close = {
-        file?.delete()
-        file = null
-        onDismiss()
-    }
-    AlertDialog(
-        onDismissRequest = close,
-        title = { Text(stringResource(R.string.share_share)) },
-        text = { ShareCardPreview(session, week, title) },
-        confirmButton = {
-            ProminentButton(
-                onClick = { file = sendShare(context, session, week, title, locale) },
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.share_share)) }
-        },
-        dismissButton = {
-            TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.tracking_cancel))
-            }
-        },
-    )
+    ShareEditor(session, onDismiss)
 }
-
-/** Renders [session], writes the PNG to the cache, and opens the share sheet. Null when nothing was sent. */
-private fun sendShare(
-    context: Context,
-    session: StrengthSession,
-    week: WeekStat?,
-    title: String?,
-    locale: java.util.Locale,
-): File? = sharePng(context, shareBitmap(session, week, title, locale).asAndroidBitmap(), SHARE_FILE)
 
 /**
  * Writes [bitmap] as a PNG to the cache under [fileName] and opens the system share sheet for it.

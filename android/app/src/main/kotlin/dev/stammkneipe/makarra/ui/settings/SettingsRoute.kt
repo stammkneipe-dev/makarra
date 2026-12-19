@@ -8,7 +8,6 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,8 +56,8 @@ class SettingsDeps(
 )
 
 /**
- * The Einstellungen tab with the #212 catalog row; [dev.stammkneipe.makarra.ui.MakarraNav] adds the catalog
- * routes to the same graph.
+ * The Einstellungen tab with the #212 catalog row in Training; [dev.stammkneipe.makarra.ui.MakarraNav] adds the
+ * catalog routes to the same graph.
  */
 fun settingsTab(
     deps: SettingsDeps,
@@ -66,19 +65,20 @@ fun settingsTab(
 ): TabContent =
     TabContent(
         start = { nav ->
-            SettingsRoute(deps) {
-                Column {
-                    CatalogEntry { nav.navigate(CatalogRoute.LIST) }
-                    OnboardingEntry(onReplayOnboarding)
-                }
-            }
+            SettingsRoute(
+                deps,
+                SettingsEntries(
+                    catalog = { CatalogEntry { nav.navigate(CatalogRoute.LIST) } },
+                    onboarding = { OnboardingEntry(onReplayOnboarding) },
+                ),
+            )
         },
     )
 
 @Composable
 private fun SettingsRoute(
     deps: SettingsDeps,
-    catalog: @Composable () -> Unit,
+    entries: SettingsEntries,
 ) {
     val model =
         viewModel {
@@ -167,12 +167,16 @@ private fun SettingsRoute(
                 deleting = true
             }
 
+            override fun signOut() {
+                scope.launch { model.signOut() }
+            }
+
             override fun dismiss() = model.dismiss()
         }
     SettingsScreen(
         state = state,
         actions = actions,
-        catalog = catalog,
+        entries = entries,
         services = SettingsServices(health = health, gyms = deps.gyms),
     )
     if (deleting) {

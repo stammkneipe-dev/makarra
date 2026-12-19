@@ -14,6 +14,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButtonColors
+import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -102,6 +104,18 @@ fun ProminentButton(
         content = content,
     )
 }
+
+/**
+ * The brand selection of a segmented button: kraftFill with a white label, like the onboarding chips (#392),
+ * instead of Material's secondary container.
+ */
+@Composable
+fun kraftSegmentColors(): SegmentedButtonColors =
+    SegmentedButtonDefaults.colors(
+        activeContainerColor = dashColors().kraftFill,
+        activeContentColor = Color.White,
+        activeBorderColor = dashColors().kraftFill,
+    )
 
 /** Tabular figures for every metric, like the iOS rounded monospaced digits. */
 internal val tabular: TextStyle

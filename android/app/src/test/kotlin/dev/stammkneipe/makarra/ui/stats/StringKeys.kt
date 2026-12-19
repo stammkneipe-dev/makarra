@@ -22,11 +22,11 @@ private fun keys(
         .toMap()
 }
 
-/** Every [prefix] key exists in de (values), en, and es, with text. */
+/** Every [prefix] key exists in de (values) and every shipped language (PLAN.md section 8), with text. */
 internal fun assertKeysShip(prefix: String) {
     val german = keys("values", prefix)
     assertTrue(german.isNotEmpty(), prefix)
-    listOf("values-en", "values-es").forEach { folder ->
+    listOf("values-en", "values-es", "values-pt", "values-uk", "values-ar").forEach { folder ->
         val other = keys(folder, prefix)
         assertEquals(german.keys, other.keys, "$folder $prefix")
         assertTrue(other.values.all(String::isNotBlank), "$folder $prefix")
