@@ -54,7 +54,7 @@ Die Apps sind öffentliche Clients ohne Secret. Der Worker ist für Apps nicht m
 
 ### Redirect-URI
 
-Regel: **Die App-Clients haben genau eine Redirect-URI, `https://makarra.stammkneipe.dev/auth/app/oauth`, die das Betriebssystem nur an die signierte Makarra-App ausliefert.** Kein eigenes URL-Schema für die neuen Clients. Der Handoff-Pfad `makarra://auth/finish` bleibt für alte Builds unverändert (`AndroidManifest.xml:41-50`, `Handoff.kt:9-13`), bis Q10 ihn abschaltet. Grundlage: RFC 8252 §7.2 und §8.6; ADR-004 hatte Universal Links für den Zeitpunkt vorgesehen, an dem die App öffentlich wird (`docs/decisions/ADR-004-app-login.md`, „Abgelehnt"). Die Plattformen erlauben es: iOS-Ziel 26.0 (`ios/project.yml:5`), Android `minSdk = 34` (`android/app/build.gradle.kts:26`).
+Regel: **Die App-Clients haben genau eine Redirect-URI, `https://makarra.stammkneipe.dev/auth/app/oauth`, die das Betriebssystem nur an die signierte Makarra-App ausliefert.** Kein eigenes URL-Schema für die neuen Clients. Der Handoff-Pfad `makarra://auth/finish` bleibt für alte Builds unverändert (`AndroidManifest.xml:41-50`, `Handoff.kt:9-13`); siehe [Handoff für alte Builds (Q10)](#handoff-für-alte-builds-q10). Grundlage: RFC 8252 §7.2 und §8.6; ADR-004 hatte Universal Links für den Zeitpunkt vorgesehen, an dem die App öffentlich wird (`docs/decisions/ADR-004-app-login.md`, „Abgelehnt"). Die Plattformen erlauben es: iOS-Ziel 26.0 (`ios/project.yml:5`), Android `minSdk = 34` (`android/app/build.gradle.kts:26`).
 
 **Domain:** `makarra.stammkneipe.dev`, die einzige Custom Domain des Workers (`wrangler.jsonc`, `routes`). Nicht `auth.stammkneipe.dev`: Die Domain gehört Hydra und Ory, und eine Verknüpfung dort würde jede stammkneipe-App betreffen.
 
@@ -190,7 +190,7 @@ Verglichen wird die `account_id`, nie `sub`: Nach Löschung und Neuanlage bleibt
 StoredSession =
   | Active   { v, access, refresh, accessExpiresAt, issuer, clientId, accountId? }
   | Expired  { v, issuer, clientId, accountId? }   // reauthRequired, keine Tokens
-  | Legacy   { token }                              // ft_/stk_, bis Q10
+  | Legacy   { token }                              // ft_/stk_, bis zum nächsten Login
 ```
 
 Der Übergang nach `Expired` schreibt das JSON neu, ohne Tokens. Ein Lesefehler beim Restore führt nach `SignedOut(LoginError.Storage)` ohne `signOutAll()`; die Datenbank bleibt.
@@ -497,8 +497,8 @@ Jede dieser Aktionen ist eine Prod-Änderung und braucht Henrys Freigabe. Der He
 - **Flag** `APP_JWT_AUTH=off|on`. Kein `shadow`: In der geplanten Reihenfolge gäbe es vor den App-Releases keine JWTs zu beobachten, ein JWT-only-Request würde im Shadow-Modus aber trotzdem `401` bekommen. Staging gegen echtes Hydra und der Flag-Rollback decken mehr ab.
 - **Kein Handoff in neuen Builds.** Ein Build mit OAuth-Login enthält den Worker-Handoff nicht mehr: kein `client=ios|android`-Start, kein `makarra://auth/finish`-Filter, kein `POST /auth/app/exchange` als Rückfall. Scheitert der OAuth-Login, zeigt die App den Fehler und bietet erneut „Anmelden" an; sie fällt nie still auf einen anderen Login-Weg zurück. Eine Hydra-Fehlerseite statt eines Redirects (z. B. bei unbekanntem Client) sieht die App nur als geschlossenen Login (`LoginState.swift:131-133`, `.cancelled`); deshalb gibt es keinen Auslöser, an dem ein Rückfall sicher hängen könnte.
 - **Ausweg API-Key.** „Mit API-Token anmelden" bleibt in beiden Apps (`LoginState.signIn(pasted:)`, `LoginState.swift:109-123`; `Session.signInWithToken`, `Session.kt:120-130`). Ein eingefügter `ft_`/`stk_` wird als `Legacy` gespeichert und läuft über den bestehenden Bearer-Pfad. Er ist der dokumentierte Weg, wenn der Browser-Login nicht geht, und der Weg für Debug-Builds ohne Dev-Deployment.
-- **Alte App-Builds** nutzen weiter `client=ios|android`, Handoff und Exchange. Die Routen bleiben bis zum Stichtag der [Handoff-Abschaltung](#handoff-abschaltung-q10). Ist der Client-Version-Gate (`426 client_outdated`, ADR-027, Branch `feat/client-version-gate`) dann live, setzt er im selben Deploy die Mindestversion; er ist nicht Teil dieses Designs.
-- **Umfang der Migration:** Die Builds laufen in der Praxis nur bei TestFlight-Testern. Deshalb reicht eine kurze Umstellung: ein Tipp „Anmeldung erneuern" im neuen Build ([Umstieg](#umstieg-bestehender-app-anmeldungen)), eine kurze Frist, danach Abschaltung ([Handoff-Abschaltung](#handoff-abschaltung-q10)). Keine lange Koexistenz, kein Shadow-Modus.
+- **Alte App-Builds** nutzen weiter `client=ios|android`, Handoff und Exchange. Die Routen bleiben, solange es solche Builds gibt ([Handoff für alte Builds](#handoff-für-alte-builds-q10)).
+- **Umfang der Migration:** Keine. iOS und Android sind öffentlich (App Store, GitHub/Obtainium); niemand muss sich neu anmelden. Bestehende App-Anmeldungen behalten ihren `ft_`/`stk_`-Token; nur neue Anmeldungen in neuen Builds bekommen JWT plus Refresh ([Umstieg](#umstieg-bestehender-app-anmeldungen), ADR-036). Kein Shadow-Modus.
 - **Rollback:** `APP_JWT_AUTH=off`. JWT-förmige Bearer bekommen `503` und die Apps wiederholen ([JWKS](#jwks)); niemand wird abgemeldet, keine lokalen Daten gehen verloren. Legacy-Tokens bleiben unberührt.
 - **Daten:** Eine Migration ergänzt in `users` drei nullable INTEGER-Spalten in Unix-Sekunden: `disabled_at` (Sperre), `credentials_revoked_at` (letzter vollständiger Widerruf durch `disableUser()`) und `app_sessions_revoked_at` („Alle App-Anmeldungen abmelden"). Alle Vergleiche sind Zahlen. Eine zweite baut `login_transactions.client` und `pending_signups.client` mit `app_account` neu (Muster `migrations/0027_android_login_client.sql`) und ergänzt `login_transactions.max_age`; eine dritte ergänzt `sessions.authenticated_at` ([API-Keys ausstellen](#api-keys-ausstellen)). Keine neue Tabelle.
 - **OpenAPI:** `bearerAuth` beschreibt weiter den Header; `bearerFormat` wird `opaque or JWT`, kein neues Security-Schema.
@@ -506,32 +506,29 @@ Jede dieser Aktionen ist eine Prod-Änderung und braucht Henrys Freigabe. Der He
 
 ### Umstieg bestehender App-Anmeldungen
 
-Regel: **Bestehende App-Anmeldungen wechseln nicht still.** Ein stiller Wechsel geht nicht: Hydra v26.2.0 hat keinen Token-Exchange (RFC 8693), RFC 7523 liefert kein Refresh-Token, und ein Worker, der Logins selbst bestätigt, wäre Identity-Provider für alle Clients.
+Regel: **Bestehende App-Anmeldungen bleiben, wie sie sind (ADR-036).** Ein neuer Build, der ein `Legacy`-Token gespeichert hat, läuft damit weiter, solange der Token gilt: Es gibt kein Banner, keinen Stichtag und keinen Widerruf. iOS-`ft_` läuft nicht ab; Android-`stk_` läuft nach einem Jahr ab (ADR-015), danach meldet der `401` ab und der nächste Login ist JWT. `ft_` und `stk_` prüft der Worker ohnehin weiter für API-Keys, Coach-Agent und MCP; eine App-Anmeldung mit einem dieser Tokens ist derselbe Pfad, keine zweite Prüfung.
 
-Ablauf in einem neuen Build, der ein `Legacy`-Token gespeichert hat:
+Ein stiller Wechsel nach JWT geht trotzdem nicht: Hydra v26.2.0 hat keinen Token-Exchange (RFC 8693), RFC 7523 liefert kein Refresh-Token, und ein Worker, der Logins selbst bestätigt, wäre Identity-Provider für alle Clients. JWT bekommt eine Installation deshalb erst bei ihrer nächsten Anmeldung, also nach „Abmelden" oder einem `401`.
 
-1. Ein nicht blockierendes Banner „Anmeldung erneuern" startet den normalen OAuth-Flow. Die App läuft bis dahin mit dem Legacy-Token weiter.
-2. Nach dem Code-Tausch ruft die App `GET /api/profile` und wendet die [Konto-Bindung](#sitzungsende-ohne-datenverlust) an. Erst dann schreibt sie `Active` und löscht den Legacy-Token aus dem Speicher.
-3. Scheitert der Profilabruf mit `503` oder Netzfehler, bleibt `Legacy` gespeichert und das Banner bleibt.
+Ablauf beim nächsten Login in einem neuen Build:
 
-Den Legacy-Token auf dem Server beendet der Bulk-Widerruf nach dem Stichtag ([Handoff-Abschaltung](#handoff-abschaltung-q10)). Wer beim Erneuern in einem anderen Konto landet, durchläuft Fall 3 der Konto-Bindung (lokale Daten werden gelöscht), wie bei jedem Re-Login in ein anderes Konto.
+1. Die App startet den OAuth-Flow; einen Handoff-Start gibt es in neuen Builds nicht.
+2. Nach dem Code-Tausch ruft die App `GET /api/profile` und wendet die [Konto-Bindung](#sitzungsende-ohne-datenverlust) an. Erst dann schreibt sie `Active`.
+3. Ein noch gespeicherter `Legacy`-Token wird erst nach Schritt 2 vom Gerät gelöscht und über `DELETE /api/tokens/{id}` beendet, wenn er ein App-Token dieser Installation war. Scheitert das, bleibt er bis zum nächsten Versuch in der Token-Liste sichtbar.
+
+Wer dabei in einem anderen Konto landet, durchläuft Fall 3 der Konto-Bindung (lokale Daten werden gelöscht), wie bei jedem Re-Login in ein anderes Konto.
 
 ### Downgrade
 
 Ein Build vor diesem Design kennt das Session-JSON nicht. iOS behandelt es als „kein Token" und meldet ab, die Draft-Datei bleibt (`LoginState.swift:52`, `:91-94`). Android verwirft es über `TokenShape.accept` und ruft `signOutAll()`, das Drafts, Mirror und Outbox löscht (`Session.kt:100-106`, `:59-68`). Ein Downgrade ist nur für Tester möglich (TestFlight, interner Track); sie syncen vorher oder akzeptieren den Verlust. Die Regel „kein Upgrade löscht lokale Daten" gilt vorwärts, nicht rückwärts.
 
-### Handoff-Abschaltung (Q10)
+### Handoff für alte Builds (Q10)
 
-Regel: **Der Handoff geht an einem festen Stichtag aus, den Henry den Testern vorher ankündigt.** Mehr Nutzer als die TestFlight- und internen Tester gibt es nicht.
+Regel: **Der Handoff bleibt, solange alte Builds ihn brauchen, und kein bestehender Token wird gesammelt widerrufen (ADR-036).**
 
-Beleg: Jeder bekannte Tester hat bestätigt, dass er einen JWT-Build nutzt und „Anmeldung erneuern" getippt hat. Die Liste führt Henry außerhalb des Repos. Builds vor dem Client-Version-Gate senden keinen `X-Makarra-Client`-Header (ADR-027) und sind in den Logs nicht erkennbar; deshalb zählt die Bestätigung.
-
-Abschaltung, ein Deploy und eine Datenänderung:
-
-1. **Handoff zu:** `/auth/oidc/ory/start?client=ios|android` antwortet mit einer statischen Seite „Bitte App aktualisieren"; `POST /auth/app/exchange` antwortet `410`. Ist der Client-Version-Gate live, bekommt er im selben Deploy die erste JWT-Version als `minimum` (`426 client_outdated`). Rückweg: vorherige Version deployen.
-2. **Bulk-Widerruf:** `UPDATE api_tokens SET revoked_at = ? WHERE source = 'app' AND revoked_at IS NULL`. Prod-Datenänderung mit Henrys ausdrücklicher Freigabe, erst nach Schritt 1 und dem Beleg. Ein noch installierter alter Build meldet sich beim nächsten `401` ab: iOS behält die Draft-Datei, ein alter Android-Build löscht Drafts, Mirror und Outbox (`Session.kt:155-168`).
-
-Android-App-Keys (`stk_`) sind von Coach-Keys nicht zu unterscheiden und gehören nicht zum Bulk-Widerruf; sie stehen in der Token-Liste und werden dort widerrufen.
+- `/auth/oidc/ory/start?client=ios|android` und `POST /auth/app/exchange` bleiben unverändert. Ein alter Build kann sich damit weiter neu anmelden und bekommt wie heute `ft_` (iOS) bzw. `stk_` (Android).
+- Kein Bulk-Widerruf von `source='app'`-Tokens. Einzelne Tokens widerruft der Nutzer in der Token-Liste; Sperre und Löschung beenden sie über `disableUser()` (siehe [Sperre](#sperre-alle-zugänge)).
+- Abschalten lässt sich der Handoff später nur für neue Anmeldungen: Der Client-Version-Gate (`426 client_outdated`, ADR-027) setzt eine Mindestversion, sobald die Builds ohne JWT keine Rolle mehr spielen. Laufende Anmeldungen alter Builds bleiben davon unberührt, bis der Gate sie selbst blockiert. Das ist eine eigene Entscheidung mit Henrys Freigabe und nicht Teil dieses Designs.
 
 ## Betrieb
 
@@ -813,9 +810,9 @@ Voraussetzungen der Doubles: `test/oidc-provider.ts` signiert heute mit einem `K
 
 ### Tests: Umstieg und Abschaltung
 
-- Android: Banner nur mit `Legacy`; nach Erneuern `Active`, Legacy-Token gelöscht, Konto-Bindung angewendet; `503` behält `Legacy`: `legacySessionOffersRenewalOnce` (U, `android/app/src/test/…/auth/SessionTest.kt`)
-- iOS: dasselbe für Keychain und Draft-Datei: `legacySessionRenewsIntoAnActiveSession` (U, `ios/MakarraTests/LoginStateTests.swift`)
-- Handoff zu: Start zeigt Update-Seite, Exchange `410`: `it("closes the handoff after the cutoff")` (I, `test/app-login.spec.ts`)
+- Android: `Legacy` läuft ohne Banner weiter; der nächste Login nach Abmelden wird `Active`, der Legacy-Token erst nach der Konto-Bindung gelöscht; `503` behält `Legacy`: `legacySessionKeepsWorkingUntilNextLogin` (U, `android/app/src/test/…/auth/SessionTest.kt`)
+- iOS: dasselbe für Keychain und Draft-Datei: `legacySessionKeepsWorkingUntilNextLogin` (U, `ios/MakarraTests/LoginStateTests.swift`)
+- Handoff bleibt offen: Start und Exchange antworten wie heute, auch mit `APP_JWT_AUTH=on`: `it("keeps the app handoff for old builds")` (I, `test/app-login.spec.ts`)
 
 ### Tests: Betrieb
 
@@ -895,10 +892,10 @@ Prod gibt es nur in einer Umgebung (`wrangler.jsonc` ohne `env`); „Staging" he
 1. **Identity-Repo** (PR im Identity-Repo): öffentliche Clients `makarra-ios`/`makarra-android` mit `token_endpoint_auth_method: none`, einziger Redirect-URI `https://makarra.stammkneipe.dev/auth/app/oauth`, `audience`-Allowlist `makarra-api`, `scope` `offline_access makarra.api`, `skip_consent` + `first_party`, Consent-Regel in `isFirstParty`, `scopeText` für `makarra.api` (Art.-9-Text, [Consent](#consent)), kein Secret für `none`-Clients in `deploy/clients.sh`, alle vier Per-Client-Lifespans explizit (1h Access, 720h Refresh), `clients.sh --local`, `consent_at` in `acceptConsent`, Endpunkt und Router der [Gate-Route](#gate-route-für-den-app-session-widerruf), öffentlicher Router ohne `/internal/`, Deploy-Probe. Die globale JWT-Strategie bleibt unangetastet. Prüfung: lokaler [Smoke](#smoke-gegen-hydra-v2620) K0–K6 und K8–K12 grün vor dem Merge, Ergebnisse als PR-Kommentar; K7 beim Deploy. Rückweg: vorherigen Identity-Deploy zurückspielen; die neuen Clients haben noch keine Nutzer. **Henry:** PR (Zugriffsänderung, `CODEOWNERS`) und Deploy.
 2. **Worker-Verifier** (PR): `src/jwks.ts`, `src/hydra-jwt.ts` mit der [Reihenfolge der Prüfung](#reihenfolge-der-prüfung), `BearerAuth`-Fälle, Einbau nur in `src/bearer.ts`, Konfiguration durch `requireUser` (`src/routes/training-support.ts:30`), `APP_JWT_*`-Vars, `src/auth-telemetry.ts`, `account_id` in `/api/profile`, OpenAPI `bearerFormat`, `src/routes/app-links.ts` mit AASA, `assetlinks.json` und Fallback-Seite. Flag `off`. Tests gegen den lokalen OIDC-Provider mit `aud`, `scp`, `nbf`, `ext.consent_at` und zwei `kid`s (`test/oidc-provider.ts`), Claims nach den K1-Fixtures. Prüfung: `mise run check`. Rückweg: vorherige Version deployen; mit `off` ändert sich für installierte Builds nichts. **Henry:** Deploy.
 3. **Worker-Kontolebenszyklus** (PR, nach Phase 1 live): Migrationen (drei INTEGER-Spalten in `users`, `app_account` und `max_age` in `login_transactions`/`pending_signups`, `sessions.authenticated_at`), `findBearerUser`, Prüfungen und `disableUser()` mit Cron aus [Sperre](#sperre-alle-zugänge), `src/hydra-admin.ts` mit Widerruf bei Löschung und Formular „Alle App-Anmeldungen abmelden", Kontoschritt `app_account`, Ausstellungsregel aus [API-Keys ausstellen](#api-keys-ausstellen), MCP-Consent-Text ([Consent](#consent)). Prüfung: `mise run check`. Rückweg: vorherige Version deployen; die Migrationen sind additiv und bleiben. **Henry:** `wrangler d1 migrations apply makarra --remote` und Deploy.
-4. **iOS-Client** (PR): Token-Endpoint, PKCE, `.https`-Callback, Associated Domains, Refresh-Actor im Besitz von `LoginState` mit der Regel für abgelehnte frische Tokens, Refresh-Retry in `APIClient.send`, `APIError.reauthRequired`/`.accountBlocked`, Zustände `.reauthRequired`/`.accountMissing`/`.accountDisabled`, Session-JSON im Keychain, `restore()`/`APIToken` ohne Verwerfen, Banner „Anmeldung erneuern". Prüfung: `ios/scripts/check.sh`; K13 und K14 im Simulator. Rückweg: Build nicht ausliefern; der Worker ist unberührt. **Henry:** Associated-Domains-Capability der App-ID, TestFlight-Upload.
+4. **iOS-Client** (PR): Token-Endpoint, PKCE, `.https`-Callback, Associated Domains, Refresh-Actor im Besitz von `LoginState` mit der Regel für abgelehnte frische Tokens, Refresh-Retry in `APIClient.send`, `APIError.reauthRequired`/`.accountBlocked`, Zustände `.reauthRequired`/`.accountMissing`/`.accountDisabled`, Session-JSON im Keychain, `restore()`/`APIToken` ohne Verwerfen, kein Banner, `Legacy` läuft bis zum nächsten Login weiter (ADR-036). Prüfung: `ios/scripts/check.sh`; K13 und K14 im Simulator. Rückweg: Build nicht ausliefern; der Worker ist unberührt. **Henry:** Associated-Domains-Capability der App-ID, TestFlight-Upload.
 5. **Android-Client** (PR): dasselbe auf `Session`/`KeystoreTokenStore`, Auth Tab, `restore()`-Shape-Gate, 401-Retry in `OkHttpMakarraApi.call`, `ApiFailure.ReauthRequired`/`AccountBlocked`, `RowOutcome.Hold`, `SessionState.ReauthRequired`/`AccountMissing`/`AccountDisabled`, ein Refresher in `AppGraph`. Prüfung: `cd android && ./gradlew check` und `./gradlew connectedCheck` (die `androidTest`-Tests laufen nur dort); K13 und K14 im Emulator. Rückweg: Build nicht ausliefern. **Henry:** Release-Signatur, F-Droid-Build mit Release-Signatur, Upload in den internen Track.
 6. **Rollout** (Betrieb, kein PR): Worker `APP_JWT_AUTH=on` (sicher ohne App-Release: kein heutiger Client sendet einen JWT-förmigen Bearer, `APIToken.swift:11`, `TokenShape.kt:16`). Prod-Smoke mit Testkonto auf einem TestFlight-Build bzw. internem Track-Build, den zuerst nur Henry bekommt (`appLinkOpensTheApp`), dann Freigabe an alle Tester. Prüfung: Telemetrie-Regel aus [Auth-Telemetrie](#auth-telemetrie). Rückweg: `APP_JWT_AUTH=off`. **Henry:** jeder Schritt.
-7. **Aufräumen** (PR nach Betrieb): [Handoff-Abschaltung](#handoff-abschaltung-q10) mit einem Deploy und einer Datenänderung, danach Handoff-Code und Routen entfernen; OpenAPI und `docs/ios/plan.md`/`docs/android/PLAN.md` nachziehen. Prüfung: `mise run check`. Rückweg: vorherige Version deployen; der Bulk-Widerruf ist nicht umkehrbar. **Henry:** Stichtag, Deploy, Bulk-Widerruf.
+7. **Doku** (PR nach Betrieb): `docs/ios/plan.md`/`docs/android/PLAN.md` und OpenAPI nachziehen. Handoff-Code und Routen bleiben ([Handoff für alte Builds](#handoff-für-alte-builds-q10)). Prüfung: `mise run check`. Rückweg: Revert.
 
 Dieser PR enthält nur das Design.
 
@@ -916,9 +913,9 @@ Aus den offenen Fragen des ersten Entwurfs, mit Evidenz:
 - **Hydra-Admin bei Löschung (Q8):** heute nicht über das Gate erreichbar (`identity/compose.prod.yaml`, nur Talos/Keto). Die App-Abmeldung nutzt den öffentlichen `/oauth2/revoke`; der Löschungs-Widerruf braucht die neue Gate-Route aus Phase 1.
 - **OAuth-Bibliothek (Q9):** handgeschrieben auf beiden Plattformen. iOS verbietet Drittpakete ohne ADR (`docs/decisions/ADR-003-ios-client.md`); Android bräuchte sonst eine Zeile in `docs/android/dependencies.md`. Custom Tab existiert, der Token-POST ist ein OkHttp-Formular, die Endpunkte stehen fest.
 
-- **Handoff-Abschaltung (Q10):** fester, angekündigter Stichtag, belegt durch die Bestätigung jedes bekannten Testers; dann ein Deploy (Handoff zu) und ein Bulk-Widerruf der `source='app'`-Tokens mit Henrys Freigabe (siehe [Handoff-Abschaltung](#handoff-abschaltung-q10)).
-- **Umstieg (M3):** ein Tipp „Anmeldung erneuern"; der Legacy-Token wird auf dem Gerät gelöscht und nach dem Stichtag per Bulk-Widerruf beendet; kein `retire`-Endpunkt, kein stiller Wechsel (siehe [Umstieg](#umstieg-bestehender-app-anmeldungen)).
-- **Umfang der Migration:** nur TestFlight- und interne Tester; keine lange Koexistenz, kein Shadow-Modus (siehe [Koexistenz und Migration](#koexistenz-und-migration)).
+- **Handoff für alte Builds (Q10):** bleibt offen; kein Stichtag, kein Bulk-Widerruf. Eine spätere Mindestversion über den Client-Version-Gate ist eine eigene Entscheidung (ADR-036, siehe [Handoff für alte Builds](#handoff-für-alte-builds-q10)).
+- **Umstieg (M3):** kein erzwungener Umstieg und kein Banner; bestehende `ft_`/`stk_`-Anmeldungen laufen weiter, JWT kommt mit dem nächsten Login; kein `retire`-Endpunkt, kein stiller Wechsel (ADR-036, siehe [Umstieg](#umstieg-bestehender-app-anmeldungen)).
+- **Umfang der Migration:** keine Neuanmeldung; dauerhafte Koexistenz von JWT- und `ft_`/`stk_`-App-Sessions über denselben Bearer-Pfad, kein Shadow-Modus (siehe [Koexistenz und Migration](#koexistenz-und-migration)).
 - **Konto fehlt (`403 no_account`):** Konten entstehen nur im Worker-Login; die App öffnet die Kontoseite des Workers (`client=app_account`) und startet danach genau einen neuen Login (siehe [Erste Anmeldung](#erste-anmeldung-aus-der-app)).
 - **Kontogeneration:** ein App-Token gilt nur, wenn sein `ext.consent_at` nicht vor `linked_at − 60` liegt; kein Tombstone (siehe [Kontogeneration](#kontogeneration)).
 - **Reihenfolge der Prüfung:** eine Tabelle mit 14 Zeilen, Kontofakten vor Widerrufsgrenzen (siehe [Reihenfolge der Prüfung](#reihenfolge-der-prüfung)).
@@ -934,12 +931,12 @@ Nur was eine Entscheidung von Henry oder einen Smoke-Lauf braucht.
 
 **Henry:**
 
-1. Erledigt (2026-12-14): Design freigegeben, auch der Schnitt von `retire` und die Q10-Abschaltung per Stichtag.
+1. Erledigt (2026-12-14): Design freigegeben, auch der Schnitt von `retire`. Geändert (2026-12-19): keine Q10-Abschaltung per Stichtag, bestehende Anmeldungen bleiben (ADR-036).
 2. Associated-Domains-Capability für `NFA76YYT27.dev.stammkneipe.makarra` im Apple-Developer-Konto einschalten und das Provisioning-Profil erneuern.
 3. Erledigt: `4D:84:…:D2:9B` ist der Release-Keystore aus ADR-026 (GitHub-Secrets `MAKARRA_KEYSTORE_*`). F-Droid veröffentlicht mit dieser Signatur (reproduzierbarer Build, `AllowedAPKSigningKeys`).
 4. Alle Play-App-Signing-Fingerprints nachtragen, bevor sich die erste Play-Track-Installation anmeldet.
-5. Liste der bekannten Tester führen, Stichtag ankündigen, Bestätigungen einholen ([Handoff-Abschaltung](#handoff-abschaltung-q10)).
-6. Erledigt: Android-App-Keys (`stk_`) bleiben außerhalb des Bulk-Widerrufs; die Tester widerrufen sie in der Token-Liste.
+5. Entfällt (ADR-036): keine Testerliste, kein Stichtag.
+6. Erledigt: Es gibt keinen Bulk-Widerruf (ADR-036); App-Keys widerruft der Nutzer in der Token-Liste.
 7. Erledigt: Workers-Traces bleiben an, mit der URL-Regel aus [Redaktion](#redaktion).
 
 **Smoke:** K0–K14 aus [Smoke](#smoke-gegen-hydra-v2620); bis zum Lauf ist jede dort genannte Annahme unbelegt. Ebenfalls offen: wie ein laufender Refresh gegen den Hydra-Widerruf auf der Datenbank des Identity-Hosts ausgeht (die Stempel-Regel deckt den Access-Token ab), und dass die Consent-UI `skip_consent` nur über `isFirstParty` liest (Identity-Repo nicht gelesen).
