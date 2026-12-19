@@ -26,7 +26,9 @@ const TIME_IDS = [
 describe("time sets migration", () => {
   it("sets measure time on the catalog holds only", async () => {
     const rows = await env.DB.prepare(
-      "SELECT id FROM exercises WHERE measure = 'time' AND user_id IS NULL ORDER BY id",
+      // The stretches of 0043 hold for time too; test/catalog-stretching.spec.ts covers them.
+      "SELECT id FROM exercises WHERE measure = 'time' AND user_id IS NULL" +
+        " AND created_at < '2026-12-19' ORDER BY id",
     ).all();
 
     expect(IdRowsSchema.parse(rows.results).map((row) => row.id)).toEqual(TIME_IDS);
