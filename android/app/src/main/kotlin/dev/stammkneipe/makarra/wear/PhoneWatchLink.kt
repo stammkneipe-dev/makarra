@@ -77,6 +77,9 @@ class PhoneWatchLink(
     internal val ackWindow = WatchAckWindow(runtime.ackScope) { expireAck(it) }
     private val commandLedger = WatchCommandLedger(clock)
 
+    /** The finish from the watch (#406 semantics); the app graph sets its live-screen hook. */
+    val watchFinish = WatchFinishBridge(commandLedger, clock) { publish(drafts.load()) }
+
     /** The wear app version of the newest command batch; null until one arrived this process. */
     @Volatile
     var lastWatchVersion: String? = null
@@ -125,7 +128,9 @@ class PhoneWatchLink(
                 heartTracker.clear()
                 WatchContext.Idle
             } else {
-                WatchContext.Workout(flow.snapshot(shown ?: draft, appliedIds(), heartTracker.latestBpm()))
+                WatchContext.Workout(
+                    watchFinish.stamp(flow.snapshot(shown ?: draft, appliedIds(), heartTracker.latestBpm()), draft),
+                )
             }
         transport.putSnapshot(WatchWire.encodeContext(context))
         transport.wake(WatchPaths.SNAPSHOT)
@@ -258,7 +263,10 @@ class PhoneWatchLink(
             var current = drafts.load()
             for (command in commands) {
                 val draft = current
-                if (commandLedger.admit(command.id) && draft != null) {
+                val action = command.action
+                if (action is WatchCommand.Action.Finish) {
+                    watchFinish.request(command.id, action.workout, draft)
+                } else if (commandLedger.admit(command.id) && draft != null) {
                     val result = reducer.reduce(draft, command.toWorkoutCommand(), command.sentAt)
                     current = result.draft
                     drafts.save(result.draft)
@@ -333,6 +341,8 @@ internal class WatchCommandLedger(
 
     /** The remembered ids, oldest first. */
     fun ids(): List<String> = synchronized(lock) { admitted.keys.toList() }
+
+    fun contains(id: String): Boolean = synchronized(lock) { id in admitted }
 
     internal companion object {
         /** How many applied ids a snapshot remembers. Beyond that the oldest are forgotten. */
@@ -553,6 +563,8 @@ private fun WatchCommand.toWorkoutCommand(): WorkoutCommand =
         is WatchCommand.Action.Edit ->
             WorkoutCommand.EditSet(action.target.exerciseId, action.target.setId, action.reps, action.weightKg)
         WatchCommand.Action.SkipRest -> WorkoutCommand.SkipRest
+        // apply() hands a finish to WatchFinishBridge.request and never reduces it.
+        is WatchCommand.Action.Finish -> WorkoutCommand.Finish
     }
 
 /** The running app graph's [PhoneWatchLink], so the listener service applies on the same store. */

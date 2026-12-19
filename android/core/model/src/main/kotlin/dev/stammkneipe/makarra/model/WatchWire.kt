@@ -1,6 +1,7 @@
 package dev.stammkneipe.makarra.model
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 
 /**
  * Data Layer paths (ADR-021, issue #169): the phone's snapshot, the watch's command outbox, and
@@ -40,7 +41,20 @@ object WatchWire {
 
     fun encodeCommands(commands: List<WatchCommand>): ByteArray = json.encodeToString(commands).encodeToByteArray()
 
-    fun decodeCommands(bytes: ByteArray): List<WatchCommand> = json.decodeFromString(bytes.decodeToString())
+    /**
+     * The outbox list, one element at a time: a command this build does not know (a newer watch's
+     * action) is skipped, so the rest of the batch still applies. Bytes that are not a JSON array
+     * throw, as before.
+     */
+    fun decodeCommands(bytes: ByteArray): List<WatchCommand> =
+        json.parseToJsonElement(bytes.decodeToString()).jsonArray.mapNotNull { element ->
+            try {
+                json.decodeFromJsonElement(WatchCommand.serializer(), element)
+            } catch (ignored: IllegalArgumentException) {
+                // kotlinx.serialization.SerializationException is an IllegalArgumentException.
+                null
+            }
+        }
 
     fun encodeAck(ack: WatchAck): ByteArray = json.encodeToString(ack).encodeToByteArray()
 

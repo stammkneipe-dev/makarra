@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Training beenden": a checkered flag, like the iOS watch's flag.checkered toolbar button. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M5,3h2v18H5zM7,4h4v3H7zM15,4h4v3h-4zM11,7h4v3h-4zM7,10h4v3H7zM15,10h4v3h-4z" />
+    <path
+        android:fillAlpha="0.4"
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M11,4h4v3h-4zM7,7h4v3H7zM15,7h4v3h-4zM11,10h4v3h-4z" />
+</vector>
