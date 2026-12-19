@@ -184,6 +184,7 @@ data class ReduceResult(
 )
 
 /** Pure. Does not touch disk or the network. Specified in docs/android/PLAN.md. */
+@Suppress("TooManyFunctions") // One method per live draft edit, like the iOS WorkoutDraft extensions.
 interface WorkoutReducer {
     fun reduce(
         draft: WorkoutDraft,
@@ -248,6 +249,39 @@ interface WorkoutReducer {
         draft: WorkoutDraft,
         exerciseId: LocalId,
         setId: LocalId,
+    ): WorkoutDraft
+
+    /** Appends an open work set copied from the last work set; cardio and the server's cap change nothing. */
+    fun addWorkSet(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+    ): WorkoutDraft
+
+    /** Adds a warm-up after the last warm-up; cardio and the server's cap change nothing. */
+    fun addWarmupSet(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+    ): WorkoutDraft
+
+    /** Sets the rest of the open work sets, clamped to 0…900; done sets, warm-ups and cardio keep theirs. */
+    fun setRest(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        seconds: Int,
+    ): WorkoutDraft
+
+    /** Copies reps and weight of the previous work set into this open one. */
+    fun copyPrevious(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        setId: LocalId,
+    ): WorkoutDraft
+
+    /** Moves an exercise or its superset block; a running rest and stopwatch keep their ids. */
+    fun moveExercise(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        move: ExerciseMove,
     ): WorkoutDraft
 
     /**

@@ -64,6 +64,7 @@ fun NavGraphBuilder.planningRoutes(
     deps: PlanningDeps,
     starter: PlanStarter,
     loadExercises: suspend () -> List<Exercise>,
+    loadExercise: suspend (String) -> Exercise? = { null },
 ) {
     composable(PlanningRoute.LIST) {
         val model =
@@ -101,6 +102,7 @@ fun NavGraphBuilder.planningRoutes(
                     override fun dismissFailure() = model.dismissFailure()
                 },
             onBack = { nav.popBackStack() },
+            loadExercise = loadExercise,
         )
     }
     composable(PlanningRoute.NEW_TEMPLATE) {

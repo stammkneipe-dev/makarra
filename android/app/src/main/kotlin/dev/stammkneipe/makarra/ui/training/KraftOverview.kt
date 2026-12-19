@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.ProgramRunStatus
@@ -39,8 +40,11 @@ import dev.stammkneipe.makarra.ui.DashNavRow
 import dev.stammkneipe.makarra.ui.DashSectionTitle
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.dashColors
+import dev.stammkneipe.makarra.ui.exercises.ExerciseInfoHost
+import dev.stammkneipe.makarra.ui.exercises.rememberExerciseInfoController
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
+import dev.stammkneipe.makarra.ui.planning.PlanExerciseRows
 import dev.stammkneipe.makarra.ui.planning.PlanListState
 import dev.stammkneipe.makarra.ui.planning.PlanListViewModel
 import dev.stammkneipe.makarra.ui.planning.PlanStarter
@@ -60,6 +64,7 @@ import dev.stammkneipe.makarra.ui.stats.statsSections
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Keep workout starts and planning above the variable-length exercise history. */
+@Suppress("LongParameterList") // Overview deps plus the exercise info loader.
 @Composable
 fun KraftOverview(
     nav: NavHostController,
@@ -67,10 +72,12 @@ fun KraftOverview(
     stats: StatsDeps?,
     starter: PlanStarter?,
     starts: KraftStarts,
+    loadExercise: suspend (String) -> Exercise? = { null },
 ) {
     val models = kraftModels(planning, stats)
     val plansState = models.plans
     val todayPlans = todayOpenPlans(plansState)
+    val info = rememberExerciseInfoController(loadExercise)
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -80,7 +87,7 @@ fun KraftOverview(
         if (plansState.offline) {
             item { DashMuted(stringResource(R.string.planning_offline_list)) }
         }
-        todaySection(plansState.plans, todayPlans, starter, nav, starts)
+        todaySection(plansState.plans, todayPlans, starter, nav, starts, info::show)
         programSection(models.programs.run?.title, models.programs.run?.status, nav)
         upcomingSection(plansState, nav)
         // The loaded empty day already offers all three actions.
@@ -89,6 +96,7 @@ fun KraftOverview(
         }
         stats?.let { statsSections(models.stats) { nav.navigate(StatsRoute.exercise(it.exerciseId)) } }
     }
+    ExerciseInfoHost(info)
 }
 
 private class KraftModels(
@@ -166,12 +174,14 @@ private fun LazyListScope.planningSection(
     }
 }
 
+@Suppress("LongParameterList") // Section state plus info callback, like the card it builds.
 private fun LazyListScope.todaySection(
     plans: Load<List<Plan>>,
     todayPlans: List<Plan>,
     starter: PlanStarter?,
     nav: NavHostController,
     starts: KraftStarts,
+    onInfo: (String) -> Unit,
 ) {
     item {
         Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
@@ -212,7 +222,7 @@ private fun LazyListScope.todaySection(
                             ) { Text(stringResource(R.string.session_builder_open)) }
                         }
                     } else {
-                        todayPlans.forEach { plan -> TodayPlanCard(plan) { starter?.start(nav, plan) } }
+                        todayPlans.forEach { plan -> TodayPlanCard(plan, onInfo) { starter?.start(nav, plan) } }
                     }
             }
         }
@@ -222,6 +232,7 @@ private fun LazyListScope.todaySection(
 @Composable
 private fun TodayPlanCard(
     plan: Plan,
+    onInfo: (String) -> Unit,
     onStart: () -> Unit,
 ) {
     DashCard {
@@ -235,6 +246,7 @@ private fun TodayPlanCard(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        PlanExerciseRows(plan, onInfo)
         ProminentButton(
             onClick = onStart,
             modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
