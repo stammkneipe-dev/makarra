@@ -32,7 +32,8 @@ import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanStatus
-import dev.stammkneipe.makarra.model.ProgramRunStatus
+import dev.stammkneipe.makarra.model.ProgramRun
+import dev.stammkneipe.makarra.model.ProgramRunPatch
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashMuted
@@ -49,6 +50,7 @@ import dev.stammkneipe.makarra.ui.planning.PlanListState
 import dev.stammkneipe.makarra.ui.planning.PlanListViewModel
 import dev.stammkneipe.makarra.ui.planning.PlanStarter
 import dev.stammkneipe.makarra.ui.planning.PlanSummary
+import dev.stammkneipe.makarra.ui.planning.PlanningActions
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.planning.PlanningRoute
 import dev.stammkneipe.makarra.ui.planning.currentLocale
@@ -56,12 +58,17 @@ import dev.stammkneipe.makarra.ui.planning.dayTitle
 import dev.stammkneipe.makarra.ui.programs.ProgramListState
 import dev.stammkneipe.makarra.ui.programs.ProgramListViewModel
 import dev.stammkneipe.makarra.ui.programs.ProgramRoute
+import dev.stammkneipe.makarra.ui.programs.ProgramSection
+import dev.stammkneipe.makarra.ui.programs.ProgramSectionActions
+import dev.stammkneipe.makarra.ui.programs.RepeatForm
 import dev.stammkneipe.makarra.ui.stats.KraftStatsState
 import dev.stammkneipe.makarra.ui.stats.KraftStatsViewModel
 import dev.stammkneipe.makarra.ui.stats.StatsDeps
 import dev.stammkneipe.makarra.ui.stats.StatsRoute
+import dev.stammkneipe.makarra.ui.stats.kraftWeekSection
 import dev.stammkneipe.makarra.ui.stats.statsSections
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.util.Locale
 
 /** Keep workout starts and planning above the variable-length exercise history. */
 @Suppress("LongParameterList") // Overview deps plus the exercise info loader.
@@ -78,7 +85,12 @@ fun KraftOverview(
     val plansState = models.plans
     val todayPlans = todayOpenPlans(plansState)
     val info = rememberExerciseInfoController(loadExercise)
+    val run = models.programs.run
+    val todayFirst = KraftLayout.todayFirst(todayPlans, run)
+    val program = programSection(models.programs, models.programActions(nav, starter, currentLocale()))
+    val day = TodayView(plansState.plans, todayPlans, run, todayFirst)
 
+    // iOS KraftView: the program goes first only when its next session is the way in today.
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(Dash.edge),
@@ -87,23 +99,60 @@ fun KraftOverview(
         if (plansState.offline) {
             item { DashMuted(stringResource(R.string.planning_offline_list)) }
         }
-        todaySection(plansState.plans, todayPlans, starter, nav, starts, info::show)
-        programSection(models.programs.run?.title, models.programs.run?.status, nav)
+        if (!todayFirst) program()
+        todaySection(day, starter, nav, starts, info::show)
+        stats?.let { kraftWeekSection(models.stats) }
+        if (todayFirst) program()
         upcomingSection(plansState, nav)
-        // The loaded empty day already offers all three actions.
-        if (todayPlans.isNotEmpty() || plansState.plans !is Load.Ready) {
-            planningSection(nav, todayPlans.isNotEmpty(), starts)
-        }
+        planningSection(nav, todayPlans.isNotEmpty(), starts)
         stats?.let { statsSections(models.stats) { nav.navigate(StatsRoute.exercise(it.exerciseId)) } }
     }
     ExerciseInfoHost(info)
 }
 
+/** The "Heute" section's inputs: the load, today's open plans, the run for the program line, and the order. */
+private class TodayView(
+    val plans: Load<List<Plan>>,
+    val open: List<Plan>,
+    val run: ProgramRun?,
+    val todayFirst: Boolean,
+)
+
 private class KraftModels(
     val plans: PlanListState,
     val stats: KraftStatsState,
     val programs: ProgramListState,
-)
+    val programModel: ProgramListViewModel?,
+) {
+    fun programActions(
+        nav: NavHostController,
+        starter: PlanStarter?,
+        locale: Locale,
+    ): ProgramSectionActions? {
+        val model = programModel ?: return null
+        return object : ProgramSectionActions {
+            override fun choose() = nav.navigate(ProgramRoute.LIST)
+
+            override fun startNext() = model.todaysWorkout { plan -> starter?.start(nav, plan) }
+
+            override fun update(patch: ProgramRunPatch) = model.update(patch)
+
+            override fun openProgram(id: String) = nav.navigate(ProgramRoute.detail(id))
+
+            override fun repeat() = model.openRepeat(locale)
+
+            override fun editRepeat(change: (RepeatForm) -> RepeatForm) = model.editRepeat(change)
+
+            override fun sendRepeat() = model.sendRepeat()
+
+            override fun confirmRepeatReplace() = model.confirmRepeatReplace()
+
+            override fun closeRepeat() = model.closeRepeat()
+
+            override fun dismissFailure() = model.dismissFailure()
+        }
+    }
+}
 
 /** The overview's three ViewModels and their loads; absent deps give empty states. */
 @Composable
@@ -136,7 +185,7 @@ private fun kraftModels(
     LaunchedEffect(plansModel) { plansModel?.load() }
     LaunchedEffect(statsModel) { statsModel?.load() }
     LaunchedEffect(programModel) { programModel?.load() }
-    return KraftModels(plansState, statsState, programState)
+    return KraftModels(plansState, statsState, programState, programModel)
 }
 
 private fun todayOpenPlans(state: PlanListState): List<Plan> =
@@ -146,11 +195,18 @@ private fun todayOpenPlans(state: PlanListState): List<Plan> =
         else -> emptyList()
     }
 
+/**
+ * iOS `PlanningSections`: "Training planen" and "Ohne Plan starten" while today has plans (the empty day
+ * shows them itself), then the way to plans, templates, and routines, and the muscle builder.
+ */
 private fun LazyListScope.planningSection(
     nav: NavHostController,
     hasTodayPlans: Boolean,
     starts: KraftStarts,
 ) {
+    if (hasTodayPlans) {
+        item { PlanningActions({ nav.navigate(PlanningRoute.NEW_PLAN) }, starts.startFree, todayFirst = false) }
+    }
     item {
         DashCard {
             DashNavRow(stringResource(R.string.planning_title), modifier = Modifier.semantics { heading() }) {
@@ -161,23 +217,14 @@ private fun LazyListScope.planningSection(
     item {
         OutlinedButton(
             onClick = starts.openBuilder,
+            shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
         ) { Text(stringResource(R.string.session_builder_open)) }
     }
-    if (hasTodayPlans) {
-        item {
-            OutlinedButton(
-                onClick = starts.startFree,
-                modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
-            ) { Text(stringResource(R.string.training_free_title)) }
-        }
-    }
 }
 
-@Suppress("LongParameterList") // Section state plus info callback, like the card it builds.
 private fun LazyListScope.todaySection(
-    plans: Load<List<Plan>>,
-    todayPlans: List<Plan>,
+    day: TodayView,
     starter: PlanStarter?,
     nav: NavHostController,
     starts: KraftStarts,
@@ -186,7 +233,7 @@ private fun LazyListScope.todaySection(
     item {
         Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
             DashSectionTitle(stringResource(R.string.kraft_today_section))
-            when (plans) {
+            when (val plans = day.plans) {
                 Load.Loading ->
                     DashCard {
                         Box(Modifier.fillMaxWidth().padding(Dash.pad), contentAlignment = Alignment.Center) {
@@ -195,7 +242,7 @@ private fun LazyListScope.todaySection(
                     }
                 is Load.Failed -> DashCard { FailureText(plans.failure) }
                 is Load.Ready ->
-                    if (todayPlans.isEmpty()) {
+                    if (day.open.isEmpty()) {
                         DashCard {
                             Text(
                                 stringResource(R.string.kraft_today_empty_title),
@@ -206,40 +253,45 @@ private fun LazyListScope.todaySection(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            ProminentButton(
-                                onClick = starts.startFree,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
-                            ) { Text(stringResource(R.string.training_start)) }
-                            OutlinedButton(
-                                onClick = { nav.navigate(PlanningRoute.LIST) },
-                                shape = MaterialTheme.shapes.medium,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
-                            ) { Text(stringResource(R.string.planning_title)) }
-                            OutlinedButton(
-                                onClick = starts.openBuilder,
-                                shape = MaterialTheme.shapes.medium,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
-                            ) { Text(stringResource(R.string.session_builder_open)) }
+                            PlanningActions({ nav.navigate(PlanningRoute.NEW_PLAN) }, starts.startFree, day.todayFirst)
                         }
                     } else {
-                        todayPlans.forEach { plan -> TodayPlanCard(plan, onInfo) { starter?.start(nav, plan) } }
+                        day.open.forEach { plan ->
+                            TodayPlanCard(plan, programLine(plan, day.run), onInfo) { starter?.start(nav, plan) }
+                        }
                     }
             }
         }
     }
 }
 
+/** iOS `Plan.programLine`: "Einheit 4 von 24" with the loaded run, "Trainingsplan" without it. */
+@Composable
+private fun programLine(
+    plan: Plan,
+    run: ProgramRun?,
+): String? {
+    val session = plan.programSession ?: return null
+    return if (run != null && run.id == plan.programRunId) {
+        stringResource(R.string.programs_session, session, run.sessionsTotal)
+    } else {
+        stringResource(R.string.programs_section)
+    }
+}
+
 @Composable
 private fun TodayPlanCard(
     plan: Plan,
+    programLine: String?,
     onInfo: (String) -> Unit,
     onStart: () -> Unit,
 ) {
     DashCard {
         PlanSummary(plan)
-        plan.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+        val line = programLine ?: plan.notes?.takeIf { it.isNotBlank() }
+        line?.let { text ->
             Text(
-                notes,
+                text,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
@@ -254,20 +306,16 @@ private fun TodayPlanCard(
     }
 }
 
-private fun LazyListScope.programSection(
-    runTitle: String?,
-    runStatus: ProgramRunStatus?,
-    nav: NavHostController,
-) {
-    item {
-        DashCard {
-            val supporting = runTitle?.takeIf { runStatus == ProgramRunStatus.Active }
-            DashNavRow(stringResource(R.string.programs_title), supporting, Modifier.semantics { heading() }) {
-                nav.navigate(ProgramRoute.LIST)
-            }
+/** The "Trainingsplan" section as one item, placed by [KraftLayout.todayFirst]. Nothing without deps. */
+private fun programSection(
+    state: ProgramListState,
+    actions: ProgramSectionActions?,
+): LazyListScope.() -> Unit =
+    {
+        if (actions != null && state.runLoaded) {
+            item(key = "program") { ProgramSection(state, actions) }
         }
     }
-}
 
 private fun LazyListScope.upcomingSection(
     state: PlanListState,

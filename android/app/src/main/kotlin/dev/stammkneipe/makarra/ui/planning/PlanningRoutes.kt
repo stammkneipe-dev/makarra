@@ -23,6 +23,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.DefaultCalendarRules
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.Plan
@@ -36,6 +37,9 @@ import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 object PlanningRoute {
     const val LIST = "planning"
     const val NEW_TEMPLATE = "planning/template/new"
+
+    /** "Training planen": the source list, then the editor. */
+    const val NEW_PLAN = "planning/plan/new"
     private const val TEMPLATE = "planning/template"
     const val ID = "id"
 
@@ -92,6 +96,8 @@ fun NavGraphBuilder.planningRoutes(
 
                     override fun newTemplate() = nav.navigate(PlanningRoute.NEW_TEMPLATE)
 
+                    override fun newPlan() = nav.navigate(PlanningRoute.NEW_PLAN)
+
                     override fun editTemplate(template: Template) = nav.navigate(PlanningRoute.template(template.id))
 
                     override fun pause(
@@ -105,6 +111,7 @@ fun NavGraphBuilder.planningRoutes(
             loadExercise = loadExercise,
         )
     }
+    composable(PlanningRoute.NEW_PLAN) { PlanSheetRoute(nav, deps, starter, loadExercises) }
     composable(PlanningRoute.NEW_TEMPLATE) {
         TemplateEditor(nav, deps, TemplateEditorState.create(), loadExercises)
     }
@@ -145,6 +152,58 @@ private fun TemplateEditor(
         state = state,
         actions = TemplateEditorActions(model) { picking = true },
         onBack = { nav.popBackStack() },
+    )
+}
+
+@Composable
+private fun PlanSheetRoute(
+    nav: NavHostController,
+    deps: PlanningDeps,
+    starter: PlanStarter,
+    loadExercises: suspend () -> List<Exercise>,
+) {
+    val freeTitle = stringResource(R.string.planning_plan_default_title)
+    val model = viewModel { PlanEditorViewModel(deps, freeTitle) }
+    val state by model.state.collectAsStateWithLifecycle()
+    var picking by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { model.loadTemplates() }
+    LaunchedEffect(state.step) { if (state.step == PlanSheetStep.Saved) nav.popBackStack() }
+    if (picking) {
+        PickScreen(
+            load = loadExercises,
+            onPick = {
+                model.add(it)
+                picking = false
+            },
+            onBack = { picking = false },
+        )
+        return
+    }
+    PlanEditorScreen(
+        state = state,
+        today = DefaultCalendarRules.berlinToday(deps.clock()),
+        actions =
+            object : PlanEditorActions {
+                override fun chooseEmpty() = model.chooseEmpty()
+
+                override fun choose(template: Template) = model.choose(template)
+
+                override fun edit(change: (PlanDraft) -> PlanDraft) = model.edit(change)
+
+                override fun addExercise() {
+                    picking = true
+                }
+
+                override fun save() = model.save()
+
+                override fun startNow(plan: Plan) = starter.start(nav, plan)
+
+                override fun later() = model.later()
+
+                override fun close() {
+                    nav.popBackStack()
+                }
+            },
     )
 }
 

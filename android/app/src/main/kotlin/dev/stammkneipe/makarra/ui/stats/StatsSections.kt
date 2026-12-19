@@ -23,12 +23,14 @@ import dev.stammkneipe.makarra.ui.planning.Load
 import java.time.LocalDate
 import java.time.temporal.IsoFields
 
-/** The stats dashboard sections (weeks, muscles, progression) as iOS `KraftStatsSections`. */
+/** The week section of the Kraft tab, iOS `KraftWeekSection`: it sits right under "Heute". */
+internal fun LazyListScope.kraftWeekSection(state: KraftStatsState) = weeksSection(state)
+
+/** The stats below the planning sections (heatmap, muscles, progression), as iOS `KraftStatsSections`. */
 internal fun LazyListScope.statsSections(
     state: KraftStatsState,
     onOpenProgress: (dev.stammkneipe.makarra.model.ExerciseProgress) -> Unit,
 ) {
-    weeksSection(state)
     heatmapSections(state.weeks)
     musclesSection(state)
     progressionSection(state, onOpenProgress)
