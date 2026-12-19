@@ -48,12 +48,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.ReadyWorkout
 import dev.stammkneipe.makarra.model.TemplateExercise
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
 import dev.stammkneipe.makarra.ui.Stepper
 import dev.stammkneipe.makarra.ui.dashColors
+import dev.stammkneipe.makarra.ui.home.LocalHomeEquipment
 import dev.stammkneipe.makarra.ui.programs.SwitchRow
 import dev.stammkneipe.makarra.ui.training.kg
 import java.time.Instant
@@ -71,6 +73,7 @@ fun PlanEditorScreen(
     state: PlanSheetState,
     today: CalendarDate,
     actions: PlanEditorActions,
+    onReady: (ReadyWorkout) -> Unit = {},
 ) {
     val step = state.step
     Scaffold(
@@ -97,9 +100,9 @@ fun PlanEditorScreen(
     ) { padding ->
         val body = Modifier.padding(padding).fillMaxSize()
         when (step) {
-            PlanSheetStep.Source -> SourceList(state, actions, body)
+            PlanSheetStep.Source -> SourceList(state, SourceActions(actions, onReady), body)
             is PlanSheetStep.Editing -> Editor(step, today, actions, body)
-            is PlanSheetStep.SavedToday, PlanSheetStep.Queued, PlanSheetStep.Saved -> Unit
+            is PlanSheetStep.SavedToday, PlanSheetStep.Queued, PlanSheetStep.Saved, is PlanSheetStep.Start -> Unit
         }
     }
     when (step) {
@@ -128,16 +131,19 @@ fun PlanEditorScreen(
 
 /**
  * Step 1, iOS `PlanSourceList` in its order: "Letztes Training wiederholen", "Meine Vorlagen", the
- * "Vorschläge" for someone without templates, then "Leer".
+ * "Fertige Trainings" that fit "Meine Ausstattung" (ADR-037), the "Vorschläge" for someone without
+ * templates, then "Leer".
  */
 @Composable
 private fun SourceList(
     state: PlanSheetState,
-    actions: PlanEditorActions,
+    sources: SourceActions,
     modifier: Modifier,
 ) {
+    val actions = sources.editor
     val resources = LocalResources.current
     val lastTitle = stringResource(R.string.planning_last_workout)
+    val equipment = LocalHomeEquipment.current
     LazyColumn(
         modifier,
         contentPadding = PaddingValues(Dash.edge),
@@ -159,6 +165,7 @@ private fun SourceList(
                 ) { actions.choose(template) }
             }
         }
+        readySources(state.ready, equipment, sources.ready)
         if (state.showsStarters) {
             item { DashSectionTitle(stringResource(R.string.planning_source_starters)) }
             itemsIndexed(Starter.entries, key = { _, starter -> starter.name }) { _, starter ->
@@ -185,8 +192,14 @@ private fun SourceList(
     }
 }
 
+/** The source step's taps: the editor's, plus "Fertige Trainings" (ADR-037). */
+private class SourceActions(
+    val editor: PlanEditorActions,
+    val ready: (ReadyWorkout) -> Unit,
+)
+
 @Composable
-private fun SourceRow(
+internal fun SourceRow(
     title: String,
     detail: String,
     onClick: () -> Unit,

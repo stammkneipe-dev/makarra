@@ -48,6 +48,8 @@ import dev.stammkneipe.makarra.training.WorkoutEffects
 import dev.stammkneipe.makarra.training.WorkoutService
 import dev.stammkneipe.makarra.training.WorkoutStore
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
+import dev.stammkneipe.makarra.ui.home.DataStoreEquipmentStore
+import dev.stammkneipe.makarra.ui.home.EquipmentStore
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingController
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingGate
 import dev.stammkneipe.makarra.ui.onboarding.SharedOnboardingSeenStore
@@ -219,6 +221,9 @@ class AppGraph(
     val workoutEffects: EffectHandler =
         WorkoutEffects(RestAlarm(appContext), WorkoutService.Control(appContext), clock)
 
+    /** ADR-037 "Meine Ausstattung": device only; the onboarding seeds it, Einstellungen edits it. */
+    val equipment: EquipmentStore = DataStoreEquipmentStore(appContext)
+
     val trainingPrefs: TrainingPrefs = SharedTrainingPrefs(appContext) { healthConnect.access().recorder }
 
     /** #164 and #165: stats and settings; a 401 or a deleted account signs out through [session]. */
@@ -249,6 +254,7 @@ class AppGraph(
             gyms = gyms,
             extras =
                 SettingsExtras(
+                    equipment = equipment,
                     health = healthConnect::access,
                     diagnostics = {
                         val presence = watchLink.transport.presence()
@@ -275,7 +281,9 @@ class AppGraph(
 
     /** The first-run onboarding: shown once to a fresh account; the weekly target goes through [settings]. */
     val onboarding =
-        OnboardingController(OnboardingGate(api, SharedOnboardingSeenStore(appContext)), settings) { locale }
+        OnboardingController(OnboardingGate(api, SharedOnboardingSeenStore(appContext)), settings, equipment) {
+            locale
+        }
 
     /**
      * Finish posts, then flushes the outbox (PLAN.md section 7). A 401 signs out like any signed-in call.

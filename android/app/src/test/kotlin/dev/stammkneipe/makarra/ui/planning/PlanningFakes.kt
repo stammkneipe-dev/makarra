@@ -23,6 +23,8 @@ import dev.stammkneipe.makarra.model.ProgramPatch
 import dev.stammkneipe.makarra.model.ProgramRun
 import dev.stammkneipe.makarra.model.ProgramRunPatch
 import dev.stammkneipe.makarra.model.ProgramRunStatus
+import dev.stammkneipe.makarra.model.ReadyWorkout
+import dev.stammkneipe.makarra.model.ReadyWorkoutPlan
 import dev.stammkneipe.makarra.model.RepeatProgramRun
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.Template
@@ -142,6 +144,25 @@ internal class PlanningFakeApi : MakarraApi by unexpected {
     override suspend fun programs(locale: String): List<Program> {
         calls += "programs $locale"
         return programsReply()
+    }
+
+    var readyReply: () -> List<ReadyWorkout> = { emptyList() }
+    val plannedReady = mutableListOf<Pair<String, ReadyWorkoutPlan>>()
+    var planReadyReply: (String, ReadyWorkoutPlan) -> Idempotent<Plan> = { id, body ->
+        Idempotent(plan("p-$id", body.plannedOn.iso), false)
+    }
+
+    override suspend fun readyWorkouts(locale: String): List<ReadyWorkout> {
+        calls += "readyWorkouts $locale"
+        return readyReply()
+    }
+
+    override suspend fun planReadyWorkout(
+        id: String,
+        body: ReadyWorkoutPlan,
+    ): Idempotent<Plan> {
+        plannedReady += id to body
+        return planReadyReply(id, body)
     }
 
     override suspend fun program(
@@ -305,6 +326,7 @@ internal fun program(
     id: String,
     builtin: Boolean = true,
     title: String = "GZCLP",
+    equipment: ProgramEquipment = ProgramEquipment.Gym,
 ) = Program(
     id = id,
     builtin = builtin,
@@ -312,7 +334,7 @@ internal fun program(
     title = title,
     description = null,
     experience = ProgramExperience.Beginner,
-    equipment = ProgramEquipment.Gym,
+    equipment = equipment,
     sessionsPerWeek = 3,
     weeks = 12,
     deloadWeek = null,

@@ -233,6 +233,15 @@ interface MakarraApi {
 
     suspend fun programs(locale: String): List<Program>
 
+    /** `GET /api/ready-workouts` (ADR-037): built-in single workouts; the app filters by equipment. */
+    suspend fun readyWorkouts(locale: String): List<ReadyWorkout>
+
+    /** `POST /api/ready-workouts/{id}/plan`: a normal plan, started like any other; 200 is a replay. */
+    suspend fun planReadyWorkout(
+        id: String,
+        body: ReadyWorkoutPlan,
+    ): Idempotent<Plan>
+
     suspend fun program(
         id: String,
         locale: String,

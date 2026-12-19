@@ -2,6 +2,8 @@ package dev.stammkneipe.makarra.ui.onboarding
 
 import dev.stammkneipe.makarra.model.ProfilePatch
 import dev.stammkneipe.makarra.model.Program
+import dev.stammkneipe.makarra.ui.home.EquipmentStore
+import dev.stammkneipe.makarra.ui.home.MemoryEquipmentStore
 import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.signedIn
 import dev.stammkneipe.makarra.ui.settings.SettingsDeps
@@ -26,6 +28,7 @@ sealed interface OnboardingShow {
 data class OnboardingResult(
     val frequency: Frequency,
     val openProgram: String?,
+    val equipment: Equipment = Equipment.Gym,
 )
 
 /**
@@ -35,6 +38,7 @@ data class OnboardingResult(
 class OnboardingController(
     private val gate: OnboardingGate,
     private val settings: SettingsDeps,
+    private val equipment: EquipmentStore = MemoryEquipmentStore(),
     private val locale: () -> String,
 ) {
     private val mutableShow = MutableStateFlow<OnboardingShow>(OnboardingShow.Hidden)
@@ -69,7 +73,12 @@ class OnboardingController(
     /** A skip on any step: hidden and seen, the server target untouched. */
     suspend fun skip() = close()
 
-    suspend fun finish(frequency: Frequency) {
+    /** [answer] seeds "Meine Ausstattung" unless it was already set in Einstellungen. */
+    suspend fun finish(
+        frequency: Frequency,
+        answer: Equipment = Equipment.Gym,
+    ) {
+        equipment.saveIfUnset(answer.homeEquipment)
         val patch = ProfilePatch(weeklyStrengthTarget = frequency.weeklyTarget)
         val saved = signedIn(settings.onSignedOut) { settings.api.updateProfile(patch) }
         if (saved is Call.Ok) {
