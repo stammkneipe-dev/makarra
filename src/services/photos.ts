@@ -1,4 +1,5 @@
 import { insertPhoto } from "../db/photos";
+import { matchesSignature, PHOTO_SIGNATURE_BYTES } from "../domain/photo-signature";
 import { validationError } from "../http";
 import { photoContentTypeSchema, photoUploadFieldsSchema } from "../photo-schemas";
 import type { PhotoContentType, PhotoPose, ProgressPhoto, ProgressPhotoRow } from "../photo-types";
@@ -121,7 +122,7 @@ function parsedFields(form: Readonly<FormData>): Parsed<UploadFields> {
   };
 }
 
-function parsedImage(file: Readonly<File>): Parsed<UploadFile> {
+async function parsedImage(file: Readonly<File>): Promise<Parsed<UploadFile>> {
   if (photoSizeProblem(file.size) !== undefined)
     return {
       kind: "refused",
@@ -140,27 +141,38 @@ function parsedImage(file: Readonly<File>): Parsed<UploadFile> {
       ]),
     };
 
+  const head = [...new Uint8Array(await file.slice(0, PHOTO_SIGNATURE_BYTES).arrayBuffer())];
+
+  // The declared type is client input; the bytes must agree before anything is stored.
+  if (!matchesSignature(head, contentType.data))
+    return {
+      kind: "refused",
+      body: validationError("The file does not match its photo type.", [
+        { path: "file", message: "Use JPEG, PNG, or WebP." },
+      ]),
+    };
+
   return { kind: "ok", value: { file, contentType: contentType.data } };
 }
 
-function parsedFile(form: Readonly<FormData>): Parsed<UploadFile> {
+function parsedFile(form: Readonly<FormData>): Promise<Parsed<UploadFile>> {
   const file = form.get("file");
 
   if (file instanceof File) return parsedImage(file);
 
-  return {
+  return Promise.resolve({
     kind: "refused",
     body: validationError("A file is required.", [{ path: "file", message: "Missing." }]),
-  };
+  });
 }
 
 /** The multipart body as text fields plus one validated image, or the 400 body to send. */
-export function parsedUpload(form: Readonly<FormData>): Parsed<Upload> {
+export async function parsedUpload(form: Readonly<FormData>): Promise<Parsed<Upload>> {
   const fields = parsedFields(form);
 
   if (fields.kind === "refused") return fields;
 
-  const file = parsedFile(form);
+  const file = await parsedFile(form);
 
   if (file.kind === "refused") return file;
 

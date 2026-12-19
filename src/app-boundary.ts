@@ -7,6 +7,7 @@ import {
   readVersionGate,
 } from "./domain/client-version";
 import { clientOutdatedBody, errorBody } from "./http";
+import { MAX_PHOTO_BYTES } from "./services/photos";
 
 /**
  * Request bodies above this are refused before any route reads them. The largest valid body, a
@@ -14,12 +15,31 @@ import { clientOutdatedBody, errorBody } from "./http";
  */
 export const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
-/** validation, not a new code: installed apps decode only the codes they know. */
-export const bodyLimited: MiddlewareHandler = bodyLimit({
-  maxSize: MAX_BODY_BYTES,
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the onError contract; its Context is a mutable router type that no readonly mapping can express.
-  onError: (c: Context) => c.json(errorBody("validation", "Request body is too large."), 413),
-});
+/** The photo upload's own cap: the photo limit plus room for the multipart fields and boundaries. */
+export const MAX_PHOTO_UPLOAD_BYTES = MAX_PHOTO_BYTES + 64 * 1024;
+
+const PHOTO_UPLOAD_PATH = "/api/progress-photos";
+
+function limitOf(maxSize: number): MiddlewareHandler {
+  return bodyLimit({
+    maxSize,
+    // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the onError contract; its Context is a mutable router type that no readonly mapping can express.
+    onError: (c: Context) => c.json(errorBody("validation", "Request body is too large."), 413),
+  });
+}
+
+const defaultLimit = limitOf(MAX_BODY_BYTES);
+const photoUploadLimit = limitOf(MAX_PHOTO_UPLOAD_BYTES);
+
+/**
+ * validation, not a new code: installed apps decode only the codes they know. The photo upload
+ * gets its own cap so the 10 MB photo rule is reachable; every other route keeps MAX_BODY_BYTES.
+ */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the middleware contract; its Context is a mutable router type that no readonly mapping can express.
+export const bodyLimited: MiddlewareHandler = (c, next) =>
+  c.req.method === "POST" && c.req.path === PHOTO_UPLOAD_PATH
+    ? photoUploadLimit(c, next)
+    : defaultLimit(c, next);
 
 /**
  * HSTS, MIME-sniffing and referrer hardening on every Hono response. The max-age alone is safe to
