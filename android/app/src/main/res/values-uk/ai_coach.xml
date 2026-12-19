@@ -1,4 +1,8 @@
 <resources>
+    <string name="ai_plan_intro">ШІ-тренер врахує ваш досвід, обладнання та дні тренувань. Ви вирішуєте, чи приймати план.</string>
+    <string name="ai_plan_preferences">Мета й час на тренування (необов’язково)</string>
+    <string name="ai_plan_with">Скласти план із ШІ-тренером</string>
+    <string name="ai_plan_local">Отримати пропозицію без ШІ</string>
     <string name="ai_title">ШІ-тренер</string>
     <string name="ai_disclosure">Я прямо погоджуюся на передачу повідомлень, даних тренувань і тіла (здоров’я) сторонньому ШІ у США. Makarra зберігає чат 30 днів. Відкличте згоду в чаті для видалення історії.</string>
     <string name="ai_zdr">Постачальник не зберігає дані й не навчає на них модель.</string>
@@ -9,6 +13,7 @@
     <string name="ai_retry">Повторити</string>
     <string name="ai_prompt">Запитання про тренування</string>
     <string name="ai_suggest">Запропонуй план тренувань.</string>
+    <string name="ai_next_workout">Коли моє наступне тренування?</string>
     <string name="ai_send">Надіслати</string>
     <string name="ai_revoke">Відкликати згоду</string>
     <string name="ai_erase">Видалити чат</string>

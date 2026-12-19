@@ -1,4 +1,8 @@
 <resources>
+    <string name="ai_plan_intro">The AI coach considers your experience, equipment and training days. You decide whether to use the plan.</string>
+    <string name="ai_plan_preferences">Goal and time per workout (optional)</string>
+    <string name="ai_plan_with">Plan with the AI coach</string>
+    <string name="ai_plan_local">Get a suggestion without AI</string>
     <string name="ai_title">AI coach</string>
     <string name="ai_disclosure">I explicitly consent to sending my messages, training and body data (health data) to third-party AI in the US. Makarra stores chats for 30 days. Withdraw in chat to erase history.</string>
     <string name="ai_zdr">No provider retention or model training.</string>
@@ -9,6 +13,7 @@
     <string name="ai_retry">Try again</string>
     <string name="ai_prompt">Ask about training</string>
     <string name="ai_suggest">Suggest a training plan for me.</string>
+    <string name="ai_next_workout">When is my next workout?</string>
     <string name="ai_send">Send</string>
     <string name="ai_revoke">Withdraw consent</string>
     <string name="ai_erase">Delete chat</string>
