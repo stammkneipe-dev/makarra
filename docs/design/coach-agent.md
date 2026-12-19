@@ -4,7 +4,7 @@
 
 ## Betrieb
 
-Migration `0045_ai_coach.sql`. Phase A ist standardmäßig aus. Der Worker liest `COACH_ENABLED=true`, `COACH_ALLOWLIST` (interne Nutzer-IDs, kommagetrennt), `COACH_BASE_URL=https://ai-gateway.vercel.sh/v1`, `COACH_MODEL=deepseek/deepseek-v4.1-flash` und das Secret `COACH_API_KEY`. Den Schlüssel im Gateway auf Token Pass beschränken, bezahlten Ausweichbetrieb sperren. Kein Schlüssel in Apps, URLs oder Logs.
+Migration `0045_ai_coach.sql`. Phase A ist standardmäßig aus. Der Worker liest `COACH_ENABLED=true`, `COACH_ALLOWLIST` (Nutzer-IDs, kommagetrennt, oder `*` für alle angemeldeten Konten; Tages- und Gesamtlimit gelten weiter), `COACH_BASE_URL=https://ai-gateway.vercel.sh/v1`, `COACH_MODEL=deepseek/deepseek-v4.1-flash` und das Secret `COACH_API_KEY`. Den Schlüssel im Gateway auf Token Pass beschränken, bezahlten Ausweichbetrieb sperren. Kein Schlüssel in Apps, URLs oder Logs.
 
 OpenRouter oder OpenCode Go: URL, Schlüssel und Modell wechseln. Die HTTPS-Basis-URL identifiziert das Anbieterprofil. Bei unbekannten Hosts erscheinen Host, unbekannte Region und Link zum Anbieter. Vor Freigabe Angaben und Datenschutzerklärung prüfen. Vercel: Vercel Inc., USA, Inferenz über Wafer, keine Speicherung oder Nutzung zum Training.
 

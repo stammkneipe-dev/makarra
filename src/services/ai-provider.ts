@@ -10,17 +10,24 @@ const bindings = z.object({
 
 export type Provider = Readonly<z.infer<typeof bindings>>;
 
+/** `*` admits every signed-in account; otherwise a comma-separated list of user ids. */
+function admitted(allowlist: string, user: string): boolean {
+  if (allowlist.trim() === "*") return true;
+
+  const ids = allowlist
+    .split(",")
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0);
+
+  return ids.includes(user);
+}
+
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Worker bindings include mutable D1 and Fetcher handles; Zod only reads the coach keys.
 export function provider(env: Env, user: string): Provider | null {
   const config = bindings.safeParse(env);
 
-  if (
-    !config.success ||
-    !config.data.COACH_ALLOWLIST.split(",")
-      .map((value) => value.trim())
-      .includes(user)
-  )
-    return null;
+  if (!config.success || !admitted(config.data.COACH_ALLOWLIST, user)) return null;
+
   const url = new URL(config.data.COACH_BASE_URL);
 
   return url.username || url.password || url.search || url.hash ? null : config.data;
