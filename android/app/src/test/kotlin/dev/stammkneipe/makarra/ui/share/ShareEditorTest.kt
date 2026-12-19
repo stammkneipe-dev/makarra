@@ -2,10 +2,16 @@ package dev.stammkneipe.makarra.ui.share
 
 import android.app.Application
 import android.graphics.RectF
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.core.app.ApplicationProvider
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.ExerciseHistory
@@ -230,6 +236,41 @@ class ShareEditorTest {
         assertEquals(ShareFormat.Feed, options.format)
         compose.onNode(hasContentDescription("Foto wählen")).performClick()
         assertEquals(1, picked)
+    }
+
+    @Test
+    fun aSwipeAfterAFormatChangeKeepsTheFormat() {
+        var current by androidx.compose.runtime.mutableStateOf(ShareOptions())
+        val stats = WorkoutShareStats.of(session)
+        compose.setContent {
+            MakarraTheme(darkTheme = true) {
+                EditorScaffold(
+                    state = EditorState(stats, current, ShareStyle.available(stats), rendered = null),
+                    preview = {
+                        androidx.compose.foundation.layout
+                            .Box(
+                                androidx.compose.ui.Modifier
+                                    .fillMaxSize(),
+                            )
+                    },
+                    actions =
+                        EditorActions(
+                            change = { current = it },
+                            close = {},
+                            background = BackgroundActions(camera = null, pick = {}, plain = {}),
+                            save = {},
+                            share = {},
+                        ),
+                )
+            }
+        }
+        compose.onNode(hasContentDescription("Format: Story 9:16")).performClick()
+        compose.onNodeWithText("Feed 4:5").performClick()
+        compose.onRoot().performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+
+        assertEquals(ShareStyle.Exercises, current.style)
+        assertEquals(ShareFormat.Feed, current.format)
     }
 
     @Test

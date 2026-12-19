@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -95,7 +96,8 @@ private fun StylePager(
 ) {
     val styles = state.styles
     val pager = rememberPagerState(initialPage = styles.indexOf(state.options.style).coerceAtLeast(0)) { styles.size }
-    val options = state.options
+    // The latest options, so a swipe after a format or colour change keeps that change.
+    val options by rememberUpdatedState(state.options)
     LaunchedEffect(pager, styles) {
         snapshotFlow { pager.currentPage }.collect { page ->
             styles.getOrNull(page)?.let { if (it != options.style) change(options.copy(style = it)) }
