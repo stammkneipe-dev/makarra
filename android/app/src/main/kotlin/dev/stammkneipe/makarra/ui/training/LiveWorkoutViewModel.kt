@@ -10,6 +10,7 @@ import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
 import dev.stammkneipe.makarra.model.ExerciseMove
+import dev.stammkneipe.makarra.model.FloatingAction
 import dev.stammkneipe.makarra.model.HealthRecorder
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.NewSet
@@ -29,13 +30,17 @@ import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.model.WorkoutEffect
 import dev.stammkneipe.makarra.model.WorkoutReducer
 import dev.stammkneipe.makarra.model.appRequestId
+import dev.stammkneipe.makarra.model.exercisesNeedingWeight
+import dev.stammkneipe.makarra.model.floatingAction
 import dev.stammkneipe.makarra.model.linkIssue
+import dev.stammkneipe.makarra.model.prefill
 import dev.stammkneipe.makarra.training.EffectHandler
 import dev.stammkneipe.makarra.training.FinishOutcome
 import dev.stammkneipe.makarra.training.Finisher
 import dev.stammkneipe.makarra.training.TrainingPrefs
 import dev.stammkneipe.makarra.wear.WatchTransportException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -64,13 +69,15 @@ sealed interface LiveState {
     /**
      * Just posted (#172): the draft is gone, but its session stays so the card can be shared. [week] is
      * the week of [session] as the server counts it, or null when it could not be read — then the card
-     * shows no ring.
+     * shows no ring. [session] carries the server id when the finisher reported it; [savedOnServer] says so,
+     * and only then can it become a template.
      */
     data class Posted(
         val session: StrengthSession,
         val title: String,
         val week: WeekStat? = null,
         val notice: LiveNotice? = null,
+        val savedOnServer: Boolean = false,
     ) : LiveState
 }
 
@@ -125,6 +132,9 @@ class LiveWorkoutViewModel(
     // ADR-029: the last mirrored profile's plate settings, read once at start; offline the
     // mirror answers from its last stored profile. Tests and previews keep the defaults.
     private val plates: suspend () -> PlateSettings = { PlateSettings() },
+    // #125: the progression hint's weight for one catalog id, null offline or without history. The app
+    // graph asks `GET /api/exercises/{id}/progression`; tests and previews prefill nothing.
+    private val suggestedWeight: suspend (String) -> Double? = { null },
 ) : ViewModel() {
     /** The week of a just-posted session for the share card (#172); the app graph sets it. */
     internal var loadWeek: suspend (CalendarDate) -> WeekStat? = { null }
@@ -140,6 +150,9 @@ class LiveWorkoutViewModel(
     val keepScreenOn: StateFlow<Boolean> = mutableKeepScreenOn
 
     private val warmups: WarmupRules = DefaultWarmupRules
+
+    /** The running weight prefill; the next one waits for it, like iOS `prefilling`. */
+    private var prefilling: Job? = null
 
     init {
         viewModelScope.launch { mutablePlates.value = plates() }
@@ -165,17 +178,23 @@ class LiveWorkoutViewModel(
     fun startPlan(
         plan: Plan,
         today: CalendarDate,
-    ) = begin { reducer.fromPlan(plan, today, appRequestId(), clock()) }
+    ) {
+        begin { reducer.fromPlan(plan, today, appRequestId(), clock()) }
+        prefillWeights()
+    }
 
     /** Starts a free workout pre-filled with a built session (issue #285), the normal live path. */
     fun startWith(
         exercises: List<Exercise>,
         title: String,
         today: CalendarDate,
-    ) = begin {
-        exercises.fold(reducer.free(today, appRequestId(), title, clock())) { draft, exercise ->
-            reducer.addExercise(draft, exercise)
+    ) {
+        begin {
+            exercises.fold(reducer.free(today, appRequestId(), title, clock())) { draft, exercise ->
+                reducer.addExercise(draft, exercise)
+            }
         }
+        prefillWeights()
     }
 
     fun toggle(
@@ -224,6 +243,27 @@ class LiveWorkoutViewModel(
     /** Writes the elapsed seconds and completes the set; no running stopwatch is a no-op. */
     fun completeStopwatch() = command(WorkoutCommand.CompleteStopwatch)
 
+    /**
+     * The floating bar's button (iOS `TrainingModel.perform`, #227): the same commands as the set rows, so
+     * rest, notification and watch follow as if the row was tapped. A tap the draft has moved past (a double
+     * tap, a watch tap in between) does nothing, instead of acting on another set or unchecking this one.
+     * [FloatingAction.Finish] is left to the screen, which asks first.
+     */
+    fun perform(action: FloatingAction) =
+        change { draft ->
+            if (draft.floatingAction != action) return@change ReduceResult(draft, WorkoutEffect.None)
+            val command =
+                when (action) {
+                    is FloatingAction.CompleteNext ->
+                        WorkoutCommand.ToggleSet(action.target.exerciseId, action.target.setId)
+                    is FloatingAction.StartStopwatch ->
+                        WorkoutCommand.StartStopwatch(action.target.exerciseId, action.target.setId)
+                    FloatingAction.StopStopwatch -> WorkoutCommand.CompleteStopwatch
+                    FloatingAction.Finish, FloatingAction.None -> null
+                }
+            if (command == null) ReduceResult(draft, WorkoutEffect.None) else reducer.reduce(draft, command, clock())
+        }
+
     /** A bike exercise is a session of its own and is not added. With the warm-up setting on, the ramp follows. */
     fun addExercise(exercise: Exercise) {
         if (exercise.kind == ExerciseKind.Bike) return
@@ -234,6 +274,7 @@ class LiveWorkoutViewModel(
             val next = if (ramp && last != null) reducer.suggestWarmups(added, last.id, warmups) else added
             ReduceResult(next, WorkoutEffect.None)
         }
+        prefillWeights()
     }
 
     /** Refused groups (cardio, more than four) leave the draft and show the domain's message once. */
@@ -289,7 +330,33 @@ class LiveWorkoutViewModel(
     fun swapExercise(
         exerciseId: LocalId,
         exercise: Exercise,
-    ) = edit { draft -> reducer.swapExercise(draft, exerciseId, exercise) }
+    ) {
+        edit { draft -> reducer.swapExercise(draft, exerciseId, exercise) }
+        prefillWeights()
+    }
+
+    /**
+     * Port of iOS `TrainingModel.prefillWeights()` (#125): fills the empty work weights of each exercise from
+     * its progression hint. It reads the targets after the queued edits, asks outside the lock, and writes
+     * each hint as its own change, so a weight typed meanwhile, a swap, or a new workout wins.
+     */
+    private fun prefillWeights() {
+        val previous = prefilling
+        prefilling =
+            viewModelScope.launch {
+                previous?.join()
+                val current = lock.withLock { (mutableState.value as? LiveState.Active)?.draft } ?: return@launch
+                val requestId = current.clientRequestId
+                for (target in current.exercisesNeedingWeight) {
+                    val kg = suggestedWeight(target.exerciseId) ?: continue
+                    change { draft ->
+                        val sameWorkout = draft.clientRequestId == requestId
+                        val next = if (sameWorkout) draft.prefill(target.id, target.exerciseId, kg) else draft
+                        ReduceResult(next, WorkoutEffect.None)
+                    }
+                }
+            }
+    }
 
     /**
      * Posts the workout (issue #159). Posted: the draft is gone, the service stops, the screen is idle.
@@ -305,6 +372,7 @@ class LiveWorkoutViewModel(
                 when (val outcome = end.finish()) {
                     FinishOutcome.Posted -> {
                         val notice = end.takePlanNotice()?.let(LiveNotice::PlanNotUpdated)
+                        val serverId = end.takePostedSessionId()
                         // #172: keep the posted session for the share card; a body-less post goes idle.
                         val body = reducer.newWorkout(current.draft)
                         mutableState.value =
@@ -312,10 +380,11 @@ class LiveWorkoutViewModel(
                                 LiveState.Idle(notice)
                             } else {
                                 LiveState.Posted(
-                                    postedSession(current.draft, body),
+                                    postedSession(current.draft, body, serverId),
                                     current.draft.title,
                                     loadWeek(body.performedOn),
                                     notice,
+                                    savedOnServer = serverId != null,
                                 )
                             }
                         effects.handle(WorkoutEffect.DraftCleared, null)
@@ -485,10 +554,14 @@ class LiveWorkoutViewModel(
         }
 }
 
-/** The posted body as a [StrengthSession] for the share card (#172): names come from the draft. */
+/**
+ * The posted body as a [StrengthSession] for the share card (#172): names come from the draft. [serverId] is
+ * the id the server gave the session; without it the request id stands in, which only the share card reads.
+ */
 private fun postedSession(
     draft: WorkoutDraft,
     body: NewStrengthSession,
+    serverId: String?,
 ): StrengthSession {
     fun sets(
         from: List<NewSet>,
@@ -510,7 +583,7 @@ private fun postedSession(
             )
         }
     return StrengthSession(
-        id = body.clientRequestId,
+        id = serverId ?: body.clientRequestId,
         clientRequestId = body.clientRequestId,
         performedOn = body.performedOn,
         notes = body.notes,

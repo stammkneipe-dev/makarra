@@ -40,7 +40,7 @@ DARK_INK = "#EDEAE4"
 # (scene, de headline, en headline, de OCR needle, en OCR needle)
 SCENES = [
     ("overview", "Heute starten\nund dranbleiben", "Start today\nand stay on track", "Heute", "today"),
-    ("live", "Satz abhaken, Pause\nläuft von selbst", "Check off a set,\nthe rest timer starts", "berspringen", "Skip rest"),
+    ("live", "Satz abhaken, Pause\nläuft von selbst", "Check off a set,\nthe rest timer starts", "Satz erledigt", "Set done"),
     ("stats", "Deine Zahlen\nim Blick", "Your numbers\nat a glance", "Statistik", "Stats"),
     ("heatmap", "Dein Jahr\nim Blick", "Your year\nat a glance", "Trainingskalender", "Training calendar"),
     ("builder", "Tippe, was du\ntrainierst", "Tap what\nyou train", "Muskelgruppen", "Muscle groups"),

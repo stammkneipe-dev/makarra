@@ -4,7 +4,7 @@ Use demo data for marketing images. Use the real app for connectivity tests. A s
 
 ## How the demo mode works
 
-`DemoActivity` lives in `android/app/src/debug/` (source set `debug`), with fake state for eight scenes: `overview`, `live` (rest timer running), `adjust`, `stats`, `heatmap` (training calendar, milestones, progression), `builder` (body map), `plan`, `history`, `settings`. It renders the production composables (real `ExerciseCard`, `RestBanner`, `KraftStatsScreen`, `PlanListScreen`, `HistoryScreen`, `SettingsScreen`, `WeekChart`) with no-op actions, seeded fake data, no network, no account and no persistence. Because it is only in `src/debug`, release builds cannot contain it; `StoreScreenshotTest` (androidTest, debug variant only) launches it and captures the window.
+`DemoActivity` lives in `android/app/src/debug/` (source set `debug`), with fake state for eight scenes: `overview`, `live` (rest timer running), `adjust`, `stats`, `heatmap` (training calendar, milestones, progression), `builder` (body map), `plan`, `history`, `settings`. It renders the production composables (real `LiveWorkoutScreen` with its floating bar, `KraftStatsScreen`, `PlanListScreen`, `HistoryScreen`, `SettingsScreen`, `WeekChart`) with no-op actions, seeded fake data, no network, no account and no persistence. Because it is only in `src/debug`, release builds cannot contain it; `StoreScreenshotTest` (androidTest, debug variant only) launches it and captures the window.
 
 Extras: `dev.stammkneipe.makarra.demo.SCENE` / `.DARK`. Instrumentation arguments: `scene`, `dark`, `out`.
 

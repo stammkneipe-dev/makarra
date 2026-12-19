@@ -118,7 +118,6 @@
     <string name="training_menu_unlink">Роз’єднати суперсерію</string>
     <string name="training_menu_suggest_warmups">Запропонувати розминку</string>
     <string name="training_menu_swap">Замінити вправу</string>
-    <string name="training_keep_screen_on">Не гасити екран</string>
     <string name="swap_title">Замінити вправу</string>
     <string name="swap_search">Пошук вправи</string>
     <string name="swap_offline">Офлайн: вправи з тим самим основним м’язом із збереженого каталогу.</string>
@@ -577,4 +576,35 @@
     <string name="planning_distance_km">%1$s км</string>
     <string name="planning_set_one">1 підхід</string>
     <string name="planning_interval_one">1 інтервал</string>
+    <!-- parity-a -->
+    <string name="training_options">Параметри тренування</string>
+    <string name="training_end_early">Завершити тренування достроково</string>
+    <string name="training_discard_workout">Скасувати тренування</string>
+    <string name="training_finish_title">Завершити тренування?</string>
+    <string name="training_finish_all_done">Усі підходи виконано.</string>
+    <string name="training_keep_training">Продовжити тренування</string>
+    <string name="training_end_workout">Завершити тренування</string>
+    <string name="training_bar_set_done">Підхід виконано</string>
+    <string name="training_complete_label">Завершити %1$s</string>
+    <string name="training_start_label">Почати %1$s</string>
+    <string name="training_stopwatch_stop_bar">Зупинити секундомір</string>
+    <string name="training_stopwatch_title">Секундомір</string>
+    <string name="training_stopwatch_target">%1$s · Ціль %2$s</string>
+    <string name="training_interval_label">Інтервал %1$d</string>
+    <string name="training_settings_spoken">Налаштування: %1$s</string>
+    <string name="catalog_video">Переглянути відео</string>
+    <string name="catalog_create_own">Створити «%1$s» як власну вправу</string>
+    <string name="planning_save_as_template">Зберегти як шаблон</string>
+    <string name="planning_template_name">Назва</string>
+    <string name="planning_template_from_session_hint">Вправи, підходи та інтервали копіюються з повтореннями, вагами й тривалістю.</string>
+    <string name="planning_template_saved">Шаблон збережено</string>
+    <string name="planning_template_saved_text">«%1$s» тепер у розділі «Шаблони» на вкладці «Сила».</string>
+    <string name="planning_template_not_saved">Не збережено</string>
+    <plurals name="training_finish_open">
+        <item quantity="one">Ще %1$d підхід відкритий. Відкриті підходи не зберігаються.</item>
+        <item quantity="few">Ще %1$d підходи відкриті. Відкриті підходи не зберігаються.</item>
+        <item quantity="many">Ще %1$d підходів відкрито. Відкриті підходи не зберігаються.</item>
+        <item quantity="other">Ще %1$d підходу відкрито. Відкриті підходи не зберігаються.</item>
+    </plurals>
+    <!-- /parity-a -->
 </resources>

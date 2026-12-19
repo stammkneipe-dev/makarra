@@ -121,7 +121,6 @@
     <string name="training_menu_unlink">فك المجموعة المركّبة</string>
     <string name="training_menu_suggest_warmups">اقتراح الإحماء</string>
     <string name="training_menu_swap">تبديل التمرين</string>
-    <string name="training_keep_screen_on">إبقاء الشاشة مضاءة</string>
     <string name="swap_title">تبديل التمرين</string>
     <string name="swap_search">بحث عن تمرين</string>
     <string name="swap_offline">دون اتصال: تمارين بنفس العضلة الرئيسية من الكتالوج المحفوظ.</string>
@@ -580,4 +579,37 @@
     <string name="planning_distance_km">%1$s كم</string>
     <string name="planning_set_one">مجموعة واحدة</string>
     <string name="planning_interval_one">مقطع واحد</string>
+    <!-- parity-a -->
+    <string name="training_options">خيارات الحصة</string>
+    <string name="training_end_early">إنهاء الحصة مبكرًا</string>
+    <string name="training_discard_workout">تجاهل الحصة</string>
+    <string name="training_finish_title">إنهاء الحصة؟</string>
+    <string name="training_finish_all_done">أُنجزت كل المجموعات.</string>
+    <string name="training_keep_training">متابعة التدريب</string>
+    <string name="training_end_workout">إنهاء الحصة</string>
+    <string name="training_bar_set_done">المجموعة منجزة</string>
+    <string name="training_complete_label">إتمام %1$s</string>
+    <string name="training_start_label">بدء %1$s</string>
+    <string name="training_stopwatch_stop_bar">إيقاف المؤقت</string>
+    <string name="training_stopwatch_title">ساعة الإيقاف</string>
+    <string name="training_stopwatch_target">%1$s · الهدف %2$s</string>
+    <string name="training_interval_label">المقطع %1$d</string>
+    <string name="training_settings_spoken">الإعدادات: %1$s</string>
+    <string name="catalog_video">مشاهدة الفيديو</string>
+    <string name="catalog_create_own">إنشاء «%1$s» كتمرين خاص بك</string>
+    <string name="planning_save_as_template">حفظ كقالب</string>
+    <string name="planning_template_name">الاسم</string>
+    <string name="planning_template_from_session_hint">تُنسخ التمارين والمجموعات والمقاطع مع التكرارات والأوزان والمدة.</string>
+    <string name="planning_template_saved">حُفظ القالب</string>
+    <string name="planning_template_saved_text">«%1$s» أصبح الآن ضمن القوالب في تبويب القوة.</string>
+    <string name="planning_template_not_saved">لم يُحفظ</string>
+    <plurals name="training_finish_open">
+        <item quantity="zero">لا توجد مجموعات مفتوحة. المجموعات المفتوحة لا تُحفظ.</item>
+        <item quantity="one">لا تزال مجموعة واحدة مفتوحة. المجموعات المفتوحة لا تُحفظ.</item>
+        <item quantity="two">لا تزال مجموعتان مفتوحتان. المجموعات المفتوحة لا تُحفظ.</item>
+        <item quantity="few">لا تزال %1$d مجموعات مفتوحة. المجموعات المفتوحة لا تُحفظ.</item>
+        <item quantity="many">لا يزال %1$d مجموعة مفتوحة. المجموعات المفتوحة لا تُحفظ.</item>
+        <item quantity="other">لا يزال %1$d مجموعة مفتوحة. المجموعات المفتوحة لا تُحفظ.</item>
+    </plurals>
+    <!-- /parity-a -->
 </resources>

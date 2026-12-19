@@ -5,7 +5,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
@@ -30,8 +33,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Issue #373: the keep-screen-on switch is one setting in two places. Both rows are switches for
- * TalkBack, and the live row still reads at a 200% font scale.
+ * Issue #373: the keep-screen-on switch is one setting in two places, the live options menu (iOS placement)
+ * and Einstellungen. Both are switches for TalkBack, and the menu entry still reads at a 200% font scale.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-w411dp-h891dp")
@@ -58,10 +61,14 @@ class KeepScreenOnUiTest {
         val model = model(prefs)
         compose.setContent { MakarraTheme { KraftScreen(model, today = { today }, onAddExercise = {}) } }
 
-        compose.onNodeWithText("Bildschirm an lassen").assertIsOff().performClick()
+        // iOS LiveTrainingView: the switch sits in the top-leading "Trainingsoptionen" menu.
+        compose.onNodeWithContentDescription("Trainingsoptionen").performClick()
+        compose.onNode(hasText("Bildschirm im Training an lassen") and isToggleable()).assertIsOff().performClick()
+        compose.waitForIdle()
 
-        compose.onNodeWithText("Bildschirm an lassen").assertIsOn()
         assertTrue(prefs.keepScreenOn)
+        compose.onNodeWithContentDescription("Trainingsoptionen").performClick()
+        compose.onNode(hasText("Bildschirm im Training an lassen") and isToggleable()).assertIsOn()
     }
 
     @Test
@@ -74,9 +81,16 @@ class KeepScreenOnUiTest {
             }
         }
 
-        compose.onNodeWithText("Bildschirm an lassen").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("Trainingsoptionen").performClick()
+        compose
+            .onNode(hasText("Bildschirm im Training an lassen") and isToggleable())
+            .assertIsDisplayed()
+            .assertIsOff()
+            .performClick()
+        compose.waitForIdle()
 
-        compose.onNodeWithText("Bildschirm an lassen").assertIsOn()
+        compose.onNodeWithContentDescription("Trainingsoptionen").performClick()
+        compose.onNode(hasText("Bildschirm im Training an lassen") and isToggleable()).assertIsOn()
     }
 
     @Test

@@ -129,8 +129,14 @@ class LiveWorkoutExitTest {
         file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    /** Every set is done: the floating bar's "Training beenden", then "Beenden" in the confirmation. */
+    private fun finish() {
+        compose.onNodeWithContentDescription(text(R.string.training_end_workout)).performClick()
+        compose.onNodeWithText(text(R.string.training_finish)).performClick()
+    }
+
     private fun addExercise(name: String) {
-        compose.onNodeWithText(text(R.string.training_add_exercise)).performClick()
+        compose.onNodeWithContentDescription(text(R.string.training_add_exercise)).performClick()
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(name).performClick()
         // Back on the workout: the picker's search field is gone and the exercise is in the draft.
@@ -194,7 +200,7 @@ class LiveWorkoutExitTest {
         assertTrue(hold >= 1, "hold $hold")
 
         // First finish: 503, the draft and its id stay.
-        compose.onNodeWithText(text(R.string.training_finish)).performClick()
+        finish()
         compose.waitUntil(TIMEOUT) { posts.size == 1 }
         compose.waitUntil(TIMEOUT) {
             compose.onAllNodesWithText(text(R.string.training_finish_offline)).fetchSemanticsNodes().isNotEmpty()
@@ -203,7 +209,7 @@ class LiveWorkoutExitTest {
         shot("finish-failed")
 
         // Second finish: the same id, a replayed 200, then the draft is gone and the service stops.
-        compose.onNodeWithText(text(R.string.training_finish)).performClick()
+        finish()
         compose.waitUntil(TIMEOUT) { draft() == null }
         assertEquals(2, posts.size)
         posts.forEach { assertTrue(it.contains(""""client_request_id":"$requestId""""), it) }

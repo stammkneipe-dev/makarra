@@ -33,6 +33,7 @@ import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.TokenStore
 import dev.stammkneipe.makarra.model.WatchEnding
 import dev.stammkneipe.makarra.model.WorkoutReducer
+import dev.stammkneipe.makarra.model.suggestedWeightKg
 import dev.stammkneipe.makarra.network.ClientVersion
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
 import dev.stammkneipe.makarra.training.EffectHandler
@@ -54,6 +55,7 @@ import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.MirrorPlanning
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.planning.PlanningQueue
+import dev.stammkneipe.makarra.ui.planning.TemplateSaver
 import dev.stammkneipe.makarra.ui.planning.signedIn
 import dev.stammkneipe.makarra.ui.settings.DiagnosticsSnapshot
 import dev.stammkneipe.makarra.ui.settings.GymStore
@@ -309,6 +311,7 @@ class AppGraph(
                 mirror.profile()?.plateSettings() ?: dev.stammkneipe.makarra.model
                     .PlateSettings()
             },
+            suggestedWeight = ::suggestedWeight,
         ).also { model ->
             // #253: a draft the watch applied (or the ack settled) refreshes this screen in place.
             watchLink.onDraftApplied = model::refreshFromWatch
@@ -321,6 +324,30 @@ class AppGraph(
             }
         }
     }
+
+    /**
+     * #125: the weight the progression hint suggests for [exerciseId]. Offline, without history, or for a hint
+     * this build cannot read there is none, and the sets stay empty, like iOS `try?`. A 401 signs out.
+     */
+    private suspend fun suggestedWeight(exerciseId: String): Double? =
+        when (val hint = signedIn({ session.signOut() }) { api.exerciseProgression(exerciseId) }) {
+            is Call.Ok -> hint.value?.suggestedWeightKg
+            is Call.Err -> null
+        }
+
+    /** "Als Vorlage speichern" (#ios parity): a 401 signs out; a saved template refreshes the mirror, best effort. */
+    val templateSaver =
+        TemplateSaver { sessionId, title ->
+            signedIn({ session.signOut() }) { api.templateFromSession(sessionId, title) }.also { saved ->
+                if (saved is Call.Ok) {
+                    try {
+                        mirror.refreshTemplates()
+                    } catch (ignored: ApiFailure) {
+                        // The template is stored; the plan list refreshes again when it opens.
+                    }
+                }
+            }
+        }
 
     /** The performed day of a workout started now (PLAN.md section 5). */
     fun today(): CalendarDate = DefaultCalendarRules.berlinToday(clock())

@@ -14,6 +14,7 @@ import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.ExerciseHistory
 import dev.stammkneipe.makarra.model.ExerciseMeasure
 import dev.stammkneipe.makarra.model.ExercisePatch
+import dev.stammkneipe.makarra.model.ExerciseProgression
 import dev.stammkneipe.makarra.model.ExerciseSetting
 import dev.stammkneipe.makarra.model.ExerciseSettings
 import dev.stammkneipe.makarra.model.ExerciseSuggestions
@@ -46,6 +47,7 @@ import dev.stammkneipe.makarra.model.ProfilePatch
 import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.model.ProgramPatch
 import dev.stammkneipe.makarra.model.ProgramRun
+import dev.stammkneipe.makarra.model.Progression
 import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.SessionProposal
@@ -258,6 +260,16 @@ class OkHttpMakarraApi(
 
     override suspend fun deleteTemplate(id: String) = delete("api", "templates", id)
 
+    override suspend fun templateFromSession(
+        sessionId: String,
+        title: String,
+    ): Template {
+        val body = buildJsonObject { put("title", title) }
+        return call(Route("POST", path("api", "sessions", sessionId, "template"), body = body)) {
+            decode(Template.serializer(), it)
+        }
+    }
+
     override suspend fun programs(locale: String): List<Program> =
         call(Route("GET", path("api", "programs"), localeQuery(locale))) {
             decode(ProgramList.serializer(), it).programs
@@ -384,6 +396,16 @@ class OkHttpMakarraApi(
 
     override suspend fun personalBest(exerciseId: String): PersonalBest =
         get(PersonalBest.serializer(), "api", "exercises", exerciseId, "personal-best")
+
+    override suspend fun exerciseProgression(exerciseId: String): Progression? =
+        call(Route("GET", path("api", "exercises", exerciseId, "progression"))) {
+            try {
+                decode(ExerciseProgression.serializer(), it).suggestion
+            } catch (ignored: SerializationException) {
+                // A suggestion kind newer than this build: no prefill, the sets stay as they are.
+                null
+            }
+        }
 
     override suspend fun muscleVolume(weeks: Int): MuscleVolume =
         call(Route("GET", path("api", "stats", "muscles"), listOf("weeks" to weeks.toString()))) {
