@@ -74,7 +74,19 @@ class PhoneWatchLink(
 
     /** The tile week publisher (#170); the app graph calls it from the stats callback. */
     internal val weekPublisher = WeekPublisher(transport)
-    internal val ackWindow = WatchAckWindow(runtime.ackScope) { expireAck(it) }
+
+    // The timer runs on ackScope, where nothing catches: without the Wearable API (GrapheneOS, no
+    // Wear OS app) a failed republish must not crash the app; the draft already settled as Phone.
+    internal val ackWindow =
+        WatchAckWindow(runtime.ackScope) { id ->
+            try {
+                expireAck(id)
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (ignored: WatchTransportException) {
+            } catch (ignored: IllegalStateException) {
+            }
+        }
     private val commandLedger = WatchCommandLedger(clock)
 
     /** The finish from the watch (#406 semantics); the app graph sets its live-screen hook. */
@@ -230,6 +242,7 @@ class PhoneWatchLink(
      * and republishes, so the watch ends any exercise it started. A window already answered or
      * replaced is left alone.
      */
+
     suspend fun expireAck(clientRequestId: String) {
         var toPublish: WorkoutDraft? = null
         applyLock.withLock {
