@@ -1,0 +1,28 @@
+<resources>
+    <string name="ai_title">AI coach</string>
+    <string name="ai_disclosure">I explicitly consent to sending my messages, training and body data (health data) to third-party AI in the US. Makarra stores chats for 30 days. Withdraw in chat to erase history.</string>
+    <string name="ai_zdr">No provider retention or model training.</string>
+    <string name="ai_accept">Consent and continue</string>
+    <string name="ai_policy">Privacy policy</string>
+    <string name="ai_offline">AI coach is offline</string>
+    <string name="ai_mcp">Connect your own coach via MCP</string>
+    <string name="ai_retry">Try again</string>
+    <string name="ai_prompt">Ask about training</string>
+    <string name="ai_suggest">Suggest a training plan for me.</string>
+    <string name="ai_send">Send</string>
+    <string name="ai_revoke">Withdraw consent</string>
+    <string name="ai_erase">Delete chat</string>
+    <string name="ai_dismiss">Dismiss</string>
+    <string name="ai_start">Start this plan</string>
+    <string name="ai_switch">End current plan and switch</string>
+    <string name="ai_ready">Schedule workout</string>
+    <string name="ai_days">Change weekdays (1 = Mon)</string>
+    <string name="ai_targets">Change sets and reps</string>
+    <string name="ai_swap">Swap exercise and reset weight</string>
+    <string name="ai_progression">Change progression</string>
+    <string name="ai_note">Add note</string>
+    <string name="ai_end">End program</string>
+    <string name="ai_delete">Delete plan</string>
+    <string name="ai_done">Change saved</string>
+    <string name="ai_close">Close</string>
+</resources>

@@ -1,4 +1,5 @@
 import { STALE_MS } from "./bearer";
+import { sweepCoach } from "./db/ai-coach";
 import { sweepExpiredAuthRows } from "./db/auth-hygiene";
 import { activeRuns, scheduleRun } from "./db/program-schedule";
 import { generateRoutinePlans, routineUserIds } from "./db/routines";
@@ -14,6 +15,12 @@ export async function runRoutines(db: Readonly<D1Database>, now: number): Promis
   const today = berlinToday(now);
   const nowIso = new Date(now).toISOString();
   const locale = requestLocale();
+
+  try {
+    await sweepCoach(db, now);
+  } catch {
+    console.error("coach sweep failed");
+  }
 
   try {
     await sweepExpiredAuthRows(db, {

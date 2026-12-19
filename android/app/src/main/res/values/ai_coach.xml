@@ -1,0 +1,28 @@
+<resources>
+    <string name="ai_title">KI-Coach</string>
+    <string name="ai_disclosure">Ich willige ausdrücklich ein, dass meine Nachrichten, Trainings- und Körperdaten (Gesundheitsdaten) an die externe KI in den USA gesendet werden. Makarra speichert den Chat 30 Tage. Widerruf im Chat löscht den Verlauf.</string>
+    <string name="ai_zdr">Keine Speicherung beim Anbieter, kein Modelltraining.</string>
+    <string name="ai_accept">Einwilligen und fortfahren</string>
+    <string name="ai_policy">Datenschutz</string>
+    <string name="ai_offline">KI-Coach ist offline</string>
+    <string name="ai_mcp">Eigenen Coach über MCP verbinden</string>
+    <string name="ai_retry">Erneut versuchen</string>
+    <string name="ai_prompt">Frage zum Training</string>
+    <string name="ai_suggest">Schlag mir einen Trainingsplan vor.</string>
+    <string name="ai_send">Senden</string>
+    <string name="ai_revoke">Einwilligung widerrufen</string>
+    <string name="ai_erase">Chat löschen</string>
+    <string name="ai_dismiss">Verwerfen</string>
+    <string name="ai_start">Diesen Plan starten</string>
+    <string name="ai_switch">Laufenden Plan beenden und wechseln</string>
+    <string name="ai_ready">Training einplanen</string>
+    <string name="ai_days">Trainingstage ändern (1 = Mo)</string>
+    <string name="ai_targets">Sätze und Wiederholungen ändern</string>
+    <string name="ai_swap">Übung wechseln und Gewicht zurücksetzen</string>
+    <string name="ai_progression">Progression ändern</string>
+    <string name="ai_note">Notiz hinzufügen</string>
+    <string name="ai_end">Programm beenden</string>
+    <string name="ai_delete">Plan löschen</string>
+    <string name="ai_done">Änderung gespeichert</string>
+    <string name="ai_close">Schließen</string>
+</resources>

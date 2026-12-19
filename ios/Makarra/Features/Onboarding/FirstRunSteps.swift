@@ -123,6 +123,7 @@ struct FirstRunHealth: View {
 
 struct FirstRunPlan: View {
     let model: FirstRunModel
+    @State private var coach = false
 
     private var saving: Bool { model.finishState == .saving }
 
@@ -133,6 +134,10 @@ struct FirstRunPlan: View {
     var body: some View {
         Text("Dein Wochenziel: \(model.answers.frequency.weeklyTarget) Krafttrainings")
             .typeRole(.body)
+        Button("KI-Coach") { coach = true }
+            .sheet(isPresented: $coach) {
+                AICoach(app: model.app, answers: model.answers) { await model.finish(opening: nil) }
+            }
         switch model.programs {
         case .loading:
             FirstRunPlanCard(program: nil)
