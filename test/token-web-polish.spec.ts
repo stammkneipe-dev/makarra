@@ -90,6 +90,11 @@ describe("public MCP setup", () => {
     expect(html).toContain("/plugin marketplace add stammkneipe-dev/makarra");
     expect(html).toContain("/plugin install makarra@stammkneipe-dev");
     expect(html).toContain("Benutzerdefinierten Konnektor hinzufügen");
+    expect(html).toContain("Add custom MCP server");
+    expect(html).toContain(
+      "grok mcp add --transport http makarra https://makarra.stammkneipe.dev/mcp",
+    );
+    expect(html).toContain("/add-plugin https://github.com/stammkneipe-dev/makarra");
     expect(html).toContain('href="/dashboard#api-tokens">Zur Token-Verwaltung</a>');
     expect(html).toContain('href="/dashboard#api-tokens">Token-Verwaltung</a>');
     expect(html).toContain("Ory-Login-Token gehört nicht");
