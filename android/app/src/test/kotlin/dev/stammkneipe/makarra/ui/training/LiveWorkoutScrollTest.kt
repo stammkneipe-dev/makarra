@@ -7,9 +7,11 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
@@ -60,10 +62,14 @@ class LiveWorkoutScrollTest {
         val last = "Übung 8"
         val list = compose.onNode(hasScrollAction())
         list.performScrollToNode(hasText(last))
+        val weight = compose.onAllNodesWithText("Körper").onLast()
+        weight.performScrollTo()
         compose.onNodeWithText(last).assertIsDisplayed()
         val before = list.firstVisibleItemValue()
 
-        // The last composed weight stepper belongs to the last visible card, the one just scrolled to.
+        // Open the weight adjuster on the last card, then edit without losing the scroll anchor.
+        weight.performClick()
+        compose.waitForIdle()
         compose.onAllNodesWithContentDescription("1 kg mehr").onLast().performClick()
         compose.waitForIdle()
 

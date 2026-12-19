@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -48,6 +51,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ApiFailure
@@ -394,9 +398,11 @@ fun LiveWorkoutScreen(
     // Bumped when the settings editor closes, so the line under the exercise name rereads what was saved.
     var settingsVersion by remember { mutableIntStateOf(0) }
     val info = rememberExerciseInfoController(sources::exercise)
+    val editor = remember { SetEditor() }
     val settings = sources.settings
     val handlers =
         ExerciseListHandlers(
+            editor = editor,
             add = onAddExercise,
             swap = { swapping = it },
             info = info::show,
@@ -416,11 +422,14 @@ fun LiveWorkoutScreen(
             foreground = resumed,
         )
     Scaffold(
-        modifier = if (keepOn) modifier.keepScreenOn() else modifier,
+        // The tab host already occupies the system bars; standalone windows still need their insets.
+        modifier = (if (keepOn) modifier.keepScreenOn() else modifier).fillMaxSize().recalculateWindowInsets(),
         topBar = {
             // iOS LiveTrainingView: the options menu leads, "Übung hinzufügen" trails.
             TopAppBar(
-                title = { Text(draft.title, Modifier.semantics { heading() }) },
+                title = {
+                    Text(draft.title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
                 navigationIcon = {
                     WorkoutOptionsMenu(
                         draft = draft,
@@ -449,13 +458,17 @@ fun LiveWorkoutScreen(
             )
         },
         bottomBar = {
-            LiveBottomBar(
-                draft = draft,
-                finishing = finishing,
-                onPerform = actions::perform,
-                onSkipRest = actions::skipRest,
-                onFinish = { confirmFinish = true },
-            )
+            Box(Modifier.animateContentSize(tween(SET_TRANSITION_MS), alignment = Alignment.BottomStart)) {
+                SetAdjustmentBar(editor, draft, actions) {
+                    LiveBottomBar(
+                        draft = draft,
+                        finishing = finishing,
+                        onPerform = actions::perform,
+                        onSkipRest = actions::skipRest,
+                        onFinish = { confirmFinish = true },
+                    )
+                }
+            }
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
@@ -542,6 +555,7 @@ internal data class ExerciseListHandlers(
     val add: () -> Unit,
     val swap: (LocalId) -> Unit,
     val info: (String) -> Unit,
+    val editor: SetEditor = SetEditor(),
     val rest: (LocalId) -> Unit = {},
     val settings: (LocalId) -> Unit = {},
     val canRememberSettings: Boolean = false,

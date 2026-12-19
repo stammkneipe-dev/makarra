@@ -1,9 +1,11 @@
 package dev.stammkneipe.makarra.demo
 
 import android.content.Context
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.room.Room
 import dev.stammkneipe.makarra.data.MakarraDatabase
@@ -74,7 +76,12 @@ internal fun ParityScene(scene: String) {
         ParityScenes.PICKER -> {
             val context = LocalContext.current
             val deps = remember { catalogDeps(context) }
-            ExercisePicker(listOf(pickerExercise("bench", "Bankdrücken"), pickerExercise("row", "Kabelrudern")), {}, create = deps)
+            ExercisePicker(
+                listOf(pickerExercise("bench", "Bankdrücken"), pickerExercise("row", "Kabelrudern")),
+                {},
+                Modifier.safeDrawingPadding(),
+                create = deps,
+            )
         }
         else ->
             ExerciseDetailScreen(

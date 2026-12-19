@@ -3,6 +3,8 @@ package dev.stammkneipe.makarra.ui.training
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -103,6 +105,26 @@ class LiveParityUiTest {
     }
 
     private fun active(model: LiveWorkoutViewModel) = assertIs<LiveState.Active>(model.state.value).draft
+
+    @Test
+    fun adjustingAnotherExerciseEditsAndCompletesOnlyThatSetThenReturnsToNext() {
+        val (model, _) = show(draft(bank, row))
+        compose.onAllNodesWithText("Körper").onLast().performClick()
+        compose.onNodeWithContentDescription("1 kg mehr").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("erledigen", substring = true).performClick()
+        compose.waitForIdle()
+
+        val exercises = active(model).exercises
+        val first = exercises.first().sets.first()
+        val last = exercises.last().sets.last()
+        assertEquals(null, first.weightKg)
+        assertEquals(false, first.done)
+        assertEquals(1.0, last.weightKg)
+        assertEquals(true, last.done)
+        compose.onNodeWithContentDescription("1 kg mehr").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Bankdrücken · Satz 1 erledigen").assertIsDisplayed()
+    }
 
     @Test
     fun theOptionsMenuHasTheIosEntriesInOrderAndTheTopBarNoLongerFinishes() {
