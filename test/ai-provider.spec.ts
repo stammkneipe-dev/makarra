@@ -18,6 +18,22 @@ const config: Provider = {
   COACH_MODEL: "test",
 };
 
+it("constructs a Workers request without forwarding credentials on redirects", async () => {
+  const requests: Request[] = [];
+
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Mirror the Workers fetch signature to exercise its native Request constructor.
+  const complete = client(config, (url, init) => {
+    requests.push(new Request(url, init));
+
+    return Promise.resolve(Response.json({ choices: [{ message: { content: "YES" } }] }));
+  });
+
+  const result = await complete("gate", "training", 16);
+
+  expect(requests[0]?.redirect).toBe("manual");
+  expect(result).toEqual({ kind: "text", text: "YES" });
+});
+
 it.each([402, 403, 429])("maps %i and embedded limits without fallback", async (status) => {
   let calls = 0;
 

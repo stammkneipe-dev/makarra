@@ -130,7 +130,7 @@ export function client(config: Provider, transport: typeof fetch = fetch): Compl
         config.COACH_BASE_URL.replace(/\/$/u, "") + "/chat/completions",
         {
           method: "POST",
-          redirect: "error",
+          redirect: "manual",
           signal: AbortSignal.timeout(timeout),
           headers: {
             "Content-Type": "application/json",
