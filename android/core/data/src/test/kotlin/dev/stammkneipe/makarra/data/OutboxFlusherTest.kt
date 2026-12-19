@@ -8,6 +8,7 @@ import dev.stammkneipe.makarra.model.ErrorDetails
 import dev.stammkneipe.makarra.model.Idempotent
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.NewBodyweight
+import dev.stammkneipe.makarra.model.NewPlan
 import dev.stammkneipe.makarra.model.OutboxEntry
 import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.model.ParkedEntry
@@ -280,14 +281,25 @@ class OutboxFlusherTest {
         runTest {
             val garbled = OutboxEntry(LocalId("1"), OutboxKind.DeleteSession, "{not json", at(1), attempts = 0)
             outbox.enqueue(garbled)
-            val plan = OutboxEntry(LocalId("2"), OutboxKind.CreatePlan, "{}", at(2), attempts = 0)
-            outbox.enqueue(plan)
             deleteSession("3", "s1")
 
             assertEquals(FlushResult.Done, flusher.flush())
 
             assertEquals(listOf("deleteSession s1"), api.calls)
-            assertEquals(listOf(garbled, plan), outbox.pending())
+            assertEquals(listOf(garbled), outbox.pending())
+        }
+
+    @Test
+    fun queuedPlanIsPostedWithItsRequestIdAndRemoved() =
+        runTest {
+            val body = NewPlan("app-plan", CalendarDate("2026-12-09"), "Push", null, emptyList())
+            enqueue("1", OutboxKind.CreatePlan, CreatePlanPayload.serializer(), CreatePlanPayload(body))
+            api.createPlanReply = { Idempotent(Rows.plan("p1", PlanStatus.Planned), replayed = true) }
+
+            assertEquals(FlushResult.Done, flusher.flush())
+
+            assertEquals(listOf("createPlan app-plan"), api.calls)
+            assertEquals(emptyList(), outbox.pending())
         }
 
     private var clock = 0L

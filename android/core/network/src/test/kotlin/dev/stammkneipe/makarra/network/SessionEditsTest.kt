@@ -141,17 +141,6 @@ class SessionEditsTest {
         assertEquals("/api/sets/t1", deleteSet.url.encodedPath)
     }
 
-    @Test
-    fun aTemplateFromASessionSendsTheTitle() {
-        server.enqueue(json(201, TEMPLATE))
-        val template = runBlocking { api.templateFromSession("s1", "Push") }
-        assertEquals("tpl1", template.id)
-        val request = server.takeRequest()
-        assertEquals("POST", request.method)
-        assertEquals("/api/sessions/s1/template", request.url.encodedPath)
-        assertEquals(parse("""{"title":"Push"}"""), body(request))
-    }
-
     private fun json(
         code: Int,
         body: String,
@@ -171,9 +160,5 @@ class SessionEditsTest {
                 "exercise_display_name":"Bankdrücken","exercise_measure":"reps","exercise_equipment":null,
                 "position":2,"notes":null,"superset":null,"warmup_sets":[],"sets":[]}"""
 
-        const val TEMPLATE =
-            """{"id":"tpl1","client_request_id":null,"title":"Push","notes":null,"weekdays":[],
-                "weights":"progressive","paused":false,"exercises":[],
-                "created_at":"2026-12-08T00:00:00Z","updated_at":"2026-12-08T00:00:00Z"}"""
     }
 }

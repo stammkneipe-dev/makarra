@@ -1,29 +1,23 @@
 package dev.stammkneipe.makarra.ui.programs
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.produceState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
-import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.ui.planning.Load
-import dev.stammkneipe.makarra.ui.planning.PlanStarter
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
+import dev.stammkneipe.makarra.ui.planning.signedIn
 
 /** Program routes inside the Kraft tab's graph. */
 object ProgramRoute {
     const val LIST = "programs"
+    const val COMPOSE = "programs/compose"
     private const val DETAIL = "programs/program"
     const val ID = "id"
 
@@ -32,34 +26,54 @@ object ProgramRoute {
     internal const val DETAIL_PATTERN = "$DETAIL/{$ID}"
 }
 
-/** The Kraft start screen's way into the programs. */
-@Composable
-fun ProgramEntry(nav: NavHostController) {
-    OutlinedButton(
-        onClick = { nav.navigate(ProgramRoute.LIST) },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-    ) { Text(stringResource(R.string.programs_title)) }
-}
-
-/** The program list and one program with its start flow. */
+/** The program list, the composer, and one program with its start flow. */
 fun NavGraphBuilder.programRoutes(
     nav: NavHostController,
     deps: PlanningDeps,
-    starter: PlanStarter,
     loadExercise: suspend (String) -> Exercise? = { null },
 ) {
     composable(ProgramRoute.LIST) {
         val model = viewModel { ProgramListViewModel(deps.api, deps.locale, deps.onUnauthorized) }
         val state by model.state.collectAsStateWithLifecycle()
-        // Back from a start: the new run shows.
+        // Without own templates there is nothing to compose from (iOS `ownPlanEntry`).
+        val hasTemplates by produceState(false) {
+            value = deps.mirror.templates().isNotEmpty()
+            signedIn(deps.onUnauthorized) { deps.mirror.refreshTemplates() }
+            value = deps.mirror.templates().isNotEmpty()
+        }
+        // Back from a start or the composer: the list shows the server's rows.
         LaunchedEffect(Unit) { model.load() }
         ProgramListScreen(
             state = state,
-            onOpen = { nav.navigate(ProgramRoute.detail(it.id)) },
-            onToday = { model.todaysWorkout { plan -> starter.start(nav, plan) } },
-            onDismissFailure = model::dismissFailure,
-            onBack = { nav.popBackStack() },
+            hasTemplates = hasTemplates,
+            actions =
+                object : ProgramListActions {
+                    override fun open(program: Program) = nav.navigate(ProgramRoute.detail(program.id))
+
+                    override fun delete(program: Program) = model.delete(program)
+
+                    override fun compose() = nav.navigate(ProgramRoute.COMPOSE)
+
+                    override fun dismissFailure() = model.dismissFailure()
+
+                    override fun back() {
+                        nav.popBackStack()
+                    }
+                },
         )
+    }
+    composable(ProgramRoute.COMPOSE) {
+        val model = viewModel { ProgramComposerViewModel(deps.api, deps.mirror, deps.onUnauthorized) }
+        val state by model.state.collectAsStateWithLifecycle()
+        LaunchedEffect(Unit) { model.loadTemplates() }
+        val created = state.created
+        LaunchedEffect(created) {
+            if (created != null) {
+                nav.popBackStack()
+                nav.navigate(ProgramRoute.detail(created.id))
+            }
+        }
+        ProgramComposerScreen(state, model::edit, model::save) { nav.popBackStack() }
     }
     composable(ProgramRoute.DETAIL_PATTERN) { entry ->
         val id = entry.arguments?.getString(ProgramRoute.ID).orEmpty()

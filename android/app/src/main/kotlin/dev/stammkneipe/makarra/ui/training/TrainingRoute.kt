@@ -25,6 +25,7 @@ import dev.stammkneipe.makarra.model.Muscle
 import dev.stammkneipe.makarra.model.SessionProposalEntry
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.exercises.BackButton
+import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.exercises.ExercisePicker
 import dev.stammkneipe.makarra.ui.exercises.MachineSettingsDeps
 import dev.stammkneipe.makarra.ui.planning.PlanStarter
@@ -46,6 +47,8 @@ data class ExerciseSources(
     val info: (suspend (String) -> Exercise?)? = null,
     /** Machine settings API for "Einstellungen merken" in the live exercise menu; null hides the action. */
     val settings: MachineSettingsDeps? = null,
+    /** Own-exercise create from the live picker ("„x“ als eigene Übung anlegen"); null hides the row. */
+    val create: CatalogDeps? = null,
 ) {
     /** The full row for one exercise id, from the mirror when wired and the loaded catalog otherwise. */
     suspend fun exercise(id: String): Exercise? = info?.invoke(id) ?: load().firstOrNull { it.id == id }
@@ -96,6 +99,7 @@ fun kraftTab(
             composable(TrainingRoute.PICK) {
                 PickExerciseScreen(
                     load = sources.load,
+                    create = sources.create,
                     onPick = { exercise ->
                         model.addExercise(exercise)
                         nav.popBackStack()
@@ -106,7 +110,7 @@ fun kraftTab(
             builderRoute(model, today, sources, nav)
             planning?.let { deps ->
                 planningRoutes(nav, deps, starter, sources.load, sources::exercise)
-                programRoutes(nav, deps, starter, sources::exercise)
+                programRoutes(nav, deps, sources::exercise)
             }
             stats?.let { statsRoutes(nav, it) }
         },
@@ -150,6 +154,7 @@ private fun NavGraphBuilder.builderRoute(
 @Composable
 private fun PickExerciseScreen(
     load: suspend () -> List<Exercise>,
+    create: CatalogDeps?,
     onPick: (Exercise) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -164,5 +169,5 @@ private fun PickExerciseScreen(
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
-    ) { padding -> ExercisePicker(exercises, onPick, Modifier.padding(padding).fillMaxSize()) }
+    ) { padding -> ExercisePicker(exercises, onPick, Modifier.padding(padding).fillMaxSize(), create) }
 }

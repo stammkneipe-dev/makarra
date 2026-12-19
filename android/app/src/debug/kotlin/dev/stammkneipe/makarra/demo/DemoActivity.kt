@@ -33,18 +33,25 @@ import dev.stammkneipe.makarra.model.BodyMapSelection
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DraftExercise
 import dev.stammkneipe.makarra.model.DraftSet
+import dev.stammkneipe.makarra.model.E1rmEstimate
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseEquipment
+import dev.stammkneipe.makarra.model.ExerciseHistory
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
 import dev.stammkneipe.makarra.model.ExerciseMove
 import dev.stammkneipe.makarra.model.ExerciseProgress
+import dev.stammkneipe.makarra.model.FloatingAction
 import dev.stammkneipe.makarra.model.HealthRecorder
+import dev.stammkneipe.makarra.model.HistoryEntry
 import dev.stammkneipe.makarra.model.LiftSummary
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.Milestone
 import dev.stammkneipe.makarra.model.Muscle
 import dev.stammkneipe.makarra.model.MuscleSummary
+import dev.stammkneipe.makarra.model.MuscleWeek
+import dev.stammkneipe.makarra.model.MuscleWeekVolume
+import dev.stammkneipe.makarra.model.PersonalBest
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanExercise
 import dev.stammkneipe.makarra.model.PlanSet
@@ -71,13 +78,19 @@ import dev.stammkneipe.makarra.ui.DashSectionTitle
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.BackButton
+import dev.stammkneipe.makarra.ui.exercises.CatalogEntry
+import dev.stammkneipe.makarra.ui.onboarding.OnboardingEntry
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.PlanListActions
 import dev.stammkneipe.makarra.ui.planning.PlanListScreen
 import dev.stammkneipe.makarra.ui.planning.PlanListState
 import dev.stammkneipe.makarra.ui.settings.SettingsActions
+import dev.stammkneipe.makarra.ui.settings.SettingsEntries
 import dev.stammkneipe.makarra.ui.settings.SettingsScreen
 import dev.stammkneipe.makarra.ui.settings.SettingsState
+import dev.stammkneipe.makarra.ui.share.ShareEditor
+import dev.stammkneipe.makarra.ui.stats.ExerciseStatsScreen
+import dev.stammkneipe.makarra.ui.stats.ExerciseStatsState
 import dev.stammkneipe.makarra.ui.stats.KraftStatsScreen
 import dev.stammkneipe.makarra.ui.stats.KraftStatsState
 import dev.stammkneipe.makarra.ui.stats.ProgressRow
@@ -87,9 +100,9 @@ import dev.stammkneipe.makarra.ui.tracking.HistoryActions
 import dev.stammkneipe.makarra.ui.tracking.HistoryScreen
 import dev.stammkneipe.makarra.ui.tracking.HistoryState
 import dev.stammkneipe.makarra.ui.training.BodyMap
-import dev.stammkneipe.makarra.ui.training.ExerciseCard
 import dev.stammkneipe.makarra.ui.training.LiveActions
-import dev.stammkneipe.makarra.ui.training.RestBanner
+import dev.stammkneipe.makarra.ui.training.LiveState
+import dev.stammkneipe.makarra.ui.training.LiveWorkoutScreen
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -99,7 +112,7 @@ import java.util.Locale
  * Debug-only store-screenshot scene host (`src/debug`, never in release builds).
  *
  * Launch with extras mirroring the iOS `MAKARRA_DEMO` modes:
- * `scene` = overview|live|stats|heatmap|builder|plan|history|settings|onboarding, `dark` = true|false.
+ * `scene` = overview|live|stats|heatmap|builder|plan|history|settings|exercise|share|onboarding, `dark` = true|false.
  * Every scene renders the real production composables with seeded fake state:
  * no network, no account, no token store, no persistence. Exercise and plan
  * names are data, so they follow the app locale instead of a string resource.
@@ -120,7 +133,10 @@ class DemoActivity : ComponentActivity() {
                     SCENE_PLAN -> PlanScene()
                     SCENE_HISTORY -> HistoryScene()
                     SCENE_SETTINGS -> SettingsScene()
+                    SCENE_EXERCISE -> ExerciseScene()
+                    SCENE_SHARE -> ShareScene()
                     SCENE_ONBOARDING -> OnboardingScene(intent.getStringExtra(EXTRA_STEP))
+                    ParityScenes.LIVE, ParityScenes.POSTED, ParityScenes.PICKER, ParityScenes.DETAIL -> ParityScene(scene)
                     else -> OverviewScene()
                 }
             }
@@ -138,6 +154,8 @@ class DemoActivity : ComponentActivity() {
         const val SCENE_PLAN = "plan"
         const val SCENE_HISTORY = "history"
         const val SCENE_SETTINGS = "settings"
+        const val SCENE_EXERCISE = "exercise"
+        const val SCENE_SHARE = "share"
         const val SCENE_ONBOARDING = "onboarding"
         const val EXTRA_STEP = "dev.stammkneipe.makarra.demo.STEP"
     }
@@ -223,6 +241,82 @@ private fun statsState(): KraftStatsState =
                     MuscleSummary(Muscle.Quads, 7.0, 7.5, 7),
                 ),
             ),
+        muscleWeeks =
+            listOf(6.0, 8.0, 9.0, 7.5, 10.0, 12.0, 8.0, 9.5).mapIndexed { index, sets ->
+                val monday = LocalDate.parse("2026-10-26").plusWeeks(index.toLong())
+                MuscleWeek(
+                    weekStart = CalendarDate(monday.toString()),
+                    weekEnd = CalendarDate(monday.plusDays(6).toString()),
+                    muscles = listOf(MuscleWeekVolume(Muscle.Chest, sets, sets.toInt(), (sets * 400).toInt())),
+                    unassignedSets = 0,
+                )
+            },
+    )
+
+/** One exercise's detail with eight sessions of history, so the "Verlauf" chart has a line. */
+@Composable
+private fun ExerciseScene() {
+    val bench = statsBench()
+    val entries =
+        listOf(70.0, 72.5, 72.5, 75.0, 77.5, 77.5, 80.0, 82.5)
+            .mapIndexed { index, kg ->
+                HistoryEntry(
+                    sessionId = "h$index",
+                    performedOn = CalendarDate(LocalDate.parse("2026-10-20").plusWeeks(index.toLong()).toString()),
+                    warmupSets = emptyList(),
+                    sets = listOf(SetEntry("h$index-1", 1, 5, kg, null, null, null, false)),
+                    e1rm = E1rmEstimate(kg * 1.17, 1, 5, kg),
+                )
+            }.reversed()
+    ExerciseStatsScreen(
+        ExerciseStatsState.Ready(
+            ExerciseHistory(bench, entries),
+            PersonalBest("bench", null, null, null, 96.5, null),
+        ),
+        onBack = {},
+    )
+}
+
+private fun statsBench(): Exercise =
+    Exercise(
+        id = "bench",
+        userId = null,
+        name = "Bench press",
+        muscleGroup = "chest",
+        kind = ExerciseKind.Strength,
+        videoUrl = null,
+        nameDe = "Bankdrücken",
+        instructions = emptyList(),
+        instructionsDe = emptyList(),
+        displayName = benchName(),
+        displayInstructions = emptyList(),
+        imageCount = 0,
+        createdAt = "2026-01-01T00:00:00Z",
+        muscles = emptyList(),
+        equipment = null,
+        notes = null,
+        archivedAt = null,
+    )
+
+/** The photo editor over a finished workout; no share source, so records and the week stay out. */
+@Composable
+private fun ShareScene() {
+    val session = (strengthSession("share", "2026-12-14", benchName()) as Session.Strength).session
+    ShareEditor(session.copy(exercises = session.exercises + squatExercise())) {}
+}
+
+private fun squatExercise(): SessionExercise =
+    SessionExercise(
+        id = "share-ex2",
+        exerciseId = "squat",
+        exerciseName = "Squat",
+        exerciseNameDe = "Kniebeuge",
+        exerciseDisplayName = squatName(),
+        position = 2,
+        notes = null,
+        superset = null,
+        warmupSets = emptyList(),
+        sets = listOf(SetEntry("share-s3", 1, 5, 100.0, null, null, null, false)),
     )
 
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
@@ -263,7 +357,7 @@ private fun DashMutedText(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-private object NoOpLiveActions : LiveActions {
+internal object NoOpLiveActions : LiveActions {
     override fun toggle(
         exercise: LocalId,
         set: LocalId,
@@ -294,6 +388,8 @@ private object NoOpLiveActions : LiveActions {
     ) = Unit
 
     override fun completeStopwatch() = Unit
+
+    override fun perform(action: FloatingAction) = Unit
 
     override fun linkWithNext(exercise: LocalId) = Unit
 
@@ -355,7 +451,7 @@ private fun set(
         holdSeconds = null,
     )
 
-private fun demoDraft(withRest: Boolean): WorkoutDraft {
+internal fun demoDraft(withRest: Boolean): WorkoutDraft {
     val bench =
         DraftExercise(
             id = LocalId("ex-bench"),
@@ -404,27 +500,10 @@ private fun demoDraft(withRest: Boolean): WorkoutDraft {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
+/** The real live screen with the demo draft: options menu, exercise cards and the floating bar. */
 @Composable
 private fun LiveScene(rest: Boolean) {
-    val draft = demoDraft(rest)
-    Scaffold(
-        topBar = { TopAppBar(title = { Text(draft.title) }) },
-        containerColor = MaterialTheme.colorScheme.background,
-    ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
-            (draft.rest as? RestState.Running)?.let { RestBanner(it, onSkip = {}) }
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(draft.exercises.size, key = { index -> draft.exercises[index].id.value }) { index ->
-                    ExerciseCard(index, draft, NoOpLiveActions)
-                }
-            }
-        }
-    }
+    LiveWorkoutScreen(LiveState.Active(demoDraft(rest)), NoOpLiveActions, onAddExercise = {})
 }
 
 @Composable
@@ -658,6 +737,8 @@ private object NoOpPlanActions : PlanListActions {
 
     override fun newTemplate() = Unit
 
+    override fun newPlan() = Unit
+
     override fun editTemplate(template: Template) = Unit
 
     override fun pause(
@@ -816,5 +897,10 @@ private fun SettingsScene() {
                 reminder = true,
             ),
         actions = NoOpSettingsActions,
+        entries =
+            SettingsEntries(
+                catalog = { CatalogEntry {} },
+                onboarding = { OnboardingEntry {} },
+            ),
     )
 }

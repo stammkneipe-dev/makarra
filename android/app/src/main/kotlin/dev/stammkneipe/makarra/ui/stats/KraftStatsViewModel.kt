@@ -6,6 +6,7 @@ import dev.stammkneipe.makarra.model.ExerciseHistory
 import dev.stammkneipe.makarra.model.ExerciseProgress
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.MuscleSummary
+import dev.stammkneipe.makarra.model.MuscleWeek
 import dev.stammkneipe.makarra.model.PersonalBest
 import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.ui.planning.Call
@@ -38,6 +39,8 @@ data class KraftStatsState(
     val weeks: Load<WeeksResponse> = Load.Loading,
     val progression: Load<List<ExerciseProgress>> = Load.Loading,
     val muscles: Load<List<MuscleSummary>> = Load.Loading,
+    /** The weeks behind [muscles], for the per-muscle chart (iOS `MuscleVolumeDetail`); empty until loaded. */
+    val muscleWeeks: List<MuscleWeek> = emptyList(),
 )
 
 /**
@@ -56,8 +59,13 @@ class KraftStatsViewModel(
     suspend fun load() {
         val weeks = signedIn(onUnauthorized) { api.weeks(HEATMAP_WEEKS) }
         val progression = signedIn(onUnauthorized) { api.progression().exercises }
-        val muscles = signedIn(onUnauthorized) { api.muscleVolume(MUSCLE_WEEKS).summary }
-        mutableState.value = KraftStatsState(weeks.load(), progression.load(), muscles.load())
+        val volume = signedIn(onUnauthorized) { api.muscleVolume(MUSCLE_WEEKS) }
+        val (muscles, muscleWeeks) =
+            when (volume) {
+                is Call.Ok -> Load.Ready(volume.value.summary) to volume.value.weeks
+                is Call.Err -> Load.Failed(volume.failure) to emptyList()
+            }
+        mutableState.value = KraftStatsState(weeks.load(), progression.load(), muscles, muscleWeeks)
         if (weeks is Call.Ok) {
             onWeeks(weeks.value)
             widgets.week(weeks.value)

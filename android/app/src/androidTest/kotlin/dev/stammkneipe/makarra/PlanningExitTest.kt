@@ -7,6 +7,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.room.Room
@@ -144,9 +146,15 @@ class PlanningExitTest {
 
     private fun shownPart(label: String) = compose.onAllNodesWithText(label, substring = true).fetchSemanticsNodes().isNotEmpty()
 
-    private fun openPlanning() = compose.onNodeWithText(text(R.string.planning_title)).performClick()
+    /** "Pläne und Vorlagen" sits below the week and the program section, as on iOS. */
+    private fun scrollToPlanning() = compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text(R.string.planning_title)))
 
-    private fun openPrograms() = compose.onNode(hasText(text(R.string.programs_title)) and hasText("›")).performClick()
+    private fun openPlanning() {
+        scrollToPlanning()
+        compose.onNodeWithText(text(R.string.planning_title)).performClick()
+    }
+
+    private fun openPrograms() = compose.onNode(hasText(text(R.string.programs_choose)) and hasText("›")).performScrollTo().performClick()
 
     private fun waitFor(label: String) = compose.waitUntil(TIMEOUT) { shown(label) }
 
@@ -221,7 +229,7 @@ class PlanningExitTest {
 
         // Back to Kraft, then the programs.
         compose.onNodeWithContentDescription(text(R.string.catalog_back)).performClick()
-        waitFor(text(R.string.programs_title))
+        waitFor(text(R.string.programs_choose))
         openPrograms()
         waitFor("GZCLP")
         shot("program-list")
@@ -253,7 +261,7 @@ class PlanningExitTest {
 
         offline = true
         compose.onNodeWithContentDescription(text(R.string.catalog_back)).performClick()
-        waitFor(text(R.string.planning_title))
+        waitFor(text(R.string.kraft_today_section))
         openPlanning()
         waitFor(text(R.string.planning_offline_list))
         assertTrue(shown("Push A"))
@@ -262,7 +270,7 @@ class PlanningExitTest {
 
         offline = false
         compose.onNodeWithContentDescription(text(R.string.catalog_back)).performClick()
-        waitFor(text(R.string.programs_title))
+        waitFor(text(R.string.programs_choose))
         openPrograms()
         waitFor("Lifts")
         compose.onNodeWithText("Lifts").performClick()
@@ -308,10 +316,13 @@ class PlanningExitTest {
         show()
         waitFor("Push A")
         openPlanning()
-        waitFor("Beine")
+        waitFor(text(R.string.planning_week))
+        // "Training planen" heads the list now, as on iOS; the routines sit below the plans.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Beine"))
 
         offline = true
         compose.onNodeWithContentDescription(context.getString(R.string.planning_routine_active, "Beine")).performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text(R.string.planning_skip)))
         compose.onAllNodesWithText(text(R.string.planning_skip))[0].performClick()
         compose.onAllNodesWithText(text(R.string.planning_delete))[1].performClick()
 
@@ -325,7 +336,7 @@ class PlanningExitTest {
 
         // Restart of the list: a new ViewModel reads the same durable queue over the mirror.
         compose.onNodeWithContentDescription(text(R.string.catalog_back)).performClick()
-        waitFor(text(R.string.planning_title))
+        waitFor(text(R.string.kraft_today_section))
         openPlanning()
         waitFor(text(R.string.planning_offline_list))
         assertTrue(shownPart(text(R.string.planning_status_skipped)))
@@ -335,7 +346,7 @@ class PlanningExitTest {
         // Reconnect: the next load flushes in order, then reads the replayed server rows.
         offline = false
         compose.onNodeWithContentDescription(text(R.string.catalog_back)).performClick()
-        waitFor(text(R.string.planning_title))
+        waitFor(text(R.string.kraft_today_section))
         openPlanning()
         compose.waitUntil(TIMEOUT) { writes.size == 3 }
         assertEquals(
@@ -360,17 +371,21 @@ class PlanningExitTest {
         waitFor("Push A")
         dumpAccessibilityTree("kraft")
 
+        scrollToPlanning()
         clickAccessibility(text(R.string.planning_title), fromEnd = true)
         dumpAccessibilityTree("after-open")
         waitForAccessibilityNode(text(R.string.planning_week))
 
         clickAccessibility(text(R.string.planning_start))
-        waitForAccessibilityNode(text(R.string.training_discard))
-        clickAccessibility(text(R.string.training_discard))
+        waitForAccessibilityNode(text(R.string.training_options))
+        clickAccessibility(text(R.string.training_options))
+        waitForAccessibilityNode(text(R.string.training_discard_workout))
+        clickAccessibility(text(R.string.training_discard_workout))
         waitForAccessibilityNode(text(R.string.training_discard_title))
         clickAccessibility(text(R.string.training_discard))
-        waitForAccessibilityNode(text(R.string.training_free_title))
+        waitForAccessibilityNode(text(R.string.planning_start))
 
+        scrollToPlanning()
         clickAccessibility(text(R.string.planning_title), fromEnd = true)
         waitForAccessibilityNode(text(R.string.planning_week))
 
@@ -402,6 +417,7 @@ class PlanningExitTest {
         if (!talkBackEnabled()) return
         show()
         waitFor("Push A")
+        scrollToPlanning()
         clickAccessibility(text(R.string.planning_title), fromEnd = true)
         waitForAccessibilityNode(text(R.string.planning_week))
 

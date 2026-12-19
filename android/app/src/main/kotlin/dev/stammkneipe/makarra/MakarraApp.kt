@@ -36,6 +36,7 @@ import dev.stammkneipe.makarra.auth.Handoff
 import dev.stammkneipe.makarra.auth.SessionState
 import dev.stammkneipe.makarra.auth.SessionViewModel
 import dev.stammkneipe.makarra.data.KeystoreTokenStore
+import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
@@ -49,13 +50,30 @@ import dev.stammkneipe.makarra.ui.exercises.MachineSettingsDeps
 import dev.stammkneipe.makarra.ui.login.LoginScreen
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingRoute
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingShow
+import dev.stammkneipe.makarra.ui.planning.LocalTemplateSaver
 import dev.stammkneipe.makarra.ui.programs.ProgramRoute
 import dev.stammkneipe.makarra.ui.settings.settingsTab
+import dev.stammkneipe.makarra.ui.share.LocalShareSource
 import dev.stammkneipe.makarra.ui.tracking.historyTab
 import dev.stammkneipe.makarra.ui.tracking.trackingTab
 import dev.stammkneipe.makarra.ui.training.ExerciseSources
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import dev.stammkneipe.makarra.ui.training.kraftTab
+
+/** What every screen reads from the shell: the active gym's equipment (#291) and the share editor's data. */
+@Composable
+private fun AppLocals(
+    equipment: List<ExerciseEquipment>?,
+    graph: AppGraph,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(
+        LocalGymEquipment provides equipment,
+        LocalShareSource provides graph.shareSource,
+        LocalTemplateSaver provides graph.templateSaver,
+        content = content,
+    )
+}
 
 /** Keeps one [AppGraph] across configuration changes and closes it when the activity finishes for good. */
 class GraphHolder(
@@ -101,8 +119,8 @@ class MakarraActivity : ComponentActivity() {
             MakarraTheme {
                 val state by session.state.collectAsStateWithLifecycle()
                 val update by holder.graph.updateRequired.collectAsStateWithLifecycle()
-                val gymsFlow = holder.graph.gyms.gyms
-                val gyms by gymsFlow.collectAsStateWithLifecycle()
+                val gyms by holder.graph.gyms.gyms
+                    .collectAsStateWithLifecycle()
                 val equipment =
                     gyms
                         .firstOrNull { it.active }
@@ -124,7 +142,7 @@ class MakarraActivity : ComponentActivity() {
                     }
                 }
                 val outdated = update
-                CompositionLocalProvider(LocalGymEquipment provides equipment) {
+                AppLocals(equipment, holder.graph) {
                     if (outdated != null) {
                         UpdateRequiredScreen(outdated) { store -> openStore(store) }
                     } else {
@@ -167,6 +185,7 @@ class MakarraActivity : ComponentActivity() {
                         .firstOrNull { it.id == id }
                 },
                 settings = MachineSettingsDeps(holder.graph.api) { holder.graph.session.signOut() },
+                create = holder.graph.catalog,
             ),
             holder.graph.planning,
             holder.graph.stats,

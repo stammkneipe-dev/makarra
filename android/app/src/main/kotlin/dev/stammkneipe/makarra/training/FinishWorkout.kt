@@ -40,6 +40,9 @@ interface Finisher {
 
     /** The message of the last refused plan PATCH, once; then null. */
     fun takePlanNotice(): String?
+
+    /** The server id of the session the last [finish] stored, once; then null. "Als Vorlage speichern" posts to it. */
+    fun takePostedSessionId(): String? = null
 }
 
 /**
@@ -68,8 +71,11 @@ class FinishWorkout(
     private val healthFinish: FinishHealth? = null,
 ) : Finisher {
     private var planNotice: String? = null
+    private var postedSessionId: String? = null
 
     override fun takePlanNotice(): String? = planNotice.also { planNotice = null }
+
+    override fun takePostedSessionId(): String? = postedSessionId.also { postedSessionId = null }
 
     override suspend fun finish(): FinishOutcome {
         val draft = drafts.load()
@@ -91,9 +97,11 @@ class FinishWorkout(
     ): FinishOutcome {
         val finishedAt = clock()
         val swapped = draft.exercises.mapNotNull { it.replacesExerciseId }.distinct()
+        postedSessionId = null
         val failure =
             try {
                 val session = api.createStrength(ready.body).value
+                postedSessionId = session.id
                 draft.planId?.let { planId -> completePlan(planId, session.id, swapped) }
             } catch (failed: ApiFailure) {
                 failed

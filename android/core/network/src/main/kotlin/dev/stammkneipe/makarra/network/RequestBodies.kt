@@ -1,5 +1,7 @@
 package dev.stammkneipe.makarra.network
 
+import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.NewPlan
 import dev.stammkneipe.makarra.model.SessionChange
 import dev.stammkneipe.makarra.model.SetPatch
 import dev.stammkneipe.makarra.model.TemplateExercise
@@ -123,3 +125,22 @@ internal fun SetPatch.toJson(): JsonObject =
         warmup?.let { put("warmup", it) }
     }
 
+/** `POST /api/plans`: the same exercise shape as a template. A blank note stays out. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+internal data class PlanBody(
+    @SerialName("client_request_id") val clientRequestId: String,
+    @SerialName("planned_on") val plannedOn: CalendarDate,
+    val title: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val notes: String? = null,
+    val exercises: List<TemplateExerciseBody>,
+)
+
+internal fun NewPlan.toBody(): PlanBody =
+    PlanBody(
+        clientRequestId = clientRequestId,
+        plannedOn = plannedOn,
+        title = title,
+        notes = notes,
+        exercises = exercises.map(TemplateExercise::toBody),
+    )

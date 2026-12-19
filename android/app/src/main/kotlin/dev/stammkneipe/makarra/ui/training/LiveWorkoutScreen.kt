@@ -7,7 +7,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,13 +15,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -30,9 +31,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -52,11 +54,13 @@ import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseMove
+import dev.stammkneipe.makarra.model.ExerciseSetting
+import dev.stammkneipe.makarra.model.FloatingAction
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.PlateSettings
-import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.SetType
 import dev.stammkneipe.makarra.model.WorkoutDraft
+import dev.stammkneipe.makarra.model.openSetCount
 import dev.stammkneipe.makarra.training.KeepScreenOn
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
@@ -64,6 +68,8 @@ import dev.stammkneipe.makarra.ui.DashMuted
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.ExerciseInfoHost
 import dev.stammkneipe.makarra.ui.exercises.rememberExerciseInfoController
+import dev.stammkneipe.makarra.ui.planning.LocalTemplateSaver
+import dev.stammkneipe.makarra.ui.planning.SaveAsTemplateDialog
 import dev.stammkneipe.makarra.ui.share.ShareCard
 import dev.stammkneipe.makarra.ui.share.ShareCardPreview
 
@@ -113,15 +119,17 @@ fun KraftScreen(
     }
 }
 
-/** Just posted (#172): the card, "Teilen", and OK back to the start screen. */
+/** Just posted (#172): the card, "Teilen", "Als Vorlage speichern" once the server has the session, and OK. */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
-private fun PostedScreen(
+internal fun PostedScreen(
     state: LiveState.Posted,
     onDismissShare: () -> Unit,
     onDismissNotice: () -> Unit,
 ) {
     var showShare by rememberSaveable { mutableStateOf(false) }
+    var savingTemplate by rememberSaveable { mutableStateOf(false) }
+    val canSaveTemplate = state.savedOnServer && LocalTemplateSaver.current != null
     Scaffold(
         topBar = { TopAppBar(title = { Text(state.title) }) },
         containerColor = MaterialTheme.colorScheme.background,
@@ -142,6 +150,14 @@ private fun PostedScreen(
                 onClick = { showShare = true },
                 modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
             ) { Text(stringResource(R.string.share_share)) }
+            // iOS FinishedWorkoutSection: "Als Vorlage speichern" right after sharing.
+            if (canSaveTemplate) {
+                Spacer(Modifier.height(GAP))
+                OutlinedButton(
+                    onClick = { savingTemplate = true },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
+                ) { Text(stringResource(R.string.planning_save_as_template)) }
+            }
             Spacer(Modifier.height(GAP))
             OutlinedButton(
                 onClick = onDismissShare,
@@ -151,6 +167,13 @@ private fun PostedScreen(
     }
     if (showShare) {
         ShareCard(state.session, state.week, state.title) { showShare = false }
+    }
+    if (savingTemplate) {
+        SaveAsTemplateDialog(
+            state.session,
+            onSaved = { savingTemplate = false },
+            onDismiss = { savingTemplate = false },
+        )
     }
 }
 
@@ -191,6 +214,9 @@ interface LiveActions {
     )
 
     fun completeStopwatch()
+
+    /** The floating bar's one button (iOS `TrainingModel.perform`); a tap the draft has moved past does nothing. */
+    fun perform(action: FloatingAction)
 
     fun linkWithNext(exercise: LocalId)
 
@@ -269,6 +295,8 @@ class ViewModelLiveActions(
     ) = model.startStopwatch(exercise, set)
 
     override fun completeStopwatch() = model.completeStopwatch()
+
+    override fun perform(action: FloatingAction) = model.perform(action)
 
     override fun linkWithNext(exercise: LocalId) = model.linkWithNext(exercise)
 
@@ -358,11 +386,15 @@ fun LiveWorkoutScreen(
     val finishing = state.finishing
     val notice = state.notice
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    var confirmFinish by rememberSaveable { mutableStateOf(false) }
     var swapping by remember { mutableStateOf<LocalId?>(null) }
     var resting by remember { mutableStateOf<LocalId?>(null) }
     var remembering by remember { mutableStateOf<LocalId?>(null) }
     var ordering by rememberSaveable { mutableStateOf(false) }
+    // Bumped when the settings editor closes, so the line under the exercise name rereads what was saved.
+    var settingsVersion by remember { mutableIntStateOf(0) }
     val info = rememberExerciseInfoController(sources::exercise)
+    val settings = sources.settings
     val handlers =
         ExerciseListHandlers(
             add = onAddExercise,
@@ -370,7 +402,9 @@ fun LiveWorkoutScreen(
             info = info::show,
             rest = { resting = it },
             settings = { remembering = it },
-            canRememberSettings = sources.settings != null,
+            canRememberSettings = settings != null,
+            settingsLine = settings?.let(::settingsReader),
+            settingsVersion = settingsVersion,
         )
     // #214: the phone gong of a watch-recorded workout sounds only while this screen is resumed.
     // #373: the screen stays on only while it is resumed too; the flag goes with the composition.
@@ -384,32 +418,49 @@ fun LiveWorkoutScreen(
     Scaffold(
         modifier = if (keepOn) modifier.keepScreenOn() else modifier,
         topBar = {
-            Surface {
-                FlowRow(
-                    Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(TopAppBarDefaults.windowInsets)
-                        .padding(horizontal = EDGE, vertical = GAP),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(draft.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                    WorkoutActions(
-                        finishing = finishing,
-                        canOrder = draft.exercises.size > 1,
-                        onOrder = { ordering = true },
-                        onFinish = actions::finish,
-                    ) { confirmDiscard = true }
-                }
-            }
+            // iOS LiveTrainingView: the options menu leads, "Übung hinzufügen" trails.
+            TopAppBar(
+                title = { Text(draft.title, Modifier.semantics { heading() }) },
+                navigationIcon = {
+                    WorkoutOptionsMenu(
+                        draft = draft,
+                        enabled = !finishing,
+                        options = options,
+                        choices =
+                            WorkoutOptionChoices(
+                                order = { ordering = true },
+                                finishEarly = { confirmFinish = true },
+                                discard = { confirmDiscard = true },
+                            ),
+                    )
+                },
+                actions = {
+                    IconButton(
+                        onClick = onAddExercise,
+                        enabled = !finishing,
+                        modifier = Modifier.size(Dash.largeTarget),
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_add),
+                            contentDescription = stringResource(R.string.training_add_exercise),
+                        )
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            LiveBottomBar(
+                draft = draft,
+                finishing = finishing,
+                onPerform = actions::perform,
+                onSkipRest = actions::skipRest,
+                onFinish = { confirmFinish = true },
+            )
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            val rest = draft.rest
-            if (rest is RestState.Running) RestBanner(rest, onSkip = actions::skipRest)
             if (notice != null) NoticeBanner(notice, onDismiss = actions::dismissNotice)
-            KeepScreenOnRow(options.keepScreenOn, options.onKeepScreenOnChange)
             ExerciseList(draft, actions, handlers, plates)
         }
     }
@@ -420,6 +471,16 @@ fun LiveWorkoutScreen(
                 actions.discard()
             },
             onCancel = { confirmDiscard = false },
+        )
+    }
+    if (confirmFinish) {
+        FinishDialog(
+            openSets = draft.openSetCount,
+            onFinish = {
+                confirmFinish = false
+                actions.finish()
+            },
+            onCancel = { confirmFinish = false },
         )
     }
     SwapDialog(swapping, draft, actions, sources) { swapping = null }
@@ -433,10 +494,12 @@ fun LiveWorkoutScreen(
             onDismiss = { resting = null },
         )
     }
-    val settings = sources.settings
     if (settings != null) {
         draft.exercises.firstOrNull { it.id == remembering }?.let { exercise ->
-            MachineSettingsDialog(exercise, settings) { remembering = null }
+            MachineSettingsDialog(exercise, settings) {
+                remembering = null
+                settingsVersion += 1
+            }
         }
     }
     if (ordering) {
@@ -447,35 +510,6 @@ fun LiveWorkoutScreen(
         )
     }
     ExerciseInfoHost(info)
-}
-
-@Composable
-private fun WorkoutActions(
-    finishing: Boolean,
-    canOrder: Boolean,
-    onOrder: () -> Unit,
-    onFinish: () -> Unit,
-    onDiscard: () -> Unit,
-) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(GAP)) {
-        if (canOrder) {
-            TextButton(
-                onClick = onOrder,
-                enabled = !finishing,
-                modifier = Modifier.heightIn(min = TOUCH_TARGET),
-            ) { Text(stringResource(R.string.training_order_title)) }
-        }
-        TextButton(
-            onClick = onDiscard,
-            enabled = !finishing,
-            modifier = Modifier.heightIn(min = TOUCH_TARGET),
-        ) { Text(stringResource(R.string.training_discard)) }
-        ProminentButton(
-            onClick = onFinish,
-            enabled = !finishing,
-            modifier = Modifier.heightIn(min = TOUCH_TARGET),
-        ) { Text(stringResource(R.string.training_finish)) }
-    }
 }
 
 /** The swap sheet of the exercise [swapping] names, if any. */
@@ -511,6 +545,10 @@ internal data class ExerciseListHandlers(
     val rest: (LocalId) -> Unit = {},
     val settings: (LocalId) -> Unit = {},
     val canRememberSettings: Boolean = false,
+    /** Reads the stored machine settings of a catalog id for the line under the name; null shows none. */
+    val settingsLine: (suspend (String) -> List<ExerciseSetting>)? = null,
+    /** Changes after the settings editor closes, so the line reads again. */
+    val settingsVersion: Int = 0,
 )
 
 @Composable
@@ -538,14 +576,6 @@ private fun ExerciseList(
         }
         itemsIndexed(draft.exercises, key = { _, exercise -> exercise.id.value }) { index, _ ->
             ExerciseCard(index, draft, actions, plates, handlers)
-        }
-        if (draft.exercises.isNotEmpty()) {
-            item {
-                OutlinedButton(
-                    onClick = handlers.add,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
-                ) { Text(stringResource(R.string.training_add_exercise)) }
-            }
         }
     }
 }

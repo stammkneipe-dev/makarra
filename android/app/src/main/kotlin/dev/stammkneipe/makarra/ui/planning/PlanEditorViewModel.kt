@@ -1,0 +1,167 @@
+package dev.stammkneipe.makarra.ui.planning
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.stammkneipe.makarra.data.CreatePlanPayload
+import dev.stammkneipe.makarra.model.ApiFailure
+import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.DefaultCalendarRules
+import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.OutboxKind
+import dev.stammkneipe.makarra.model.Plan
+import dev.stammkneipe.makarra.model.Template
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** What the planning form can do, so the screen takes no ViewModel. */
+interface PlanEditorActions {
+    fun chooseEmpty()
+
+    fun choose(template: Template)
+
+    fun edit(change: (PlanDraft) -> PlanDraft)
+
+    fun addExercise()
+
+    fun save()
+
+    fun startNow(plan: Plan)
+
+    fun later()
+
+    fun close()
+}
+
+/** Where "Training planen" stands: picking a source, editing, sending, or done. */
+sealed interface PlanSheetStep {
+    /** Step 1, iOS `PlanSourceList`: own templates, or empty. */
+    data object Source : PlanSheetStep
+
+    data class Editing(
+        val draft: PlanDraft,
+        val saving: Boolean = false,
+        val failure: ApiFailure? = null,
+    ) : PlanSheetStep
+
+    /** Saved for today: "Jetzt starten" or "Später", like the iOS alert. */
+    data class SavedToday(
+        val plan: Plan,
+    ) : PlanSheetStep
+
+    /** Offline: the plan waits in the outbox and is sent when the server answers. */
+    data object Queued : PlanSheetStep
+
+    /** Saved for another day or as a routine: the sheet closes. */
+    data object Saved : PlanSheetStep
+}
+
+data class PlanSheetState(
+    val step: PlanSheetStep = PlanSheetStep.Source,
+    val templates: List<Template> = emptyList(),
+)
+
+/**
+ * "Training planen" (iOS `PlanSheet`, `PlanningModel.save`). A plan for one day is `POST /api/plans`; offline
+ * (network or 503) the same body is queued as [OutboxKind.CreatePlan] and sent by the flusher with the same
+ * `client_request_id`, so it plans once. A weekly save is a routine through the template routes and needs
+ * the server. Routine plans themselves stay the server's job.
+ */
+class PlanEditorViewModel(
+    private val deps: PlanningDeps,
+    private val freeTitle: String,
+    prefill: PlanDraft? = null,
+) : ViewModel() {
+    private val mutableState =
+        MutableStateFlow(PlanSheetState(step = prefill?.let { PlanSheetStep.Editing(it) } ?: PlanSheetStep.Source))
+    val state: StateFlow<PlanSheetState> = mutableState.asStateFlow()
+
+    /** The templates of the source step: the mirror at once, then the server's list when it answers. */
+    suspend fun loadTemplates() {
+        mutableState.update { it.copy(templates = deps.mirror.templates()) }
+        if (signedIn(deps.onUnauthorized) { deps.mirror.refreshTemplates() } is Call.Ok) {
+            mutableState.update { it.copy(templates = deps.mirror.templates()) }
+        }
+    }
+
+    fun chooseEmpty() = mutableState.update { it.copy(step = PlanSheetStep.Editing(PlanDraft.empty(freeTitle))) }
+
+    fun choose(template: Template) {
+        val draft = PlanDraft.from(template)
+        mutableState.update { it.copy(step = PlanSheetStep.Editing(draft)) }
+    }
+
+    fun edit(change: (PlanDraft) -> PlanDraft) =
+        mutableState.update { state ->
+            val step = state.step
+            if (step is PlanSheetStep.Editing && !step.saving) {
+                state.copy(step = step.copy(draft = change(step.draft), failure = null))
+            } else {
+                state
+            }
+        }
+
+    fun add(exercise: Exercise) = edit { it.add(exercise) }
+
+    /** Back from "Jetzt starten?" to nothing more to do. */
+    fun later() = mutableState.update { it.copy(step = PlanSheetStep.Saved) }
+
+    fun save() {
+        val step = mutableState.value.step
+        if (step !is PlanSheetStep.Editing || step.saving) return
+        val today = DefaultCalendarRules.berlinToday(deps.clock())
+        val request = step.draft.request(today) ?: return
+        mutableState.update { it.copy(step = step.copy(saving = true, failure = null)) }
+        viewModelScope.launch {
+            val next =
+                when (request) {
+                    is PlanRequest.Create -> createPlan(request, today, step.draft)
+                    is PlanRequest.CreateRoutine ->
+                        routine(step.draft) { deps.api.createTemplate(request.write).value }
+                    is PlanRequest.UpdateRoutine ->
+                        routine(step.draft) { deps.api.updateTemplate(request.id, request.write) }
+                }
+            mutableState.update { it.copy(step = next) }
+        }
+    }
+
+    /** The POST under the flusher lock, so a flush cannot send the queued copy while this one is in flight. */
+    private suspend fun createPlan(
+        request: PlanRequest.Create,
+        today: CalendarDate,
+        draft: PlanDraft,
+    ): PlanSheetStep {
+        var next: PlanSheetStep = PlanSheetStep.Editing(draft)
+        deps.queue.exclusive {
+            next =
+                when (val sent = signedIn(deps.onUnauthorized) { deps.api.createPlan(request.body).value }) {
+                    is Call.Ok ->
+                        if (sent.value.plannedOn == today) PlanSheetStep.SavedToday(sent.value) else PlanSheetStep.Saved
+                    is Call.Err ->
+                        if (sent.failure.isOffline) {
+                            deps.queue.outbox.queue(
+                                OutboxKind.CreatePlan,
+                                CreatePlanPayload.serializer(),
+                                CreatePlanPayload(request.body),
+                                deps.clock(),
+                            )
+                            PlanSheetStep.Queued
+                        } else {
+                            PlanSheetStep.Editing(draft, failure = sent.failure)
+                        }
+                }
+        }
+        return next
+    }
+
+    private suspend fun routine(
+        draft: PlanDraft,
+        send: suspend () -> Template,
+    ): PlanSheetStep =
+        when (val saved = signedIn(deps.onUnauthorized, send)) {
+            is Call.Ok -> PlanSheetStep.Saved
+            is Call.Err -> PlanSheetStep.Editing(draft, failure = saved.failure)
+        }
+}

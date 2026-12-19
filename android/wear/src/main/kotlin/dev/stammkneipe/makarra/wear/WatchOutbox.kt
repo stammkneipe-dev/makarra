@@ -10,6 +10,7 @@ import com.google.android.gms.wearable.WearableStatusCodes
 import dev.stammkneipe.makarra.model.WatchCommand
 import dev.stammkneipe.makarra.model.WatchContext
 import dev.stammkneipe.makarra.model.WatchPaths
+import dev.stammkneipe.makarra.model.WatchRevisionRules
 import dev.stammkneipe.makarra.model.WatchWire
 import dev.stammkneipe.makarra.model.awaitCallback
 import kotlinx.coroutines.CancellationException
@@ -55,13 +56,18 @@ class WatchOutbox(
     private val lock = Any()
     private val commands: MutableList<WatchCommand> = store.load().toMutableList()
 
-    /** Queues [command] behind the taps already waiting. An id already pending is kept once. */
+    /**
+     * Queues [command] behind the taps already waiting. An id already pending is kept once. As on
+     * iOS, a newer edit or complete of a set drops that set's older pending edits (it carries the
+     * newer values), and a newer finish drops an older one, so a retry sends one finish.
+     */
     fun enqueue(command: WatchCommand) {
         val changed =
             synchronized(lock) {
                 if (commands.any { it.id == command.id }) {
                     null
                 } else {
+                    commands.removeAll { pending -> command.supersedes(pending) }
                     commands.add(command)
                     store.save(commands)
                     commands.toList()
@@ -78,11 +84,31 @@ class WatchOutbox(
 
     /**
      * Takes one received phone snapshot: remembers it as [latestContext] and, for a workout,
-     * drops the commands its `applied` confirms. Idle and ended snapshots carry no confirmations.
+     * drops the commands its `applied` confirms. Idle and ended snapshots carry no confirmations;
+     * they drop a pending finish only. An older revision of the same workout changes nothing.
      */
     fun applyContext(context: WatchContext) {
+        // A late, older write of the same workout must not undo a newer one (#406 revision).
+        if (WatchRevisionRules.isStale(WatchContextStore.latest, context)) return
         WatchContextStore.latest = context
-        if (context is WatchContext.Workout) dropApplied(context.snapshot.applied)
+        when (context) {
+            is WatchContext.Workout -> dropApplied(context.snapshot.applied)
+            // The workout is over: a finish still waiting has nothing left to finish.
+            WatchContext.Idle, is WatchContext.Ended -> dropFinishes()
+        }
+    }
+
+    private fun dropFinishes() {
+        val changed =
+            synchronized(lock) {
+                if (commands.removeAll { it.action is WatchCommand.Action.Finish }) {
+                    store.save(commands)
+                    commands.toList()
+                } else {
+                    null
+                }
+            } ?: return
+        onChange(changed)
     }
 
     /**
@@ -202,6 +228,17 @@ class WatchOutbox(
                 }
             }
         }
+    }
+}
+
+/** True when this newer tap makes [older] pointless to send. */
+private fun WatchCommand.supersedes(older: WatchCommand): Boolean {
+    val previous = older.action
+    return when (val action = action) {
+        is WatchCommand.Action.Edit -> previous is WatchCommand.Action.Edit && previous.target == action.target
+        is WatchCommand.Action.Complete -> previous is WatchCommand.Action.Edit && previous.target == action.target
+        is WatchCommand.Action.Finish -> previous is WatchCommand.Action.Finish
+        WatchCommand.Action.SkipRest -> false
     }
 }
 

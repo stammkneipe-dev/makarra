@@ -33,6 +33,7 @@ import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.TokenStore
 import dev.stammkneipe.makarra.model.WatchEnding
 import dev.stammkneipe.makarra.model.WorkoutReducer
+import dev.stammkneipe.makarra.model.suggestedWeightKg
 import dev.stammkneipe.makarra.network.ClientVersion
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
 import dev.stammkneipe.makarra.training.EffectHandler
@@ -54,6 +55,7 @@ import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.MirrorPlanning
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.planning.PlanningQueue
+import dev.stammkneipe.makarra.ui.planning.TemplateSaver
 import dev.stammkneipe.makarra.ui.planning.signedIn
 import dev.stammkneipe.makarra.ui.settings.DiagnosticsSnapshot
 import dev.stammkneipe.makarra.ui.settings.GymStore
@@ -66,6 +68,7 @@ import dev.stammkneipe.makarra.ui.settings.SystemWeeklyReminder
 import dev.stammkneipe.makarra.ui.settings.WeeklyReminder
 import dev.stammkneipe.makarra.ui.settings.diagnosticsHost
 import dev.stammkneipe.makarra.ui.settings.signInKindFor
+import dev.stammkneipe.makarra.ui.share.ShareSource
 import dev.stammkneipe.makarra.ui.stats.StatsDeps
 import dev.stammkneipe.makarra.ui.tracking.MirrorTracking
 import dev.stammkneipe.makarra.ui.tracking.TrackerPage
@@ -74,6 +77,7 @@ import dev.stammkneipe.makarra.ui.tracking.TrackingImport
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import dev.stammkneipe.makarra.wear.PhoneWatchLink
 import dev.stammkneipe.makarra.wear.WatchLinkStore
+import dev.stammkneipe.makarra.wear.WatchReportingFinisher
 import dev.stammkneipe.makarra.wear.defaultWatchTransport
 import dev.stammkneipe.makarra.widget.GlanceWidgetRefresher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -150,6 +154,9 @@ class AppGraph(
 
     /** #291: gym profiles and the active equipment, shared by Einstellungen and the pickers. */
     val gyms = GymStore(api) { session.signOut() }
+
+    /** The share editor's records and week (iOS `WorkoutShareModel`); a 401 signs out through [session]. */
+    val shareSource = ShareSource(api) { session.signOut() }
 
     /** #154: the catalog screens; a 401 signs out through [session]. */
     val catalog = CatalogDeps(mirror, api) { session.signOut() }
@@ -276,21 +283,24 @@ class AppGraph(
      * and writes Health Connect at the watch version with that series.
      */
     val finisher: Finisher =
-        SignedInFinisher(
-            FinishWorkout(
-                drafts,
-                reducer,
-                api,
-                outbox,
-                clock,
-                FinishHealth(
-                    health,
-                    heartSeries = { draft -> watchLink.seriesAtFinish(draft.clientRequestId) },
-                    beforeHealth = { draft -> watchLink.publishEnded(WatchEnding.Saved(clock())) },
+        WatchReportingFinisher(
+            SignedInFinisher(
+                FinishWorkout(
+                    drafts,
+                    reducer,
+                    api,
+                    outbox,
+                    clock,
+                    FinishHealth(
+                        health,
+                        heartSeries = { draft -> watchLink.seriesAtFinish(draft.clientRequestId) },
+                        beforeHealth = { draft -> watchLink.publishEnded(WatchEnding.Saved(clock())) },
+                    ),
                 ),
+                session,
+                flusher,
             ),
-            session,
-            flusher,
+            watchLink.watchFinish,
         )
 
     fun liveWorkout(): LiveWorkoutViewModel {
@@ -309,9 +319,12 @@ class AppGraph(
                 mirror.profile()?.plateSettings() ?: dev.stammkneipe.makarra.model
                     .PlateSettings()
             },
+            suggestedWeight = ::suggestedWeight,
         ).also { model ->
             // #253: a draft the watch applied (or the ack settled) refreshes this screen in place.
             watchLink.onDraftApplied = model::refreshFromWatch
+            // A finish tapped on the watch runs the screen's own finish (#406 semantics).
+            watchLink.watchFinish.onRequested = model::finish
             // #172: the week of the posted session for the share card; unreadable means no ring.
             model.loadWeek = { date ->
                 when (val weeks = signedIn({ session.signOut() }) { api.weeks() }) {
@@ -321,6 +334,30 @@ class AppGraph(
             }
         }
     }
+
+    /**
+     * #125: the weight the progression hint suggests for [exerciseId]. Offline, without history, or for a hint
+     * this build cannot read there is none, and the sets stay empty, like iOS `try?`. A 401 signs out.
+     */
+    private suspend fun suggestedWeight(exerciseId: String): Double? =
+        when (val hint = signedIn({ session.signOut() }) { api.exerciseProgression(exerciseId) }) {
+            is Call.Ok -> hint.value?.suggestedWeightKg
+            is Call.Err -> null
+        }
+
+    /** "Als Vorlage speichern" (#ios parity): a 401 signs out; a saved template refreshes the mirror, best effort. */
+    val templateSaver =
+        TemplateSaver { sessionId, title ->
+            signedIn({ session.signOut() }) { api.templateFromSession(sessionId, title) }.also { saved ->
+                if (saved is Call.Ok) {
+                    try {
+                        mirror.refreshTemplates()
+                    } catch (ignored: ApiFailure) {
+                        // The template is stored; the plan list refreshes again when it opens.
+                    }
+                }
+            }
+        }
 
     /** The performed day of a workout started now (PLAN.md section 5). */
     fun today(): CalendarDate = DefaultCalendarRules.berlinToday(clock())

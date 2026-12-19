@@ -433,6 +433,13 @@ data class ExerciseProgress(
     @SerialName("last_e1rm_kg") val lastE1rmKg: Double?,
 )
 
+/** `GET /api/exercises/{id}/progression`. */
+@Serializable
+data class ExerciseProgression(
+    @SerialName("exercise_id") val exerciseId: String,
+    val suggestion: Progression,
+)
+
 /** An entry with a suggestion `kind` this build does not know is dropped. */
 @Serializable
 data class ProgressionOverview(

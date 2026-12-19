@@ -44,7 +44,7 @@ Non-goals:
 | HealthKit import and export                              | `HealthSync.swift`                                   | Health Connect, phase 8                                                       | 8     |
 | Watch sets, rest, heart rate                             | `ios/MakarraWatch`                                   | Data Layer and Health Services                                                | 9     |
 | Widgets, week and weight                                 | `ios/MakarraWidgets`                                 | Glance widgets, snapshot only, no token                                       | 10    |
-| Share card                                               | `ios/Makarra/Features/Share`                         | Static image. No Gold font or video                                           | 10    |
+| Share card                                               | `ios/Makarra/Features/Share`                         | Image on a photo (camera, Photo Picker) or plain. No Gold font or video       | 10    |
 | Settings, export, delete account, reminder Sunday 18:00  | `SettingsView.swift`                                 | Same                                                                          | 7     |
 | Codes and tier                                           | `CodeRedeemModel`, `EntitlementStore`                | Redeem and show the tier. Do not download the Gold pack                       | 7     |
 | Live Activity                                            | `RestActivityController.swift`                       | Ongoing notification with a countdown chronometer                             | 5     |

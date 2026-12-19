@@ -28,8 +28,7 @@ sealed interface FlushResult {
  * [RowOutcome.Retry] or [RowOutcome.SignOut] stops the flush, so a row the server refuses for good never
  * blocks later rows (#210).
  *
- * A row this build cannot send stays queued and is passed over: a payload that does not decode, or
- * [OutboxKind.CreatePlan], which has no [MakarraApi] call yet.
+ * A row this build cannot send stays queued and is passed over: a payload that does not decode.
  */
 class OutboxFlusher(
     private val outbox: Outbox,
@@ -192,7 +191,10 @@ class OutboxFlusher(
                 api.deleteTemplate(decode(DeleteTemplatePayload.serializer(), json).id)
                 true
             }
-            OutboxKind.CreatePlan -> false
+            OutboxKind.CreatePlan -> {
+                api.createPlan(decode(CreatePlanPayload.serializer(), json).body)
+                true
+            }
         }
     }
 

@@ -211,6 +211,9 @@ interface MakarraApi {
 
     suspend fun deletePlan(id: String)
 
+    /** `POST /api/plans`: a one-off plan. A retry with the same `client_request_id` replays (200). */
+    suspend fun createPlan(body: NewPlan): Idempotent<Plan>
+
     suspend fun templates(): List<Template>
 
     suspend fun createTemplate(body: TemplateWrite): Idempotent<Template>
@@ -222,7 +225,7 @@ interface MakarraApi {
 
     suspend fun deleteTemplate(id: String)
 
-    /** `POST /api/sessions/{id}/template`: a template from the logged sets of one strength session ("Als Vorlage speichern"). */
+    /** `POST /api/sessions/{id}/template` ("Als Vorlage speichern"): a template from one session's logged sets. */
     suspend fun templateFromSession(
         sessionId: String,
         title: String,
@@ -241,9 +244,24 @@ interface MakarraApi {
         patch: ProgramPatch,
     ): Program
 
+    /** `POST /api/programs` from own templates; the server copies each template with default rules. */
+    suspend fun createProgram(body: NewProgram): Idempotent<Program>
+
+    /** Own programs only; a built-in one is [ApiFailure.Conflict]. A running copy stays. */
+    suspend fun deleteProgram(id: String)
+
     suspend fun currentProgramRun(): ProgramRun?
 
     suspend fun startProgramRun(body: NewProgramRun): Idempotent<ProgramRun>
+
+    /** `POST /api/program-runs` with `repeat_of`: the same copy again, its end weights as start weights. */
+    suspend fun repeatProgramRun(body: RepeatProgramRun): Idempotent<ProgramRun>
+
+    /** `PATCH /api/program-runs/{id}`, one change per call like iOS `ProgramRunPatch`. */
+    suspend fun updateProgramRun(
+        id: String,
+        patch: ProgramRunPatch,
+    ): ProgramRun
 
     suspend fun nextProgramPlan(runId: String): Plan
 
@@ -276,6 +294,12 @@ interface MakarraApi {
     suspend fun history(exerciseId: String): ExerciseHistory
 
     suspend fun personalBest(exerciseId: String): PersonalBest
+
+    /**
+     * `GET /api/exercises/{id}/progression`: the next-session suggestion the live workout prefills weights from
+     * (#125). Null when the suggestion `kind` is newer than this build.
+     */
+    suspend fun exerciseProgression(exerciseId: String): Progression?
 
     suspend fun muscleVolume(weeks: Int): MuscleVolume
 
@@ -329,6 +353,66 @@ data class NewProgramRun(
     val replace: Boolean,
     /** Empty lets the server take the heaviest set of the last session with each exercise. */
     @SerialName("start_weights") val startWeights: List<StartWeight> = emptyList(),
+)
+
+/** `POST /api/program-runs` for a finished run ("Wiederholen"): `repeat_of` instead of `program_id`. */
+@Serializable
+data class RepeatProgramRun(
+    @SerialName("client_request_id") val clientRequestId: String,
+    @SerialName("repeat_of") val repeatOf: String,
+    val weekdays: List<Weekday>,
+    val progressive: Boolean,
+    val replace: Boolean,
+    @SerialName("start_weights") val startWeights: List<StartWeight> = emptyList(),
+)
+
+/** One change of a running program. The server re-plans from tomorrow for [ChangeDays]. */
+sealed interface ProgramRunPatch {
+    /** Empty means no fixed days: the next session starts whenever the user wants. */
+    data class ChangeDays(
+        val weekdays: List<Weekday>,
+    ) : ProgramRunPatch
+
+    data class SetProgressive(
+        val progressive: Boolean,
+    ) : ProgramRunPatch
+
+    /** `status: ended`: deletes the run's open plans, done ones stay. */
+    data object End : ProgramRunPatch
+
+    /** `dismissed: true`: closes a finished run's summary. */
+    data object Dismiss : ProgramRunPatch
+}
+
+/**
+ * `POST /api/plans`. [exercises] use the template exercise shape: `PlanCreate.exercises` and
+ * `TemplateCreate.exercises` share one schema (src/plan-schemas.ts).
+ */
+@Serializable
+data class NewPlan(
+    @SerialName("client_request_id") val clientRequestId: String,
+    @SerialName("planned_on") val plannedOn: CalendarDate,
+    val title: String,
+    val notes: String?,
+    val exercises: List<TemplateExercise>,
+)
+
+/** One workout of a composed program: an own template the server copies now. */
+@Serializable
+data class NewProgramWorkout(
+    val title: String,
+    @SerialName("template_id") val templateId: String,
+)
+
+/** `POST /api/programs` as the iOS composer sends it. Null [deloadWeek] is no lighter week. */
+@Serializable
+data class NewProgram(
+    @SerialName("client_request_id") val clientRequestId: String,
+    val title: String,
+    @SerialName("sessions_per_week") val sessionsPerWeek: Int,
+    val weeks: Int,
+    @SerialName("deload_week") val deloadWeek: Int?,
+    val workouts: List<NewProgramWorkout>,
 )
 
 /** One typed start weight of a program run, in kg; per dumbbell for a dumbbell program. */

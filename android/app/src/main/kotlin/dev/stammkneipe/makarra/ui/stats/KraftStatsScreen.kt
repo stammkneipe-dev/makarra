@@ -102,14 +102,7 @@ fun KraftStatsScreen(
             }
             calculatorSection(state)
             section(R.string.stats_muscles_title, state.muscles) { list ->
-                item {
-                    DashCard {
-                        list.forEachIndexed { index, summary ->
-                            if (index > 0) HorizontalDivider(color = dashColors().hairline)
-                            MuscleRow(summary)
-                        }
-                    }
-                }
+                item { MuscleVolumeCard(list, state.muscleWeeks) }
             }
         }
     }
@@ -287,7 +280,10 @@ internal fun ProgressRow(
 }
 
 @Composable
-internal fun MuscleRow(summary: MuscleSummary) {
+internal fun MuscleRow(
+    summary: MuscleSummary,
+    modifier: Modifier = Modifier,
+) {
     val average = summary.averageSets
     CardListItem(
         headlineContent = { Text(stringResource(summary.muscle.label())) },
@@ -300,7 +296,7 @@ internal fun MuscleRow(summary: MuscleSummary) {
                 },
             )
         },
-        modifier = Modifier.heightIn(min = 48.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
     )
 }
 
@@ -322,4 +318,4 @@ private fun CardListItem(
 }
 
 /** Fractional sets (secondary muscles count half) at one decimal, as sent. */
-private fun sets(value: Double): String = String.format(Locale.ROOT, "%.1f", value)
+internal fun sets(value: Double): String = String.format(Locale.ROOT, "%.1f", value)

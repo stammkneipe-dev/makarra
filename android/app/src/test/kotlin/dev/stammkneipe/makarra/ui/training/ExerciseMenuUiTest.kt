@@ -111,6 +111,7 @@ class ExerciseMenuUiTest {
         compose.waitForIdle()
         assertEquals(listOf("row", "bank"), active(model).exercises.map { it.exerciseId })
 
+        compose.onNodeWithContentDescription("Trainingsoptionen").performClick()
         compose.onNodeWithText("Reihenfolge").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Ein Supersatz bewegt sich als Ganzes.").assertExists()
