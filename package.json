@@ -12,6 +12,7 @@
     "@cloudflare/workers-oauth-provider": "1.4.0",
     "@modelcontextprotocol/server": "2.4.0",
     "hono": "4.13.22",
+    "openai": "6.49.0",
     "openid-client": "6.9.0",
     "zod": "4.6.7"
   },

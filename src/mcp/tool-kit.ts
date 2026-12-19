@@ -26,7 +26,8 @@ export interface ToolSpec<S extends StandardSchemaWithJSON> {
   readonly description: string;
   readonly annotations: ToolAnnotations;
   readonly input: S;
-  readonly run: ToolCallback<S>;
+  readonly run: ToolCallback<S> &
+    ((input: StandardSchemaWithJSON.InferOutput<S>) => Promise<CallToolResult>);
 }
 
 /** Registers one tool on the request's server; tools never see the server itself. */

@@ -104,13 +104,17 @@ fun OnboardingFlow(
                         },
                         next = next,
                     )
-                OnboardingStep.Plan ->
+                OnboardingStep.Plan -> {
+                    dev.stammkneipe.makarra.ui.ai.AiEntry(answers) {
+                        callbacks.finish(OnboardingResult(frequency, null))
+                    }
                     PlanStep(
                         inputs.programs?.let { ProgramSuggestion.pick(answers, it) },
                         loading = inputs.programs == null,
                         onOpen = { id -> callbacks.finish(OnboardingResult(frequency, id)) },
                         onLater = { callbacks.finish(OnboardingResult(frequency, null)) },
                     )
+                }
             }
         }
     }

@@ -31,6 +31,8 @@ const READ_TOOLS = [
 
 const WRITE_TOOLS = [
   "create_plan",
+  "create_schedule",
+  "edit_plan",
   "delete_plan",
   "create_template",
   "log_bodyweight",

@@ -128,6 +128,10 @@ private fun SettingsList(
         tokens(state.tokens, actions)
         diagnosticsItems(state.diagnostics)
         item(key = SettingsSection.Intro.name) { entries.onboarding() }
+        item {
+            dev.stammkneipe.makarra.ui.ai
+                .AiEntry()
+        }
         signOutItem(actions::signOut)
     }
 }
