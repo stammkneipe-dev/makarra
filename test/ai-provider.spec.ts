@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
 import { createApp } from "../src/app";
-import { client, profile } from "../src/services/ai-provider";
+import { client, profile, provider } from "../src/services/ai-provider";
 import type { Provider } from "../src/services/ai-provider";
 import { readRequest } from "../src/mcp/ai-reads";
 import { messageSchema } from "../src/services/ai-coach";
@@ -17,6 +17,16 @@ const config: Provider = {
   COACH_BASE_URL: "https://ai-gateway.vercel.sh/v1",
   COACH_MODEL: "test",
 };
+
+it("admits every account with * and only listed accounts otherwise", () => {
+  const open = { ...env, ...config, COACH_ALLOWLIST: "*" };
+  const listed = { ...env, ...config, COACH_ALLOWLIST: "alice, bob" };
+
+  expect(provider(open, "new-account")).not.toBeNull();
+  expect(provider(listed, "bob")).not.toBeNull();
+  expect(provider(listed, "carol")).toBeNull();
+  expect(provider({ ...listed, COACH_ALLOWLIST: " , " }, "")).toBeNull();
+});
 
 it("constructs a Workers request without forwarding credentials on redirects", async () => {
   const requests: Request[] = [];
