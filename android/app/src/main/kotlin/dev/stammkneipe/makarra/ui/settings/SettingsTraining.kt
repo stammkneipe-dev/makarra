@@ -18,12 +18,15 @@ import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.health.HealthAccess
 import dev.stammkneipe.makarra.ui.dashColors
 
-/** The Training card: warm-up sets, keep-screen-on (#373), the Sunday reminder and Health Connect. */
+/**
+ * The Training card in iOS order: warm-up sets, the exercise catalog (where iOS lists "Eigene Übungen"),
+ * then keep-screen-on (#373).
+ */
 @Composable
 internal fun TrainingSettings(
     state: SettingsState,
     actions: SettingsActions,
-    services: SettingsServices,
+    catalog: @Composable () -> Unit,
 ) {
     SwitchRow(
         R.string.settings_warmups,
@@ -32,21 +35,28 @@ internal fun TrainingSettings(
         actions::warmups,
     )
     HorizontalDivider(color = dashColors().hairline)
+    catalog()
+    HorizontalDivider(color = dashColors().hairline)
     SwitchRow(
         R.string.settings_keep_screen_on,
         R.string.settings_keep_screen_on_hint,
         state.keepScreenOn,
         actions::keepScreenOn,
     )
-    HorizontalDivider(color = dashColors().hairline)
+}
+
+/** "Erinnerung", its own section after the gyms as on iOS `ReminderSection`. */
+@Composable
+internal fun ReminderSetting(
+    state: SettingsState,
+    actions: SettingsActions,
+) {
     SwitchRow(
         R.string.settings_reminder,
         R.string.settings_reminder_hint,
         state.reminder,
         actions::reminder,
     )
-    HorizontalDivider(color = dashColors().hairline)
-    HealthRow(services.health, actions::connectHealth)
 }
 
 @Composable
@@ -72,7 +82,7 @@ private fun SwitchRow(
 
 /** #166: one sentence when Health Connect is missing; otherwise the state and the permission sheet. */
 @Composable
-private fun HealthRow(
+internal fun HealthRow(
     access: HealthAccess?,
     onConnect: () -> Unit,
 ) {
@@ -91,8 +101,8 @@ private fun HealthRow(
         }
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text(stringResource(R.string.health_title)) },
-        supportingContent = hint?.let { { Text(stringResource(it)) } },
+        // The section header already says "Health Connect"; the row says the state.
+        headlineContent = { Text(stringResource(hint ?: R.string.health_title)) },
         trailingContent =
             button?.let { label ->
                 {

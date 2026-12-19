@@ -66,6 +66,7 @@ import dev.stammkneipe.makarra.ui.settings.SystemWeeklyReminder
 import dev.stammkneipe.makarra.ui.settings.WeeklyReminder
 import dev.stammkneipe.makarra.ui.settings.diagnosticsHost
 import dev.stammkneipe.makarra.ui.settings.signInKindFor
+import dev.stammkneipe.makarra.ui.share.ShareSource
 import dev.stammkneipe.makarra.ui.stats.StatsDeps
 import dev.stammkneipe.makarra.ui.tracking.MirrorTracking
 import dev.stammkneipe.makarra.ui.tracking.TrackerPage
@@ -150,6 +151,9 @@ class AppGraph(
 
     /** #291: gym profiles and the active equipment, shared by Einstellungen and the pickers. */
     val gyms = GymStore(api) { session.signOut() }
+
+    /** The share editor's records and week (iOS `WorkoutShareModel`); a 401 signs out through [session]. */
+    val shareSource = ShareSource(api) { session.signOut() }
 
     /** #154: the catalog screens; a 401 signs out through [session]. */
     val catalog = CatalogDeps(mirror, api) { session.signOut() }

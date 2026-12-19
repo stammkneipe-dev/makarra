@@ -1,5 +1,7 @@
 package dev.stammkneipe.makarra.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -10,18 +12,38 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.DashMuted
 
-/** Account header, export, delete, and the diagnostics at the very end of the settings list. */
+/** "Konto" as on iOS: tier and code, export, delete. The tokens follow in their own section. */
 internal fun LazyListScope.accountItems(
     state: SettingsState,
     actions: SettingsActions,
 ) {
-    item { Header(R.string.settings_account) }
-    item { WideButton(R.string.settings_export, actions::export) }
-    item {
-        OutlinedButton(onClick = actions::delete, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.settings_delete), color = MaterialTheme.colorScheme.error)
+    item(key = SettingsSection.Account.name) {
+        Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
+            Header(R.string.settings_account)
+            DashCard { TierRow(state.tier) }
+            DashCard { RedeemForm(actions::redeem) }
+            state.redeemed?.let { Text(it.label, style = MaterialTheme.typography.bodyMedium) }
+            WideButton(R.string.settings_export, actions::export)
+            OutlinedButton(onClick = actions::delete, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.settings_delete), color = MaterialTheme.colorScheme.error)
+            }
         }
     }
-    diagnosticsItems(state.diagnostics)
+}
+
+/**
+ * "Abmelden", the last section as on iOS (`SettingsView` Abmelden): no confirmation, this device only.
+ * It never depends on the account loading, so an offline user can always sign out.
+ */
+internal fun LazyListScope.signOutItem(onSignOut: () -> Unit) {
+    item(key = SettingsSection.SignOut.name) {
+        Column(verticalArrangement = Arrangement.spacedBy(Dash.row)) {
+            WideButton(R.string.settings_sign_out, onSignOut)
+            DashMuted(stringResource(R.string.settings_sign_out_hint))
+        }
+    }
 }

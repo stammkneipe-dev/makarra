@@ -174,6 +174,9 @@ class SettingsViewModel(
         mutableState.update { it.copy(reminder = on) }
     }
 
+    /** "Abmelden": no server call, like iOS; the session state change leaves the signed-in shell. */
+    suspend fun signOut() = onSignedOut()
+
     fun dismiss() = mutableState.update { it.copy(failure = null, redeemed = null, profileSaved = false) }
 
     private fun fail(failure: ApiFailure) = mutableState.update { it.copy(failure = failure, profileSaved = false) }
