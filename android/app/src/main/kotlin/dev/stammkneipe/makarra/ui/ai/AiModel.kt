@@ -70,7 +70,7 @@ internal class AiModel(
         val receipt = api.aiDecision(card, accept)
         pending = null
         saved = accept && receipt.ok
-        if (saved && card.kind in setOf("start", "ready")) finish()
+        if (saved && card.kind in setOf("start", "ready", "schedule")) finish()
     }
 
     private suspend fun refresh() {
