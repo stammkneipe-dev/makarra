@@ -52,6 +52,7 @@ export async function startProgramRun(
   userId: string,
   clock: Clock,
   locale: Locale,
+  expectedActive?: string | null,
 ): Promise<StartedRun> {
   const now = clock();
   const today = berlinToday(now);
@@ -74,6 +75,9 @@ export async function startProgramRun(
     };
 
   const active = await activeRunId(db, userId, locale);
+
+  if (expectedActive !== undefined && expectedActive !== (active ?? null))
+    return { ok: false, status: 409, body: activeConflict(active ?? "") };
 
   if (active !== undefined && body.replace !== true)
     return { ok: false, status: 409, body: activeConflict(active) };

@@ -57,11 +57,16 @@ private struct PlanOverview: View {
     @State private var savingTemplate: TemplateSaveRequest?
     @State private var sharing: StrengthWorkout?
     @State private var builder: SessionBuilderModel?
+    @State private var coach = false
 
     var body: some View {
         content
             .navigationTitle(AppTab.kraft.title)
+            .sheet(isPresented: $coach, onDismiss: { Task { await reload() } }) { AICoach(app: training.app) }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("KI-Coach") { coach = true }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         builder = SessionBuilderModel(app: training.app)
