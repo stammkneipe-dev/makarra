@@ -179,7 +179,7 @@ enum ShareStats {
 
     /// "30 kg × 10": the load first, as lifters say it.
     static func set(_ set: SetEntry) -> String {
-        "\(LogFormat.kg(set.weightKg, locale: locale)) × \(set.reps)"
+        "\(LogFormat.loadKg(set.weightKg, locale: locale)) × \(set.reps)"
     }
 
     /// "Mittwoch, 2. Dezember 2026". Absolute, because the image outlives "Heute".

@@ -9,6 +9,8 @@ struct StopwatchButton: View {
     /// "Satz 1" or "Intervall 1", for VoiceOver.
     let label: String
     let tint: Color
+    /// Blocks completion while the typed weight is invalid (#41).
+    var weightInvalid = false
 
     private var running: WorkoutDraft.Stopwatch? {
         training.draft?.stopwatch.flatMap { $0.setID == set.id ? $0 : nil }
@@ -41,7 +43,7 @@ struct StopwatchButton: View {
             .frame(minWidth: 44, minHeight: 44)
         }
         .buttonStyle(.borderless)
-        .disabled(blocked)
+        .disabled(blocked || (weightInvalid && !set.done))
         .accessibilityLabel(accessibilityText)
     }
 
@@ -71,8 +73,10 @@ struct TimeSetRow: View {
     let label: String
     let status: SetHighlight.Status?
     let focused: FocusState<UUID?>.Binding
+    @Binding var invalidWeightSet: UUID?
 
     private var running: Bool { training.draft?.stopwatch?.setID == set.id }
+    private var weightInvalid: Bool { invalidWeightSet == set.id }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.unit) {
@@ -103,8 +107,19 @@ struct TimeSetRow: View {
             .accessibilityLabel(String(localized: "Zielzeit"))
             .accessibilityValue(HoldFormat.duration(seconds))
             .disabled(set.done || running)
-            WeightField(training: training, exerciseID: exerciseID, set: set, focused: focused)
-            StopwatchButton(training: training, exerciseID: exerciseID, set: set, label: label, tint: Color.kraftInk)
+            VStack(alignment: .leading, spacing: 0) {
+                WeightField(training: training, exerciseID: exerciseID, set: set, focused: focused, invalid: Binding(
+                    get: { invalidWeightSet == set.id },
+                    set: { invalidWeightSet = $0 ? set.id : nil }
+                ))
+                if weightInvalid {
+                    Text(WeightInput.rangeMessage)
+                        .font(.caption2)
+                        .foregroundStyle(Color.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            StopwatchButton(training: training, exerciseID: exerciseID, set: set, label: label, tint: Color.kraftInk, weightInvalid: weightInvalid)
         }
     }
 

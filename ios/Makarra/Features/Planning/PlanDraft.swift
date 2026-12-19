@@ -8,6 +8,8 @@ struct PlanItem: Equatable, Identifiable, Sendable {
         var reps: Int
         var weightKg: Double?
         var restSeconds: Int
+        /// A timed warm-up's hold seconds (ADR-016, #51); nil for a rep warm-up.
+        var holdSeconds: Int? = nil
     }
 
     struct Interval: Equatable, Sendable {
@@ -41,7 +43,7 @@ struct PlanItem: Equatable, Identifiable, Sendable {
     let exerciseID: String
     let name: String
     private(set) var targets: Targets
-    /// Warm-ups before the strength sets (ADR-009); always empty on a cardio item.
+    /// Warm-ups before the strength or hold sets (ADR-009); always empty on a cardio item.
     var warmups: [Lift] = [] {
         didSet { if isCardio { warmups = [] } }
     }
@@ -54,7 +56,7 @@ struct PlanItem: Equatable, Identifiable, Sendable {
         self.id = id
         self.exerciseID = exerciseID
         self.name = name
-        if case .strength = targets { self.warmups = warmups }
+        if case .cardio = targets {} else { self.warmups = warmups }
         switch targets {
         case .strength(let lifts) where lifts.isEmpty:
             self.targets = .strength([Lift(reps: Self.defaultReps, weightKg: nil, restSeconds: Self.defaultRest)])
@@ -205,8 +207,13 @@ struct PlanItem: Equatable, Identifiable, Sendable {
         case .hold(let holds): holds.map { .hold(seconds: $0.seconds, weightKg: $0.weightKg, restSeconds: $0.restSeconds) }
         case .cardio(let intervals): intervals.map { .cardio($0.interval, restSeconds: $0.restSeconds) }
         }
-        // A time item's warm-up has no hold of its own in the sheet; the live workout adds one.
-        let warmupSets: [NewTargetSet] = isTimed ? [] : warmups.map { .strength(reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds) }
+        let warmupSets: [NewTargetSet] = isCardio ? [] : warmups.map { lift in
+            if isTimed {
+                .hold(seconds: lift.holdSeconds ?? HoldFormat.starter, weightKg: lift.weightKg, restSeconds: lift.restSeconds)
+            } else {
+                .strength(reps: lift.reps, weightKg: lift.weightKg, restSeconds: lift.restSeconds)
+            }
+        }
         return NewTargetExercise(exerciseID: exerciseID, superset: superset, warmupSets: warmupSets, sets: sets)
     }
 
@@ -289,7 +296,7 @@ struct PlanDraft: Equatable, Sendable {
         let items = workout.exercises.filter { !$0.sets.isEmpty }.map { exercise in
             PlanItem(exerciseID: exercise.exerciseID, name: exercise.displayName, targets: PlanItem.targets(exercise.sets.map {
                 ($0.reps, $0.cardio == nil || exercise.isTimed ? $0.weightKg : nil, PlanItem.defaultRest, $0.cardio)
-            }, timed: exercise.isTimed), warmups: exercise.warmupSets.map { .init(reps: $0.reps, weightKg: $0.weightKg, restSeconds: WarmupRamp.restSeconds) })
+            }, timed: exercise.isTimed), warmups: exercise.warmupSets.map { .init(reps: $0.reps, weightKg: $0.weightKg, restSeconds: WarmupRamp.restSeconds, holdSeconds: exercise.isTimed ? ($0.durationS ?? $0.cardio?.durationS) : nil) })
                 .grouped(exercise.superset)
         }
         return PlanDraft(origin: .fresh, title: workout.notes ?? String(localized: "Letztes Training"), items: items, requestID: requestID)
@@ -300,7 +307,7 @@ struct PlanDraft: Equatable, Sendable {
         let items = template.exercises.map { exercise in
             PlanItem(exerciseID: exercise.exerciseID, name: exercise.displayName, targets: PlanItem.targets(exercise.sets.map {
                 ($0.reps, $0.weightKg, $0.restSeconds, $0.cardio)
-            }, timed: exercise.isTimed), warmups: exercise.warmupSets.map { .init(reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds) })
+            }, timed: exercise.isTimed), warmups: exercise.warmupSets.map { .init(reps: $0.reps, weightKg: $0.weightKg, restSeconds: $0.restSeconds, holdSeconds: exercise.isTimed ? ($0.durationS ?? $0.cardio?.durationS) : nil) })
                 .grouped(exercise.superset)
         }
         var draft = PlanDraft(origin: .template(id: template.id), title: template.title, items: items, requestID: requestID)

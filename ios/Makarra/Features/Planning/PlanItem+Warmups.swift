@@ -5,6 +5,9 @@ extension PlanItem {
     /// "20 × 10 · 40 × 5", or empty without warm-ups.
     var warmupSummary: String {
         warmups.map { lift in
+            if let seconds = lift.holdSeconds {
+                return HoldFormat.hold(seconds: seconds, weightKg: lift.weightKg)
+            }
             let weight = lift.weightKg.map { $0.formatted() } ?? "–"
             return "\(weight) × \(lift.reps)"
         }

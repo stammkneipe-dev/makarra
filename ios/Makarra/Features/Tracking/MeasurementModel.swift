@@ -138,8 +138,7 @@ extension Endpoint where Response == Measurement {
 /// The cm field's text: a comma or a dot, kept inside the server's 1...500 range.
 enum MeasurementInput {
     static func parse(_ text: String) -> Double? {
-        let trimmed = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
-        guard let value = Double(trimmed), MeasurementKind.range.contains(value) else { return nil }
+        guard let value = WeightInput.normalizedNumber(text), MeasurementKind.range.contains(value) else { return nil }
         return value
     }
 

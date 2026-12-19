@@ -68,7 +68,7 @@ enum LogFormat {
     static func set(_ set: SetEntry, timed: Bool = false, locale: Locale = .current) -> String {
         if timed, let seconds = set.durationS { return HoldFormat.hold(seconds: seconds, weightKg: set.weightKg, locale: locale) }
         if let interval = set.cardio { return CardioFormat.interval(interval, locale: locale) }
-        return "\(set.reps) × \(kg(set.weightKg, locale: locale))"
+        return "\(set.reps) × \(loadKg(set.weightKg, locale: locale))"
     }
 
     /// "Drop · RPE 8,5 · RIR 2" for a set with a set type or rating (#288); nil for a plain set.
@@ -84,6 +84,11 @@ enum LogFormat {
 
     static func kg(_ value: Double, locale: Locale = .current) -> String {
         String(localized: "\(value.formatted(.number.precision(.fractionLength(0...1)).locale(locale))) kg")
+    }
+
+    /// Sets carry quarter kilos like 61.25 kg through to history (#55); body mass keeps one decimal.
+    static func loadKg(_ value: Double, locale: Locale = .current) -> String {
+        String(localized: "\(value.formatted(.number.precision(.fractionLength(0...2)).locale(locale))) kg")
     }
 }
 

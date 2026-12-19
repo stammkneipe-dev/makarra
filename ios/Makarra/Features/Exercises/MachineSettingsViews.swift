@@ -42,13 +42,25 @@ struct MachineSettingsSection: View {
 
     var body: some View {
         let settings = app.machineSettings.settings(for: exerciseID)
+        let state = app.machineSettings.state(for: exerciseID)
         Section("Einstellungen") {
-            ForEach(settings, id: \.label) { setting in
-                LabeledContent(setting.label, value: setting.value)
-                    .typeRole(.body)
-            }
-            Button(settings.isEmpty ? "Einstellungen merken" : "Einstellungen ändern", systemImage: "slider.horizontal.3") {
-                editing = true
+            if case .failed(let error) = state {
+                Text(error.userMessage)
+                    .typeRole(.footnote)
+                    .foregroundStyle(Color.inkSecondary)
+                Button("Erneut") { Task { await app.machineSettings.load(exerciseID: exerciseID, using: app, retry: true) } }
+            } else {
+                ForEach(settings, id: \.label) { setting in
+                    LabeledContent(setting.label, value: setting.value)
+                        .typeRole(.body)
+                }
+                if case .loading = state {
+                    ProgressView()
+                } else if app.machineSettings.isLoaded(exerciseID) {
+                    Button(settings.isEmpty ? "Einstellungen merken" : "Einstellungen ändern", systemImage: "slider.horizontal.3") {
+                        editing = true
+                    }
+                }
             }
         }
         .listRowBackground(Color.surface)
