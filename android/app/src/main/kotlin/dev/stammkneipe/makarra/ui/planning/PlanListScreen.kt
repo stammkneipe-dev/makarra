@@ -1,8 +1,5 @@
 package dev.stammkneipe.makarra.ui.planning
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -19,22 +16,19 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ApiFailure
@@ -192,41 +186,6 @@ internal fun PlanSummary(plan: Plan) {
         if (count == null) status else stringResource(R.string.planning_exercise_count, count) + " · " + status,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-@Composable
-private fun TemplateRow(
-    template: Template,
-    actions: PlanListActions,
-) {
-    val locale = currentLocale()
-    val days = template.weekdays.filter(Weekdays::isValid).joinToString(", ") { weekdayShort(it, locale) }
-    ListItem(
-        headlineContent = { Text(template.title, style = MaterialTheme.typography.titleMedium) },
-        supportingContent = {
-            Text(if (days.isEmpty()) stringResource(R.string.planning_template_no_days) else days)
-        },
-        trailingContent =
-            if (template.weekdays.isEmpty()) {
-                null
-            } else {
-                {
-                    val label = stringResource(R.string.planning_routine_active, template.title)
-                    Switch(
-                        checked = !template.paused,
-                        onCheckedChange = { active -> actions.pause(template, !active) },
-                        modifier = Modifier.semantics { this.contentDescription = label },
-                    )
-                }
-            },
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = Dash.touchTarget)
-                .clip(MaterialTheme.shapes.large)
-                .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), MaterialTheme.shapes.large)
-                .clickable(role = Role.Button) { actions.editTemplate(template) },
     )
 }
 

@@ -27,12 +27,17 @@ sealed interface PlanOrigin {
     data class FromTemplate(
         val id: String,
     ) : PlanOrigin
+
+    /** A suggested starter: saved as a template too, so it shows under Vorlagen next time (iOS `.starter`). */
+    data object FromStarter : PlanOrigin
 }
 
 /** What one save sends: a plan for one day, or a routine (a template with weekdays). */
 sealed interface PlanRequest {
+    /** [starter] is the template a starter is saved as before its plan; null for every other origin. */
     data class Create(
         val body: NewPlan,
+        val starter: TemplateWrite? = null,
     ) : PlanRequest
 
     data class CreateRoutine(
@@ -78,27 +83,30 @@ data class PlanDraft(
     /** The request for [today], or null while the form cannot be saved. */
     fun request(today: CalendarDate): PlanRequest? {
         if (!canSave) return null
+        val starter = templateWrite(emptyList()).takeIf { origin == PlanOrigin.FromStarter }
         return when (timing) {
-            PlanTiming.Today -> PlanRequest.Create(plan(today))
-            PlanTiming.Date -> date?.let { PlanRequest.Create(plan(it)) }
+            PlanTiming.Today -> PlanRequest.Create(plan(today), starter)
+            PlanTiming.Date -> date?.let { PlanRequest.Create(plan(it), starter) }
             PlanTiming.Weekly -> {
-                val write =
-                    TemplateWrite(
-                        clientRequestId = "$requestId-template",
-                        title = trimmedTitle,
-                        notes = null,
-                        weekdays = weekdays.sorted(),
-                        weights = if (progressive) TemplateWeights.Progressive else TemplateWeights.Fixed,
-                        paused = false,
-                        exercises = exercises,
-                    )
+                val write = templateWrite(weekdays.sorted())
                 when (val from = origin) {
-                    PlanOrigin.Fresh -> PlanRequest.CreateRoutine(write)
+                    PlanOrigin.Fresh, PlanOrigin.FromStarter -> PlanRequest.CreateRoutine(write)
                     is PlanOrigin.FromTemplate -> PlanRequest.UpdateRoutine(from.id, write)
                 }
             }
         }
     }
+
+    private fun templateWrite(days: List<Weekday>) =
+        TemplateWrite(
+            clientRequestId = "$requestId-template",
+            title = trimmedTitle,
+            notes = null,
+            weekdays = days,
+            weights = if (progressive) TemplateWeights.Progressive else TemplateWeights.Fixed,
+            paused = false,
+            exercises = exercises,
+        )
 
     private fun plan(on: CalendarDate) = NewPlan(requestId, on, trimmedTitle, null, exercises)
 
@@ -209,6 +217,14 @@ data class PlanDraft(
                 progressive = true,
                 requestId = requestId,
             )
+
+        /** A starter or the last workout: its exercises under [title], planned for today. */
+        fun of(
+            origin: PlanOrigin,
+            title: String,
+            exercises: List<TemplateExercise>,
+            requestId: String = appRequestId(),
+        ): PlanDraft = empty(title, requestId).copy(origin = origin, exercises = exercises.positioned())
 
         /** A routine opens on its weekdays and weights; a plain template opens on today, like iOS. */
         fun from(

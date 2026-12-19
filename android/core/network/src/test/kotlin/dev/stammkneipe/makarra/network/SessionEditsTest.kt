@@ -159,6 +159,5 @@ class SessionEditsTest {
             """{"id":"e1","exercise_id":"bench","exercise_name":"Bench Press","exercise_name_de":"Bankdrücken",
                 "exercise_display_name":"Bankdrücken","exercise_measure":"reps","exercise_equipment":null,
                 "position":2,"notes":null,"superset":null,"warmup_sets":[],"sets":[]}"""
-
     }
 }

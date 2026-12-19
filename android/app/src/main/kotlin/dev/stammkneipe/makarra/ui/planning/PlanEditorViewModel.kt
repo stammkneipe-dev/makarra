@@ -9,7 +9,11 @@ import dev.stammkneipe.makarra.model.DefaultCalendarRules
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.model.Plan
+import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.Template
+import dev.stammkneipe.makarra.model.TemplateExercise
+import dev.stammkneipe.makarra.model.WorkoutType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +25,18 @@ interface PlanEditorActions {
     fun chooseEmpty()
 
     fun choose(template: Template)
+
+    /** "Letztes Training wiederholen"; [fallbackTitle] when the workout has no notes. */
+    fun repeat(
+        session: StrengthSession,
+        fallbackTitle: String,
+    )
+
+    /** One of the "Vorschläge", with the names the screen resolved. */
+    fun chooseStarter(
+        title: String,
+        exercises: List<TemplateExercise>,
+    )
 
     fun edit(change: (PlanDraft) -> PlanDraft)
 
@@ -58,10 +74,20 @@ sealed interface PlanSheetStep {
     data object Saved : PlanSheetStep
 }
 
+/**
+ * [lastWorkout] is the newest strength workout with sets, for "Letztes Training wiederholen". [loaded] is
+ * true once the server listed the templates; only then may [showsStarters] offer the suggestions.
+ */
 data class PlanSheetState(
     val step: PlanSheetStep = PlanSheetStep.Source,
     val templates: List<Template> = emptyList(),
-)
+    val lastWorkout: StrengthSession? = null,
+    val loaded: Boolean = false,
+) {
+    /** The suggested starters show only to someone who has no template yet (iOS `showsStarters`). */
+    val showsStarters: Boolean
+        get() = loaded && templates.isEmpty()
+}
 
 /**
  * "Training planen" (iOS `PlanSheet`, `PlanningModel.save`). A plan for one day is `POST /api/plans`; offline
@@ -69,6 +95,7 @@ data class PlanSheetState(
  * `client_request_id`, so it plans once. A weekly save is a routine through the template routes and needs
  * the server. Routine plans themselves stay the server's job.
  */
+@Suppress("TooManyFunctions") // One method per list action and source row, like iOS PlanningModel.
 class PlanEditorViewModel(
     private val deps: PlanningDeps,
     private val freeTitle: String,
@@ -82,8 +109,39 @@ class PlanEditorViewModel(
     suspend fun loadTemplates() {
         mutableState.update { it.copy(templates = deps.mirror.templates()) }
         if (signedIn(deps.onUnauthorized) { deps.mirror.refreshTemplates() } is Call.Ok) {
-            mutableState.update { it.copy(templates = deps.mirror.templates()) }
+            mutableState.update { it.copy(templates = deps.mirror.templates(), loaded = true) }
         }
+        val latest =
+            signedIn(deps.onUnauthorized) {
+                deps.api.sessions(type = WorkoutType.Strength, includeSwim = false, limit = 1, before = null)
+            }
+        val last =
+            when (latest) {
+                is Call.Ok ->
+                    latest.value
+                        .filterIsInstance<Session.Strength>()
+                        .firstOrNull()
+                        ?.session
+                is Call.Err -> null
+            }
+        val repeatable = last?.takeIf { session -> session.exercises.any { it.sets.isNotEmpty() } }
+        mutableState.update { it.copy(lastWorkout = repeatable) }
+    }
+
+    fun repeat(
+        session: StrengthSession,
+        fallbackTitle: String,
+    ) {
+        val draft = PlanDraft.of(PlanOrigin.Fresh, session.notes ?: fallbackTitle, session.asTemplateExercises())
+        mutableState.update { it.copy(step = PlanSheetStep.Editing(draft)) }
+    }
+
+    fun chooseStarter(
+        title: String,
+        exercises: List<TemplateExercise>,
+    ) {
+        val draft = PlanDraft.of(PlanOrigin.FromStarter, title, exercises)
+        mutableState.update { it.copy(step = PlanSheetStep.Editing(draft)) }
     }
 
     fun chooseEmpty() = mutableState.update { it.copy(step = PlanSheetStep.Editing(PlanDraft.empty(freeTitle))) }
@@ -134,6 +192,12 @@ class PlanEditorViewModel(
         draft: PlanDraft,
     ): PlanSheetStep {
         var next: PlanSheetStep = PlanSheetStep.Editing(draft)
+        // iOS saves a starter as a template before its plan; that needs the server, so offline it fails here.
+        val starter = request.starter
+        if (starter != null) {
+            val saved = signedIn(deps.onUnauthorized) { deps.api.createTemplate(starter) }
+            if (saved is Call.Err) return PlanSheetStep.Editing(draft, failure = saved.failure)
+        }
         deps.queue.exclusive {
             next =
                 when (val sent = signedIn(deps.onUnauthorized) { deps.api.createPlan(request.body).value }) {

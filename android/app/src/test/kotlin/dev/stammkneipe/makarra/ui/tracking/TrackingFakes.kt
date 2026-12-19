@@ -16,13 +16,22 @@ import dev.stammkneipe.makarra.model.MeasurementTrendPoint
 import dev.stammkneipe.makarra.model.NewBikeSession
 import dev.stammkneipe.makarra.model.NewBodyweight
 import dev.stammkneipe.makarra.model.NewMeasurement
+import dev.stammkneipe.makarra.model.NewSet
 import dev.stammkneipe.makarra.model.NewSwimSession
 import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.SessionChange
+import dev.stammkneipe.makarra.model.SetEntry
+import dev.stammkneipe.makarra.model.SetPatch
+import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.SwimSession
 import dev.stammkneipe.makarra.model.TrendPoint
 import dev.stammkneipe.makarra.model.TrendResponse
 import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.model.WorkoutType
+import dev.stammkneipe.makarra.model.changed
+import dev.stammkneipe.makarra.model.withSet
+import dev.stammkneipe.makarra.model.withoutEntry
+import dev.stammkneipe.makarra.model.withoutSet
 import dev.stammkneipe.makarra.training.MemoryOutbox
 import dev.stammkneipe.makarra.training.TestClock
 import dev.stammkneipe.makarra.widget.WidgetRefresher
@@ -81,6 +90,84 @@ internal class TrackingFakeApi : MakarraApi by unexpected {
     override suspend fun deleteSession(id: String) {
         calls += "deleteSession $id"
         deleteSessionReply(id)
+    }
+
+    /** The stored workout the edit routes change, so a reload reads what the last write left. */
+    var stored: StrengthSession? = null
+    var editReply: (String) -> Unit = {}
+    val setPatches = mutableListOf<Pair<String, SetPatch>>()
+    val sessionChanges = mutableListOf<SessionChange>()
+
+    /** Runs inside each edit call before it answers, so a test can hold one call open. */
+    var duringEdit: suspend (String) -> Unit = {}
+
+    private fun storedSession(): StrengthSession = stored ?: throw AssertionError("no stored session")
+
+    override suspend fun session(id: String): Session {
+        calls += "session $id"
+        editReply("session")
+        return Session.Strength(storedSession())
+    }
+
+    override suspend fun updateSession(
+        id: String,
+        change: SessionChange,
+    ): Session {
+        calls += "updateSession $id ${change::class.simpleName}"
+        duringEdit("updateSession")
+        editReply("updateSession")
+        sessionChanges += change
+        stored = storedSession().changed(change)
+        return Session.Strength(storedSession())
+    }
+
+    override suspend fun updateSet(
+        id: String,
+        patch: SetPatch,
+    ): SetEntry {
+        calls += "updateSet $id"
+        duringEdit("updateSet")
+        editReply("updateSet")
+        setPatches += id to patch
+        stored = storedSession().withSet(id, patch)
+        return storedSession().exercises.flatMap { it.warmupSets + it.sets }.first { it.id == id }
+    }
+
+    override suspend fun deleteSet(id: String) {
+        calls += "deleteSet $id"
+        editReply("deleteSet")
+        stored = storedSession().withoutSet(id)
+    }
+
+    override suspend fun addSet(
+        entryId: String,
+        set: NewSet,
+        warmup: Boolean,
+    ): SetEntry {
+        calls += "addSet $entryId warmup=$warmup reps=${set.reps} kg=${set.weightKg}"
+        editReply("addSet")
+        val added =
+            SetEntry("new-${calls.size}", 0, set.reps, set.weightKg, set.durationS, set.distanceM, set.level, warmup)
+        stored =
+            storedSession().let { session ->
+                session.copy(
+                    exercises =
+                        session.exercises.map { entry ->
+                            when {
+                                entry.id != entryId -> entry
+                                warmup -> entry.copy(warmupSets = entry.warmupSets + added)
+                                else -> entry.copy(sets = entry.sets + added)
+                            }
+                        },
+                )
+            }
+        return added
+    }
+
+    override suspend fun deleteSessionExercise(id: String) {
+        calls += "deleteSessionExercise $id"
+        editReply("deleteSessionExercise")
+        stored = storedSession().withoutEntry(id)
     }
 
     override suspend fun bodyweight(): List<Bodyweight> {

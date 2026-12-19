@@ -196,8 +196,14 @@ class MakarraActivity : ComponentActivity() {
     private val tracking by lazy {
         mapOf(
             AppDestination.Tracking to
-                trackingTab(holder.graph.tracking, holder.graph.api, holder.graph.healthImport, holder.graph.widgets),
-            AppDestination.History to historyTab(holder.graph.tracking),
+                trackingTab(
+                    holder.graph.tracking,
+                    holder.graph.api,
+                    holder.graph.healthImport,
+                    holder.graph.widgets,
+                    holder.graph::pickableExercises,
+                ),
+            AppDestination.History to historyTab(holder.graph.tracking, holder.graph::pickableExercises),
         )
     }
     private val settings by lazy {

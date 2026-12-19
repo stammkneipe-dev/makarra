@@ -741,6 +741,8 @@ private object NoOpPlanActions : PlanListActions {
 
     override fun editTemplate(template: Template) = Unit
 
+    override fun deleteTemplate(template: Template) = Unit
+
     override fun pause(
         template: Template,
         paused: Boolean,

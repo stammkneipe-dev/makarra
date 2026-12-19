@@ -90,8 +90,7 @@ object ExerciseBlocks {
         entries: List<FlowEntry>,
         index: Int,
         move: ExerciseMove,
-    ): Reordering? =
-        ExerciseOrder.moved(standIns(entries), index, move)?.let { Reordering(it.order, it.supersets) }
+    ): Reordering? = ExerciseOrder.moved(standIns(entries), index, move)?.let { Reordering(it.order, it.supersets) }
 
     /** The numbers after joining [index] with the next entry; null when the link is refused or there is none. */
     fun linked(
@@ -239,7 +238,9 @@ fun List<SessionExercise>.orderOf(reordering: Reordering): List<EntryOrder> =
     reordering.order.mapIndexed { position, index -> EntryOrder(this[index].id, reordering.supersets[position]) }
 
 /** The entries in their current order with [numbers] as superset numbers, for a link or unlink. */
-fun List<SessionExercise>.orderWith(numbers: List<Int?>): List<EntryOrder> =
-    mapIndexed { i, entry -> EntryOrder(entry.id, numbers[i]) }
+fun List<SessionExercise>.orderWith(numbers: List<Int?>): List<EntryOrder> {
+    val entries = this
+    return entries.mapIndexed { i, entry -> EntryOrder(entry.id, numbers[i]) }
+}
 
 private fun List<SetEntry>.numbered(): List<SetEntry> = mapIndexed { i, set -> set.copy(setNumber = i + 1) }

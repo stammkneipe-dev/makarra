@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -47,7 +48,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
-import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.TemplateExercise
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
@@ -97,7 +97,7 @@ fun PlanEditorScreen(
     ) { padding ->
         val body = Modifier.padding(padding).fillMaxSize()
         when (step) {
-            PlanSheetStep.Source -> SourceList(state.templates, actions, body)
+            PlanSheetStep.Source -> SourceList(state, actions, body)
             is PlanSheetStep.Editing -> Editor(step, today, actions, body)
             is PlanSheetStep.SavedToday, PlanSheetStep.Queued, PlanSheetStep.Saved -> Unit
         }
@@ -126,24 +126,53 @@ fun PlanEditorScreen(
     }
 }
 
+/**
+ * Step 1, iOS `PlanSourceList` in its order: "Letztes Training wiederholen", "Meine Vorlagen", the
+ * "Vorschläge" for someone without templates, then "Leer".
+ */
 @Composable
 private fun SourceList(
-    templates: List<Template>,
+    state: PlanSheetState,
     actions: PlanEditorActions,
     modifier: Modifier,
 ) {
+    val resources = LocalResources.current
+    val lastTitle = stringResource(R.string.planning_last_workout)
     LazyColumn(
         modifier,
         contentPadding = PaddingValues(Dash.edge),
         verticalArrangement = Arrangement.spacedBy(Dash.gap),
     ) {
-        if (templates.isNotEmpty()) {
+        state.lastWorkout?.let { last ->
+            item(key = "repeat") {
+                SourceRow(stringResource(R.string.planning_source_repeat), last.exerciseLine()) {
+                    actions.repeat(last, lastTitle)
+                }
+            }
+        }
+        if (state.templates.isNotEmpty()) {
             item { DashSectionTitle(stringResource(R.string.planning_plan_my_templates)) }
-            itemsIndexed(templates, key = { _, template -> template.id }) { _, template ->
+            itemsIndexed(state.templates, key = { _, template -> template.id }) { _, template ->
                 SourceRow(
                     template.title,
                     template.exercises.joinToString(" · ") { it.exerciseDisplayName },
                 ) { actions.choose(template) }
+            }
+        }
+        if (state.showsStarters) {
+            item { DashSectionTitle(stringResource(R.string.planning_source_starters)) }
+            itemsIndexed(Starter.entries, key = { _, starter -> starter.name }) { _, starter ->
+                val title = stringResource(starter.title)
+                SourceRow(title, starter.entries.joinToString(" · ") { resources.getString(it.name) }) {
+                    actions.chooseStarter(title, starter.exercises(resources::getString))
+                }
+            }
+            item {
+                Text(
+                    stringResource(R.string.planning_source_starters_footer),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         item {

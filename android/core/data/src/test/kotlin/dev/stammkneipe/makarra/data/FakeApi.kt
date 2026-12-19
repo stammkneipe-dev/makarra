@@ -23,6 +23,8 @@ import dev.stammkneipe.makarra.model.NewBodyweight
 import dev.stammkneipe.makarra.model.NewPlan
 import dev.stammkneipe.makarra.model.NewProgram
 import dev.stammkneipe.makarra.model.NewProgramRun
+import dev.stammkneipe.makarra.model.NewSessionExercise
+import dev.stammkneipe.makarra.model.NewSet
 import dev.stammkneipe.makarra.model.NewStrengthSession
 import dev.stammkneipe.makarra.model.NewSwimSession
 import dev.stammkneipe.makarra.model.OwnExerciseWrite
@@ -39,13 +41,11 @@ import dev.stammkneipe.makarra.model.Progression
 import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.model.RepeatProgramRun
 import dev.stammkneipe.makarra.model.Session
-import dev.stammkneipe.makarra.model.SetPatch
-import dev.stammkneipe.makarra.model.SetEntry
-import dev.stammkneipe.makarra.model.SessionExercise
 import dev.stammkneipe.makarra.model.SessionChange
-import dev.stammkneipe.makarra.model.NewSet
-import dev.stammkneipe.makarra.model.NewSessionExercise
+import dev.stammkneipe.makarra.model.SessionExercise
 import dev.stammkneipe.makarra.model.SessionProposalEntry
+import dev.stammkneipe.makarra.model.SetEntry
+import dev.stammkneipe.makarra.model.SetPatch
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.SwimSession
 import dev.stammkneipe.makarra.model.Template

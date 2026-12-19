@@ -24,9 +24,11 @@ import dev.stammkneipe.makarra.model.ProgramRun
 import dev.stammkneipe.makarra.model.ProgramRunPatch
 import dev.stammkneipe.makarra.model.ProgramRunStatus
 import dev.stammkneipe.makarra.model.RepeatProgramRun
+import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.TemplateWeights
 import dev.stammkneipe.makarra.model.TemplateWrite
+import dev.stammkneipe.makarra.model.WorkoutType
 import java.lang.reflect.Proxy
 
 /** Every route planning does not use fails the test. */
@@ -102,6 +104,24 @@ internal class PlanningFakeApi : MakarraApi by unexpected {
     override suspend fun templates(): List<Template> {
         calls += "templates"
         return templatesReply()
+    }
+
+    var deleteTemplateReply: (String) -> Unit = {}
+    var sessionsReply: () -> List<Session> = { emptyList() }
+
+    override suspend fun deleteTemplate(id: String) {
+        calls += "deleteTemplate $id"
+        deleteTemplateReply(id)
+    }
+
+    override suspend fun sessions(
+        type: WorkoutType?,
+        includeSwim: Boolean,
+        limit: Int,
+        before: String?,
+    ): List<Session> {
+        calls += "sessions type=$type limit=$limit"
+        return sessionsReply()
     }
 
     override suspend fun createTemplate(body: TemplateWrite): Idempotent<Template> {
