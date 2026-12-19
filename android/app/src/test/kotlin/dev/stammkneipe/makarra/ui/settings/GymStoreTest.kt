@@ -34,7 +34,7 @@ private class GymFakeApi : MakarraApi by unexpected {
             Gym(
                 id = "g${gyms.size + 1}",
                 name = body.name,
-                equipment = body.equipment,
+                equipment = body.equipment.orEmpty(),
                 active = gyms.isEmpty(),
                 createdAt = "2026-12-15T10:00:00Z",
             )
@@ -47,7 +47,7 @@ private class GymFakeApi : MakarraApi by unexpected {
         body: GymWrite,
     ): Gym {
         writes += "update $id ${body.name}"
-        val gym = gyms.first { it.id == id }.copy(name = body.name, equipment = body.equipment)
+        val gym = gyms.first { it.id == id }.copy(name = body.name, equipment = body.equipment.orEmpty())
         gyms = gyms.map { if (it.id == id) gym else it }
         return gym
     }

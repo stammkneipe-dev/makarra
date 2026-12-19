@@ -5,6 +5,7 @@ import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.Gym
 import dev.stammkneipe.makarra.model.GymWrite
 import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.gymScope
 import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.signedIn
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * pickers. A write reloads the list, so the active equipment is right everywhere at once.
  */
 class GymStore(
-    private val api: MakarraApi,
+    internal val api: MakarraApi,
     private val onSignedOut: suspend () -> Unit,
 ) {
     private val mutableGyms = MutableStateFlow<List<Gym>>(emptyList())
@@ -26,6 +27,20 @@ class GymStore(
     val failure: StateFlow<ApiFailure?> = mutableFailure.asStateFlow()
 
     private val mutableLoaded = MutableStateFlow(false)
+    private val mutableOnlyMine = MutableStateFlow(true)
+
+    /** Chip "Nur mein Gym": default on. Off omits `gym=active` so the lists show everything. */
+    val onlyMine: StateFlow<Boolean> = mutableOnlyMine.asStateFlow()
+
+    val hasActiveGym: Boolean
+        get() = mutableGyms.value.any { it.active }
+
+    /** `active` when a gym is active and the chip is on; null omits the query. */
+    fun gymQuery(): String? = gymScope(hasActiveGym, mutableOnlyMine.value)
+
+    fun toggleOnlyMine() {
+        mutableOnlyMine.value = !mutableOnlyMine.value
+    }
 
     /** null when no gym is active or it saved no equipment: nothing is ranked down then. */
     val activeEquipment: List<ExerciseEquipment>?
@@ -71,9 +86,10 @@ class GymStore(
         mutableGyms.value = emptyList()
         mutableLoaded.value = false
         mutableFailure.value = null
+        mutableOnlyMine.value = true
     }
 
-    private suspend fun write(block: suspend () -> Unit) {
+    internal suspend fun write(block: suspend () -> Unit) {
         when (val result = signedIn(onSignedOut) { block() }) {
             is Call.Ok -> {
                 mutableFailure.value = null

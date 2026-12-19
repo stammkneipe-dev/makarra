@@ -111,7 +111,9 @@ private fun SettingsList(
             }
         }
         item(key = SettingsSection.Plates.name) { PlatesSettingsItem(state, actions) }
-        services.gyms?.let { store -> item(key = SettingsSection.Gyms.name) { GymsSection(store) } }
+        services.gyms?.let { store ->
+            item(key = SettingsSection.Gyms.name) { GymsSection(store, entries.onOpenStudio) }
+        }
         item(key = SettingsSection.Reminder.name) {
             Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
                 Header(R.string.settings_reminder_title)
@@ -151,6 +153,7 @@ internal enum class SettingsSection {
 class SettingsEntries(
     val catalog: @Composable () -> Unit = {},
     val onboarding: @Composable () -> Unit = {},
+    val onOpenStudio: () -> Unit = {},
 )
 
 @Composable
