@@ -6,6 +6,7 @@ import { personalBest } from "../domain/personal-best";
 import { suggestProgression } from "../domain/progression";
 import { validationError } from "../http";
 import { listQuerySchema, zodIssues } from "../schemas";
+import { exerciseLadder } from "../services/gyms";
 import type { TrainingEnv } from "./training-support";
 import { strengthLookup } from "./training-support";
 
@@ -33,7 +34,10 @@ export function exerciseStatsRoutes(): Hono<TrainingEnv> {
 
     if (!lookup.found) return c.json(lookup.body, lookup.status);
 
-    const suggestion = suggestProgression(await latestExerciseSets(c.env.DB, id, userId));
+    const suggestion = suggestProgression(
+      await latestExerciseSets(c.env.DB, id, userId),
+      await exerciseLadder(c.env.DB, userId, lookup.exercise),
+    );
 
     return c.json({ exercise_id: id, suggestion });
   });

@@ -139,7 +139,18 @@ export const readyWorkoutPaths = {
     get: {
       summary: "Built-in single workouts, by position",
       security: bearer,
-      parameters: [localeParameter, availableParameter],
+      parameters: [
+        localeParameter,
+        availableParameter,
+        {
+          name: "gym",
+          in: "query",
+          required: false,
+          schema: { type: "string", enum: ["all", "active"], default: "all" },
+          description:
+            "active: only workouts whose every exercise the active gym can do; a denied exercise drops the workout (ADR-038).",
+        },
+      ],
       responses: {
         "200": json("Ready workouts", "ReadyWorkoutList"),
         "400": errors["400"],

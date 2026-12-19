@@ -117,6 +117,8 @@ export type ExerciseSettingRow = z.infer<typeof exerciseSettingRowSchema>;
 export const exerciseListQuerySchema = z.object({
   include_archived: z.enum(["true", "false"]).default("false"),
   fields: z.enum(["full", "summary"]).default("full"),
+  /** active: only what the active gym shows (ADR-038); own exercises always stay. */
+  gym: z.enum(["all", "active"]).default("all"),
 });
 
 const stepsSchema = z.array(z.string());

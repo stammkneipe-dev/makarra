@@ -8,11 +8,10 @@ import {
   setActiveGym,
   updateGym,
 } from "../db/gyms";
-import { canonicalEquipment } from "../domain/gyms";
 import { gymCreateSchema, gymPatchSchema } from "../gym-schemas";
 import type { Gym } from "../gym-types";
 import { validationError } from "../http";
-import { gymNameTaken } from "../services/gyms";
+import { gymNameTaken, nextEquipment, patchedGym } from "../services/gyms";
 import { zodIssues } from "../schemas";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
@@ -47,7 +46,10 @@ function gymCollectionRoutes(): Hono<TrainingEnv> {
     const gym: Gym = {
       id: crypto.randomUUID(),
       name: body.data.name,
-      equipment: canonicalEquipment(body.data.equipment ?? []),
+      ...nextEquipment({ equipment: [], equipment_detail: [] }, body.data),
+      weights: body.data.weights ?? [],
+      exercise_allow: body.data.exercise_allow ?? [],
+      exercise_deny: body.data.exercise_deny ?? [],
       // The first gym is active without a second call.
       active: (await activeGym(c.env.DB, userId)) === undefined,
       created_at: new Date().toISOString(),
@@ -105,12 +107,10 @@ function gymItemRoutes(): Hono<TrainingEnv> {
     if (!body.success)
       return c.json(validationError("Invalid gym patch.", zodIssues(body.error.issues)), 400);
 
-    const updated: Gym = {
-      ...gym,
-      name: body.data.name ?? gym.name,
-      equipment:
-        body.data.equipment === undefined ? gym.equipment : canonicalEquipment(body.data.equipment),
-    };
+    const updated = patchedGym(gym, body.data);
+
+    if (updated.exercise_allow.some((id) => updated.exercise_deny.includes(id)))
+      return c.json(validationError("An exercise is either allowed or denied.", []), 400);
 
     const saved = await updateGym(c.env.DB, updated, userId);
 

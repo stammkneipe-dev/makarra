@@ -25,6 +25,14 @@ export const paths4 = {
           description:
             "summary leaves the steps out (ExerciseSummary), a fraction of the bytes; GET /api/exercises/{id} has them. Unknown values are 400.",
         },
+        {
+          name: "gym",
+          in: "query",
+          required: false,
+          schema: { type: "string", enum: ["all", "active"], default: "all" },
+          description:
+            "active: only exercises the active gym shows (ADR-038): denied ones go, allowed ones stay, the rest need their equipment. Own exercises and unmapped catalog rows always stay.",
+        },
         localeParameter,
       ],
       responses: {
