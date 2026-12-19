@@ -41,7 +41,12 @@ data class ExerciseSources(
     val load: suspend () -> List<Exercise> = { emptyList() },
     val similar: suspend (String) -> List<Exercise> = { emptyList() },
     val propose: suspend (List<Muscle>) -> List<SessionProposalEntry> = { emptyList() },
-)
+    /** One full exercise row from the local mirror, so how-to works offline. */
+    val info: (suspend (String) -> Exercise?)? = null,
+) {
+    /** The full row for one exercise id, from the mirror when wired and the loaded catalog otherwise. */
+    suspend fun exercise(id: String): Exercise? = info?.invoke(id) ?: load().firstOrNull { it.id == id }
+}
 
 /** Routes inside the Kraft tab's graph. */
 object TrainingRoute {
@@ -97,7 +102,7 @@ fun kraftTab(
             builderRoute(model, today, sources, nav)
             planning?.let { deps ->
                 planningRoutes(nav, deps, starter, sources.load)
-                programRoutes(nav, deps, starter)
+                programRoutes(nav, deps, starter, sources::exercise)
             }
             stats?.let { statsRoutes(nav, it) }
         },

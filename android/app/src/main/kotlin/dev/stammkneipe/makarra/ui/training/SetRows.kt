@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -45,7 +44,6 @@ import dev.stammkneipe.makarra.model.DraftSet
 import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
-import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.Plates
 import dev.stammkneipe.makarra.model.SetPath
@@ -66,7 +64,8 @@ internal fun ExerciseCard(
     draft: WorkoutDraft,
     actions: LiveActions,
     plates: PlateSettings = PlateSettings(),
-    onSwap: (LocalId) -> Unit,
+    handlers: ExerciseListHandlers =
+        ExerciseListHandlers(add = {}, swap = {}, info = {}),
 ) {
     val exercise = draft.exercises[index]
     val supersets = DefaultWatchFlow.blocks(draft.exercises).filter { it.size > 1 }
@@ -80,28 +79,7 @@ internal fun ExerciseCard(
         border = BorderStroke(HAIRLINE, colors.outlineVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Row(Modifier.padding(start = Dash.pad), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(vertical = Dash.row).semantics(mergeDescendants = true) { heading() }) {
-                if (choices.inSuperset) {
-                    Text(
-                        stringResource(R.string.training_superset, groupIndex + 1),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.tertiary,
-                    )
-                }
-                Text(exercise.name, style = MaterialTheme.typography.titleMedium)
-            }
-            ExerciseMenu(
-                exercise.name,
-                choices,
-                MenuActions(
-                    linkNext = { actions.linkWithNext(exercise.id) },
-                    unlink = { actions.unlink(exercise.id) },
-                    suggestWarmups = { actions.suggestWarmups(exercise.id) },
-                    swap = { onSwap(exercise.id) },
-                ),
-            )
-        }
+        ExerciseCardHeader(exercise, groupIndex, choices, actions, handlers)
         exercise.sets.forEachIndexed { setIndex, set ->
             val path = SetPath(index, setIndex)
             val label = DefaultWatchFlow.label(path, draft.exercises) ?: setLabel(exercise, set)

@@ -111,6 +111,8 @@
     <string name="training_hold_target">Meta %1$s</string>
     <string name="training_cardio_level">Nível %1$d</string>
     <string name="training_cardio_distance">%1$d m</string>
+    <string name="training_info_label">Execução %1$s</string>
+
     <string name="training_menu_label">Ações para %1$s</string>
     <string name="training_menu_link_next">Vincular ao próximo exercício</string>
     <string name="training_menu_unlink">Desfazer supersérie</string>

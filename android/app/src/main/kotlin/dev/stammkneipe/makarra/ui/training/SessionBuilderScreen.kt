@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +20,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -34,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
@@ -44,6 +48,7 @@ import dev.stammkneipe.makarra.model.SessionProposalEntry
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.BackButton
+import dev.stammkneipe.makarra.ui.exercises.ExerciseInfoDialog
 import dev.stammkneipe.makarra.ui.exercises.ExercisePicker
 import dev.stammkneipe.makarra.ui.exercises.label
 
@@ -118,13 +123,14 @@ private fun BuilderList(
     modifier: Modifier,
 ) {
     var picking by remember { mutableStateOf<PickTarget?>(null) }
+    var info by remember { mutableStateOf<Exercise?>(null) }
     LazyColumn(
         modifier.fillMaxSize(),
         contentPadding = PaddingValues(EDGE),
         verticalArrangement = Arrangement.spacedBy(GAP),
     ) {
         if (state.step == BuilderStep.Review) {
-            proposalItems(state, actions, onPick = { picking = it })
+            proposalItems(state, actions, onPick = { picking = it }, onInfo = { info = it })
         } else {
             item { BodyMap(state.selection, actions.toggle, Modifier.fillMaxWidth()) }
         }
@@ -143,12 +149,14 @@ private fun BuilderList(
             onDismiss = { picking = null },
         )
     }
+    info?.let { exercise -> ExerciseInfoDialog(exercise = exercise, loading = false, onDismiss = { info = null }) }
 }
 
 private fun LazyListScope.proposalItems(
     state: SessionBuilderState,
     actions: SessionBuilderActions,
     onPick: (PickTarget) -> Unit,
+    onInfo: (Exercise) -> Unit,
 ) {
     item {
         val names = state.selection.ordered.map { stringResource(it.label()) }
@@ -168,6 +176,7 @@ private fun LazyListScope.proposalItems(
             entry = entry,
             onRemove = { actions.remove(entry.exercise.id) },
             onSwap = { onPick(PickTarget.Swap(entry.exercise.id)) },
+            onInfo = { onInfo(entry.exercise) },
         )
     }
     item {
@@ -182,15 +191,26 @@ private fun ProposalRow(
     entry: SessionProposalEntry,
     onRemove: () -> Unit,
     onSwap: () -> Unit,
+    onInfo: () -> Unit,
 ) {
     Card(Modifier.fillMaxWidth(), shape = Dash.cardRadius) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = Dash.row)) {
-            Text(entry.exercise.displayName, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                caption(entry),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Column(Modifier.padding(start = 16.dp, end = Dash.row, top = Dash.row, bottom = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(entry.exercise.displayName, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        caption(entry),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = onInfo, modifier = Modifier.size(Dash.largeTarget)) {
+                    Icon(
+                        painterResource(R.drawable.ic_info),
+                        contentDescription = stringResource(R.string.training_info_label, entry.exercise.displayName),
+                    )
+                }
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = onSwap) { Text(stringResource(R.string.training_menu_swap)) }
                 TextButton(onClick = onRemove) { Text(stringResource(R.string.catalog_settings_remove)) }

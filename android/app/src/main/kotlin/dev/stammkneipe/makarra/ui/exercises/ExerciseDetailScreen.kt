@@ -48,8 +48,8 @@ private const val IMAGE_ASPECT = 4f / 3f
 fun ExerciseDetailScreen(
     state: ExerciseDetailState,
     onBack: () -> Unit,
-    onEdit: (Exercise) -> Unit,
-    onSettings: (Exercise) -> Unit,
+    onEdit: ((Exercise) -> Unit)? = null,
+    onSettings: ((Exercise) -> Unit)? = null,
 ) {
     val shown =
         when (state) {
@@ -66,7 +66,7 @@ fun ExerciseDetailScreen(
                         itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(shown?.displayName.orEmpty())
-                        if (shown?.isOwn == true) {
+                        if (shown?.isOwn == true && onEdit != null) {
                             TextButton(onClick = { onEdit(shown) }) { Text(stringResource(R.string.catalog_edit)) }
                         }
                     }
@@ -90,7 +90,7 @@ fun ExerciseDetailScreen(
 @Composable
 private fun Detail(
     exercise: Exercise,
-    onSettings: (Exercise) -> Unit,
+    onSettings: ((Exercise) -> Unit)?,
 ) {
     val appLanguage = LocalConfiguration.current.locales[0].language
     val localized = exercise.displayInstructions
@@ -127,10 +127,12 @@ private fun Detail(
             }
         }
         exercise.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-        OutlinedButton(
-            onClick = { onSettings(exercise) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.catalog_settings)) }
+        if (onSettings != null) {
+            OutlinedButton(
+                onClick = { onSettings(exercise) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.catalog_settings)) }
+        }
     }
 }
 

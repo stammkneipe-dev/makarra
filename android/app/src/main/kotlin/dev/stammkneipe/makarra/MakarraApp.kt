@@ -158,6 +158,13 @@ class MakarraActivity : ComponentActivity() {
                 holder.graph::pickableExercises,
                 holder.graph::similarExercises,
                 holder.graph::proposeSession,
+                info = { id ->
+                    holder.graph
+                        .catalog
+                        .mirror
+                        .exercises()
+                        .firstOrNull { it.id == id }
+                },
             ),
             holder.graph.planning,
             holder.graph.stats,

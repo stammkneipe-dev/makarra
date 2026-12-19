@@ -114,6 +114,8 @@
     <string name="training_hold_target">الهدف %1$s</string>
     <string name="training_cardio_level">المستوى %1$d</string>
     <string name="training_cardio_distance">%1$d م</string>
+    <string name="training_info_label">الأداء %1$s</string>
+
     <string name="training_menu_label">إجراءات %1$s</string>
     <string name="training_menu_link_next">الربط بالتمرين التالي</string>
     <string name="training_menu_unlink">فك المجموعة المركّبة</string>

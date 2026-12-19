@@ -61,6 +61,8 @@ import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashMuted
 import dev.stammkneipe.makarra.ui.ProminentButton
+import dev.stammkneipe.makarra.ui.exercises.ExerciseInfoHost
+import dev.stammkneipe.makarra.ui.exercises.rememberExerciseInfoController
 import dev.stammkneipe.makarra.ui.share.ShareCard
 import dev.stammkneipe.makarra.ui.share.ShareCardPreview
 
@@ -308,6 +310,8 @@ fun LiveWorkoutScreen(
     val notice = state.notice
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     var swapping by remember { mutableStateOf<LocalId?>(null) }
+    val info = rememberExerciseInfoController(sources::exercise)
+    val handlers = ExerciseListHandlers(add = onAddExercise, swap = { swapping = it }, info = info::show)
     // #214: the phone gong of a watch-recorded workout sounds only while this screen is resumed.
     // #373: the screen stays on only while it is resumed too; the flag goes with the composition.
     val resumed = rememberResumed(options.onForeground)
@@ -341,7 +345,7 @@ fun LiveWorkoutScreen(
             if (rest is RestState.Running) RestBanner(rest, onSkip = actions::skipRest)
             if (notice != null) NoticeBanner(notice, onDismiss = actions::dismissNotice)
             KeepScreenOnRow(options.keepScreenOn, options.onKeepScreenOnChange)
-            ExerciseList(draft, actions, onAdd = onAddExercise, plates = plates, onSwap = { swapping = it })
+            ExerciseList(draft, actions, handlers, plates)
         }
     }
     if (confirmDiscard) {
@@ -354,6 +358,7 @@ fun LiveWorkoutScreen(
         )
     }
     SwapDialog(swapping, draft, actions, sources) { swapping = null }
+    ExerciseInfoHost(info)
 }
 
 @Composable
@@ -401,13 +406,19 @@ private fun SwapDialog(
     }
 }
 
+/** The row callbacks of the live list, bundled to keep the composable signatures short. */
+internal data class ExerciseListHandlers(
+    val add: () -> Unit,
+    val swap: (LocalId) -> Unit,
+    val info: (String) -> Unit,
+)
+
 @Composable
 private fun ExerciseList(
     draft: WorkoutDraft,
     actions: LiveActions,
-    onAdd: () -> Unit,
+    handlers: ExerciseListHandlers,
     plates: PlateSettings = PlateSettings(),
-    onSwap: (LocalId) -> Unit,
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -419,19 +430,19 @@ private fun ExerciseList(
                 DashCard {
                     DashMuted(stringResource(R.string.training_no_exercises))
                     ProminentButton(
-                        onClick = onAdd,
+                        onClick = handlers.add,
                         modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
                     ) { Text(stringResource(R.string.training_add_exercise)) }
                 }
             }
         }
         itemsIndexed(draft.exercises, key = { _, exercise -> exercise.id.value }) { index, _ ->
-            ExerciseCard(index, draft, actions, plates, onSwap)
+            ExerciseCard(index, draft, actions, plates, handlers)
         }
         if (draft.exercises.isNotEmpty()) {
             item {
                 OutlinedButton(
-                    onClick = onAdd,
+                    onClick = handlers.add,
                     modifier = Modifier.fillMaxWidth().heightIn(min = TOUCH_TARGET),
                 ) { Text(stringResource(R.string.training_add_exercise)) }
             }
