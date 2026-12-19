@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { appFetch } from "./auth-flow";
-import { imageBytes, photoForm, uploadPhoto, uploadPhotoRaw } from "./photo-flow";
+import { imageBytes, photoForm, photoFormOf, uploadPhoto, uploadPhotoRaw } from "./photo-flow";
 import {
   ExportSchema,
   PhotoCompareSchema,
@@ -136,14 +136,43 @@ describe("progress photo validation", () => {
     expect((await uploadPhotoRaw(token, photoForm("2026-11-03", "tail"))).status).toBe(400);
     expect((await uploadPhotoRaw(token, photoForm("2026-13-03", "front"))).status).toBe(400);
 
-    // The test runtime caps request bodies below 10 MB, so an oversize body can be refused by
-    // the platform (413) before the worker's own check (400). Either way nothing is stored.
     const oversize = await uploadPhotoRaw(
       token,
-      photoForm("2026-11-03", "front", "image/jpeg", MAX_PHOTO_BYTES + 1),
+      photoForm("2026-11-03", "front", "image/jpeg", MAX_PHOTO_BYTES + 64 * 1024 + 1),
     );
 
-    expect([400, 413]).toContain(oversize.status);
+    expect(oversize.status).toBe(413);
+    expect(await storedKeys(userId)).toEqual([]);
+  });
+});
+
+describe("progress photo upload limits", () => {
+  it("accepts a 3 MB photo above the 2 MB limit of other routes", async () => {
+    const token = await userToken("p-large");
+
+    const response = await uploadPhotoRaw(
+      token,
+      photoForm("2026-11-03", "front", "image/jpeg", 3 * 1024 * 1024),
+    );
+
+    expect(response.status).toBe(201);
+    expect(ProgressPhotoSchema.parse(await response.json()).bytes).toBe(3 * 1024 * 1024);
+  });
+
+  it("refuses bytes that do not match the declared image type", async () => {
+    const token = await userToken("p-spoof");
+    const userId = await userIdOf(token);
+    const html = [...new TextEncoder().encode("<html><script>alert(1)</script></html>")];
+
+    for (const type of ["image/png", "image/jpeg", "image/webp"]) {
+      // oxlint-disable-next-line no-await-in-loop -- three uploads, checked one by one.
+      const response = await uploadPhotoRaw(token, photoFormOf("2026-11-03", "front", type, html));
+      expect(response.status).toBe(400);
+    }
+
+    // A real JPEG declared as PNG is refused too.
+    const mislabelled = await uploadPhotoRaw(token, photoForm("2026-11-03", "front", "image/png"));
+    expect(mislabelled.status).toBe(400);
     expect(await storedKeys(userId)).toEqual([]);
   });
 

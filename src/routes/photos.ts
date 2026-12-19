@@ -73,7 +73,7 @@ function photoUploadRoutes(): Hono<TrainingEnv> {
 
     if (form === null) return c.json(validationError("Expected a multipart form.", []), 400);
 
-    const upload = parsedUpload(form);
+    const upload = await parsedUpload(form);
 
     if (upload.kind === "refused") return c.json(upload.body, 400);
 
