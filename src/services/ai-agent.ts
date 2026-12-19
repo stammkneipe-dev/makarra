@@ -65,7 +65,7 @@ function tools(
     ),
     tool(
       "read",
-      "Read personal data. query is a name fragment for search_exercises.",
+      "Read personal data. query is a name fragment for search_exercises. For list_plans specify date YYYY-MM-DD if known.",
       readRequest,
       (request) => readCoachTool(ctx, request),
     ),

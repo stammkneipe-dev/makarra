@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { readCoachTool } from "../src/mcp/ai-reads";
 import { consent } from "../src/db/ai-coach";
 import { requestLocale } from "../src/domain/locale";
 import { identityGate } from "../src/identity-gate";
@@ -14,5 +15,7 @@ export async function setup(subject: string) {
   await consent(db, userId, "test", now);
   const ctx = { db, userId, clock: () => now, locale: requestLocale(), gate: identityGate(env) };
 
-  return { token, ctx };
+  const plannedOn = (date: string) => readCoachTool(ctx, { read: "list_plans", date });
+
+  return { token, ctx, plannedOn };
 }

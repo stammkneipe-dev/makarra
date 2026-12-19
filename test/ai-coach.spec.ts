@@ -130,7 +130,7 @@ it("offers an onboarding program from the MCP catalogue", async () => {
 });
 
 it("creates two dated plans through MCP and only replaces the confirmed revision", async () => {
-  const { ctx } = await setup("ai-schedule");
+  const { ctx, plannedOn } = await setup("ai-schedule");
   const other = await setup("ai-schedule-other");
   const plans = () => listPlans(db, ctx.userId, null, null, ctx.locale);
   const exercise = { id: "barbell-squat", sets: 3, reps: 8, rest: 75 };
@@ -156,6 +156,10 @@ it("creates two dated plans through MCP and only replaces the confirmed revision
   expect(await confirm(ctx, draft.token, false)).toBe(true);
   const created = await plans();
   expect(created).toHaveLength(2);
+  const selected = await plannedOn("2026-12-23");
+  const sets = Array.from({ length: 3 }, () => ({ reps: 8, rest: 75 }));
+  const expected = { title: "B", exercises: [{ exercise_id: "barbell-squat", sets }] };
+  expect(JSON.parse(selected)).toMatchObject({ plans: [expected] });
   const id = z.string().parse(created[0]?.id);
   const revised = { ...day, exercises: [{ ...exercise, reps: 10 }] };
   const edit = { id, day: revised };
