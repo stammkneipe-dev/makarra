@@ -26,12 +26,16 @@ import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.HistoryEntry
 import dev.stammkneipe.makarra.model.PersonalBest
 import dev.stammkneipe.makarra.model.SetSnapshot
+import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.training.clock
 import dev.stammkneipe.makarra.ui.training.kg
 
-/** One exercise: personal bests, then each session with its working sets and the server's e1RM. */
+/**
+ * One exercise, pushed from the progression list: the "Verlauf" chart on top as iOS `ExerciseProgressDetail`,
+ * then personal bests and each session with its working sets and the server's e1RM.
+ */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun ExerciseStatsScreen(
@@ -59,6 +63,8 @@ fun ExerciseStatsScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    val points = progressPoints(state.history)
+                    if (points.isNotEmpty()) item(key = "chart") { DashCard { ProgressChartCard(points) } }
                     item { Bests(state.best) }
                     item {
                         Text(stringResource(R.string.stats_history_title), style = MaterialTheme.typography.titleMedium)

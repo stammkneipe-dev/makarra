@@ -81,12 +81,7 @@ private fun LazyListScope.musclesSection(state: KraftStatsState) {
     item {
         Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
             DashSectionTitle(stringResource(R.string.stats_muscles_title))
-            DashCard {
-                muscles.value.forEachIndexed { index, summary ->
-                    if (index > 0) HorizontalDivider(color = dashColors().hairline)
-                    MuscleRow(summary)
-                }
-            }
+            MuscleVolumeCard(muscles.value, state.muscleWeeks)
         }
     }
 }
