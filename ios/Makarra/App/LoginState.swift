@@ -656,13 +656,15 @@ final class LoginState {
         case "sets", "session-exercises", "sessions": return ["GET api/sessions", "GET api/stats"]
         case "bodyweight": return ["GET api/bodyweight", "GET api/profile"]
         case "plans": return ["GET api/plans", "GET api/stats"]
+        case "coach" where path.last == "confirm":
+            return ["GET api/plans", "GET api/program-runs", "GET api/sessions", "GET api/stats"]
         default: return ["GET api/\(path[1])"]
         }
     }
 
     static func isCacheable(_ path: [String]) -> Bool {
         let route = path.joined(separator: "/")
-        return route != "api/export" && route != "api/tokens"
+        return route != "api/export" && route != "api/tokens" && !route.hasPrefix("api/coach/")
     }
 
     /// One entry per exact read. Query values, including a plans `from`/`to` range, are part of

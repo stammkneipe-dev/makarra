@@ -1,0 +1,33 @@
+<resources>
+    <string name="ai_plan_intro">يراعي مدرّب الذكاء الاصطناعي خبرتك ومعداتك وأيام تدريبك. وأنت تقرر ما إذا كنت ستعتمد الخطة.</string>
+    <string name="ai_plan_preferences">الهدف والوقت لكل تمرين (اختياري)</string>
+    <string name="ai_plan_with">التخطيط مع مدرّب الذكاء الاصطناعي</string>
+    <string name="ai_plan_local">عرض اقتراح دون ذكاء اصطناعي</string>
+    <string name="ai_title">مدرّب ذكي</string>
+    <string name="ai_disclosure">أوافق صراحة على إرسال رسائلي وبيانات التدريب والجسم (الصحة) إلى ذكاء اصطناعي خارجي في الولايات المتحدة. تحتفظ Makarra بالدردشة 30 يومًا. اسحب الموافقة في الدردشة لحذف السجل.</string>
+    <string name="ai_zdr">لا يحتفظ المزوّد بالبيانات ولا يدرّب النماذج عليها.</string>
+    <string name="ai_accept">أوافق وأتابع</string>
+    <string name="ai_policy">الخصوصية</string>
+    <string name="ai_offline">المدرّب الذكي غير متصل</string>
+    <string name="ai_mcp">اربط مدرّبك عبر MCP</string>
+    <string name="ai_retry">حاول مجددًا</string>
+    <string name="ai_prompt">سؤال عن التدريب</string>
+    <string name="ai_suggest">اقترح خطة تدريب لي.</string>
+    <string name="ai_next_workout">متى موعد تمريني القادم؟</string>
+    <string name="ai_send">إرسال</string>
+    <string name="ai_revoke">سحب الموافقة</string>
+    <string name="ai_erase">حذف الدردشة</string>
+    <string name="ai_dismiss">تجاهل</string>
+    <string name="ai_start">ابدأ هذه الخطة</string>
+    <string name="ai_switch">إنهاء الخطة الحالية والتبديل</string>
+    <string name="ai_ready">جدولة التدريب</string>
+    <string name="ai_days">تغيير الأيام (١ = الإثنين)</string>
+    <string name="ai_targets">تغيير المجموعات والتكرارات</string>
+    <string name="ai_swap">تبديل التمرين وتصفير الوزن</string>
+    <string name="ai_progression">تغيير التدرّج</string>
+    <string name="ai_note">إضافة ملاحظة</string>
+    <string name="ai_end">إنهاء البرنامج</string>
+    <string name="ai_delete">حذف الخطة</string>
+    <string name="ai_done">تم حفظ التغيير</string>
+    <string name="ai_close">إغلاق</string>
+</resources>

@@ -1,0 +1,33 @@
+<resources>
+    <string name="ai_plan_intro">El entrenador de IA tiene en cuenta tu experiencia, equipo y días de entrenamiento. Tú decides si aceptas el plan.</string>
+    <string name="ai_plan_preferences">Objetivo y tiempo por sesión (opcional)</string>
+    <string name="ai_plan_with">Planificar con el entrenador de IA</string>
+    <string name="ai_plan_local">Ver una propuesta sin IA</string>
+    <string name="ai_title">Entrenador IA</string>
+    <string name="ai_disclosure">Consiento expresamente enviar mis mensajes, datos de entrenamiento y corporales (salud) a una IA externa en EE. UU. Makarra guarda el chat 30 días. Retira el consentimiento en el chat para borrar el historial.</string>
+    <string name="ai_zdr">Sin almacenamiento ni entrenamiento de modelos por el proveedor.</string>
+    <string name="ai_accept">Aceptar y continuar</string>
+    <string name="ai_policy">Privacidad</string>
+    <string name="ai_offline">Entrenador IA sin conexión</string>
+    <string name="ai_mcp">Conecta tu entrenador por MCP</string>
+    <string name="ai_retry">Reintentar</string>
+    <string name="ai_prompt">Pregunta sobre entrenamiento</string>
+    <string name="ai_suggest">Sugiere un plan de entrenamiento.</string>
+    <string name="ai_next_workout">¿Cuándo es mi próximo entrenamiento?</string>
+    <string name="ai_send">Enviar</string>
+    <string name="ai_revoke">Retirar consentimiento</string>
+    <string name="ai_erase">Borrar chat</string>
+    <string name="ai_dismiss">Descartar</string>
+    <string name="ai_start">Empezar este plan</string>
+    <string name="ai_switch">Finalizar el plan actual y cambiar</string>
+    <string name="ai_ready">Programar sesión</string>
+    <string name="ai_days">Cambiar días (1 = lun)</string>
+    <string name="ai_targets">Cambiar series y repeticiones</string>
+    <string name="ai_swap">Cambiar ejercicio y reiniciar peso</string>
+    <string name="ai_progression">Cambiar progresión</string>
+    <string name="ai_note">Añadir nota</string>
+    <string name="ai_end">Finalizar programa</string>
+    <string name="ai_delete">Eliminar plan</string>
+    <string name="ai_done">Cambio guardado</string>
+    <string name="ai_close">Cerrar</string>
+</resources>

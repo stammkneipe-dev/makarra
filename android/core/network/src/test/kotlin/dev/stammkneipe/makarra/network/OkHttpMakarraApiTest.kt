@@ -49,6 +49,20 @@ class OkHttpMakarraApiTest {
     fun stop() = server.close()
 
     @Test
+    fun aiProposalNeedsExplicitDecision() {
+        val json = """{"text":"A","card":{"kind":"start","summary":"A","destructive":false,"token":"one"}}"""
+        server.enqueue(MockResponse.Builder().body(json).build())
+        val card = requireNotNull(runBlocking { api.aiSend("Plan", AiAnswers(2, "Gym", 2)) }.card)
+        assertEquals("/api/coach/messages", server.takeRequest().url.encodedPath)
+        assertEquals(1, server.requestCount)
+        server.enqueue(MockResponse.Builder().body("""{"ok":true}""").build())
+        assertTrue(runBlocking { api.aiDecision(card, true) }.ok)
+        val request = server.takeRequest()
+        assertEquals("/api/coach/confirm", request.url.encodedPath)
+        assertEquals(Json.parseToJsonElement("""{"token":"one"}"""), body(request))
+    }
+
+    @Test
     fun aReadSendsBearerAndLanguage() {
         server.enqueue(json(200, profile("Henry", 3)))
         val profile = runBlocking { api.profile() }

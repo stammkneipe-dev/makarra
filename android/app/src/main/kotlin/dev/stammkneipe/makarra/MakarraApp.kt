@@ -71,6 +71,7 @@ private fun AppLocals(
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
+        dev.stammkneipe.makarra.ui.ai.LocalAiApi provides graph.api,
         LocalGymEquipment provides equipment,
         LocalGymScope provides scope,
         LocalShareSource provides graph.shareSource,

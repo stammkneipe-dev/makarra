@@ -1,4 +1,5 @@
 import { paths1 } from "./paths-1";
+import { coachPaths } from "./paths-coach";
 import { paths2 } from "./paths-2";
 import { paths3 } from "./paths-3";
 import { paths4 } from "./paths-4";
@@ -9,6 +10,7 @@ import { paths18 } from "./paths-18";
 import { sessionProposalPaths } from "./paths-session-proposal";
 
 export const pathsa = {
+  ...coachPaths,
   ...paths1,
   ...paths2,
   ...paths3,
