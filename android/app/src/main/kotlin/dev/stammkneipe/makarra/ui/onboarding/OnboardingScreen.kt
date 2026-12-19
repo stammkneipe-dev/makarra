@@ -11,13 +11,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -26,9 +29,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.health.HealthAccess
+import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.ProminentButton
+import dev.stammkneipe.makarra.ui.ai.AiEntry
+import dev.stammkneipe.makarra.ui.ai.LocalAiApi
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 
 /** What the flow reads from outside: the programs (null while loading) and Health Connect. */
@@ -104,21 +110,60 @@ fun OnboardingFlow(
                         },
                         next = next,
                     )
-                OnboardingStep.Plan -> {
-                    dev.stammkneipe.makarra.ui.ai.AiEntry(answers) {
-                        callbacks.finish(OnboardingResult(frequency, null))
-                    }
-                    PlanStep(
-                        inputs.programs?.let { ProgramSuggestion.pick(answers, it) },
-                        loading = inputs.programs == null,
-                        onOpen = { id -> callbacks.finish(OnboardingResult(frequency, id)) },
-                        onLater = { callbacks.finish(OnboardingResult(frequency, null)) },
-                    )
-                }
+                OnboardingStep.Plan -> PlanChoice(answers, inputs, callbacks)
             }
         }
     }
 }
+
+@Composable
+private fun PlanChoice(
+    answers: ProgramAnswers,
+    inputs: OnboardingInputs,
+    callbacks: OnboardingCallbacks,
+) {
+    val api = LocalAiApi.current
+    var available by remember(api) { mutableStateOf<Boolean?>(if (api == null) false else null) }
+    var local by rememberSaveable { mutableStateOf(false) }
+    var preferences by remember { mutableStateOf("") }
+    val later = { callbacks.finish(OnboardingResult(answers.frequency, null)) }
+    LaunchedEffect(api) {
+        available =
+            try {
+                api?.aiStatus()?.let { it.available && it.provider != null } == true
+            } catch (ignored: ApiFailure) {
+                false
+            } catch (ignored: IllegalArgumentException) {
+                false
+            }
+    }
+    if (available == true) {
+        Paragraphs(R.string.ai_plan_intro)
+        OutlinedTextField(
+            preferences,
+            { if (it.length <= PREFERENCE_LIMIT) preferences = it },
+            Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.ai_plan_preferences)) },
+            maxLines = 4,
+        )
+        AiEntry(answers, preferences, later)
+        if (!local) {
+            TextButton({ local = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.ai_plan_local)) }
+        }
+    }
+    if (local || available == false) {
+        PlanStep(
+            inputs.programs?.let { ProgramSuggestion.pick(answers, it) },
+            loading = inputs.programs == null,
+            onOpen = { id -> callbacks.finish(OnboardingResult(answers.frequency, id)) },
+            onLater = later,
+        )
+    } else {
+        TextButton(later, Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_plan_later)) }
+    }
+}
+
+private const val PREFERENCE_LIMIT = 800
 
 /** Back to the previous step, and "Überspringen" on every step but Health. */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.

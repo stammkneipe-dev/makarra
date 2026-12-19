@@ -46,6 +46,7 @@ import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.onboarding.ProgramAnswers
+import dev.stammkneipe.makarra.ui.onboarding.label
 
 internal val LocalAiApi = staticCompositionLocalOf<OkHttpMakarraApi?> { null }
 private const val MESSAGE_LIMIT = 1000
@@ -53,15 +54,25 @@ private const val MESSAGE_LIMIT = 1000
 @Composable
 internal fun AiEntry(
     answers: ProgramAnswers? = null,
+    preferences: String = "",
     finish: () -> Unit = {},
 ) {
     val api = LocalAiApi.current ?: return
     var open by remember { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) { Text(stringResource(R.string.ai_title)) }
+    if (answers == null) {
+        TextButton(onClick = { open = true }) { Text(stringResource(R.string.ai_title)) }
+    } else {
+        ProminentButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.ai_plan_with))
+        }
+    }
     if (open) {
         Dialog({ open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             val scope = rememberCoroutineScope()
-            val suggestion = stringResource(R.string.ai_suggest)
+            val suggestion =
+                listOfNotNull(stringResource(R.string.ai_suggest), answers?.experience?.label, preferences.trim())
+                    .filter { it.isNotEmpty() }
+                    .joinToString("\n")
             val model =
                 remember(api) {
                     val context =
@@ -186,6 +197,7 @@ private fun Chat(
 private fun PlanActions(model: AiModel) {
     val suggest = stringResource(R.string.ai_suggest)
     val edit = stringResource(R.string.programs_edit_run)
+    val next = stringResource(R.string.ai_next_workout)
     val colors = ButtonDefaults.textButtonColors(contentColor = dashColors().kraftFill)
     FlowRow {
         TextButton({ model.draft = "$suggest " }, colors = colors) {
@@ -193,6 +205,7 @@ private fun PlanActions(model: AiModel) {
         }
         TextButton({ model.draft = "$edit: " }, colors = colors) { Text(edit) }
     }
+    TextButton({ model.draft = next }, colors = colors) { Text(next) }
 }
 
 @Composable
