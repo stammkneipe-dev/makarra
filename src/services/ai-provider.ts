@@ -123,6 +123,8 @@ export function client(config: Provider, transport: typeof fetch = fetch): Compl
             model: config.COACH_MODEL,
             max_tokens: limit,
             temperature: 0,
+            // Reasoning models spend the whole budget thinking and return empty content.
+            reasoning: { enabled: false },
             messages: [
               { role: "system", content: system },
               { role: "user", content: message },
