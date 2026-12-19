@@ -19,7 +19,9 @@ extension WorkoutDraft {
         let sets = exercises[index].sets
         let doneWarmups = sets.filter { $0.isWarmup && $0.done }
         let work = sets.filter { !$0.isWarmup }
-        exercises[index].sets = doneWarmups + ramp.map(Self.warmup) + work
+        let room = max(0, Self.maxWarmupSets - doneWarmups.count)
+        guard room > 0 else { return false }
+        exercises[index].sets = doneWarmups + ramp.prefix(room).map(Self.warmup) + work
         return true
     }
 
@@ -34,7 +36,7 @@ extension WorkoutDraft {
     /// Adds an empty-bar warm-up after the last warm-up, or copies the last one. A time exercise
     /// warms up with a hold of half the first work set's.
     mutating func addWarmupSet(exerciseID: UUID) {
-        guard let index = exercises.firstIndex(where: { $0.id == exerciseID }), !exercises[index].isCardio else { return }
+        guard canAddWarmupSet(exerciseID: exerciseID), let index = exercises.firstIndex(where: { $0.id == exerciseID }), !exercises[index].isCardio else { return }
         let sets = exercises[index].sets
         let last = sets.last(where: \.isWarmup)
         if exercises[index].isTimed {
@@ -52,11 +54,16 @@ extension WorkoutDraft {
     }
 
     /// Turns a strength set into a warm-up or back, and moves it to the end of its new group.
+    /// Refused when the target group is already at the Worker's cap (#23).
     mutating func toggleWarmup(exerciseID: UUID, setID: UUID) {
         guard let index = exercises.firstIndex(where: { $0.id == exerciseID }),
               let setIndex = exercises[index].sets.firstIndex(where: { $0.id == setID }),
               exercises[index].sets[setIndex].cardio == nil
         else { return }
+        let becomingWarmup = !exercises[index].sets[setIndex].isWarmup
+        let currentSets = exercises[index].sets
+        if becomingWarmup, currentSets.filter(\.isWarmup).count >= Self.maxWarmupSets { return }
+        if !becomingWarmup, currentSets.filter({ !$0.isWarmup }).count >= Self.maxWorkSets { return }
         var set = exercises[index].sets.remove(at: setIndex)
         set.warmup = set.isWarmup ? nil : true
         let sets = exercises[index].sets
@@ -99,6 +106,9 @@ extension WorkoutDraft {
             exercises[index] = original.replacing(with: exercise)
             return true
         }
+        // Splitting done and open sets makes one more logged entry; the Worker allows 50 (#23).
+        let loggedCount = exercises.filter { $0.sets.contains(where: \.done) }.count
+        guard loggedCount < Self.maxLoggedExercises else { return false }
         let moved = DraftExercise(
             id: UUID(), exerciseID: exercise.id, name: exercise.displayName, notes: original.notes,
             sets: open, equipmentRaw: exercise.equipmentRaw, superset: original.superset,

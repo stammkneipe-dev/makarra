@@ -51,8 +51,11 @@ struct SetAdjuster: View {
     let current: SetValueSelection
     @Binding var selection: SetValueSelection?
     let focused: FocusState<UUID?>.Binding
+    @Binding var invalidWeightSet: UUID?
     let valueMorph: Namespace.ID
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var weightInvalid: Bool { invalidWeightSet == current.setID }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -199,7 +202,14 @@ struct SetAdjuster: View {
         VStack(spacing: Theme.Space.unit) {
             valueField(set)
             // An empty weight is stored as 0 kg; say so before the set is checked off (#311).
-            if current.field == .weight, set.weightKg == nil, !set.done {
+            if current.field == .weight, weightInvalid, !set.done {
+                Text(WeightInput.rangeMessage)
+                    .font(.footnote)
+                    .foregroundStyle(Color.danger)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isStaticText)
+            } else if current.field == .weight, set.weightKg == nil, !set.done {
                 Text("Ohne Eingabe: 0 kg Zusatzgewicht")
                     .font(.footnote)
                     .foregroundStyle(Color.inkSecondary)
@@ -209,12 +219,25 @@ struct SetAdjuster: View {
         }
     }
 
+    private var invalidWeightBinding: Binding<Bool> {
+        Binding(
+            get: { invalidWeightSet == current.setID },
+            set: { invalid in
+                if invalid {
+                    invalidWeightSet = current.setID
+                } else if invalidWeightSet == current.setID {
+                    invalidWeightSet = nil
+                }
+            }
+        )
+    }
+
     private func valueField(_ set: WorkoutDraft.DraftSet) -> some View {
         let typing = current.field == .weight && focused.wrappedValue == set.id
         return ZStack {
             if current.field == .weight {
                 // The field's own text state belongs to one set; a new set starts it afresh.
-                WeightField(training: training, exerciseID: current.exerciseID, set: set, focused: focused, layout: .leading)
+                WeightField(training: training, exerciseID: current.exerciseID, set: set, focused: focused, invalid: invalidWeightBinding, layout: .leading)
                     .typeRole(.metric)
                     .id(set.id)
                     .opacity(typing ? 1 : 0)
@@ -253,7 +276,7 @@ struct SetAdjuster: View {
     /// The value, or for an empty weight what checking it off stores.
     private func accessibilityValue(_ set: WorkoutDraft.DraftSet) -> String {
         switch current.field {
-        case .reps: return "\(set.reps) WH"
+        case .reps: return String(localized: "\(set.reps) Wiederholungen")
         case .weight:
             if let weight = set.weightKg { return "\(WeightInput.text(for: weight)) kg" }
             return set.done ? "0 kg" : String(localized: "Keine Eingabe, wird als 0 Kilogramm gespeichert")
@@ -336,6 +359,7 @@ struct SetAdjuster: View {
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .tint(Color.kraftFill)
+        .disabled(current.field == .weight && weightInvalid)
         .accessibilityLabel("\(caption) erledigen")
     }
 }

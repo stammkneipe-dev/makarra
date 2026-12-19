@@ -58,7 +58,8 @@ extension WorkoutDraft {
             interval: rest.isInterval,
             nextLabel: timed == nil ? nextLabel : nil,
             stopwatchStartedAt: stopwatch?.startedAt,
-            stopwatchTargetS: stopwatch?.targetS
+            stopwatchTargetS: stopwatch?.targetS,
+            workoutID: clientRequestID
         )
     }
 }
@@ -70,12 +71,16 @@ enum LiveTraining {
     static weak var model: TrainingModel?
 
     static func skipRest() async {
+        // A lock-screen button carries the workout and rest end it was drawn for (#47). Without
+        // them it is an activity from before that change, or a stale button: do nothing rather
+        // than skip a newer rest or cancel the stopwatch's cue.
+        guard let request = RestSkip.pendingRequest, let workoutID = request.workoutID, let expected = request.expectedRestEndsAt else { return }
         if let model {
-            await model.skipRest()
+            await model.skipRest(workoutID: workoutID, expectedEndsAt: expected)
             return
         }
         let store = FileDraftStore()
-        guard var draft = store.load() else { return }
+        guard var draft = store.load(), draft.clientRequestID == workoutID, draft.rest.endsAt == expected else { return }
         draft.rest.skip()
         // No model to show a warning; the next edit in the app writes the draft again.
         try? store.save(draft)

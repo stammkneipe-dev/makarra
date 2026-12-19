@@ -75,9 +75,11 @@ struct ExerciseMenu: View {
             Button("Satz hinzufügen", systemImage: "plus.square") {
                 training.addWorkSet(exerciseID: exercise.id)
             }
+            .disabled(!draft.canAddWorkSet(exerciseID: exercise.id))
             Button("Aufwärmsatz hinzufügen", systemImage: "plus") {
                 training.addWarmupSet(exerciseID: exercise.id)
             }
+            .disabled(!draft.canAddWarmupSet(exerciseID: exercise.id))
             Button("Pause ändern", systemImage: "timer") { editingRest = true }
             if canSwap {
                 Button("Übung tauschen", systemImage: "arrow.triangle.2.circlepath") { swapping = true }
@@ -96,8 +98,12 @@ struct ExerciseMenu: View {
             if canSuggest {
                 Button("Aufwärmen vorschlagen") { training.suggestWarmups(exerciseID: exercise.id) }
             }
-            Button("Satz hinzufügen") { training.addWorkSet(exerciseID: exercise.id) }
-            Button("Aufwärmsatz hinzufügen") { training.addWarmupSet(exerciseID: exercise.id) }
+            if draft.canAddWorkSet(exerciseID: exercise.id) {
+                Button("Satz hinzufügen") { training.addWorkSet(exerciseID: exercise.id) }
+            }
+            if draft.canAddWarmupSet(exerciseID: exercise.id) {
+                Button("Aufwärmsatz hinzufügen") { training.addWarmupSet(exerciseID: exercise.id) }
+            }
             Button("Pause ändern") { editingRest = true }
             if canSwap {
                 Button("Übung tauschen") { swapping = true }
