@@ -5,6 +5,7 @@ import { z } from "zod";
 import { ORY_ONLY, sessionOf, stageLogin } from "./ory-flow";
 import { appFetch, createBrowserToken } from "./auth-flow";
 import { send, userToken } from "./training-flow";
+import { structured, toolErrorCode } from "./mcp-flow";
 
 // The billing double (test/billing-double.ts) answers redeem by the code.
 
@@ -159,5 +160,29 @@ describe("POST /api/codes/redeem subjects and refusals", () => {
   it("rejects a missing code and an anonymous caller", async () => {
     expect((await redeem(await userToken("code-empty"), "")).status).toBe(400);
     expect((await send("ft_nope", "POST", "/api/codes/redeem", "{}")).status).toBe(401);
+  });
+});
+
+describe("unlisted program without a grant", () => {
+  const start = JSON.stringify({ program_id: HIDDEN });
+
+  it("hides it from GET /api/programs/:id, POST /api/program-runs and start_program", async () => {
+    const token = await userToken("code-ungranted");
+
+    expect((await send(token, "GET", "/api/programs/" + HIDDEN)).status).toBe(404);
+    expect((await send(token, "POST", "/api/program-runs", start)).status).toBe(404);
+    expect(await toolErrorCode(token, "start_program", start)).toBe("not_found");
+  });
+
+  it("opens all three after redeeming the code", async () => {
+    const api = await userToken("code-granted-api");
+    const mcp = await userToken("code-granted-mcp");
+
+    expect((await redeem(api, "program-" + HIDDEN)).status).toBe(200);
+    expect((await redeem(mcp, "program-" + HIDDEN)).status).toBe(200);
+
+    expect((await send(api, "GET", "/api/programs/" + HIDDEN)).status).toBe(200);
+    expect((await send(api, "POST", "/api/program-runs", start)).status).toBe(201);
+    expect(await structured(mcp, "start_program", start)).toMatchObject({ program_id: HIDDEN });
   });
 });
