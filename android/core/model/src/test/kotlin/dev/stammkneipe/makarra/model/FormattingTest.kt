@@ -9,6 +9,10 @@ class FormattingTest {
     fun weightDisplayKeepsWholeNumbersAndOneDecimal() {
         assertEquals("80", WeightText.display(80.0))
         assertEquals("82.5", WeightText.display(82.5))
+        assertEquals("1.25", WeightText.display(1.25))
+        assertEquals("0.5", WeightText.display(0.5))
+        assertEquals("21.25", WeightText.display(21.25))
+        assertEquals("2.5", WeightText.display(2.50001))
     }
 
     @Test
