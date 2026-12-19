@@ -38,11 +38,16 @@ struct VerlaufView: View {
             .background(Color.paper)
             .navigationTitle(AppTab.verlauf.title)
             .navigationDestination(for: Workout.self) { WorkoutDetail(workout: $0, app: app) { await history.reload() } }
-            .task { if history.content.value == nil { await history.reload() } }
+            .task {
+                if history.content.value == nil { await history.reload() } else { await history.reloadIfStale() }
+            }
             .refreshable { await history.reload() }
             .logErrorAlert(history.error) { history.clearError() }
             .onChange(of: scope) { _, next in
                 Task { await history.reload(scope: next) }
+            }
+            .onChange(of: app.workoutsRevision) { _, _ in
+                Task { await history.reloadIfStale() }
             }
         }
     }
