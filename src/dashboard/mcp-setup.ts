@@ -22,6 +22,17 @@ const COPILOT_CONFIG = JSON.stringify(
   2,
 );
 
+/** Claude Code installs the plugin from this repo; claude.ai and ChatGPT add the endpoint as a connector. */
+function pluginsSection(): string {
+  return (
+    '<section class="panel" aria-labelledby="plugins"><h2 id="plugins">Claude, Cursor und ChatGPT</h2>' +
+    "<h3>Claude Code</h3><p>Im Terminal oder im Claude-Code-Tab der Desktop-App installierst du Makarra mit zwei Befehlen. Beim ersten Werkzeugaufruf öffnet sich die Anmeldung im Browser, ein Token brauchst du nicht.</p>" +
+    "<pre><code>/plugin marketplace add stammkneipe-dev/makarra\n/plugin install makarra@stammkneipe-dev</code></pre>" +
+    "<h3>Claude im Browser und in der App</h3><p>Im Chat auf claude.ai gibt es keine Plugin-Befehle. Öffne dort <strong>Einstellungen → Konnektoren → Benutzerdefinierten Konnektor hinzufügen</strong>, trage den Endpunkt oben ein und wähle <strong>Verbinden</strong>. Die Anmeldung läuft über OAuth.</p>" +
+    '<p class="note">Für Cursor liegt das Plugin im <a href="https://github.com/stammkneipe-dev/makarra">GitHub-Repository</a>. In ChatGPT trägst du den Endpunkt oben ebenfalls als eigenen Konnektor ein, bis Makarra im Verzeichnis steht.</p></section>'
+  );
+}
+
 /** Public setup instructions contain placeholders only, never user or token data. */
 export function mcpSetupPage(visitor: Visitor): string {
   return publicPage(
@@ -36,7 +47,7 @@ export function mcpSetupPage(visitor: Visitor): string {
       '<main class="wrap account guide"><div class="page-intro"><p class="eyebrow">Makarra für deinen Agenten</p>' +
       '<h1>Deinen Coach mit MCP verbinden</h1><p class="lead">Dein KI-Agent kann dein Trainingslog lesen, Fortschritte auswerten und Trainingspläne in Makarra schreiben.</p>' +
       '<a class="action primary" href="/dashboard#api-tokens">Zur Token-Verwaltung</a></div>' +
-      '<nav aria-label="Auf dieser Seite"><a href="#verbindung">Verbindung</a><a href="#zugriff">Zugriff</a><a href="#client">Client einrichten</a><a href="#hilfe">Fehler beheben</a></nav>' +
+      '<nav aria-label="Auf dieser Seite"><a href="#verbindung">Verbindung</a><a href="#zugriff">Zugriff</a><a href="#plugins">Plugins</a><a href="#client">Client einrichten</a><a href="#hilfe">Fehler beheben</a></nav>' +
       '<section class="panel" aria-labelledby="verbindung"><h2 id="verbindung">Ein Endpunkt, Streamable HTTP</h2>' +
       `<p class="endpoint"><code>${MCP_URL}</code></p>` +
       "<p>Wähle einen Client mit Unterstützung für entfernte MCP-Server über <strong>Streamable HTTP</strong>. Makarra ist kein lokaler stdio-Server und bietet hier keinen separaten alten SSE-Endpunkt.</p>" +
@@ -53,6 +64,7 @@ export function mcpSetupPage(visitor: Visitor): string {
       "<p>Neue Tokens beginnen mit <code>stk_v1_</code>. Makarra erstellt sie über Talos für den Bereich <code>makarra</code>. Maßgeblich ist das beim Erstellen angezeigte Ablaufdatum. Ältere <code>ft_</code>-Tokens bleiben gültig, solange sie nicht widerrufen sind. Du musst bestehende Clients nicht allein wegen des Präfixes umstellen.</p>" +
       '<p class="notice">Bewahre Tokens im geschützten Speicher deines Clients oder einem Passwortmanager auf. Eine heruntergeladene Datei enthält das Geheimnis im Klartext. Keine Tokens in URLs, Chats, Screenshots oder öffentliche Repositories einfügen.</p>' +
       "<p>Mit <strong>Token widerrufen</strong> beendest du den Token-Zugriff in Makarra sofort. OAuth-Apps trennst du unabhängig davon unter <strong>Verbundene Apps</strong>.</p></section>" +
+      pluginsSection() +
       '<section class="panel" aria-labelledby="client"><h2 id="client">Client einrichten und prüfen</h2>' +
       "<p>Füge einen entfernten HTTP-MCP-Server namens <code>makarra</code> hinzu. Trage den Endpunkt oben ein. Wähle die vom Client unterstützte Anmeldung oder den Bearer-Header.</p>" +
       "<h3>Beispiel: Copilot in VS Code</h3><p>Für den Copilot-Harness gehört diese Konfiguration in deine persönliche <code>~/.copilot/mcp-config.json</code>. Setze <code>MAKARRA_API_TOKEN</code> in der Umgebung des Hosts, auf dem Copilot läuft. Das Beispiel enthält nur eine Variablenreferenz.</p>" +

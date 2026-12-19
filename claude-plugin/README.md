@@ -6,12 +6,14 @@ This plugin is MIT-licensed, like the rest of the Makarra repo.
 
 ## Install
 
-This needs the `stammkneipe-dev/makarra` repository to be **public** first — Claude Code fetches the marketplace from GitHub. Once it is public:
+Claude Code fetches the marketplace from the public GitHub repository:
 
 ```
 /plugin marketplace add stammkneipe-dev/makarra
 /plugin install makarra@stammkneipe-dev
 ```
+
+These are Claude Code commands. On claude.ai (web, desktop chat, mobile) there is no `/plugin`; add `https://makarra.stammkneipe.dev/mcp` under Settings → Connectors → Add custom connector instead.
 
 The marketplace manifest lives at the repo root (`.claude-plugin/marketplace.json`) and lists this plugin at `./claude-plugin` — so `/plugin marketplace add stammkneipe-dev/makarra` registers the whole repo as the `stammkneipe-dev` marketplace.
 
