@@ -69,13 +69,17 @@ function accountSection(): string {
   );
 }
 
-// Android is already installable via Obtainium; Play is coming. Kept separate from the iOS hero.
+// Android: Play closed test (group first, then opt-in), Obtainium and GitHub. Kept separate from the iOS hero.
 function androidSection(): string {
   return (
     '<section aria-labelledby="android"><h2 id="android">' +
     escapeHtml(copy.ANDROID_TITLE) +
     "</h2>" +
     `<p>${escapeHtml(copy.ANDROID_TEXT)}</p>` +
+    `<p>${escapeHtml(copy.PLAY_TEST_INTRO)}</p><ol>` +
+    `<li><a href="${escapeHtml(copy.PLAY_GROUP_URL)}">Der Gruppe makarra-testers beitreten</a></li>` +
+    `<li><a href="${escapeHtml(copy.PLAY_OPT_IN_URL)}">Tester werden und im Play Store installieren</a></li>` +
+    "</ol>" +
     '<div class="android-links">' +
     `<a href="${escapeHtml(copy.OBTAINIUM_WATCH_URL)}">Obtainium – mit Watch</a>` +
     `<a href="${escapeHtml(copy.OBTAINIUM_FOSS_URL)}">Obtainium – ohne Google</a>` +

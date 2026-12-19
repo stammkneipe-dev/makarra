@@ -88,9 +88,17 @@ describe("landing page extras", () => {
     expect(jsonLd(html).applicationCategory).toBe("Health & Fitness");
   });
 
-  it("announces Android via Obtainium and the upcoming Play Store", async () => {
+  it("announces Android via the Play closed test, Obtainium and GitHub", async () => {
     const html = await (await appFetch("/")).text();
-    expect(html).toContain("Google Play Store");
+
+    const group = html.indexOf('href="https://groups.google.com/g/makarra-testers"');
+
+    const optIn = html.indexOf(
+      'href="https://play.google.com/apps/testing/dev.stammkneipe.makarra"',
+    );
+
+    expect(group).toBeGreaterThan(-1);
+    expect(optIn).toBeGreaterThan(group);
     expect(html).toContain("Obtainium");
     expect(html).toContain("https://github.com/stammkneipe-dev/makarra/releases/latest");
   });
