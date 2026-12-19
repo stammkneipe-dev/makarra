@@ -92,6 +92,10 @@ describe("public MCP setup", () => {
     expect(html).toContain("Benutzerdefinierten Konnektor hinzufügen");
     expect(html).toContain("Add custom MCP server");
     expect(html).toContain(
+      "opencode mcp add makarra --global --url https://makarra.stammkneipe.dev/mcp",
+    );
+    expect(html).toContain("codex mcp add makarra --url https://makarra.stammkneipe.dev/mcp");
+    expect(html).toContain(
       "grok mcp add --transport http makarra https://makarra.stammkneipe.dev/mcp",
     );
     expect(html).toContain("/add-plugin https://github.com/stammkneipe-dev/makarra");

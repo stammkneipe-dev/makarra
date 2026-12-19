@@ -25,7 +25,7 @@ const COPILOT_CONFIG = JSON.stringify(
 /** Claude Code installs the plugin from this repo; claude.ai and ChatGPT add the endpoint as a connector. */
 function pluginsSection(): string {
   return (
-    '<section class="panel" aria-labelledby="plugins"><h2 id="plugins">Claude, ChatGPT, Cursor und Grok</h2>' +
+    '<section class="panel" aria-labelledby="plugins"><h2 id="plugins">Claude, ChatGPT, Cursor, Grok, OpenCode und Codex</h2>' +
     "<p>Überall gilt: Der Endpunkt oben, Anmeldung über OAuth im Browser, kein Token nötig.</p>" +
     "<h3>Claude Code</h3><p>Im Terminal oder im Claude-Code-Tab der Desktop-App installierst du das Plugin mit zwei Befehlen:</p>" +
     "<pre><code>/plugin marketplace add stammkneipe-dev/makarra\n/plugin install makarra@stammkneipe-dev</code></pre>" +
@@ -36,6 +36,16 @@ function pluginsSection(): string {
     "<pre><code>grok mcp add --transport http makarra " +
     MCP_URL +
     "</code></pre>" +
+    "<h3>OpenCode</h3><p>Im Terminal:</p>" +
+    "<pre><code>opencode mcp add makarra --global --url " +
+    MCP_URL +
+    "</code></pre>" +
+    "<p>Danach in OpenCode <code>/mcps</code> öffnen, Makarra wählen und anmelden.</p>" +
+    "<h3>Codex</h3><p>Im Terminal, danach einmal anmelden:</p>" +
+    "<pre><code>codex mcp add makarra --url " +
+    MCP_URL +
+    "\ncodex mcp login makarra</code></pre>" +
+    "<p>Codex CLI, IDE-Erweiterung und ChatGPT-Desktop-App teilen sich diese Einstellung. In der Desktop-App geht es auch über <strong>Einstellungen → MCP servers → Add server</strong> mit <strong>Streamable HTTP</strong>.</p>" +
     '<p class="note">In Firmen-Konten (ChatGPT Business, Grok Business, Claude Team) muss oft ein Admin eigene Konnektoren erst erlauben.</p></section>'
   );
 }
