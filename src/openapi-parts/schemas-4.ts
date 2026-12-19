@@ -1,7 +1,7 @@
 export const schemas4 = {
   Progression: {
     description:
-      "Next work suggestion from the latest strength session that contains the exercise.",
+      "Next work suggestion from the latest strength session that contains the exercise. With available weights at the active gym, add_weight uses the heaviest available load at most 2.5 kg above; if the next load is a bigger jump (over 2.5 kg and over 10 %), it asks for 15 reps first; at the top of the range it keeps adding reps (ADR-038).",
     oneOf: [
       {
         type: "object",

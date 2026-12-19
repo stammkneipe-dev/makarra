@@ -3,6 +3,7 @@ import { findExercise } from "../db/exercises";
 import { exerciseHistory, exerciseSets, latestExerciseSets } from "../db/stats";
 import { personalBest } from "../domain/personal-best";
 import { suggestProgression } from "../domain/progression";
+import { exerciseLadder } from "../services/gyms";
 import { progressionFor } from "../services/stats";
 import { strengthLookup } from "../services/training";
 import { bodyweightTrendTool, weekStatsTool } from "./overview-tools";
@@ -23,7 +24,7 @@ function exerciseProgressionTool(registry: ToolRegistry, context: ToolContext): 
     title: "Exercise progression",
     description:
       "For one strength exercise: the next-session suggestion (add_weight, add_reps, repeat, or " +
-      "no_history; weight_kg in kg; on a time exercise repeat sets carry duration_s, 5 s longer) " +
+      "no_history; weight_kg in kg, rounded to the loads the active gym has; on a time exercise repeat sets carry duration_s, 5 s longer) " +
       "and the recent sessions with their sets, newest first.",
     annotations: READ_ONLY,
     input: historyInput,
@@ -38,7 +39,10 @@ function exerciseProgressionTool(registry: ToolRegistry, context: ToolContext): 
         exerciseHistory(context.db, id, context.userId, input.limit),
       ]);
 
-      const suggestion = suggestProgression(latest);
+      const suggestion = suggestProgression(
+        latest,
+        await exerciseLadder(context.db, context.userId, lookup.exercise),
+      );
 
       return toolResult(lookup.exercise.name + ": " + suggestion.kind + ".", {
         exercise_id: id,
