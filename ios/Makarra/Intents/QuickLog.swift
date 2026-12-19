@@ -14,10 +14,18 @@ struct QuickLog {
 
     let app: LoginState
     let now: @Sendable () -> Date
+    /// Success side effects shared with the Wiegen sheet: Health export and widget refresh.
+    /// Tests can replace it to observe the call without touching Health or WidgetKit.
+    let onSaved: (@MainActor (_ kg: Double, _ measuredAt: Date) async -> Void)?
 
-    init(app: LoginState, now: @escaping @Sendable () -> Date = { Date() }) {
+    init(
+        app: LoginState,
+        now: @escaping @Sendable () -> Date = { Date() },
+        onSaved: (@MainActor (_ kg: Double, _ measuredAt: Date) async -> Void)? = nil
+    ) {
         self.app = app
         self.now = now
+        self.onSaved = onSaved
     }
 
     /// The same body as the Wiegen sheet: 30–300 kg, rounded to 0.1 kg, today in Berlin by default.
@@ -32,8 +40,17 @@ struct QuickLog {
         } catch {
             return .failed(error.detail)
         }
+        let started = app.sessionGeneration
         do {
             _ = try await app.send(endpoint)
+            guard started == app.sessionGeneration else { return .signedOut }
+            let measuredAt = date ?? now()
+            if let onSaved {
+                await onSaved(rounded, measuredAt)
+            } else {
+                await HealthSync(app: app).exportWeight(kg: rounded, at: measuredAt)
+                await WidgetSync(app: app).refresh()
+            }
             return .saved(kg: rounded, on: day)
         } catch {
             switch error {

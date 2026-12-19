@@ -71,21 +71,29 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var content: some View {
-        switch settings.phase {
-        case .loading:
-            ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .failed(let error):
-            ContentUnavailableView {
-                Label("Nicht geladen", systemImage: "wifi.exclamationmark")
-            } description: {
-                Text(error.userMessage)
-            } actions: {
-                Button("Erneut") { Task { await settings.load() } }
-                    .buttonStyle(.glass)
-            }
-        case .loaded(let account):
-            List {
+        // Device actions (Abmelden, Health, reminder, local settings) never depend on the remote
+        // account sections loading; offline users can always sign out or disconnect Health (#27).
+        List {
+            switch settings.phase {
+            case .loading:
+                Section {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, minHeight: 160)
+                }
+                .listRowBackground(Color.clear)
+            case .failed(let error):
+                Section {
+                    ContentUnavailableView {
+                        Label("Nicht geladen", systemImage: "wifi.exclamationmark")
+                    } description: {
+                        Text(error.userMessage)
+                    } actions: {
+                        Button("Erneut") { Task { await settings.load() } }
+                            .buttonStyle(.glass)
+                    }
+                }
+                .listRowBackground(Color.clear)
+            case .loaded(let account):
                 Section {
                     Text("Angemeldet als \(account.profile.displayName) (\(account.email))")
                         .typeRole(.subhead)
@@ -96,31 +104,36 @@ struct SettingsView: View {
                 trainingSection
                 platesSection
                 gymsSection
-                ReminderSection(app: app)
-                HealthSettingsSection(health: health)
-                AppIconSection(model: appIcon)
+            }
+            if settings.account == nil {
+                trainingSection
+            }
+            ReminderSection(app: app)
+            HealthSettingsSection(health: health)
+            AppIconSection(model: appIcon)
+            if case .loaded(let account) = settings.phase {
                 accountSection
                 coachBotSection(account.tokens)
-                DiagnosticsSection(app: app)
-                Section {
-                    Button("Einführung ansehen", systemImage: "sparkles", action: openIntro)
-                }
-                .listRowBackground(Color.surface)
-                Section {
-                    Button("Abmelden") { settings.signOut() }
-                } footer: {
-                    Text("Nur dieses Gerät meldet sich ab. Der Coach-Bot bleibt verbunden.")
-                        .typeRole(.caption)
-                        .foregroundStyle(Color.inkTertiary)
-                }
-                .listRowBackground(Color.surface)
-                Section {
-                    Text(AppName.current)
-                        .typeRole(.caption)
-                        .foregroundStyle(Color.inkTertiary)
-                        .frame(maxWidth: .infinity)
-                        .listRowBackground(Color.clear)
-                }
+            }
+            DiagnosticsSection(app: app)
+            Section {
+                Button("Einführung ansehen", systemImage: "sparkles", action: openIntro)
+            }
+            .listRowBackground(Color.surface)
+            Section {
+                Button("Abmelden") { settings.signOut() }
+            } footer: {
+                Text("Nur dieses Gerät meldet sich ab. Der Coach-Bot bleibt verbunden.")
+                    .typeRole(.caption)
+                    .foregroundStyle(Color.inkTertiary)
+            }
+            .listRowBackground(Color.surface)
+            Section {
+                Text(AppName.current)
+                    .typeRole(.caption)
+                    .foregroundStyle(Color.inkTertiary)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
             }
         }
     }

@@ -15,6 +15,9 @@ struct WorkoutShareStats: Sendable, Equatable {
         let name: String
         let set: SetEntry
         let previous: SetEntry
+        /// True when the history window (newest 100 sessions) was full and older sessions could
+        /// not be compared; the overlay labels it as a bounded comparison (finding #50).
+        var bounded = false
     }
 
     struct Week: Sendable, Equatable {
@@ -55,6 +58,9 @@ enum ShareStats {
     /// Numbers on the image follow the phone's language, like the rest of the app (#52).
     static var locale: Locale { .current }
     static let topLimit = 3
+    /// Server maximum for `GET /api/exercises/:id/history`; a full page means older sessions may
+    /// exist outside the comparison window.
+    static let historyLimit = 100
 
     /// Sets of strength exercises; cardio intervals carry no load (ADR-005).
     static func strengthSets(_ exercise: WorkoutExercise) -> [SetEntry] {
@@ -90,20 +96,47 @@ enum ShareStats {
     }
 
     /// Exercises whose heaviest set beats the heaviest set of every earlier session in `histories`
-    /// (keyed by exercise ID). An exercise without earlier sets has nothing to beat, so its first
-    /// session is no record; equalling the old best is none either.
-    static func records(_ workout: StrengthWorkout, histories: [String: ExerciseHistory]) -> [WorkoutShareStats.Record] {
+    /// (keyed by exercise ID). `histories` is newest first; when the current session is anchored in
+    /// it, entries after the anchor are the earlier sessions (same-day sessions included with the
+    /// server's created-at order). `allTimeBests` from `GET /api/exercises/:id/personal-best`
+    /// rejects a "record" whose all-time best is heavier or tied outside the newest 100 sessions.
+    /// An exercise without earlier sets has nothing to beat, so its first session is no record;
+    /// equalling the old best is none either.
+    static func records(
+        _ workout: StrengthWorkout,
+        histories: [String: ExerciseHistory],
+        allTimeBests: [String: PersonalBest] = [:]
+    ) -> [WorkoutShareStats.Record] {
         workout.exercises.compactMap { exercise in
             guard let best = KraftStats.heaviestSet(strengthSets(exercise)),
                   let history = histories[exercise.exerciseID]
             else { return nil }
-            let earlier = history.entries
-                .filter { $0.sessionID != workout.id && $0.performedOn <= workout.performedOn }
-                .flatMap(\.sets)
+            let entries = history.entries
+            let earlierEntries: [ExerciseHistory.Entry]
+            if let currentIndex = entries.firstIndex(where: { $0.sessionID == workout.id }) {
+                earlierEntries = entries[entries.index(after: currentIndex)...].filter { $0.performedOn <= workout.performedOn }
+            } else {
+                // Without the current session's position, another session on the same date cannot
+                // be ordered reliably; suppress rather than call a later workout "earlier".
+                if entries.contains(where: { $0.performedOn == workout.performedOn }) { return nil }
+                earlierEntries = entries.filter { $0.performedOn < workout.performedOn }
+            }
+            let earlier = earlierEntries.flatMap(\.sets)
             guard let previous = KraftStats.heaviestSet(earlier),
                   (best.weightKg, best.reps) > (previous.weightKg, previous.reps)
             else { return nil }
-            return WorkoutShareStats.Record(id: exercise.id, name: exercise.displayName, set: best, previous: previous)
+            if let allTime = allTimeBests[exercise.exerciseID]?.bestWeight {
+                let candidate = (best.weightKg, best.reps)
+                let serverBest = (allTime.weightKg, allTime.reps)
+                if serverBest > candidate { return nil }
+                if serverBest == candidate, allTime.sessionID != workout.id, allTime.performedOn <= workout.performedOn {
+                    return nil
+                }
+            }
+            return WorkoutShareStats.Record(
+                id: exercise.id, name: exercise.displayName, set: best, previous: previous,
+                bounded: entries.count >= Self.historyLimit
+            )
         }
     }
 

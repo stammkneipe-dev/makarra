@@ -8,14 +8,21 @@ struct MakarraApp: App {
     @State private var training: TrainingModel
 
     init() {
+        let session: LoginState
+        let training: TrainingModel
         #if DEBUG
-        let demo = DemoLaunch.current
-        let session = demo?.login() ?? LoginState(cache: OfflineCache())
-        let training = demo?.training(app: session) ?? TrainingModel(app: session)
+        if let demo = DemoLaunch.current {
+            session = demo.login()
+            training = demo.training(app: session)
+        } else {
+            session = SessionCoordinator.shared.session
+            training = TrainingModel(app: session)
+        }
         #else
-        let session = LoginState(cache: OfflineCache())
-        let training = TrainingModel(app: session)
+        session = SessionCoordinator.shared.session
+        training = TrainingModel(app: session)
         #endif
+        SessionCoordinator.shared.register(session)
         _session = State(initialValue: session)
         _training = State(initialValue: training)
         LiveTraining.model = training
@@ -23,7 +30,7 @@ struct MakarraApp: App {
         // Wires the channel before activating it, so the first watch command finds a receiver.
         _ = PhoneWatchLink.shared
         SystemWatchChannel.shared.activate()
-        StartWorkout.handler = { IntentRouter.shared.startWorkout(signedIn: LoginState().hasToken) }
+        StartWorkout.handler = { IntentRouter.shared.startWorkout(signedIn: SessionCoordinator.shared.session.hasToken) }
     }
 
     var body: some Scene {
@@ -65,6 +72,9 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
+            // An intent in another process may have removed a revoked token; never keep showing
+            // a signed-in UI without credentials (finding #17).
+            session.reconcileVault()
             switch session.state {
             case .signedIn: Task { await WidgetSync(app: session).refresh() }
             case .offline: Task { await session.reconnect() }

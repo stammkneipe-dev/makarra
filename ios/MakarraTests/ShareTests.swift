@@ -128,6 +128,61 @@ struct ShareTests {
         #expect(records.first.map { ShareStats.set($0.previous) } == "27,5 kg × 12")
     }
 
+    @Test func sameDayLaterWorkoutDoesNotCountAsEarlier() throws {
+        let workout = try strength(workoutJSON)
+        let histories = [
+            "bench": try history("bench", entries: [
+                ("w-later", "2026-12-02", [setJSON("l1", 1, reps: 5, kg: 50)]),
+                ("w-now", "2026-12-02", [setJSON("b1", 1, reps: 10, kg: 30)]),
+                ("w-old", "2026-11-25", [setJSON("x", 1, reps: 12, kg: 27.5)]),
+            ]),
+        ]
+        let records = ShareStats.records(workout, histories: histories)
+        #expect(records.map(\.name) == ["Bankdrücken"])
+        #expect(records.first.map { ShareStats.set($0.previous) } == "27,5 kg × 12")
+    }
+
+    @Test func sameDaySessionCannotBeOrderedWithoutTheCurrentAnchor() throws {
+        let workout = try strength(workoutJSON)
+        let histories = [
+            "bench": try history("bench", entries: [
+                ("w-later", "2026-12-02", [setJSON("l1", 1, reps: 5, kg: 50)]),
+                ("w-old", "2026-11-25", [setJSON("x", 1, reps: 12, kg: 27.5)]),
+            ]),
+        ]
+        #expect(ShareStats.records(workout, histories: histories).isEmpty)
+    }
+
+    @Test func allTimeBestRejectsARecordOutsideTheNewest100Sessions() throws {
+        let workout = try strength(workoutJSON)
+        let histories = [
+            "bench": try history("bench", entries: [
+                ("w-now", "2026-12-02", [setJSON("b1", 1, reps: 10, kg: 30)]),
+                ("w-old", "2026-11-25", [setJSON("x", 1, reps: 12, kg: 27.5)]),
+            ]),
+        ]
+        let bestJSON = #"{"exercise_id":"bench","best_weight":{"weight_kg":100,"reps":5,"performed_on":"2025-01-01","session_id":"w-ancient","set_number":1},"best_reps":null,"best_epley":null}"#
+        let best = try MakarraJSON.decode(PersonalBest.self, from: Data(bestJSON.utf8))
+        #expect(ShareStats.records(workout, histories: histories, allTimeBests: ["bench": best]).isEmpty)
+        #expect(!ShareStats.records(workout, histories: histories).isEmpty)
+    }
+
+    @Test func fullHistoryWindowLabelsTheRecordAsBounded() throws {
+        let workout = try strength(workoutJSON)
+        var entries: [(session: String, day: String, sets: [String])] = [
+            ("w-now", "2026-12-02", [setJSON("b1", 1, reps: 10, kg: 30)]),
+        ]
+        for index in 0..<99 {
+            entries.append(("w-old-\(index)", "2026-11-25", [setJSON("x\(index)", 1, reps: 12, kg: 27.5)]))
+        }
+        let histories = ["bench": try history("bench", entries: entries)]
+        let records = ShareStats.records(workout, histories: histories)
+        #expect(records.count == 1)
+        #expect(records.first?.bounded == true)
+        let short = ["bench": try history("bench", entries: Array(entries.prefix(2)))]
+        #expect(ShareStats.records(workout, histories: short).first?.bounded == false)
+    }
+
     @Test func recordStyleIsHiddenWithoutARecord() throws {
         var stats = WorkoutShareStats(workout: try strength(workoutJSON), durationSeconds: nil)
         #expect(ShareStyle.available(stats, goldUnlocked: true) == [.minimal, .exercises, .gold])

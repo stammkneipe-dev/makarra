@@ -275,11 +275,30 @@ extension Endpoint where Response == Health {
     static var health: Self { Endpoint(.get, ["api", "health"], requiresToken: false) }
 }
 
+/// `PATCH /api/profile` with only the weekly target, so a stale copy of the other fields can
+/// never undo newer profile edits (finding #26).
+struct WeeklyStrengthTargetUpdate: Encodable, Sendable, Equatable {
+    let weeklyStrengthTarget: Int
+
+    enum CodingKeys: String, CodingKey {
+        case weeklyStrengthTarget = "weekly_strength_target"
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(weeklyStrengthTarget, forKey: .weeklyStrengthTarget)
+    }
+}
+
 extension Endpoint where Response == Profile {
     static var profile: Self { Endpoint(.get, ["api", "profile"]) }
 
     static func updateProfile(_ update: ProfileUpdate) throws(UnencodableBody) -> Self {
         Endpoint(.patch, ["api", "profile"], body: try MakarraJSON.encode(update))
+    }
+
+    static func updateWeeklyStrengthTarget(_ target: Int) throws(UnencodableBody) -> Self {
+        Endpoint(.patch, ["api", "profile"], body: try MakarraJSON.encode(WeeklyStrengthTargetUpdate(weeklyStrengthTarget: target)))
     }
 }
 
