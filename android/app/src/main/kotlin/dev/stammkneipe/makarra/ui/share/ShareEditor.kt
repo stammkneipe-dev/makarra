@@ -100,7 +100,7 @@ fun ShareEditor(
         // Controls float over the photo on black, whatever the app's appearance, as on iOS.
         MakarraTheme(darkTheme = true) {
             EditorScaffold(
-                state = EditorState(model.stats, model.options, styles, rendered),
+                state = EditorState(model.stats, model.options, styles, rendered, model.background),
                 preview = { style ->
                     val options = model.options.copy(style = style)
                     StylePreview(model.background, model.stats, options, texts, model.revision)
@@ -170,6 +170,8 @@ internal class EditorState(
     val options: ShareOptions,
     val styles: List<ShareStyle>,
     val rendered: Bitmap?,
+    /** The plain background in use marks its menu entry; a photo marks none. */
+    val background: ShareBackground = ShareBackground.Dark,
 )
 
 /** Where the photo comes from. [camera] is null where the device has none, as iOS hides "Kamera". */

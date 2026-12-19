@@ -359,7 +359,6 @@
     <string name="settings_reminder_channel">Wochenerinnerung</string>
     <string name="settings_reminder_text">Kraftziel diese Woche prüfen</string>
     <string name="settings_tier">Stufe</string>
-    <string name="settings_tier_unknown">Unbekannt</string>
     <string name="settings_tier_none">Keine</string>
     <string name="settings_tier_plus">Plus</string>
     <string name="settings_tier_premium">Premium</string>

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.model.Profile
+import dev.stammkneipe.makarra.model.Tier
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import dev.stammkneipe.makarra.ui.planning.Load
 import org.junit.Rule
@@ -66,11 +67,12 @@ class SettingsOrderTest {
             override fun dismiss() = Unit
         }
 
-    private fun show() {
+    private fun show(tier: Tier? = Tier.None) {
         val state =
             SettingsState(
                 profile = Load.Ready(Profile("Alex", 182, 3, null)),
                 tokens = Load.Ready(emptyList()),
+                tier = tier,
                 diagnostics = diagnostics,
             )
         compose.setContent {
@@ -126,6 +128,15 @@ class SettingsOrderTest {
             assertTrue(above < below, "${order[index]} ($above) must sit above ${order[index + 1]} ($below)")
         }
         assertTrue(compose.onAllNodesWithTextCount("Mitgliedschaft") == 0, "the old Mitgliedschaft header is gone")
+    }
+
+    @Test
+    fun anUnknownTierShowsNoRowLikeIos() {
+        show(tier = null)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Daten exportieren"))
+
+        assertEquals(0, compose.onAllNodesWithTextCount("Stufe"))
+        assertEquals(0, compose.onAllNodesWithTextCount("Unbekannt"))
     }
 
     @Test

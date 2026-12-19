@@ -357,7 +357,6 @@
     <string name="settings_reminder_channel">Тижневе нагадування</string>
     <string name="settings_reminder_text">Перевір тижневу ціль із сили</string>
     <string name="settings_tier">Рівень</string>
-    <string name="settings_tier_unknown">Невідомо</string>
     <string name="settings_tier_none">Немає</string>
     <string name="settings_tier_plus">Plus</string>
     <string name="settings_tier_premium">Premium</string>

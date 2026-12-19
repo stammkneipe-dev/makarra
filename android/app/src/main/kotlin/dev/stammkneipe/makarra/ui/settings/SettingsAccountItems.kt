@@ -24,7 +24,8 @@ internal fun LazyListScope.accountItems(
     item(key = SettingsSection.Account.name) {
         Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
             Header(R.string.settings_account)
-            DashCard { TierRow(state.tier) }
+            // iOS Konto has no tier row; a tier the app could not read is left out instead of "Unbekannt".
+            state.tier?.let { tier -> DashCard { TierRow(tier) } }
             DashCard { RedeemForm(actions::redeem) }
             state.redeemed?.let { Text(it.label, style = MaterialTheme.typography.bodyMedium) }
             WideButton(R.string.settings_export, actions::export)

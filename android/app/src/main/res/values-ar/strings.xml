@@ -360,7 +360,6 @@
     <string name="settings_reminder_channel">تذكير أسبوعي</string>
     <string name="settings_reminder_text">تحقق من هدف القوة هذا الأسبوع</string>
     <string name="settings_tier">المستوى</string>
-    <string name="settings_tier_unknown">غير معروف</string>
     <string name="settings_tier_none">لا شيء</string>
     <string name="settings_tier_plus">Plus</string>
     <string name="settings_tier_premium">Premium</string>

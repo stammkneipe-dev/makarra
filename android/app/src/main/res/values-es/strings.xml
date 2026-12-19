@@ -357,7 +357,6 @@
     <string name="settings_reminder_channel">Recordatorio semanal</string>
     <string name="settings_reminder_text">Revisa tu objetivo de fuerza de esta semana</string>
     <string name="settings_tier">Nivel</string>
-    <string name="settings_tier_unknown">Desconocido</string>
     <string name="settings_tier_none">Ninguno</string>
     <string name="settings_tier_plus">Plus</string>
     <string name="settings_tier_premium">Premium</string>

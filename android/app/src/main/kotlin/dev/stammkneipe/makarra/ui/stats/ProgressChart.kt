@@ -29,6 +29,7 @@ import dev.stammkneipe.makarra.model.ExerciseHistory
 import dev.stammkneipe.makarra.model.SetEntry
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.dashColors
+import dev.stammkneipe.makarra.ui.kraftSegmentColors
 import dev.stammkneipe.makarra.ui.training.kg
 
 /** Sessions on the chart, newest first from the server; iOS `KraftStats.progressPoints` uses 12. */
@@ -95,6 +96,7 @@ internal fun ProgressChartCard(points: List<ProgressPoint>) {
                     selected = option == metric,
                     onClick = { metric = option },
                     shape = SegmentedButtonDefaults.itemShape(index, ProgressMetric.entries.size),
+                    colors = kraftSegmentColors(),
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text(stringResource(option.label)) }
             }

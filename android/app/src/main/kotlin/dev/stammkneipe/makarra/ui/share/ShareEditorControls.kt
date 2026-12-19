@@ -52,12 +52,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.dashColors
+import dev.stammkneipe.makarra.ui.kraftSegmentColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -180,7 +182,10 @@ private fun TopControls(
         MenuButton(
             icon = R.drawable.ic_workout,
             label = stringResource(R.string.share_exercise, featured.name),
-            items = stats.exercises.map { it.name to { change(options.copy(chosenExercise = it.id)) } },
+            items =
+                stats.exercises.map {
+                    MenuChoice(it.name, it.id == featured.id) { change(options.copy(chosenExercise = it.id)) }
+                },
         )
     }
     MenuButton(
@@ -188,21 +193,28 @@ private fun TopControls(
         label = stringResource(R.string.share_format_label, stringResource(options.format.title)),
         items =
             ShareFormat.entries.map { format ->
-                stringResource(format.title) to { change(options.copy(format = format)) }
+                MenuChoice(stringResource(format.title), format == options.format) {
+                    change(options.copy(format = format))
+                }
             },
         text = stringResource(options.format.title),
     )
     MenuButton(
         icon = R.drawable.ic_contrast,
         label = stringResource(R.string.share_tint_label, stringResource(options.tint.title)),
-        items = OverlayTint.entries.map { tint -> stringResource(tint.title) to { change(options.copy(tint = tint)) } },
+        items =
+            OverlayTint.entries.map { tint ->
+                MenuChoice(stringResource(tint.title), tint == options.tint) { change(options.copy(tint = tint)) }
+            },
     )
     MenuButton(
         icon = R.drawable.ic_corner,
         label = stringResource(R.string.share_corner_label, stringResource(options.corner.title)),
         items =
             LockupCorner.entries.map { corner ->
-                stringResource(corner.title) to { change(options.copy(chosenCorner = corner)) }
+                MenuChoice(stringResource(corner.title), corner == options.corner) {
+                    change(options.copy(chosenCorner = corner))
+                }
             },
     )
 }
@@ -211,7 +223,7 @@ private fun TopControls(
 private fun MenuButton(
     icon: Int,
     label: String,
-    items: List<Pair<String, () -> Unit>>,
+    items: List<MenuChoice>,
     text: String? = null,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -228,18 +240,36 @@ private fun MenuButton(
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            items.forEach { (title, pick) ->
+            items.forEach { choice ->
                 DropdownMenuItem(
-                    text = { Text(title) },
+                    text = { Text(choice.title) },
+                    // The chosen entry carries the brand check, never a Material tint.
+                    leadingIcon = {
+                        if (choice.selected) {
+                            Icon(
+                                painterResource(R.drawable.ic_check),
+                                contentDescription = null,
+                                tint = dashColors().kraft,
+                            )
+                        }
+                    },
                     onClick = {
                         open = false
-                        pick()
+                        choice.pick()
                     },
+                    modifier = Modifier.semantics { selected = choice.selected },
                 )
             }
         }
     }
 }
+
+/** One entry of an editor menu; [selected] marks the current choice with a kraft check. */
+internal class MenuChoice(
+    val title: String,
+    val selected: Boolean,
+    val pick: () -> Unit,
+)
 
 /** Background menu, Photo Picker, stats edge; then "In Galerie sichern" and "Teilen", as iOS `ShareBottomBar`. */
 @Composable
@@ -255,9 +285,13 @@ private fun BottomControls(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
             val backgrounds =
                 listOfNotNull(
-                    actions.background.camera?.let { stringResource(R.string.share_camera) to it },
-                    stringResource(R.string.share_paper) to { actions.background.plain(ShareBackground.Paper) },
-                    stringResource(R.string.share_dark) to { actions.background.plain(ShareBackground.Dark) },
+                    actions.background.camera?.let { MenuChoice(stringResource(R.string.share_camera), false, it) },
+                    MenuChoice(stringResource(R.string.share_paper), state.background == ShareBackground.Paper) {
+                        actions.background.plain(ShareBackground.Paper)
+                    },
+                    MenuChoice(stringResource(R.string.share_dark), state.background == ShareBackground.Dark) {
+                        actions.background.plain(ShareBackground.Dark)
+                    },
                 )
             MenuButton(R.drawable.ic_camera, stringResource(R.string.share_background), backgrounds)
             IconButton(onClick = actions.background.pick) {
@@ -273,6 +307,7 @@ private fun BottomControls(
                         selected = edge == options.edge,
                         onClick = { actions.change(options.copy(edge = edge)) },
                         shape = SegmentedButtonDefaults.itemShape(index, OverlayEdge.entries.size),
+                        colors = kraftSegmentColors(),
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) { Text(stringResource(edge.title)) }
                 }

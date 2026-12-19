@@ -5,7 +5,11 @@ import android.graphics.RectF
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -226,6 +230,19 @@ class ShareEditorTest {
                 .fetchSemanticsNode()
                 .positionInRoot.y
         assertTrue(saveY > edgeY, "save and share sit below the stats edge")
+    }
+
+    @Test
+    fun selectionsUseTheBrandFillAndMarkTheCurrentChoice() {
+        showControls()
+        compose.onNodeWithText("Unten").assertIsSelected()
+        compose.onNode(hasContentDescription("Format: Story 9:16")).performClick()
+        compose.onNode(hasText("Story 9:16") and isSelectable()).assertIsSelected()
+        compose.onNode(hasText("Feed 4:5") and isSelectable()).assertIsNotSelected()
+        val source = java.io.File("src/main/kotlin/dev/stammkneipe/makarra/ui/share/ShareEditorControls.kt").readText()
+        val segments = Regex("SegmentedButton\\(").findAll(source).count()
+        val branded = Regex("colors = kraftSegmentColors\\(\\)").findAll(source).count()
+        assertEquals(segments, branded, "every segmented button uses the brand selection")
     }
 
     @Test

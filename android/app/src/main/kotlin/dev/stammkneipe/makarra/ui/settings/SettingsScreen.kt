@@ -229,10 +229,9 @@ private fun TargetStepper(
 }
 
 @Composable
-internal fun TierRow(tier: Tier?) {
+internal fun TierRow(tier: Tier) {
     val label =
         when (tier) {
-            null -> R.string.settings_tier_unknown
             Tier.None -> R.string.settings_tier_none
             Tier.Plus -> R.string.settings_tier_plus
             Tier.Premium -> R.string.settings_tier_premium

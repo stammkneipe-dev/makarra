@@ -357,7 +357,6 @@
     <string name="settings_reminder_channel">Lembrete semanal</string>
     <string name="settings_reminder_text">Verificar a meta de força desta semana</string>
     <string name="settings_tier">Nível</string>
-    <string name="settings_tier_unknown">Desconhecido</string>
     <string name="settings_tier_none">Nenhum</string>
     <string name="settings_tier_plus">Plus</string>
     <string name="settings_tier_premium">Premium</string>

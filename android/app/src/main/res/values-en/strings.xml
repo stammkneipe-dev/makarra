@@ -357,7 +357,6 @@
     <string name="settings_reminder_channel">Weekly reminder</string>
     <string name="settings_reminder_text">Check this week\'s strength target</string>
     <string name="settings_tier">Tier</string>
-    <string name="settings_tier_unknown">Unknown</string>
     <string name="settings_tier_none">None</string>
     <string name="settings_tier_plus">Plus</string>
     <string name="settings_tier_premium">Premium</string>
