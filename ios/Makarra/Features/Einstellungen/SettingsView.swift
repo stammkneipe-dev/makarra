@@ -9,6 +9,7 @@ struct SettingsView: View {
     @State private var confirmingDelete = false
     @State private var deleteEmail = ""
     @State private var redeemingCode = false
+    @State private var coach = false
     @State private var exportFile: SharedExport?
     @State private var exporting = false
     @Environment(\.openURL) private var openURL
@@ -74,6 +75,8 @@ struct SettingsView: View {
         // Device actions (Abmelden, Health, reminder, local settings) never depend on the remote
         // account sections loading; offline users can always sign out or disconnect Health (#27).
         List {
+            Button("KI-Coach") { coach = true }
+                .sheet(isPresented: $coach) { AICoach(app: app) }
             switch settings.phase {
             case .loading:
                 Section {

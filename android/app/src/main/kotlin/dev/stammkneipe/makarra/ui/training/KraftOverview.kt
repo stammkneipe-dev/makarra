@@ -96,6 +96,10 @@ fun KraftOverview(
         contentPadding = PaddingValues(Dash.edge),
         verticalArrangement = Arrangement.spacedBy(Dash.section),
     ) {
+        item {
+            dev.stammkneipe.makarra.ui.ai
+                .AiEntry()
+        }
         if (plansState.offline) {
             item { DashMuted(stringResource(R.string.planning_offline_list)) }
         }

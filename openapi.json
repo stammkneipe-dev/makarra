@@ -4519,6 +4519,536 @@
     }
   },
   "paths": {
+    "/api/coach/status": {
+      "get": {
+        "summary": "Read AI coach availability and Berlin-day quota",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read AI coach availability and Berlin-day quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["available", "consent", "remaining", "provider"],
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "consent": {
+                      "type": "boolean"
+                    },
+                    "remaining": {
+                      "type": "integer"
+                    },
+                    "provider": {
+                      "type": ["object", "null"],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "region": {
+                          "type": "string"
+                        },
+                        "privacy": {
+                          "type": "string"
+                        },
+                        "zdr": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Session writes require same Origin"
+          },
+          "409": {
+            "description": "Consent required or stale confirmation"
+          },
+          "503": {
+            "description": "coach_offline: daily_limit, provider_limit or provider_error; retryAfter in seconds"
+          }
+        }
+      }
+    },
+    "/api/coach/consent": {
+      "put": {
+        "summary": "Accept the active provider",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accept the active provider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok"],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Session writes require same Origin"
+          },
+          "409": {
+            "description": "Consent required or stale confirmation"
+          },
+          "503": {
+            "description": "coach_offline: daily_limit, provider_limit or provider_error; retryAfter in seconds"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["provider"],
+                "properties": {
+                  "provider": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Revoke consent and erase history",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoke consent and erase history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok"],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Session writes require same Origin"
+          },
+          "409": {
+            "description": "Consent required or stale confirmation"
+          },
+          "503": {
+            "description": "coach_offline: daily_limit, provider_limit or provider_error; retryAfter in seconds"
+          }
+        }
+      }
+    },
+    "/api/coach/history": {
+      "get": {
+        "summary": "Read the latest 20 turns",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read the latest 20 turns",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["turns"],
+                  "properties": {
+                    "turns": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "reply": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Session writes require same Origin"
+          },
+          "409": {
+            "description": "Consent required or stale confirmation"
+          },
+          "503": {
+            "description": "coach_offline: daily_limit, provider_limit or provider_error; retryAfter in seconds"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Erase history and proposals",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erase history and proposals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok"],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Session writes require same Origin"
+          },
+          "409": {
+            "description": "Consent required or stale confirmation"
+          },
+          "503": {
+            "description": "coach_offline: daily_limit, provider_limit or provider_error; retryAfter in seconds"
+          }
+        }
+      }
+    },
+    "/api/coach/messages": {
+      "post": {
+        "summary": "Send a message or ask for an onboarding proposal",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Send a message or ask for an onboarding proposal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["kind", "text", "card"],
+                  "properties": {
+                    "kind": {
+                      "const": "reply"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "card": {
+                      "type": ["object", "null"],
+                      "required": ["kind", "summary", "destructive", "token"],
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "start",
+                            "ready",
+                            "days",
+                            "targets",
+                            "progression",
+                            "swap",
+                            "end",
+                            "delete",
+                            "note"
+                          ]
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "destructive": {
+                          "type": "boolean"
+                        },
+                        "token": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Session writes require same Origin"
+          },
+          "409": {
+            "description": "Consent required or stale confirmation"
+          },
+          "503": {
+            "description": "coach_offline: daily_limit, provider_limit or provider_error; retryAfter in seconds"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "message"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "message": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "minLength": 1
+                  },
+                  "onboarding": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["frequency", "target", "equipment"],
+                    "properties": {
+                      "frequency": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 7
+                      },
+                      "target": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 14
+                      },
+                      "equipment": {
+                        "type": "string",
+                        "maxLength": 50
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coach/confirm": {
+      "post": {
+        "summary": "Confirm one proposal within 15 minutes",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirm one proposal within 15 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok"],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Session writes require same Origin"
+          },
+          "409": {
+            "description": "Consent required or stale confirmation"
+          },
+          "503": {
+            "description": "coach_offline: daily_limit, provider_limit or provider_error; retryAfter in seconds"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["token"],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coach/dismiss": {
+      "post": {
+        "summary": "Discard one proposal",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discard one proposal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok"],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Session writes require same Origin"
+          },
+          "409": {
+            "description": "Consent required or stale confirmation"
+          },
+          "503": {
+            "description": "coach_offline: daily_limit, provider_limit or provider_error; retryAfter in seconds"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["token"],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/login": {
       "get": {
         "summary": "Login page with one button per configured OIDC provider",
