@@ -25,13 +25,21 @@ final class FirstRunModel {
     private(set) var finishState = FinishState.ready
     private(set) var userID: String?
     @ObservationIgnored private var healthBefore: (workouts: Bool, bodyMass: Bool)?
+    /// Bumped by every request, skip and give-up, so a late HealthKit answer is dropped.
+    @ObservationIgnored private var healthAttempt = 0
+    @ObservationIgnored private var graceTask: Task<Void, Never>?
+    /// How long the Health step waits once the app is active again after the iOS sheet. The sheet
+    /// itself keeps `SystemHealthStore.requestTimeout`; once it closed, a real answer comes within
+    /// a second, so 30 s only covers a lost callback.
+    @ObservationIgnored private let activeGrace: Duration
 
     @ObservationIgnored let app: LoginState
     @ObservationIgnored let healthSync: HealthSync
     @ObservationIgnored private let seen: FirstRunSeenStore
 
-    init(app: LoginState, healthSync: HealthSync, defaults: UserDefaults = .standard) {
+    init(app: LoginState, healthSync: HealthSync, defaults: UserDefaults = .standard, activeGrace: Duration = .seconds(30)) {
         self.app = app
+        self.activeGrace = activeGrace
         self.healthSync = healthSync
         seen = FirstRunSeenStore(defaults: defaults)
     }
@@ -73,15 +81,42 @@ final class FirstRunModel {
         ProgramSuggestion.pick(answers, programs: programs.value ?? [])
     }
 
-    /// The one "Weiter" of the Health step: the iOS sheet for both scopes, through `HealthSync`.
-    /// Both scopes must succeed together; a partial connection is rolled back (#36).
+    /// The one "Weiter" of the Health step: one iOS sheet for both scopes, through `HealthSync`.
+    /// Both scopes must succeed together; a partial connection is rolled back (#36). While it runs
+    /// the step offers "Ohne Apple Health weiter"; an answer after a skip or give-up is dropped.
     func requestHealth() async {
+        healthAttempt += 1
+        let attempt = healthAttempt
         health = .running
         let prior = (healthSync.isConnected(.workouts), healthSync.isConnected(.bodyMass))
         healthBefore = prior
-        var ok = await healthSync.connect(.workouts)
-        if ok { ok = await healthSync.connect(.bodyMass) }
-        if ok {
+        let connected = await healthSync.connect(Set(HealthScope.allCases))
+        guard attempt == healthAttempt else {
+            // Skipped or given up meanwhile: whatever this late answer connected goes again.
+            if health == .failed { rollbackHealth(from: prior) }
+            return
+        }
+        settleHealth(connected: connected, prior: prior)
+    }
+
+    /// The app is active again, so the iOS sheet closed. Waits `activeGrace` for the answer, then
+    /// takes what iOS reports as allowed or offers the retry.
+    func appBecameActive() {
+        guard health == .running else { return }
+        let attempt = healthAttempt
+        graceTask?.cancel()
+        graceTask = Task { [activeGrace] in
+            try? await Task.sleep(for: activeGrace)
+            guard !Task.isCancelled, attempt == healthAttempt, health == .running, let prior = healthBefore else { return }
+            healthAttempt += 1
+            settleHealth(connected: healthSync.connectAllowed(Set(HealthScope.allCases)), prior: prior)
+        }
+    }
+
+    private func settleHealth(connected: Set<HealthScope>, prior: (workouts: Bool, bodyMass: Bool)) {
+        graceTask?.cancel()
+        graceTask = nil
+        if connected == Set(HealthScope.allCases) {
             healthBefore = nil
             health = .returned
         } else {
@@ -90,10 +125,15 @@ final class FirstRunModel {
         }
     }
 
-    /// Explicitly continues without Health, dropping anything this step enabled (#36).
+    /// Explicitly continues without Health, also while the request still runs, dropping anything
+    /// this step enabled (#36).
     func declineHealth() {
+        healthAttempt += 1
+        graceTask?.cancel()
+        graceTask = nil
         if let prior = healthBefore { rollbackHealth(from: prior) }
         healthBefore = nil
+        if health == .running { health = .failed }
         if let next = step.next { step = next }
     }
 

@@ -47,6 +47,7 @@ struct FirstRunChoices<Value: Hashable & Identifiable & CaseIterable>: View wher
 struct FirstRunHealth: View {
     let model: FirstRunModel
     let available: Bool
+    @Environment(\.scenePhase) private var scenePhase
     @AccessibilityFocusState private var statusFocused: Bool
 
     var body: some View {
@@ -65,17 +66,20 @@ struct FirstRunHealth: View {
             button { Task { await model.requestHealth() } }
         } else if model.health == .running {
             ProgressView()
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { model.appBecameActive() }
+                }
+            Text("Warte auf Apple Health …")
+                .typeRole(.subhead)
+                .foregroundStyle(Color.inkSecondary)
+            skip
         } else if model.health == .failed {
             Text("Apple Health hat nicht geantwortet. Du kannst es erneut versuchen oder alles von Hand eintragen.")
                 .typeRole(.body)
                 .accessibilityFocused($statusFocused)
                 .onAppear { statusFocused = true }
             button { Task { await model.requestHealth() } }
-            Button { model.declineHealth() } label: {
-                Text("Ohne Apple Health weiter")
-            }
-            .buttonStyle(.firstRunSecondary)
-            .disabled(model.health == .running)
+            skip
         } else {
             Text("Apple Health ist eingerichtet. Was du erlaubt hast, änderst du in der Health-App unter „Teilen → Apps → Makarra“.")
                 .typeRole(.body)
@@ -83,6 +87,14 @@ struct FirstRunHealth: View {
                 .onAppear { statusFocused = true }
             next
         }
+    }
+
+    private var skip: some View {
+        Button { model.declineHealth() } label: {
+            Text("Ohne Apple Health weiter")
+        }
+        .buttonStyle(.firstRunSecondary)
+        .accessibilityIdentifier("first-run-health-skip")
     }
 
     private var next: some View {

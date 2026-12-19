@@ -37,6 +37,12 @@ enum DemoLaunch: String {
 
     /// `MAKARRA_DEMO_EXERCISES` appends that many more exercises to `live`, so a UI test can scroll
     /// the workout far past the first screen (#274). Zero keeps the two-exercise fixture.
+    /// `MAKARRA_DEMO_HEALTH_HANG=1` makes the onboarding Health request never answer, like a lost
+    /// HealthKit callback, so a UI test can reach the waiting state and its skip button.
+    static var healthHangs: Bool {
+        ProcessInfo.processInfo.environment["MAKARRA_DEMO_HEALTH_HANG"] == "1"
+    }
+
     static var extraExercises: Int {
         ProcessInfo.processInfo.environment["MAKARRA_DEMO_EXERCISES"].flatMap(Int.init) ?? 0
     }
@@ -79,7 +85,7 @@ enum DemoLaunch: String {
         let suite = "dev.stammkneipe.makarra.demo.firstRun"
         UserDefaults().removePersistentDomain(forName: suite)
         let defaults = UserDefaults(suiteName: suite) ?? .standard
-        return FirstRunModel(app: app, healthSync: HealthSync(app: app, store: DemoHealthStore(), defaults: defaults), defaults: defaults)
+        return FirstRunModel(app: app, healthSync: HealthSync(app: app, store: DemoHealthStore(hangs: Self.healthHangs), defaults: defaults), defaults: defaults)
     }
 
     /// Bankdrücken with its first set done and its rest running, then Rudern untouched, then
@@ -133,9 +139,14 @@ private final class DemoDraftStore: DraftStore {
 }
 
 private struct DemoHealthStore: HealthStore {
+    var hangs = false
     var isAvailable: Bool { true }
-    func requestAccess(_ scope: HealthScope) async -> Bool { true }
-    func writeStatus(_ scope: HealthScope) -> HealthWriteStatus { .allowed }
+    func requestAccess(_ scope: HealthScope) async -> Bool {
+        guard hangs else { return true }
+        try? await Task.sleep(for: .seconds(3600))
+        return false
+    }
+    func writeStatus(_ scope: HealthScope) -> HealthWriteStatus { hangs ? .notAsked : .allowed }
     func rides(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthRide> { HealthBatch(items: [], anchor: Data()) }
     func swims(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthSwim> { HealthBatch(items: [], anchor: Data()) }
     func weights(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthWeight> { HealthBatch(items: [], anchor: Data()) }
