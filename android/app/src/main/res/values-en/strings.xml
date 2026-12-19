@@ -633,5 +633,13 @@
     <string name="programs_compose_workouts">Alternating workouts</string>
     <string name="programs_compose_add">Add workout</string>
     <string name="programs_compose_hint">The exercises are copied from the templates. Main lifts go up 2.5 kg, legs 5 kg, when all sets are done.</string>
+    <plurals name="planning_plan_set_count">
+        <item quantity="one">%d set</item>
+        <item quantity="other">%d sets</item>
+    </plurals>
+    <plurals name="planning_plan_rep_count">
+        <item quantity="one">%d rep</item>
+        <item quantity="other">%d reps</item>
+    </plurals>
     <!-- /parity-c -->
 </resources>

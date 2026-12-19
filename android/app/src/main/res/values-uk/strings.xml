@@ -633,5 +633,17 @@
     <string name="programs_compose_workouts">Чергування тренувань</string>
     <string name="programs_compose_add">Додати тренування</string>
     <string name="programs_compose_hint">Вправи копіюються з шаблонів. Основні вправи додають 2,5 кг, ноги 5 кг, коли всі підходи виконано.</string>
+    <plurals name="planning_plan_set_count">
+        <item quantity="one">%d підхід</item>
+        <item quantity="few">%d підходи</item>
+        <item quantity="many">%d підходів</item>
+        <item quantity="other">%d підходу</item>
+    </plurals>
+    <plurals name="planning_plan_rep_count">
+        <item quantity="one">%d повторення</item>
+        <item quantity="few">%d повторення</item>
+        <item quantity="many">%d повторень</item>
+        <item quantity="other">%d повторення</item>
+    </plurals>
     <!-- /parity-c -->
 </resources>

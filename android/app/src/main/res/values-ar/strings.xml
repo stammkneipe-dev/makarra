@@ -636,5 +636,21 @@
     <string name="programs_compose_workouts">حصص بالتناوب</string>
     <string name="programs_compose_add">إضافة حصة</string>
     <string name="programs_compose_hint">تُنسخ التمارين من القوالب. تزيد التمارين الرئيسية 2.5 كغ، والساقان 5 كغ، عند إتمام كل المجموعات.</string>
+    <plurals name="planning_plan_set_count">
+        <item quantity="zero">%d مجموعة</item>
+        <item quantity="one">%d مجموعة</item>
+        <item quantity="two">%d مجموعتان</item>
+        <item quantity="few">%d مجموعات</item>
+        <item quantity="many">%d مجموعة</item>
+        <item quantity="other">%d مجموعة</item>
+    </plurals>
+    <plurals name="planning_plan_rep_count">
+        <item quantity="zero">%d تكرار</item>
+        <item quantity="one">%d تكرار</item>
+        <item quantity="two">%d تكراران</item>
+        <item quantity="few">%d تكرارات</item>
+        <item quantity="many">%d تكرارًا</item>
+        <item quantity="other">%d تكرار</item>
+    </plurals>
     <!-- /parity-c -->
 </resources>

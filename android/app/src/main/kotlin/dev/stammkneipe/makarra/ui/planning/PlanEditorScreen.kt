@@ -37,7 +37,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -51,6 +53,7 @@ import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
 import dev.stammkneipe.makarra.ui.Stepper
+import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.programs.SwitchRow
 import dev.stammkneipe.makarra.ui.training.kg
 import java.time.Instant
@@ -251,19 +254,14 @@ private fun ExerciseRow(
                 Icon(painterResource(R.drawable.ic_close), stringResource(R.string.planning_remove_exercise, name))
             }
         }
-        val sets =
-            if (exercise.sets.size == 1) {
-                stringResource(R.string.planning_set_one)
-            } else {
-                stringResource(R.string.planning_sets, exercise.sets.size)
-            }
+        val sets = pluralStringResource(R.plurals.planning_plan_set_count, exercise.sets.size, exercise.sets.size)
         StepRow(sets, name) { delta -> actions.edit { it.sets(index, delta) } }
         val seconds = first?.durationS
         val target =
             if (seconds != null) {
                 stringResource(R.string.planning_seconds, seconds)
             } else {
-                stringResource(R.string.planning_reps, first?.reps ?: 0)
+                pluralStringResource(R.plurals.planning_plan_rep_count, first?.reps ?: 0, first?.reps ?: 0)
             }
         StepRow(target, name) { delta -> actions.edit { it.target(index, delta) } }
         if (seconds == null) {
@@ -305,21 +303,11 @@ private fun Timing(
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleMedium,
         )
-        val options = PlanTiming.entries
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            options.forEachIndexed { index, option ->
-                SegmentedButton(
-                    selected = draft.timing == option,
-                    onClick = {
-                        actions.edit {
-                            // A date starts on tomorrow, so "Datum" can be saved without touching the picker.
-                            val date = it.date ?: CalendarDate(tomorrow.toString())
-                            it.copy(timing = option, date = if (option == PlanTiming.Date) date else it.date)
-                        }
-                    },
-                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                    modifier = Modifier.heightIn(min = Dash.touchTarget),
-                ) { Text(stringResource(option.label())) }
+        TimingChoice(draft.timing) { option ->
+            actions.edit {
+                // A date starts on tomorrow, so "Datum" can be saved without touching the picker.
+                val date = it.date ?: CalendarDate(tomorrow.toString())
+                it.copy(timing = option, date = if (option == PlanTiming.Date) date else it.date)
             }
         }
         when (draft.timing) {
@@ -353,6 +341,32 @@ private fun Timing(
     }
     if (picking) {
         DayPicker(draft.date, tomorrow, { picking = false }) { day -> actions.edit { it.copy(date = day) } }
+    }
+}
+
+/** Heute, Datum, Jede Woche as one segmented row; the chosen segment carries the brand fill. */
+@OptIn(ExperimentalMaterial3Api::class) // SegmentedButton is still experimental in Material 3.
+@Composable
+private fun TimingChoice(
+    timing: PlanTiming,
+    onChoose: (PlanTiming) -> Unit,
+) {
+    val options = PlanTiming.entries
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = timing == option,
+                onClick = { onChoose(option) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                // Makarra marks a choice with the brand fill and white text, like the onboarding chips.
+                colors =
+                    SegmentedButtonDefaults.colors(
+                        activeContainerColor = dashColors().kraftFill,
+                        activeContentColor = Color.White,
+                    ),
+                modifier = Modifier.heightIn(min = Dash.touchTarget),
+            ) { Text(stringResource(option.label())) }
+        }
     }
 }
 

@@ -635,5 +635,13 @@
     <string name="programs_compose_workouts">Trainings im Wechsel</string>
     <string name="programs_compose_add">Training hinzufügen</string>
     <string name="programs_compose_hint">Die Übungen werden aus den Vorlagen kopiert. Hauptübungen steigen um 2,5 kg, Beine um 5 kg, wenn alle Sätze sitzen.</string>
+    <plurals name="planning_plan_set_count">
+        <item quantity="one">%d Satz</item>
+        <item quantity="other">%d Sätze</item>
+    </plurals>
+    <plurals name="planning_plan_rep_count">
+        <item quantity="one">%d Wiederholung</item>
+        <item quantity="other">%d Wiederholungen</item>
+    </plurals>
     <!-- /parity-c -->
 </resources>

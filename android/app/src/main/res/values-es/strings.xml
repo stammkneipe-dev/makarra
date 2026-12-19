@@ -633,5 +633,13 @@
     <string name="programs_compose_workouts">Entrenamientos alternados</string>
     <string name="programs_compose_add">Agregar entrenamiento</string>
     <string name="programs_compose_hint">Los ejercicios se copian de las plantillas. Los ejercicios principales suben 2,5 kg y las piernas 5 kg si completas todas las series.</string>
+    <plurals name="planning_plan_set_count">
+        <item quantity="one">%d serie</item>
+        <item quantity="other">%d series</item>
+    </plurals>
+    <plurals name="planning_plan_rep_count">
+        <item quantity="one">%d repetición</item>
+        <item quantity="other">%d repeticiones</item>
+    </plurals>
     <!-- /parity-c -->
 </resources>

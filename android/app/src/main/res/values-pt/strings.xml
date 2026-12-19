@@ -633,5 +633,13 @@
     <string name="programs_compose_workouts">Treinos alternados</string>
     <string name="programs_compose_add">Adicionar treino</string>
     <string name="programs_compose_hint">Os exercícios são copiados dos modelos. Os exercícios principais sobem 2,5 kg e as pernas 5 kg quando todas as séries saem.</string>
+    <plurals name="planning_plan_set_count">
+        <item quantity="one">%d série</item>
+        <item quantity="other">%d séries</item>
+    </plurals>
+    <plurals name="planning_plan_rep_count">
+        <item quantity="one">%d repetição</item>
+        <item quantity="other">%d repetições</item>
+    </plurals>
     <!-- /parity-c -->
 </resources>
