@@ -37,7 +37,7 @@ internal fun ExerciseMenu(
     var open by remember { mutableStateOf(false) }
     val description = stringResource(R.string.training_menu_label, exerciseName)
     Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.size(Dash.largeTarget)) {
+        IconButton(onClick = { open = true }, modifier = Modifier.size(Dash.touchTarget)) {
             Icon(painterResource(R.drawable.ic_more), contentDescription = description)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.large) {

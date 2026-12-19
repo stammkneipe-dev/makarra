@@ -19,6 +19,8 @@ import dev.stammkneipe.makarra.training.MemoryDraftStore
 import dev.stammkneipe.makarra.training.RecordingEffects
 import dev.stammkneipe.makarra.training.TrainingPrefs
 import dev.stammkneipe.makarra.training.exercise
+import dev.stammkneipe.makarra.ui.AppDestination
+import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import dev.stammkneipe.makarra.ui.exercises.CatalogFakeApi
 import dev.stammkneipe.makarra.ui.exercises.MachineSettingsDeps
@@ -105,6 +107,20 @@ class LiveParityUiTest {
     }
 
     private fun active(model: LiveWorkoutViewModel) = assertIs<LiveState.Active>(model.state.value).draft
+
+    @Test
+    fun discardingTheWorkoutRestoresBottomNavigationWithoutChangingRoutes() {
+        val store = MemoryDraftStore(draft(bank))
+        val model = LiveWorkoutViewModel(store, reducer, clock, finisher = Recording(store))
+        val kraft = kraftTab(model, { today }, ExerciseSources())
+        compose.setContent {
+            MakarraTheme { MakarraNav(screens = mapOf(AppDestination.Kraft to kraft)) }
+        }
+        compose.onNodeWithContentDescription("Trainingsoptionen").assertIsDisplayed()
+        compose.onNodeWithText("Tracking").assertDoesNotExist()
+        compose.runOnIdle { model.discard() }
+        compose.onNodeWithText("Tracking").assertIsDisplayed()
+    }
 
     @Test
     fun adjustingAnotherExerciseEditsAndCompletesOnlyThatSetThenReturnsToNext() {

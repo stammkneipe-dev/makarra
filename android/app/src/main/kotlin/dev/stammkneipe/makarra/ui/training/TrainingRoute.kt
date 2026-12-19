@@ -74,6 +74,7 @@ fun kraftTab(
 ): TabContent {
     val starter = PlanStarter(model, today)
     return TabContent(
+        hideBottomBarAtStart = { model.state.collectAsStateWithLifecycle().value is LiveState.Active },
         start = { nav ->
             KraftScreen(
                 model,

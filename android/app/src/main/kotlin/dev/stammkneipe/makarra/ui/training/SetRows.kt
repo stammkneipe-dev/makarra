@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -32,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -66,6 +69,7 @@ import dev.stammkneipe.makarra.model.isCardioEntry
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.Stepper
 import dev.stammkneipe.makarra.ui.dashColors
+import dev.stammkneipe.makarra.ui.effortValue
 import dev.stammkneipe.makarra.ui.kraftChipColors
 import dev.stammkneipe.makarra.ui.rpeText
 import dev.stammkneipe.makarra.ui.setTypeLabel
@@ -343,7 +347,7 @@ private fun EffortRow(
         verticalArrangement = Arrangement.spacedBy(Dash.unit),
     ) {
         Stepper(
-            stringResource(R.string.training_rpe_value, set.rpe?.let(::rpeText) ?: "–"),
+            effortValue(R.string.training_rpe_value, set.rpe?.let(::rpeText)),
             stringResource(R.string.training_rpe_minus) to stringResource(R.string.training_rpe_plus),
             canDecrease = set.rpe != null,
         ) { step ->
@@ -353,7 +357,7 @@ private fun EffortRow(
             actions.editEffort(exercise.id, set.id, set.setType, rpe, set.rir)
         }
         Stepper(
-            stringResource(R.string.training_rir_value, set.rir?.toString() ?: "–"),
+            effortValue(R.string.training_rir_value, set.rir?.toString()),
             stringResource(R.string.training_rir_minus) to stringResource(R.string.training_rir_plus),
             canDecrease = set.rir != null,
         ) { step ->
@@ -380,7 +384,10 @@ private fun SetHeading(
     val options = stringResource(R.string.training_set_options)
     Row(
         modifier
+            .wrapContentWidth(Alignment.Start)
+            .widthIn(min = Dash.touchTarget)
             .heightIn(min = Dash.touchTarget)
+            .clip(MaterialTheme.shapes.medium)
             .clickable(role = Role.Button, onClickLabel = options, onClick = toggle)
             .semantics {
                 customActions =

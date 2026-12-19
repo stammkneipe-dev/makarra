@@ -76,6 +76,7 @@ enum class AppDestination(
 class TabContent(
     val start: @Composable (NavHostController) -> Unit,
     val routes: NavGraphBuilder.(NavHostController) -> Unit = {},
+    val hideBottomBarAtStart: @Composable () -> Boolean = { false },
 )
 
 /** From this width the shell uses a navigation rail instead of a bottom bar (PLAN.md section 11). */
@@ -145,6 +146,8 @@ fun MakarraNav(
         NavLayout.Bar ->
             Scaffold(
                 bottomBar = {
+                    val root = entry?.destination?.route == current.name
+                    if (root && screens[current]?.hideBottomBarAtStart?.invoke() == true) return@Scaffold
                     NavigationBar {
                         AppDestination.entries.forEach { destination ->
                             NavigationBarItem(
