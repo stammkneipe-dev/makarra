@@ -6,6 +6,8 @@ import dev.stammkneipe.makarra.model.NewStrengthSession
 import dev.stammkneipe.makarra.model.NewSwimSession
 import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.model.PlanStatus
+import dev.stammkneipe.makarra.model.SessionChange
+import dev.stammkneipe.makarra.model.SetPatch
 import dev.stammkneipe.makarra.model.TemplateExercise
 import dev.stammkneipe.makarra.model.TemplateWeights
 import dev.stammkneipe.makarra.model.TemplateWrite
@@ -112,6 +114,41 @@ data class PatchTemplatePayload(
 /** [OutboxKind.DeleteSession]. */
 @Serializable
 data class DeleteSessionPayload(
+    val id: String,
+)
+
+/** [OutboxKind.PatchSession]: one field of a logged workout. [sessionId] is also the target. */
+@Serializable
+data class PatchSessionPayload(
+    val sessionId: String,
+    val change: SessionChange,
+)
+
+/** [OutboxKind.PatchSet]: the changed fields of one set of [sessionId]. */
+@Serializable
+data class PatchSetPayload(
+    val sessionId: String,
+    val setId: String,
+    val patch: SetPatch,
+)
+
+/** [OutboxKind.DeleteSet]. */
+@Serializable
+data class DeleteSetPayload(
+    val sessionId: String,
+    val setId: String,
+)
+
+/** [OutboxKind.DeleteSessionExercise]: one exercise of a logged workout with all its sets. */
+@Serializable
+data class DeleteSessionExercisePayload(
+    val sessionId: String,
+    val entryId: String,
+)
+
+/** [OutboxKind.DeleteTemplate]. */
+@Serializable
+data class DeleteTemplatePayload(
     val id: String,
 )
 

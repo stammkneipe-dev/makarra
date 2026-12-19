@@ -40,6 +40,11 @@ private val goneIsDone =
         OutboxKind.DeletePlan,
         OutboxKind.PatchPlan,
         OutboxKind.PatchTemplate,
+        OutboxKind.PatchSession,
+        OutboxKind.PatchSet,
+        OutboxKind.DeleteSet,
+        OutboxKind.DeleteSessionExercise,
+        OutboxKind.DeleteTemplate,
     )
 
 /** The one table of (kind, failure) to outcome (#210). Pure, so each cell is tested on its own. */

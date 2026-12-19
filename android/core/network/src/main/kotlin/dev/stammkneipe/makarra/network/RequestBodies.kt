@@ -1,5 +1,7 @@
 package dev.stammkneipe.makarra.network
 
+import dev.stammkneipe.makarra.model.SessionChange
+import dev.stammkneipe.makarra.model.SetPatch
 import dev.stammkneipe.makarra.model.TemplateExercise
 import dev.stammkneipe.makarra.model.TemplateSet
 import dev.stammkneipe.makarra.model.TemplateWeights
@@ -9,6 +11,10 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 // The server reads request bodies with strict Zod objects (src/*-schemas.ts): an unknown key or a null
 // where the schema says optional is a 400. These shapes carry only the keys the server accepts.
@@ -80,3 +86,40 @@ private fun TemplateSet.toBody(): TemplateSetBody =
         distanceM = distanceM,
         level = level,
     )
+
+/** `SessionPatch` is a strict object: one key per change, nothing else. */
+internal fun SessionChange.toJson(): JsonObject =
+    when (this) {
+        is SessionChange.PerformedOn -> buildJsonObject { put("performed_on", date.iso) }
+        is SessionChange.Notes -> buildJsonObject { put("notes", notes) }
+        is SessionChange.Order ->
+            buildJsonObject {
+                put(
+                    "exercise_order",
+                    buildJsonArray {
+                        entries.forEach { entry ->
+                            add(
+                                buildJsonObject {
+                                    put("id", entry.id)
+                                    put("superset", entry.superset)
+                                },
+                            )
+                        }
+                    },
+                )
+            }
+    }
+
+/** Only the changed keys: a key left out keeps the stored value (`mergeSet` in `src/routes/sets.ts`). */
+internal fun SetPatch.toJson(): JsonObject =
+    buildJsonObject {
+        reps?.let { put("reps", it) }
+        weightKg?.let { put("weight_kg", it) }
+        durationS?.let { put("duration_s", it) }
+        level?.let { put("level", it.value) }
+        setType?.let { put("set_type", it.wire) }
+        rpe?.let { put("rpe", it.value) }
+        rir?.let { put("rir", it.value) }
+        warmup?.let { put("warmup", it) }
+    }
+

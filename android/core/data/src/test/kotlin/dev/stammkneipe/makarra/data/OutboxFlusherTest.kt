@@ -12,6 +12,8 @@ import dev.stammkneipe.makarra.model.OutboxEntry
 import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.model.ParkedEntry
 import dev.stammkneipe.makarra.model.PlanStatus
+import dev.stammkneipe.makarra.model.SessionChange
+import dev.stammkneipe.makarra.model.SetPatch
 import dev.stammkneipe.makarra.model.TemplateWeights
 import dev.stammkneipe.makarra.model.TemplateWrite
 import kotlinx.coroutines.test.runTest
@@ -242,6 +244,35 @@ class OutboxFlusherTest {
             assertEquals(FlushResult.Done, flusher.flush())
 
             assertEquals(listOf("updateBodyweight w1", "updateTemplate t1 Pull"), api.calls)
+        }
+
+    @Test
+    fun historyEditsCallTheirRoutesInQueueOrder() =
+        runTest {
+            val notes = PatchSessionPayload("s1", SessionChange.Notes("Push"))
+            enqueue("1", OutboxKind.PatchSession, PatchSessionPayload.serializer(), notes)
+            val weight = PatchSetPayload("s1", "t1", SetPatch(weightKg = 82.5))
+            enqueue("2", OutboxKind.PatchSet, PatchSetPayload.serializer(), weight)
+            enqueue("3", OutboxKind.DeleteSet, DeleteSetPayload.serializer(), DeleteSetPayload("s1", "t2"))
+            val entry = DeleteSessionExercisePayload("s1", "e2")
+            enqueue("4", OutboxKind.DeleteSessionExercise, DeleteSessionExercisePayload.serializer(), entry)
+            enqueue("5", OutboxKind.DeleteTemplate, DeleteTemplatePayload.serializer(), DeleteTemplatePayload("tpl"))
+            api.sessionReply = { Rows.session(it) }
+            api.setReply = { Rows.set(it) }
+
+            assertEquals(FlushResult.Done, flusher.flush())
+
+            assertEquals(
+                listOf(
+                    "updateSession s1 Notes",
+                    "updateSet t1",
+                    "deleteSet t2",
+                    "deleteSessionExercise e2",
+                    "deleteTemplate tpl",
+                ),
+                api.calls,
+            )
+            assertEquals(emptyList(), outbox.pending())
         }
 
     @Test

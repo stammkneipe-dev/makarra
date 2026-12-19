@@ -170,6 +170,28 @@ class OutboxFlusher(
                 api.deleteSession(decode(DeleteSessionPayload.serializer(), json).id)
                 true
             }
+            OutboxKind.PatchSession -> {
+                val payload = decode(PatchSessionPayload.serializer(), json)
+                api.updateSession(payload.sessionId, payload.change)
+                true
+            }
+            OutboxKind.PatchSet -> {
+                val payload = decode(PatchSetPayload.serializer(), json)
+                api.updateSet(payload.setId, payload.patch)
+                true
+            }
+            OutboxKind.DeleteSet -> {
+                api.deleteSet(decode(DeleteSetPayload.serializer(), json).setId)
+                true
+            }
+            OutboxKind.DeleteSessionExercise -> {
+                api.deleteSessionExercise(decode(DeleteSessionExercisePayload.serializer(), json).entryId)
+                true
+            }
+            OutboxKind.DeleteTemplate -> {
+                api.deleteTemplate(decode(DeleteTemplatePayload.serializer(), json).id)
+                true
+            }
             OutboxKind.CreatePlan -> false
         }
     }

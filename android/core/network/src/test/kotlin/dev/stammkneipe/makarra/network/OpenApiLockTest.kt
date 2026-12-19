@@ -11,6 +11,8 @@ import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.model.ProgramRun
+import dev.stammkneipe.makarra.model.SessionExercise
+import dev.stammkneipe.makarra.model.SetEntry
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.SwimSession
 import dev.stammkneipe.makarra.model.Template
@@ -58,6 +60,8 @@ class OpenApiLockTest {
                 "BikeSession" to BikeSession.serializer().descriptor,
                 "SwimSession" to SwimSession.serializer().descriptor,
                 "Exercise" to Exercise.serializer().descriptor,
+                "SessionExercise" to SessionExercise.serializer().descriptor,
+                "Set" to SetEntry.serializer().descriptor,
                 "Gym" to Gym.serializer().descriptor,
                 "Plan" to Plan.serializer().descriptor,
                 "Template" to Template.serializer().descriptor,
@@ -128,7 +132,12 @@ class OpenApiLockTest {
                 "/api/gyms/{id}" to listOf("get", "patch", "delete"),
                 "/api/gyms/{id}/active" to listOf("put"),
                 "/api/sessions" to listOf("get", "post"),
-                "/api/sessions/{id}" to listOf("delete"),
+                "/api/sessions/{id}" to listOf("get", "patch", "delete"),
+                "/api/sessions/{id}/exercises" to listOf("post"),
+                "/api/sessions/{id}/template" to listOf("post"),
+                "/api/session-exercises/{id}" to listOf("delete"),
+                "/api/session-exercises/{id}/sets" to listOf("post"),
+                "/api/sets/{id}" to listOf("patch", "delete"),
                 "/api/plans" to listOf("get"),
                 "/api/plans/{id}" to listOf("patch", "delete"),
                 "/api/templates" to listOf("get", "post"),
@@ -171,6 +180,12 @@ class OpenApiLockTest {
                             "display_instructions",
                     ),
                 "Gym" to names("id name equipment active created_at"),
+                "SessionExercise" to
+                    names(
+                        "id exercise_id exercise_name exercise_name_de exercise_display_name position notes " +
+                            "superset warmup_sets sets",
+                    ),
+                "Set" to names("id set_number reps weight_kg duration_s distance_m level warmup"),
                 "Plan" to
                     names(
                         "id client_request_id planned_on title notes status session_id exercises " +

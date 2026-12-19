@@ -36,6 +36,8 @@ import dev.stammkneipe.makarra.model.NewMeasurement
 import dev.stammkneipe.makarra.model.NewProgramRun
 import dev.stammkneipe.makarra.model.NewStrengthSession
 import dev.stammkneipe.makarra.model.NewSwimSession
+import dev.stammkneipe.makarra.model.NewSet
+import dev.stammkneipe.makarra.model.NewSessionExercise
 import dev.stammkneipe.makarra.model.OwnExerciseKind
 import dev.stammkneipe.makarra.model.OwnExerciseWrite
 import dev.stammkneipe.makarra.model.PersonalBest
@@ -48,6 +50,10 @@ import dev.stammkneipe.makarra.model.ProgramPatch
 import dev.stammkneipe.makarra.model.ProgramRun
 import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.SetPatch
+import dev.stammkneipe.makarra.model.SetEntry
+import dev.stammkneipe.makarra.model.SessionExercise
+import dev.stammkneipe.makarra.model.SessionChange
 import dev.stammkneipe.makarra.model.SessionProposal
 import dev.stammkneipe.makarra.model.SessionProposalEntry
 import dev.stammkneipe.makarra.model.StrengthSession
@@ -212,6 +218,45 @@ class OkHttpMakarraApi(
 
     override suspend fun deleteSession(id: String) = delete("api", "sessions", id)
 
+    override suspend fun session(id: String): Session = get(Session.serializer(), "api", "sessions", id)
+
+    override suspend fun updateSession(
+        id: String,
+        change: SessionChange,
+    ): Session =
+        call(Route("PATCH", path("api", "sessions", id), body = change.toJson())) { decode(Session.serializer(), it) }
+
+    override suspend fun addSessionExercise(
+        sessionId: String,
+        body: NewSessionExercise,
+    ): SessionExercise {
+        val json = encode(NewSessionExercise.serializer(), body)
+        return call(Route("POST", path("api", "sessions", sessionId, "exercises"), body = json)) {
+            decode(SessionExercise.serializer(), it)
+        }
+    }
+
+    override suspend fun deleteSessionExercise(id: String) = delete("api", "session-exercises", id)
+
+    override suspend fun addSet(
+        entryId: String,
+        set: NewSet,
+        warmup: Boolean,
+    ): SetEntry {
+        val body = JsonObject(encode(NewSet.serializer(), set).jsonObject + ("warmup" to JsonPrimitive(warmup)))
+        return call(Route("POST", path("api", "session-exercises", entryId, "sets"), body = body)) {
+            decode(SetEntry.serializer(), it)
+        }
+    }
+
+    override suspend fun updateSet(
+        id: String,
+        patch: SetPatch,
+    ): SetEntry =
+        call(Route("PATCH", path("api", "sets", id), body = patch.toJson())) { decode(SetEntry.serializer(), it) }
+
+    override suspend fun deleteSet(id: String) = delete("api", "sets", id)
+
     override suspend fun plans(
         from: CalendarDate,
         to: CalendarDate,
@@ -257,6 +302,16 @@ class OkHttpMakarraApi(
     }
 
     override suspend fun deleteTemplate(id: String) = delete("api", "templates", id)
+
+    override suspend fun templateFromSession(
+        sessionId: String,
+        title: String,
+    ): Template {
+        val body = buildJsonObject { put("title", title) }
+        return call(Route("POST", path("api", "sessions", sessionId, "template"), body = body)) {
+            decode(Template.serializer(), it)
+        }
+    }
 
     override suspend fun programs(locale: String): List<Program> =
         call(Route("GET", path("api", "programs"), localeQuery(locale))) {
