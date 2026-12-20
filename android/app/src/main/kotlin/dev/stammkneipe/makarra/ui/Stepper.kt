@@ -1,6 +1,7 @@
 package dev.stammkneipe.makarra.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -36,6 +37,34 @@ internal fun Stepper(
     canDecrease: Boolean = true,
     canIncrease: Boolean = true,
     onStep: (Int) -> Unit,
+) = StepperFrame(labels, canDecrease, canIncrease, onStep) {
+    Text(
+        value.text,
+        Modifier.widthIn(min = Dash.section).semantics {
+            value.state?.let { stateDescription = it }
+        },
+        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+        textAlign = TextAlign.Center,
+    )
+}
+
+/** The same row with [field] in place of the read-only value, for direct entry between the buttons. */
+@Composable
+internal fun EditableStepper(
+    labels: Pair<String, String>,
+    canDecrease: Boolean = true,
+    canIncrease: Boolean = true,
+    onStep: (Int) -> Unit,
+    field: @Composable () -> Unit,
+) = StepperFrame(labels, canDecrease, canIncrease, onStep, field)
+
+@Composable
+private fun StepperFrame(
+    labels: Pair<String, String>,
+    canDecrease: Boolean,
+    canIncrease: Boolean,
+    onStep: (Int) -> Unit,
+    field: @Composable () -> Unit,
 ) {
     Row(
         Modifier
@@ -44,14 +73,7 @@ internal fun Stepper(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StepButton(R.drawable.ic_remove, labels.first, canDecrease) { onStep(-1) }
-        Text(
-            value.text,
-            Modifier.weight(1f).widthIn(min = Dash.section).semantics {
-                value.state?.let { stateDescription = it }
-            },
-            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-            textAlign = TextAlign.Center,
-        )
+        Box(Modifier.weight(1f).widthIn(min = Dash.section), contentAlignment = Alignment.Center) { field() }
         StepButton(R.drawable.ic_add, labels.second, canIncrease) { onStep(1) }
     }
 }
