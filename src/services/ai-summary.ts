@@ -2,16 +2,17 @@ import { currentRun } from "../db/program-runs";
 import { berlinToday } from "../domain/dates";
 import type { ToolContext } from "../mcp/tool-kit";
 
-import type { Action } from "./ai-schema";
+import { planIdInput, seriesApplyInput, type Action, type ToolArguments } from "./ai-schema";
 import { findProgram } from "../db/programs";
 import { findReadyWorkout } from "../db/ready-workouts";
 import { findSession } from "../db/sessions";
 import { findPlan } from "../db/plans";
-import { schedule, replacement } from "./ai-schedule";
+import { schedule, replacement, seriesPreview } from "./ai-schedule";
 import {
   calendarDate,
   cardExercise,
   scopeLabel,
+  seriesSummary,
   sessionName,
   trainingDays,
   weekly,
@@ -127,4 +128,46 @@ async function describeRun(
     return null;
 
   return { run, summary: `${old.exercise_display_name} → ${next.display_name}` };
+}
+
+/**
+ * The card for an MCP tool with its own confirmation path; null refuses it, undefined leaves it
+ * to the generic argument summary. The run is the plan revision or the preview revision, so a
+ * changed target refuses the confirmation instead of applying a stale one.
+ */
+export async function toolDetails(
+  ctx: ToolContext,
+  name: string,
+  args: ToolArguments,
+): Promise<{ readonly summary: string; readonly run: string | null } | null | undefined> {
+  if (name === "start_plan" || name === "cancel_plan") {
+    const parsed = planIdInput.safeParse(args);
+
+    if (!parsed.success) return null;
+
+    const plan = await findPlan(ctx.db, parsed.data.id, ctx.userId, ctx.locale);
+
+    return plan === undefined
+      ? null
+      : {
+          run: plan.updated_at,
+          summary: `${plan.title} · ${calendarDate(plan.planned_on, ctx.locale)}`,
+        };
+  }
+
+  if (name !== "apply_plan_series") return undefined;
+
+  const parsed = seriesApplyInput.safeParse(args);
+
+  if (!parsed.success) return null;
+
+  const preview = await seriesPreview(ctx, parsed.data);
+
+  if (preview === null || preview.conflicts.length > 0 || preview.revision !== parsed.data.revision)
+    return null;
+
+  return {
+    run: preview.revision,
+    summary: seriesSummary(preview, parsed.data.week_start, ctx.locale),
+  };
 }

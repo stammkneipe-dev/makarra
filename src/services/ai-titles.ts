@@ -5,17 +5,9 @@ import { createPlanInput } from "../mcp/plan-tools";
 import type { ToolContext } from "../mcp/tool-kit";
 import { bodyweightCreateSchema } from "../schemas";
 import { weekdaysSchema } from "../template-schemas";
-import {
-  calendarDate,
-  kg,
-  parseScope,
-  scopeLabel,
-  toolPlan,
-  trainingDays,
-  weekly,
-} from "./ai-card-copy";
-import type { Action } from "./ai-schema";
-import { describe } from "./ai-summary";
+import { calendarDate, kg, scopeLabel, toolPlan, trainingDays, weekly } from "./ai-card-copy";
+import { parseScope, type Action } from "./ai-schema";
+import { describe, toolDetails } from "./ai-summary";
 
 type Labels = Readonly<Record<Locale, string>>;
 
@@ -269,6 +261,10 @@ export async function describeTool(ctx: ToolContext, a: Extract<Action, { kind: 
   const valid = await spec.check(a.input);
 
   if (!valid) return null;
+  const args = argumentObject(a.input);
+  const special = args === null ? null : await toolDetails(ctx, spec.name, args);
+
+  if (special !== undefined) return special;
   const summary = await details(ctx, spec.name, a.input);
 
   if (summary === null) return null;

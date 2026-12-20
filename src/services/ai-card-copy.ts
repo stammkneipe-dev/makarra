@@ -5,6 +5,7 @@ import type { Locale } from "../domain/locale";
 import { planBody } from "../mcp/plan-tools";
 import type { ToolContext } from "../mcp/tool-kit";
 import type { Session, Weekday } from "../types";
+import type { PlanScope } from "./ai-schema";
 import { preparePlan } from "./plans";
 
 export function calendarDate(date: string, locale: Locale): string {
@@ -128,64 +129,112 @@ function targets(sets: readonly NewPlanSet[], locale: Locale): string {
   return new Set(parts).size === 1 ? `${parts.length} × ${parts[0]}` : parts.join(" / ");
 }
 
-/**
- * How far a plan change reaches: one dated workout, only its week, or every future match of the
- * series. A single workout never gets the series scopes.
- */
-export const PLAN_SCOPES = ["unit", "week", "permanent"] as const;
-
-export type PlanScope = (typeof PLAN_SCOPES)[number];
-
-const LABELS: Readonly<Record<PlanScope, Readonly<Record<Locale, string>>>> = {
-  unit: {
-    de: "Nur diese Einheit",
-    en: "Only this workout",
-    es: "Solo esta sesión",
-    pt: "Só este treino",
-    uk: "Лише це тренування",
-    ar: "هذه الحصة فقط",
-  },
-  week: {
-    de: "Nur diese Woche",
-    en: "Only this week",
-    es: "Solo esta semana",
-    pt: "Só esta semana",
-    uk: "Лише цей тиждень",
-    ar: "هذا الأسبوع فقط",
-  },
-  permanent: {
-    de: "Dauerhaft",
-    en: "Permanent",
-    es: "Permanente",
-    pt: "Permanente",
-    uk: "Постійно",
-    ar: "دائمًا",
-  },
-};
-
-/** Spellings a tool argument may use for the same reach. */
-const SYNONYMS = new Map<string, PlanScope>([
-  ["once", "unit"],
-  ["one", "unit"],
-  ["single", "unit"],
-  ["unit", "unit"],
-  ["this_unit", "unit"],
-  ["week", "week"],
-  ["weekly", "week"],
-  ["this_week", "week"],
-  ["always", "permanent"],
-  ["future", "permanent"],
-  ["permanent", "permanent"],
-  ["series", "permanent"],
-]);
-
-/** The scope a tool argument names, or undefined for anything else. */
-export function parseScope(value: string): PlanScope | undefined {
-  return SYNONYMS.get(value.trim().toLowerCase());
+/** One string per supported language, in the order de, en, es, pt, uk, ar. */
+function words(
+  de: string,
+  en: string,
+  es: string,
+  pt: string,
+  uk: string,
+  ar: string,
+): Readonly<Record<Locale, string>> {
+  return { de, en, es, pt, uk, ar };
 }
 
+const LABELS: Readonly<Record<PlanScope, Readonly<Record<Locale, string>>>> = {
+  unit: words(
+    "Nur diese Einheit",
+    "Only this workout",
+    "Solo esta sesión",
+    "Só este treino",
+    "Лише це тренування",
+    "هذه الحصة فقط",
+  ),
+  week: words(
+    "Nur diese Woche",
+    "Only this week",
+    "Solo esta semana",
+    "Só esta semana",
+    "Лише цей тиждень",
+    "هذا الأسبوع فقط",
+  ),
+  permanent: words("Dauerhaft", "Permanent", "Permanente", "Permanente", "Постійно", "دائمًا"),
+};
+
+/**
+ * The localized label of a change's reach. `unit` is one workout, `week` only its week, and
+ * `permanent` every future match of the series.
+ */
 export function scopeLabel(scope: PlanScope, locale: Locale): string {
   return LABELS[scope][locale];
+}
+
+/** The part of a series preview a card shows; the full preview fits. */
+export type SeriesSummaryInput = {
+  readonly entries: readonly {
+    readonly action: "move" | "edit" | "keep";
+    readonly from_on: string;
+    readonly to_on: string;
+  }[];
+  readonly conflicts: readonly { readonly target_on: string }[];
+  readonly summary: {
+    readonly move: number;
+    readonly edit: number;
+    readonly keep: number;
+    readonly create: number;
+  };
+};
+
+const COUNT_WORDS = {
+  move: words("verschoben", "moved", "movidas", "movidos", "переміщено", "منقولة"),
+  edit: words("angepasst", "edited", "editadas", "editados", "змінено", "معدّلة"),
+  create: words("neu", "new", "nuevas", "novos", "нові", "جديدة"),
+  keep: words(
+    "unverändert",
+    "unchanged",
+    "sin cambios",
+    "sem alterações",
+    "без змін",
+    "بدون تغيير",
+  ),
+  conflict: words("Konflikt", "conflict", "conflicto", "conflito", "конфлікт", "تعارض"),
+} satisfies Record<string, Readonly<Record<Locale, string>>>;
+
+/**
+ * The confirmation summary of a series change. The scope always comes first: a week request
+ * never reads like a permanent one.
+ */
+export function seriesSummary(
+  preview: SeriesSummaryInput,
+  weekStart: string | undefined,
+  locale: Locale,
+): string {
+  const scope =
+    weekStart === undefined
+      ? scopeLabel("permanent", locale)
+      : `${scopeLabel("week", locale)} · ${calendarDate(weekStart, locale)}`;
+
+  const moved = preview.entries
+    .flatMap((entry) =>
+      entry.action === "move"
+        ? [`${calendarDate(entry.from_on, locale)} → ${calendarDate(entry.to_on, locale)}`]
+        : [],
+    )
+    .slice(0, 3);
+
+  const counts: readonly (readonly [number, string])[] = [
+    [preview.summary.move, COUNT_WORDS.move[locale]],
+    [preview.summary.edit, COUNT_WORDS.edit[locale]],
+    [preview.summary.create, COUNT_WORDS.create[locale]],
+    [preview.summary.keep, COUNT_WORDS.keep[locale]],
+    [preview.conflicts.length, COUNT_WORDS.conflict[locale]],
+  ];
+
+  const parts = [scope, ...moved];
+
+  for (const [count, word] of counts) if (count > 0) parts.push(`${count} ${word}`);
+
+  return parts.join(" · ");
 }
 
 export async function cardExercise(ctx: ToolContext, id: string) {

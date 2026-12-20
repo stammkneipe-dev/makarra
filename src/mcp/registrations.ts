@@ -1,5 +1,6 @@
 import { exerciseTools } from "./exercise-tools";
 import { muscleTools } from "./muscle-tools";
+import { planEditTools } from "./plan-edit-tools";
 import { planningTools } from "./schedule-tools";
 import { programTools } from "./program-tools";
 import { readTools } from "./read-tools";
@@ -14,6 +15,7 @@ export const allTools: readonly ToolRegistration[] = [
   ...statsTools,
   ...muscleTools,
   ...planningTools,
+  ...planEditTools,
   ...templateTools,
   ...programTools,
   ...writeTools,

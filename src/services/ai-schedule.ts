@@ -1,11 +1,13 @@
 import { findPlan, planStatements } from "../db/plans";
 import { replaceExercises } from "../db/plan-edit";
-import { berlinToday } from "../domain/dates";
+import { berlinToday, isoWeekEnd } from "../domain/dates";
 import type { ToolContext } from "../mcp/tool-kit";
 import { planCreateSchema } from "../plan-schemas";
-import type { Action } from "./ai-schema";
+import type { Action, SeriesPreviewAction } from "./ai-schema";
 import { preparePlan } from "./plans";
 import { calendarDate, planSummary, scopeLabel } from "./ai-card-copy";
+import { previewSeries } from "./plan-series";
+import type { SeriesPreview } from "./plan-series";
 
 type Schedule = Extract<Action, { kind: "schedule" }>;
 
@@ -103,4 +105,43 @@ export async function saveSchedule(ctx: ToolContext, action: Schedule): Promise<
   await ctx.db.batch(draft.plans.flatMap((plan) => planStatements(ctx.db, plan)));
 
   return true;
+}
+
+/**
+ * The preview a confirmation card is built from. Refused when the worker does not honor a
+ * requested week: a permanent change must never be confirmed as a week change.
+ */
+export async function seriesPreview(
+  ctx: ToolContext,
+  input: SeriesPreviewAction,
+): Promise<SeriesPreview | null> {
+  // week_start is an optional top-level addition to the documented input; a variable keeps
+  // this call valid against both the base and the week-aware signature.
+  const request = input;
+
+  const result = await previewSeries(
+    ctx.db,
+    request,
+    ctx.userId,
+    berlinToday(ctx.clock()),
+    ctx.locale,
+  );
+
+  if (!result.ok) return null;
+  const { preview } = result;
+
+  return honorsWeek(preview, input.week_start) ? preview : null;
+}
+
+/** A week request may only touch that ISO week; entries of a permanent preview leave it. */
+function honorsWeek(preview: SeriesPreview, weekStart: string | undefined): boolean {
+  if (weekStart === undefined) return true;
+  const weekEnd = isoWeekEnd(weekStart);
+  const inside = (date: string) => date >= weekStart && date <= weekEnd;
+
+  return (
+    preview.entries.every((entry) => entry.action === "keep" || inside(entry.to_on)) &&
+    preview.creates.every((entry) => inside(entry.planned_on)) &&
+    preview.conflicts.every((entry) => inside(entry.target_on))
+  );
 }
