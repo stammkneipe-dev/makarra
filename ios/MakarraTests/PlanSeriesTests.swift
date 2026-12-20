@@ -24,7 +24,7 @@ struct PlanSeriesTests {
         let envelope = try MakarraJSON.decode(PlanSeriesPreviewEnvelope.self, from: Data(#"""
         {"preview":{"source":{"kind":"program","id":"r1","title":"Ganzkörper A/B"},
          "change":{"kind":"exercises","plan_id":"p1","exercises":[{"exercise_id":"bench-press","sets":[{"reps":8,"weight_kg":60,"rest_seconds":120}]}]},
-         "revision":"9f2c","today":"2026-12-20",
+         "week_start":null, "skip_plan_ids":[], "revision":"9f2c","today":"2026-12-20",
          "entries":[
           {"plan_id":"p1","action":"move","reason":"weekday_changed","from_on":"2026-12-23","to_on":"2026-12-22","from_weekday":3,"to_weekday":2,"title":"Ganzkörper B","program_session":9},
           {"plan_id":"p7","action":"skip","reason":"explicit","from_on":"2026-12-24","to_on":"2026-12-24","from_weekday":4,"to_weekday":4,"title":"Ganzkörper A","program_session":10}],
@@ -44,7 +44,7 @@ struct PlanSeriesTests {
         let applied = try MakarraJSON.decode(PlanSeriesAppliedEnvelope.self, from: Data(#"""
         {"applied":{"source":{"kind":"routine","id":"t1","title":"Ganzkörper A/B"},
          "change":{"kind":"weekdays","weekdays":[2,4]},"revision":"9f2c",
-         "moved":[{"plan_id":"p1","from_on":"2026-12-23","to_on":"2026-12-22"}],"edited":[],
+         "moved":[{"plan_id":"p1","from_on":"2026-12-23","to_on":"2026-12-22"}],"edited":[{"plan_id":"p1"}],
          "kept":[{"plan_id":"p2","reason":"started"}],"created":[],
          "skipped":[{"plan_id":"p7"}],
          "source_updated_at":"2026-12-20T18:00:00.000Z","plans":[]}}
@@ -162,6 +162,7 @@ struct PlanSeriesTests {
         let error = APIError(body)
         #expect(error == .planConflict(message: body.error.message, id: "p1", reason: "started"))
         #expect(PlanEditsModel.Conflict(reason: "started") == .started)
+        #expect(PlanEditsModel.Conflict(reason: "stale") == .stale)
         #expect(PlanEditsModel.Conflict(reason: "target_occupied").needsReload)
         #expect(!PlanEditsModel.Conflict(reason: "order").needsReload)
     }
