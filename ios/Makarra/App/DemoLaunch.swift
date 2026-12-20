@@ -389,6 +389,7 @@ private struct DemoTransport: HTTPTransport {
     func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
         if demo == .offline { throw URLError(.notConnectedToInternet) }
         let url = request.url ?? URL(fileURLWithPath: "/")
+        if let reply = CoachDemoScene.current?.response(to: request) { return reply }
         if let gym = DemoGyms.shared.answer(request) {
             let response = HTTPURLResponse(url: url, statusCode: gym.status, httpVersion: nil, headerFields: nil)
             return (Data(gym.body.utf8), response ?? URLResponse())
