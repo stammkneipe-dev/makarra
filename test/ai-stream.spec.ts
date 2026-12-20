@@ -101,8 +101,8 @@ it("streams a refusal as delta and done", async () => {
 
   expect(got).toEqual([
     { event: "status", data: { step: "thinking" } },
-    { event: "delta", data: { text: refusal } },
-    { event: "done", data: { text: refusal, card: null } },
+    { event: "delta", data: { text: refusal(ctx.locale) } },
+    { event: "done", data: { text: refusal(ctx.locale), card: null } },
   ]);
 });
 
