@@ -115,6 +115,7 @@ The importer (`scripts/seed-exercises.mjs`, phase 4) reads the pinned `dist/exer
 - `videoUrl` → `video_url`
 - `instructions` → `instructions` (JSON array, English)
 - `images` → `image_count`; the files are copied once into the public R2 bucket `makarra-images` as `<id>/<n>.jpg` and served by Cloudflare's CDN at `images.makarra.stammkneipe.dev`, with no Worker in the path
+- Migration `0043_catalog_stretching_cardio.sql` (`scripts/seed-exercises-rest.mjs`) adds the categories 0002 skipped: 123 `stretching` rows as `kind = strength` (held stretches `measure = time`, `muscles = []` so they never count as hard sets) and 14 `cardio` rows as `kind = cardio`. German names come from `data/exercises-stretching-cardio.de.json`; German steps are still missing, so the apps show English steps. Images: `scripts/upload-catalog-images.sh` (needs Henry, writes to R2) before the remote migration. It also applies the upstream corrections free-exercise-db #52, #53, #55, #56, #57, #58, #59 and #60.
 
 `data/exercises.de.json` holds `name_de` and `instructions_de` per slug, translated once (gym German, informal "du", imperial lengths in cm). The importer joins it and writes `migrations/0005_catalog_details.sql`; it fails on a missing slug or a step count that differs from the English one. `name` stays English because coach agents address exercises by it; clients show `name_de` when present.
 
@@ -360,6 +361,15 @@ ADR-006. Migration `0009_templates.sql` adds `templates` (per user, `client_requ
 ADR Trainingspläne (`docs/decisions/ADR-010-programs.md`, number assigned at merge), issue #68. Migration `NNNN_programs.sql` adds `programs` (built-in rows have `user_id NULL` and a slug id), `program_workouts`, `program_exercises` (uniform sets, a JSON progression rule `none | linear | double`), `program_runs` (one active per user via a partial unique index), `program_run_exercises` (targets and state per exercise), `program_run_sessions` (unique `plan_id`, so a session counts once), `program_run_days` (handled weekday slots, like `routine_runs`), and `plans.program_run_id`, `plans.program_session`. Five built-in programs are seeded; migration 0023 adds seven more and their English and Spanish texts (`display_title`, `display_description`, ADR-019).
 
 `GET/POST /api/programs`, `GET/PATCH/DELETE /api/programs/:id` (built-in: `409`). `GET/POST /api/program-runs` (second active start `409` with `details.reason = "active_run"` unless `replace: true`), `GET /api/program-runs/current`, `GET/PATCH /api/program-runs/:id`, `POST /api/program-runs/:id/next-plan`. Session `n` is workout `(n - 1) mod workouts`; the run ends after `weeks × sessions_per_week` counted sessions. A plan with `program_run_id` going to `done` through `PATCH /api/plans/:id` counts; skip, delete, and run changes re-plan the open plans. The cron plans run weekdays like routines. Pure logic: `src/domain/programs.ts`, `src/domain/program-progression.ts`. Dumbbell weights are per dumbbell. Export includes own programs and runs. MCP: `list_programs`, `get_program_progress`, `start_program`, `create_program`.
+
+## Home workouts and ready workouts
+
+ADR-037, `docs/design/home-workouts-categories.md`. Migration `0042_home_workouts.sql` rebuilds `programs` so `equipment` accepts `home` (bodyweight only) and seeds `zuhause-ganzkoerper-1/2/3` plus `ready_workouts` (built-in single workouts, 10–30 min). Programs gain `categories`, `requires` (equipment beyond bodyweight) and per workout `estimated_minutes`; `GET /api/programs?available=…` filters by equipment. `GET /api/ready-workouts[/:id]`, `POST /api/ready-workouts/:id/plan` (a normal plan). MCP: `list_ready_workouts`. Old apps skip `home` programs (`KnownElements`).
+
+- [x] Worker: migration, routes, MCP, OpenAPI, tests
+- [ ] iOS: home answer in onboarding, sections, ready workouts as plan source, filters
+- [ ] Android: same
+- [ ] Phase 3: joint-load metadata after human review
 
 ## Account lifecycle
 

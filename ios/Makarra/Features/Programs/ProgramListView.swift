@@ -56,6 +56,16 @@ struct ProgramListView: View {
                     }
                 }
                 .listRowBackground(Color.surface)
+                if !programs.readyWorkouts.isEmpty {
+                    Section("Fertige Einheiten") {
+                        ForEach(programs.readyWorkouts) { workout in
+                            Text(workout.displayTitle)
+                                .typeRole(.body)
+                                .foregroundStyle(Color.ink)
+                        }
+                    }
+                    .listRowBackground(Color.surface)
+                }
                 Section("Meine Pläne") {
                     ForEach(programs.own) { program in
                         NavigationLink(value: ProgramRoute(id: program.id)) { ProgramRow(program: program) }

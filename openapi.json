@@ -263,7 +263,7 @@
               },
               "equipment_available": {
                 "type": "boolean",
-                "description": "Whether the active gym has this exercise's equipment. False candidates still appear, ranked after the available ones; true when no gym or no equipment is saved."
+                "description": "Whether the active gym shows this exercise (equipment, allow list; ADR-038). False candidates still appear, ranked later; denied ones never appear. True when no gym or no equipment is saved."
               }
             }
           }
@@ -1214,7 +1214,7 @@
         }
       },
       "Progression": {
-        "description": "Next work suggestion from the latest strength session that contains the exercise.",
+        "description": "Next work suggestion from the latest strength session that contains the exercise. With available weights at the active gym, add_weight uses the heaviest available load at most 2.5 kg above; if the next load is a bigger jump (over 2.5 kg and over 10 %), it asks for 15 reps first; at the top of the range it keeps adding reps (ADR-038).",
         "oneOf": [
           {
             "type": "object",
@@ -2848,6 +2848,21 @@
               }
             }
           },
+          "exercise_equipment": {
+            "type": ["string", "null"],
+            "enum": [
+              "barbell",
+              "dumbbell",
+              "kettlebell",
+              "cable",
+              "machine",
+              "bodyweight",
+              "band",
+              "other",
+              null
+            ],
+            "description": "Equipment of the exercise; null when the catalog snapshot has none and absent from older servers."
+          },
           "notes": {
             "type": ["string", "null"]
           },
@@ -2873,6 +2888,11 @@
           "display_title": {
             "type": "string",
             "description": "The title in the language of the request (locale query, else Accept-Language). Falls back to title; own programs always show their own."
+          },
+          "estimated_minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "description": "Rough length: per set the work (duration_s, else 3 s a rep) and rest, plus 30 s per exercise, rounded to 5 minutes."
           },
           "exercises": {
             "type": "array",
@@ -2929,7 +2949,8 @@
           },
           "equipment": {
             "type": "string",
-            "enum": ["gym", "dumbbells"]
+            "enum": ["gym", "dumbbells", "home"],
+            "description": "home is bodyweight only. New values may appear; skip programs with an unknown one."
           },
           "sessions_per_week": {
             "type": "integer",
@@ -2961,6 +2982,40 @@
           },
           "next_program_id": {
             "type": ["string", "null"]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "examples": [
+                "gym",
+                "dumbbells",
+                "home",
+                "full_body",
+                "upper_body",
+                "lower_body",
+                "core",
+                "mobility"
+              ]
+            },
+            "description": "Category ids; the first is the section to show the item in. Programs carry [equipment]. Known ids: gym, dumbbells, home, full_body, upper_body, lower_body, core, mobility. New ids may appear; ignore unknown ones. Apps own the labels."
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "barbell",
+                "dumbbell",
+                "kettlebell",
+                "cable",
+                "machine",
+                "bodyweight",
+                "band",
+                "other"
+              ]
+            },
+            "description": "Equipment the exercises need beyond bodyweight, canonical order. [] is bodyweight only. An exercise without known equipment counts as other."
           },
           "workouts": {
             "type": "array",
@@ -3109,7 +3164,8 @@
           },
           "equipment": {
             "type": "string",
-            "enum": ["gym", "dumbbells"]
+            "enum": ["gym", "dumbbells", "home"],
+            "description": "home is bodyweight only. New values may appear; skip programs with an unknown one."
           },
           "sessions_per_week": {
             "type": "integer",
@@ -3161,7 +3217,8 @@
           },
           "equipment": {
             "type": "string",
-            "enum": ["gym", "dumbbells"]
+            "enum": ["gym", "dumbbells", "home"],
+            "description": "home is bodyweight only. New values may appear; skip programs with an unknown one."
           },
           "sessions_per_week": {
             "type": "integer",
@@ -3646,6 +3703,182 @@
           }
         }
       },
+      "ReadyWorkoutExercise": {
+        "type": "object",
+        "required": [
+          "id",
+          "exercise_id",
+          "exercise_name",
+          "exercise_name_de",
+          "exercise_display_name",
+          "exercise_measure",
+          "exercise_equipment",
+          "position",
+          "sets",
+          "reps",
+          "rest_seconds",
+          "duration_s"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "exercise_id": {
+            "type": "string"
+          },
+          "exercise_name": {
+            "type": "string"
+          },
+          "exercise_name_de": {
+            "type": ["string", "null"]
+          },
+          "exercise_display_name": {
+            "type": "string",
+            "description": "The exercise's name in the language of the request (Accept-Language: en, de, es, pt, uk, ar; locale query on program reads). Same fallback as display_name of the exercise; prefer it over exercise_name_de."
+          },
+          "exercise_measure": {
+            "type": "string",
+            "enum": ["reps", "time"]
+          },
+          "exercise_equipment": {
+            "type": ["string", "null"],
+            "enum": [
+              "barbell",
+              "dumbbell",
+              "kettlebell",
+              "cable",
+              "machine",
+              "bodyweight",
+              "band",
+              "other",
+              null
+            ]
+          },
+          "position": {
+            "type": "integer"
+          },
+          "sets": {
+            "type": "integer"
+          },
+          "reps": {
+            "type": "integer",
+            "description": "1 on a time exercise."
+          },
+          "rest_seconds": {
+            "type": "integer"
+          },
+          "duration_s": {
+            "type": ["integer", "null"],
+            "description": "Hold in seconds of a time exercise."
+          }
+        }
+      },
+      "ReadyWorkout": {
+        "type": "object",
+        "description": "A built-in single workout to start directly. Start it as a plan: POST /api/ready-workouts/{id}/plan, or POST /api/plans with its exercises.",
+        "required": [
+          "id",
+          "title",
+          "description",
+          "display_title",
+          "display_description",
+          "categories",
+          "requires",
+          "estimated_minutes",
+          "exercises"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "German."
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "display_title": {
+            "type": "string",
+            "description": "In the request's language; falls back to title."
+          },
+          "display_description": {
+            "type": ["string", "null"]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "examples": [
+                "gym",
+                "dumbbells",
+                "home",
+                "full_body",
+                "upper_body",
+                "lower_body",
+                "core",
+                "mobility"
+              ]
+            },
+            "description": "Category ids; the first is the section to show the item in. Programs carry [equipment]. Known ids: gym, dumbbells, home, full_body, upper_body, lower_body, core, mobility. New ids may appear; ignore unknown ones. Apps own the labels."
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "barbell",
+                "dumbbell",
+                "kettlebell",
+                "cable",
+                "machine",
+                "bodyweight",
+                "band",
+                "other"
+              ]
+            },
+            "description": "Equipment the exercises need beyond bodyweight, canonical order. [] is bodyweight only. An exercise without known equipment counts as other."
+          },
+          "estimated_minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "description": "Rough length: per set the work (duration_s, else 3 s a rep) and rest, plus 30 s per exercise, rounded to 5 minutes."
+          },
+          "exercises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadyWorkoutExercise"
+            }
+          }
+        }
+      },
+      "ReadyWorkoutList": {
+        "type": "object",
+        "required": ["ready_workouts"],
+        "properties": {
+          "ready_workouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadyWorkout"
+            }
+          }
+        }
+      },
+      "ReadyWorkoutPlanCreate": {
+        "type": "object",
+        "required": ["planned_on"],
+        "additionalProperties": false,
+        "properties": {
+          "planned_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "client_request_id": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
       "RequestSelection": {
         "type": "object",
         "additionalProperties": false,
@@ -3887,9 +4120,107 @@
           }
         }
       },
+      "EquipmentId": {
+        "type": "string",
+        "enum": [
+          "dumbbells",
+          "kettlebells",
+          "barbell",
+          "ez_bar",
+          "trap_bar",
+          "bands",
+          "adjustable_bench",
+          "flat_bench",
+          "decline_bench",
+          "bench_press_rack",
+          "incline_bench_press_rack",
+          "decline_bench_press_rack",
+          "squat_rack",
+          "preacher_bench",
+          "pull_up_bar",
+          "dip_bars",
+          "captains_chair",
+          "roman_chair",
+          "lat_pulldown",
+          "cable",
+          "cable_crossover",
+          "cable_row",
+          "butterfly",
+          "reverse_butterfly",
+          "leg_extension",
+          "leg_curl",
+          "leg_press",
+          "chest_press",
+          "smith_machine",
+          "other_machines",
+          "exercise_ball",
+          "bosu_ball",
+          "ab_wheel",
+          "sled",
+          "battle_ropes",
+          "suspension_trainer"
+        ],
+        "description": "Detailed equipment id. Apps own the labels and must skip ids they do not know; new ids are only appended."
+      },
+      "WeightRange": {
+        "type": "object",
+        "required": ["min_kg", "max_kg", "step_kg"],
+        "additionalProperties": false,
+        "description": "Loads min_kg, min_kg + step_kg, … up to max_kg. At most 400 steps.",
+        "properties": {
+          "min_kg": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "max_kg": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "step_kg": {
+            "type": "number",
+            "minimum": 0.25,
+            "maximum": 100
+          }
+        }
+      },
+      "GymWeights": {
+        "type": "object",
+        "required": ["equipment", "ranges"],
+        "additionalProperties": false,
+        "description": "Available loads for one equipment id; with exercise_id they apply to that exercise only and win over the equipment entry. Barbells use the plate settings instead.",
+        "properties": {
+          "equipment": {
+            "$ref": "#/components/schemas/EquipmentId"
+          },
+          "exercise_id": {
+            "type": ["string", "null"],
+            "default": null
+          },
+          "ranges": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/WeightRange"
+            }
+          }
+        }
+      },
       "Gym": {
         "type": "object",
-        "required": ["id", "name", "equipment", "active", "created_at"],
+        "required": [
+          "id",
+          "name",
+          "equipment",
+          "equipment_detail",
+          "weights",
+          "exercise_allow",
+          "exercise_deny",
+          "active",
+          "created_at"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -3900,7 +4231,7 @@
           "equipment": {
             "type": "array",
             "maxItems": 8,
-            "description": "Equipment of this location in canonical order, no duplicates. Empty when nothing is saved.",
+            "description": "Coarse equipment for older apps, canonical order, no duplicates, derived from equipment_detail. Empty when nothing is saved.",
             "items": {
               "type": "string",
               "enum": [
@@ -3914,6 +4245,38 @@
                 "other"
               ]
             }
+          },
+          "equipment_detail": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "Detailed equipment in canonical order, no duplicates. Given on a write, it replaces equipment, which is then derived from it.",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentId"
+            }
+          },
+          "weights": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "One entry per equipment and exercise_id.",
+            "items": {
+              "$ref": "#/components/schemas/GymWeights"
+            }
+          },
+          "exercise_allow": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string"
+            },
+            "description": "Exercise ids shown at this gym even without their equipment."
+          },
+          "exercise_deny": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string"
+            },
+            "description": "Exercise ids hidden at this gym in lists with gym=active, swaps and session proposals. Never also in exercise_allow."
           },
           "active": {
             "type": "boolean",
@@ -3951,6 +4314,38 @@
                 "other"
               ]
             }
+          },
+          "equipment_detail": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "Detailed equipment in canonical order, no duplicates. Given on a write, it replaces equipment, which is then derived from it.",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentId"
+            }
+          },
+          "weights": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "One entry per equipment and exercise_id.",
+            "items": {
+              "$ref": "#/components/schemas/GymWeights"
+            }
+          },
+          "exercise_allow": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string"
+            },
+            "description": "Exercise ids shown at this gym even without their equipment."
+          },
+          "exercise_deny": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string"
+            },
+            "description": "Exercise ids hidden at this gym in lists with gym=active, swaps and session proposals. Never also in exercise_allow."
           }
         }
       },
@@ -3980,6 +4375,38 @@
                 "other"
               ]
             }
+          },
+          "equipment_detail": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "Detailed equipment in canonical order, no duplicates. Given on a write, it replaces equipment, which is then derived from it.",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentId"
+            }
+          },
+          "weights": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "One entry per equipment and exercise_id.",
+            "items": {
+              "$ref": "#/components/schemas/GymWeights"
+            }
+          },
+          "exercise_allow": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string"
+            },
+            "description": "Exercise ids shown at this gym even without their equipment."
+          },
+          "exercise_deny": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string"
+            },
+            "description": "Exercise ids hidden at this gym in lists with gym=active, swaps and session proposals. Never also in exercise_allow."
           }
         }
       },
@@ -4092,6 +4519,536 @@
     }
   },
   "paths": {
+    "/api/coach/status": {
+      "get": {
+        "summary": "Read AI coach availability and Berlin-day quota",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read AI coach availability and Berlin-day quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["available", "consent", "remaining", "provider"],
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "consent": {
+                      "type": "boolean"
+                    },
+                    "remaining": {
+                      "type": "integer"
+                    },
+                    "provider": {
+                      "type": ["object", "null"],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "region": {
+                          "type": "string"
+                        },
+                        "privacy": {
+                          "type": "string"
+                        },
+                        "zdr": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Session writes require same Origin"
+          },
+          "409": {
+            "description": "Consent required or stale confirmation"
+          },
+          "503": {
+            "description": "coach_offline: daily_limit, provider_limit or provider_error; retryAfter in seconds"
+          }
+        }
+      }
+    },
+    "/api/coach/consent": {
+      "put": {
+        "summary": "Accept the active provider",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accept the active provider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok"],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Session writes require same Origin"
+          },
+          "409": {
+            "description": "Consent required or stale confirmation"
+          },
+          "503": {
+            "description": "coach_offline: daily_limit, provider_limit or provider_error; retryAfter in seconds"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["provider"],
+                "properties": {
+                  "provider": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Revoke consent and erase history",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoke consent and erase history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok"],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Session writes require same Origin"
+          },
+          "409": {
+            "description": "Consent required or stale confirmation"
+          },
+          "503": {
+            "description": "coach_offline: daily_limit, provider_limit or provider_error; retryAfter in seconds"
+          }
+        }
+      }
+    },
+    "/api/coach/history": {
+      "get": {
+        "summary": "Read the latest 20 turns",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read the latest 20 turns",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["turns"],
+                  "properties": {
+                    "turns": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "message": {
+                            "type": "string"
+                          },
+                          "reply": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Session writes require same Origin"
+          },
+          "409": {
+            "description": "Consent required or stale confirmation"
+          },
+          "503": {
+            "description": "coach_offline: daily_limit, provider_limit or provider_error; retryAfter in seconds"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Erase history and proposals",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erase history and proposals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok"],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Session writes require same Origin"
+          },
+          "409": {
+            "description": "Consent required or stale confirmation"
+          },
+          "503": {
+            "description": "coach_offline: daily_limit, provider_limit or provider_error; retryAfter in seconds"
+          }
+        }
+      }
+    },
+    "/api/coach/messages": {
+      "post": {
+        "summary": "Send a message or ask for an onboarding proposal",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Send a message or ask for an onboarding proposal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["kind", "text", "card"],
+                  "properties": {
+                    "kind": {
+                      "const": "reply"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "card": {
+                      "type": ["object", "null"],
+                      "required": ["kind", "summary", "destructive", "token"],
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "start",
+                            "ready",
+                            "days",
+                            "targets",
+                            "progression",
+                            "swap",
+                            "end",
+                            "delete",
+                            "note"
+                          ]
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "destructive": {
+                          "type": "boolean"
+                        },
+                        "token": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Session writes require same Origin"
+          },
+          "409": {
+            "description": "Consent required or stale confirmation"
+          },
+          "503": {
+            "description": "coach_offline: daily_limit, provider_limit or provider_error; retryAfter in seconds"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "message"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "message": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "minLength": 1
+                  },
+                  "onboarding": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["frequency", "target", "equipment"],
+                    "properties": {
+                      "frequency": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 7
+                      },
+                      "target": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 14
+                      },
+                      "equipment": {
+                        "type": "string",
+                        "maxLength": 50
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coach/confirm": {
+      "post": {
+        "summary": "Confirm one proposal within 15 minutes",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirm one proposal within 15 minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok"],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Session writes require same Origin"
+          },
+          "409": {
+            "description": "Consent required or stale confirmation"
+          },
+          "503": {
+            "description": "coach_offline: daily_limit, provider_limit or provider_error; retryAfter in seconds"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["token"],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coach/dismiss": {
+      "post": {
+        "summary": "Discard one proposal",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discard one proposal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok"],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Session writes require same Origin"
+          },
+          "409": {
+            "description": "Consent required or stale confirmation"
+          },
+          "503": {
+            "description": "coach_offline: daily_limit, provider_limit or provider_error; retryAfter in seconds"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["token"],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/login": {
       "get": {
         "summary": "Login page with one button per configured OIDC provider",
@@ -4888,6 +5845,17 @@
               "default": "full"
             },
             "description": "summary leaves the steps out (ExerciseSummary), a fraction of the bytes; GET /api/exercises/{id} has them. Unknown values are 400."
+          },
+          {
+            "name": "gym",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["all", "active"],
+              "default": "all"
+            },
+            "description": "active: only exercises the active gym shows (ADR-038): denied ones go, allowed ones stay, the rest need their equipment. Own exercises and unmapped catalog rows always stay."
           },
           {
             "name": "locale",
@@ -8416,6 +9384,16 @@
               "examples": ["en", "de", "es", "pt", "uk", "ar"]
             },
             "description": "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English."
+          },
+          {
+            "name": "available",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "examples": ["", "band,kettlebell", "dumbbell"]
+            },
+            "description": "Comma-separated equipment the user has (catalog vocabulary). Only items whose requires fit are listed. Bodyweight is always available; an empty value means bodyweight only. Without the parameter everything is listed."
           }
         ],
         "responses": {
@@ -8425,6 +9403,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProgramList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -9046,6 +10034,240 @@
           },
           "409": {
             "description": "The run is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ready-workouts": {
+      "get": {
+        "summary": "Built-in single workouts, by position",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "examples": ["en", "de", "es", "pt", "uk", "ar"]
+            },
+            "description": "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English."
+          },
+          {
+            "name": "available",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "examples": ["", "band,kettlebell", "dumbbell"]
+            },
+            "description": "Comma-separated equipment the user has (catalog vocabulary). Only items whose requires fit are listed. Bodyweight is always available; an empty value means bodyweight only. Without the parameter everything is listed."
+          },
+          {
+            "name": "gym",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["all", "active"],
+              "default": "all"
+            },
+            "description": "active: only workouts whose every exercise the active gym can do; a denied exercise drops the workout (ADR-038)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ready workouts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyWorkoutList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ready-workouts/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read a ready workout",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "examples": ["en", "de", "es", "pt", "uk", "ar"]
+            },
+            "description": "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ready workout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyWorkout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ready-workouts/{id}/plan": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Plan a ready workout on a day as a normal plan",
+        "description": "Copies the targets now; the plan is a normal plan from then on. Title is display_title in the request's language.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "examples": ["en", "de", "es", "pt", "uk", "ar"]
+            },
+            "description": "Language of display_name and display_instructions; wins over Accept-Language. Unknown values fall back to Accept-Language, then English."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadyWorkoutPlanCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Idempotent replay; header X-Idempotent-Replay: true",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
             "content": {
               "application/json": {
                 "schema": {
@@ -11404,7 +12626,7 @@
       ],
       "put": {
         "summary": "Make this gym the active one",
-        "description": "Clears the previous active gym in the same batch. The picker and swap suggestions prefer equipment this gym has.",
+        "description": "Clears the previous active gym in the same batch. Exercise lists with gym=active, swaps, session proposals and progression follow this gym (ADR-038).",
         "security": [
           {
             "bearerAuth": []

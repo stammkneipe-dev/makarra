@@ -46,7 +46,7 @@ describe("cardio catalog", () => {
   it("seeds six global cardio exercises without images", async () => {
     const rows = await env.DB.prepare(
       "SELECT id, name_de, image_count FROM exercises WHERE kind = 'cardio' AND user_id IS NULL" +
-        " ORDER BY id",
+        " AND image_count = 0 ORDER BY id",
     ).all();
 
     expect(rows.results).toEqual([

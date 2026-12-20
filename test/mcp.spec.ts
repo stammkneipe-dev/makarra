@@ -21,14 +21,18 @@ const READ_TOOLS = [
   "get_muscle_volume",
   "list_plans",
   "list_athletes",
+  "list_gyms",
   "list_templates",
   "list_programs",
+  "list_ready_workouts",
   "get_program_progress",
   "get_exercise_settings",
 ];
 
 const WRITE_TOOLS = [
   "create_plan",
+  "create_schedule",
+  "edit_plan",
   "delete_plan",
   "create_template",
   "log_bodyweight",
@@ -38,6 +42,7 @@ const WRITE_TOOLS = [
   "start_program",
   "create_program",
   "create_exercise",
+  "update_gym",
 ];
 
 const SessionDatesSchema = z.object({

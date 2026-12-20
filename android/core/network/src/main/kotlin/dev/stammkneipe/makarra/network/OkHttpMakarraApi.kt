@@ -111,6 +111,39 @@ class OkHttpMakarraApi(
 ) : MakarraApi,
     MeasurementApi {
     private val base: HttpUrl = baseUrl.toHttpUrl()
+    private val coachClient by lazy {
+        client.newBuilder().readTimeout(COACH_SECONDS, java.util.concurrent.TimeUnit.SECONDS).build()
+    }
+
+    suspend fun aiStatus(): AiStatus = get(AiStatus.serializer(), "api", "coach", "status")
+
+    suspend fun aiHistory(): AiHistory = get(AiHistory.serializer(), "api", "coach", "history")
+
+    suspend fun aiClear(revoke: Boolean) = delete("api", "coach", if (revoke) "consent" else "history")
+
+    suspend fun aiConsent(provider: AiProvider): AiReceipt =
+        call(Route("PUT", path("api", "coach", "consent"), body = buildJsonObject { put("provider", provider.id) })) {
+            decode(AiReceipt.serializer(), it)
+        }
+
+    suspend fun aiSend(
+        text: String,
+        answers: AiAnswers?,
+    ): AiReply =
+        call(Route("POST", path("api", "coach", "messages"), body = messageBody(text, answers))) {
+            decode(AiReply.serializer(), it)
+        }
+
+    suspend fun aiDecision(
+        card: AiCard,
+        accept: Boolean,
+    ): AiReceipt {
+        val operation = if (accept) "confirm" else "dismiss"
+        val body = buildJsonObject { put("token", card.token) }
+        return call(Route("POST", path("api", "coach", operation), body = body)) {
+            decode(AiReceipt.serializer(), it)
+        }
+    }
 
     override suspend fun profile(): Profile = get(Profile.serializer(), "api", "profile")
 
@@ -584,7 +617,8 @@ class OkHttpMakarraApi(
                 .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
                 .method(route.method, body?.toRequestBody(JSON_TYPE))
                 .build()
-        val reply = send(request)
+        val transport = if (route.path == COACH_MESSAGES) coachClient else client
+        val reply = send(request, transport)
         val empty = route.notFoundIsEmpty && reply.status == HTTP_NOT_FOUND
         if (reply.status in HTTP_OK_RANGE || empty) return read(reply)
         val failure = failure(reply.status, errorBody(reply.body), reply.retryAfter)
@@ -593,10 +627,13 @@ class OkHttpMakarraApi(
     }
 
     /** Runs the blocking OkHttp call on [Dispatchers.IO]. A transport failure is [ApiFailure.Network]. */
-    private suspend fun send(request: Request): Reply =
+    private suspend fun send(
+        request: Request,
+        transport: OkHttpClient,
+    ): Reply =
         try {
             withContext(Dispatchers.IO) {
-                client.newCall(request).execute().use { response ->
+                transport.newCall(request).execute().use { response ->
                     Reply(
                         status = response.code,
                         body = response.body.string(),
@@ -715,6 +752,8 @@ class OkHttpMakarraApi(
         const val REPLAY_HEADER = "X-Idempotent-Replay"
         const val CLIENT_HEADER = "X-Makarra-Client"
         val SESSIONS = listOf("api", "sessions")
+        val COACH_MESSAGES = listOf("api", "coach", "messages")
+        const val COACH_SECONDS = 55L
         val HTTP_OK_RANGE = 200..299
         const val HTTP_NO_CONTENT = 204
         const val HTTP_BAD_REQUEST = 400

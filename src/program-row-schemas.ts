@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ProgramWarmupSet, ProgressionRule, RunWorkout } from "./program-types";
 import { equipmentSchema, experienceSchema, progressionRuleSchema } from "./program-schemas";
+import { exerciseEquipmentSchema } from "./set-schemas";
 import { weekdaysFromColumn } from "./template-schemas";
 
 const NO_RULE: ProgressionRule = { kind: "none" };
@@ -116,6 +117,7 @@ const targetColumns = {
 
 export const programExerciseRowSchema = z.object({
   id: z.string(),
+  exercise_equipment: exerciseEquipmentSchema.nullable(),
   workout_id: z.string(),
   position: z.number(),
   notes: z.string().nullable(),

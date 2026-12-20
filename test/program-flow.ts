@@ -51,22 +51,26 @@ export const ProgramSchema = z.strictObject({
   display_title: z.string(),
   display_description: z.string().nullable(),
   experience: z.enum(["beginner", "intermediate"]),
-  equipment: z.enum(["gym", "dumbbells"]),
+  equipment: z.enum(["gym", "dumbbells", "home"]),
   sessions_per_week: z.number(),
   weeks: z.number(),
   deload_week: z.number().nullable(),
   deload_load_percent: z.number(),
   next_program_id: z.string().nullable(),
+  categories: z.array(z.string()),
+  requires: z.array(z.string()),
   workouts: z.array(
     z.strictObject({
       id: z.string(),
       position: z.number(),
       title: z.string(),
       display_title: z.string(),
+      estimated_minutes: z.number(),
       exercises: z.array(
         z.strictObject({
           id: z.string(),
           position: z.number(),
+          exercise_equipment: z.string().nullable(),
           notes: z.string().nullable(),
           superset: z.number().nullable(),
           ...targets,

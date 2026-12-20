@@ -1,4 +1,5 @@
 import { localeParameter } from "./exercise-locale";
+import { availableParameter } from "./ready-workouts";
 
 const bearer = [{ bearerAuth: [] }];
 
@@ -31,8 +32,12 @@ export const pathsPrograms = {
     get: {
       summary: "Built-in programs first, then the user's own, oldest first",
       security: bearer,
-      parameters: [localeParameter],
-      responses: { "200": json("Programs", "ProgramList"), "401": errors["401"] },
+      parameters: [localeParameter, availableParameter],
+      responses: {
+        "200": json("Programs", "ProgramList"),
+        "400": errors["400"],
+        "401": errors["401"],
+      },
     },
     post: {
       summary: "Create an own program from exercise lists or templates",

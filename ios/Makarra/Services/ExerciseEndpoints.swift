@@ -90,19 +90,19 @@ extension Endpoint where Response == ExerciseSummaryList {
     /// The shared catalog store (#201): list rows without the how-to steps, a fraction of the
     /// bytes. It asks for archived own exercises too, for Einstellungen. A Worker before #201
     /// ignores `fields` and sends the full list, which decodes the same.
-    static func exerciseSummaries(includeArchived: Bool) -> Self {
+    static func exerciseSummaries(includeArchived: Bool, gymActive: Bool = false) -> Self {
         Endpoint(.get, ["api", "exercises"], query: [
             URLQueryItem(name: "include_archived", value: includeArchived ? "true" : "false"),
             URLQueryItem(name: "fields", value: "summary"),
-        ])
+        ] + GymActiveQuery.items(active: gymActive))
     }
 }
 
 extension Endpoint where Response == ExerciseSuggestions {
     /// Ranked swap suggestions for a live exercise (issue #276); the app filters its cached
     /// catalog by primary muscle when this fails offline.
-    static func similarExercises(id: String) -> Self {
-        Endpoint(.get, ["api", "exercises", id, "similar"])
+    static func similarExercises(id: String, gymActive: Bool = false) -> Self {
+        Endpoint(.get, ["api", "exercises", id, "similar"], query: GymActiveQuery.items(active: gymActive))
     }
 }
 

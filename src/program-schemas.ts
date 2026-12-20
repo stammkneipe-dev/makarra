@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   distanceSchema,
+  exerciseEquipmentSchema,
   durationSchema,
   exerciseIdSchema,
   levelSchema,
@@ -42,7 +43,7 @@ export const progressionRuleSchema = z.discriminatedUnion("kind", [
 ]);
 
 export const experienceSchema = z.enum(["beginner", "intermediate"]);
-export const equipmentSchema = z.enum(["gym", "dumbbells"]);
+export const equipmentSchema = z.enum(["gym", "dumbbells", "home"]);
 
 /** A warm-up target of a program exercise (ADR-009): reps, optional weight and rest. */
 export const programWarmupSetSchema = z
@@ -158,3 +159,16 @@ export const programRunPatchSchema = z
   .readonly();
 
 export const nextPlanSchema = z.strictObject({ planned_on: z.iso.date().optional() }).readonly();
+
+/**
+ * ?available=band,kettlebell on the program and ready-workout lists (ADR-037): only items whose
+ * requires fit. Bodyweight is always available; an empty value means bodyweight only.
+ */
+export const availableQuerySchema = z.object({
+  available: z
+    .string()
+    .max(200)
+    .transform((value): string[] => value.split(",").filter((item) => item.length > 0))
+    .pipe(z.array(exerciseEquipmentSchema))
+    .optional(),
+});

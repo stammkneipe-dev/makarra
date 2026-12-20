@@ -187,6 +187,197 @@ private struct NoWatch: WatchMirror, WatchWorkoutStarter {
     func start() async -> Bool { false }
 }
 
+/// In-memory studios for the demo, so the equipment screen can save without a Worker.
+private final class DemoGyms: Sendable {
+    static let shared = DemoGyms()
+
+    private struct Range: Sendable {
+        var min: Double
+        var max: Double
+        var step: Double
+    }
+
+    private struct Weight: Sendable {
+        var equipment: String
+        var exerciseId: String?
+        var ranges: [Range]
+    }
+
+    private struct Record: Sendable {
+        var id: String
+        var name: String
+        var detail: [String]
+        var weights: [Weight]
+        var allow: [String]
+        var deny: [String]
+        var active: Bool
+    }
+
+    private let records = Mutex<[Record]>([])
+
+    func answer(_ request: URLRequest) -> (status: Int, body: String)? {
+        let url = request.url ?? URL(fileURLWithPath: "/")
+        let segments = url.path().split(separator: "/").map(String.init)
+        guard segments.first == "api", segments.dropFirst().first == "gyms" else { return nil }
+        let method = request.httpMethod ?? "GET"
+        let payload = jsonObject(request.httpBody)
+        switch method {
+        case "GET" where segments == ["api", "gyms"]:
+            return (200, listBody())
+        case "POST" where segments == ["api", "gyms"]:
+            return create(payload)
+        case "PATCH" where segments.count == 3:
+            return patch(segments[2], payload)
+        case "PUT" where segments.count == 4 && segments[3] == "active":
+            return activate(segments[2])
+        case "DELETE" where segments.count == 3:
+            return delete(segments[2])
+        default:
+            return (404, DemoAPI.notFound)
+        }
+    }
+
+    private func create(_ payload: [String: Any]) -> (status: Int, body: String) {
+        let name = (payload["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !name.isEmpty else { return (400, DemoAPI.notFound) }
+        let record = records.withLock { current -> Record in
+            let created = Record(
+                id: "g-demo-\(current.count + 1)",
+                name: name,
+                detail: strings(payload["equipment_detail"]),
+                weights: weights(payload["weights"]),
+                allow: strings(payload["exercise_allow"]),
+                deny: strings(payload["exercise_deny"]),
+                active: current.allSatisfy { !$0.active }
+            )
+            var next = current
+            next.append(created)
+            current = next
+            return created
+        }
+        return (200, gymBody(record))
+    }
+
+    private func patch(_ id: String, _ payload: [String: Any]) -> (status: Int, body: String) {
+        let updated = records.withLock { current -> Record? in
+            guard let index = current.firstIndex(where: { $0.id == id }) else { return nil }
+            if let name = payload["name"] as? String { current[index].name = name }
+            if payload["equipment_detail"] != nil { current[index].detail = strings(payload["equipment_detail"]) }
+            if payload["weights"] != nil { current[index].weights = weights(payload["weights"]) }
+            if payload["exercise_allow"] != nil { current[index].allow = strings(payload["exercise_allow"]) }
+            if payload["exercise_deny"] != nil { current[index].deny = strings(payload["exercise_deny"]) }
+            return current[index]
+        }
+        guard let updated else { return (404, DemoAPI.notFound) }
+        return (200, gymBody(updated))
+    }
+
+    private func activate(_ id: String) -> (status: Int, body: String) {
+        let updated = records.withLock { current -> Record? in
+            guard current.contains(where: { $0.id == id }) else { return nil }
+            for index in current.indices { current[index].active = current[index].id == id }
+            return current.first { $0.id == id }
+        }
+        guard let updated else { return (404, DemoAPI.notFound) }
+        return (200, gymBody(updated))
+    }
+
+    private func delete(_ id: String) -> (status: Int, body: String) {
+        let removed = records.withLock { current -> Bool in
+            let before = current.count
+            current = current.filter { $0.id != id }
+            return current.count != before
+        }
+        guard removed else { return (404, DemoAPI.notFound) }
+        return (200, #"{"deleted":true,"id":"\#(id)"}"#)
+    }
+
+    private func listBody() -> String {
+        let gyms = records.withLock { $0 }.map(json)
+        return encode(["gyms": gyms]) ?? #"{"gyms":[]}"#
+    }
+
+    private func gymBody(_ record: Record) -> String {
+        encode(json(record)) ?? DemoAPI.notFound
+    }
+
+    private func json(_ record: Record) -> [String: Any] {
+        [
+            "id": record.id,
+            "name": record.name,
+            "equipment": coarse(record.detail),
+            "equipment_detail": record.detail,
+            "weights": record.weights.map { weight -> [String: Any] in
+                var object: [String: Any] = [
+                    "equipment": weight.equipment,
+                    "ranges": weight.ranges.map { ["min_kg": $0.min, "max_kg": $0.max, "step_kg": $0.step] },
+                ]
+                object["exercise_id"] = weight.exerciseId ?? NSNull()
+                return object
+            },
+            "exercise_allow": record.allow,
+            "exercise_deny": record.deny,
+            "active": record.active,
+            "created_at": "2026-01-01T00:00:00.000Z",
+        ]
+    }
+
+    private func coarse(_ detail: [String]) -> [String] {
+        var values: [String] = []
+        func add(_ value: String) {
+            if !values.contains(value) { values.append(value) }
+        }
+        for id in detail {
+            switch id {
+            case "dumbbells": add("dumbbell")
+            case "kettlebells": add("kettlebell")
+            case "barbell", "ez_bar", "trap_bar": add("barbell")
+            case "bands": add("band")
+            case "lat_pulldown", "cable", "cable_crossover", "cable_row": add("cable")
+            case "butterfly", "reverse_butterfly", "leg_extension", "leg_curl", "leg_press", "chest_press", "smith_machine", "other_machines": add("machine")
+            case "pull_up_bar", "dip_bars", "captains_chair", "roman_chair", "exercise_ball", "bosu_ball", "ab_wheel", "sled", "battle_ropes", "suspension_trainer": add("other")
+            default: break
+            }
+        }
+        return values
+    }
+
+    private func strings(_ value: Any?) -> [String] {
+        (value as? [Any])?.compactMap { $0 as? String } ?? []
+    }
+
+    private func weights(_ value: Any?) -> [Weight] {
+        guard let rows = value as? [[String: Any]] else { return [] }
+        return rows.compactMap { row in
+            guard let equipment = row["equipment"] as? String else { return nil }
+            let ranges = (row["ranges"] as? [[String: Any]])?.compactMap { range -> Range? in
+                guard let min = number(range["min_kg"]), let max = number(range["max_kg"]), let step = number(range["step_kg"]) else { return nil }
+                return Range(min: min, max: max, step: step)
+            } ?? []
+            return Weight(equipment: equipment, exerciseId: row["exercise_id"] as? String, ranges: ranges)
+        }
+    }
+
+    private func number(_ value: Any?) -> Double? {
+        if let value = value as? Double { return value }
+        if let value = value as? Int { return Double(value) }
+        if let value = value as? NSNumber { return value.doubleValue }
+        return nil
+    }
+
+    private func jsonObject(_ data: Data?) -> [String: Any] {
+        guard let data, let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
+        return object
+    }
+
+    private func encode(_ object: Any) -> String? {
+        guard JSONSerialization.isValidJSONObject(object),
+              let data = try? JSONSerialization.data(withJSONObject: object),
+              let text = String(data: data, encoding: .utf8) else { return nil }
+        return text
+    }
+}
+
 /// Read routes answer with fixed bodies; anything else is a `404`, which the screens show as they
 /// would for a Worker without that route.
 private struct DemoTransport: HTTPTransport {
@@ -195,6 +386,10 @@ private struct DemoTransport: HTTPTransport {
     func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
         if demo == .offline { throw URLError(.notConnectedToInternet) }
         let url = request.url ?? URL(fileURLWithPath: "/")
+        if let gym = DemoGyms.shared.answer(request) {
+            let response = HTTPURLResponse(url: url, statusCode: gym.status, httpVersion: nil, headerFields: nil)
+            return (Data(gym.body.utf8), response ?? URLResponse())
+        }
         let type = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "type" }?.value
         // The intro saves its weekly goal; the demo answers it like the profile read, so the
         // happy path reaches the plan while a real failed PATCH keeps the intro open (#37).
@@ -219,6 +414,8 @@ private struct DemoAPI {
     func body(path: String, type: String?) -> String? {
         let segments = path.split(separator: "/").map(String.init)
         switch segments {
+        case ["api", "coach", "status"] where demo == .onboarding:
+            return #"{"available":true,"consent":false,"provider":{"id":"demo","name":"Demo","region":"US","privacy":"https://example.org","zdr":true}}"#
         case ["api", "profile"]:
             return #"{"display_name":"Demo","height_cm":183,"weekly_strength_target":3,"latest_bodyweight":{"measured_on":"\#(day(-1))","weight_kg":84.2}}"#
         case ["api", "export"]:
