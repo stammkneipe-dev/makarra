@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { NewPlan, NewPlanSet } from "../db/plans";
+import type { NewPlan, NewPlanExercise, NewPlanSet } from "../db/plans";
 import type { Checked } from "../domain/set-kind";
 import { checkEntries, targetSet } from "../domain/set-kind";
 import { validationError } from "../http";
@@ -23,13 +23,17 @@ function planSet(kind: SetKind, input: PlanSetBody, warmup: boolean): Checked<Ne
     : target;
 }
 
+export type PreparedExercises =
+  | { readonly ok: true; readonly exercises: NewPlanExercise[] }
+  | { readonly ok: false; readonly status: 400 | 404 | 409; readonly body: ErrorBody };
+
 /** Refuses unknown and bike exercises, then checks every target set against its exercise kind. */
-export async function preparePlan(
+export async function prepareExercises(
   db: Readonly<D1Database>,
-  body: Readonly<PlanCreate>,
+  exercises: Readonly<PlanCreate["exercises"]>,
   userId: string,
-): Promise<PreparedPlan> {
-  const kinds = await entryKinds(db, body.exercises, userId);
+): Promise<PreparedExercises> {
+  const kinds = await entryKinds(db, exercises, userId);
 
   if (!kinds.ok) return { ok: false, ...kinds.refusal };
 
@@ -37,6 +41,18 @@ export async function preparePlan(
 
   if (!checked.ok)
     return { ok: false, status: 400, body: validationError("Invalid plan.", [checked.issue]) };
+
+  return { ok: true, exercises: checked.value };
+}
+
+export async function preparePlan(
+  db: Readonly<D1Database>,
+  body: Readonly<PlanCreate>,
+  userId: string,
+): Promise<PreparedPlan> {
+  const prepared = await prepareExercises(db, body.exercises, userId);
+
+  if (!prepared.ok) return prepared;
 
   return {
     ok: true,
@@ -47,7 +63,7 @@ export async function preparePlan(
       plannedOn: body.planned_on,
       title: body.title,
       notes: body.notes ?? null,
-      exercises: checked.value,
+      exercises: prepared.exercises,
       nowIso: new Date().toISOString(),
     },
   };

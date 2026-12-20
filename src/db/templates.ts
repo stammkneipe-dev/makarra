@@ -170,7 +170,7 @@ export async function findTemplateByRequest(
   return template;
 }
 
-function exerciseStatements(
+export function templateExerciseStatements(
   db: Readonly<D1Database>,
   templateId: string,
   exercises: readonly NewTemplateExercise[],
@@ -224,7 +224,7 @@ export async function insertTemplate(
         template.paused ? 1 : 0,
         template.nowIso,
       ),
-    ...exerciseStatements(db, template.id, template.exercises),
+    ...templateExerciseStatements(db, template.id, template.exercises),
   ]);
 }
 
@@ -256,7 +256,7 @@ export async function updateTemplate(
       ? []
       : [
           db.prepare("DELETE FROM template_exercises WHERE template_id = ?1").bind(id),
-          ...exerciseStatements(db, id, exercises),
+          ...templateExerciseStatements(db, id, exercises),
         ];
 
   await db.batch([update, ...replace]);

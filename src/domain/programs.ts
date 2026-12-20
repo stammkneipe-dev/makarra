@@ -13,6 +13,10 @@ import {
 import type { RoutineExercise, RoutineSet } from "./routines";
 import { ROUTINE_HORIZON_DAYS } from "./routines";
 import type { LoggedSet } from "./set-kind";
+import type { OpenPlan, ProgramSchedule } from "./program-slots";
+import { assignSlots, reservedNumbers, type Slot } from "./program-slots";
+
+export type { OpenPlan, ProgramSchedule } from "./program-slots";
 
 export type RunCopy = {
   readonly sessions_per_week: number;
@@ -125,18 +129,6 @@ export function plannedExercises(
   });
 }
 
-export type OpenPlan = {
-  readonly id: string;
-  readonly planned_on: DateString;
-  readonly program_session: number | null;
-};
-
-export type ProgramSchedule = {
-  readonly create: readonly { readonly planned_on: DateString; readonly number: number }[];
-  readonly renumber: readonly { readonly plan_id: string; readonly number: number }[];
-  readonly drop: readonly string[];
-};
-
 function newDays(
   today: DateString,
   weekdays: readonly Weekday[],
@@ -153,11 +145,11 @@ function newDays(
   return days;
 }
 
-type Slot = { readonly planned_on: DateString; readonly plan_id: string | null };
-
 /**
  * Open plans (planned, today or later, in date then creation order) and new weekday slots get the
- * numbers next, next + 1, …; whatever lands past the total is dropped or never created.
+ * numbers next, next + 1, …; whatever lands past the total is dropped or never created. A
+ * protected plan (started or edited, ADR-042) keeps its day, number and content: its number is
+ * reserved, and it is never renumbered or dropped.
  */
 export function programSchedule(
   today: DateString,
@@ -169,28 +161,18 @@ export function programSchedule(
   const fresh = next === null ? [] : newDays(today, run.weekdays, handled);
 
   const slots: Slot[] = [
-    ...open.map((plan) => ({ planned_on: plan.planned_on, plan_id: plan.id })),
-    ...fresh.map((day) => ({ planned_on: day, plan_id: null })),
+    ...open.map((plan) => ({
+      planned_on: plan.planned_on,
+      plan_id: plan.id,
+      protected: plan.protected === true,
+    })),
+    ...fresh.map((day) => ({ planned_on: day, plan_id: null, protected: false })),
   ];
 
   // Stable sort: open plans keep their order ahead of a new slot on the same day.
   slots.sort((left, right) => left.planned_on.localeCompare(right.planned_on));
 
-  const create: { planned_on: DateString; number: number }[] = [];
-  const renumber: { plan_id: string; number: number }[] = [];
-  const drop: string[] = [];
-  const total = sessionsTotal(run);
-
-  for (const [index, slot] of slots.entries()) {
-    const number = next === null ? total + 1 : next + index;
-
-    if (number > total) {
-      if (slot.plan_id !== null) drop.push(slot.plan_id);
-    } else if (slot.plan_id === null) create.push({ planned_on: slot.planned_on, number });
-    else renumber.push({ plan_id: slot.plan_id, number });
-  }
-
-  return { create, renumber, drop };
+  return assignSlots(slots, next, sessionsTotal(run), reservedNumbers(slots, open));
 }
 
 export type LoggedExercise = { readonly exercise_id: string; readonly sets: readonly LoggedSet[] };

@@ -59,6 +59,10 @@ export const planPatchSchema = z.strictObject({
    * their progression alone instead of counting a partial target as missed. Not stored.
    */
   swapped_exercise_ids: z.array(z.string().min(1).max(80)).max(30).readonly().optional(),
+  /** Optimistic concurrency (ADR-042): the plan's updated_at the client last read. */
+  expected_updated_at: z.string().min(1).max(60).optional(),
+  /** Replaces the plan's exercises before start (ADR-042). */
+  exercises: z.array(planExerciseCreateSchema).min(1).max(30).readonly().optional(),
 });
 
 export const planListQuerySchema = z.object({
@@ -71,6 +75,8 @@ export const coachPatchSchema = planPatchSchema.pick({
   title: true,
   notes: true,
 });
+
+const storedWeekdaySchema = z.literal([1, 2, 3, 4, 5, 6, 7]).nullable();
 
 export const planRowSchema = z.object({
   created_by_user_id: z.string().nullable(),
@@ -86,6 +92,12 @@ export const planRowSchema = z.object({
   updated_at: z.string(),
   program_run_id: z.string().nullable(),
   program_session: z.number().nullable(),
+  origin_on: z.string().nullable(),
+  origin_weekday: storedWeekdaySchema,
+  edited_at: z.string().nullable(),
+  started_at: z.string().nullable(),
+  cancelled_at: z.string().nullable(),
+  routine_template_id: z.string().nullable(),
 });
 
 export const planExerciseRowSchema = z.object({
@@ -114,3 +126,5 @@ export const planSetRowSchema = z.object({
   level: z.number().nullable(),
   warmup: z.number().transform((value) => value === 1),
 });
+
+export type PlanPatch = z.infer<typeof planPatchSchema>;

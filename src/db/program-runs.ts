@@ -137,15 +137,25 @@ export async function openPlans(
 ): Promise<OpenPlan[]> {
   const result = await db
     .prepare(
-      "SELECT id, program_run_id, planned_on, program_session FROM plans WHERE program_run_id = ?1" +
-        " AND status = 'planned' AND planned_on >= ?2 ORDER BY planned_on, created_at, id",
+      "SELECT id, program_run_id, planned_on, program_session, started_at, edited_at FROM plans" +
+        " WHERE program_run_id = ?1 AND status = 'planned' AND planned_on >= ?2" +
+        " ORDER BY planned_on, created_at, id",
     )
     .bind(runId, from)
     .all();
 
   const plans: OpenPlan[] = [];
 
-  for (const raw of result.results) plans.push(openPlanRowSchema.parse(raw));
+  for (const raw of result.results) {
+    const row = openPlanRowSchema.parse(raw);
+
+    plans.push({
+      id: row.id,
+      planned_on: row.planned_on,
+      program_session: row.program_session,
+      protected: row.started_at !== null || row.edited_at !== null,
+    });
+  }
 
   return plans;
 }
@@ -264,35 +274,4 @@ export function exerciseStateStatements(
         state.fail_streak,
       ),
   );
-}
-
-/** Deletes the run's planned plans; with from, only those on or after that day. */
-export function dropOpenPlansStatement(
-  db: Readonly<D1Database>,
-  runId: string,
-  from: string,
-): D1PreparedStatement {
-  return db
-    .prepare(
-      "DELETE FROM plans WHERE program_run_id = ?1 AND status = 'planned' AND planned_on >= ?2",
-    )
-    .bind(runId, from);
-}
-
-/** Ends a run: status ended, finished today, its open plans gone; done plans stay. */
-export async function endRun(
-  db: Readonly<D1Database>,
-  runId: string,
-  today: string,
-  nowIso: string,
-): Promise<void> {
-  await db.batch([
-    db
-      .prepare(
-        "UPDATE program_runs SET status = 'ended', finished_on = ?2, updated_at = ?3" +
-          " WHERE id = ?1 AND status = 'active'",
-      )
-      .bind(runId, today, nowIso),
-    dropOpenPlansStatement(db, runId, "0000-00-00"),
-  ]);
 }

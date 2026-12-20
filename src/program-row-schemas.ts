@@ -168,6 +168,8 @@ export const openPlanRowSchema = z.object({
   program_run_id: z.string(),
   planned_on: z.string(),
   program_session: z.number().nullable(),
+  started_at: z.string().nullable(),
+  edited_at: z.string().nullable(),
 });
 
 export const activeRunRowSchema = z.object({ id: z.string(), user_id: z.string() });

@@ -2,7 +2,8 @@ import type { Locale } from "../domain/locale";
 import type { LoggedExercise } from "../domain/programs";
 import { advanceRun } from "../domain/programs";
 import { scheduleRun } from "./program-schedule";
-import { dropOpenPlansStatement, exerciseStateStatements, loadRun } from "./program-runs";
+import { dropOpenPlansStatement } from "./program-end";
+import { exerciseStateStatements, loadRun } from "./program-runs";
 import { findSession } from "./sessions";
 
 /** A plan change the program hooks care about. */
