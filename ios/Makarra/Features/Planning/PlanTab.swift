@@ -221,15 +221,24 @@ struct PlanTab: View {
     private var dayChips: some View {
         if let week = model.week {
             Section {
-                ScrollView(.horizontal) {
-                    HStack(spacing: Theme.Space.unit) {
-                        ForEach(week.days, id: \.self) { day in
-                            dayChip(day, in: week)
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal) {
+                        HStack(spacing: Theme.Space.unit) {
+                            ForEach(week.days, id: \.self) { day in
+                                dayChip(day, in: week)
+                                    .id(day)
+                            }
                         }
+                        // Room for the selected chip's border at both scroll ends.
+                        .padding(.horizontal, 2)
+                        .padding(.vertical, Theme.Space.unit)
                     }
-                    .padding(.vertical, Theme.Space.unit)
+                    .scrollIndicators(.hidden)
+                    .onAppear { proxy.scrollTo(model.selected, anchor: .trailing) }
+                    .onChange(of: model.selected) { _, day in
+                        withAnimation(Theme.Motion.standard) { proxy.scrollTo(day, anchor: .trailing) }
+                    }
                 }
-                .scrollIndicators(.hidden)
             }
             .listRowBackground(Color.surface)
         }
@@ -255,6 +264,8 @@ struct PlanTab: View {
             }
             .foregroundStyle(chosen ? Color.kraftInk : Color.ink)
             .frame(minWidth: 44, minHeight: 56)
+            // At large text the chips keep their width and the row scrolls instead of overlapping.
+            .fixedSize(horizontal: true, vertical: false)
             .background(chosen ? Color.kraftSoft : Color.clear, in: .rect(cornerRadius: Theme.Radius.control))
             .overlay {
                 if chosen {
@@ -281,17 +292,7 @@ struct PlanTab: View {
                 case .loaded:
                     let plans = model.plans(on: day)
                     if plans.isEmpty {
-                        ContentUnavailableView {
-                            Label("Nichts geplant", systemImage: "calendar")
-                        } description: {
-                            Text("Für diesen Tag gibt es noch keine Einheit.")
-                        } actions: {
-                            Button("Training planen", systemImage: "calendar.badge.plus") {
-                                planSheet = PlanSheetRequest(prefill: draft(for: day))
-                            }
-                            .buttonStyle(.glassProminent)
-                            .tint(Color.kraftFill)
-                        }
+                        emptyDay(day)
                     }
                     ForEach(plans) { plan in
                         card(plan)
@@ -306,6 +307,30 @@ struct PlanTab: View {
             }
             .listRowBackground(Color.surface)
         }
+    }
+
+    /// One compact call to action: white title and icon on the kraft fill, prefilled with the
+    /// selected day. The planning section below drops its own Training planen meanwhile.
+    private func emptyDay(_ day: CalendarDate) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.row) {
+            Label("Nichts geplant", systemImage: "calendar")
+                .typeRole(.subhead)
+            Text("Für diesen Tag gibt es noch keine Einheit.")
+                .typeRole(.caption)
+                .foregroundStyle(Color.inkSecondary)
+            Button {
+                planSheet = PlanSheetRequest(prefill: draft(for: day))
+            } label: {
+                Label("Training planen", systemImage: "calendar.badge.plus")
+                    .foregroundStyle(.white)
+            }
+            .labelStyle(.titleAndIcon)
+            .buttonSizing(.fitted)
+            .buttonStyle(.glassProminent)
+            .tint(Color.kraftFill)
+            .controlSize(.regular)
+        }
+        .padding(.vertical, Theme.Space.unit)
     }
 
     private func card(_ plan: Plan) -> some View {
@@ -371,7 +396,6 @@ struct PlanTab: View {
             editRoutine: { planSheet = PlanSheetRequest(prefill: .from($0)) },
             changeSeries: { seriesRequest = $0 },
             showsSkeleton: skeleton.shown,
-            newPlan: { planSheet = PlanSheetRequest(prefill: nil) },
             newRoutine: {
                 var draft = PlanDraft.empty()
                 draft.timing = .weekly
@@ -394,8 +418,15 @@ struct PlanTab: View {
                 training.startFree()
                 openToday()
             },
-            sheet: $planSheet
+            sheet: $planSheet,
+            showsPlanAction: !emptySelectedDay
         )
+    }
+
+    /// The selected day is loaded and has no unit, so its own CTA is the one Training planen.
+    private var emptySelectedDay: Bool {
+        guard case .loaded = model.phase, let day = model.selected else { return false }
+        return model.plans(on: day).isEmpty
     }
 
     private func draft(for day: CalendarDate) -> PlanDraft {

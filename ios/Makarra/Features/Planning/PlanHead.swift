@@ -16,7 +16,6 @@ struct PlanHead: View {
     let changeSeries: (PlanSeriesRequest) -> Void
     /// True once the screen's 250 ms delay passed while the run or routines still load.
     let showsSkeleton: Bool
-    let newPlan: () -> Void
     let newRoutine: () -> Void
 
     @State private var changingDays = false
@@ -188,13 +187,15 @@ struct PlanHead: View {
             Text("Noch kein Trainingsplan und keine Routine.")
                 .typeRole(.subhead)
                 .foregroundStyle(Color.inkSecondary)
-            HStack(spacing: Theme.Space.row) {
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.row))
+                : AnyLayout(HStackLayout(spacing: Theme.Space.row))
+            layout {
                 Button("Trainingsplan wählen", systemImage: "calendar.badge.checkmark", action: openPrograms)
                 Button("Routine anlegen", systemImage: "plus", action: newRoutine)
             }
             .font(.footnote)
-            Button("Training planen", systemImage: "calendar.badge.plus", action: newPlan)
-                .font(.footnote)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
