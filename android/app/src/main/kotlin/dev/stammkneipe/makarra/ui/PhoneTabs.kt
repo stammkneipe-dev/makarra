@@ -26,6 +26,7 @@ private const val TAB_MOTION_MS = 200
 @Composable
 internal fun PhoneTabs(
     minimize: Boolean,
+    showTabs: Boolean = true,
     host: @Composable (Modifier) -> Unit,
     tabs: @Composable () -> Unit,
 ) {
@@ -33,12 +34,15 @@ internal fun PhoneTabs(
     val scroll = remember(minimize) { tabScroll { visible = it } }
     Scaffold(
         bottomBar = {
-            Box(Modifier.navigationBarsPadding()) {
-                AnimatedVisibility(
-                    visible = visible,
-                    enter = expandVertically(tween(TAB_MOTION_MS), expandFrom = Alignment.Top),
-                    exit = shrinkVertically(tween(TAB_MOTION_MS), shrinkTowards = Alignment.Top),
-                ) { tabs() }
+            // Profil is a detail page of no tab: no bar there, and back returns to the tab below it.
+            if (showTabs) {
+                Box(Modifier.navigationBarsPadding()) {
+                    AnimatedVisibility(
+                        visible = visible,
+                        enter = expandVertically(tween(TAB_MOTION_MS), expandFrom = Alignment.Top),
+                        exit = shrinkVertically(tween(TAB_MOTION_MS), shrinkTowards = Alignment.Top),
+                    ) { tabs() }
+                }
             }
         },
     ) { padding ->

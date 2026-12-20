@@ -72,6 +72,7 @@ import dev.stammkneipe.makarra.model.TrainingDay
 import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.model.WorkoutDraft
+import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
@@ -112,7 +113,7 @@ import java.util.Locale
  * Debug-only store-screenshot scene host (`src/debug`, never in release builds).
  *
  * Launch with extras mirroring the iOS `MAKARRA_DEMO` modes:
- * `scene` = overview|live|stats|heatmap|builder|plan|history|settings|exercise|share|onboarding, `dark` = true|false.
+ * `scene` = overview|live|stats|heatmap|builder|plan|history|settings|exercise|share|onboarding|nav_today|nav_plan|nav_coach|nav_progress|nav_profile, `dark` = true|false.
  * Every scene renders the real production composables with seeded fake state:
  * no network, no account, no token store, no persistence. Exercise and plan
  * names are data, so they follow the app locale instead of a string resource.
@@ -141,6 +142,11 @@ class DemoActivity : ComponentActivity() {
                     in StudioScenes.all -> StudioScene(scene)
                     in HomeScenes.all -> HomeScene(scene)
                     in CoachScenes.all -> CoachScene(scene)
+                    NavScenes.TODAY -> NavScene(AppDestination.Today)
+                    NavScenes.PLAN -> NavScene(AppDestination.Plan)
+                    NavScenes.COACH -> NavScene(AppDestination.Coach)
+                    NavScenes.PROGRESS -> NavScene(AppDestination.Progress)
+                    NavScenes.PROFILE -> NavScene(AppDestination.Today, profile = true)
                     else -> OverviewScene()
                 }
             }
@@ -161,6 +167,11 @@ class DemoActivity : ComponentActivity() {
         const val SCENE_EXERCISE = "exercise"
         const val SCENE_SHARE = "share"
         const val SCENE_ONBOARDING = "onboarding"
+        const val SCENE_NAV_TODAY = NavScenes.TODAY
+        const val SCENE_NAV_PLAN = NavScenes.PLAN
+        const val SCENE_NAV_COACH = NavScenes.COACH
+        const val SCENE_NAV_PROGRESS = NavScenes.PROGRESS
+        const val SCENE_NAV_PROFILE = NavScenes.PROFILE
         const val EXTRA_STEP = "dev.stammkneipe.makarra.demo.STEP"
     }
 }
@@ -177,7 +188,7 @@ private fun upperBodyName() = if (demoEn) "Upper body A" else "Oberkörper A"
 
 private fun legsName() = if (demoEn) "Legs B" else "Beine B"
 
-private fun demoWeeks(): WeeksResponse =
+internal fun storeWeeks(): WeeksResponse =
     WeeksResponse(
         target = 3,
         weeks =
@@ -226,9 +237,9 @@ private fun progression(
         lastE1rmKg = weightKg * 1.17,
     )
 
-private fun statsState(): KraftStatsState =
+internal fun storeStats(): KraftStatsState =
     KraftStatsState(
-        weeks = Load.Ready(demoWeeks()),
+        weeks = Load.Ready(storeWeeks()),
         progression =
             Load.Ready(
                 listOf(
@@ -305,7 +316,7 @@ private fun statsBench(): Exercise =
 /** The photo editor over a finished workout; no share source, so records and the week stay out. */
 @Composable
 private fun ShareScene() {
-    val session = (strengthSession("share", "2026-12-14", benchName()) as Session.Strength).session
+    val session = (storeSession("share", "2026-12-14", benchName()) as Session.Strength).session
     ShareEditor(session.copy(exercises = session.exercises + squatExercise())) {}
 }
 
@@ -351,7 +362,7 @@ private fun OverviewScene() {
                     }
                 }
             }
-            item { DashCard { WeekChart(demoWeeks()) } }
+            item { DashCard { WeekChart(storeWeeks()) } }
         }
     }
 }
@@ -512,7 +523,7 @@ private fun LiveScene(rest: Boolean) {
 
 @Composable
 private fun StatsScene() {
-    KraftStatsScreen(statsState(), onOpen = {}, onBack = {})
+    KraftStatsScreen(storeStats(), onOpen = {}, onBack = {})
 }
 
 private const val HEAT_WEEKS = 52L
@@ -673,7 +684,7 @@ private fun planExercise(
         sets = (1..sets).map { planSet("$id-s$it", it, 5, 80.0) },
     )
 
-private fun demoPlan(): Plan =
+internal fun storePlan(): Plan =
     Plan(
         id = "demo-plan",
         clientRequestId = null,
@@ -691,7 +702,7 @@ private fun demoPlan(): Plan =
         updatedAt = "2026-12-14T08:00:00Z",
     )
 
-private fun demoTemplate(): Template =
+internal fun storeTemplate(): Template =
     Template(
         id = "demo-template",
         clientRequestId = null,
@@ -732,7 +743,7 @@ private fun demoTemplate(): Template =
         updatedAt = "2026-12-01T08:00:00Z",
     )
 
-private object NoOpPlanActions : PlanListActions {
+internal object StorePlanActions : PlanListActions {
     override fun start(plan: Plan) = Unit
 
     override fun skip(plan: Plan) = Unit
@@ -762,15 +773,15 @@ private fun PlanScene() {
         state =
             PlanListState(
                 today = today,
-                plans = Load.Ready(listOf(demoPlan())),
-                templates = Load.Ready(listOf(demoTemplate())),
+                plans = Load.Ready(listOf(storePlan())),
+                templates = Load.Ready(listOf(storeTemplate())),
             ),
-        actions = NoOpPlanActions,
+        actions = StorePlanActions,
         onBack = {},
     )
 }
 
-private fun strengthSession(
+internal fun storeSession(
     id: String,
     on: String,
     title: String,
@@ -806,7 +817,7 @@ private fun strengthSession(
     )
 }
 
-private object NoOpHistoryActions : HistoryActions {
+internal object StoreHistoryActions : HistoryActions {
     override fun select(filter: dev.stammkneipe.makarra.model.WorkoutType?) = Unit
 
     override fun open(session: Session) = Unit
@@ -824,8 +835,8 @@ private fun HistoryScene() {
                 sessions =
                     Load.Ready(
                         listOf(
-                            strengthSession("hist-1", "2026-12-14", upperBodyName()),
-                            strengthSession("hist-2", "2026-12-11", legsName()),
+                            storeSession("hist-1", "2026-12-14", upperBodyName()),
+                            storeSession("hist-2", "2026-12-11", legsName()),
                             Session.Bike(
                                 BikeSession(
                                     id = "hist-3",
@@ -841,7 +852,7 @@ private fun HistoryScene() {
                         ),
                     ),
             ),
-        actions = NoOpHistoryActions,
+        actions = StoreHistoryActions,
     )
 }
 

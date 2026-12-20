@@ -15,8 +15,8 @@ import dev.stammkneipe.makarra.auth.MemoryTokenStore
 import dev.stammkneipe.makarra.data.MakarraDatabase
 import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.MakarraTheme
-import dev.stammkneipe.makarra.ui.tracking.historyTab
-import dev.stammkneipe.makarra.ui.tracking.trackingTab
+import dev.stammkneipe.makarra.ui.progress.ProgressDeps
+import dev.stammkneipe.makarra.ui.progress.progressTab
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -104,8 +104,8 @@ class TrackingExitTest {
         runBlocking { graph.session.restore() }
         val screens =
             mapOf(
-                AppDestination.Tracking to trackingTab(graph.tracking, graph.api),
-                AppDestination.History to historyTab(graph.tracking),
+                AppDestination.Progress to
+                    progressTab(ProgressDeps(graph.stats, graph.tracking, graph.api, graph.healthImport, graph.widgets)),
             )
         compose.setContent {
             MakarraTheme {
@@ -129,8 +129,9 @@ class TrackingExitTest {
     @Test
     fun weightConflictPatchesAndBikeSwimHistoryPost() {
         show()
-        waitFor(text(R.string.destination_tracking))
-        tap(text(R.string.destination_tracking))
+        waitFor(text(R.string.destination_progress))
+        tap(text(R.string.destination_progress))
+        tap(text(R.string.progress_body))
 
         // Weight: the server's trend, then a weigh-in for a taken day → exactly one PATCH.
         waitFor(context.getString(R.string.weight_slope, "-0.1"))
@@ -171,7 +172,7 @@ class TrackingExitTest {
         assertTrue(posts[1].contains(""""type":"swim"""") && posts[1].contains(""""pool_length_m":25"""), posts[1])
 
         // Verlauf: the swim chip keeps include=swim.
-        tap(text(R.string.destination_history))
+        tap(text(R.string.progress_history))
         waitFor(text(R.string.tracking_filter_all))
         seen.clear()
         tap(text(R.string.tracking_filter_swim))

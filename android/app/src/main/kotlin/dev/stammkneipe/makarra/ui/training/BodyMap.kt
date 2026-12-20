@@ -135,6 +135,28 @@ private fun MuscleChip(
     }
 }
 
+/**
+ * The same body graphic, static and unselected: a preview for the "Muskelgruppen" tile, not a picker.
+ * It has no tap targets and no text of its own; the tile around it is the one button.
+ */
+@Composable
+fun BodyMapPreview(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val art = remember(context) { BodyMapArt(context) }
+    val colors = MaterialTheme.colorScheme
+    Canvas(modifier.aspectRatio(MAP_WIDTH.toFloat() / MAP_HEIGHT)) {
+        scale(size.width / MAP_WIDTH, pivot = Offset.Zero) {
+            drawPath(art.outline.asComposePath(), colors.onSurface.copy(alpha = 0.27f))
+            drawPath(art.shading.asComposePath(), colors.onSurface.copy(alpha = 0.19f))
+            for (shape in art.muscles.values) {
+                val path = shape.asComposePath()
+                drawPath(path, colors.onSurfaceVariant)
+                drawPath(path, colors.background, style = Stroke(width = 1.5f, join = StrokeJoin.Round))
+            }
+        }
+    }
+}
+
 @Composable
 private fun Figure(
     selection: BodyMapSelection,

@@ -1,5 +1,6 @@
 package dev.stammkneipe.makarra
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -7,6 +8,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation.NavHostController
@@ -22,6 +24,7 @@ import dev.stammkneipe.makarra.training.TestClock
 import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
+import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.WidgetOpen
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.exercises.CatalogFakeApi
@@ -37,8 +40,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The bar keeps the parent tab selected inside a nested route (lead's #212 follow-up): the catalog under
- * Einstellungen, the exercise picker under Kraft. The selected tab comes from the back stack hierarchy.
+ * The bar keeps the parent tab selected inside a nested route, and Profil is not a tab: its pages hide
+ * the bar and back returns to the tab below. The selected tab comes from the back stack hierarchy.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de")
@@ -58,6 +61,13 @@ class NestedTabTest {
     private val api = CatalogFakeApi()
     private val catalog = CatalogDeps(MirrorRepository(db, api) { "de" }, api) {}
 
+    private val profile =
+        TabContent(
+            start = {
+                Text("Profil")
+            },
+        )
+
     @After
     fun close() {
         compose.waitForIdle()
@@ -74,58 +84,56 @@ class NestedTabTest {
     private fun notSelected(label: String) = tab(label).assertIsNotSelected()
 
     @Test
-    fun theCatalogKeepsEinstellungenSelected() {
-        compose.setContent { MakarraTheme { MakarraNav(catalog = catalog) } }
-
-        tab("Einstellungen").performClick()
-        compose.onNodeWithText("Übungen").performClick()
-        compose.waitForIdle()
-
-        compose.onNodeWithText("Suchen").assertExists()
-        selected("Einstellungen")
-        notSelected("Kraft")
-    }
-
-    /** The #212 bug: the first frame on a nested route (no tab tapped before) selected Kraft. */
-    @Test
-    fun openingTheCatalogDirectlySelectsEinstellungen() {
+    fun theCatalogOpensUnderProfileWithoutABar() {
         lateinit var nav: NavHostController
         compose.setContent {
             nav = rememberNavController()
-            MakarraTheme { MakarraNav(navController = nav, catalog = catalog) }
+            MakarraTheme { MakarraNav(navController = nav, catalog = catalog, profile = profile) }
         }
 
         compose.runOnIdle { nav.navigate(CatalogRoute.LIST) }
         compose.waitForIdle()
 
-        selected("Einstellungen")
-        notSelected("Kraft")
+        compose.onNodeWithText("Suchen").assertExists()
+        tab("Heute").assertDoesNotExist()
+        tab("Fortschritt").assertDoesNotExist()
     }
 
     @Test
-    fun thePickerKeepsKraftSelected() {
+    fun theProfileEntryOpensProfileAndHidesTheBar() {
+        compose.setContent { MakarraTheme { MakarraNav(profile = profile) } }
+
+        compose.onNodeWithContentDescription("Profil öffnen").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Profil").assertExists()
+        tab("Heute").assertDoesNotExist()
+    }
+
+    @Test
+    fun thePickerKeepsHeuteSelected() {
         val model = LiveWorkoutViewModel(MemoryDraftStore(), DefaultWorkoutReducer(), TestClock())
         model.startFree("Freies Training", CalendarDate("2026-12-09"))
-        val kraft = kraftTab(model, { CalendarDate("2026-12-09") }, ExerciseSources())
+        val heute = kraftTab(model, { CalendarDate("2026-12-09") }, ExerciseSources())
         compose.setContent {
-            MakarraTheme { MakarraNav(catalog = catalog, screens = mapOf(AppDestination.Kraft to kraft)) }
+            MakarraTheme { MakarraNav(catalog = catalog, screens = mapOf(AppDestination.Today to heute)) }
         }
 
-        selected("Kraft")
+        selected("Heute")
         compose.onNodeWithText("Übung hinzufügen").performClick()
         compose.waitForIdle()
 
         compose.onNodeWithText("Suchen").assertExists()
-        selected("Kraft")
-        notSelected("Einstellungen")
+        selected("Heute")
+        notSelected("Fortschritt")
     }
 
     @Test
     fun aWidgetTapStartsOnItsTab() {
-        compose.setContent { MakarraTheme { MakarraNav(open = WidgetOpen(AppDestination.Tracking, 1)) } }
+        compose.setContent { MakarraTheme { MakarraNav(open = WidgetOpen(AppDestination.Progress, 1)) } }
 
-        selected("Tracking")
-        notSelected("Kraft")
+        selected("Fortschritt")
+        notSelected("Heute")
     }
 
     @Test
@@ -133,10 +141,10 @@ class NestedTabTest {
         val open = mutableStateOf<WidgetOpen?>(null)
         compose.setContent { MakarraTheme { MakarraNav(open = open.value) } }
 
-        compose.runOnIdle { open.value = WidgetOpen(AppDestination.Tracking, 2) }
+        compose.runOnIdle { open.value = WidgetOpen(AppDestination.Progress, 2) }
         compose.waitForIdle()
 
-        selected("Tracking")
-        notSelected("Kraft")
+        selected("Fortschritt")
+        notSelected("Heute")
     }
 }

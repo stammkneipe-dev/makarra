@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -16,17 +19,24 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -39,33 +49,31 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
-import dev.stammkneipe.makarra.ui.exercises.CatalogEntry
-import dev.stammkneipe.makarra.ui.exercises.CatalogRoute
 import dev.stammkneipe.makarra.ui.exercises.catalogRoutes
+import dev.stammkneipe.makarra.ui.profile.ProfileRoute
 
 /**
- * The four top-level screens (PLAN.md section 11), in bar order. Each is a nested graph, [graph]; its first
- * screen is the route [name]. Screens opened from a tab live inside that tab's graph, so the bar can read the
- * selected tab from the back stack.
+ * The four top-level screens (PLAN.md section 11), in bar order: Heute, Plan, Coach, Fortschritt.
+ * Each is a nested graph, [graph]; its first screen is the route [name]. Screens opened from a tab live
+ * inside that tab's graph, so the bar can read the selected tab from the back stack.
  */
 enum class AppDestination(
     @param:StringRes val title: Int,
     @param:DrawableRes val icon: Int,
 ) {
-    Kraft(R.string.destination_kraft, R.drawable.ic_tab_kraft),
-    Tracking(R.string.destination_tracking, R.drawable.ic_tab_tracking),
-    History(R.string.destination_history, R.drawable.ic_tab_history),
-    Settings(R.string.destination_settings, R.drawable.ic_tab_settings),
+    Today(R.string.destination_today, R.drawable.ic_tab_kraft),
+    Plan(R.string.destination_plan, R.drawable.ic_tab_plan),
+    Coach(R.string.destination_coach, R.drawable.ic_tab_coach),
+    Progress(R.string.destination_progress, R.drawable.ic_tab_tracking),
     ;
 
     val graph: String
         get() = "tab/$name"
 
     companion object {
-        /** The tab whose graph holds [destination]; Kraft before the first frame has a destination. */
-        fun of(destination: NavDestination?): AppDestination =
+        /** The tab whose graph holds [destination]; null outside the tabs (Profil) and before the first frame. */
+        fun of(destination: NavDestination?): AppDestination? =
             destination?.hierarchy?.firstNotNullOfOrNull { node -> entries.firstOrNull { it.graph == node.route } }
-                ?: Kraft
     }
 }
 
@@ -82,10 +90,11 @@ class TabContent(
 /** From this width the shell uses a navigation rail instead of a bottom bar (PLAN.md section 11). */
 const val RAIL_MIN_WIDTH_DP = 840
 
-/** A tap on a home screen widget: open [destination]. [id] makes tapping the same tab a new event. */
+/** A tap on a home screen widget: open [destination], then [route] inside it. [id] makes a repeat a new event. */
 data class WidgetOpen(
     val destination: AppDestination,
     val id: Long,
+    val route: String? = null,
 )
 
 /** A screen inside a tab to open from outside the shell, e.g. the onboarding's plan; [id] makes each a new event. */
@@ -106,22 +115,35 @@ enum class NavLayout {
     }
 }
 
+/** The profile entry in a main page's top bar; null where the page has its own menu (the chat). */
+val LocalProfileAccess = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
+
 /**
- * The signed-in shell: four destinations; one without a screen yet is empty with its title. The labels are
- * text, so TalkBack reads them; each has a decorative icon.
- * [screens] supplies the destinations that have content, so tests can show the shell alone.
+ * Switches to another destination and opens [route] below it. Today delegates planning, program and
+ * stats details to their owning tabs instead of keeping a second copy.
  */
+val LocalTabOpen = staticCompositionLocalOf<(AppDestination, String?) -> Unit> { { _, _ -> } }
+
+/**
+ * The signed-in shell: four destinations and the profile, which is not a tab. The labels are text, so
+ * TalkBack reads them; each has a decorative icon. [screens] supplies the destinations that have content,
+ * [profile] the profile graph, so tests can show the shell alone.
+ */
+@Suppress("LongParameterList", "LongMethod") // Shell entry point: four tabs, profile, and the two outside intents.
 @Composable
 fun MakarraNav(
     navController: NavHostController = rememberNavController(),
     catalog: CatalogDeps? = null,
     screens: Map<AppDestination, TabContent> = emptyMap(),
+    profile: TabContent? = null,
+    profileName: suspend () -> String? = { null },
     open: WidgetOpen? = null,
     route: RouteOpen? = null,
 ) {
     val entry by navController.currentBackStackEntryAsState()
-    // From the back stack, not remembered: a nested route (the catalog under Einstellungen) keeps its tab.
+    // From the back stack, not remembered: a nested route (the catalog under Profil) keeps its tab.
     val current = AppDestination.of(entry?.destination)
+    val inProfile = entry?.destination?.hierarchy?.any { it.route == ProfileRoute.GRAPH } == true
     val select = { destination: AppDestination ->
         navController.navigate(destination.graph) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -129,8 +151,28 @@ fun MakarraNav(
             restoreState = true
         }
     }
+    val initials by produceState<String?>(null, profileName) { value = profileName()?.let(::initialsOf) }
+    val accessWithInitials: @Composable () -> Unit = {
+        ProfileAccess(initials) { navController.navigate(ProfileRoute.ROOT) }
+    }
+    val openTab: (AppDestination, String?) -> Unit = { destination, route ->
+        if (destination != current) select(destination)
+        route?.let(navController::navigate)
+    }
     val host = @Composable { modifier: Modifier ->
-        ShellHost(navController, catalog, screens, open?.destination ?: AppDestination.Kraft, modifier)
+        CompositionLocalProvider(
+            LocalProfileAccess provides accessWithInitials,
+            LocalTabOpen provides openTab,
+        ) {
+            ShellHost(
+                navController,
+                catalog,
+                screens,
+                profile,
+                open?.destination ?: AppDestination.Today,
+                modifier,
+            )
+        }
     }
 
     OpenFromOutside(navController, open, route, select)
@@ -144,9 +186,9 @@ fun MakarraNav(
         }
     when (NavLayout.forWidth(widthDp)) {
         NavLayout.Bar -> {
-            val root = entry?.destination?.route == current.name
-            val minimize = root && screens[current]?.minimizeTabsOnScroll?.invoke() == true
-            PhoneTabs(minimize, host) {
+            val root = entry?.destination?.route == current?.name
+            val minimize = root && current?.let { screens[it] }?.minimizeTabsOnScroll?.invoke() == true
+            PhoneTabs(minimize, showTabs = !inProfile, host = host) {
                 NavigationBar {
                     AppDestination.entries.forEach { destination ->
                         NavigationBarItem(
@@ -188,9 +230,10 @@ private fun OpenFromOutside(
 ) {
     // A widget tap after the first frame: the NavHost keeps its first start destination, so navigate.
     LaunchedEffect(open) {
-        val destination = open?.destination ?: return@LaunchedEffect
+        val target = open ?: return@LaunchedEffect
         val currentDestination = navController.currentBackStackEntry?.destination ?: return@LaunchedEffect
-        if (AppDestination.of(currentDestination) != destination) select(destination)
+        if (AppDestination.of(currentDestination) != target.destination) select(target.destination)
+        target.route?.let(navController::navigate)
     }
     LaunchedEffect(route) {
         val target = route ?: return@LaunchedEffect
@@ -200,11 +243,13 @@ private fun OpenFromOutside(
     }
 }
 
+@Suppress("LongParameterList") // One host: tabs, profile, catalog, start destination and modifier.
 @Composable
 private fun ShellHost(
     navController: NavHostController,
     catalog: CatalogDeps?,
     screens: Map<AppDestination, TabContent>,
+    profile: TabContent?,
     start: AppDestination,
     modifier: Modifier,
 ) {
@@ -212,15 +257,51 @@ private fun ShellHost(
         AppDestination.entries.forEach { destination ->
             navigation(startDestination = destination.name, route = destination.graph) {
                 composable(destination.name) {
-                    // #154: the catalog opens from Einstellungen; the bar keeps four destinations.
-                    val entry =
-                        catalog
-                            ?.takeIf { destination == AppDestination.Settings }
-                            ?.let { @Composable { CatalogEntry { navController.navigate(CatalogRoute.LIST) } } }
-                    screens[destination]?.start?.invoke(navController) ?: EmptyScreen(destination, entry)
+                    screens[destination]?.start?.invoke(navController) ?: EmptyScreen(destination)
                 }
                 screens[destination]?.routes?.invoke(this, navController)
-                if (destination == AppDestination.Settings) catalog?.let { catalogRoutes(navController, it) }
+            }
+        }
+        navigation(startDestination = ProfileRoute.ROOT, route = ProfileRoute.GRAPH) {
+            composable(ProfileRoute.ROOT) {
+                profile?.start?.invoke(navController) ?: EmptyScreen(null)
+            }
+            profile?.routes?.invoke(this, navController)
+            // #154: the catalog opens from Profil → Einstellungen; the bar keeps four destinations.
+            catalog?.let { catalogRoutes(navController, it) }
+        }
+    }
+}
+
+/** Initials for the profile entry: first letters of up to two name words, or nothing (neutral person). */
+fun initialsOf(name: String): String =
+    name
+        .trim()
+        .split(Regex("\\s+"))
+        .filter { it.isNotEmpty() }
+        .take(2)
+        .joinToString("") { it.first().uppercase() }
+
+/** The round profile entry: initials when a display name is known, a person icon otherwise. */
+@Composable
+fun ProfileAccess(
+    initials: String? = null,
+    open: () -> Unit,
+) {
+    val label = stringResource(R.string.profile_open)
+    IconButton(open, Modifier.size(48.dp)) {
+        if (initials.isNullOrEmpty()) {
+            Icon(painterResource(R.drawable.ic_profile), contentDescription = label)
+        } else {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(32.dp).semantics { contentDescription = label },
+            ) {
+                Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    Text(initials, style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
     }
@@ -257,12 +338,14 @@ private fun TabIcon(destination: AppDestination) {
 
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
-private fun EmptyScreen(
-    destination: AppDestination,
-    content: (@Composable () -> Unit)? = null,
-) {
+private fun EmptyScreen(destination: AppDestination?) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(destination.title)) }) },
+        topBar = {
+            TopAppBar(
+                title = { destination?.let { Text(stringResource(it.title)) } },
+                actions = { LocalProfileAccess.current?.invoke() },
+            )
+        },
         containerColor = MaterialTheme.colorScheme.background,
-    ) { padding -> Box(Modifier.padding(padding).fillMaxSize()) { content?.invoke() } }
+    ) { padding -> Box(Modifier.padding(padding).fillMaxSize()) }
 }

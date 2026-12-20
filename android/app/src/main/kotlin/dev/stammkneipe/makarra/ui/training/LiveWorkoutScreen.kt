@@ -69,6 +69,7 @@ import dev.stammkneipe.makarra.training.KeepScreenOn
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashMuted
+import dev.stammkneipe.makarra.ui.LocalProfileAccess
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.ExerciseInfoHost
 import dev.stammkneipe.makarra.ui.exercises.rememberExerciseInfoController
@@ -364,7 +365,12 @@ private fun StartScreen(
         if (granted) onStart() else ask.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.destination_kraft)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.destination_today)) },
+                actions = { LocalProfileAccess.current?.invoke() },
+            )
+        },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {

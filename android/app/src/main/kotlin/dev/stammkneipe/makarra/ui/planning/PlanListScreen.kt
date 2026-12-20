@@ -39,6 +39,7 @@ import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.LocalProfileAccess
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.exercises.ExerciseInfoHost
@@ -53,15 +54,17 @@ import dev.stammkneipe.makarra.ui.exercises.rememberExerciseInfoController
 fun PlanListScreen(
     state: PlanListState,
     actions: PlanListActions,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     loadExercise: suspend (String) -> Exercise? = { null },
+    week: (LazyListScope.() -> Unit)? = null,
 ) {
     val info = rememberExerciseInfoController(loadExercise)
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.planning_title)) },
-                navigationIcon = { BackButton(onBack) },
+                title = { Text(stringResource(R.string.destination_plan)) },
+                navigationIcon = { if (onBack != null) BackButton(onBack) },
+                actions = { LocalProfileAccess.current?.invoke() },
             )
         },
         floatingActionButton = {
@@ -93,6 +96,7 @@ fun PlanListScreen(
                     modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
                 ) { Text(stringResource(R.string.planning_plan_title)) }
             }
+            week?.invoke(this)
             plans(state, actions, info::show)
             templates(state.templates, actions)
         }

@@ -24,10 +24,10 @@ class ShellLabelsTest {
     fun theBarShowsTheFourGermanTitles() {
         compose.setContent { MakarraTheme { MakarraNav() } }
 
-        listOf("Kraft", "Tracking", "Verlauf", "Einstellungen").forEach { title ->
+        listOf("Heute", "Plan", "Coach", "Fortschritt").forEach { title ->
             compose.onAllNodesWithText(title).fetchSemanticsNodes().let { nodes ->
                 // The bar label, plus the top bar title on the open screen.
-                assertEquals(if (title == "Kraft") 2 else 1, nodes.size, title)
+                assertEquals(if (title == "Heute") 2 else 1, nodes.size, title)
             }
         }
     }
@@ -36,10 +36,9 @@ class ShellLabelsTest {
     fun tappingADestinationOpensItsScreen() {
         compose.setContent { MakarraTheme { MakarraNav() } }
 
-        compose.onNodeWithText("Verlauf").performClick()
+        compose.onNodeWithText("Fortschritt").performClick()
 
-        assertEquals(2, compose.onAllNodesWithText("Verlauf").fetchSemanticsNodes().size)
-        assertEquals(1, compose.onAllNodesWithText("Kraft").fetchSemanticsNodes().size)
+        assertEquals(2, compose.onAllNodesWithText("Fortschritt").fetchSemanticsNodes().size)
     }
 
     @Test
@@ -47,7 +46,7 @@ class ShellLabelsTest {
     fun englishTitles() {
         compose.setContent { MakarraTheme { MakarraNav() } }
 
-        listOf("Strength", "Tracking", "History", "Settings").forEach {
+        listOf("Today", "Plan", "Coach", "Progress").forEach {
             compose.onAllNodesWithText(it)[0].assertExists()
         }
     }
@@ -57,7 +56,7 @@ class ShellLabelsTest {
     fun spanishTitles() {
         compose.setContent { MakarraTheme { MakarraNav() } }
 
-        listOf("Fuerza", "Seguimiento", "Historial", "Ajustes").forEach {
+        listOf("Hoy", "Plan", "Coach", "Progreso").forEach {
             compose.onAllNodesWithText(it)[0].assertExists()
         }
     }

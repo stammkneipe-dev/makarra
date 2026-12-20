@@ -60,7 +60,7 @@ class PlanStarter(
         plan: Plan,
     ) {
         model.startPlan(plan, today())
-        nav.popBackStack(AppDestination.Kraft.name, inclusive = false)
+        nav.popBackStack(AppDestination.Today.name, inclusive = false)
     }
 }
 

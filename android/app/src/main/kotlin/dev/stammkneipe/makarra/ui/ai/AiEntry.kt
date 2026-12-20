@@ -90,7 +90,7 @@ internal fun AiEntry(
                     AiModel(api, scope, suggestion, context)
                 }
             LaunchedEffect(model) { model.load() }
-            AiScreen(model, { open = false }, finish)
+            AiScreen(model, close = { open = false }, finish = finish)
         }
     }
 }
@@ -98,10 +98,11 @@ internal fun AiEntry(
 @Composable
 internal fun AiScreen(
     model: AiModel,
-    close: () -> Unit,
+    close: (() -> Unit)?,
     finish: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Surface(Modifier.fillMaxSize()) {
+    Surface(modifier.fillMaxSize()) {
         Column(Modifier.imePadding().padding(Dash.edge)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -110,7 +111,8 @@ internal fun AiScreen(
                     style = MaterialTheme.typography.titleLarge,
                 )
                 AiMenu(model)
-                TextButton(close) { Text(stringResource(R.string.ai_close)) }
+                // As a tab root the chat has no close: there is nothing below it to close to.
+                if (close != null) TextButton(close) { Text(stringResource(R.string.ai_close)) }
             }
             when (val phase = model.phase) {
                 AiPhase.Loading -> CircularProgressIndicator()

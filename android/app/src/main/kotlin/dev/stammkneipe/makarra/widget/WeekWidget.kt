@@ -60,7 +60,7 @@ class WeekWidget : GlanceAppWidget() {
                 value = value,
                 detail = detail,
                 accent = WidgetColors.kraft,
-                onClick = openApp(context, AppDestination.Kraft),
+                onClick = openApp(context, AppDestination.Today),
             )
         }
     }

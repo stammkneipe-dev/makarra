@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -22,7 +23,9 @@ import dev.stammkneipe.makarra.auth.SessionState
 import dev.stammkneipe.makarra.data.MakarraDatabase
 import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.MakarraTheme
-import dev.stammkneipe.makarra.ui.settings.settingsTab
+import dev.stammkneipe.makarra.ui.profile.profileTab
+import dev.stammkneipe.makarra.ui.progress.ProgressDeps
+import dev.stammkneipe.makarra.ui.progress.progressTab
 import dev.stammkneipe.makarra.ui.training.ExerciseSources
 import dev.stammkneipe.makarra.ui.training.kraftTab
 import kotlinx.coroutines.runBlocking
@@ -106,7 +109,7 @@ class SettingsExitTest {
 
     private fun show() {
         runBlocking { graph.session.restore() }
-        val kraft =
+        val heute =
             kraftTab(
                 graph.liveWorkout(),
                 graph::today,
@@ -114,7 +117,8 @@ class SettingsExitTest {
                 graph.planning,
                 graph.stats,
             )
-        val settings = settingsTab(graph.settings)
+        val progress = progressTab(ProgressDeps(graph.stats, graph.tracking, graph.api))
+        val profile = profileTab(graph.settings, graph.tracking)
         compose.setContent {
             MakarraTheme {
                 val state by graph.session.state.collectAsStateWithLifecycle()
@@ -125,7 +129,8 @@ class SettingsExitTest {
                     shell =
                         ShellOptions(
                             catalog = graph.catalog,
-                            screens = mapOf(AppDestination.Kraft to kraft, AppDestination.Settings to settings),
+                            screens = mapOf(AppDestination.Today to heute, AppDestination.Progress to progress),
+                            profile = profile,
                         ),
                 )
             }
@@ -156,12 +161,16 @@ class SettingsExitTest {
     @Test
     fun statsRenderAndDeleteSignsOutOnlyOnTheRightEmail() {
         show()
-        // The stats are inline on the Kraft overview (no Statistik screen to open since the dashboard rework).
+        // The stats are the Übersicht section of the Progress tab since the navigation rework.
+        waitFor(text(R.string.destination_progress))
+        compose.onAllNodesWithText(text(R.string.destination_progress))[0].performClick()
         waitForDescription(context.getString(R.string.stats_week_summary, 2, 3))
         scrollTo("Bankdrücken")
         waitFor("Bankdrücken")
         shot("stats")
 
+        compose.onNodeWithContentDescription(text(R.string.profile_open)).performClick()
+        waitFor(text(R.string.profile_title))
         compose.onAllNodesWithText(text(R.string.destination_settings))[0].performClick()
         waitFor(text(R.string.settings_profile))
         shot("settings")
