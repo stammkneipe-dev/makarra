@@ -171,7 +171,13 @@ private fun PlanSheetRoute(
     val state by model.state.collectAsStateWithLifecycle()
     var picking by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { model.loadTemplates() }
-    LaunchedEffect(state.step) { if (state.step == PlanSheetStep.Saved) nav.popBackStack() }
+    LaunchedEffect(state.step) {
+        when (val step = state.step) {
+            PlanSheetStep.Saved -> nav.popBackStack()
+            is PlanSheetStep.Start -> starter.start(nav, step.plan)
+            else -> Unit
+        }
+    }
     if (picking) {
         PickScreen(
             load = loadExercises,
@@ -218,6 +224,7 @@ private fun PlanSheetRoute(
                     nav.popBackStack()
                 }
             },
+        onReady = model::chooseReady,
     )
 }
 

@@ -865,4 +865,28 @@
     <string name="gym_eq_sled">Schlitten</string>
     <string name="gym_eq_battle_ropes">Battle Ropes</string>
     <string name="gym_eq_suspension_trainer">Schlingentrainer</string>
+    <!-- home-workouts (ADR-037) -->
+    <string name="onboarding_equipment_home">Zuhause ohne Geräte</string>
+    <string name="home_category_gym">Studio</string>
+    <string name="home_category_home">Zuhause</string>
+    <string name="home_category_dumbbells">Kurzhanteln</string>
+    <string name="home_category_full_body">Ganzkörper</string>
+    <string name="home_category_upper_body">Oberkörper</string>
+    <string name="home_category_lower_body">Beine &amp; Po</string>
+    <string name="home_category_core">Rumpf</string>
+    <string name="home_category_mobility">Beweglichkeit</string>
+    <string name="home_minutes">ca. %1$d min</string>
+    <string name="home_requires_none">Ohne Geräte</string>
+    <string name="home_requires">Braucht: %1$s</string>
+    <string name="home_ready_title">Fertige Trainings</string>
+    <string name="home_ready_footer">Passend zu deiner Ausstattung. Ändern in Einstellungen › Meine Ausstattung.</string>
+    <string name="home_ready_none">Für deine Ausstattung gibt es noch keine fertigen Trainings.</string>
+    <string name="home_programs_hidden">%1$d Pläne passen nicht zu deiner Ausstattung.</string>
+    <string name="home_equipment_title">Meine Ausstattung</string>
+    <string name="home_equipment_hint">Pläne und fertige Trainings zeigen nur, was du damit machen kannst. Bleibt auf diesem Gerät.</string>
+    <string name="home_equipment_gym">Studio</string>
+    <string name="home_equipment_band">Band</string>
+    <string name="home_equipment_kettlebell">Kettlebell</string>
+    <string name="home_equipment_dumbbells">Kurzhanteln</string>
+    <string name="home_equipment_bodyweight_only">Nur Körpergewicht</string>
 </resources>

@@ -863,4 +863,28 @@
     <string name="gym_eq_sled">Trineo</string>
     <string name="gym_eq_battle_ropes">Cuerdas de batalla</string>
     <string name="gym_eq_suspension_trainer">Entrenador en suspensión</string>
+    <!-- home-workouts (ADR-037) -->
+    <string name="onboarding_equipment_home">En casa, sin material</string>
+    <string name="home_category_gym">Gimnasio</string>
+    <string name="home_category_home">En casa</string>
+    <string name="home_category_dumbbells">Mancuernas</string>
+    <string name="home_category_full_body">Cuerpo completo</string>
+    <string name="home_category_upper_body">Tren superior</string>
+    <string name="home_category_lower_body">Piernas y glúteos</string>
+    <string name="home_category_core">Core</string>
+    <string name="home_category_mobility">Movilidad</string>
+    <string name="home_minutes">aprox. %1$d min</string>
+    <string name="home_requires_none">Sin material</string>
+    <string name="home_requires">Necesita: %1$s</string>
+    <string name="home_ready_title">Entrenamientos listos</string>
+    <string name="home_ready_footer">Según tu material. Cámbialo en Ajustes › Mi material.</string>
+    <string name="home_ready_none">Aún no hay entrenamientos listos para tu material.</string>
+    <string name="home_programs_hidden">%1$d planes no encajan con tu material.</string>
+    <string name="home_equipment_title">Mi material</string>
+    <string name="home_equipment_hint">Los planes y entrenamientos listos muestran solo lo que puedes hacer con él. Se queda en este dispositivo.</string>
+    <string name="home_equipment_gym">Gimnasio</string>
+    <string name="home_equipment_band">Banda</string>
+    <string name="home_equipment_kettlebell">Kettlebell</string>
+    <string name="home_equipment_dumbbells">Mancuernas</string>
+    <string name="home_equipment_bodyweight_only">Solo peso corporal</string>
 </resources>

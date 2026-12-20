@@ -83,6 +83,7 @@ class SettingsOrderTest {
                     SettingsEntries(
                         catalog = { Text("Katalog-Zeile", Modifier.heightIn(min = 48.dp)) },
                         onboarding = { Text("Einführung-Zeile", Modifier.heightIn(min = 48.dp)) },
+                        equipment = { Text("Ausstattung-Zeile", Modifier.heightIn(min = 48.dp)) },
                     ),
                 )
             }
@@ -108,6 +109,7 @@ class SettingsOrderTest {
                 "Aufwärmsätze vorschlagen",
                 "Katalog-Zeile",
                 "Bildschirm im Training an lassen",
+                "Ausstattung-Zeile",
                 "Hantelscheiben",
                 "Erinnerung",
                 "Sonntag 18 Uhr erinnern",

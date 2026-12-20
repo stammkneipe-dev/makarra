@@ -109,7 +109,7 @@ class OkHttpMakarraApiTest {
             api.exercises("de")
             api.exercises("de", gym = "active")
             api.similarExercises("bench", gym = "active")
-            api.readyWorkouts("active")
+            api.readyWorkouts("de", gym = "active")
         }
         assertEquals(null, server.takeRequest().url.queryParameter("gym"))
         assertEquals("active", server.takeRequest().url.queryParameter("gym"))

@@ -11,6 +11,8 @@ import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.model.ProgramRun
+import dev.stammkneipe.makarra.model.ReadyWorkout
+import dev.stammkneipe.makarra.model.ReadyWorkoutExercise
 import dev.stammkneipe.makarra.model.SessionExercise
 import dev.stammkneipe.makarra.model.SetEntry
 import dev.stammkneipe.makarra.model.StrengthSession
@@ -66,6 +68,8 @@ class OpenApiLockTest {
                 "Plan" to Plan.serializer().descriptor,
                 "Template" to Template.serializer().descriptor,
                 "Program" to Program.serializer().descriptor,
+                "ReadyWorkout" to ReadyWorkout.serializer().descriptor,
+                "ReadyWorkoutExercise" to ReadyWorkoutExercise.serializer().descriptor,
                 "ProgramRun" to ProgramRun.serializer().descriptor,
                 "Profile" to Profile.serializer().descriptor,
                 "Bodyweight" to Bodyweight.serializer().descriptor,
@@ -149,6 +153,8 @@ class OpenApiLockTest {
                 "/api/program-runs" to listOf("post"),
                 "/api/program-runs/{id}" to listOf("patch"),
                 "/api/program-runs/current" to listOf("get"),
+                "/api/ready-workouts" to listOf("get"),
+                "/api/ready-workouts/{id}/plan" to listOf("post"),
                 "/api/program-runs/{id}/next-plan" to listOf("post"),
                 "/api/bodyweight" to listOf("get", "post"),
                 "/api/bodyweight/{id}" to listOf("patch", "delete"),
@@ -202,6 +208,10 @@ class OpenApiLockTest {
                             "weeks deload_week deload_load_percent display_title display_description " +
                             "next_program_id workouts created_at updated_at",
                     ),
+                "ReadyWorkout" to
+                    names("id display_title display_description categories requires estimated_minutes exercises"),
+                "ReadyWorkoutExercise" to
+                    names("id exercise_id exercise_display_name sets reps rest_seconds duration_s"),
                 "ProgramRun" to
                     names(
                         "id client_request_id program_id title status weekdays progressive sessions_per_week " +

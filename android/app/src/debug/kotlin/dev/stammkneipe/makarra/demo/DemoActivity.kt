@@ -139,6 +139,7 @@ class DemoActivity : ComponentActivity() {
                     ParityScenes.LIVE, ParityScenes.POSTED, ParityScenes.PICKER, ParityScenes.DETAIL -> ParityScene(scene)
                     in ParityBScenes.all -> ParityBScene(scene)
                     in StudioScenes.all -> StudioScene(scene)
+                    in HomeScenes.all -> HomeScene(scene)
                     else -> OverviewScene()
                 }
             }

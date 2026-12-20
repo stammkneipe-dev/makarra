@@ -116,11 +116,6 @@ interface MakarraApi {
     ): List<Exercise>
 
     /**
-     * `GET /api/ready-workouts` (ADR-037, ADR-038). [gym] `active` keeps workouts the active gym can do.
-     */
-    suspend fun readyWorkouts(gym: String? = null): List<ReadyWorkout>
-
-    /**
      * `GET /api/session-proposal` (issue #285): the session for the tapped muscles, ranked by the
      * server. Unknown muscle ids the server does not know are skipped there.
      */
@@ -243,6 +238,21 @@ interface MakarraApi {
     ): Template
 
     suspend fun programs(locale: String): List<Program>
+
+    /**
+     * `GET /api/ready-workouts` (ADR-037, ADR-038): built-in single workouts. [gym] `active` keeps
+     * those the active gym can do; omitted, the app filters by its own equipment.
+     */
+    suspend fun readyWorkouts(
+        locale: String,
+        gym: String? = null,
+    ): List<ReadyWorkout>
+
+    /** `POST /api/ready-workouts/{id}/plan`: a normal plan, started like any other; 200 is a replay. */
+    suspend fun planReadyWorkout(
+        id: String,
+        body: ReadyWorkoutPlan,
+    ): Idempotent<Plan>
 
     suspend fun program(
         id: String,

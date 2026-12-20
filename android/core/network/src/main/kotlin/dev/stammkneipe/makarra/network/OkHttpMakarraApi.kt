@@ -55,7 +55,7 @@ import dev.stammkneipe.makarra.model.ProgramRunPatch
 import dev.stammkneipe.makarra.model.Progression
 import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.model.ReadyWorkout
-import dev.stammkneipe.makarra.model.ReadyWorkoutList
+import dev.stammkneipe.makarra.model.ReadyWorkoutPlan
 import dev.stammkneipe.makarra.model.RepeatProgramRun
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.SessionChange
@@ -173,11 +173,6 @@ class OkHttpMakarraApi(
     ): List<Exercise> =
         call(Route("GET", path("api", "exercises", id, "similar"), gymQuery(gym))) {
             decode(ExerciseSuggestions.serializer(), it).suggestions
-        }
-
-    override suspend fun readyWorkouts(gym: String?): List<ReadyWorkout> =
-        call(Route("GET", path("api", "ready-workouts"), gymQuery(gym))) {
-            decode(ReadyWorkoutList.serializer(), it).readyWorkouts
         }
 
     override suspend fun sessionProposal(
@@ -376,6 +371,22 @@ class OkHttpMakarraApi(
         call(Route("GET", path("api", "programs"), localeQuery(locale))) {
             decode(ProgramList.serializer(), it).programs
         }
+
+    override suspend fun readyWorkouts(
+        locale: String,
+        gym: String?,
+    ): List<ReadyWorkout> =
+        call(Route("GET", path("api", "ready-workouts"), localeQuery(locale) + gymQuery(gym))) {
+            decode(ReadyWorkoutList.serializer(), it).readyWorkouts
+        }
+
+    override suspend fun planReadyWorkout(
+        id: String,
+        body: ReadyWorkoutPlan,
+    ): Idempotent<Plan> {
+        val segments = path("api", "ready-workouts", id, "plan")
+        return create(Plan.serializer(), segments, encode(ReadyWorkoutPlan.serializer(), body))
+    }
 
     override suspend fun program(
         id: String,

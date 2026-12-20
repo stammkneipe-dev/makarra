@@ -869,4 +869,28 @@
     <string name="gym_eq_sled">Сани</string>
     <string name="gym_eq_battle_ropes">Канати</string>
     <string name="gym_eq_suspension_trainer">Петлі</string>
+    <!-- home-workouts (ADR-037) -->
+    <string name="onboarding_equipment_home">Вдома, без обладнання</string>
+    <string name="home_category_gym">Зал</string>
+    <string name="home_category_home">Вдома</string>
+    <string name="home_category_dumbbells">Гантелі</string>
+    <string name="home_category_full_body">Усе тіло</string>
+    <string name="home_category_upper_body">Верх тіла</string>
+    <string name="home_category_lower_body">Ноги й сідниці</string>
+    <string name="home_category_core">Кор</string>
+    <string name="home_category_mobility">Рухливість</string>
+    <string name="home_minutes">бл. %1$d хв</string>
+    <string name="home_requires_none">Без обладнання</string>
+    <string name="home_requires">Потрібно: %1$s</string>
+    <string name="home_ready_title">Готові тренування</string>
+    <string name="home_ready_footer">Під твоє обладнання. Змінити: Налаштування › Моє обладнання.</string>
+    <string name="home_ready_none">Для твого обладнання ще немає готових тренувань.</string>
+    <string name="home_programs_hidden">Планів, що не підходять до твого обладнання: %1$d.</string>
+    <string name="home_equipment_title">Моє обладнання</string>
+    <string name="home_equipment_hint">Плани й готові тренування показують лише те, що можна з ним робити. Лишається на цьому пристрої.</string>
+    <string name="home_equipment_gym">Зал</string>
+    <string name="home_equipment_band">Гумка</string>
+    <string name="home_equipment_kettlebell">Гиря</string>
+    <string name="home_equipment_dumbbells">Гантелі</string>
+    <string name="home_equipment_bodyweight_only">Лише власна вага</string>
 </resources>

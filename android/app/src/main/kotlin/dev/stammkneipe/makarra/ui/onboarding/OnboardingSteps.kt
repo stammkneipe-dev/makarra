@@ -119,6 +119,7 @@ private val Equipment.label: String
             when (this) {
                 Equipment.Gym -> R.string.onboarding_equipment_gym
                 Equipment.Dumbbells -> R.string.onboarding_equipment_dumbbells
+                Equipment.Home -> R.string.onboarding_equipment_home
             },
         )
 

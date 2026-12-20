@@ -3,6 +3,7 @@ package dev.stammkneipe.makarra.ui.programs
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,10 +40,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.HomeEquipment
 import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashSectionTitle
 import dev.stammkneipe.makarra.ui.exercises.BackButton
+import dev.stammkneipe.makarra.ui.home.LocalHomeEquipment
+import dev.stammkneipe.makarra.ui.home.workoutBadge
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
 
@@ -59,6 +63,7 @@ fun ProgramListScreen(
     actions: ProgramListActions,
 ) {
     var doomed by rememberSaveable { mutableStateOf<String?>(null) }
+    val equipment = LocalHomeEquipment.current
     Scaffold(
         topBar = {
             TopAppBar(
@@ -92,7 +97,7 @@ fun ProgramListScreen(
                         }
                     }
                 is Load.Failed -> item { FailureText(programs.failure) }
-                is Load.Ready -> sections(state, hasTemplates, actions) { doomed = it.id }
+                is Load.Ready -> sections(state, equipment, hasTemplates, actions) { doomed = it.id }
             }
         }
     }
@@ -116,12 +121,12 @@ fun ProgramListScreen(
 
 private fun LazyListScope.sections(
     state: ProgramListState,
+    equipment: HomeEquipment,
     hasTemplates: Boolean,
     actions: ProgramListActions,
     onDelete: (Program) -> Unit,
 ) {
-    item { DashSectionTitle(stringResource(R.string.programs_builtin)) }
-    items(state.builtin, key = { "builtin-${it.id}" }) { program -> ProgramRow(program, actions::open) }
+    builtinSections(state.builtin, equipment, actions::open)
     item { Box(Modifier.padding(top = Dash.gap)) { DashSectionTitle(stringResource(R.string.programs_mine)) } }
     items(state.own, key = { "own-${it.id}" }) { program -> OwnProgramRow(program, actions::open, onDelete) }
     if (state.own.isEmpty()) {
@@ -177,14 +182,19 @@ private fun OwnProgramRow(
 }
 
 @Composable
-private fun ProgramRow(
+internal fun ProgramRow(
     program: Program,
     onOpen: (Program) -> Unit,
 ) {
+    val minutes = program.workouts.mapNotNull { it.estimatedMinutes }.maxOrNull()
     ListItem(
         headlineContent = { Text(program.displayTitle) },
         supportingContent = {
-            Text(stringResource(R.string.programs_frequency, program.sessionsPerWeek, program.weeks))
+            Column {
+                Text(stringResource(R.string.programs_frequency, program.sessionsPerWeek, program.weeks))
+                // An older server sends no `requires`; then there is nothing honest to show.
+                program.requires?.let { Text(workoutBadge(minutes, it)) }
+            }
         },
         modifier =
             Modifier

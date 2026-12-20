@@ -1,5 +1,7 @@
 package dev.stammkneipe.makarra.ui.onboarding
 
+import dev.stammkneipe.makarra.model.HomeEquipment
+import dev.stammkneipe.makarra.model.HomeItem
 import dev.stammkneipe.makarra.ui.planning.program
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -22,6 +24,30 @@ class ProgramSuggestionTest {
                 assertEquals("kurzhantel-ganzkoerper-3", best(Equipment.Dumbbells, experience, it))
             }
         }
+    }
+
+    @Test
+    fun homeFollowsFrequencyOnly() {
+        Experience.entries.forEach { experience ->
+            assertEquals("zuhause-ganzkoerper-1", best(Equipment.Home, experience, Frequency.One))
+            assertEquals("zuhause-ganzkoerper-2", best(Equipment.Home, experience, Frequency.Two))
+            listOf(Frequency.Three, Frequency.Four, Frequency.FiveToSix).forEach {
+                assertEquals("zuhause-ganzkoerper-3", best(Equipment.Home, experience, it))
+            }
+        }
+    }
+
+    @Test
+    fun homeOnAnOlderServerFallsBackToTheFirstBuiltin() {
+        val picked = ProgramSuggestion.pick(ProgramAnswers(equipment = Equipment.Home), listOf(program("gzclp")))
+        assertEquals("gzclp", picked?.id)
+    }
+
+    @Test
+    fun theAnswerSeedsMeineAusstattung() {
+        assertEquals(HomeEquipment.Bodyweight, Equipment.Home.homeEquipment)
+        assertEquals(HomeEquipment(), Equipment.Gym.homeEquipment)
+        assertEquals(setOf(HomeItem.Dumbbells), Equipment.Dumbbells.homeEquipment.items)
     }
 
     @Test

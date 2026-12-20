@@ -76,7 +76,10 @@ class PlanningDeps(
     val clock: () -> Instant,
     val locale: () -> String,
     val onUnauthorized: suspend () -> Unit,
-)
+) {
+    /** `active` while a gym is active (ADR-038); null leaves the ready workouts unfiltered. */
+    var gym: () -> String? = { null }
+}
 
 /** Queues [payload] as [kind]; OutboxFlusher sends it once the server answers. */
 internal suspend fun <T> Outbox.queue(

@@ -878,4 +878,28 @@
     <string name="gym_eq_sled">زلاجة</string>
     <string name="gym_eq_battle_ropes">حبال المعركة</string>
     <string name="gym_eq_suspension_trainer">مدرب التعليق</string>
+    <!-- home-workouts (ADR-037) -->
+    <string name="onboarding_equipment_home">في المنزل بدون معدات</string>
+    <string name="home_category_gym">النادي</string>
+    <string name="home_category_home">في المنزل</string>
+    <string name="home_category_dumbbells">الدمبلز</string>
+    <string name="home_category_full_body">الجسم كله</string>
+    <string name="home_category_upper_body">الجزء العلوي</string>
+    <string name="home_category_lower_body">الساقان والأرداف</string>
+    <string name="home_category_core">الجذع</string>
+    <string name="home_category_mobility">المرونة</string>
+    <string name="home_minutes">نحو %1$d دقيقة</string>
+    <string name="home_requires_none">بدون معدات</string>
+    <string name="home_requires">يحتاج: %1$s</string>
+    <string name="home_ready_title">تمارين جاهزة</string>
+    <string name="home_ready_footer">مطابقة لمعداتك. غيّرها في الإعدادات › معداتي.</string>
+    <string name="home_ready_none">لا توجد بعد تمارين جاهزة تناسب معداتك.</string>
+    <string name="home_programs_hidden">عدد الخطط التي لا تناسب معداتك: %1$d.</string>
+    <string name="home_equipment_title">معداتي</string>
+    <string name="home_equipment_hint">تعرض الخطط والتمارين الجاهزة ما يمكنك فعله بها فقط. تبقى على هذا الجهاز.</string>
+    <string name="home_equipment_gym">النادي</string>
+    <string name="home_equipment_band">شريط مطاطي</string>
+    <string name="home_equipment_kettlebell">كيتل بل</string>
+    <string name="home_equipment_dumbbells">الدمبلز</string>
+    <string name="home_equipment_bodyweight_only">وزن الجسم فقط</string>
 </resources>

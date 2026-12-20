@@ -126,7 +126,7 @@ private fun PlanChoice(
     var available by remember(api) { mutableStateOf<Boolean?>(if (api == null) false else null) }
     var local by rememberSaveable { mutableStateOf(false) }
     var preferences by remember { mutableStateOf("") }
-    val later = { callbacks.finish(OnboardingResult(answers.frequency, null)) }
+    val later = { callbacks.finish(OnboardingResult(answers.frequency, null, answers.equipment)) }
     LaunchedEffect(api) {
         available =
             try {
@@ -155,7 +155,7 @@ private fun PlanChoice(
         PlanStep(
             inputs.programs?.let { ProgramSuggestion.pick(answers, it) },
             loading = inputs.programs == null,
-            onOpen = { id -> callbacks.finish(OnboardingResult(answers.frequency, id)) },
+            onOpen = { id -> callbacks.finish(OnboardingResult(answers.frequency, id, answers.equipment)) },
             onLater = later,
         )
     } else {
