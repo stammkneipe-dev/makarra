@@ -25,8 +25,11 @@ internal object CoachScenes {
     const val STREAMING = "chat-streaming"
     const val CARD = "chat-card"
     const val ERROR = "chat-error"
+    const val TYPING = "chat-typing"
+    const val FOLLOWUP = "chat-followup"
+    const val REPLACED = "chat-replaced"
 
-    val all = setOf(IDLE, STREAMING, CARD, ERROR)
+    val all = setOf(IDLE, STREAMING, CARD, ERROR, TYPING, FOLLOWUP, REPLACED)
 }
 
 @Composable
@@ -40,14 +43,35 @@ internal fun CoachScene(scene: String) {
             AiModel(api, scope, prompt(), start)
         }
     LaunchedEffect(model) { model.load() }
+    val pending = model.chat.pending
+    LaunchedEffect(pending) {
+        // One follow-up while the first card waits, as a user asking about it would.
+        if (pending == null ||
+            model.chat.turns.size != 1 ||
+            scene !in setOf(CoachScenes.FOLLOWUP, CoachScenes.REPLACED)
+        ) {
+            return@LaunchedEffect
+        }
+        model.draft = followup(scene)
+        model.send()
+    }
     AiScreen(model, {}, {})
 }
+
+private fun followup(scene: String) =
+    when {
+        scene == CoachScenes.REPLACED -> if (demoEn) "Make it 81.2 kg." else "Lieber 81,2 kg."
+        demoEn -> "Why today?"
+        else -> "Warum heute?"
+    }
 
 private fun prompt() = if (demoEn) "Plan my week, three days in the gym." else "Plan meine Woche, drei Tage im Studio."
 
 private class CoachFake(
     private val scene: String,
 ) : Interceptor {
+    private var sent = 0
+
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val path = request.url.encodedPath
@@ -61,32 +85,55 @@ private class CoachFake(
         return when {
             path.endsWith("/status") -> builder.json(STATUS)
             path.endsWith("/history") -> builder.json("""{"turns":[]}""")
+            path.endsWith("/confirm") || path.endsWith("/dismiss") -> builder.json("""{"ok":true}""")
             scene == CoachScenes.ERROR ->
                 builder.code(503).json("""{"error":{"code":"coach_offline","reason":"provider_limit","retryAfter":30}}""")
-            scene == CoachScenes.STREAMING -> builder.body(openStream()).build()
-            else -> builder.body(cardStream().toResponseBody(SSE)).build()
+            scene == CoachScenes.STREAMING -> builder.body(openStream(partial = true)).build()
+            scene == CoachScenes.TYPING -> builder.body(openStream(partial = false)).build()
+            else -> builder.body(reply(sent++).toResponseBody(SSE)).build()
         }
     }
 
     private fun Response.Builder.json(body: String) = body(body.toResponseBody(JSON)).build()
 
-    /** Two deltas, then the stream stays open: the bubble keeps the half answer. */
-    private fun openStream(): okhttp3.ResponseBody {
+    /** A status and a whitespace delta keep the dots; [partial] adds half an answer. The stream stays open. */
+    private fun openStream(partial: Boolean): okhttp3.ResponseBody {
         val pipe = Pipe(MAX_BUFFER)
         val sink = pipe.sink.buffer()
         sink.writeUtf8(event("status", """{"step":"reading","tool":"list_plans"}"""))
-        sink.writeUtf8(event("delta", text(STREAM_DE, STREAM_EN)))
+        sink.writeUtf8(event("delta", """{"text":" \n"}"""))
+        if (partial) sink.writeUtf8(event("delta", text(STREAM_DE, STREAM_EN)))
         sink.flush()
         return pipe.source.buffer().asResponseBody(SSE)
     }
 
-    private fun cardStream(): String {
+    private fun reply(index: Int): String =
+        when {
+            index == 0 -> legacyCard(if (demoEn) "81.4" else "81,4", "demo")
+            scene == CoachScenes.REPLACED -> legacyCard(if (demoEn) "81.2" else "81,2", "demo-2")
+            else -> {
+                val answer =
+                    if (demoEn) {
+                        "Morning weight is the most comparable: after the toilet, before breakfast."
+                    } else {
+                        "Morgens ist der Wert am vergleichbarsten: nach dem Klo, vor dem Frühstück."
+                    }
+                event("delta", """{"text":"$answer"}""") + event("done", """{"text":"$answer","card":null}""")
+            }
+        }
+
+    /** The old server shape: the summary arrives as the last delta and as the whole final text. */
+    private fun legacyCard(
+        kg: String,
+        token: String,
+    ): String {
+        val summary = if (demoEn) "Bodyweight $kg kg today" else "Körpergewicht $kg kg heute"
         val card =
             """{"kind":"tool","title":"${if (demoEn) "Log bodyweight" else "Körpergewicht eintragen"}",""" +
-                """"summary":"${if (demoEn) "Bodyweight 81.4 kg today" else "Körpergewicht 81,4 kg heute"}",""" +
-                """"destructive":false,"token":"demo"}"""
-        val answer = if (demoEn) "Got it. Shall I log **81.4 kg** for today?" else "Alles klar. Soll ich **81,4 kg** für heute eintragen?"
-        return event("delta", """{"text":"$answer"}""") + event("card", card) + event("done", """{"text":"$answer","card":$card}""")
+                """"summary":"$summary","destructive":false,"token":"$token"}"""
+        val answer = if (demoEn) "Got it. Shall I log **$kg kg** for today?" else "Alles klar. Soll ich **$kg kg** für heute eintragen?"
+        return event("delta", """{"text":"$answer\n\n"}""") + event("delta", """{"text":"$summary"}""") +
+            event("card", card) + event("done", """{"text":"$summary","card":$card}""")
     }
 
     private fun text(

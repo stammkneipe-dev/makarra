@@ -7,12 +7,11 @@ import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.network.AiAnswers
 import dev.stammkneipe.makarra.network.AiCard
 import dev.stammkneipe.makarra.network.AiProvider
-import dev.stammkneipe.makarra.network.AiTurn
 import dev.stammkneipe.makarra.network.CoachEvent
 import dev.stammkneipe.makarra.network.CoachOffline
-import dev.stammkneipe.makarra.network.CoachStep
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 
 internal sealed interface AiPhase {
@@ -27,28 +26,6 @@ internal sealed interface AiPhase {
     data object Chat : AiPhase
 }
 
-/** The coach side of the turn that is running or just failed. */
-internal sealed interface LiveReply {
-    /** Before the first text: typing dots, or a hint once a `status` event names the step. */
-    data class Waiting(
-        val step: CoachStep?,
-    ) : LiveReply
-
-    data class Streaming(
-        val text: String,
-    ) : LiveReply
-
-    data class Failed(
-        val reason: CoachOffline,
-    ) : LiveReply
-}
-
-internal data class LiveTurn(
-    val message: String,
-    val reply: LiveReply,
-    val context: AiAnswers?,
-)
-
 internal class AiModel(
     private val api: OkHttpMakarraApi,
     private val scope: CoroutineScope,
@@ -57,23 +34,19 @@ internal class AiModel(
 ) {
     var phase by mutableStateOf<AiPhase>(AiPhase.Loading)
         private set
+
+    /** A load, consent, erase or decision is in flight. A streaming reply is [CoachConversation.replying]. */
     var busy by mutableStateOf(false)
         private set
-    var turns by mutableStateOf(emptyList<AiTurn>())
-        private set
-    var pending by mutableStateOf<AiCard?>(null)
+    var chat by mutableStateOf(CoachConversation())
         private set
     var draft by mutableStateOf("")
-    var saved by mutableStateOf(false)
-        private set
-
-    /** The turn being answered; null once its reply joined [turns]. Set before the request leaves. */
-    var live by mutableStateOf<LiveTurn?>(null)
-        private set
 
     /** The finished answer to announce once to TalkBack; [announced] clears it. */
     var finished by mutableStateOf<String?>(null)
         private set
+
+    val canSend: Boolean get() = !busy && chat.canSend(draft)
 
     fun announced() {
         finished = null
@@ -91,34 +64,46 @@ internal class AiModel(
         perform {
             api.aiClear(revoke)
             answers = null
-            pending = null
-            saved = false
-            turns = emptyList()
+            chat = chat.load(emptyList())
             refresh()
         }
 
+    /** Sending keeps any pending card: the user may ask about it first. */
     fun send() {
+        if (!canSend) return
         val text = draft.trim()
-        if (text.isEmpty() || busy) return
         draft = ""
-        perform { submit(text, null) }
+        stream(chat.start(text))
     }
 
     /** Resends the failed turn; [messageBody] gives it a new id. */
     fun retry() {
-        val failed = live?.takeIf { it.reply is LiveReply.Failed } ?: return
-        perform { submit(failed.message, failed.context) }
+        if (busy) return
+        stream(chat.retry() ?: return)
     }
 
     fun decide(
+        card: AiCard,
         accept: Boolean,
         finish: () -> Unit,
-    ) = perform {
-        val card = pending ?: return@perform
-        val receipt = api.aiDecision(card, accept)
-        pending = null
-        saved = accept && receipt.ok
-        if (saved && card.kind in setOf("start", "ready", "schedule")) finish()
+    ) {
+        if (!chat.canDecide(card)) return
+        perform {
+            val decision =
+                try {
+                    val receipt = api.aiDecision(card, accept)
+                    when {
+                        !receipt.ok -> CoachDecision.Expired
+                        accept -> CoachDecision.Saved
+                        else -> CoachDecision.Dismissed
+                    }
+                } catch (ignored: ApiFailure.Conflict) {
+                    CoachDecision.Expired
+                }
+            chat = chat.resolve(card, decision)
+            val leaves = card.kind in setOf("start", "ready", "schedule")
+            if (decision == CoachDecision.Saved && draft.isEmpty() && leaves) finish()
+        }
     }
 
     private suspend fun refresh() {
@@ -131,35 +116,40 @@ internal class AiModel(
                 else -> AiPhase.Chat
             }
         if (phase == AiPhase.Chat) {
-            turns = api.aiHistory().turns.takeLast(HISTORY_SIZE)
-            answers?.let { submit(suggestion, it) }
+            if (!chat.replying) chat = chat.load(api.aiHistory().turns.takeLast(HISTORY_SIZE))
+            answers?.let { stream(chat.start(suggestion, it)) }
             answers = null
         }
     }
 
-    private suspend fun submit(
-        text: String,
-        context: AiAnswers?,
-    ) {
-        saved = false
-        pending = null
-        live = LiveTurn(text, LiveReply.Waiting(null), context)
-        var answer = ""
-        api.aiStream(text, context).collect { event ->
-            when (event) {
-                is CoachEvent.Status -> if (answer.isEmpty()) live = live?.copy(reply = LiveReply.Waiting(event.step))
-                is CoachEvent.Delta -> {
-                    answer += event.text
-                    live = live?.copy(reply = LiveReply.Streaming(answer))
-                }
-                is CoachEvent.Card -> pending = event.card
-                is CoachEvent.Done -> {
-                    turns = turns.takeLast(HISTORY_SIZE - 1) + AiTurn(text, event.reply.text)
-                    pending = event.reply.card ?: pending
-                    live = null
-                    finished = event.reply.text
-                }
-                is CoachEvent.Failed -> live = live?.copy(reply = LiveReply.Failed(event.reason))
+    /** Shows [next] and streams the answer to its last turn, until a terminal event or a newer turn. */
+    private fun stream(next: CoachConversation) {
+        chat = next
+        val turn = next.last ?: return
+        val apply = { event: CoachEvent ->
+            val applied = chat.apply(event, turn.id)
+            chat = applied.conversation
+            // The old card is already inert locally; dismissing it must never touch the new one.
+            applied.replaced?.let { old -> scope.launch { runCatching { api.aiDecision(old, false) } } }
+            val reply = chat.last?.takeIf { it.id == turn.id }?.reply
+            if (reply is CoachReply.Answered) finished = reply.text.ifEmpty { reply.card?.summary }
+        }
+        scope.launch {
+            try {
+                api
+                    .aiStream(turn.message, turn.context)
+                    .takeWhile { chat.last?.id == turn.id && chat.replying }
+                    .collect(apply)
+                apply(CoachEvent.Failed(CoachOffline.ProviderError))
+            } catch (ignored: ApiFailure.Conflict) {
+                if (draft.isEmpty()) draft = turn.message
+                chat = chat.apply(CoachEvent.Failed(CoachOffline.ProviderError), turn.id).conversation
+                load()
+            } catch (ignored: ApiFailure) {
+                phase = AiPhase.Offline
+            } catch (ignored: IllegalArgumentException) {
+                // A malformed or incompatible response must not crash the chat.
+                phase = AiPhase.Offline
             }
         }
     }
@@ -171,8 +161,6 @@ internal class AiModel(
             try {
                 action()
             } catch (ignored: ApiFailure) {
-                pending = null
-                live = null
                 phase = AiPhase.Offline
             } catch (ignored: IllegalArgumentException) {
                 // A malformed or incompatible response must not crash the chat.

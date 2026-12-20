@@ -38,4 +38,11 @@
     <string name="ai_error_down">El coach no responde ahora. Inténtalo de nuevo en un momento.</string>
     <string name="ai_again">Reintentar</string>
     <string name="ai_confirm">Confirmar</string>
+    <string name="ai_proposal">Sugerencia</string>
+    <string name="ai_followup">Pregunta o pide cambios</string>
+    <string name="ai_replaced">Propuesta sustituida</string>
+    <string name="ai_dismissed">Propuesta descartada</string>
+    <string name="ai_expired">Esta propuesta ya no está vigente.</string>
+    <string name="ai_card_prompt">¿Qué te parece? Dime qué te gustaría cambiar.</string>
+    <string name="ai_latest">Ir al último mensaje</string>
 </resources>
