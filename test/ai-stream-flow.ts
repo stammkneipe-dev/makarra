@@ -143,8 +143,8 @@ export function names(got: readonly { readonly event: string }[]): readonly stri
   return out;
 }
 
-/** A streamed assistant turn that only calls one tool. */
-export function toolStream(name: string, args: string): string {
+/** A streamed assistant turn that calls one tool, optionally with a spoken preamble. */
+export function toolStream(name: string, args: string, content?: string): string {
   const chunk = {
     id: "c",
     object: "chat.completion.chunk",
@@ -155,6 +155,7 @@ export function toolStream(name: string, args: string): string {
         index: 0,
         delta: {
           role: "assistant",
+          content,
           tool_calls: [
             { index: 0, id: "call_1", type: "function", function: { name, arguments: args } },
           ],

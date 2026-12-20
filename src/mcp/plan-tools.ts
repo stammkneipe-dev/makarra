@@ -18,7 +18,7 @@ import {
   WRITE,
 } from "./tool-kit";
 
-const createInput = z.strictObject({
+export const createPlanInput = z.strictObject({
   owner: ownerInput,
   planned_on: dateSchema.describe("Training day, YYYY-MM-DD (Europe/Berlin)"),
   template_id: z.string().min(1).max(80).optional().describe("Copy exercises and sets from it"),
@@ -42,14 +42,17 @@ const createInput = z.strictObject({
   client_request_id: z.string().optional().describe("Repeat it to make a retry safe"),
 });
 
-type CreateInput = z.infer<typeof createInput>;
+type CreateInput = z.infer<typeof createPlanInput>;
 
 type PlanBody =
   | { readonly ok: true; readonly body: z.infer<typeof planCreateSchema> }
   | { readonly ok: false; readonly error: string };
 
 /** Builds the REST create body, so the plan passes exactly the checks POST /api/plans runs. */
-async function planBody(context: ToolContext, input: Readonly<CreateInput>): Promise<PlanBody> {
+export async function planBody(
+  context: ToolContext,
+  input: Readonly<CreateInput>,
+): Promise<PlanBody> {
   if ((input.template_id === undefined) === (input.exercises === undefined))
     return { ok: false, error: "Give either template_id or exercises." };
 
@@ -114,7 +117,7 @@ function createPlanTool(registry: ToolRegistry, context: ToolContext): void {
       "Plans a workout for a day: exactly one of template_id or exercises; title is required " +
       "without a template. Use search_exercises for ids.",
     annotations: WRITE,
-    input: createInput,
+    input: createPlanInput,
     run: async (input) => {
       const built = await planBody(context, input);
 
