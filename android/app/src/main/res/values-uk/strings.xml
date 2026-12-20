@@ -1007,4 +1007,5 @@
     <string name="plan_preview_skip">%1$s пропускається · %2$s</string>
     <string name="plan_reason_explicit">пропущено</string>
     <string name="plan_reason_past">минуло</string>
+    <string name="skeleton_loading">Завантаження</string>
 </resources>

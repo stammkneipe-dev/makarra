@@ -1016,4 +1016,5 @@
     <string name="plan_preview_skip">%1$s تُترك · %2$s</string>
     <string name="plan_reason_explicit">متروكة</string>
     <string name="plan_reason_past">مضى</string>
+    <string name="skeleton_loading">جارٍ التحميل</string>
 </resources>
