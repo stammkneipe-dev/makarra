@@ -417,11 +417,34 @@ private struct DemoAPI {
         CalendarDate.today(now: now)?.adding(days: offset)?.description ?? "2026-12-01"
     }
 
+    /// Eight real weeks ending in the current one, plus two trained days, so the ring, the week
+    /// row and the heatmap show their normal shape in the demo.
+    private func weekStats() -> String {
+        guard let today = CalendarDate.today(now: now) else {
+            return #"{"target":3,"weeks":[]}"#
+        }
+        let monday = today.isoWeekStart
+        let weeks = (0..<8).reversed().compactMap { back -> String? in
+            guard let start = monday.adding(days: -7 * back), let end = start.adding(days: 6) else { return nil }
+            let strength = back == 0 ? 1 : (back.isMultiple(of: 2) ? 2 : 3)
+            let bike = back.isMultiple(of: 2) ? 0 : 1
+            return #"{"week_start":"\#(start)","week_end":"\#(end)","strength_sessions":\#(strength),"bike_sessions":\#(bike),"swim_sessions":0,"swim_minutes":0,"swim_distance_m":0,"met_target":\#(strength >= 3)}"#
+        }
+        let days = [-2, -4].compactMap { today.adding(days: $0) }.map { date in
+            #"{"performed_on":"\#(date)","sessions":1,"strength_sessions":1,"bike_sessions":0,"swim_sessions":0,"minutes":45,"distance_m":0,"level":1}"#
+        }
+        return #"{"target":3,"weeks":[\#(weeks.joined(separator: ","))],"days":[\#(days.joined(separator: ","))]}"#
+    }
+
     func body(path: String, type: String?) -> String? {
         let segments = path.split(separator: "/").map(String.init)
         switch segments {
         case ["api", "coach", "status"] where demo == .onboarding:
             return #"{"available":true,"consent":false,"provider":{"id":"demo","name":"Demo","region":"US","privacy":"https://example.org","zdr":true}}"#
+        case ["api", "coach", "status"]:
+            return #"{"available":true,"consent":true,"provider":{"id":"demo","name":"Demo","region":"US","privacy":"https://example.org","zdr":true}}"#
+        case ["api", "coach", "history"]:
+            return #"{"turns":[{"message":"Wann ist mein nächstes Training?","reply":"Heute steht Oberkörper A an. Ich halte die Einheit kurz."}]}"#
         case ["api", "profile"]:
             return #"{"display_name":"Demo","height_cm":183,"weekly_strength_target":3,"latest_bodyweight":{"measured_on":"\#(day(-1))","weight_kg":84.2}}"#
         case ["api", "export"]:
@@ -448,7 +471,7 @@ private struct DemoAPI {
         case ["api", "stats", "progression"]: return #"{"exercises":[]}"#
         case ["api", "stats", "muscles"]: return #"{"weeks":[],"summary":[]}"#
         case ["api", "stats", "weeks"]:
-            return #"{"target":3,"weeks":[{"week_start":"2026-11-30","week_end":"2026-12-06","strength_sessions":2,"bike_sessions":1,"met_target":false}]}"#
+            return weekStats()
         case ["api", "bodyweight"]:
             return #"{"entries":[{"id":"bw-1","measured_on":"\#(day(-1))","weight_kg":84.2,"notes":null,"created_at":"\#(day(-1))T06:30:00.000Z"}]}"#
         case ["api", "bodyweight", "trend"]:

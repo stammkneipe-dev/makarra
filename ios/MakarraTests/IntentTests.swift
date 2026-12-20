@@ -124,19 +124,19 @@ struct IntentTests {
         #expect(router.pending == nil)
     }
 
-    @Test func startWorkoutQueuesTheRequestForTheKraftTab() {
+    @Test func startWorkoutQueuesTheRequestForTheHeuteTab() {
         let router = IntentRouter()
         #expect(router.startWorkout(signedIn: true))
         #expect(router.pending == .startWorkout)
-        #expect(router.pending?.tab == .kraft)
+        #expect(router.pending?.destination == .heute)
     }
 
     @Test(arguments: Tracker.allCases)
-    func addEntryOpensTheTrackingTabWithThatTracker(_ tracker: Tracker) {
+    func addEntryOpensTheBodyPageWithThatTracker(_ tracker: Tracker) {
         let router = IntentRouter()
         #expect(router.addEntry(tracker, signedIn: true))
         #expect(router.pending == .addEntry(tracker))
-        #expect(router.pending?.tab == .tracking)
+        #expect(router.pending?.destination == .progress(.body))
     }
 
     @Test func trackerIntentValuesCoverEveryTracker() {

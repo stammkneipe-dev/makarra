@@ -14,9 +14,7 @@ final class ExportUITests: XCTestCase {
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
 
-        let tab = app.tabBars.buttons["Einstellungen"]
-        XCTAssertTrue(tab.waitForExistence(timeout: 10))
-        tab.tap()
+        navOpenSettings(app)
 
         let row = app.buttons["Daten exportieren"]
         scroll(app, until: row)

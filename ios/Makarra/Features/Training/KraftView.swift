@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The Kraft tab: plans when idle, the live workout while one runs.
+/// The Heute tab: today's plans, the spontaneous starts and the week when idle, the live workout
+/// while one runs. Detail statistics live in Fortschritt, plan management in Plan.
 struct KraftView: View {
     /// Owned by `MainTabs`, which also shows the workout above the tab bar.
     let training: TrainingModel
@@ -12,10 +13,22 @@ struct KraftView: View {
     @State private var path = NavigationPath()
     private let router = IntentRouter.shared
     private let app: LoginState
+    private let profile: ProfileModel
+    private let openProfile: () -> Void
+    private let openPlan: () -> Void
 
-    init(app: LoginState, training: TrainingModel) {
+    init(
+        app: LoginState,
+        training: TrainingModel,
+        profile: ProfileModel,
+        openProfile: @escaping () -> Void,
+        openPlan: @escaping () -> Void
+    ) {
         self.app = app
         self.training = training
+        self.profile = profile
+        self.openProfile = openProfile
+        self.openPlan = openPlan
         _stats = State(initialValue: KraftStatsModel(app: app))
         _planning = State(initialValue: PlanningModel(app: app))
         _programs = State(initialValue: ProgramModel(app: app))
@@ -27,7 +40,17 @@ struct KraftView: View {
                 if training.draft != nil {
                     LiveTrainingView(training: training)
                 } else {
-                    PlanOverview(training: training, stats: stats, planning: planning, programs: programs, widgets: WidgetSync(app: app), path: $path)
+                    PlanOverview(
+                        training: training,
+                        stats: stats,
+                        planning: planning,
+                        programs: programs,
+                        widgets: WidgetSync(app: app),
+                        profile: profile,
+                        openProfile: openProfile,
+                        openPlan: openPlan,
+                        path: $path
+                    )
                 }
             }
             .background(Color.paper)
@@ -50,31 +73,23 @@ private struct PlanOverview: View {
     let planning: PlanningModel
     let programs: ProgramModel
     let widgets: WidgetSync
+    let profile: ProfileModel
+    let openProfile: () -> Void
+    let openPlan: () -> Void
     @Binding var path: NavigationPath
     @State private var howTo: ExerciseRef?
     @State private var doomed: Plan?
-    @State private var planSheet: PlanSheetRequest?
     @State private var savingTemplate: TemplateSaveRequest?
     @State private var sharing: StrengthWorkout?
     @State private var builder: SessionBuilderModel?
-    @State private var coach = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         content
-            .navigationTitle(AppTab.kraft.title)
-            .sheet(isPresented: $coach, onDismiss: { Task { await reload() } }) { AICoach(app: training.app) }
+            .navigationTitle(AppTab.heute.title)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("KI-Coach") { coach = true }
-                }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        builder = SessionBuilderModel(app: training.app)
-                    } label: {
-                        Label("Nach Muskelgruppen", systemImage: "figure.strengthtraining.traditional")
-                    }
-                    .accessibilityIdentifier("open-session-builder")
+                    ProfileButton(initials: profile.initials, open: openProfile)
                 }
             }
             .task { await reload() }
@@ -97,9 +112,6 @@ private struct PlanOverview: View {
                 SessionBuilderSheet(model: model) { exercises in
                     training.start(with: exercises)
                 }
-            }
-            .sheet(item: $planSheet, onDismiss: { Task { await training.load() } }) { request in
-                PlanSheet(planning: planning, prefill: request.prefill) { training.start(plan: $0) }
             }
             .confirmationDialog("Plan löschen?", item: $doomed, titleVisibility: .visible) { plan in
                 Button("Löschen", role: .destructive) { Task { await training.delete(plan: plan) } }
@@ -141,6 +153,7 @@ private struct PlanOverview: View {
                 }
             }
             .onChange(of: IntentRouter.shared.programsChanged) { Task { await programs.load() } }
+            .onChange(of: IntentRouter.shared.plansChanged) { Task { await reload() } }
             .onChange(of: IntentRouter.shared.pending, initial: true) { _, request in
                 guard case .showProgram(let id) = request else { return }
                 IntentRouter.shared.pending = nil
@@ -222,6 +235,7 @@ private struct PlanOverview: View {
                 }
                 if !todayFirst { programSection }
                 todaySection(today)
+                spontaneousSection
                 KraftWeekSection(stats: stats)
                 if todayFirst { programSection }
                 if !upcoming.isEmpty {
@@ -232,32 +246,41 @@ private struct PlanOverview: View {
                     }
                     .listRowBackground(Color.surface)
                 }
-                PlanningSections(planning: planning, startFree: { training.startFree() }, sheet: $planSheet, showsActions: !today.isEmpty)
-                KraftStatsSections(stats: stats)
             }
             .scrollContentBackground(.hidden)
         }
+    }
+
+    private var spontaneousSection: some View {
+        Section("Spontan trainieren") {
+            SpontaneousTraining(
+                startFree: { training.startFree() },
+                chooseMuscles: { builder = SessionBuilderModel(app: training.app) }
+            )
+            .padding(.vertical, Theme.Space.unit)
+        }
+        .listRowBackground(Color.surface)
     }
 
     private var programSection: some View {
         ProgramSection(programs: programs, planning: planning, start: { training.start(plan: $0) }, path: $path)
     }
 
-    /// Today's plans, or without one the empty state with "Ohne Plan starten" and "Training planen".
-    /// The header stays the section's one "Heute"; the empty title says the rest (#318).
+    /// Today's plans, or without one the empty state that sends planning to the Plan tab. The
+    /// header stays the section's one "Heute"; the empty title says the rest (#318).
     private func todaySection(_ today: [Plan]) -> some View {
         Section("Heute") {
             if today.isEmpty {
                 ContentUnavailableView {
                     Label("Nichts geplant", systemImage: "calendar")
                 } description: {
-                    Text("Übungen kannst du beim Training hinzufügen.")
+                    Text("Plane deinen Tag, oder starte unten spontan.")
                 } actions: {
-                    PlanningActions(
-                        plan: { planSheet = PlanSheetRequest(prefill: nil) },
-                        startFree: { training.startFree() },
-                        todayFirst: KraftLayout.todayFirst(today: today, run: programs.run)
-                    )
+                    Button("Training planen", systemImage: "calendar.badge.plus", action: openPlan)
+                        .labelStyle(.titleAndIcon)
+                        .buttonSizing(.fitted)
+                        .buttonStyle(.glassProminent)
+                        .tint(Color.kraftFill)
                 }
             }
             ForEach(today) { plan in
@@ -268,7 +291,7 @@ private struct PlanOverview: View {
     }
 }
 
-/// Where the Kraft tab puts what.
+/// Where the Heute tab puts what.
 enum KraftLayout {
     /// A program with its own start takes precedence only when no open plan can start today.
     static func todayFirst(today: [Plan], run: ProgramRun?) -> Bool {
@@ -276,7 +299,7 @@ enum KraftLayout {
     }
 }
 
-private struct PlanCard: View {
+struct PlanCard: View {
     let plan: Plan
     let showsDate: Bool
     let programLine: String?
@@ -342,7 +365,7 @@ private struct PlanCard: View {
 
 /// Name, sets, and the how-to button. At accessibility sizes the name gets its own line, so it
 /// wraps between words instead of inside them.
-private struct PlanExerciseRow: View {
+struct PlanExerciseRow: View {
     let exercise: PlanExercise
     let open: (ExerciseRef) -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize

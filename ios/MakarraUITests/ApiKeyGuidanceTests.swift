@@ -45,9 +45,7 @@ final class ApiKeyGuidanceTests: XCTestCase {
     }
 
     private func openTab(_ app: XCUIApplication, _ title: String) {
-        let tab = app.tabBars.buttons[title]
-        XCTAssertTrue(tab.waitForExistence(timeout: 10))
-        tab.tap()
+        navOpen(app, title)
     }
 
     private func scroll(_ app: XCUIApplication, until element: XCUIElement) {

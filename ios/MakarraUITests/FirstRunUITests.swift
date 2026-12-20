@@ -85,7 +85,7 @@ final class FirstRunUITests: XCTestCase {
         let skip = app.buttons["Überspringen"]
         XCTAssertTrue(skip.waitForExistence(timeout: 10))
         skip.tap()
-        app.tabBars.buttons["Einstellungen"].tap()
+        navOpenSettings(app)
         let entry = app.buttons["Einführung ansehen"]
         for _ in 0..<10 where !entry.isHittable { app.swipeUp() }
         entry.tap()

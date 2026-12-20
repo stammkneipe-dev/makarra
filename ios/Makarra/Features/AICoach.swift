@@ -80,10 +80,14 @@ struct CoachHistory: Decodable, Sendable {
 }
 
 struct AICoach: View {
+    /// The tab keeps the chat as its root without a close action; a sheet keeps its close.
+    enum Presentation: Equatable { case modal, tab }
+
     let app: LoginState
     var answers: ProgramAnswers?
     var preferences = ""
     var finished: (() async -> Void)?
+    var presentation: Presentation = .modal
     #if DEBUG
     var demo: CoachDemoScene?
     #endif
@@ -98,6 +102,9 @@ struct AICoach: View {
     @State private var busy = false
     @State private var proposed = false
     @State private var decisionError: String?
+    /// The first status/history load runs once. Switching tabs must not reload the history over a
+    /// draft, a running answer or an open card.
+    @State private var loaded = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -112,10 +119,12 @@ struct AICoach: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.paper)
-            .navigationTitle("KI-Coach")
+            .navigationTitle(presentation == .tab ? "Coach" : "KI-Coach")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Schließen") { dismiss() } }
+                if presentation == .modal {
+                    ToolbarItem(placement: .cancellationAction) { Button("Schließen") { dismiss() } }
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
                         Button("Chat löschen", role: .destructive) { perform { try await remove("history") } }
@@ -127,6 +136,8 @@ struct AICoach: View {
         }
         .tint(Color.kraftInk)
         .task {
+            guard !loaded else { return }
+            loaded = true
             #if DEBUG
             if let demo {
                 conversation = demo.conversation
@@ -277,9 +288,10 @@ struct AICoach: View {
                 let receipt = try await app.send(card.decision(accept: accept))
                 guard receipt.ok else { conversation.resolve(card, as: .expired); return }
                 conversation.resolve(card, as: accept ? .saved : .dismissed)
+                if accept { IntentRouter.shared.plansChanged += 1 }
                 guard accept, let finished, conversation.draft.isEmpty,
                       [.start, .ready, .schedule].contains(card.kind) else { return }
-                dismiss()
+                if presentation == .modal { dismiss() }
                 await finished()
             } catch APIError.conflict, APIError.unexpectedStatus(409, _) {
                 conversation.resolve(card, as: .expired)

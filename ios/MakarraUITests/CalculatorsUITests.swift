@@ -15,7 +15,7 @@ final class CalculatorsUITests: XCTestCase {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Kraft"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Heute"].waitForExistence(timeout: 10))
 
         let header = app.staticTexts["Rechner"]
         let open = app.buttons["calculator.open"]

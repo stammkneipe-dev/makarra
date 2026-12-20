@@ -73,7 +73,7 @@ final class KeepScreenOnUITests: XCTestCase {
     /// Back to the running workout: the Kraft tab, or the workout accessory when the scrolled
     /// settings list has minimized the tab bar down to the selected tab and the accessory.
     private func openLiveWorkout(_ app: XCUIApplication) {
-        let kraft = app.tabBars.buttons["Kraft"]
+        let kraft = app.tabBars.buttons["Heute"]
         if kraft.exists {
             kraft.tap()
             return
@@ -90,9 +90,7 @@ final class KeepScreenOnUITests: XCTestCase {
     }
 
     private func openTab(_ app: XCUIApplication, _ title: String) {
-        let tab = app.tabBars.buttons[title]
-        XCTAssertTrue(tab.waitForExistence(timeout: 10))
-        tab.tap()
+        navOpen(app, title)
     }
 
     /// Opens Einstellungen, scrolls to the keep-screen-on row and returns its value.

@@ -252,7 +252,7 @@ private struct EmptyWorkout: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label("Noch keine Übung", systemImage: AppTab.kraft.symbol)
+            Label("Noch keine Übung", systemImage: AppTab.heute.symbol)
         } description: {
             Text("Wähle die erste Übung, dann trägst du hier deine Sätze ein.")
         } actions: {

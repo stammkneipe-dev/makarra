@@ -1,47 +1,14 @@
 import SwiftUI
 
-/// The four tabs from docs/ios/plan.md, section 3. Selection is not persisted; trackers inside
-/// the Tracking tab are, see `Tracker`.
-enum AppTab: String, CaseIterable, Identifiable, Sendable {
-    case kraft
-    case tracking
-    case verlauf
-    case einstellungen
-
-    var id: Self { self }
-
-    var title: String {
-        switch self {
-        case .kraft: String(localized: "Kraft")
-        case .tracking: String(localized: "Tracking")
-        case .verlauf: String(localized: "Verlauf")
-        case .einstellungen: String(localized: "Einstellungen")
-        }
-    }
-
-    /// The tab bar fills the symbol itself when the tab is selected.
-    var symbol: String {
-        switch self {
-        case .kraft: "dumbbell"
-        case .tracking: "chart.line.uptrend.xyaxis"
-        case .verlauf: "list.bullet.rectangle"
-        case .einstellungen: "gearshape"
-        }
-    }
-
-    /// The tab that shows the live training.
-    static let training = AppTab.kraft
-
-    /// The workout accessory shows on every tab while a workout runs, except on the one that
-    /// already shows the live training with its own bar.
-    func showsWorkoutAccessory(workoutRunning: Bool) -> Bool {
-        workoutRunning && self != Self.training
-    }
-}
-
+/// The app's main destinations from the navigation contract: Heute, Plan, Coach and Fortschritt,
+/// with the profile in the top-right corner of the main pages instead of a fifth tab.
 struct MainTabs: View {
     let session: LoginState
-    @State private var selection: AppTab = .kraft
+    @State private var selection: AppTab = .heute
+    @State private var progressSection: ProgressSection = .overview
+    @State private var profileOpen = false
+    @State private var profilePath: [ProfilePage] = []
+    @State private var profile: ProfileModel
     /// The app's one model (`MakarraApp`), so the accessory on the other tabs sees the same workout.
     let training: TrainingModel
     @State private var firstRun: FirstRunModel
@@ -57,19 +24,39 @@ struct MainTabs: View {
         let firstRun = FirstRunModel(app: session, healthSync: HealthSync(app: session))
         #endif
         _firstRun = State(initialValue: firstRun)
+        _profile = State(initialValue: ProfileModel(app: session))
     }
 
     var body: some View {
         TabView(selection: $selection) {
-            ForEach(AppTab.allCases) { tab in
-                Tab(tab.title, systemImage: tab.symbol, value: tab) {
-                    switch tab {
-                    case .kraft: KraftView(app: session, training: training)
-                    case .tracking: TrackingView(app: session)
-                    case .verlauf: VerlaufView(app: session)
-                    case .einstellungen: SettingsView(app: session) { Task { await firstRun.open() } }
-                    }
-                }
+            Tab(AppTab.heute.title, systemImage: AppTab.heute.symbol, value: AppTab.heute) {
+                KraftView(
+                    app: session,
+                    training: training,
+                    profile: profile,
+                    openProfile: { open(.profile) },
+                    openPlan: { selection = .plan }
+                )
+            }
+            Tab(AppTab.plan.title, systemImage: AppTab.plan.symbol, value: AppTab.plan) {
+                PlanTab(
+                    app: session,
+                    training: training,
+                    profile: profile,
+                    openProfile: { open(.profile) },
+                    openToday: { selection = .heute }
+                )
+            }
+            Tab(AppTab.coach.title, systemImage: AppTab.coach.symbol, value: AppTab.coach) {
+                AICoach(app: session, presentation: .tab)
+            }
+            Tab(AppTab.fortschritt.title, systemImage: AppTab.fortschritt.symbol, value: AppTab.fortschritt) {
+                ProgressTab(
+                    app: session,
+                    section: $progressSection,
+                    profile: profile,
+                    openProfile: { open(.profile) }
+                )
             }
         }
         .tint(Color.kraftInk)
@@ -78,21 +65,60 @@ struct MainTabs: View {
             OfflineBanner(session: session)
         }
         .workoutAccessory(training: training, shown: selection.showsWorkoutAccessory(workoutRunning: training.draft != nil)) {
-            selection = AppTab.training
+            selection = .heute
         }
         // #373: the screen stays on only while the live workout is the surface on screen, so a
         // workout left running in another tab cannot hold the phone awake.
-        .modifier(KeepScreenOnDuringWorkout(workoutRunning: training.draft != nil, liveScreenVisible: selection == AppTab.training))
+        .modifier(KeepScreenOnDuringWorkout(workoutRunning: training.draft != nil, liveScreenVisible: selection == .heute))
+        .sheet(isPresented: $profileOpen) {
+            ProfileView(
+                app: session,
+                model: profile,
+                path: $profilePath,
+                openIntro: { Task { await firstRun.open() } },
+                openHistory: {
+                    profileOpen = false
+                    progressSection = .history
+                    selection = .fortschritt
+                }
+            )
+        }
+        .onChange(of: profileOpen) { _, open in
+            if !open { profilePath = [] }
+        }
         .onChange(of: router.pending, initial: true) { _, request in
-            if let request { selection = request.tab }
+            guard let request else { return }
+            open(request.destination)
+            // The profile handles its own destinations; every tab destination stays queued for
+            // the tab that clears it once it acted.
+            if request.destination.opensProfile { router.pending = nil }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { training.becameActive() }
         }
         .task(id: session.state == .offline) { await firstRun.evaluate() }
+        .task { await profile.load() }
         .fullScreenCover(isPresented: Binding(get: { firstRun.presented }, set: { if !$0 { firstRun.close() } })) {
             FirstRunView(model: firstRun, healthAvailable: firstRun.healthSync.isAvailable)
         }
+    }
+
+    /// One place that turns a destination into tab, progress page or profile.
+    private func open(_ destination: AppDestination) {
+        if let tab = destination.tab {
+            if let section = destination.progressSection { progressSection = section }
+            selection = tab
+            return
+        }
+        switch destination {
+        case .settings:
+            profilePath = [.settings]
+        case .profile:
+            profilePath = []
+        case .heute, .plan, .coach, .progress:
+            break
+        }
+        profileOpen = true
     }
 }
 

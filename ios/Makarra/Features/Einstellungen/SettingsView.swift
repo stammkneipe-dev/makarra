@@ -25,9 +25,12 @@ struct SettingsView: View {
     private let app: LoginState
     /// Opens the Einführung again; `MainTabs` owns it.
     private let openIntro: () -> Void
+    /// False when the profile's stack pushes the page, so two stacks never nest.
+    private let showsNavigationStack: Bool
 
-    init(app: LoginState, openIntro: @escaping () -> Void) {
+    init(app: LoginState, openIntro: @escaping () -> Void, showsNavigationStack: Bool = true) {
         self.openIntro = openIntro
+        self.showsNavigationStack = showsNavigationStack
         _settings = State(initialValue: SettingsModel(app: app))
         server = app.server
         health = HealthSync(app: app)
@@ -35,11 +38,18 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            content
+        if showsNavigationStack {
+            NavigationStack { page }
+        } else {
+            page
+        }
+    }
+
+    private var page: some View {
+        content
                 .scrollContentBackground(.hidden)
                 .background(Color.paper)
-                .navigationTitle(AppTab.einstellungen.title)
+                .navigationTitle("Einstellungen")
                 .task {
                     await settings.load()
                     await app.gymStore.load(using: app)
@@ -68,7 +78,6 @@ struct SettingsView: View {
                 } message: {
                     Text(AccountDeletionText.confirmation)
                 }
-        }
     }
 
     @ViewBuilder

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The Tracking tab: one page per `Tracker`, picked with a segmented control, and one add menu.
+/// The Körper page: one page per `Tracker`, picked with a segmented control, and one add menu.
+/// Embedded in Fortschritt → Körper, whose stack owns the navigation.
 struct TrackingView: View {
     @SceneStorage("tracking.tracker") private var tracker = Tracker.initial
     /// The tracker whose add sheet is open.
@@ -25,46 +26,38 @@ struct TrackingView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            page
-                .navigationTitle(AppTab.tracking.title)
-                // On the stack, not on a page, which leaves the hierarchy when the picker switches.
-                .navigationDestination(for: Workout.self) { workout in
-                    WorkoutDetail(workout: workout, app: app) {
-                        if case .swim = workout { await swims.reload() } else { await rides.reload() }
-                    }
+        page
+            // On the page, so a pushed detail leaves the picker behind.
+            .safeAreaBar(edge: .top) {
+                Picker("Tracker", selection: $tracker) {
+                    ForEach(Tracker.allCases) { Text($0.title).tag($0) }
                 }
-                .safeAreaBar(edge: .top) {
-                    Picker("Tracker", selection: $tracker) {
-                        ForEach(Tracker.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal, Theme.Space.edge)
-                    .padding(.bottom, Theme.Space.row)
-                }
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Menu("Eintragen", systemImage: "plus") {
-                            ForEach(Tracker.addOrder(current: tracker)) { item in
-                                Button(item.addLabel, systemImage: item.symbol) { add(item) }
-                            }
-                        } primaryAction: {
-                            add(tracker)
-                        }
-                    }
-                }
-        }
-        .onChange(of: router.pending, initial: true) { _, request in
-            guard case .addEntry(let requested) = request else { return }
-            router.pending = nil
-            add(requested)
-        }
-        .onChange(of: app.workoutsRevision) { _, _ in
-            Task {
-                await rides.reloadIfStale()
-                await swims.reloadIfStale()
+                .pickerStyle(.segmented)
+                .padding(.horizontal, Theme.Space.edge)
+                .padding(.bottom, Theme.Space.row)
             }
-        }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu("Eintragen", systemImage: "plus") {
+                        ForEach(Tracker.addOrder(current: tracker)) { item in
+                            Button(item.addLabel, systemImage: item.symbol) { add(item) }
+                        }
+                    } primaryAction: {
+                        add(tracker)
+                    }
+                }
+            }
+            .onChange(of: router.pending, initial: true) { _, request in
+                guard case .addEntry(let requested) = request else { return }
+                router.pending = nil
+                add(requested)
+            }
+            .onChange(of: app.workoutsRevision) { _, _ in
+                Task {
+                    await rides.reloadIfStale()
+                    await swims.reloadIfStale()
+                }
+            }
     }
 
     @ViewBuilder

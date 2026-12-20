@@ -14,6 +14,8 @@ struct KraftWeekSection: View {
                         WeekDaysRow(days: stats.weekDays)
                     }
                     WeeksChart(weeks: Array(response.weeks.suffix(8)), target: response.target)
+                } header: {
+                    Text("Deine Woche")
                 }
                 .listRowBackground(Color.surface)
             } else {
