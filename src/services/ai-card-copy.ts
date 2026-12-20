@@ -182,6 +182,7 @@ export type SeriesSummaryInput = {
     readonly action: "move" | "edit" | "skip" | "keep";
     readonly from_on: string;
     readonly to_on: string;
+    readonly reason?: string;
   }[];
   readonly conflicts: readonly { readonly target_on: string }[];
   readonly summary: {
@@ -198,21 +199,11 @@ const COUNT_WORDS = {
   edit: words("angepasst", "edited", "editadas", "editados", "змінено", "معدّلة"),
   skip: words("übersprungen", "skipped", "omitidas", "omitidos", "пропущено", "تم تخطيها"),
   create: words("neu", "new", "nuevas", "novos", "нові", "جديدة"),
-  keep: words(
-    "unverändert",
-    "unchanged",
-    "sin cambios",
-    "sem alterações",
-    "без змін",
-    "بدون تغيير",
-  ),
+  keep: words("behalten", "kept", "conservadas", "mantidos", "залишено", "محفوظة"),
   conflict: words("Konflikt", "conflict", "conflicto", "conflito", "конфлікт", "تعارض"),
 } satisfies Record<string, Readonly<Record<Locale, string>>>;
 
-/**
- * The confirmation summary of a series change. The scope always comes first: a week request
- * never reads like a permanent one.
- */
+/** Series card summary; the scope always comes first, so a week never reads as permanent. */
 export function seriesSummary(
   preview: SeriesSummaryInput,
   weekStart: string | undefined,
@@ -238,6 +229,7 @@ export function seriesSummary(
     [preview.summary.create, COUNT_WORDS.create[locale]],
     [preview.summary.keep, COUNT_WORDS.keep[locale]],
     [preview.conflicts.length, COUNT_WORDS.conflict[locale]],
+    [preview.entries.filter((entry) => entry.reason === "started").length, startedLabel(locale)],
   ];
 
   const parts = [scope, ...moved];
