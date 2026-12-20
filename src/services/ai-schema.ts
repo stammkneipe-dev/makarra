@@ -26,7 +26,8 @@ export const days = z.array(day).min(1).max(7).readonly();
 export const edit = z.strictObject({ id, day });
 export const start = z.strictObject({ id, weekdays: weekdaysSchema });
 
-export const action = z.discriminatedUnion("kind", [
+/** Plan, program and note changes with their own summaries and checks. */
+export const planAction = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("schedule"), days }),
   edit.extend({ kind: z.literal("edit") }),
   start.extend({ kind: z.literal("start") }),
@@ -45,7 +46,17 @@ export const action = z.discriminatedUnion("kind", [
   }),
 ]);
 
-export const writeRequest = z.strictObject({ action });
+export const writeRequest = z.strictObject({ action: planAction });
+
+/** Any other MCP write tool, run on confirm through its own spec with these validated arguments. */
+const toolAction = z.strictObject({
+  kind: z.literal("tool"),
+  name: z.string().min(1).max(80),
+  /** The model's argument JSON, validated again through the spec on confirm. */
+  input: z.string().min(2).max(20000),
+});
+
+export const action = z.discriminatedUnion("kind", [planAction, toolAction]);
 
 export type Action = Readonly<z.infer<typeof action>>;
 

@@ -10,9 +10,10 @@ import { findSession } from "../db/sessions";
 import { findPlan } from "../db/plans";
 import { schedule, replacement } from "./ai-schedule";
 
+/** Summary and run revision of a plan action; generic tool actions go through ai-titles. */
 export async function describe(
   ctx: ToolContext,
-  a: Action,
+  a: Exclude<Action, { kind: "tool" }>,
 ): Promise<{ summary: string; run: string | null } | null> {
   if (a.kind === "edit") return replacement(ctx, a);
 

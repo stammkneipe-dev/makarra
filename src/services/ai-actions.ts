@@ -3,18 +3,30 @@ import { claim, completed, propose } from "../db/ai-coach";
 import type { ToolContext } from "../mcp/tool-kit";
 import type { Action } from "./ai-schema";
 import { stored } from "./ai-schema";
-import { describe } from "./ai-summary";
 import { execute } from "./ai-execute";
+import { coachTools } from "../mcp/ai-tools";
+import { preview, toolTitle } from "./ai-titles";
 
-type Card = {
+export type Card = {
   readonly kind: Action["kind"];
   readonly summary: string;
   readonly destructive: boolean;
   readonly token: string;
+  /** Only for `kind: "tool"`: the action label in the request locale. */
+  readonly title?: string;
 };
 
+function toolCard(ctx: ToolContext, a: Extract<Action, { kind: "tool" }>) {
+  const spec = coachTools(ctx).get(a.name);
+
+  return {
+    title: toolTitle(a.name, spec?.title ?? a.name, ctx.locale),
+    destructive: spec?.destructive === true,
+  };
+}
+
 export async function card(ctx: ToolContext, a: Action): Promise<Card | null> {
-  const details = await describe(ctx, a);
+  const details = await preview(ctx, a);
 
   if (!details) return null;
   const token = crypto.randomUUID();
@@ -25,6 +37,9 @@ export async function card(ctx: ToolContext, a: Action): Promise<Card | null> {
     JSON.stringify({ action: a, ...details }),
     ctx.clock(),
   );
+
+  if (a.kind === "tool")
+    return { kind: a.kind, summary: details.summary, token, ...toolCard(ctx, a) };
 
   return {
     kind: a.kind,
@@ -47,7 +62,7 @@ export async function confirm(ctx: ToolContext, token: string, dismiss: boolean)
 
   if (dismiss) return true;
   const pending = stored.parse(JSON.parse(payload));
-  const details = await describe(ctx, pending.action);
+  const details = await preview(ctx, pending.action);
 
   if (details?.run !== pending.run || details.summary !== pending.summary) return false;
 

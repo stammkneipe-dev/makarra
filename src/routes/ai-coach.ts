@@ -5,7 +5,7 @@ import { sessionUser } from "../auth";
 import { clearHistory, consent, consented, history, remaining } from "../db/ai-coach";
 import { identityGate } from "../identity-gate";
 import { confirm } from "../services/ai-actions";
-import { chat, messageSchema } from "../services/ai-coach";
+import { coachResponse } from "../services/ai-stream";
 import { profile, provider } from "../services/ai-provider";
 import type { TrainingEnv, Clock } from "./training-support";
 import { localeMiddleware, requireUser } from "./training-support";
@@ -120,19 +120,9 @@ function operations(clock: Clock): Hono<TrainingEnv> {
         return c.json({ ok }, ok ? 200 : 409);
       }
 
-      const input = messageSchema.safeParse(body);
+      const streamed = c.req.header("Accept")?.includes("text/event-stream") === true;
 
-      if (!input.success) return c.json({ error: { code: "validation" } }, 400);
-      const result = await chat(ctx, input.data, id, config);
-
-      if (result.kind === "offline") {
-        const retryAfter = result.retryAfter ?? 60;
-        c.header("Retry-After", String(retryAfter));
-
-        return c.json({ error: { code: "coach_offline", reason: result.reason, retryAfter } }, 503);
-      }
-
-      return c.json(result);
+      return coachResponse(ctx, z.json().catch(null).parse(body), id, config, streamed);
     });
   }
 
