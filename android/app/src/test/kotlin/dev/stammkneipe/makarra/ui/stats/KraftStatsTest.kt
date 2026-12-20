@@ -20,6 +20,8 @@ import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.widget.WidgetRefresher
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -116,6 +118,27 @@ class KraftStatsTest {
             val muscles = assertIs<Load.Ready<List<MuscleSummary>>>(state.muscles).value
             assertEquals(listOf(Muscle.Chest, Muscle.Triceps), muscles.map { it.muscle })
             assertEquals(9.5, muscles.first().currentSets)
+        }
+
+    @Test
+    fun aRefreshKeepsTheShownStatsUntilTheAnswer() =
+        runTest {
+            val model = KraftStatsViewModel(api)
+            model.load()
+            val shown = model.state.value
+            val gate = CompletableDeferred<Unit>()
+            api.weeksReply = {
+                gate.await()
+                decode(WEEKS_JSON)
+            }
+
+            val job = launch { model.load() }
+            // Still the old values while the refresh runs: no skeleton over cached stats.
+            assertEquals(shown, model.state.value)
+
+            gate.complete(Unit)
+            job.join()
+            assertEquals(shown, model.state.value)
         }
 
     @Test

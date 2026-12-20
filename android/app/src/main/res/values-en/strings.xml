@@ -1001,4 +1001,5 @@
     <string name="plan_preview_skip">%1$s is left out · %2$s</string>
     <string name="plan_reason_explicit">left out</string>
     <string name="plan_reason_past">past</string>
+    <string name="skeleton_loading">Loading</string>
 </resources>

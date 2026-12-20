@@ -121,6 +121,8 @@ import dev.stammkneipe.makarra.ui.planning.UnitEditorActions
 import dev.stammkneipe.makarra.ui.planning.WeekStripActions
 import dev.stammkneipe.makarra.ui.planning.asEditable
 import dev.stammkneipe.makarra.ui.planning.planWeekOverview
+import dev.stammkneipe.makarra.ui.progress.ProgressPicker
+import dev.stammkneipe.makarra.ui.progress.ProgressSection
 import dev.stammkneipe.makarra.ui.settings.SettingsActions
 import dev.stammkneipe.makarra.ui.settings.SettingsEntries
 import dev.stammkneipe.makarra.ui.settings.SettingsScreen
@@ -128,10 +130,12 @@ import dev.stammkneipe.makarra.ui.settings.SettingsState
 import dev.stammkneipe.makarra.ui.share.ShareEditor
 import dev.stammkneipe.makarra.ui.stats.ExerciseStatsScreen
 import dev.stammkneipe.makarra.ui.stats.ExerciseStatsState
+import dev.stammkneipe.makarra.ui.stats.KraftStatsBody
 import dev.stammkneipe.makarra.ui.stats.KraftStatsScreen
 import dev.stammkneipe.makarra.ui.stats.KraftStatsState
 import dev.stammkneipe.makarra.ui.stats.ProgressRow
 import dev.stammkneipe.makarra.ui.stats.WeekChart
+import dev.stammkneipe.makarra.ui.stats.WeekStatsSkeleton
 import dev.stammkneipe.makarra.ui.stats.heatmapSections
 import dev.stammkneipe.makarra.ui.tracking.HistoryActions
 import dev.stammkneipe.makarra.ui.tracking.HistoryScreen
@@ -140,6 +144,8 @@ import dev.stammkneipe.makarra.ui.training.BodyMap
 import dev.stammkneipe.makarra.ui.training.LiveActions
 import dev.stammkneipe.makarra.ui.training.LiveState
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutScreen
+import dev.stammkneipe.makarra.ui.training.ProgramSectionSkeleton
+import dev.stammkneipe.makarra.ui.training.TodayPlanSkeleton
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -176,6 +182,9 @@ class DemoActivity : ComponentActivity() {
                     SCENE_EDITOR -> PlanEditorScene()
                     SCENE_PREVIEW -> PlanAdjustScene(withPreview = true, single = true)
                     SCENE_CONFLICT -> PlanAdjustScene(withPreview = true, conflicts = true, single = true)
+                    SCENE_SKELETON_TODAY -> SkeletonTodayScene()
+                    SCENE_SKELETON_PLAN -> SkeletonPlanScene()
+                    SCENE_SKELETON_PROGRESS -> SkeletonProgressScene()
                     SCENE_HISTORY -> HistoryScene()
                     SCENE_SETTINGS -> SettingsScene()
                     SCENE_EXERCISE -> ExerciseScene()
@@ -212,6 +221,9 @@ class DemoActivity : ComponentActivity() {
         const val SCENE_EDITOR = "editor"
         const val SCENE_PREVIEW = "vorschau"
         const val SCENE_CONFLICT = "konflikt"
+        const val SCENE_SKELETON_TODAY = "skeleton_today"
+        const val SCENE_SKELETON_PLAN = "skeleton_plan"
+        const val SCENE_SKELETON_PROGRESS = "skeleton_progress"
         const val SCENE_HISTORY = "history"
         const val SCENE_SETTINGS = "settings"
         const val SCENE_EXERCISE = "exercise"
@@ -866,6 +878,73 @@ private fun demoRoutinePlan(): Plan =
     )
 
 internal fun demoWeekPlans(): List<Plan> = listOf(demoProgramPlan(), demoRoutinePlan(), storePlan())
+
+/** A real cold load of Heute: plan card, program card, and week chart, all Loading. */
+@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
+@Composable
+private fun SkeletonTodayScene() {
+    Scaffold(
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.destination_today)) }) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
+        LazyColumn(
+            Modifier.padding(padding).fillMaxSize(),
+            contentPadding = PaddingValues(Dash.edge),
+            verticalArrangement = Arrangement.spacedBy(Dash.section),
+        ) {
+            item { TodayPlanSkeleton() }
+            item { ProgramSectionSkeleton() }
+            item { WeekStatsSkeleton() }
+        }
+    }
+}
+
+/** A real cold load of Plan: the header and week are known, the list and templates are not. */
+@Composable
+private fun SkeletonPlanScene() {
+    PlanListScreen(
+        state =
+            PlanListState(
+                today = CalendarDate("2026-12-14"),
+                plans = Load.Loading,
+                templates = Load.Loading,
+            ),
+        actions = StorePlanActions,
+        onBack = {},
+        header = {
+            item {
+                PlanActiveCard(
+                    program = demoRun(),
+                    routines = listOf(storeTemplate()),
+                    actions = PlanActiveActions(),
+                )
+            }
+        },
+        week = {
+            planWeekOverview(
+                weekStart = CalendarDate("2026-12-14"),
+                selected = null,
+                today = CalendarDate("2026-12-14"),
+                actions = WeekStripActions(),
+            )
+        },
+    )
+}
+
+/** A real cold load of Fortschritt: the picker is known, the stats sections are not. */
+@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
+@Composable
+private fun SkeletonProgressScene() {
+    Scaffold(
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.destination_progress)) }) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            ProgressPicker(ProgressSection.Overview) {}
+            KraftStatsBody(KraftStatsState(), {}, Modifier.weight(1f))
+        }
+    }
+}
 
 @Composable
 private fun PlanScene() {

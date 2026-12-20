@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
@@ -101,14 +100,14 @@ internal fun KraftStatsBody(
         contentPadding = PaddingValues(Dash.edge),
         verticalArrangement = Arrangement.spacedBy(Dash.gap),
     ) {
-        section(R.string.stats_weeks_title, state.weeks) { weeks ->
+        section(R.string.stats_weeks_title, state.weeks, { WeekStatsSkeleton() }) { weeks ->
             item { DashCard { WeekChart(weeks) } }
         }
         heatmapSections(state.weeks)
         // An empty progression is no card at all; a loading or failed one still says so.
         val progression = state.progression
         if (progression !is Load.Ready || progression.value.isNotEmpty()) {
-            section(R.string.stats_progression_title, progression) { list ->
+            section(R.string.stats_progression_title, progression, { ProgressionSkeleton() }) { list ->
                 item {
                     DashCard {
                         list.forEachIndexed { index, progress ->
@@ -120,7 +119,7 @@ internal fun KraftStatsBody(
             }
         }
         calculatorSection(state)
-        section(R.string.stats_muscles_title, state.muscles) { list ->
+        section(R.string.stats_muscles_title, state.muscles, { MuscleStatsSkeleton() }) { list ->
             item { MuscleVolumeCard(list, state.muscleWeeks) }
         }
     }
@@ -129,16 +128,12 @@ internal fun KraftStatsBody(
 private fun <T> LazyListScope.section(
     title: Int,
     load: Load<T>,
+    skeleton: @Composable () -> Unit,
     content: LazyListScope.(T) -> Unit,
 ) {
     item { DashSectionTitle(stringResource(title)) }
     when (load) {
-        Load.Loading ->
-            item {
-                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
+        Load.Loading -> item { skeleton() }
         is Load.Failed -> item { FailureText(load.failure) }
         is Load.Ready -> content(load.value)
     }
