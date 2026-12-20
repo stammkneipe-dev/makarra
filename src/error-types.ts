@@ -5,23 +5,30 @@ export type ErrorCode =
   | "not_found"
   | "conflict"
   | "internal"
-  /** 426: this app build is below the platform's minimum (X-Makarra-Client). */
+  /** 426: this app build is below its platform's minimum (X-Makarra-Client). */
   | "client_outdated";
 
+export type ErrorIssue = {
+  readonly path: string;
+  readonly message: string;
+};
+
+export type ErrorDetails = {
+  readonly id?: string;
+  readonly reason?: string;
+  readonly issues?: readonly ErrorIssue[];
+  /** client_outdated: the platform that was below its minimum. */
+  readonly platform?: string;
+  /** client_outdated: the minimum version the app must reach. */
+  readonly minimum?: string;
+  /** client_outdated: where to update, when the deployment configures a link. */
+  readonly store_url?: string;
+};
+
 export type ErrorBody = {
-  error: {
-    code: ErrorCode;
-    message: string;
-    details?: {
-      id?: string;
-      reason?: string;
-      issues?: { path: string; message: string }[];
-      /** client_outdated: the platform that was below its minimum. */
-      platform?: string;
-      /** client_outdated: the minimum version the app must reach. */
-      minimum?: string;
-      /** client_outdated: where to update, when the deployment configures a link. */
-      store_url?: string;
-    };
+  readonly error: {
+    readonly code: ErrorCode;
+    readonly message: string;
+    readonly details?: ErrorDetails;
   };
 };

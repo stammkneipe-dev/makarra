@@ -2,7 +2,7 @@ import { findExercise } from "../db/exercises";
 import { findSession } from "../db/sessions";
 import type { Locale } from "../domain/locale";
 import { setKindOf } from "../domain/set-kind";
-import { errorBody } from "../http";
+import { errorBody, validationError } from "../http";
 import type { SetKind, ErrorBody, Exercise } from "../types";
 
 export type { Locale } from "../domain/locale";
@@ -128,4 +128,21 @@ export async function sessionRefusal(
   if (session === undefined) return "No such session.";
 
   return session.type === "strength" ? undefined : "A plan can only link a strength session.";
+}
+
+/** The 400 for a session_id that is not the user's strength session, or undefined when fine. */
+export async function refusedSession(
+  db: Readonly<D1Database>,
+  sessionId: string | null,
+  planSessionId: string | null,
+  userId: string,
+  locale: Locale,
+): Promise<ErrorBody | undefined> {
+  if (sessionId === null || sessionId === planSessionId) return undefined;
+
+  const refused = await sessionRefusal(db, sessionId, userId, locale);
+
+  return refused === undefined
+    ? undefined
+    : validationError(refused, [{ path: "session_id", message: refused }]);
 }

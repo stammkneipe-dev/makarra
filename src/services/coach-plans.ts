@@ -3,17 +3,21 @@ import { sha256Hex } from "../auth";
 import { changeAuthoredPlan } from "../db/coach-plans";
 import { findPlan, findPlanByRequest, insertPlan, listPlans } from "../db/plans";
 import type { Locale } from "../domain/locale";
-import type { IdentityGate } from "../identity-gate";
 import type { coachPatchSchema, planCreateSchema, planListQuerySchema } from "../plan-schemas";
 import { ownerAccess } from "../shares";
+import { berlinToday } from "../domain/dates";
+import { moveRefusal } from "./plan-moves";
 import { preparePlan } from "./plans";
-import type { Plan } from "../types";
+
+type Plan = NonNullable<Awaited<ReturnType<typeof findPlan>>>;
 
 interface Coach {
   readonly userId: string;
-  readonly gate: IdentityGate;
+  readonly gate: Parameters<typeof ownerAccess>[0];
   readonly db: Readonly<D1Database>;
   readonly locale: Locale;
+  /** Berlin today; REST passes the request clock, MCP falls back to the real day. */
+  readonly today?: string;
 }
 
 type Command =
@@ -72,7 +76,56 @@ const unavailable = {
   message: "Identity service unavailable.",
 } as const;
 
-export async function coachPlans(context: Coach, owner: string, command: Command) {
+async function refusedMove(
+  context: Readonly<Coach>,
+  owner: string,
+  command: Extract<Command, { readonly kind: "patch" }>,
+) {
+  if (command.patch.planned_on === undefined) return null;
+
+  const { db, userId, locale } = context;
+  const plan = await findPlan(db, command.id, owner, locale);
+
+  if (plan === undefined || plan.created_by_user_id !== userId || plan.status !== "planned")
+    return missing;
+
+  const refused = await moveRefusal(
+    db,
+    plan,
+    command.patch.planned_on,
+    context.today ?? berlinToday(Date.now()),
+  );
+
+  return refused === undefined
+    ? null
+    : ({
+        ok: false,
+        status: refused.error.code === "conflict" ? 409 : 400,
+        code: refused.error.code,
+        message: refused.error.message,
+      } as const);
+}
+
+async function listAuthored(
+  context: Readonly<Coach>,
+  owner: string,
+  query: Readonly<z.infer<typeof planListQuerySchema>>,
+) {
+  const { db, userId, locale } = context;
+  const plans = await listPlans(db, owner, query.from ?? null, query.to ?? null, locale, userId);
+
+  return {
+    ok: true,
+    status: 200,
+    value: { plans: plans.map((plan: PlanView<Plan>) => success(plan, 200).value) },
+  } as const;
+}
+
+export async function coachPlans(
+  context: Readonly<Coach>,
+  owner: string,
+  command: Readonly<Command>,
+) {
   const { db, userId, locale } = context;
 
   if (userId === owner) return missing;
@@ -84,21 +137,12 @@ export async function coachPlans(context: Coach, owner: string, command: Command
 
   if (command.kind === "create") return create(context, owner, command.body);
 
-  if (command.kind === "list") {
-    const plans = await listPlans(
-      db,
-      owner,
-      command.query.from ?? null,
-      command.query.to ?? null,
-      locale,
-      userId,
-    );
+  if (command.kind === "list") return listAuthored(context, owner, command.query);
 
-    return {
-      ok: true,
-      status: 200,
-      value: { plans: plans.map((plan: PlanView<Plan>) => success(plan, 200).value) },
-    } as const;
+  if (command.kind === "patch") {
+    const refused = await refusedMove(context, owner, command);
+
+    if (refused !== null) return refused;
   }
 
   const changed = await changeAuthoredPlan(

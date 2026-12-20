@@ -6,7 +6,8 @@ import { coachPatchSchema, planCreateSchema, planListQuerySchema } from "../plan
 import { coachPlans } from "../services/coach-plans";
 import { decisionPage } from "../dashboard/trainer";
 import { zodIssues } from "../schemas";
-import type { TrainingEnv } from "./training-support";
+import type { Clock, TrainingEnv } from "./training-support";
+import { berlinToday } from "../domain/dates";
 
 const ROOT = "/api/users/:ownerId/plans";
 
@@ -21,8 +22,12 @@ const formSchema = z.object({
 
 const invalid = validationError("Invalid plan.", []);
 
-// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
-async function run(c: Context<TrainingEnv>, command: Parameters<typeof coachPlans>[2]) {
+async function run(
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
+  c: Context<TrainingEnv>,
+  command: Parameters<typeof coachPlans>[2],
+  today: string,
+) {
   const owner = c.req.param("ownerId") ?? "";
   const web = c.req.path.startsWith("/trainer/");
 
@@ -32,6 +37,7 @@ async function run(c: Context<TrainingEnv>, command: Parameters<typeof coachPlan
       userId: c.get("userId"),
       gate: identityGate(c.env),
       locale: c.get("locale"),
+      today,
     },
     owner,
     command,
@@ -55,20 +61,22 @@ async function run(c: Context<TrainingEnv>, command: Parameters<typeof coachPlan
     : c.json(result.value, result.status);
 }
 
-export function coachPlanRoutes() {
+export function coachPlanRoutes(clock: Clock) {
   const app = new Hono<TrainingEnv>();
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
   app.get(ROOT, (c) => {
     const query = planListQuerySchema.safeParse(c.req.query());
 
-    return query.success ? run(c, { kind: "list", query: query.data }) : c.json(invalid, 400);
+    return query.success
+      ? run(c, { kind: "list", query: query.data }, berlinToday(clock()))
+      : c.json(invalid, 400);
   });
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
   app.post(ROOT, async (c) => {
     const body = planCreateSchema.safeParse(await c.req.json().catch(() => {}));
 
     return body.success
-      ? run(c, { kind: "create", body: body.data })
+      ? run(c, { kind: "create", body: body.data }, berlinToday(clock()))
       : c.json(validationError("Invalid plan.", zodIssues(body.error.issues)), 400);
   });
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
@@ -76,16 +84,22 @@ export function coachPlanRoutes() {
     const patch = coachPatchSchema.safeParse(await c.req.json().catch(() => {}));
 
     return patch.success
-      ? run(c, { kind: "patch", id: c.req.param("id") ?? "", patch: patch.data })
+      ? run(
+          c,
+          { kind: "patch", id: c.req.param("id") ?? "", patch: patch.data },
+          berlinToday(clock()),
+        )
       : c.json(invalid, 400);
   });
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
-  app.delete(`${ROOT}/:id`, (c) => run(c, { kind: "delete", id: c.req.param("id") }));
+  app.delete(`${ROOT}/:id`, (c) =>
+    run(c, { kind: "delete", id: c.req.param("id") }, berlinToday(clock())),
+  );
 
   return app;
 }
 
-export function coachForms() {
+export function coachForms(clock: Clock = Date.now) {
   const app = new Hono<TrainingEnv>();
   const path = "/trainer/:ownerId/plans";
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
@@ -104,7 +118,7 @@ export function coachForms() {
     });
 
     return body.success
-      ? run(c, { kind: "create", body: body.data })
+      ? run(c, { kind: "create", body: body.data }, berlinToday(clock()))
       : htmlResponse(decisionPage("Bitte prüfe deine Eingaben."), 400);
   });
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
@@ -112,11 +126,17 @@ export function coachForms() {
     const patch = coachPatchSchema.safeParse(await c.req.parseBody());
 
     return patch.success
-      ? run(c, { kind: "patch", id: c.req.param("id") ?? "", patch: patch.data })
+      ? run(
+          c,
+          { kind: "patch", id: c.req.param("id") ?? "", patch: patch.data },
+          berlinToday(clock()),
+        )
       : htmlResponse(decisionPage("Bitte prüfe deine Eingaben."), 400);
   });
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
-  app.post(`${path}/:id/delete`, (c) => run(c, { kind: "delete", id: c.req.param("id") }));
+  app.post(`${path}/:id/delete`, (c) =>
+    run(c, { kind: "delete", id: c.req.param("id") }, berlinToday(clock())),
+  );
 
   return app;
 }

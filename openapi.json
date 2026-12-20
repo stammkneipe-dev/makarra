@@ -1669,9 +1669,100 @@
           "program_session": {
             "type": ["integer", "null"],
             "description": "The program session number this plan carries; null outside a program."
+          },
+          "origin": {
+            "$ref": "#/components/schemas/PlanOrigin"
+          },
+          "started_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "Set by POST /api/plans/{id}/start. A started unit refuses move, exercise edit and delete. Optional for old Workers."
+          },
+          "cancelled_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "edited_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "The plan was moved or its exercises were edited; series alignment keeps it."
           }
         },
         "description": "A training plan a coach agent writes ahead of time. The app works through it and links the finished strength session."
+      },
+      "PlanOrigin": {
+        "description": "Where a plan came from (ADR-042). origin_on is the series slot and stays when planned_on moves; a permanent weekday change rewrites it.",
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["kind", "origin_on", "origin_weekday", "moved"],
+            "properties": {
+              "kind": {
+                "const": "manual"
+              },
+              "origin_on": {
+                "type": "string",
+                "format": "date"
+              },
+              "origin_weekday": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "moved": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["kind", "template_id", "origin_on", "origin_weekday", "moved"],
+            "properties": {
+              "kind": {
+                "const": "routine"
+              },
+              "template_id": {
+                "type": "string"
+              },
+              "origin_on": {
+                "type": "string",
+                "format": "date"
+              },
+              "origin_weekday": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "moved": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["kind", "program_run_id", "origin_on", "origin_weekday", "moved"],
+            "properties": {
+              "kind": {
+                "const": "program"
+              },
+              "program_run_id": {
+                "type": "string"
+              },
+              "origin_on": {
+                "type": "string",
+                "format": "date"
+              },
+              "origin_weekday": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "moved": {
+                "type": "boolean"
+              }
+            }
+          }
+        ]
       },
       "PlanCreate": {
         "type": "object",
@@ -1806,6 +1897,19 @@
               "type": "string"
             },
             "description": "With status done (issue #276): exercises the workout swapped out. The program leaves their progression alone instead of counting a partial target as missed. Not stored."
+          },
+          "expected_updated_at": {
+            "type": "string",
+            "description": "Optimistic concurrency (ADR-042): the plan's updated_at that the client last read. A mismatch is 409 with details.reason stale."
+          },
+          "exercises": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "description": "Replaces the plan's exercises before start (ADR-042). Needs status planned and no started_at; marks the plan edited. Origin and program number stay.",
+            "items": {
+              "$ref": "#/components/schemas/PlanCreate/properties/exercises/items"
+            }
           }
         }
       },
@@ -1874,6 +1978,50 @@
           },
           "achieved": {
             "type": "boolean"
+          }
+        }
+      },
+      "PlanEditing": {
+        "type": "object",
+        "required": [
+          "version",
+          "start",
+          "cancel",
+          "move",
+          "edit_exercises",
+          "series_preview",
+          "series_apply",
+          "week_scope",
+          "revision"
+        ],
+        "properties": {
+          "version": {
+            "const": 1
+          },
+          "start": {
+            "const": true
+          },
+          "cancel": {
+            "const": true
+          },
+          "move": {
+            "const": true
+          },
+          "edit_exercises": {
+            "const": true
+          },
+          "series_preview": {
+            "const": true
+          },
+          "series_apply": {
+            "const": true
+          },
+          "week_scope": {
+            "const": true,
+            "description": "Preview and apply accept week_start."
+          },
+          "revision": {
+            "const": "updated_at"
           }
         }
       },
@@ -4514,6 +4662,449 @@
         ],
         "discriminator": {
           "propertyName": "kind"
+        }
+      },
+      "CancelPlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_started_at": {
+            "type": ["string", "null"],
+            "description": "The started_at the client last saw. Omit for the legacy unconditional cancel. A mismatch is 409 with details.reason stale; an already clear unit is 200."
+          }
+        }
+      },
+      "PlanSeriesSource": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "template_id"],
+            "properties": {
+              "kind": {
+                "const": "routine"
+              },
+              "template_id": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "program_run_id"],
+            "properties": {
+              "kind": {
+                "const": "program"
+              },
+              "program_run_id": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "PlanSeriesChange": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "weekdays"],
+            "properties": {
+              "kind": {
+                "const": "weekdays"
+              },
+              "weekdays": {
+                "type": "array",
+                "maxItems": 7,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "description": "ISO weekdays, sorted and unique. A program keeps its sessions per week."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "plan_id", "exercises"],
+            "properties": {
+              "kind": {
+                "const": "exercises"
+              },
+              "plan_id": {
+                "type": "string",
+                "description": "A unit of the source whose exercises are the new targets."
+              },
+              "exercises": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 30,
+                "items": {
+                  "$ref": "#/components/schemas/PlanCreate/properties/exercises/items"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "PlanSeriesPreviewRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "change"],
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/PlanSeriesSource"
+          },
+          "change": {
+            "$ref": "#/components/schemas/PlanSeriesChange"
+          },
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "description": "ISO Monday. Present: only that week changes, no template or run change. Absent: permanent."
+          },
+          "skip_plan_ids": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "string"
+            },
+            "description": "Plans explicitly left out for a one-time frequency reduction."
+          }
+        }
+      },
+      "PlanSeriesApplyRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PlanSeriesPreviewRequest"
+          },
+          {
+            "type": "object",
+            "required": ["revision"],
+            "properties": {
+              "revision": {
+                "type": "string",
+                "description": "The preview's revision, unchanged."
+              }
+            }
+          }
+        ]
+      },
+      "PlanSeriesEntry": {
+        "type": "object",
+        "required": [
+          "plan_id",
+          "action",
+          "reason",
+          "from_on",
+          "to_on",
+          "from_weekday",
+          "to_weekday",
+          "title",
+          "program_session"
+        ],
+        "properties": {
+          "plan_id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": ["move", "edit", "skip", "keep"]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "weekday_changed",
+              "exercise_changed",
+              "explicit",
+              "unchanged",
+              "today",
+              "past",
+              "started",
+              "edited",
+              "status"
+            ]
+          },
+          "from_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "to_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "from_weekday": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "to_weekday": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "title": {
+            "type": "string"
+          },
+          "program_session": {
+            "type": ["integer", "null"]
+          }
+        }
+      },
+      "PlanSeriesPreview": {
+        "type": "object",
+        "required": [
+          "source",
+          "change",
+          "week_start",
+          "skip_plan_ids",
+          "revision",
+          "today",
+          "entries",
+          "creates",
+          "conflicts",
+          "summary"
+        ],
+        "properties": {
+          "source": {
+            "type": "object",
+            "required": ["kind", "id", "title"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["routine", "program"]
+              },
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          },
+          "change": {
+            "$ref": "#/components/schemas/PlanSeriesChange"
+          },
+          "week_start": {
+            "type": ["string", "null"],
+            "format": "date"
+          },
+          "skip_plan_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "revision": {
+            "type": "string"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanSeriesEntry"
+            }
+          },
+          "creates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["planned_on", "origin_weekday", "title", "program_session"],
+              "properties": {
+                "planned_on": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "origin_weekday": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7
+                },
+                "title": {
+                  "type": "string"
+                },
+                "program_session": {
+                  "type": ["integer", "null"]
+                }
+              }
+            }
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["plan_id", "reason", "target_on", "occupied_by"],
+              "properties": {
+                "plan_id": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": ["target_occupied", "duplicate_target"]
+                },
+                "target_on": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "occupied_by": {
+                  "type": ["string", "null"]
+                }
+              }
+            }
+          },
+          "summary": {
+            "type": "object",
+            "required": ["move", "edit", "skip", "keep", "create", "conflicts"],
+            "properties": {
+              "move": {
+                "type": "integer"
+              },
+              "edit": {
+                "type": "integer"
+              },
+              "skip": {
+                "type": "integer"
+              },
+              "keep": {
+                "type": "integer"
+              },
+              "create": {
+                "type": "integer"
+              },
+              "conflicts": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "PlanSeriesApplied": {
+        "type": "object",
+        "required": [
+          "source",
+          "change",
+          "revision",
+          "moved",
+          "edited",
+          "skipped",
+          "kept",
+          "created",
+          "source_updated_at",
+          "plans"
+        ],
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/PlanSeriesSourceView"
+          },
+          "change": {
+            "$ref": "#/components/schemas/PlanSeriesChange"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "moved": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["plan_id", "from_on", "to_on"],
+              "properties": {
+                "plan_id": {
+                  "type": "string"
+                },
+                "from_on": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "to_on": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "edited": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "plan_id": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "plan_id": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "kept": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "plan_id": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "created": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "plan_id": {
+                  "type": "string"
+                },
+                "planned_on": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
+          },
+          "source_updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Plan"
+            }
+          }
+        }
+      },
+      "PlanSeriesSourceView": {
+        "type": "object",
+        "required": ["kind", "id", "title"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["routine", "program"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
         }
       }
     }
@@ -12854,6 +13445,349 @@
           },
           "503": {
             "description": "Billing unreachable; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plan-editing": {
+      "get": {
+        "summary": "Feature detection for plan editing",
+        "description": "Answers 200 on a Worker with plan editing (ADR-042). An older Worker answers 404: the app then hides the new actions and keeps the old ones.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Capabilities",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["plan_editing"],
+                  "properties": {
+                    "plan_editing": {
+                      "$ref": "#/components/schemas/PlanEditing"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans/{id}/start": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Mark a unit as started on a device",
+        "description": "The cross-device signal that protects a unit from move, exercise edit and delete. Idempotent: starting a started unit returns it with X-Idempotent-Replay: true. Does not consume A/B training.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The unit is done or skipped",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans/{id}/cancel": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Cancel a started unit",
+        "description": "Clears started_at, sets cancelled_at and releases the unit for edits. Idempotent when it was not started. An optional expected_started_at makes a queued offline cancel safe: it only clears the lock it saw, a newer start is 409 stale.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelPlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The start lock changed since the client read it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plan-series/preview": {
+      "post": {
+        "summary": "Preview a routine or program change",
+        "description": "Read-only. Lists the plans that would move, be edited, be skipped or stay, plus conflicts. Send week_start for a one-week change; omit it for a permanent change. The revision binds the scope and must be echoed to apply.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanSeriesPreviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["preview"],
+                  "properties": {
+                    "preview": {
+                      "$ref": "#/components/schemas/PlanSeriesPreview"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown source or plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The source unit is started or not planned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plan-series/apply": {
+      "post": {
+        "summary": "Apply a previewed routine or program change",
+        "description": "Recomputes the preview. An outdated revision is 409 stale_preview and writes nothing; conflicts are 409 series_conflict and write nothing. One atomic batch; untouched open plans are aligned, exceptions are kept.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanSeriesApplyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["applied"],
+                  "properties": {
+                    "applied": {
+                      "$ref": "#/components/schemas/PlanSeriesApplied"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown source or plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale preview, conflicts, or a started unit",
             "content": {
               "application/json": {
                 "schema": {

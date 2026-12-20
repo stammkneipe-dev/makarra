@@ -234,8 +234,59 @@ export const schemas5 = {
         type: ["integer", "null"],
         description: "The program session number this plan carries; null outside a program.",
       },
+      origin: { $ref: "#/components/schemas/PlanOrigin" },
+      started_at: {
+        type: ["string", "null"],
+        format: "date-time",
+        description:
+          "Set by POST /api/plans/{id}/start. A started unit refuses move, exercise edit and delete. Optional for old Workers.",
+      },
+      cancelled_at: { type: ["string", "null"], format: "date-time" },
+      edited_at: {
+        type: ["string", "null"],
+        format: "date-time",
+        description: "The plan was moved or its exercises were edited; series alignment keeps it.",
+      },
     },
     description:
       "A training plan a coach agent writes ahead of time. The app works through it and links the finished strength session.",
+  },
+  PlanOrigin: {
+    description:
+      "Where a plan came from (ADR-042). origin_on is the series slot and stays when planned_on moves; a permanent weekday change rewrites it.",
+    oneOf: [
+      {
+        type: "object",
+        required: ["kind", "origin_on", "origin_weekday", "moved"],
+        properties: {
+          kind: { const: "manual" },
+          origin_on: { type: "string", format: "date" },
+          origin_weekday: { type: "integer", minimum: 1, maximum: 7 },
+          moved: { type: "boolean" },
+        },
+      },
+      {
+        type: "object",
+        required: ["kind", "template_id", "origin_on", "origin_weekday", "moved"],
+        properties: {
+          kind: { const: "routine" },
+          template_id: { type: "string" },
+          origin_on: { type: "string", format: "date" },
+          origin_weekday: { type: "integer", minimum: 1, maximum: 7 },
+          moved: { type: "boolean" },
+        },
+      },
+      {
+        type: "object",
+        required: ["kind", "program_run_id", "origin_on", "origin_weekday", "moved"],
+        properties: {
+          kind: { const: "program" },
+          program_run_id: { type: "string" },
+          origin_on: { type: "string", format: "date" },
+          origin_weekday: { type: "integer", minimum: 1, maximum: 7 },
+          moved: { type: "boolean" },
+        },
+      },
+    ],
   },
 };
