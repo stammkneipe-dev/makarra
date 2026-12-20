@@ -1,7 +1,11 @@
 import { z } from "zod";
 import type { Locale } from "../domain/locale";
 import { argumentObject, coachTools } from "../mcp/ai-tools";
+import { createPlanInput } from "../mcp/plan-tools";
 import type { ToolContext } from "../mcp/tool-kit";
+import { bodyweightCreateSchema } from "../schemas";
+import { weekdaysSchema } from "../template-schemas";
+import { calendarDate, kg, toolPlan, trainingDays, weekly } from "./ai-card-copy";
 import type { Action } from "./ai-schema";
 import { describe } from "./ai-summary";
 
@@ -90,22 +94,156 @@ export function toolTitle(name: string, fallback: string, locale: Locale): strin
   return LABELS.get(name)?.[locale] ?? fallback;
 }
 
-const scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]);
-const list = z.array(z.json());
+const fields = new Map<string, Labels>(
+  Object.entries({
+    exercises: {
+      en: "Exercises",
+      de: "Übungen",
+      es: "Ejercicios",
+      pt: "Exercícios",
+      uk: "Вправи",
+      ar: "التمارين",
+    },
+    workouts: {
+      en: "Workouts",
+      de: "Einheiten",
+      es: "Sesiones",
+      pt: "Treinos",
+      uk: "Тренування",
+      ar: "الحصص",
+    },
+    weeks: { en: "Weeks", de: "Wochen", es: "Semanas", pt: "Semanas", uk: "Тижні", ar: "الأسابيع" },
+    equipment: {
+      en: "Equipment",
+      de: "Geräte",
+      es: "Equipo",
+      pt: "Equipamento",
+      uk: "Обладнання",
+      ar: "المعدات",
+    },
+    weights: { en: "Weights", de: "Gewichte", es: "Pesos", pt: "Pesos", uk: "Ваги", ar: "الأوزان" },
+    exercise_allow: {
+      en: "Show",
+      de: "Einblenden",
+      es: "Mostrar",
+      pt: "Mostrar",
+      uk: "Показати",
+      ar: "إظهار",
+    },
+    exercise_deny: {
+      en: "Hide",
+      de: "Ausblenden",
+      es: "Ocultar",
+      pt: "Ocultar",
+      uk: "Приховати",
+      ar: "إخفاء",
+    },
+    pool_length_m: {
+      en: "Pool",
+      de: "Becken",
+      es: "Piscina",
+      pt: "Piscina",
+      uk: "Басейн",
+      ar: "المسبح",
+    },
+    height_cm: { en: "Height", de: "Größe", es: "Altura", pt: "Altura", uk: "Зріст", ar: "الطول" },
+    bar_weight_kg: { en: "Bar", de: "Stange", es: "Barra", pt: "Barra", uk: "Гриф", ar: "القضيب" },
+    enabled_plates_kg: {
+      en: "Plates",
+      de: "Scheiben",
+      es: "Discos",
+      pt: "Anilhas",
+      uk: "Диски",
+      ar: "الأقراص",
+    },
+    plate_colors: {
+      en: "Plate colors",
+      de: "Scheibenfarben",
+      es: "Colores de discos",
+      pt: "Cores das anilhas",
+      uk: "Кольори дисків",
+      ar: "ألوان الأقراص",
+    },
+    plan_id: {
+      en: "Complete workout",
+      de: "Training abschließen",
+      es: "Completar sesión",
+      pt: "Concluir treino",
+      uk: "Завершити тренування",
+      ar: "إنهاء التمرين",
+    },
+    paused: {
+      en: "Paused",
+      de: "Pausiert",
+      es: "En pausa",
+      pt: "Em pausa",
+      uk: "На паузі",
+      ar: "متوقف مؤقتًا",
+    },
+  }),
+);
 
-/** One part per argument: scalars as is, lists as their length, objects elided. */
-function argumentParts(text: string): readonly string[] {
+const scalar = z.union([z.number(), z.string()]);
+
+const units = new Map([
+  ["duration_min", "min"],
+  ["distance_m", "m"],
+  ["kcal", "kcal"],
+]);
+
+/** Present units and named fields, never request IDs, schema keys or raw objects. */
+function argumentParts(text: string, locale: Locale): readonly string[] {
   const parts: string[] = [];
 
   for (const [key, value] of Object.entries(argumentObject(text) ?? {})) {
-    const plain = scalar.safeParse(value);
-    const items = list.safeParse(value);
+    const label = fields.get(key === "equipment_detail" ? "equipment" : key)?.[locale];
+    const unit = units.get(key);
 
-    if (plain.success) parts.push(`${key}: ${String(plain.data)}`);
-    else parts.push(items.success ? `${key}: ${items.data.length}` : `${key}: …`);
+    if (key === "performed_on") parts.push(calendarDate(z.iso.date().parse(value), locale));
+    else if (key === "weekly_strength_target" || key === "sessions_per_week")
+      parts.push(weekly(z.number().parse(value), locale));
+    else if (key === "weekdays") parts.push(trainingDays(weekdaysSchema.parse(value), locale));
+    else if (unit !== undefined && value !== null) parts.push(`${z.number().parse(value)} ${unit}`);
+    else if (["title", "name", "display_name", "notes"].includes(key) && value !== null)
+      parts.push(z.string().parse(value));
+    else if (label !== undefined) {
+      if (key === "plan_id" || key === "plate_colors") parts.push(label);
+      else if (key === "bar_weight_kg")
+        parts.push(`${label}: ${kg(z.number().parse(value), locale)}`);
+      else if (key === "enabled_plates_kg") {
+        const weights = z
+          .array(z.number())
+          .parse(value)
+          .map((weight) => kg(weight, locale));
+
+        parts.push(`${label}: ${weights.join(", ") || "–"}`);
+      } else if (key === "height_cm" || key === "pool_length_m") {
+        const size =
+          value === null ? "–" : `${z.number().parse(value)} ${key === "height_cm" ? "cm" : "m"}`;
+
+        parts.push(`${label}: ${size}`);
+      } else if (key === "paused") parts.push(`${label}: ${value === true ? "✓" : "✗"}`);
+      else if (value !== null)
+        parts.push(`${label}: ${Array.isArray(value) ? value.length : scalar.parse(value)}`);
+    }
   }
 
   return parts;
+}
+
+function details(ctx: ToolContext, name: string, input: string) {
+  const { locale } = ctx;
+
+  if (name === "log_bodyweight") {
+    const entry = bodyweightCreateSchema.parse(argumentObject(input));
+    const value = `${kg(entry.weight_kg, locale)} · ${calendarDate(entry.measured_on, locale)}`;
+
+    return entry.notes === null || entry.notes === undefined ? value : `${value}\n${entry.notes}`;
+  }
+
+  if (name === "create_plan") return toolPlan(ctx, createPlanInput.parse(argumentObject(input)));
+
+  return argumentParts(input, locale).join(" · ").slice(0, 400);
 }
 
 /** The card summary of a generic tool action; null when the tool or its arguments are refused. */
@@ -116,12 +254,11 @@ export async function describeTool(ctx: ToolContext, a: Extract<Action, { kind: 
   const valid = await spec.check(a.input);
 
   if (!valid) return null;
-  const title = toolTitle(spec.name, spec.title, ctx.locale);
+  const summary = await details(ctx, spec.name, a.input);
 
-  return {
-    run: null,
-    summary: [title, ...argumentParts(a.input)].join(" · ").slice(0, 400),
-  };
+  if (summary === null) return null;
+
+  return { run: null, summary: summary || toolTitle(spec.name, spec.title, ctx.locale) };
 }
 
 /** What a confirmation card shows for any action, with the run revision it was checked against. */

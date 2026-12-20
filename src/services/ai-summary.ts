@@ -3,12 +3,12 @@ import { berlinToday } from "../domain/dates";
 import type { ToolContext } from "../mcp/tool-kit";
 
 import type { Action } from "./ai-schema";
-import { findExercise } from "../db/exercises";
 import { findProgram } from "../db/programs";
 import { findReadyWorkout } from "../db/ready-workouts";
 import { findSession } from "../db/sessions";
 import { findPlan } from "../db/plans";
 import { schedule, replacement } from "./ai-schedule";
+import { calendarDate, cardExercise, sessionName, trainingDays, weekly } from "./ai-card-copy";
 
 /** Summary and run revision of a plan action; generic tool actions go through ai-titles. */
 export async function describe(
@@ -47,22 +47,25 @@ async function describeTarget(
 
       return {
         run,
-        summary: `${prefix}${program.display_title} · ${program.sessions_per_week}×/7 · ${a.weekdays.join(", ")}`,
+        summary: `${prefix}${program.display_title} · ${weekly(program.sessions_per_week, locale)}\n${trainingDays(a.weekdays, locale)}`,
       };
     }
 
     case "ready": {
       const workout = await findReadyWorkout(db, a.id, locale);
 
-      return workout ? { run, summary: `${workout.display_title} · ${a.date}` } : null;
+      return workout
+        ? { run, summary: `${workout.display_title} · ${calendarDate(a.date, locale)}` }
+        : null;
     }
 
     case "note": {
       const session = await findSession(db, a.id, userId, locale);
 
-      return session
-        ? { run, summary: `${session.performed_on} · ${session.type}: ${a.text}` }
-        : null;
+      if (!session) return null;
+      const date = calendarDate(session.performed_on, locale);
+
+      return { run, summary: `${date} · ${sessionName(session.type, locale)}: ${a.text}` };
     }
 
     case "delete":
@@ -71,7 +74,9 @@ async function describeTarget(
 
   const plan = await findPlan(db, a.id, userId, locale);
 
-  return plan?.status === "planned" ? { run, summary: `${plan.title} · ${plan.planned_on}` } : null;
+  return plan?.status === "planned"
+    ? { run, summary: `${plan.title} · ${calendarDate(plan.planned_on, locale)}` }
+    : null;
 }
 
 async function describeRun(
@@ -87,7 +92,7 @@ async function describeRun(
   if (a.kind === "end") return { run, summary: active.title };
 
   if (a.kind === "days")
-    return { run, summary: `${active.title} · ${a.weekdays.join(", ") || "–"}` };
+    return { run, summary: `${active.title} · ${trainingDays(a.weekdays, locale)}` };
 
   if (a.kind === "progression")
     return { run, summary: `${active.title} · ${a.enabled ? "✓" : "✗"}` };
@@ -100,7 +105,7 @@ async function describeRun(
 
   if (a.kind === "targets")
     return { run, summary: `${old.exercise_display_name} · ${a.sets} × ${a.reps}` };
-  const next = await findExercise(db, a.replacement, userId);
+  const next = await cardExercise(ctx, a.replacement);
 
   if (
     next?.kind !== "strength" ||
@@ -111,5 +116,5 @@ async function describeRun(
   )
     return null;
 
-  return { run, summary: `${old.exercise_display_name} → ${next.name}` };
+  return { run, summary: `${old.exercise_display_name} → ${next.display_name}` };
 }

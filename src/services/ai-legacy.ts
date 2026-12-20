@@ -6,7 +6,10 @@ import type { Reply } from "./ai-agent";
  */
 export function legacyReply(reply: Reply): Reply {
   if (reply.card?.kind !== "tool") return reply;
-  const { title: _title, ...card } = reply.card;
+  const { title, ...card } = reply.card;
 
-  return { ...reply, card: { ...card, kind: "note" } };
+  const summary =
+    title === undefined || title === card.summary ? card.summary : `${title} · ${card.summary}`;
+
+  return { ...reply, card: { ...card, kind: "note", summary } };
 }

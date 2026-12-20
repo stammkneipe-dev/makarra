@@ -1,7 +1,7 @@
 import { sha256Hex } from "../auth";
-import { claim, completed, propose } from "../db/ai-coach";
+import { claim, completed, pendingProposal, propose } from "../db/ai-coach";
 import type { ToolContext } from "../mcp/tool-kit";
-import type { Action } from "./ai-schema";
+import type { Action, Onboarding } from "./ai-schema";
 import { stored } from "./ai-schema";
 import { execute } from "./ai-execute";
 import { coachTools } from "../mcp/ai-tools";
@@ -25,7 +25,31 @@ function toolCard(ctx: ToolContext, a: Extract<Action, { kind: "tool" }>) {
   };
 }
 
-export async function card(ctx: ToolContext, a: Action): Promise<Card | null> {
+export type Draft = {
+  readonly action: Exclude<Action, { kind: "tool" }> | { readonly name: string };
+  readonly summary: string;
+  readonly onboarding: Onboarding | undefined;
+};
+
+/** Only a draft, never evidence of a write. Keep credentials, revisions and raw MCP JSON private. */
+export async function draft(ctx: ToolContext): Promise<Draft | null> {
+  const payload = await pendingProposal(ctx.db, ctx.userId, ctx.clock());
+
+  if (payload === null) return null;
+  const { action, summary, onboarding } = stored.parse(JSON.parse(payload));
+
+  return {
+    action: action.kind === "tool" ? { name: action.name } : action,
+    summary,
+    onboarding,
+  };
+}
+
+export async function card(
+  ctx: ToolContext,
+  a: Action,
+  onboarding?: Onboarding,
+): Promise<Card | null> {
   const details = await preview(ctx, a);
 
   if (!details) return null;
@@ -34,7 +58,7 @@ export async function card(ctx: ToolContext, a: Action): Promise<Card | null> {
     ctx.db,
     ctx.userId,
     await sha256Hex(token),
-    JSON.stringify({ action: a, ...details }),
+    JSON.stringify({ action: a, ...details, onboarding }),
     ctx.clock(),
   );
 

@@ -60,4 +60,17 @@ export const action = z.discriminatedUnion("kind", [planAction, toolAction]);
 
 export type Action = Readonly<z.infer<typeof action>>;
 
-export const stored = z.object({ action, run: id.nullable(), summary: z.string() });
+export const onboarding = z.strictObject({
+  frequency: z.int().min(1).max(7),
+  equipment: z.string().min(1).max(50),
+  target: z.int().min(1).max(14),
+});
+
+export type Onboarding = Readonly<z.infer<typeof onboarding>>;
+
+export const stored = z.object({
+  action,
+  run: id.nullable(),
+  summary: z.string(),
+  onboarding: onboarding.optional(),
+});

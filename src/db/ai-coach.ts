@@ -72,7 +72,7 @@ const turn = z.object({ message: z.string(), reply: z.string() });
 export async function history(db: DB, user: string, now: number): Promise<z.infer<typeof turn>[]> {
   const rows = await db
     .prepare(
-      "SELECT message,reply FROM ai_turns WHERE user_id=? AND created>? ORDER BY created DESC LIMIT 20",
+      "SELECT message,reply FROM ai_turns WHERE user_id=? AND created>? ORDER BY created DESC,rowid DESC LIMIT 20",
     )
     .bind(user, now - 30 * DAY)
     .all();
@@ -112,6 +112,21 @@ export async function propose(
     .prepare("INSERT INTO ai_actions(digest,user_id,expires,payload) VALUES(?,?,?,?)")
     .bind(digest, user, now + 900000, payload)
     .run();
+}
+
+/** Only the latest card may supply context. Closing a revision must not revive its predecessor. */
+export async function pendingProposal(db: DB, user: string, now: number): Promise<string | null> {
+  const row = await db
+    .prepare(
+      `SELECT payload FROM (
+         SELECT payload,state FROM ai_actions WHERE user_id=? AND expires>?
+         ORDER BY expires DESC,rowid DESC LIMIT 1
+       ) WHERE state='pending'`,
+    )
+    .bind(user, now)
+    .first();
+
+  return z.object({ payload: z.string() }).nullable().parse(row)?.payload ?? null;
 }
 
 export async function claim(

@@ -134,6 +134,28 @@ export async function events(stream: Readonly<ReadableStream<Uint8Array>>) {
   return blocks.map((block) => event.parse(frame.parse(block)));
 }
 
+/** Reads SSE text until it contains `marker` or the stream ends; returns all text read. */
+export async function readUntil(
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- a stream reader is a mutable runtime object.
+  reader: ReadableStreamDefaultReader<string>,
+  marker: string | null,
+  seen = "",
+): Promise<string> {
+  if (marker !== null && seen.includes(marker)) return seen;
+  const next = await reader.read();
+
+  return next.done ? seen : readUntil(reader, marker, seen + next.value);
+}
+
+/** An SSE response the test writes frame by frame, to hold the upstream answer open. */
+export function held() {
+  const upstream = new TransformStream<string, string>();
+  const body = upstream.readable.pipeThrough(new TextEncoderStream());
+  const response = new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+
+  return { response, feed: upstream.writable.getWriter() };
+}
+
 /** Only the event names, in order. */
 export function names(got: readonly { readonly event: string }[]): readonly string[] {
   const out: string[] = [];
@@ -143,8 +165,8 @@ export function names(got: readonly { readonly event: string }[]): readonly stri
   return out;
 }
 
-/** A streamed assistant turn that only calls one tool. */
-export function toolStream(name: string, args: string): string {
+/** A streamed assistant turn that calls one tool, optionally with a spoken preamble. */
+export function toolStream(name: string, args: string, content?: string): string {
   const chunk = {
     id: "c",
     object: "chat.completion.chunk",
@@ -155,6 +177,7 @@ export function toolStream(name: string, args: string): string {
         index: 0,
         delta: {
           role: "assistant",
+          content,
           tool_calls: [
             { index: 0, id: "call_1", type: "function", function: { name, arguments: args } },
           ],
