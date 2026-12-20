@@ -26,41 +26,72 @@ internal sealed interface AiPhase {
     data object Chat : AiPhase
 }
 
+/**
+ * What the chat screen shows and can do. [AiModel] is the server-backed one; the debug demo supplies
+ * its own so the screenshot runs the real screen instead of a copy.
+ */
+internal interface CoachUi {
+    val phase: AiPhase
+    val busy: Boolean
+    val chat: CoachConversation
+    var draft: String
+    val finished: String?
+    val canSend: Boolean
+
+    fun announced()
+
+    fun load()
+
+    fun consent(provider: AiProvider)
+
+    fun clear(revoke: Boolean)
+
+    fun send()
+
+    fun retry()
+
+    fun decide(
+        card: AiCard,
+        accept: Boolean,
+        finish: () -> Unit,
+    )
+}
+
 internal class AiModel(
     private val api: OkHttpMakarraApi,
     private val scope: CoroutineScope,
     private val suggestion: String,
     private var answers: AiAnswers?,
-) {
-    var phase by mutableStateOf<AiPhase>(AiPhase.Loading)
+) : CoachUi {
+    override var phase by mutableStateOf<AiPhase>(AiPhase.Loading)
         private set
 
     /** A load, consent, erase or decision is in flight. A streaming reply is [CoachConversation.replying]. */
-    var busy by mutableStateOf(false)
+    override var busy by mutableStateOf(false)
         private set
-    var chat by mutableStateOf(CoachConversation())
+    override var chat by mutableStateOf(CoachConversation())
         private set
-    var draft by mutableStateOf("")
+    override var draft by mutableStateOf("")
 
     /** The finished answer to announce once to TalkBack; [announced] clears it. */
-    var finished by mutableStateOf<String?>(null)
+    override var finished by mutableStateOf<String?>(null)
         private set
 
-    val canSend: Boolean get() = !busy && chat.canSend(draft)
+    override val canSend: Boolean get() = !busy && chat.canSend(draft)
 
-    fun announced() {
+    override fun announced() {
         finished = null
     }
 
-    fun load() = perform { refresh() }
+    override fun load() = perform { refresh() }
 
-    fun consent(provider: AiProvider) =
+    override fun consent(provider: AiProvider) =
         perform {
             api.aiConsent(provider)
             refresh()
         }
 
-    fun clear(revoke: Boolean) =
+    override fun clear(revoke: Boolean) =
         perform {
             api.aiClear(revoke)
             answers = null
@@ -69,20 +100,20 @@ internal class AiModel(
         }
 
     /** Sending keeps any pending card: the user may ask about it first. */
-    fun send() {
+    override fun send() {
         if (!canSend) return
         val text = draft.trim()
         draft = ""
         stream(chat.start(text))
     }
 
-    /** Resends the failed turn; [messageBody] gives it a new id. */
-    fun retry() {
+    /** Resends the failed turn as a new turn in the same place. */
+    override fun retry() {
         if (busy) return
         stream(chat.retry() ?: return)
     }
 
-    fun decide(
+    override fun decide(
         card: AiCard,
         accept: Boolean,
         finish: () -> Unit,

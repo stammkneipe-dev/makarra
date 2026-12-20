@@ -116,6 +116,8 @@ class PlanEditorViewModel(
     private val deps: PlanningDeps,
     private val freeTitle: String,
     prefill: PlanDraft? = null,
+    /** The day chosen in the Plan tab's week strip; null keeps today. */
+    private val plannedOn: CalendarDate? = null,
 ) : ViewModel() {
     private val mutableState =
         MutableStateFlow(PlanSheetState(step = prefill?.let { PlanSheetStep.Editing(it) } ?: PlanSheetStep.Source))
@@ -175,7 +177,10 @@ class PlanEditorViewModel(
         session: StrengthSession,
         fallbackTitle: String,
     ) {
-        val draft = PlanDraft.of(PlanOrigin.Fresh, session.notes ?: fallbackTitle, session.asTemplateExercises())
+        val draft =
+            PlanDraft
+                .of(PlanOrigin.Fresh, session.notes ?: fallbackTitle, session.asTemplateExercises())
+                .onPlannedDate()
         mutableState.update { it.copy(step = PlanSheetStep.Editing(draft)) }
     }
 
@@ -183,15 +188,28 @@ class PlanEditorViewModel(
         title: String,
         exercises: List<TemplateExercise>,
     ) {
-        val draft = PlanDraft.of(PlanOrigin.FromStarter, title, exercises)
+        val draft = PlanDraft.of(PlanOrigin.FromStarter, title, exercises).onPlannedDate()
         mutableState.update { it.copy(step = PlanSheetStep.Editing(draft)) }
     }
 
-    fun chooseEmpty() = mutableState.update { it.copy(step = PlanSheetStep.Editing(PlanDraft.empty(freeTitle))) }
+    fun chooseEmpty() =
+        mutableState.update {
+            it.copy(step = PlanSheetStep.Editing(PlanDraft.empty(freeTitle).onPlannedDate()))
+        }
 
     fun choose(template: Template) {
-        val draft = PlanDraft.from(template)
+        val draft = PlanDraft.from(template).onPlannedDate()
         mutableState.update { it.copy(step = PlanSheetStep.Editing(draft)) }
+    }
+
+    /** The chosen day from the week strip, else the draft's own today. */
+    private fun PlanDraft.onPlannedDate(): PlanDraft {
+        val day = plannedOn ?: return this
+        return if (day == DefaultCalendarRules.berlinToday(deps.clock())) {
+            copy(timing = PlanTiming.Today, date = null)
+        } else {
+            copy(timing = PlanTiming.Date, date = day)
+        }
     }
 
     fun edit(change: (PlanDraft) -> PlanDraft) =

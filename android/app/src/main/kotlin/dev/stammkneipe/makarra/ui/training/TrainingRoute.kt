@@ -30,10 +30,7 @@ import dev.stammkneipe.makarra.ui.exercises.ExercisePicker
 import dev.stammkneipe.makarra.ui.exercises.MachineSettingsDeps
 import dev.stammkneipe.makarra.ui.planning.PlanStarter
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
-import dev.stammkneipe.makarra.ui.planning.planningRoutes
-import dev.stammkneipe.makarra.ui.programs.programRoutes
 import dev.stammkneipe.makarra.ui.stats.StatsDeps
-import dev.stammkneipe.makarra.ui.stats.statsRoutes
 
 /**
  * What the live workout and session builder read: the cached catalog, the server's ranked swap
@@ -61,9 +58,9 @@ object TrainingRoute {
 }
 
 /**
- * The Kraft tab: the live workout, and the exercise picker it opens as a route below it. With [planning] the
- * start screen also lists today's plans and opens plans, templates, and programs (#160, #161), all inside
- * the Kraft graph so the bar keeps Kraft selected.
+ * Heute (the old Kraft tab): the live workout has priority, otherwise the overview with today's plans,
+ * the spontaneous starts and the week. Planning and program screens belong to the Plan tab now; this
+ * graph keeps only the workout's own routes (exercise picker, muscle builder).
  */
 fun kraftTab(
     model: LiveWorkoutViewModel,
@@ -109,11 +106,6 @@ fun kraftTab(
                 )
             }
             builderRoute(model, today, sources, nav)
-            planning?.let { deps ->
-                planningRoutes(nav, deps, starter, sources.load, sources::exercise)
-                programRoutes(nav, deps, sources::exercise)
-            }
-            stats?.let { statsRoutes(nav, it) }
         },
     )
 }

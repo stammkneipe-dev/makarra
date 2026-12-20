@@ -1,3 +1,6 @@
+// The stats screen, its chart and its list helpers are one screen; splitting them would scatter the layout.
+@file:Suppress("TooManyFunctions")
+
 package dev.stammkneipe.makarra.ui.stats
 
 import androidx.compose.foundation.Canvas
@@ -49,6 +52,7 @@ import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.LocalProfileAccess
 import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.exercises.label
@@ -78,20 +82,33 @@ fun KraftStatsScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.stats_title)) },
                 navigationIcon = { BackButton(onBack) },
+                actions = { LocalProfileAccess.current?.invoke() },
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
-    ) { padding ->
-        LazyColumn(
-            Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(Dash.edge),
-            verticalArrangement = Arrangement.spacedBy(Dash.gap),
-        ) {
-            section(R.string.stats_weeks_title, state.weeks) { weeks ->
-                item { DashCard { WeekChart(weeks) } }
-            }
-            heatmapSections(state.weeks)
-            section(R.string.stats_progression_title, state.progression) { list ->
+    ) { padding -> KraftStatsBody(state, onOpen, Modifier.padding(padding).fillMaxSize()) }
+}
+
+/** The stats list without a top bar, for the Übersicht section of the Progress tab. */
+@Composable
+internal fun KraftStatsBody(
+    state: KraftStatsState,
+    onOpen: (ExerciseProgress) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier,
+        contentPadding = PaddingValues(Dash.edge),
+        verticalArrangement = Arrangement.spacedBy(Dash.gap),
+    ) {
+        section(R.string.stats_weeks_title, state.weeks) { weeks ->
+            item { DashCard { WeekChart(weeks) } }
+        }
+        heatmapSections(state.weeks)
+        // An empty progression is no card at all; a loading or failed one still says so.
+        val progression = state.progression
+        if (progression !is Load.Ready || progression.value.isNotEmpty()) {
+            section(R.string.stats_progression_title, progression) { list ->
                 item {
                     DashCard {
                         list.forEachIndexed { index, progress ->
@@ -101,10 +118,10 @@ fun KraftStatsScreen(
                     }
                 }
             }
-            calculatorSection(state)
-            section(R.string.stats_muscles_title, state.muscles) { list ->
-                item { MuscleVolumeCard(list, state.muscleWeeks) }
-            }
+        }
+        calculatorSection(state)
+        section(R.string.stats_muscles_title, state.muscles) { list ->
+            item { MuscleVolumeCard(list, state.muscleWeeks) }
         }
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -131,6 +132,34 @@ private fun MuscleChip(
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )
+        }
+    }
+}
+
+/**
+ * The same body graphic, static and unselected: a preview for the "Muskelgruppen" tile, not a picker.
+ * It has no tap targets and no text of its own; the tile around it is the one button.
+ */
+@Composable
+fun BodyMapPreview(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val art = remember(context) { BodyMapArt(context) }
+    val colors = MaterialTheme.colorScheme
+    Canvas(modifier) {
+        // Fit the whole figure inside the tile: never clip a head, never draw over the label below.
+        val factor = minOf(size.width / MAP_WIDTH, size.height / MAP_HEIGHT)
+        val left = (size.width - MAP_WIDTH * factor) / 2
+        val top = (size.height - MAP_HEIGHT * factor) / 2
+        translate(left, top) {
+            scale(factor, pivot = Offset.Zero) {
+                drawPath(art.outline.asComposePath(), colors.onSurface.copy(alpha = 0.27f))
+                drawPath(art.shading.asComposePath(), colors.onSurface.copy(alpha = 0.19f))
+                for (shape in art.muscles.values) {
+                    val path = shape.asComposePath()
+                    drawPath(path, colors.onSurfaceVariant)
+                    drawPath(path, colors.background, style = Stroke(width = 1.5f, join = StrokeJoin.Round))
+                }
+            }
         }
     }
 }

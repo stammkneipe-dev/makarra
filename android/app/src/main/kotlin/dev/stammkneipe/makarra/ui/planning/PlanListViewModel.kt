@@ -26,8 +26,21 @@ import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
 
-/** The days the list asks for: Berlin today and the six after it (the server plans routines that far). */
+/** The days the Today list asks for: Berlin today and the six after it (the server plans routines that far). */
 private const val DAYS_AHEAD = 6
+
+/** The days one plan list shows. Today asks for today through six days; Plan asks for the displayed week. */
+data class PlanRange(
+    val from: CalendarDate,
+    val to: CalendarDate,
+) {
+    operator fun contains(date: CalendarDate): Boolean = date.iso in from.iso..to.iso
+
+    companion object {
+        /** The default range around [today], the same the Today tab always asked for. */
+        fun around(today: CalendarDate): PlanRange = PlanRange(today, DefaultCalendarRules.addDays(today, DAYS_AHEAD))
+    }
+}
 
 /** A load older than this is refreshed when the Kraft tab comes back (iOS `TrainingModel.maxPlanAge`). */
 private val MAX_PLAN_AGE: Duration = Duration.ofHours(1)
@@ -39,12 +52,13 @@ private val MAX_PLAN_AGE: Duration = Duration.ofHours(1)
 internal fun Plan.exerciseCountOrNull(): Int? = exercises.size.takeIf { it > 0 }
 
 /**
- * The plan list: [plans] from [today] through six days, and the user's [templates]. [offline] means both
- * lists are the last mirror because the server did not answer. [failure] is a failed skip, delete, or pause,
- * shown once; the lists stay as they were.
+ * The plan list: [plans] in [range] (today through six days by default), and the user's [templates].
+ * [offline] means both lists are the last mirror because the server did not answer. [failure] is a failed
+ * skip, delete, or pause, shown once; the lists stay as they were.
  */
 data class PlanListState(
     val today: CalendarDate? = null,
+    val range: PlanRange? = null,
     val plans: Load<List<Plan>> = Load.Loading,
     val templates: Load<List<Template>> = Load.Loading,
     val offline: Boolean = false,
@@ -61,8 +75,8 @@ interface PlanListActions {
 
     fun newTemplate()
 
-    /** "Training planen": a one-off plan for today or a date (iOS `PlanSheet`). */
-    fun newPlan()
+    /** "Training planen": a one-off plan for [date], or today when the screen has no selected day. */
+    fun newPlan(date: CalendarDate? = null)
 
     fun editTemplate(template: Template)
 
@@ -97,6 +111,9 @@ class PlanListViewModel(
     /** The Berlin day the last load split on and when it finished; null before the first, which the screen runs. */
     private var lastLoad: Pair<CalendarDate, Instant>? = null
 
+    /** The range last asked for; null means the Today range, recomputed from the Berlin day each load. */
+    private var requested: PlanRange? = null
+
     /**
      * The last load is out of date. Either the Berlin day moved on, so a plan for the new day would sit under
      * "Demnächst" and could not start, or it is older than [MAX_PLAN_AGE]: the coach or MCP may have added
@@ -108,7 +125,12 @@ class PlanListViewModel(
         return DefaultCalendarRules.berlinToday(now) != day || Duration.between(at, now) > MAX_PLAN_AGE
     }
 
-    suspend fun load() {
+    /**
+     * Loads [range], or the last asked range when omitted; the Today tab passes nothing and keeps its
+     * today-through-six-days window, the Plan tab passes the displayed week, past or future.
+     */
+    suspend fun load(range: PlanRange? = requested) {
+        requested = range
         // A successful flush removes rows the mirror below may not know about yet; keep them for an
         // offline refresh, or the old mirror would show a deleted plan or an old status again.
         val beforeFlush = outbox.pending()
@@ -119,13 +141,17 @@ class PlanListViewModel(
         val parked = outbox.parked().map { it.entry.id }.toSet()
         val offlineOverlay = beforeFlush.filterNot { it.id in parked }
         val today = DefaultCalendarRules.berlinToday(clock())
-        val last = DefaultCalendarRules.addDays(today, DAYS_AHEAD)
-        showMirror(today, last)
-        val plans = signedIn(onUnauthorized) { mirror.refreshPlans(today, last) }
+        val shown = range ?: PlanRange.around(today)
+        if (mutableState.value.range != shown) {
+            // Another week: the old week's rows must not stand under the new dates while it loads.
+            mutableState.update { it.copy(range = shown, plans = Load.Loading) }
+        }
+        showMirror(shown)
+        val plans = signedIn(onUnauthorized) { mirror.refreshPlans(shown.from, shown.to) }
         val templates = signedIn(onUnauthorized) { mirror.refreshTemplates() }
         val shownPlans =
             plans
-                .orMirror { mirroredPlans(today, last) }
+                .orMirror { mirroredPlans(shown) }
                 .withQueuedPlans(if (plans.offline) offlineOverlay else emptyList())
         val shownTemplates =
             templates
@@ -134,6 +160,7 @@ class PlanListViewModel(
         mutableState.update {
             it.copy(
                 today = today,
+                range = shown,
                 plans = shownPlans,
                 templates = shownTemplates,
                 offline = plans.offline || templates.offline,
@@ -255,27 +282,22 @@ class PlanListViewModel(
         if (this is Load.Ready) Load.Ready(queuedTemplates(value, extra.ifEmpty { outbox.pending() })) else this
 
     /** The mirror before the server answers; an empty mirror keeps the spinner, it may be a first start. */
-    private suspend fun showMirror(
-        today: CalendarDate,
-        last: CalendarDate,
-    ) {
+    private suspend fun showMirror(range: PlanRange) {
         val pending = outbox.pending()
-        val plans = queuedPlans(mirroredPlans(today, last), pending)
+        val plans = queuedPlans(mirroredPlans(range), pending)
         val templates = queuedTemplates(mirror.templates(), pending)
         mutableState.update {
             it.copy(
-                today = today,
+                range = range,
                 plans = if (plans.isEmpty()) it.plans else Load.Ready(plans),
                 templates = if (templates.isEmpty()) it.templates else Load.Ready(templates),
             )
         }
     }
 
-    /** The mirror may be from an earlier day: only [today] through [last], oldest first. */
-    private suspend fun mirroredPlans(
-        today: CalendarDate,
-        last: CalendarDate,
-    ): List<Plan> = mirror.plans().filter { it.plannedOn.iso in today.iso..last.iso }.sortedBy { it.plannedOn.iso }
+    /** The mirror may be from another week: only [range], oldest first. */
+    private suspend fun mirroredPlans(range: PlanRange): List<Plan> =
+        mirror.plans().filter { it.plannedOn in range }.sortedBy { it.plannedOn.iso }
 
     /**
      * One write: the server's answer when it reaches it, else the failure. Offline (network or 503) the same

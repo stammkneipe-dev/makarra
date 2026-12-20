@@ -9,12 +9,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ApiFailure
+import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanStatus
@@ -39,6 +40,7 @@ import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.LocalProfileAccess
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.exercises.ExerciseInfoHost
@@ -48,29 +50,25 @@ import dev.stammkneipe.makarra.ui.exercises.rememberExerciseInfoController
  * #160: today through six days, then the templates and routines. Only today's open plans can be started;
  * a program plan (`program_run_id`) is listed and started like any other.
  */
+@Suppress("LongParameterList") // The list, its actions, and the optional week header and day filter.
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun PlanListScreen(
     state: PlanListState,
     actions: PlanListActions,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     loadExercise: suspend (String) -> Exercise? = { null },
+    week: (LazyListScope.() -> Unit)? = null,
+    selectedDay: CalendarDate? = null,
 ) {
     val info = rememberExerciseInfoController(loadExercise)
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.planning_title)) },
-                navigationIcon = { BackButton(onBack) },
+                title = { Text(stringResource(R.string.destination_plan)) },
+                navigationIcon = { if (onBack != null) BackButton(onBack) },
+                actions = { LocalProfileAccess.current?.invoke() },
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = actions::newTemplate) {
-                Icon(
-                    painterResource(R.drawable.ic_add),
-                    contentDescription = stringResource(R.string.planning_template_new),
-                )
-            }
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
@@ -89,11 +87,12 @@ fun PlanListScreen(
             if (state.offline) item { Muted(R.string.planning_offline_list) }
             item {
                 ProminentButton(
-                    onClick = actions::newPlan,
+                    onClick = { actions.newPlan(selectedDay) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
                 ) { Text(stringResource(R.string.planning_plan_title)) }
             }
-            plans(state, actions, info::show)
+            week?.invoke(this)
+            plans(state, actions, info::show, selectedDay)
             templates(state.templates, actions)
         }
     }
@@ -104,20 +103,27 @@ private fun LazyListScope.plans(
     state: PlanListState,
     actions: PlanListActions,
     onInfo: (String) -> Unit,
+    selectedDay: CalendarDate?,
 ) {
-    item { DashSectionTitle(stringResource(R.string.planning_week)) }
+    item {
+        // Neutral on purpose: the displayed week may not be the current one, and a selected
+        // day's date is already the first line of its card.
+        DashSectionTitle(stringResource(R.string.plan_week_title))
+    }
     when (val plans = state.plans) {
         Load.Loading -> item { Spinner() }
         is Load.Failed -> item { FailureText(plans.failure) }
-        is Load.Ready ->
-            if (plans.value.isEmpty()) {
+        is Load.Ready -> {
+            val shown = selectedDay?.let { day -> plans.value.filter { it.plannedOn == day } } ?: plans.value
+            if (shown.isEmpty()) {
                 item { Muted(R.string.planning_no_plans) }
             } else {
-                items(plans.value, key = { "plan-${it.id}" }) { plan ->
+                items(shown, key = { "plan-${it.id}" }) { plan ->
                     val startable = plan.plannedOn == state.today && plan.status == PlanStatus.Planned
                     PlanCard(plan, startable, actions, onInfo)
                 }
             }
+        }
     }
 }
 
@@ -126,8 +132,16 @@ private fun LazyListScope.templates(
     actions: PlanListActions,
 ) {
     item {
-        Box(Modifier.padding(top = Dash.gap)) {
-            DashSectionTitle(stringResource(R.string.planning_templates))
+        Row(
+            Modifier.fillMaxWidth().padding(top = Dash.gap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f)) { DashSectionTitle(stringResource(R.string.planning_templates)) }
+            // Inline and labelled: the old floating + overlapped the list and read like workout planning.
+            TextButton(onClick = actions::newTemplate, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
+                Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.planning_template_new), Modifier.padding(start = Dash.unit))
+            }
         }
     }
     when (templates) {

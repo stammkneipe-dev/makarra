@@ -117,18 +117,18 @@ class LiveParityUiTest {
         val model = LiveWorkoutViewModel(store, reducer, clock, finisher = Recording(store))
         val kraft = kraftTab(model, { today }, ExerciseSources())
         compose.setContent {
-            MakarraTheme { MakarraNav(screens = mapOf(AppDestination.Kraft to kraft)) }
+            MakarraTheme { MakarraNav(screens = mapOf(AppDestination.Today to kraft)) }
         }
         compose.onNodeWithContentDescription("Trainingsoptionen").assertIsDisplayed()
         compose.onNodeWithText("Pause").assertIsDisplayed()
-        compose.onNodeWithText("Tracking").performClick()
+        compose.onNodeWithText("Fortschritt").performClick()
         compose.onNodeWithContentDescription("Trainingsoptionen").assertDoesNotExist()
-        compose.onNodeWithText("Kraft").performClick()
+        compose.onNodeWithText("Heute").performClick()
         compose.onNodeWithContentDescription("Trainingsoptionen").assertIsDisplayed()
         assertEquals(resting, active(model))
         compose.runOnIdle { model.discard() }
         compose.onNodeWithContentDescription("Trainingsoptionen").assertDoesNotExist()
-        compose.onNodeWithText("Tracking").assertIsDisplayed()
+        compose.onNodeWithText("Fortschritt").assertIsDisplayed()
     }
 
     @Test

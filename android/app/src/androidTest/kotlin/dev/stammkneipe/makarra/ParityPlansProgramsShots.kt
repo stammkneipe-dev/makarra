@@ -90,7 +90,7 @@ class ParityPlansProgramsShots {
         compose.setContent {
             MakarraTheme {
                 val state by graph.session.state.collectAsStateWithLifecycle()
-                MakarraRoot(state, {}, {}, shell = ShellOptions(graph.catalog, mapOf(AppDestination.Kraft to kraft)))
+                MakarraRoot(state, {}, {}, shell = ShellOptions(graph.catalog, mapOf(AppDestination.Today to kraft)))
             }
         }
     }

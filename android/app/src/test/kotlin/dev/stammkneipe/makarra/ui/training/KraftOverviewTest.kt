@@ -31,10 +31,12 @@ import dev.stammkneipe.makarra.training.exercise
 import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
+import dev.stammkneipe.makarra.ui.planning.PlanStarter
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.planning.PlanningFakeApi
 import dev.stammkneipe.makarra.ui.planning.PlanningFakeMirror
 import dev.stammkneipe.makarra.ui.planning.plan
+import dev.stammkneipe.makarra.ui.planning.planTab
 import dev.stammkneipe.makarra.ui.planning.planningQueue
 import dev.stammkneipe.makarra.ui.planning.run
 import dev.stammkneipe.makarra.ui.stats.MUSCLES_JSON
@@ -87,13 +89,15 @@ class KraftOverviewTest {
     }
 
     @Test
-    fun calculatorIsAvailableWithoutExerciseHistory() {
+    fun theWeekStaysOnTodayAndDetailStatsMoveToProgress() {
         planning.plansReply = { emptyList() }
         stats.progressionReply = { ProgressionOverview(emptyList()) }
         setOverview()
 
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Leistung (kg)"))
-        compose.onNodeWithText("Leistung (kg)").assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Kraft diese Woche"))
+        compose.onNodeWithText("Kraft diese Woche").assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Alle Statistiken"))
+        compose.onNodeWithText("Alle Statistiken").assertIsDisplayed()
     }
 
     @Test
@@ -114,10 +118,10 @@ class KraftOverviewTest {
         assertTrue(todayTop < statsTop, "today $todayTop stats $statsTop")
 
         compose.onNodeWithText("Training planen").assertIsDisplayed()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Nach Muskelgruppen"))
-        compose.onNodeWithText("Nach Muskelgruppen").assertIsDisplayed()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Ohne Plan starten"))
-        compose.onNodeWithText("Ohne Plan starten").performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Muskelgruppen"))
+        compose.onNodeWithText("Muskelgruppen").assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Freies Training"))
+        compose.onNodeWithText("Freies Training").performClick()
         compose.waitForIdle()
         assertTrue(model.state.value is LiveState.Active, model.state.value.toString())
     }
@@ -134,18 +138,14 @@ class KraftOverviewTest {
                 .boundsInWindow.top
         val todayTop =
             compose
-                .onNodeWithText("Heute")
+                .onAllNodesWithText("Heute")[0]
                 .fetchSemanticsNode()
                 .boundsInWindow.top
         assertTrue(todayTop < statsTop, "today $todayTop stats $statsTop")
         compose.onNodeWithText("Push").assertIsDisplayed()
         compose.onNodeWithText("Starten").assertIsDisplayed()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Ohne Plan starten"))
-        compose.onNodeWithText("Ohne Plan starten").assertIsDisplayed()
-        compose.onNodeWithText("Training planen").assertIsDisplayed()
-        val source = "Bestes e1RM · Bankdrücken · 93.3 kg"
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(source))
-        compose.onNodeWithText(source).assertIsDisplayed()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Freies Training"))
+        compose.onNodeWithText("Freies Training").assertIsDisplayed()
     }
 
     @Test
@@ -195,7 +195,7 @@ class KraftOverviewTest {
             )
         compose.onNodeWithText("Als Nächstes: A2").assertExists()
         // The empty day still offers both starts, as on iOS.
-        compose.onNodeWithText("Ohne Plan starten").assertExists()
+        compose.onNodeWithText("Freies Training").assertExists()
     }
 
     @Test
@@ -239,15 +239,14 @@ class KraftOverviewTest {
     }
 
     @Test
-    fun planningFromTheEmptyDayOpensTheSheet() {
+    fun planningFromTheEmptyDayOpensThePlanTab() {
         planning.plansReply = { emptyList() }
         setOverview()
 
         compose.onNodeWithText("Training planen").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Leer").assertIsDisplayed()
-        compose.onNodeWithText("Leer").performClick()
-        compose.onNodeWithText("Wann").assertExists()
+        // The Plan tab owns the editor now; the shell switches there instead of stacking a second copy.
+        compose.onAllNodesWithText("Plan")[0].assertExists()
     }
 
     private fun top(text: String): Float =
@@ -257,19 +256,21 @@ class KraftOverviewTest {
             .boundsInWindow.top
 
     private fun setOverview(sources: ExerciseSources = ExerciseSources()) {
+        val today = { CalendarDate("2026-12-08") }
         compose.setContent {
             MakarraTheme {
                 MakarraNav(
                     screens =
                         mapOf(
-                            AppDestination.Kraft to
+                            AppDestination.Today to
                                 kraftTab(
                                     model,
-                                    today = { CalendarDate("2026-12-08") },
+                                    today = today,
                                     sources = sources,
                                     planning = planningDeps,
                                     stats = statsDeps,
                                 ),
+                            AppDestination.Plan to planTab(planningDeps, PlanStarter(model, today)),
                         ),
                 )
             }

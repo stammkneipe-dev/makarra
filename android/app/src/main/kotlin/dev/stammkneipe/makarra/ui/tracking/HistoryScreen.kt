@@ -59,38 +59,46 @@ fun HistoryScreen(
     actions: HistoryActions,
 ) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.destination_history)) }) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.progress_history)) }) },
         containerColor = MaterialTheme.colorScheme.background,
-    ) { padding ->
-        LazyColumn(
-            Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(Dash.edge),
-            verticalArrangement = Arrangement.spacedBy(Dash.gap),
-        ) {
-            item { FilterChips(state.filter, actions::select) }
-            if (state.offline) item { Muted(stringResource(R.string.tracking_offline_list)) }
-            state.failure?.let { failure ->
-                item {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { StatusText(FormStatus.Failed(failure)) }
-                        TextButton(onClick = actions::dismissFailure, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(stringResource(R.string.tracking_ok))
-                        }
+    ) { padding -> HistoryBody(state, actions, Modifier.padding(padding).fillMaxSize()) }
+}
+
+/** The history list without a top bar, for the Verlauf section of the Progress tab. */
+@Composable
+internal fun HistoryBody(
+    state: HistoryState,
+    actions: HistoryActions,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier,
+        contentPadding = PaddingValues(Dash.edge),
+        verticalArrangement = Arrangement.spacedBy(Dash.gap),
+    ) {
+        item { FilterChips(state.filter, actions::select) }
+        if (state.offline) item { Muted(stringResource(R.string.tracking_offline_list)) }
+        state.failure?.let { failure ->
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { StatusText(FormStatus.Failed(failure)) }
+                    TextButton(onClick = actions::dismissFailure, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.tracking_ok))
                     }
                 }
             }
-            when (val sessions = state.sessions) {
-                Load.Loading -> item { Spinner() }
-                is Load.Failed -> item { StatusText(FormStatus.Failed(sessions.failure)) }
-                is Load.Ready ->
-                    if (sessions.value.isEmpty()) {
-                        item { DashCard { Muted(stringResource(R.string.tracking_history_empty)) } }
-                    } else {
-                        items(sessions.value, key = { it.id }) { session ->
-                            DashCard { SessionRow(session, actions) }
-                        }
+        }
+        when (val sessions = state.sessions) {
+            Load.Loading -> item { Spinner() }
+            is Load.Failed -> item { StatusText(FormStatus.Failed(sessions.failure)) }
+            is Load.Ready ->
+                if (sessions.value.isEmpty()) {
+                    item { DashCard { Muted(stringResource(R.string.tracking_history_empty)) } }
+                } else {
+                    items(sessions.value, key = { it.id }) { session ->
+                        DashCard { SessionRow(session, actions) }
                     }
-            }
+                }
         }
     }
 }

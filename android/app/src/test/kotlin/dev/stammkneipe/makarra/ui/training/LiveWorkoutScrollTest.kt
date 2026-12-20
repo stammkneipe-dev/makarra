@@ -58,14 +58,14 @@ class LiveWorkoutScrollTest {
     fun tabsHideOnScrollDownAndReturnOnScrollUp() {
         val kraft = kraftTab(model(), { today }, ExerciseSources())
         compose.setContent {
-            MakarraTheme { MakarraNav(screens = mapOf(AppDestination.Kraft to kraft)) }
+            MakarraTheme { MakarraNav(screens = mapOf(AppDestination.Today to kraft)) }
         }
         val list = compose.onNode(hasScrollAction())
-        compose.onNodeWithText("Tracking").assertIsDisplayed()
+        compose.onNodeWithText("Fortschritt").assertIsDisplayed()
         list.performTouchInput { swipeUp() }
-        compose.onNodeWithText("Tracking").assertDoesNotExist()
+        compose.onNodeWithText("Fortschritt").assertDoesNotExist()
         list.performTouchInput { swipeDown() }
-        compose.onNodeWithText("Tracking").assertIsDisplayed()
+        compose.onNodeWithText("Fortschritt").assertIsDisplayed()
     }
 
     @Test

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -26,19 +27,26 @@ private const val TAB_MOTION_MS = 200
 @Composable
 internal fun PhoneTabs(
     minimize: Boolean,
+    showTabs: Boolean = true,
     host: @Composable (Modifier) -> Unit,
     tabs: @Composable () -> Unit,
 ) {
     var visible by remember(minimize) { mutableStateOf(true) }
     val scroll = remember(minimize) { tabScroll { visible = it } }
     Scaffold(
+        // The tab roots draw their own top bars and the bar below handles the navigation inset;
+        // a second system-bar inset here would push every screen down twice.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            Box(Modifier.navigationBarsPadding()) {
-                AnimatedVisibility(
-                    visible = visible,
-                    enter = expandVertically(tween(TAB_MOTION_MS), expandFrom = Alignment.Top),
-                    exit = shrinkVertically(tween(TAB_MOTION_MS), shrinkTowards = Alignment.Top),
-                ) { tabs() }
+            // Profil is a detail page of no tab: no bar there, and back returns to the tab below it.
+            if (showTabs) {
+                Box(Modifier.navigationBarsPadding()) {
+                    AnimatedVisibility(
+                        visible = visible,
+                        enter = expandVertically(tween(TAB_MOTION_MS), expandFrom = Alignment.Top),
+                        exit = shrinkVertically(tween(TAB_MOTION_MS), shrinkTowards = Alignment.Top),
+                    ) { tabs() }
+                }
             }
         },
     ) { padding ->

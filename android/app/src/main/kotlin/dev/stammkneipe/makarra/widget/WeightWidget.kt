@@ -40,7 +40,7 @@ class WeightWidget : GlanceAppWidget() {
                 value = value,
                 detail = detail,
                 accent = WidgetColors.rad,
-                onClick = openApp(context, AppDestination.Tracking),
+                onClick = openApp(context, AppDestination.Progress),
             )
         }
     }

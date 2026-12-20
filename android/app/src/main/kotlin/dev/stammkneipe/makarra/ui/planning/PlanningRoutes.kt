@@ -20,7 +20,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultCalendarRules
@@ -44,6 +46,12 @@ object PlanningRoute {
     const val NEW_PLAN = "planning/plan/new"
     private const val TEMPLATE = "planning/template"
     const val ID = "id"
+    const val DATE = "date"
+
+    /** The same form for a chosen day; the editor prefills that date instead of today. */
+    fun newPlan(date: CalendarDate? = null): String = if (date == null) NEW_PLAN else "$NEW_PLAN?$DATE=${date.iso}"
+
+    internal const val NEW_PLAN_PATTERN = "$NEW_PLAN?$DATE={$DATE}"
 
     fun template(id: String) = "$TEMPLATE/$id"
 
@@ -60,7 +68,7 @@ class PlanStarter(
         plan: Plan,
     ) {
         model.startPlan(plan, today())
-        nav.popBackStack(AppDestination.Kraft.name, inclusive = false)
+        nav.popBackStack(AppDestination.Today.name, inclusive = false)
     }
 }
 
@@ -98,7 +106,7 @@ fun NavGraphBuilder.planningRoutes(
 
                     override fun newTemplate() = nav.navigate(PlanningRoute.NEW_TEMPLATE)
 
-                    override fun newPlan() = nav.navigate(PlanningRoute.NEW_PLAN)
+                    override fun newPlan(date: CalendarDate?) = nav.navigate(PlanningRoute.newPlan(date))
 
                     override fun editTemplate(template: Template) = nav.navigate(PlanningRoute.template(template.id))
 
@@ -115,7 +123,25 @@ fun NavGraphBuilder.planningRoutes(
             loadExercise = loadExercise,
         )
     }
-    composable(PlanningRoute.NEW_PLAN) { PlanSheetRoute(nav, deps, starter, loadExercises) }
+    composable(
+        PlanningRoute.NEW_PLAN_PATTERN,
+        arguments =
+            listOf(
+                navArgument(PlanningRoute.DATE) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+    ) { entry ->
+        PlanSheetRoute(
+            nav,
+            deps,
+            starter,
+            loadExercises,
+            entry.arguments?.getString(PlanningRoute.DATE)?.let(::CalendarDate),
+        )
+    }
     composable(PlanningRoute.NEW_TEMPLATE) {
         TemplateEditor(nav, deps, TemplateEditorState.create(), loadExercises)
     }
@@ -165,9 +191,10 @@ private fun PlanSheetRoute(
     deps: PlanningDeps,
     starter: PlanStarter,
     loadExercises: suspend () -> List<Exercise>,
+    plannedOn: CalendarDate? = null,
 ) {
     val freeTitle = stringResource(R.string.planning_plan_default_title)
-    val model = viewModel { PlanEditorViewModel(deps, freeTitle) }
+    val model = viewModel { PlanEditorViewModel(deps, freeTitle, plannedOn = plannedOn) }
     val state by model.state.collectAsStateWithLifecycle()
     var picking by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { model.loadTemplates() }

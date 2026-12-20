@@ -33,7 +33,7 @@ import dev.stammkneipe.makarra.ui.dashColors
 @Composable
 internal fun ColumnScope.Confirmation(
     card: AiCard,
-    model: AiModel,
+    model: CoachUi,
     finish: () -> Unit,
 ) {
     val known = if (card.kind == "start" && card.destructive) R.string.ai_switch else labels[card.kind]

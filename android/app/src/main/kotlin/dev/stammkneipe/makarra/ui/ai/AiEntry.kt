@@ -49,6 +49,7 @@ import dev.stammkneipe.makarra.network.AiAnswers
 import dev.stammkneipe.makarra.network.AiProvider
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
 import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.LocalProfileAccess
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.onboarding.ProgramAnswers
@@ -90,18 +91,19 @@ internal fun AiEntry(
                     AiModel(api, scope, suggestion, context)
                 }
             LaunchedEffect(model) { model.load() }
-            AiScreen(model, { open = false }, finish)
+            AiScreen(model, close = { open = false }, finish = finish)
         }
     }
 }
 
 @Composable
 internal fun AiScreen(
-    model: AiModel,
-    close: () -> Unit,
+    model: CoachUi,
+    close: (() -> Unit)?,
     finish: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Surface(Modifier.fillMaxSize()) {
+    Surface(modifier.fillMaxSize()) {
         Column(Modifier.imePadding().padding(Dash.edge)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -110,7 +112,9 @@ internal fun AiScreen(
                     style = MaterialTheme.typography.titleLarge,
                 )
                 AiMenu(model)
-                TextButton(close) { Text(stringResource(R.string.ai_close)) }
+                // As a tab root the chat has no close but keeps the profile entry beside the menu.
+                if (close == null) LocalProfileAccess.current?.invoke()
+                if (close != null) TextButton(close) { Text(stringResource(R.string.ai_close)) }
             }
             when (val phase = model.phase) {
                 AiPhase.Loading -> CircularProgressIndicator()
@@ -123,7 +127,7 @@ internal fun AiScreen(
 }
 
 @Composable
-private fun AiMenu(model: AiModel) {
+private fun AiMenu(model: CoachUi) {
     var show by remember { mutableStateOf(false) }
     TextButton({ show = true }, enabled = !model.busy) { Text(stringResource(R.string.ai_policy)) }
     DropdownMenu(show, { show = false }) {
@@ -139,7 +143,7 @@ private fun AiMenu(model: AiModel) {
 }
 
 @Composable
-private fun Offline(model: AiModel) {
+private fun Offline(model: CoachUi) {
     val browser = LocalUriHandler.current
     Text(stringResource(R.string.ai_offline), Modifier.padding(vertical = Dash.section))
     ProminentButton({ browser.openWebPage("https://makarra.stammkneipe.dev/mcp-setup") }) {
@@ -150,7 +154,7 @@ private fun Offline(model: AiModel) {
 
 @Composable
 private fun Consent(
-    model: AiModel,
+    model: CoachUi,
     provider: AiProvider,
 ) {
     val browser = LocalUriHandler.current
@@ -176,7 +180,7 @@ private fun UriHandler.openWebPage(url: String) {
 
 @Composable
 private fun Chat(
-    model: AiModel,
+    model: CoachUi,
     finish: () -> Unit,
 ) {
     val scroll = rememberScrollState()
@@ -236,7 +240,7 @@ private fun Chat(
 @Composable
 private fun ColumnScope.Exchange(
     turn: CoachTurn,
-    model: AiModel,
+    model: CoachUi,
     last: Boolean,
     finish: () -> Unit,
 ) {
@@ -263,7 +267,7 @@ private fun ColumnScope.Exchange(
 }
 
 @Composable
-private fun PlanActions(model: AiModel) {
+private fun PlanActions(model: CoachUi) {
     val suggest = stringResource(R.string.ai_suggest)
     val edit = stringResource(R.string.programs_edit_run)
     val next = stringResource(R.string.ai_next_workout)
@@ -279,7 +283,7 @@ private fun PlanActions(model: AiModel) {
 
 /** Stays usable while a card is pending; only a streaming reply blocks sending. */
 @Composable
-private fun Composer(model: AiModel) {
+private fun Composer(model: CoachUi) {
     val prompt = if (model.chat.pending == null) R.string.ai_prompt else R.string.ai_followup
     Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(

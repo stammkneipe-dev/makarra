@@ -45,21 +45,25 @@ import dev.stammkneipe.makarra.ui.RouteOpen
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.UpdateRequiredScreen
 import dev.stammkneipe.makarra.ui.WidgetOpen
+import dev.stammkneipe.makarra.ui.ai.coachTab
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.exercises.GymScopeState
 import dev.stammkneipe.makarra.ui.exercises.LocalGymEquipment
 import dev.stammkneipe.makarra.ui.exercises.LocalGymScope
 import dev.stammkneipe.makarra.ui.exercises.MachineSettingsDeps
 import dev.stammkneipe.makarra.ui.home.LocalHomeEquipment
+import dev.stammkneipe.makarra.ui.legacyTarget
 import dev.stammkneipe.makarra.ui.login.LoginScreen
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingRoute
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingShow
 import dev.stammkneipe.makarra.ui.planning.LocalTemplateSaver
+import dev.stammkneipe.makarra.ui.planning.PlanStarter
+import dev.stammkneipe.makarra.ui.planning.planTab
+import dev.stammkneipe.makarra.ui.profile.profileTab
 import dev.stammkneipe.makarra.ui.programs.ProgramRoute
-import dev.stammkneipe.makarra.ui.settings.settingsTab
+import dev.stammkneipe.makarra.ui.progress.ProgressDeps
+import dev.stammkneipe.makarra.ui.progress.progressTab
 import dev.stammkneipe.makarra.ui.share.LocalShareSource
-import dev.stammkneipe.makarra.ui.tracking.historyTab
-import dev.stammkneipe.makarra.ui.tracking.trackingTab
 import dev.stammkneipe.makarra.ui.training.ExerciseSources
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import dev.stammkneipe.makarra.ui.training.kraftTab
@@ -175,9 +179,17 @@ class MakarraActivity : ComponentActivity() {
                                     catalog = holder.graph.catalog,
                                     screens =
                                         mapOf(
-                                            AppDestination.Kraft to kraft,
-                                            AppDestination.Settings to settings,
-                                        ) + tracking,
+                                            AppDestination.Today to today,
+                                            AppDestination.Plan to plan,
+                                            AppDestination.Coach to coach,
+                                            AppDestination.Progress to progress,
+                                        ),
+                                    profile = profile,
+                                    profileName = {
+                                        holder.graph.mirror
+                                            .profile()
+                                            ?.displayName
+                                    },
                                     widgetOpen = widgetOpen,
                                     onboarding = onboardingContent(onboardingShow),
                                     routeOpen = routeOpen,
@@ -189,7 +201,7 @@ class MakarraActivity : ComponentActivity() {
         }
     }
 
-    private val kraft by lazy {
+    private val today by lazy {
         kraftTab(
             live,
             holder.graph::today,
@@ -212,22 +224,38 @@ class MakarraActivity : ComponentActivity() {
         )
     }
 
-    /** #162 and #163: weight, bike, and swim under Tracking; the history under Verlauf. */
-    private val tracking by lazy {
-        mapOf(
-            AppDestination.Tracking to
-                trackingTab(
-                    holder.graph.tracking,
-                    holder.graph.api,
-                    holder.graph.healthImport,
-                    holder.graph.widgets,
-                    holder.graph::pickableExercises,
-                ),
-            AppDestination.History to historyTab(holder.graph.tracking, holder.graph::pickableExercises),
+    /** The Plan tab owns planning and programs; Today hands off to it instead of keeping a copy. */
+    private val plan by lazy {
+        planTab(
+            holder.graph.planning,
+            PlanStarter(live, holder.graph::today),
+            holder.graph::pickableExercises,
+            { id ->
+                holder.graph.catalog.mirror
+                    .exercises()
+                    .firstOrNull { it.id == id }
+            },
         )
     }
-    private val settings by lazy {
-        settingsTab(holder.graph.settings, onReplayOnboarding = holder.graph.onboarding::replay)
+
+    private val coach by lazy { coachTab(holder.graph.api) }
+
+    /** #162, #163, #164: overview, history and body under one Progress tab. */
+    private val progress by lazy {
+        progressTab(
+            ProgressDeps(
+                stats = holder.graph.stats,
+                tracking = holder.graph.tracking,
+                measurements = holder.graph.api,
+                import = holder.graph.healthImport,
+                widgets = holder.graph.widgets,
+                loadExercises = holder.graph::pickableExercises,
+            ),
+        )
+    }
+
+    private val profile by lazy {
+        profileTab(holder.graph.settings, holder.graph.tracking, holder.graph.onboarding::replay)
     }
 
     /** A plan the onboarding opened; [routeTaps] makes the same plan twice a new event. */
@@ -241,7 +269,7 @@ class MakarraActivity : ComponentActivity() {
             {
                 OnboardingRoute(holder.graph.onboarding, holder.graph.healthConnect::access) { id ->
                     routeTaps += 1
-                    routeOpen = RouteOpen(AppDestination.Kraft, ProgramRoute.detail(id), routeTaps)
+                    routeOpen = RouteOpen(AppDestination.Today, ProgramRoute.detail(id), routeTaps)
                 }
             }
         }
@@ -259,17 +287,21 @@ class MakarraActivity : ComponentActivity() {
 
     private fun handle(intent: Intent?) {
         intent?.data?.let(Handoff::codeFrom)?.let(session::handoff)
-        widgetTab(intent)?.let { tab ->
+        widgetTab(intent)?.let { open ->
             widgetTaps += 1
-            widgetOpen = WidgetOpen(tab, widgetTaps)
+            widgetOpen = open.copy(id = widgetTaps)
         }
     }
 
-    /** Reads and removes the widget's tab extra, so a rotation does not open the tab again. */
-    private fun widgetTab(intent: Intent?): AppDestination? {
-        val name = intent?.getStringExtra(EXTRA_WIDGET_TAB) ?: return null
-        intent.removeExtra(EXTRA_WIDGET_TAB)
-        return AppDestination.entries.firstOrNull { it.name == name }
+    /**
+     * Reads and removes the widget's tab extra, so a rotation does not open the tab again. Old widget
+     * names still work (Kraft → Heute, Tracking → Fortschritt/Körper, Verlauf → Fortschritt/Verlauf,
+     * Einstellungen → Profil/Einstellungen).
+     */
+    private fun widgetTab(intent: Intent?): WidgetOpen? {
+        val name = intent?.getStringExtra(EXTRA_WIDGET_TAB)
+        if (name != null) intent.removeExtra(EXTRA_WIDGET_TAB)
+        return name?.let(::legacyTarget)?.let { WidgetOpen(it.destination, 0L, it.route) }
     }
 
     private fun openLogin() {
@@ -292,9 +324,14 @@ class MakarraActivity : ComponentActivity() {
 }
 
 /** What the signed-in shell shows: the catalog, each tab's content, and a widget tap waiting to open. */
+@Suppress("LongParameterList") // Everything the shell can show; every part is optional.
 class ShellOptions(
     val catalog: CatalogDeps? = null,
     val screens: Map<AppDestination, TabContent> = emptyMap(),
+    /** Profil is not a tab: its graph holds the profile page, Einstellungen and the catalog. */
+    val profile: TabContent? = null,
+    /** The display name for the profile entry's initials; null shows the neutral person. */
+    val profileName: suspend () -> String? = { null },
     val widgetOpen: WidgetOpen? = null,
     /** The first-run onboarding over the shell; null in tests that show the shell alone. */
     val onboarding: (@Composable () -> Unit)? = null,
@@ -334,6 +371,8 @@ private fun Shell(shell: ShellOptions) {
             MakarraNav(
                 catalog = shell.catalog,
                 screens = shell.screens,
+                profile = shell.profile,
+                profileName = shell.profileName,
                 open = shell.widgetOpen,
                 route = shell.routeOpen,
             )

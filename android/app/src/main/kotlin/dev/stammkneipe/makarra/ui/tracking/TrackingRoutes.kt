@@ -3,6 +3,7 @@ package dev.stammkneipe.makarra.ui.tracking
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -28,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,6 +53,7 @@ import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.model.WorkoutType
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.LocalProfileAccess
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.planning.Load
@@ -95,26 +98,33 @@ fun trackingTab(
     import: TrackingImport = TrackingImport.None,
     widgets: WidgetRefresher = WidgetRefresher.None,
     loadExercises: suspend () -> List<Exercise> = { emptyList() },
-): TabContent {
-    val refresh: suspend () -> Unit = { deps.mirror.refreshSessions() }
-    return TabContent(
-        start = { nav -> TrackingStart(nav, deps, measurements, import, widgets) },
+): TabContent =
+    TabContent(
+        start = { nav -> TrackingStart(nav, deps, TrackingBody(measurements, import, widgets)) },
         routes = { nav ->
-            composable(TrackingRoute.BIKE_NEW) {
-                val model = viewModel { BikeViewModel(deps.api, deps.today(), refresh, deps.onUnauthorized) }
-                val state by model.state.collectAsStateWithLifecycle()
-                LaunchedEffect(state.status) { if (state.status == FormStatus.Saved) nav.popBackStack() }
-                BikeSheet(state, deps.today(), model::edit, model::submit) { nav.popBackStack() }
-            }
-            composable(TrackingRoute.SWIM_NEW) {
-                val model = viewModel { SwimViewModel(deps.api, deps.today(), refresh, deps.onUnauthorized) }
-                val state by model.state.collectAsStateWithLifecycle()
-                LaunchedEffect(state.status) { if (state.status == FormStatus.Saved) nav.popBackStack() }
-                SwimSheet(state, deps.today(), model::edit, model::submit) { nav.popBackStack() }
-            }
+            trackingFormRoutes(nav, deps)
             workoutDetailRoute(TrackingRoute.TRACKED_PATTERN, nav, deps, loadExercises)
         },
     )
+
+/** The bike and swim entry forms, shared by the Körper section and the old Tracking tab. */
+internal fun NavGraphBuilder.trackingFormRoutes(
+    nav: NavHostController,
+    deps: TrackingDeps,
+) {
+    val refresh: suspend () -> Unit = { deps.mirror.refreshSessions() }
+    composable(TrackingRoute.BIKE_NEW) {
+        val model = viewModel { BikeViewModel(deps.api, deps.today(), refresh, deps.onUnauthorized) }
+        val state by model.state.collectAsStateWithLifecycle()
+        LaunchedEffect(state.status) { if (state.status == FormStatus.Saved) nav.popBackStack() }
+        BikeSheet(state, deps.today(), model::edit, model::submit) { nav.popBackStack() }
+    }
+    composable(TrackingRoute.SWIM_NEW) {
+        val model = viewModel { SwimViewModel(deps.api, deps.today(), refresh, deps.onUnauthorized) }
+        val state by model.state.collectAsStateWithLifecycle()
+        LaunchedEffect(state.status) { if (state.status == FormStatus.Saved) nav.popBackStack() }
+        SwimSheet(state, deps.today(), model::edit, model::submit) { nav.popBackStack() }
+    }
 }
 
 /** #162: the Verlauf tab, and the workout detail below it (iOS `VerlaufView` → `WorkoutDetail`). */
@@ -136,7 +146,7 @@ fun historyTab(
  * The detail of one logged workout under [pattern]. The editor reads the mirror first, then the server; a
  * delete goes back to the list. "Übung hinzufügen" opens the catalog picker without bike, which is a session.
  */
-private fun NavGraphBuilder.workoutDetailRoute(
+internal fun NavGraphBuilder.workoutDetailRoute(
     pattern: String,
     nav: NavHostController,
     deps: TrackingDeps,
@@ -182,21 +192,29 @@ private fun sessionActions(
     override fun dismissFailure() = model.dismissFailure()
 }
 
+/** The body trackers' inputs: the measurement API, the Health import of the page, and the widgets. */
+class TrackingBody(
+    val measurements: MeasurementApi,
+    val import: TrackingImport = TrackingImport.None,
+    val widgets: WidgetRefresher = WidgetRefresher.None,
+)
+
+// One screen wiring the four tracker pages and their sheets; splitting it would pass the same ten states on.
+@Suppress("LongMethod")
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
-private fun TrackingStart(
+internal fun TrackingStart(
     nav: NavHostController,
     deps: TrackingDeps,
-    measurementsApi: MeasurementApi,
-    import: TrackingImport,
-    widgets: WidgetRefresher,
+    body: TrackingBody,
+    embedded: Boolean = false,
 ) {
     var page by rememberSaveable { mutableStateOf(TrackerPage.Weight) }
-    val weight = viewModel(key = "weight") { WeightViewModel(deps, widgets) }
+    val weight = viewModel(key = "weight") { WeightViewModel(deps, body.widgets) }
     val weightState by weight.state.collectAsStateWithLifecycle()
     val measurements =
         viewModel(key = "measurements") {
-            MeasurementViewModel(measurementsApi, deps::today, deps.onUnauthorized)
+            MeasurementViewModel(body.measurements, deps::today, deps.onUnauthorized)
         }
     val measurementState by measurements.state.collectAsStateWithLifecycle()
     val rides = viewModel(key = "rides") { HistoryViewModel(deps, WorkoutType.Bike) }
@@ -208,7 +226,7 @@ private fun TrackingStart(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(page, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            signedIn(deps.onUnauthorized) { import.run(page) }
+            signedIn(deps.onUnauthorized) { body.import.run(page) }
             when (page) {
                 TrackerPage.Weight -> weight.load()
                 TrackerPage.Measurements -> measurements.load()
@@ -220,28 +238,45 @@ private fun TrackingStart(
     if (trackingSheets(weight, weightState, measurements, measurementState, deps.today())) return
     val weekStart = DefaultCalendarRules.isoWeekStart(deps.today())
     val openTracked: (Session) -> Unit = { nav.navigate(TrackingRoute.tracked(it.id)) }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.destination_tracking)) },
-                actions = { TrackingAddButton(page, weight, measurements, nav) },
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.background,
-    ) { padding ->
+    val rows: LazyListScope.() -> Unit = {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PagePicker(page, Modifier.weight(1f)) { page = it }
+                if (embedded) TrackingAddButton(page, weight, measurements, nav)
+            }
+        }
+        when (page) {
+            TrackerPage.Weight -> weightPage(weightState, weightActions(weight))
+            TrackerPage.Measurements ->
+                measurementPage(measurementState, measurementActions(measurements))
+            TrackerPage.Bike -> sessionPage(ridesState, weekStart, sessionActions(rides, openTracked))
+            TrackerPage.Swim -> sessionPage(swimsState, weekStart, sessionActions(swims, openTracked))
+        }
+    }
+    if (embedded) {
         LazyColumn(
-            Modifier.padding(padding).fillMaxSize(),
+            Modifier.fillMaxSize(),
             contentPadding = PaddingValues(Dash.edge),
             verticalArrangement = Arrangement.spacedBy(Dash.gap),
-        ) {
-            item { PagePicker(page) { page = it } }
-            when (page) {
-                TrackerPage.Weight -> weightPage(weightState, weightActions(weight))
-                TrackerPage.Measurements ->
-                    measurementPage(measurementState, measurementActions(measurements))
-                TrackerPage.Bike -> sessionPage(ridesState, weekStart, sessionActions(rides, openTracked))
-                TrackerPage.Swim -> sessionPage(swimsState, weekStart, sessionActions(swims, openTracked))
-            }
+        ) { rows() }
+    } else {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.progress_body)) },
+                    actions = {
+                        TrackingAddButton(page, weight, measurements, nav)
+                        LocalProfileAccess.current?.invoke()
+                    },
+                )
+            },
+            containerColor = MaterialTheme.colorScheme.background,
+        ) { padding ->
+            LazyColumn(
+                Modifier.padding(padding).fillMaxSize(),
+                contentPadding = PaddingValues(Dash.edge),
+                verticalArrangement = Arrangement.spacedBy(Dash.gap),
+            ) { rows() }
         }
     }
 }
@@ -281,10 +316,11 @@ private fun trackingSheets(
 @Composable
 private fun PagePicker(
     selected: TrackerPage,
+    modifier: Modifier = Modifier,
     onSelect: (TrackerPage) -> Unit,
 ) {
     val pages = TrackerPage.entries
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
         pages.forEachIndexed { index, page ->
             SegmentedButton(
                 selected = page == selected,
