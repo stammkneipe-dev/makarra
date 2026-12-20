@@ -7,8 +7,7 @@ import { programRoutes } from "./programs";
 import { readyWorkoutRoutes } from "./ready-workouts";
 import { templateFromSessionRoutes } from "./template-from-session";
 import { templateRoutes } from "./templates";
-import type { Clock } from "./training-support";
-import { requireUser } from "./training-support";
+import { requireUser, type Clock } from "./training-support";
 
 /** Plans, templates, and routines. Every route is scoped to the bearer token's user. */
 export function planningRoutes(clock: Clock): Hono<{ Bindings: Env }> {
@@ -16,6 +15,8 @@ export function planningRoutes(clock: Clock): Hono<{ Bindings: Env }> {
   app.route("/api/coach", aiCoachRoutes(clock));
 
   app.use("/api/plans/*", requireUser);
+  app.use("/api/plan-editing", requireUser);
+  app.use("/api/plan-series/*", requireUser);
   app.use("/api/templates/*", requireUser);
   app.use("/api/sessions/:id/template", requireUser);
   app.use("/api/programs/*", requireUser);

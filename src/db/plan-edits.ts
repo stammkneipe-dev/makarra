@@ -142,7 +142,7 @@ export function invalidMove(message: string): ErrorBody {
 }
 
 /** The plan after a write, or undefined for a vanished row. */
-export async function readPlan(
+export function readPlan(
   db: Readonly<D1Database>,
   id: string,
   userId: string,

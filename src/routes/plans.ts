@@ -1,33 +1,20 @@
 import { Hono } from "hono";
-import type { z } from "zod";
-import {
-  deletePlan,
-  findPlan,
-  findPlanByRequest,
-  insertPlan,
-  listPlans,
-  updatePlan,
-} from "../db/plans";
-import { movePlan, replacePlanExercises } from "../db/plan-edit";
-import { startedConflict, staleConflict } from "../db/plan-edits";
+import { planSeriesRoutes } from "./plan-series";
+import { findPlan, findPlanByRequest, insertPlan, listPlans } from "../db/plans";
 import { berlinToday } from "../domain/dates";
-import type { Locale } from "../domain/locale";
 import { validationError } from "../http";
 import { planCreateSchema, planListQuerySchema, planPatchSchema } from "../plan-schemas";
 import { zodIssues } from "../schemas";
 import {
-  bodyStatus,
   cancelPlan,
-  moveRefusal,
+  deletePlanForUser,
+  patchPlan,
   planCapabilities,
   startPlan,
 } from "../services/plan-editing";
-import { prepareExercises, preparePlan } from "../services/plans";
-import { afterProgramPlan } from "../services/program-runs";
+import { preparePlan } from "../services/plans";
 import type { TrainingEnv, Clock } from "./training-support";
-import { notFound, sessionRefusal } from "./training-support";
-
-type PlanPatch = z.infer<typeof planPatchSchema>;
+import { notFound } from "./training-support";
 
 export function planRoutes(clock: Clock): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
@@ -37,6 +24,7 @@ export function planRoutes(clock: Clock): Hono<TrainingEnv> {
   app.route("/", planItemRoutes(clock));
   app.route("/", planPatchRoutes(clock));
   app.route("/", planEditRoutes(clock));
+  app.route("/", planSeriesRoutes(clock));
 
   return app;
 }
@@ -44,6 +32,7 @@ export function planRoutes(clock: Clock): Hono<TrainingEnv> {
 function planEditRoutes(clock: Clock): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
 
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/api/plan-editing", (c) => c.json({ plan_editing: planCapabilities() }));
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
@@ -57,6 +46,7 @@ function planEditRoutes(clock: Clock): Hono<TrainingEnv> {
     );
 
     if (!result.ok) return c.json(result.body, result.status);
+
     if (result.replay) c.header("X-Idempotent-Replay", "true");
 
     return c.json(result.plan);
@@ -73,6 +63,7 @@ function planEditRoutes(clock: Clock): Hono<TrainingEnv> {
     );
 
     if (!result.ok) return c.json(result.body, result.status);
+
     if (result.replay) c.header("X-Idempotent-Replay", "true");
 
     return c.json(result.plan);
@@ -153,70 +144,13 @@ function planItemRoutes(clock: Clock): Hono<TrainingEnv> {
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.delete("/api/plans/:id", async (c) => {
-    const userId = c.get("userId");
     const id = c.req.param("id");
-    const plan = await findPlan(c.env.DB, id, userId, c.get("locale"));
+    const result = await deletePlanForUser(c.env.DB, id, c.get("userId"), clock, c.get("locale"));
 
-    if (plan === undefined) return c.json(notFound("plan"), 404);
-    if (plan.started_at !== null) return c.json(startedConflict(id), 409);
-
-    const deleted = await deletePlan(c.env.DB, id, userId);
-
-    // The start signal may have landed between the read and the delete.
-    if (!deleted) return c.json(startedConflict(id), 409);
-
-    await afterProgramPlan(
-      c.env.DB,
-      plan,
-      { status: "deleted", sessionId: null, swapped: [] },
-      userId,
-      clock,
-      c.get("locale"),
-    );
-
-    return c.json({ deleted: true, id });
+    return result.ok ? c.json({ deleted: true, id }) : c.json(result.body, result.status);
   });
 
   return app;
-}
-
-/** The 400 for a session_id that is not the user's strength session, or undefined when it is fine. */
-async function refusedSession(
-  db: Readonly<D1Database>,
-  sessionId: string | null,
-  planSessionId: string | null,
-  userId: string,
-  locale: Locale,
-): Promise<ReturnType<typeof validationError> | undefined> {
-  if (sessionId === null || sessionId === planSessionId) return undefined;
-
-  const refused = await sessionRefusal(db, sessionId, userId, locale);
-
-  return refused === undefined
-    ? undefined
-    : validationError(refused, [{ path: "session_id", message: refused }]);
-}
-
-type PlanStatus = "planned" | "done" | "skipped";
-
-/** The stored fields a PATCH writes: omitted keys keep the plan's value, session_id is already resolved. */
-function patchFields(
-  plan: Readonly<{ planned_on: string; title: string; notes: string | null; status: PlanStatus }>,
-  patch: Readonly<{
-    planned_on?: string | undefined;
-    title?: string | undefined;
-    notes?: string | null | undefined;
-    status?: PlanStatus | undefined;
-  }>,
-  sessionId: string | null,
-) {
-  return {
-    planned_on: patch.planned_on ?? plan.planned_on,
-    title: patch.title ?? plan.title,
-    notes: patch.notes === undefined ? plan.notes : patch.notes,
-    status: patch.status ?? plan.status,
-    session_id: sessionId,
-  };
 }
 
 function planPatchRoutes(clock: Clock): Hono<TrainingEnv> {
@@ -224,107 +158,20 @@ function planPatchRoutes(clock: Clock): Hono<TrainingEnv> {
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.patch("/api/plans/:id", async (c) => {
-    const userId = c.get("userId");
-    const locale = c.get("locale");
-    const plan = await findPlan(c.env.DB, c.req.param("id"), userId, locale);
-
-    if (plan === undefined) return c.json(notFound("plan"), 404);
-
     const body = planPatchSchema.safeParse(await c.req.json().catch(() => {}));
 
     if (!body.success)
       return c.json(validationError("Invalid plan patch.", zodIssues(body.error.issues)), 400);
 
-    const patch: PlanPatch = body.data;
-    const expected = patch.expected_updated_at ?? null;
+    const now = clock();
 
-    if (expected !== null && expected !== plan.updated_at) return c.json(staleConflict(plan.id), 409);
+    const result = await patchPlan(c.env.DB, c.req.param("id"), c.get("userId"), body.data, {
+      now,
+      today: berlinToday(now),
+      locale: c.get("locale"),
+    });
 
-    const targetOn = patch.planned_on ?? plan.planned_on;
-    const moves = targetOn !== plan.planned_on;
-    const editsExercises = patch.exercises !== undefined;
-
-    if ((moves || editsExercises) && plan.started_at !== null)
-      return c.json(startedConflict(plan.id), 409);
-
-    if (editsExercises && plan.status !== "planned")
-      return c.json(
-        {
-          error: {
-            code: "conflict",
-            message: "Only a planned unit can be changed this way.",
-            details: { id: plan.id, reason: "not_planned" },
-          },
-        },
-        409,
-      );
-
-    if (moves) {
-      const refused = await moveRefusal(c.env.DB, plan, targetOn, berlinToday(clock()));
-
-      if (refused !== undefined) return c.json(refused, bodyStatus(refused));
-    }
-
-    const sessionId = patch.session_id === undefined ? plan.session_id : patch.session_id;
-
-    const refused = await refusedSession(
-      c.env.DB,
-      sessionId,
-      plan.session_id,
-      userId,
-      locale,
-    );
-
-    if (refused !== undefined) return c.json(refused, 400);
-
-    const fields = patchFields(plan, patch, sessionId);
-    const nowIso = new Date(clock()).toISOString();
-
-    let written: boolean;
-
-    if (editsExercises) {
-      const prepared = await prepareExercises(c.env.DB, patch.exercises ?? [], userId);
-
-      if (!prepared.ok) return c.json(prepared.body, prepared.status);
-
-      written = await replacePlanExercises(
-        c.env.DB,
-        plan.id,
-        userId,
-        fields,
-        prepared.exercises,
-        nowIso,
-        expected,
-      );
-    } else if (moves) {
-      written = await movePlan(c.env.DB, plan.id, userId, fields, nowIso, expected);
-    } else {
-      written = await updatePlan(c.env.DB, plan.id, userId, fields, nowIso, {
-        expectedRevision: expected,
-      });
-    }
-
-    if (!written) {
-      const current = await findPlan(c.env.DB, plan.id, userId, locale);
-
-      return c.json(
-        current?.started_at !== null && current?.started_at !== undefined
-          ? startedConflict(plan.id)
-          : staleConflict(plan.id),
-        409,
-      );
-    }
-
-    await afterProgramPlan(
-      c.env.DB,
-      plan,
-      { status: fields.status, sessionId, swapped: patch.swapped_exercise_ids ?? [] },
-      userId,
-      clock,
-      locale,
-    );
-
-    return c.json(await findPlan(c.env.DB, plan.id, userId, locale));
+    return result.ok ? c.json(result.plan) : c.json(result.body, result.status);
   });
 
   return app;

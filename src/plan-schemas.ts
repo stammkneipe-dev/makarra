@@ -126,3 +126,5 @@ export const planSetRowSchema = z.object({
   level: z.number().nullable(),
   warmup: z.number().transform((value) => value === 1),
 });
+
+export type PlanPatch = z.infer<typeof planPatchSchema>;

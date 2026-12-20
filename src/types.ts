@@ -6,6 +6,7 @@ import type {
 } from "./exercise-types";
 import type { E1rmEstimate } from "./muscle-types";
 import type { Bodyweight, DateString, Identity, Profile } from "./profile-types";
+import type { Plan, Weekday } from "./plan-types";
 
 export type * from "./exercise-types";
 
@@ -18,6 +19,8 @@ export type * from "./code-types";
 export type * from "./error-types";
 
 export type * from "./profile-types";
+
+export type * from "./plan-types";
 
 export type User = {
   id: string;
@@ -184,87 +187,6 @@ export type HistoryEntry = {
 
 export type ExerciseHistory = { exercise: LocalizedExercise; entries: HistoryEntry[] };
 
-export type PlanStatus = "planned" | "done" | "skipped";
-
-export type PlanSet = {
-  id: string;
-  set_number: number;
-  reps: number;
-  weight_kg: number | null;
-  rest_seconds: number;
-  duration_s: number | null;
-  distance_m: number | null;
-  level: number | null;
-  warmup: boolean;
-};
-
-export type PlanExercise = {
-  id: string;
-  exercise_id: string;
-  exercise_name: string;
-  exercise_name_de: string | null;
-  /** The name in the request's language (Accept-Language, ADR-019); falls back like display_name. */
-  exercise_display_name: string;
-  exercise_measure: ExerciseMeasure;
-  /** Equipment of the exercise (ADR-013 addendum). Barbell drives plate hints (ADR-029). */
-  exercise_equipment: ExerciseEquipment | null;
-  position: number;
-  notes: string | null;
-  /** Same number as adjacent entries: one superset, in position order (ADR-012); null is none. */
-  superset: number | null;
-  warmup_sets: PlanSet[];
-  /** Work sets only. */
-  sets: PlanSet[];
-};
-
-/** Where a plan came from (ADR-042); origin_on stays the series slot when planned_on moves. */
-export type PlanOrigin =
-  | {
-      kind: "manual";
-      origin_on: DateString;
-      origin_weekday: Weekday;
-      moved: boolean;
-    }
-  | {
-      kind: "routine";
-      template_id: string;
-      origin_on: DateString;
-      origin_weekday: Weekday;
-      moved: boolean;
-    }
-  | {
-      kind: "program";
-      program_run_id: string;
-      origin_on: DateString;
-      origin_weekday: Weekday;
-      moved: boolean;
-    };
-
-export type Plan = {
-  created_by_user_id?: string;
-  created_by_name?: string | null;
-  id: string;
-  client_request_id: string | null;
-  planned_on: DateString;
-  title: string;
-  notes: string | null;
-  status: PlanStatus;
-  session_id: string | null;
-  exercises: PlanExercise[];
-  created_at: string;
-  updated_at: string;
-  /** The program run that planned it (ADR Trainingspläne); null outside a program. */
-  program_run_id: string | null;
-  program_session: number | null;
-  origin: PlanOrigin;
-  /** Set by POST /api/plans/{id}/start; a started unit is protected from move, edit and delete. */
-  started_at: string | null;
-  /** Set by POST /api/plans/{id}/cancel; informational. */
-  cancelled_at: string | null;
-  /** A moved or exercise-edited plan; series alignment keeps it. */
-  edited_at: string | null;
-};
-
 export type AccountExport = {
   user: User;
   profile: Profile;
@@ -278,10 +200,6 @@ export type AccountExport = {
   exercise_settings: ExerciseSettings[];
 };
 
-/** ISO weekday: 1 is Monday, 7 is Sunday. */
-export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
-
-/** progressive: a routine plan takes each exercise's weight from its last session; fixed keeps the template's. */
 export type TemplateWeights = "progressive" | "fixed";
 
 export type TemplateSet = {
