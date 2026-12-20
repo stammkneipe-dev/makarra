@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -16,22 +19,46 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.DefaultWatchFlow
 import dev.stammkneipe.makarra.model.DraftSet
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.RestState
+import dev.stammkneipe.makarra.model.SetEntryInput
 import dev.stammkneipe.makarra.model.SetPath
+import dev.stammkneipe.makarra.model.WeightText
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.EditableStepper
 import dev.stammkneipe.makarra.ui.ProminentButton
-import dev.stammkneipe.makarra.ui.Stepper
 
 internal enum class SetValue { Reps, Weight }
 
@@ -75,7 +102,13 @@ internal fun SetAdjustmentBar(
     val label = DefaultWatchFlow.label(path, draft.exercises) ?: setLabel(exercise, set)
     val caption = "${exercise.name} · $label"
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = EDGE, vertical = GAP)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                // The manifest's adjustResize keeps the bar above the keyboard, as it did before.
+                .navigationBarsPadding()
+                .padding(horizontal = EDGE, vertical = GAP),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     caption,
@@ -112,19 +145,185 @@ private fun AdjustValue(
     set: DraftSet,
     actions: LiveActions,
 ) {
-    when (selected.field) {
+    val focus = LocalFocusManager.current
+    val labels =
+        when (selected.field) {
+            SetValue.Reps ->
+                stringResource(R.string.training_reps_minus) to stringResource(R.string.training_reps_plus)
+            SetValue.Weight ->
+                stringResource(R.string.training_weight_minus) to stringResource(R.string.training_weight_plus)
+        }
+    EditableStepper(
+        labels = labels,
+        onStep = { step ->
+            // The field's text leads while it is focused; a step changes the draft underneath it.
+            focus.clearFocus()
+            when (selected.field) {
+                SetValue.Reps -> actions.edit(selected.exercise, set.id, set.reps + step, set.weightKg)
+                SetValue.Weight -> {
+                    val kg = if (step > 0) heavier(set.weightKg) else lighter(set.weightKg)
+                    actions.edit(selected.exercise, set.id, set.reps, kg)
+                }
+            }
+        },
+    ) {
+        SetValueField(set, selected, actions)
+    }
+}
+
+/**
+ * Direct entry for the selected set value: the text is the field's own state, so `62,` is never
+ * rewritten mid-entry, and every readable keystroke reaches the draft at once. An empty weight is
+ * bodyweight. Done only closes the keyboard; the check button still completes the set.
+ */
+@Composable
+private fun SetValueField(
+    set: DraftSet,
+    selected: SetSelection,
+    actions: LiveActions,
+) {
+    val field = selected.field
+    val focus = LocalFocusManager.current
+    val stored = storedText(field, set)
+    var value by rememberSaveable(set.id, field, stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(stored))
+    }
+    var focused by remember(set.id, field) { mutableStateOf(false) }
+    val requester = remember(set.id, field) { FocusRequester() }
+    // The keyboard opens with the selection, all text selected so typing replaces it, not appends.
+    LaunchedEffect(set.id, field) {
+        value = TextFieldValue(stored, TextRange(0, stored.length))
+        requester.requestFocus()
+    }
+    // A step, bodyweight or another edit changes the draft from outside; typed text is never rewritten.
+    LaunchedEffect(stored, focused) { if (!focused) value = TextFieldValue(stored) }
+    val label = stringResource(if (field == SetValue.Reps) R.string.catalog_measure_reps else R.string.weight_field_kg)
+    val invalid = value.text.isNotEmpty() && !readable(field, value.text)
+    BasicTextField(
+        value = value,
+        onValueChange = { changed ->
+            value = filtered(field, changed)
+            applyValue(field, value.text, set, selected, actions)
+        },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .focusRequester(requester)
+                .onFocusChanged { state ->
+                    focused = state.isFocused
+                    // Leaving the field drops half-typed or unreadable text; it never reached the draft.
+                    if (!state.isFocused) value = TextFieldValue(stored)
+                }.semantics { contentDescription = label },
+        textStyle =
+            MaterialTheme.typography.titleMedium.copy(
+                fontFeatureSettings = "tnum",
+                textAlign = TextAlign.Center,
+                color = if (invalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            ),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        singleLine = true,
+        keyboardOptions =
+            KeyboardOptions(
+                keyboardType = if (field == SetValue.Reps) KeyboardType.Number else KeyboardType.Decimal,
+                imeAction = ImeAction.Done,
+            ),
+        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+        visualTransformation =
+            SetUnitText(
+                unit = if (field == SetValue.Reps) "×" else " " + stringResource(R.string.gym_kg),
+                placeholder = if (field == SetValue.Weight) stringResource(R.string.training_bodyweight) else "",
+                muted = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+    )
+}
+
+/** What the field shows when it opens: the draft's value, empty for bodyweight. */
+private fun storedText(
+    field: SetValue,
+    set: DraftSet,
+): String =
+    when (field) {
+        SetValue.Reps -> set.reps.toString()
+        SetValue.Weight -> set.weightKg?.let(WeightText::exact).orEmpty()
+    }
+
+/** The keyboard change kept to what the parser reads, with the cursor clamped to it. */
+private fun filtered(
+    field: SetValue,
+    changed: TextFieldValue,
+): TextFieldValue {
+    val next =
+        when (field) {
+            SetValue.Reps -> SetEntryInput.repsText(changed.text)
+            SetValue.Weight -> SetEntryInput.weightText(changed.text)
+        }
+    val selection = changed.selection
+    return TextFieldValue(
+        next,
+        TextRange(selection.start.coerceAtMost(next.length), selection.end.coerceAtMost(next.length)),
+    )
+}
+
+/** Every readable keystroke reaches the draft; unreadable or out-of-range text is kept, never saved. */
+private fun applyValue(
+    field: SetValue,
+    text: String,
+    set: DraftSet,
+    selected: SetSelection,
+    actions: LiveActions,
+) {
+    when (field) {
         SetValue.Reps ->
-            Stepper(
-                stringResource(R.string.training_reps_value, set.reps),
-                stringResource(R.string.training_reps_minus) to stringResource(R.string.training_reps_plus),
-            ) { actions.edit(selected.exercise, set.id, set.reps + it, set.weightKg) }
+            SetEntryInput.reps(text)?.let { actions.edit(selected.exercise, set.id, it, set.weightKg) }
         SetValue.Weight ->
-            Stepper(
-                weightText(set.weightKg),
-                stringResource(R.string.training_weight_minus) to stringResource(R.string.training_weight_plus),
-            ) {
-                val kg = if (it > 0) heavier(set.weightKg) else lighter(set.weightKg)
-                actions.edit(selected.exercise, set.id, set.reps, kg)
+            if (text.isBlank()) {
+                actions.edit(selected.exercise, set.id, set.reps, null)
+            } else {
+                SetEntryInput.weightKg(text)?.let { actions.edit(selected.exercise, set.id, set.reps, it) }
             }
     }
+}
+
+/** One parser for the field and its colour: reps are whole, weight takes both separators. */
+private fun readable(
+    field: SetValue,
+    text: String,
+): Boolean =
+    when (field) {
+        SetValue.Reps -> SetEntryInput.reps(text) != null
+        SetValue.Weight -> SetEntryInput.weightKg(text) != null
+    }
+
+/**
+ * The unit after the number and `Körper` while the weight is empty, drawn on top of the raw text:
+ * the field's value stays the digits the parser reads and the cursor never lands in the unit.
+ */
+private class SetUnitText(
+    private val unit: String,
+    private val placeholder: String,
+    private val muted: Color,
+) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val shown =
+            if (text.isNotEmpty()) {
+                buildAnnotatedString {
+                    append(text)
+                    // A half-typed `62,` shows no unit yet.
+                    if (text.last().isDigit()) {
+                        withStyle(SpanStyle(color = muted)) { append(unit) }
+                    }
+                }
+            } else {
+                AnnotatedString(placeholder, SpanStyle(color = muted))
+            }
+        return TransformedText(shown, clamped(text.length))
+    }
+
+    /** The cursor stays in the raw text; a tap on the drawn unit lands at its end. */
+    private fun clamped(length: Int): OffsetMapping =
+        object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int = offset
+
+            override fun transformedToOriginal(offset: Int): Int = offset.coerceAtMost(length)
+        }
 }

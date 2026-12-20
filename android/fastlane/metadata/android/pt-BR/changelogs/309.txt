@@ -1,0 +1,1 @@
+Força: digite repetições e peso do set diretamente, inclusive decimais. Nova navegação, editor de plano de treino e placeholders de carregamento.

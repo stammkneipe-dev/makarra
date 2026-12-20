@@ -1,0 +1,1 @@
+Strength: type set reps and weight directly, decimals included. New navigation, training plan editor and loading placeholders.
