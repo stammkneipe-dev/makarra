@@ -40,8 +40,8 @@ struct PlanItem: Equatable, Identifiable, Sendable {
     static let repsRange = 1...100
 
     let id: UUID
-    let exerciseID: String
-    let name: String
+    private(set) var exerciseID: String
+    private(set) var name: String
     private(set) var targets: Targets
     /// Warm-ups before the strength or hold sets (ADR-009); always empty on a cardio item.
     var warmups: [Lift] = [] {
@@ -93,6 +93,19 @@ struct PlanItem: Equatable, Identifiable, Sendable {
 
     /// For extensions in other files; `targets` stays read-only outside the type.
     mutating func setTargets(_ next: Targets) { targets = next }
+
+    /// "Übung ersetzen": keeps sets, reps, rest and weights while the new exercise has the same
+    /// kind and measure; a different kind starts from its own defaults.
+    mutating func replace<Row: ExerciseRow>(with exercise: Row) {
+        let keepsTargets = (exercise.kind == .cardio) == isCardio && (exercise.measure == .time) == isTimed
+        exerciseID = exercise.id
+        name = exercise.displayName
+        guard !keepsTargets else { return }
+        let fresh = PlanItem(id: id, exerciseID: exercise.id, name: exercise.displayName, targets: PlanItem(exercise: exercise).targets)
+        targets = fresh.targets
+        warmups = []
+        superset = nil
+    }
 
     var isCardio: Bool {
         if case .cardio = targets { return true }
@@ -319,6 +332,27 @@ struct PlanDraft: Equatable, Sendable {
 
     static func from(_ starter: Starter, requestID: String = newRequestID()) -> PlanDraft {
         PlanDraft(origin: .starter(starter.id), title: starter.title, items: starter.items, requestID: requestID)
+    }
+
+    /// An existing plan opened for editing before its start. Its day stays with the plan; moving is
+    /// the separate action on the week list, so the timing section is hidden.
+    static func from(_ plan: Plan, requestID: String = newRequestID()) -> PlanDraft {
+        let items = plan.exercises.map { exercise in
+            PlanItem(exerciseID: exercise.exerciseID, name: exercise.displayName, targets: PlanItem.targets(exercise.sets.map {
+                ($0.reps, $0.weightKg, $0.restSeconds, $0.cardio)
+            }, timed: exercise.isTimed), warmups: exercise.warmupSets.map {
+                .init(
+                    reps: $0.reps,
+                    weightKg: $0.weightKg,
+                    restSeconds: $0.restSeconds,
+                    holdSeconds: exercise.isTimed ? ($0.durationS ?? $0.cardio?.durationS) : nil)
+            })
+            .grouped(exercise.superset)
+        }
+        var draft = PlanDraft(origin: .fresh, title: plan.title, items: items, requestID: requestID)
+        draft.timing = .date
+        draft.date = plan.plannedOn
+        return draft
     }
 
     var tomorrow: CalendarDate? { CalendarDate.today(now: Date(), timeZone: Self.berlin)?.adding(days: 1) }

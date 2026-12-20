@@ -175,7 +175,7 @@ struct SetEffortWireTests {
         #expect(store.stored?.exercises[0].sets[0].rpe == 9.5)
         await model.toggleSet(exerciseID: exercise.id, setID: set.id)
         await model.finish()
-        let post = try #require(transport.requests.first { $0.httpMethod == "POST" })
+        let post = try #require(transport.requests.first { $0.httpMethod == "POST" && $0.url?.path == "/api/sessions" })
         let body = String(decoding: try #require(post.httpBody), as: UTF8.self)
         #expect(body.contains(#""set_type":"failure""#))
         #expect(body.contains(#""rpe":9.5"#))

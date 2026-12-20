@@ -5,6 +5,10 @@ struct PlanEditor: View {
     let planning: PlanningModel
     @Binding var draft: PlanDraft
     let save: () -> Void
+    /// Off while an existing plan's exercises are edited: its day changes through the move action.
+    var showsTiming = true
+    /// The navigation title; the planning sheet leaves it empty for "Training planen".
+    var heading: String?
     @State private var picking = false
     @State private var editing: EditedItem?
 
@@ -42,12 +46,12 @@ struct PlanEditor: View {
                 if draft.items.isEmpty { Text("Füge mindestens eine Übung hinzu.") }
             }
             .listRowBackground(Color.surface)
-            PlanTimingSection(draft: $draft)
+            if showsTiming { PlanTimingSection(draft: $draft) }
         }
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .environment(\.editMode, .constant(.active))
-        .navigationTitle("Training planen")
+        .navigationTitle(heading.map { Text($0) } ?? Text("Training planen"))
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Sichern", systemImage: "checkmark", role: .confirm, action: save)
@@ -59,7 +63,7 @@ struct PlanEditor: View {
         }
         .sheet(item: $editing) { edited in
             if let index = draft.items.firstIndex(where: { $0.id == edited.id }) {
-                PlanItemEditor(item: $draft.items[index])
+                PlanItemEditor(item: $draft.items[index], app: planning.app)
                     .presentationDetents([.medium])
             }
         }
@@ -143,11 +147,16 @@ private struct ItemRow: View {
 /// Sets of one exercise. Reps and weight, or duration and level, apply to every set.
 private struct PlanItemEditor: View {
     @Binding var item: PlanItem
+    let app: LoginState
+    @State private var replacing = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Button("Übung ersetzen", systemImage: "arrow.triangle.2.circlepath") { replacing = true }
+                }
                 Stepper(value: $item.setCount, in: PlanItem.setRange) {
                     LabeledContent(item.isCardio ? "Intervalle" : "Sätze", value: "\(item.setCount)")
                 }
@@ -159,6 +168,9 @@ private struct PlanItemEditor: View {
                     StrengthTargetRows(item: $item)
                     PlanWarmupSection(item: $item)
                 }
+            }
+            .sheet(isPresented: $replacing) {
+                ExercisePicker(app: app) { item.replace(with: $0) }
             }
             .navigationTitle(item.name)
             .navigationBarTitleDisplayMode(.inline)

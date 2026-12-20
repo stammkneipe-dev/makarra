@@ -109,7 +109,7 @@ struct FinishPlanTests {
         transport.set("PATCH /api/plans/p1", (200, planJSON))
         await model.retryPlanCompletion(try #require(model.unmarkedPlan))
         #expect(model.unmarkedPlan == nil)
-        let posts = transport.requests.filter { $0.httpMethod == "POST" }
+        let posts = transport.requests.filter { $0.httpMethod == "POST" && $0.url?.path == "/api/sessions" }
         #expect(posts.count == 1)
         let patch = try #require(transport.requests.last { $0.httpMethod == "PATCH" })
         #expect(String(decoding: try #require(patch.httpBody), as: UTF8.self).contains("\"session_id\":\"w1\""))

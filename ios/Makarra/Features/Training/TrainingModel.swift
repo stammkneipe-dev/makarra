@@ -214,6 +214,9 @@ final class TrainingModel {
         if warmups() { next.suggestMissingWarmups() }
         begin(next)
         prefillWeights()
+        // Marks the unit started for other devices (plan-editing contract). An older Worker
+        // answers 404; the workout still runs, so the failure is not surfaced here.
+        Task { _ = try? await app.send(.startPlan(id: plan.id)) }
     }
 
     func startFree() {
@@ -659,6 +662,10 @@ final class TrainingModel {
         guard !finishing else { return }
         if let current = draft, current.recorder == .watch {
             watch.end(WatchEnding(clientRequestID: current.clientRequestID, outcome: .discarded, at: now()))
+        }
+        // Clears the server's start mark so the unit is editable again (plan-editing contract).
+        if let planID = draft?.planID {
+            _ = try? await app.send(.cancelPlan(id: planID))
         }
         update(nil)
         await notifier.cancel()

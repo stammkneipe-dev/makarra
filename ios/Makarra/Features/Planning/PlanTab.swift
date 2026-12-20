@@ -13,10 +13,14 @@ struct PlanTab: View {
     @State private var model: PlanWeekModel
     @State private var planning: PlanningModel
     @State private var programs: ProgramModel
+    @State private var edits: PlanEditsModel
     @State private var path = NavigationPath()
     @State private var planSheet: PlanSheetRequest?
     @State private var howTo: ExerciseRef?
     @State private var doomed: Plan?
+    @State private var moving: Plan?
+    @State private var editingPlan: Plan?
+    @State private var seriesRequest: PlanSeriesRequest?
 
     init(
         app: LoginState,
@@ -36,6 +40,7 @@ struct PlanTab: View {
         _model = State(initialValue: week)
         _planning = State(initialValue: PlanningModel(app: app))
         _programs = State(initialValue: ProgramModel(app: app))
+        _edits = State(initialValue: PlanEditsModel(app: app))
     }
 
     private var today: CalendarDate? { CalendarDate.today(now: Date()) }
@@ -43,6 +48,7 @@ struct PlanTab: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                planHead
                 if training.draft != nil {
                     runningSection
                 }
@@ -61,7 +67,9 @@ struct PlanTab: View {
                     }
                     .listRowBackground(Color.surface)
                 }
-                programSection
+                if let run = programs.run, run.status != .active {
+                    programSection
+                }
                 planningSection
             }
             .scrollContentBackground(.hidden)
@@ -81,6 +89,45 @@ struct PlanTab: View {
                 PlanSheet(planning: planning, prefill: request.prefill) { plan in
                     training.start(plan: plan)
                     openToday()
+                }
+            }
+            .sheet(item: $moving) { plan in
+                if let today {
+                    PlanMoveSheet(
+                        plan: plan,
+                        today: today,
+                        week: model.week ?? PlanWeek.containing(plan.plannedOn),
+                        plans: model.plans,
+                        edits: edits,
+                        onMoved: { Task { await reload() } },
+                        onReload: { Task { await reload() } }
+                    )
+                }
+            }
+            .sheet(item: $editingPlan) { plan in
+                if let today {
+                    PlanEditSheet(
+                        plan: plan,
+                        planning: planning,
+                        edits: edits,
+                        today: today,
+                        onSaved: { Task { await reload() } },
+                        onReload: { Task { await reload() } }
+                    )
+                }
+            }
+            .sheet(item: $seriesRequest) { request in
+                if let today {
+                    PlanSeriesSheet(
+                        edits: edits,
+                        source: request.source,
+                        sourceTitle: request.title,
+                        today: today,
+                        change: request.change,
+                        currentWeekdays: request.currentWeekdays,
+                        sessionsPerWeek: request.sessionsPerWeek,
+                        onApplied: { Task { await reload() } }
+                    )
                 }
             }
             .confirmationDialog("Plan löschen?", item: $doomed, titleVisibility: .visible) { plan in
@@ -136,6 +183,7 @@ struct PlanTab: View {
                     } label: {
                         Image(systemName: "chevron.left").frame(minWidth: 44, minHeight: 44)
                     }
+                    .buttonStyle(.borderless)
                     .accessibilityLabel("Vorherige Woche")
                     Spacer(minLength: 0)
                     VStack(spacing: 2) {
@@ -153,6 +201,7 @@ struct PlanTab: View {
                     } label: {
                         Image(systemName: "chevron.right").frame(minWidth: 44, minHeight: 44)
                     }
+                    .buttonStyle(.borderless)
                     .accessibilityLabel("Nächste Woche")
                 }
                 if !week.contains(today ?? week.start) {
@@ -248,27 +297,57 @@ struct PlanTab: View {
                 }
             } header: {
                 Text(day.name())
+            } footer: {
+                if model.plans(on: day).isEmpty, programs.run?.status == .active || !planning.routines.isEmpty {
+                    Text("Wir planen automatisch für heute und die nächsten sechs Tage.")
+                }
             }
             .listRowBackground(Color.surface)
         }
     }
 
     private func card(_ plan: Plan) -> some View {
-        let startable = plan.plannedOn == today && plan.status == .planned
-        return PlanCard(
-            plan: plan,
-            showsDate: false,
-            programLine: plan.programLine(run: programs.run),
-            open: { howTo = $0 },
-            start: startable ? { start(plan) } : nil
-        )
+        let startable = plan.plannedOn == today && plan.status == .planned && plan.startedAt == nil
+        let running = training.draft?.planID == plan.id
+        let locked = plan.startedAt != nil || running
+        return VStack(alignment: .leading, spacing: Theme.Space.row) {
+            PlanCard(
+                plan: plan,
+                showsDate: false,
+                programLine: plan.programLine(run: programs.run),
+                open: { howTo = $0 },
+                start: startable ? { start(plan) } : nil
+            )
+            if running {
+                Label("Läuft gerade", systemImage: "lock")
+                    .typeRole(.caption)
+                    .foregroundStyle(Color.inkTertiary)
+            } else if plan.startedAt != nil {
+                Label("Gestartet · gesperrt", systemImage: "lock")
+                    .typeRole(.caption)
+                    .foregroundStyle(Color.inkTertiary)
+            } else if plan.status == .planned, edits.canMove || edits.canEditExercises {
+                HStack(spacing: Theme.Space.row) {
+                    if edits.canMove {
+                        Button("Verschieben", systemImage: "calendar.badge.clock") { moving = plan }
+                    }
+                    if edits.canEditExercises {
+                        Button("Bearbeiten", systemImage: "pencil") { editingPlan = plan }
+                    }
+                }
+                .font(.footnote)
+                .buttonStyle(.borderless)
+            }
+        }
         .swipeActions {
-            Button("Löschen", systemImage: "trash", role: .destructive) { doomed = plan }
-            if plan.status == .planned {
-                Button("Überspringen", systemImage: "forward") {
-                    Task {
-                        await training.skip(plan: plan)
-                        await model.load()
+            if !locked {
+                Button("Löschen", systemImage: "trash", role: .destructive) { doomed = plan }
+                if plan.status == .planned {
+                    Button("Überspringen", systemImage: "forward") {
+                        Task {
+                            await training.skip(plan: plan)
+                            await model.load()
+                        }
                     }
                 }
             }
@@ -276,8 +355,27 @@ struct PlanTab: View {
     }
 
     private func start(_ plan: Plan) {
+        Task { await edits.start(plan) }
         training.start(plan: plan)
         openToday()
+    }
+
+    private var planHead: some View {
+        PlanHead(
+            programs: programs,
+            planning: planning,
+            edits: edits,
+            openPrograms: { path.append(ProgramsEntry.list) },
+            openProgram: { path.append(ProgramRoute(id: $0)) },
+            editRoutine: { planSheet = PlanSheetRequest(prefill: .from($0)) },
+            changeSeries: { seriesRequest = $0 },
+            newPlan: { planSheet = PlanSheetRequest(prefill: nil) },
+            newRoutine: {
+                var draft = PlanDraft.empty()
+                draft.timing = .weekly
+                planSheet = PlanSheetRequest(prefill: draft)
+            }
+        )
     }
 
     private var programSection: some View {
@@ -322,5 +420,6 @@ struct PlanTab: View {
         await training.load()
         await planning.load()
         await programs.load()
+        await edits.load()
     }
 }

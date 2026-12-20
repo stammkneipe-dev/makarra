@@ -203,7 +203,7 @@ struct TrainingModelTests {
         // The Kraft tab offers "Als Vorlage speichern" for the saved workout.
         #expect(model.finished?.id == "w1")
 
-        let post = try #require(transport.requests.first { $0.httpMethod == "POST" })
+        let post = try #require(transport.requests.first { $0.httpMethod == "POST" && $0.url?.path == "/api/sessions" })
         let body = try #require(post.httpBody).utf8String
         #expect(body.contains("\"client_request_id\":\"\(requestID)\""))
         let patch = try #require(transport.requests.first { $0.httpMethod == "PATCH" })
@@ -220,7 +220,7 @@ struct TrainingModelTests {
         await model.finish()
         transport.routes = ["POST /api/sessions": (200, workoutJSON), "PATCH /api/plans/p1": (200, planJSON), "GET /api/plans": (200, #"{"plans":[]}"#)]
         await model.finish()
-        let posts = transport.requests.filter { $0.httpMethod == "POST" }.compactMap { $0.httpBody?.utf8String }
+        let posts = transport.requests.filter { $0.httpMethod == "POST" && $0.url?.path == "/api/sessions" }.compactMap { $0.httpBody?.utf8String }
         #expect(posts.count == 2)
         #expect(posts.allSatisfy { $0.contains(requestID) })
         #expect(model.draft == nil)

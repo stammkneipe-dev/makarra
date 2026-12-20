@@ -11,6 +11,7 @@ extension APIError {
             issues.isEmpty ? message : issues.map(\.message).joined(separator: "\n")
         case .notFound: String(localized: "Nicht gefunden.")
         case .conflict(let message, _): message
+        case .planConflict(let message, _, _): message
         case .server: String(localized: "Fehler auf dem Server. Bitte erneut versuchen.")
         case .clientOutdated: String(localized: "Bitte aktualisiere Makarra, um weiterzumachen.")
         case .rateLimited: String(localized: "Zu viele Versuche. Bitte später erneut versuchen.")

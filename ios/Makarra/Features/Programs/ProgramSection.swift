@@ -146,7 +146,7 @@ private struct ProgramRunCard: View {
 }
 
 /// "Tage ändern": none or exactly the plan's sessions per week.
-private struct ProgramDaysSheet: View {
+struct ProgramDaysSheet: View {
     let run: ProgramRun
     let save: ([Weekday]) -> Void
     @State private var fixed: Bool

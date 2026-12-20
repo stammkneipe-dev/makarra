@@ -172,10 +172,10 @@ private struct PlanOverview: View {
     }
 
     private func card(_ plan: Plan, showsDate: Bool, start: (() -> Void)?) -> some View {
-        PlanCard(plan: plan, showsDate: showsDate, programLine: plan.programLine(run: programs.run), open: { howTo = $0 }, start: start)
+        PlanCard(plan: plan, showsDate: showsDate, programLine: plan.programLine(run: programs.run), open: { howTo = $0 }, start: plan.startedAt == nil ? start : nil)
             .swipeActions {
-                Button("Löschen", systemImage: "trash", role: .destructive) { doomed = plan }
-                if plan.status == .planned {
+                if plan.isEditable {
+                    Button("Löschen", systemImage: "trash", role: .destructive) { doomed = plan }
                     Button("Überspringen", systemImage: "forward") { Task { await training.skip(plan: plan) } }
                 }
             }
@@ -343,6 +343,11 @@ struct PlanCard: View {
                 Text(notes)
                     .typeRole(.subhead)
                     .foregroundStyle(Color.inkSecondary)
+            }
+            if let origin = plan.origin, origin.moved, let on = origin.originOn {
+                Label("Ursprünglich \(on.name(.abbreviated))", systemImage: "arrow.uturn.backward")
+                    .typeRole(.caption)
+                    .foregroundStyle(Color.inkTertiary)
             }
             ForEach(plan.exercises) { exercise in
                 PlanExerciseRow(exercise: exercise, open: open)
