@@ -239,7 +239,10 @@ private fun ExerciseDialog(
     onPick: (Exercise) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val exercises by produceState(emptyList<Exercise>(), target) {
+    val onlyMine =
+        dev.stammkneipe.makarra.ui.exercises.LocalGymScope.current
+            ?.onlyMine
+    val exercises by produceState(emptyList<Exercise>(), target, onlyMine) {
         value = loadCatalog().filter { it.kind != ExerciseKind.Bike }
     }
     AlertDialog(

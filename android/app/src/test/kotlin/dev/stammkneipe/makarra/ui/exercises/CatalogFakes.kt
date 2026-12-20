@@ -30,6 +30,7 @@ internal class CatalogFakeApi : MakarraApi by unexpected {
     override suspend fun exercises(
         locale: String,
         includeArchived: Boolean,
+        gym: String?,
     ): List<Exercise> {
         calls += "exercises"
         return exercisesReply()

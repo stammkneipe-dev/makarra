@@ -30,7 +30,9 @@ import dev.stammkneipe.makarra.model.MuscleRole
 import dev.stammkneipe.makarra.model.canSwapWith
 import dev.stammkneipe.makarra.model.isAvailableAt
 import dev.stammkneipe.makarra.model.rankedAt
+import dev.stammkneipe.makarra.ui.exercises.GymFilterChip
 import dev.stammkneipe.makarra.ui.exercises.LocalGymEquipment
+import dev.stammkneipe.makarra.ui.exercises.LocalGymScope
 import dev.stammkneipe.makarra.ui.exercises.label
 
 /**
@@ -75,7 +77,8 @@ internal fun SwapExerciseContent(
     var suggestions by remember { mutableStateOf<List<Exercise>?>(null) }
     var offline by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(exercise.exerciseId) {
+    val onlyMine = LocalGymScope.current?.onlyMine
+    LaunchedEffect(exercise.exerciseId, onlyMine) {
         catalog = loadExercises()
         suggestions =
             runCatching { loadSimilar(exercise.exerciseId) }
@@ -97,6 +100,7 @@ internal fun SwapExerciseContent(
             }
         ).rankedAt(equipment)
     Column {
+        GymFilterChip()
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
