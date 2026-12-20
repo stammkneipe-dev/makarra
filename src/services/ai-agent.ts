@@ -7,6 +7,9 @@ import { finish, offline, type Provider, type Failure } from "./ai-provider";
 import { explain, type CoachRequest } from "./ai-proposal";
 import type { Action } from "./ai-schema";
 import { preview } from "./ai-titles";
+import { transcript, type Emit, type Transcript } from "./ai-transcript";
+
+export type { Emit } from "./ai-transcript";
 
 const instructions = `You are the user's personal trainer in Makarra. Scope: their own training, plans, exercises, progress, bodyweight, basic nutrition for their training goal, and using Makarra. Reply in the language of their message; in German use a casual "du".
 Talk to one person. Answer what they actually asked first. Pick one detail they gave you or you read (time, equipment, last set, how they felt) and explain what that changes for them. If they missed training, help them find a manageable way back without guilt. Recognise a specific effort when warranted, never judge a weigh-in. Don't invent goals or progress.
@@ -40,12 +43,6 @@ export type Reply = {
   readonly text: string;
   readonly card: Card | null;
 };
-
-/** Live progress for a streamed answer; the JSON path passes none. */
-export interface Emit {
-  readonly reading: (tool: string) => void;
-  readonly delta: (text: string) => void;
-}
 
 function model(config: Provider, allowed: () => Promise<boolean>, transport: typeof fetch) {
   return new OpenAI({
@@ -103,7 +100,7 @@ type Completed = {
   }[];
 };
 
-/** Starts the SDK tool loop, streamed when `emit` is given; it aborts on a proposal or the budget. */
+/** Starts the SDK tool loop, streamed when `out.live` is set; it aborts on a proposal or the budget. */
 function start(
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the SDK client is a mutable runtime object.
   client: OpenAI,
@@ -111,9 +108,9 @@ function start(
   work: Readonly<ReturnType<typeof turn>>,
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- collects tool names for the request log line.
   used: string[],
-  emit: Emit | undefined,
-  collect: (delta: string) => void,
+  out: Transcript,
 ) {
+  const emit = out.live;
   const deadline = Date.now() + TOOL_BUDGET_MS;
 
   const options = {
@@ -135,10 +132,11 @@ function start(
   return client.chat.completions
     .runTools({ ...work.params, stream: true }, options)
     .on("functionToolCall", onCall)
-    .on("content", collect);
+    .on("chunk", out.chunk)
+    .on("chatCompletion", out.pause);
 }
 
-/** A tool call may have its own prose. Only publish deltas belonging to a final answer. */
+/** Streamed answers go out as they arrive, so the answer is the transcript the client saw. */
 async function toolRounds(
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the SDK client is a mutable runtime object.
   client: OpenAI,
@@ -146,27 +144,18 @@ async function toolRounds(
   work: Readonly<ReturnType<typeof turn>>,
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- collects tool names for the request log line.
   used: string[],
-  emit: Emit | undefined,
+  out: Transcript,
 ): Promise<Rounds> {
-  const chunks: string[] = [];
-
-  const runner = start(client, work, used, emit, (delta) => {
-    chunks.push(delta);
-  });
+  const runner = start(client, work, used, out);
 
   try {
     const choice: Completed["choices"][number] | undefined = (await runner.finalChatCompletion())
       .choices[0];
 
-    const text = replyText.safeParse(choice?.message.content);
+    const text = replyText.safeParse(out.told(choice?.message.content ?? ""));
 
-    if (work.proposals.length === 0 && choice?.finish_reason === "stop" && text.success) {
-      if (chunks.join("") === text.data) {
-        for (const chunk of chunks) emit?.delta(chunk);
-      } else emit?.delta(text.data);
-
+    if (work.proposals.length === 0 && choice?.finish_reason === "stop" && text.success)
       return { kind: "answer", text: text.data };
-    }
   } catch (error) {
     const aborted = error instanceof OpenAI.APIUserAbortError;
 
@@ -246,16 +235,19 @@ export async function runAgent(
   const used: string[] = [];
   let outcome = "error";
 
+  const out = transcript(emit);
+
   try {
-    const rounds = await toolRounds(client, work, used, emit);
+    const rounds = await toolRounds(client, work, used, out);
     outcome = rounds.kind;
 
     if (rounds.kind === "answer") return { kind: "reply", text: rounds.text, card: null };
 
     if (rounds.kind === "wrap-up") {
       const guarded = consentedFetch(allowed, transport);
+      const reply = await wrapUp(config, guarded, rounds.messages, out.live, remaining());
 
-      return await wrapUp(config, guarded, rounds.messages, emit, remaining());
+      return reply.kind === "reply" ? { ...reply, text: out.told(reply.text) } : reply;
     }
 
     const prepared = await prepareProposal(ctx, conversation, rounds.action);
@@ -264,9 +256,9 @@ export async function runAgent(
     const { pending, request, proposal } = prepared;
     const { completions } = client.chat;
     const name = config.COACH_MODEL;
-    const text = await explain(completions, name, request, proposal, remaining(), emit);
+    const text = await explain(completions, name, request, proposal, remaining(), out.live);
 
-    return { kind: "reply", text, card: pending };
+    return { kind: "reply", text: out.told(text), card: pending };
   } catch (error) {
     const failure = z.object({ status: z.int() }).safeParse(error);
 

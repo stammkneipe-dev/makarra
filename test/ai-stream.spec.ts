@@ -14,6 +14,8 @@ import {
   names,
   events,
   gateway,
+  held,
+  readUntil,
   recording,
   sse,
   toolCall,
@@ -55,6 +57,33 @@ it("streams status, deltas and done in order", async () => {
   expect(got[0]?.data).toEqual({ step: "thinking" });
   expect(got[1]?.data).toEqual({ step: "reading", tool: "get_bodyweight_trend" });
   expect(got.at(-1)?.data).toEqual({ text: "Dein Trend ist stabil.", card: null });
+});
+
+it("sends the first delta before the upstream answer has finished", async () => {
+  const { ctx } = await setup("ai-sse-live");
+  const { response, feed } = held();
+  const [first = "", ...rest] = (await streamed("Erst ", "dann der Rest.").text()).split("\n\n");
+
+  const stream = streamChat(
+    ctx,
+    { id: crypto.randomUUID(), message: "Wie geht es weiter?" },
+    "test",
+    config,
+    gateway(response),
+  );
+
+  await feed.write(first + "\n\n");
+  const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
+  const early = await readUntil(reader, "event: delta");
+
+  expect(early).toContain('event: delta\ndata: {"text":"Erst"}');
+  expect(early).not.toContain("event: done");
+
+  await feed.write(rest.join("\n\n"));
+  await feed.close();
+  const all = await readUntil(reader, null, early);
+
+  expect(all).toContain('event: done\ndata: {"text":"Erst dann der Rest.","card":null}');
 });
 
 it("streams a refusal as delta and done", async () => {
