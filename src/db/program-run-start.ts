@@ -5,7 +5,8 @@ import type { RunCopy } from "../domain/programs";
 import type { ProgressionRule } from "../program-types";
 import type { Weekday } from "../types";
 import { scheduleRun } from "./program-schedule";
-import { endRun, loadRun } from "./program-runs";
+import { endRun } from "./program-end";
+import { loadRun } from "./program-runs";
 import { lastSessionWeights } from "./routines";
 
 /** What a run copies from a program or an earlier run. */

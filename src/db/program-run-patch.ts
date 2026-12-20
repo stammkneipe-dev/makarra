@@ -4,7 +4,8 @@ import { plannedExercises, nextNumber, sessionsTotal, workoutTitle } from "../do
 import type { Weekday } from "../types";
 import { insertPlan } from "./plans";
 import { scheduleRun } from "./program-schedule";
-import { endRun, loadRun, openPlans, PLAN_NOTES } from "./program-runs";
+import { endRun } from "./program-end";
+import { loadRun, openPlans, PLAN_NOTES } from "./program-runs";
 
 export type RunChanges = {
   readonly weekdays?: readonly Weekday[] | undefined;
@@ -33,11 +34,15 @@ function weekdayStatements(
       .bind(runId, JSON.stringify(weekdays)),
     db
       .prepare(
-        "DELETE FROM plans WHERE program_run_id = ?1 AND status = 'planned' AND planned_on >= ?2",
+        "DELETE FROM plans WHERE program_run_id = ?1 AND status = 'planned' AND planned_on >= ?2" +
+          " AND started_at IS NULL AND edited_at IS NULL",
       )
       .bind(runId, tomorrow),
     db
-      .prepare("DELETE FROM program_run_days WHERE run_id = ?1 AND planned_on >= ?2")
+      .prepare(
+        "DELETE FROM program_run_days WHERE run_id = ?1 AND planned_on >= ?2 AND (plan_id IS NULL" +
+          " OR plan_id NOT IN (SELECT id FROM plans WHERE started_at IS NOT NULL OR edited_at IS NOT NULL))",
+      )
       .bind(runId, tomorrow),
   ];
 }

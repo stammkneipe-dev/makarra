@@ -137,6 +137,19 @@ export const schemas6 = {
         description:
           "With status done (issue #276): exercises the workout swapped out. The program leaves their progression alone instead of counting a partial target as missed. Not stored.",
       },
+      expected_updated_at: {
+        type: "string",
+        description:
+          "Optimistic concurrency (ADR-042): the plan's updated_at that the client last read. A mismatch is 409 with details.reason stale.",
+      },
+      exercises: {
+        type: "array",
+        minItems: 1,
+        maxItems: 30,
+        description:
+          "Replaces the plan's exercises before start (ADR-042). Needs status planned and no started_at; marks the plan edited. Origin and program number stay.",
+        items: { $ref: "#/components/schemas/PlanCreate/properties/exercises/items" },
+      },
     },
   },
 
@@ -206,6 +219,31 @@ export const schemas6 = {
       achieved: {
         type: "boolean",
       },
+    },
+  },
+  PlanEditing: {
+    type: "object",
+    required: [
+      "version",
+      "start",
+      "cancel",
+      "move",
+      "edit_exercises",
+      "series_preview",
+      "series_apply",
+      "week_scope",
+      "revision",
+    ],
+    properties: {
+      version: { const: 1 },
+      start: { const: true },
+      cancel: { const: true },
+      move: { const: true },
+      edit_exercises: { const: true },
+      series_preview: { const: true },
+      series_apply: { const: true },
+      week_scope: { const: true, description: "Preview and apply accept week_start." },
+      revision: { const: "updated_at" },
     },
   },
 };

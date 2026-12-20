@@ -344,6 +344,21 @@ A coach agent writes a plan ahead of time; the app works through it on the day. 
 
 `GET /api/plans?from=&to=` lists the user's plans oldest `planned_on` first, both bounds inclusive. `POST /api/plans` creates one; a repeated `client_request_id` returns `200` with `X-Idempotent-Replay: true`. `GET`, `PATCH` (`planned_on`, `title`, `notes`, `status`, `session_id`) and `DELETE /api/plans/:id`. Only global or own strength exercises can be planned: unknown is `404`, bike is `409`. A linked `session_id` must be the user's own strength session, otherwise `400`. Deleting an exercise a plan uses is `409`. Export includes plans, and account delete removes them through the cascade.
 
+### Editing running plans (ADR-042)
+
+`makarra-plan-api.md` is the binding client contract. `plans` gains `origin_on`, `origin_weekday`, `edited_at`, `started_at`, `cancelled_at` (migration `0046`); `origin_on`/`origin_weekday` keep the series slot apart from `planned_on`. Every plan response carries `origin` (`manual | routine | program`), `started_at`, `cancelled_at` and `edited_at`; `updated_at` is the revision.
+
+- `GET /api/plan-editing` is the feature probe. An old Worker answers `404`.
+- `POST /api/plans/{id}/start` and `/cancel` are the cross-device start signal. A started unit refuses move, exercise edit and delete with `409` reason `started`.
+- `PATCH /api/plans/{id}` accepts `expected_updated_at` (`409 stale`) and a full `exercises` list (before start, marks the plan edited). A one-off move stays in the plan's ISO week, from today, refuses a same-series target (`409 target_occupied`) and keeps a program unit between its neighbours (`409 order`). The origin day and the target day stay handled, so no duplicate is generated.
+- `POST /api/plan-series/preview` and `/apply` change a routine or run permanently, or with `week_start` only that week. Preview lists moves, edits, skips, keeps and conflicts with a `revision`; apply requires the same revision (`409 stale_preview`) and no conflicts (`409 series_conflict`). Untouched open plans from tomorrow are aligned; started, edited, done, skipped and legacy-exception plans keep their date, number and content. `skip_plan_ids` reduces the frequency once.
+- Permanent weekday changes rewrite the origin to the new slot so a second change maps correctly. Program scheduling reserves protected numbers, and run patches or endings never delete a started or edited unit.
+
+Checklist:
+
+- [x] Migration, origin/start/cancel, revision-guarded PATCH, series preview/apply (week and permanent), generators
+- [x] OpenAPI, ADR-042, client contract `makarra-plan-api.md`, D1 tests
+
 ## Barbell plates
 
 ADR-029, issue #275. Migration `0028` adds `profiles.bar_weight_kg` (default 20, 0–50 in 0.5 steps) and `profiles.enabled_plates_kg` (JSON list, subset of 25/20/15/10/5/2.5/1.25, default all, largest first). `GET/PATCH /api/profile` carry both fields (add only, rule 6); no MCP. Session and plan entries carry `exercise_equipment` (null on catalog rows, like `exercise_measure`). The pure `platesPerSide` in `src/domain/plates.ts` is greedy largest-first per side in whole grams: `exact`, `nearest` (greedy load or greedy plus one smallest plate, ties below; signed `deltaKg`), `belowBar`, `noPlates`. Shared vectors live in `data/plates-vectors.json`, read by the TS, Swift, and Kotlin tests; iOS and Android port the algorithm 1:1 and cache the last profile for offline live use.
