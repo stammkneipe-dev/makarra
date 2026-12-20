@@ -1,13 +1,13 @@
 import { Hono } from "hono";
 import { localizedExercises } from "../db/exercise-translations";
-import { findExercise, listExercises } from "../db/exercises";
+import { findExercise } from "../db/exercises";
 import { exerciseLastUsed } from "../db/stats";
 import type { SimilarExercise } from "../domain/similar-exercises";
 import { similarExercises } from "../domain/similar-exercises";
 import type { SessionProposalEntry } from "../domain/session-proposal";
 import { proposeSession, tappedMuscles } from "../domain/session-proposal";
 import { validationError } from "../http";
-import { availableEquipment } from "../services/gyms";
+import { gymExercises, swapCatalog } from "../services/gym-exercises";
 import { listQuerySchema, sessionProposalQuerySchema, zodIssues } from "../schemas";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
@@ -75,13 +75,14 @@ function similarRoutes(): Hono<TrainingEnv> {
     if (!query.success)
       return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
 
-    const catalog = await listExercises(c.env.DB, userId, "active");
+    const { catalog, filter } = await swapCatalog(c.env.DB, userId);
 
+    // Denied exercises never appear; the rest rank by what the gym shows (ADR-038).
     const ranked = similarExercises(
       exercise,
       catalog,
       await exerciseLastUsed(c.env.DB, userId),
-      await availableEquipment(c.env.DB, userId),
+      filter,
     ).slice(0, query.data.limit);
 
     const localized = await localizedExercises(
@@ -127,7 +128,7 @@ function sessionProposalRoutes(): Hono<TrainingEnv> {
 
     const ranked = proposeSession(
       muscles,
-      await listExercises(c.env.DB, userId, "active"),
+      await gymExercises(c.env.DB, userId, "active", "active"),
       await exerciseLastUsed(c.env.DB, userId),
       query.data.limit,
     );

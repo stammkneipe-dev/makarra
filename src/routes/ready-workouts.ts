@@ -2,9 +2,9 @@ import { Hono } from "hono";
 import { listReadyWorkouts, findReadyWorkout } from "../db/ready-workouts";
 import { fittingItems } from "../domain/workout-catalog";
 import { validationError } from "../http";
-import { availableQuerySchema } from "../program-schemas";
-import { readyWorkoutPlanSchema } from "../ready-workout-schemas";
+import { readyWorkoutPlanSchema, readyWorkoutQuerySchema } from "../ready-workout-schemas";
 import { zodIssues } from "../schemas";
+import { gymWorkouts } from "../services/gym-exercises";
 import { planReadyWorkout } from "../services/ready-workouts";
 import type { TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
@@ -15,14 +15,18 @@ export function readyWorkoutRoutes(): Hono<TrainingEnv> {
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/api/ready-workouts", async (c) => {
-    const query = availableQuerySchema.safeParse(c.req.query());
+    const query = readyWorkoutQuerySchema.safeParse(c.req.query());
 
     if (!query.success)
       return c.json(validationError("Invalid query.", zodIssues(query.error.issues)), 400);
 
     const workouts = await listReadyWorkouts(c.env.DB, c.get("locale"));
 
-    return c.json({ ready_workouts: fittingItems(workouts, query.data.available) });
+    const fitting = fittingItems(workouts, query.data.available);
+
+    return c.json({
+      ready_workouts: await gymWorkouts(c.env.DB, c.get("userId"), fitting, query.data.gym),
+    });
   });
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.

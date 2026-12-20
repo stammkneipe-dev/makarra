@@ -103,7 +103,7 @@ private val Frequency.label: String
             },
         )
 
-private val Experience.label: String
+internal val Experience.label: String
     @Composable get() =
         stringResource(
             when (this) {

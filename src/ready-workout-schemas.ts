@@ -1,3 +1,4 @@
+import { availableQuerySchema } from "./program-schemas";
 import { z } from "zod";
 import { WORKOUT_CATEGORIES } from "./domain/workout-catalog";
 import type { WorkoutCategory } from "./domain/workout-catalog";
@@ -53,3 +54,8 @@ export const readyWorkoutPlanSchema = z
     client_request_id: z.string().trim().min(1).max(200).optional(),
   })
   .readonly();
+
+/** ?available= plus gym=active: leave out workouts the active gym cannot do (ADR-038). */
+export const readyWorkoutQuerySchema = availableQuerySchema.extend({
+  gym: z.enum(["all", "active"]).default("all"),
+});

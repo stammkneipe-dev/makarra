@@ -71,6 +71,7 @@ private fun AppLocals(
 ) {
     val home by graph.equipment.equipment.collectAsStateWithLifecycle(HomeEquipment())
     CompositionLocalProvider(
+        dev.stammkneipe.makarra.ui.ai.LocalAiApi provides graph.api,
         LocalGymEquipment provides equipment,
         LocalHomeEquipment provides home,
         LocalShareSource provides graph.shareSource,

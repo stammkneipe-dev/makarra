@@ -17,6 +17,9 @@ importers:
       hono:
         specifier: 4.13.22
         version: 4.13.22
+      openai:
+        specifier: 6.49.0
+        version: 6.49.0(ws@8.21.0)(zod@4.6.7)
       openid-client:
         specifier: 6.9.0
         version: 6.9.0
@@ -26,7 +29,7 @@ importers:
     devDependencies:
       '@cloudflare/vitest-plugin':
         specifier: 1.9.2
-        version: 1.9.2(@types/node@26.6.6)(vitest@4.1.12(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)))
+        version: 1.9.2(@types/node@26.6.6)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)))
       '@oxlint/plugins':
         specifier: 1.78.0
         version: 1.78.0
@@ -50,10 +53,10 @@ importers:
         version: 6.0.3
       vitest:
         specifier: 4.1.12
-        version: 4.1.12(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2))
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2))
       wrangler:
         specifier: 4.168.0
-        version: 4.168.0(@types/node@26.6.6)(vitest@4.1.12(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)))
+        version: 4.168.0(@types/node@26.6.6)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)))
 
 packages:
 
@@ -458,6 +461,10 @@ packages:
   '@modelcontextprotocol/server@2.4.0':
     resolution: {integrity: sha512-rgR9yxSaAJ+bcsi/XroT/S2AfPiIWloXAnrdfYSCms9ivVju0ishu/wW0J21Ho6+ZOR1r7RyeRbjiRuF87ix5Q==}
     engines: {node: '>=20'}
+
+  '@opentelemetry/api@1.10.0':
+    resolution: {integrity: sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==}
+    engines: {node: '>=8.0.0'}
 
   '@oxc-project/types@0.160.0':
     resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
@@ -1312,6 +1319,26 @@ packages:
     resolution: {integrity: sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q==}
     engines: {node: '>=12.20.0'}
 
+  openai@6.49.0:
+    resolution: {integrity: sha512-aYCc0C6L864eR6WSYIwQGyXriw/nIyZx0ObvhzOEVuk0zoBDpynjSbrionWI7q65B5H8jJX0DXR9snEzM6bfPg==}
+    peerDependencies:
+      '@aws-sdk/credential-provider-node': '>=3.972.0 <4'
+      '@smithy/hash-node': '>=4.3.0 <5'
+      '@smithy/signature-v4': '>=5.4.0 <6'
+      ws: ^8.18.0
+      zod: ^3.25 || ^4.0
+    peerDependenciesMeta:
+      '@aws-sdk/credential-provider-node':
+        optional: true
+      '@smithy/hash-node':
+        optional: true
+      '@smithy/signature-v4':
+        optional: true
+      ws:
+        optional: true
+      zod:
+        optional: true
+
   openid-client@6.9.0:
     resolution: {integrity: sha512-2IvamJR8PAnWHngaCsGGA8TYfcLI2egvuqa9cOQYHIISwIUhxJwwwcCnkgVX95fzZ6J0TAna0aVGUMOxnPeRqg==}
 
@@ -1647,12 +1674,12 @@ snapshots:
     optionalDependencies:
       workerd: 1.20261123.1
 
-  '@cloudflare/vitest-plugin@1.9.2(@types/node@26.6.6)(vitest@4.1.12(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)))':
+  '@cloudflare/vitest-plugin@1.9.2(@types/node@26.6.6)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)))':
     dependencies:
       cjs-module-lexer: 1.2.3
       esbuild: 0.28.2
       miniflare: 5.20261123.1-beta(@types/node@26.6.6)
-      vitest: 4.1.12(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2))
+      vitest: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2))
       zod: 4.6.6
     transitivePeerDependencies:
       - '@types/node'
@@ -1677,14 +1704,14 @@ snapshots:
 
   '@cloudflare/workers-oauth-provider@1.4.0': {}
 
-  '@cloudflare/workers-utils@0.57.0(vitest@4.1.12(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)))':
+  '@cloudflare/workers-utils@0.57.0(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)))':
     dependencies:
       '@cspotcode/source-map-support': 0.8.1
       chalk: 5.3.0
       dotenv: 16.3.1
       undici: 7.30.2
     optionalDependencies:
-      vitest: 4.1.12(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2))
+      vitest: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2))
 
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
@@ -1896,6 +1923,9 @@ snapshots:
     dependencies:
       '@modelcontextprotocol/core': 2.4.0
       zod: 4.6.7
+
+  '@opentelemetry/api@1.10.0':
+    optional: true
 
   '@oxc-project/types@0.160.0': {}
 
@@ -2530,6 +2560,11 @@ snapshots:
 
   obug@2.2.1: {}
 
+  openai@6.49.0(ws@8.21.0)(zod@4.6.7):
+    optionalDependencies:
+      ws: 8.21.0
+      zod: 4.6.7
+
   openid-client@6.9.0:
     dependencies:
       jose: 6.2.19
@@ -2764,7 +2799,7 @@ snapshots:
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
 
-  vitest@4.1.12(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)):
+  vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)):
     dependencies:
       '@vitest/expect': 4.1.12
       '@vitest/mocker': 4.1.12(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2))
@@ -2787,6 +2822,7 @@ snapshots:
       vite: 8.4.0(@types/node@26.6.6)(esbuild@0.28.2)
       why-is-node-running: 2.3.0
     optionalDependencies:
+      '@opentelemetry/api': 1.10.0
       '@types/node': 26.6.6
     transitivePeerDependencies:
       - msw
@@ -2815,11 +2851,11 @@ snapshots:
       '@cloudflare/workerd-linux-arm64': 1.20261123.1
       '@cloudflare/workerd-windows-64': 1.20261123.1
 
-  wrangler@4.168.0(@types/node@26.6.6)(vitest@4.1.12(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2))):
+  wrangler@4.168.0(@types/node@26.6.6)(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2))):
     dependencies:
       '@cloudflare/kv-asset-handler': 0.5.1
       '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261123.1)
-      '@cloudflare/workers-utils': 0.57.0(vitest@4.1.12(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)))
+      '@cloudflare/workers-utils': 0.57.0(vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)))
       '@cspotcode/source-map-support': 0.8.1
       '@types/yargs': 17.0.24
       cloudflare: 5.2.0

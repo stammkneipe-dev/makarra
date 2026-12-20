@@ -167,7 +167,7 @@ export const schemas1 = {
           equipment_available: {
             type: "boolean",
             description:
-              "Whether the active gym has this exercise's equipment. False candidates still appear, ranked after the available ones; true when no gym or no equipment is saved.",
+              "Whether the active gym shows this exercise (equipment, allow list; ADR-038). False candidates still appear, ranked later; denied ones never appear. True when no gym or no equipment is saved.",
           },
         },
       },

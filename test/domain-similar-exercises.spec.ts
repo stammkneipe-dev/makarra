@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Exercise } from "../src/exercise-types";
 import type { ExerciseMuscle } from "../src/muscle-types";
+import { expandCoarse } from "../src/domain/equipment";
 import { exerciseMode, primaryMuscles, similarExercises } from "../src/domain/similar-exercises";
 
 function exercise(
@@ -129,7 +130,11 @@ describe("similarExercises equipment", () => {
       }),
     ];
 
-    const ranked = similarExercises(BENCH, catalog, [], ["dumbbell"]);
+    const ranked = similarExercises(BENCH, catalog, [], {
+      available: expandCoarse(["dumbbell"]),
+      allow: [],
+      deny: [],
+    });
 
     // The barbell press shares a secondary muscle but is not available; bodyweight always is.
     expect(ranked.map((entry) => entry.exercise.id)).toEqual(["bell", "push", "bar"]);

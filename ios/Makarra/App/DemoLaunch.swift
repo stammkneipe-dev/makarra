@@ -219,6 +219,8 @@ private struct DemoAPI {
     func body(path: String, type: String?) -> String? {
         let segments = path.split(separator: "/").map(String.init)
         switch segments {
+        case ["api", "coach", "status"] where demo == .onboarding:
+            return #"{"available":true,"consent":false,"provider":{"id":"demo","name":"Demo","region":"US","privacy":"https://example.org","zdr":true}}"#
         case ["api", "profile"]:
             return #"{"display_name":"Demo","height_cm":183,"weekly_strength_target":3,"latest_bodyweight":{"measured_on":"\#(day(-1))","weight_kg":84.2}}"#
         case ["api", "export"]:
