@@ -4,16 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,11 +19,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -40,10 +34,8 @@ import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashNavRow
-import dev.stammkneipe.makarra.ui.DashSectionTitle
 import dev.stammkneipe.makarra.ui.LocalTabOpen
 import dev.stammkneipe.makarra.ui.ProminentButton
-import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.exercises.ExerciseInfoHost
 import dev.stammkneipe.makarra.ui.exercises.rememberExerciseInfoController
 import dev.stammkneipe.makarra.ui.planning.FailureText
@@ -69,9 +61,6 @@ import dev.stammkneipe.makarra.ui.stats.StatsDeps
 import dev.stammkneipe.makarra.ui.stats.kraftWeekSection
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.Locale
-
-/** From this font scale the two spontaneous tiles stack instead of sharing a row. */
-private const val STACK_TILES_FONT_SCALE = 1.5f
 
 /**
  * Heute: the running workout has priority (KraftScreen shows it), otherwise today's plans, the two
@@ -208,58 +197,6 @@ private fun todayOpenPlans(state: PlanListState): List<Plan> =
         else -> emptyList()
     }
 
-/** "Spontan trainieren": free training and the muscle builder as two equal tiles, stacked at large text. */
-@Composable
-internal fun SpontaneousSection(starts: KraftStarts) {
-    val stack = LocalDensity.current.fontScale >= STACK_TILES_FONT_SCALE
-    Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
-        DashSectionTitle(stringResource(R.string.today_spontaneous))
-        if (stack) {
-            Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
-                FreeTile(Modifier.fillMaxWidth(), starts.startFree)
-                MuscleTile(Modifier.fillMaxWidth(), starts.openBuilder)
-            }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(Dash.gap)) {
-                FreeTile(Modifier.weight(1f), starts.startFree)
-                MuscleTile(Modifier.weight(1f), starts.openBuilder)
-            }
-        }
-    }
-}
-
-@Composable
-private fun FreeTile(
-    modifier: Modifier,
-    start: () -> Unit,
-) {
-    DashCard(modifier, onClick = start) {
-        Icon(painterResource(R.drawable.ic_play), contentDescription = null, tint = dashColors().kraft)
-        Text(stringResource(R.string.today_free), style = MaterialTheme.typography.titleMedium)
-        Text(
-            stringResource(R.string.today_free_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun MuscleTile(
-    modifier: Modifier,
-    openBuilder: () -> Unit,
-) {
-    DashCard(modifier, onClick = openBuilder) {
-        BodyMapPreview(Modifier.fillMaxWidth().height(72.dp))
-        Text(stringResource(R.string.today_muscles), style = MaterialTheme.typography.titleMedium)
-        Text(
-            stringResource(R.string.today_muscles_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
 private fun LazyListScope.todaySection(
     day: TodayView,
     starter: PlanStarter?,
@@ -269,7 +206,7 @@ private fun LazyListScope.todaySection(
 ) {
     item {
         Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
-            DashSectionTitle(stringResource(R.string.kraft_today_section))
+            // No "Heute" title here: the top bar of the screen already says it.
             when (val plans = day.plans) {
                 Load.Loading ->
                     DashCard {

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -33,6 +34,9 @@ internal fun PhoneTabs(
     var visible by remember(minimize) { mutableStateOf(true) }
     val scroll = remember(minimize) { tabScroll { visible = it } }
     Scaffold(
+        // The tab roots draw their own top bars and the bar below handles the navigation inset;
+        // a second system-bar inset here would push every screen down twice.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             // Profil is a detail page of no tab: no bar there, and back returns to the tab below it.
             if (showTabs) {

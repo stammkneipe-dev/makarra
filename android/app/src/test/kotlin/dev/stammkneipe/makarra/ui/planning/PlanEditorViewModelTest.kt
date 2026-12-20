@@ -42,6 +42,18 @@ class PlanEditorViewModelTest {
     private fun editing(model: PlanEditorViewModel): PlanSheetStep.Editing = assertIs(model.state.value.step)
 
     @Test
+    fun aDayFromTheWeekStripPrefillsThePlanDate() =
+        runTest {
+            val model = PlanEditorViewModel(deps, "Training", plannedOn = CalendarDate("2026-12-12"))
+
+            model.chooseEmpty()
+
+            val draft = editing(model).draft
+            assertEquals(PlanTiming.Date, draft.timing)
+            assertEquals(CalendarDate("2026-12-12"), draft.date)
+        }
+
+    @Test
     fun emptyPlanForTodaySendsOnePostAndAsksToStart() =
         runTest {
             val model = PlanEditorViewModel(deps, "Training")

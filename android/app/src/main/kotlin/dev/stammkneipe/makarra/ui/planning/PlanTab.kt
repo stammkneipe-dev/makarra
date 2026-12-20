@@ -1,30 +1,37 @@
 package dev.stammkneipe.makarra.ui.planning
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -33,17 +40,18 @@ import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultCalendarRules
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.Plan
-import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.ui.Dash
-import dev.stammkneipe.makarra.ui.DashCard
-import dev.stammkneipe.makarra.ui.DashSectionTitle
-import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.TabContent
+import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.programs.programRoutes
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
+
+private const val DAYS_PER_WEEK = 7
+private const val LAST_DAY = DAYS_PER_WEEK - 1
 
 /**
  * The Plan tab: the week overview with its dates, then plans chronologically with their status, the
@@ -76,9 +84,17 @@ private fun PlanRoot(
             PlanListViewModel(deps.api, deps.mirror, deps.queue, deps.clock, deps.onUnauthorized)
         }
     val state by model.state.collectAsStateWithLifecycle()
-    // Back from an editor: the server's rows replace the list, so a replayed create shows once.
-    androidx.compose.runtime.LaunchedEffect(Unit) { model.load() }
-    // A coach change or a day change reloads when the tab is shown again.
+    val today = state.today ?: DefaultCalendarRules.berlinToday(deps.clock())
+    // Saved as ISO text: CalendarDate is a value class and the Bundle saver does not know it.
+    var weekStartIso by rememberSaveable { mutableStateOf(DefaultCalendarRules.isoWeekStart(today).iso) }
+    var selectedIso by rememberSaveable { mutableStateOf<String?>(null) }
+    val weekStart = CalendarDate(weekStartIso)
+    val selected = selectedIso?.let(::CalendarDate)
+    // Every displayed week, past or future, is loaded; the mirror stays the offline fallback.
+    LaunchedEffect(weekStartIso) {
+        model.load(PlanRange(weekStart, DefaultCalendarRules.addDays(weekStart, LAST_DAY)))
+    }
+    // A coach change or a day change reloads the same week when the tab is shown again.
     ReloadPlansWhenStale(model)
     PlanListScreen(
         state = state,
@@ -92,7 +108,7 @@ private fun PlanRoot(
 
                 override fun newTemplate() = nav.navigate(PlanningRoute.NEW_TEMPLATE)
 
-                override fun newPlan() = nav.navigate(PlanningRoute.NEW_PLAN)
+                override fun newPlan(date: CalendarDate?) = nav.navigate(PlanningRoute.newPlan(date))
 
                 override fun editTemplate(template: Template) = nav.navigate(PlanningRoute.template(template.id))
 
@@ -106,126 +122,117 @@ private fun PlanRoot(
                 override fun dismissFailure() = model.dismissFailure()
             },
         loadExercise = loadExercise,
+        selectedDay = selected,
         week = {
             planWeekOverview(
-                state,
-                onNewPlan = { nav.navigate(PlanningRoute.NEW_PLAN) },
-                onStart = { starter.start(nav, it) },
+                weekStart = weekStart,
+                selected = selected,
+                today = today,
+                actions =
+                    WeekStripActions(
+                        onPrevious = {
+                            weekStartIso = DefaultCalendarRules.addDays(weekStart, -DAYS_PER_WEEK).iso
+                            selectedIso = selected?.let { DefaultCalendarRules.addDays(it, -DAYS_PER_WEEK).iso }
+                        },
+                        onNext = {
+                            weekStartIso = DefaultCalendarRules.addDays(weekStart, DAYS_PER_WEEK).iso
+                            selectedIso = selected?.let { DefaultCalendarRules.addDays(it, DAYS_PER_WEEK).iso }
+                        },
+                        onToday = {
+                            weekStartIso = DefaultCalendarRules.isoWeekStart(today).iso
+                            selectedIso = today.iso
+                        },
+                        onSelect = { day -> selectedIso = if (day == selected) null else day.iso },
+                    ),
             )
         },
     )
 }
 
+/** What the week strip can do; the Plan root moves the week and the selection. */
+class WeekStripActions(
+    val onPrevious: () -> Unit = {},
+    val onNext: () -> Unit = {},
+    val onToday: () -> Unit = {},
+    val onSelect: (CalendarDate) -> Unit = {},
+)
+
 /**
- * The current week with its dates: one chip per day, today marked, a selected day with its sessions or
- * "Training planen", and arrows to other weeks. Existing previews over the week change stay below in
- * the full plan list.
+ * The week strip: the date range, arrows to other weeks, "Aktuelle Woche" when away, and seven compact
+ * day chips. Selecting a day narrows the list below; selecting it again shows the whole week.
  */
-@OptIn(ExperimentalMaterial3Api::class) // FilterChip is still experimental in Material 3.
+@OptIn(ExperimentalMaterial3Api::class) // Surface with onClick is still experimental in Material 3.
 internal fun LazyListScope.planWeekOverview(
-    state: PlanListState,
-    onNewPlan: () -> Unit,
-    onStart: (Plan) -> Unit,
+    weekStart: CalendarDate,
+    selected: CalendarDate?,
+    today: CalendarDate,
+    actions: WeekStripActions,
 ) {
-    val today = state.today
-    if (today == null) return
+    val currentWeek = weekStart == DefaultCalendarRules.isoWeekStart(today)
     item(key = "week") {
-        // Saved as ISO text: CalendarDate is a value class and the Bundle saver does not know it.
-        var weekStartIso by rememberSaveable { mutableStateOf(DefaultCalendarRules.isoWeekStart(today).iso) }
-        var selectedIso by rememberSaveable { mutableStateOf(today.iso) }
-        val weekStart = CalendarDate(weekStartIso)
-        val selected = CalendarDate(selectedIso)
-        val locale = currentLocale()
-        val inWeek = weekStart != DefaultCalendarRules.isoWeekStart(today)
         Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
-            DashSectionTitle(stringResource(R.string.plan_week_title))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ weekStartIso = DefaultCalendarRules.addDays(weekStart, -DAYS_PER_WEEK).iso }) {
-                    Icon(painterResource(R.drawable.ic_back), stringResource(R.string.plan_week_previous))
+                IconButton(actions.onPrevious) {
+                    Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.plan_week_previous))
                 }
                 Text(
-                    weekRange(weekStart, locale),
+                    weekRange(weekStart, currentLocale()),
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
                 )
-                if (inWeek) {
-                    TextButton({ weekStartIso = DefaultCalendarRules.isoWeekStart(today).iso }) {
-                        Text(stringResource(R.string.plan_week_current))
-                    }
+                IconButton(actions.onNext) {
+                    Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.plan_week_next))
                 }
-                IconButton({ weekStartIso = DefaultCalendarRules.addDays(weekStart, DAYS_PER_WEEK).iso }) {
-                    Icon(painterResource(R.drawable.ic_skip_next), stringResource(R.string.plan_week_next))
-                }
+            }
+            if (!currentWeek) {
+                TextButton(actions.onToday) { Text(stringResource(R.string.plan_week_current)) }
             }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
                 items((0 until DAYS_PER_WEEK).map { DefaultCalendarRules.addDays(weekStart, it) }) { day ->
-                    FilterChip(
-                        selected = day == selected,
-                        onClick = { selectedIso = day.iso },
-                        label = { Text(dayChip(day, today, locale)) },
-                        modifier = Modifier.heightIn(min = Dash.touchTarget),
-                    )
+                    DayChip(day, selected = day == selected, today = day == today) { actions.onSelect(day) }
                 }
             }
-            DayCard(state, selected, today, onStart, onNewPlan)
         }
     }
 }
 
+/** One compact day: the weekday over the day number. Orange when selected, outlined when today. */
+@OptIn(ExperimentalMaterial3Api::class) // Surface with onClick is still experimental in Material 3.
 @Composable
-private fun DayCard(
-    state: PlanListState,
+private fun DayChip(
     day: CalendarDate,
-    today: CalendarDate,
-    onStart: (Plan) -> Unit,
-    onNewPlan: () -> Unit,
+    selected: Boolean,
+    today: Boolean,
+    onClick: () -> Unit,
 ) {
-    val plans =
-        when (val load = state.plans) {
-            is Load.Ready -> load.value.filter { it.plannedOn == day }
-            else -> emptyList()
-        }
-    DashCard {
-        Text(dayTitle(day, currentLocale()), style = MaterialTheme.typography.titleMedium)
-        if (plans.isEmpty()) {
+    val date = LocalDate.parse(day.iso)
+    val name = date.dayOfWeek.getDisplayName(TextStyle.SHORT, currentLocale()).take(2)
+    Surface(
+        onClick = onClick,
+        selected = selected,
+        shape = Dash.chipRadius,
+        color = if (selected) dashColors().kraftFill else MaterialTheme.colorScheme.surface,
+        contentColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+        border =
+            BorderStroke(
+                1.dp,
+                if (today) dashColors().kraft else MaterialTheme.colorScheme.outlineVariant,
+            ),
+        modifier = Modifier.heightIn(min = Dash.touchTarget).widthIn(min = 44.dp),
+    ) {
+        Column(
+            Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(name, style = MaterialTheme.typography.labelSmall)
             Text(
-                stringResource(R.string.plan_day_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                date.dayOfMonth.toString(),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (today) FontWeight.Bold else FontWeight.Normal,
             )
-            ProminentButton(onClick = onNewPlan, modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget)) {
-                Text(stringResource(R.string.planning_plan_title))
-            }
-        } else {
-            plans.forEachIndexed { index, plan ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                PlanSummary(plan)
-                Text(
-                    statusText(plan.status),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (day == today && plan.status == PlanStatus.Planned) {
-                    ProminentButton(
-                        onClick = { onStart(plan) },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
-                    ) { Text(stringResource(R.string.planning_start)) }
-                }
-            }
         }
     }
-}
-
-@Composable
-private fun dayChip(
-    day: CalendarDate,
-    today: CalendarDate,
-    locale: Locale,
-): String {
-    val date = LocalDate.parse(day.iso)
-    val name = date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale)
-    val suffix = if (day == today) " · ${stringResource(R.string.plan_week_today)}" else ""
-    return "$name ${date.dayOfMonth}$suffix"
 }
 
 private fun weekRange(
@@ -236,6 +243,3 @@ private fun weekRange(
     val format = DateTimeFormatter.ofPattern("d. MMM", locale)
     return "${from.format(format)} – ${from.plusDays(LAST_DAY.toLong()).format(format)}"
 }
-
-private const val DAYS_PER_WEEK = 7
-private const val LAST_DAY = DAYS_PER_WEEK - 1

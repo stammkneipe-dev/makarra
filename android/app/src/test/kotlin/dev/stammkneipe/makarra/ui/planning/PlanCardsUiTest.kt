@@ -110,7 +110,7 @@ class PlanCardsUiTest {
 
         override fun newTemplate() = Unit
 
-        override fun newPlan() = Unit
+        override fun newPlan(date: CalendarDate?) = Unit
 
         override fun editTemplate(template: Template) = Unit
 

@@ -1,0 +1,215 @@
+package dev.stammkneipe.makarra.demo
+
+import dev.stammkneipe.makarra.model.Bodyweight
+import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
+import dev.stammkneipe.makarra.model.DraftStore
+import dev.stammkneipe.makarra.model.LocalId
+import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.model.Measurement
+import dev.stammkneipe.makarra.model.MeasurementApi
+import dev.stammkneipe.makarra.model.MuscleVolume
+import dev.stammkneipe.makarra.model.Outbox
+import dev.stammkneipe.makarra.model.OutboxEntry
+import dev.stammkneipe.makarra.model.ParkedEntry
+import dev.stammkneipe.makarra.model.Plan
+import dev.stammkneipe.makarra.model.Profile
+import dev.stammkneipe.makarra.model.ProgressionOverview
+import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.WeeksResponse
+import dev.stammkneipe.makarra.model.WorkoutDraft
+import dev.stammkneipe.makarra.training.EffectHandler
+import dev.stammkneipe.makarra.training.TrainingPrefs
+import dev.stammkneipe.makarra.ui.planning.PlanningDeps
+import dev.stammkneipe.makarra.ui.planning.PlanningMirror
+import dev.stammkneipe.makarra.ui.planning.PlanningQueue
+import dev.stammkneipe.makarra.ui.settings.GymStore
+import dev.stammkneipe.makarra.ui.settings.ProfileMirror
+import dev.stammkneipe.makarra.ui.settings.SettingsDeps
+import dev.stammkneipe.makarra.ui.settings.SettingsLocal
+import dev.stammkneipe.makarra.ui.settings.WeeklyReminder
+import dev.stammkneipe.makarra.ui.stats.StatsDeps
+import dev.stammkneipe.makarra.ui.tracking.TrackingDeps
+import dev.stammkneipe.makarra.ui.tracking.TrackingMirror
+import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
+import java.lang.reflect.Proxy
+import java.time.Instant
+
+/** The fixed day the demo screens show. */
+val demoToday = CalendarDate("2026-12-14")
+
+private val demoClock: () -> Instant = { Instant.parse("2026-12-14T08:00:00Z") }
+
+private val demoPlans: List<Plan> =
+    listOf(
+        storePlan(),
+        storePlan().copy(id = "demo-thu", plannedOn = CalendarDate("2026-12-17"), title = "Beine B"),
+        storePlan().copy(id = "demo-next", plannedOn = CalendarDate("2026-12-24"), title = "Oberkörper B"),
+    )
+
+/** One proxy for both server interfaces; only what the demo screens read is answered. */
+private val demoTarget: Any =
+    Proxy.newProxyInstance(
+        MakarraApi::class.java.classLoader,
+        arrayOf(MakarraApi::class.java, MeasurementApi::class.java),
+    ) { proxy, method, args ->
+        when (method.name) {
+            "plans" -> {
+                val from = dateArg(args?.getOrNull(0))
+                val to = dateArg(args?.getOrNull(1))
+                if (from == null || to == null) {
+                    demoPlans
+                } else {
+                    demoPlans.filter { it.plannedOn.iso in from.iso..to.iso }
+                }
+            }
+            "templates" -> listOf(storeTemplate())
+            "weeks" -> storeWeeks()
+            "progression" -> ProgressionOverview(emptyList())
+            "muscleVolume" -> MuscleVolume(emptyList(), emptyList())
+            "programs" -> emptyList<dev.stammkneipe.makarra.model.Program>()
+            "currentProgramRun" -> null
+            "measurements" -> emptyList<Measurement>()
+            "toString" -> "DemoApi"
+            "hashCode" -> System.identityHashCode(proxy)
+            "equals" -> false
+            else -> error("demo: ${method.name} is not available")
+        }
+    }
+
+// SAFETY: the proxy is created for exactly these interfaces, so both casts cannot fail.
+val demoApi: MakarraApi = demoTarget as MakarraApi
+val demoMeasurements: MeasurementApi = demoTarget as MeasurementApi
+
+private fun dateArg(value: Any?): CalendarDate? =
+    when (value) {
+        is CalendarDate -> value
+        else -> null
+    }
+
+private class DemoPlanningMirror : PlanningMirror {
+    override suspend fun refreshPlans(
+        from: CalendarDate,
+        to: CalendarDate,
+    ) = Unit
+
+    override suspend fun plans(): List<Plan> = demoPlans
+
+    override suspend fun refreshTemplates() = Unit
+
+    override suspend fun templates() = listOf(storeTemplate())
+}
+
+private class DemoTrackingMirror : TrackingMirror {
+    override suspend fun refreshSessions() = Unit
+
+    override suspend fun sessions(): List<Session> =
+        listOf(storeSession("demo-1", "2026-12-14", "Oberkörper A"), storeSession("demo-2", "2026-12-11", "Beine B"))
+
+    override suspend fun refreshBodyweight() = Unit
+
+    override suspend fun bodyweight(): List<Bodyweight> = emptyList()
+}
+
+/** A queue with no server: writes stay in the process for the length of the demo. */
+private class DemoOutbox : Outbox {
+    private val rows = mutableListOf<OutboxEntry>()
+    private val parkedRows = mutableListOf<ParkedEntry>()
+
+    override suspend fun enqueue(entry: OutboxEntry) {
+        rows += entry
+    }
+
+    override suspend fun pending(): List<OutboxEntry> = rows.toList()
+
+    override suspend fun markAttempt(
+        id: LocalId,
+        attempts: Int,
+    ) = Unit
+
+    override suspend fun remove(id: LocalId) {
+        rows.removeAll { it.id == id }
+    }
+
+    override suspend fun park(
+        id: LocalId,
+        reason: String,
+    ) {
+        rows.firstOrNull { it.id == id }?.let { parkedRows += ParkedEntry(it, reason) }
+        rows.removeAll { it.id == id }
+    }
+
+    override suspend fun supersede(
+        matches: (OutboxEntry) -> Boolean,
+        replacement: OutboxEntry,
+    ): Boolean {
+        val hit = rows.removeAll(matches)
+        rows += replacement
+        return hit
+    }
+
+    override suspend fun parked(): List<ParkedEntry> = parkedRows.toList()
+}
+
+private class DemoDraftStore : DraftStore {
+    private var draft: WorkoutDraft? = null
+
+    override suspend fun load(): WorkoutDraft? = draft
+
+    override suspend fun save(draft: WorkoutDraft?) {
+        this.draft = draft
+    }
+}
+
+private class DemoReminder : WeeklyReminder {
+    private var on = false
+
+    override suspend fun enabled(): Boolean = on
+
+    override suspend fun setEnabled(on: Boolean) {
+        this.on = on
+    }
+
+    override suspend fun rememberTarget(target: Int) = Unit
+
+    override suspend fun rememberWeeks(weeks: WeeksResponse) = Unit
+}
+
+internal fun demoLiveModel(): LiveWorkoutViewModel =
+    LiveWorkoutViewModel(DemoDraftStore(), DefaultWorkoutReducer(), demoClock, EffectHandler.None)
+
+internal fun demoPlanningDeps(): PlanningDeps =
+    PlanningDeps(
+        demoApi,
+        DemoPlanningMirror(),
+        PlanningQueue(DemoOutbox(), {}, { block -> block() }),
+        demoClock,
+        { "en" },
+    ) {}
+
+internal fun demoStatsDeps(): StatsDeps = StatsDeps(demoApi, onUnauthorized = {})
+
+internal fun demoTrackingDeps(): TrackingDeps = TrackingDeps(demoApi, DemoTrackingMirror(), DemoOutbox(), {}, demoClock) {}
+
+internal fun demoSettingsDeps(): SettingsDeps {
+    val profile =
+        Profile(
+            displayName = "Alex Beispiel",
+            heightCm = 182,
+            weeklyStrengthTarget = 3,
+            latestBodyweight = null,
+        )
+    val profiles =
+        object : ProfileMirror {
+            override suspend fun refresh() = Unit
+
+            override suspend fun profile(): Profile = profile
+        }
+    return SettingsDeps(
+        api = demoApi,
+        profiles = profiles,
+        local = SettingsLocal(TrainingPrefs.Defaults, DemoReminder()),
+        onSignedOut = {},
+        gyms = GymStore(demoApi) {},
+    )
+}

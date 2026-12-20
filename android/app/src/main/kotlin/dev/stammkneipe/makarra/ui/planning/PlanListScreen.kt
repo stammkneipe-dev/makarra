@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ApiFailure
+import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanStatus
@@ -49,6 +50,7 @@ import dev.stammkneipe.makarra.ui.exercises.rememberExerciseInfoController
  * #160: today through six days, then the templates and routines. Only today's open plans can be started;
  * a program plan (`program_run_id`) is listed and started like any other.
  */
+@Suppress("LongParameterList") // The list, its actions, and the optional week header and day filter.
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun PlanListScreen(
@@ -57,6 +59,7 @@ fun PlanListScreen(
     onBack: (() -> Unit)? = null,
     loadExercise: suspend (String) -> Exercise? = { null },
     week: (LazyListScope.() -> Unit)? = null,
+    selectedDay: CalendarDate? = null,
 ) {
     val info = rememberExerciseInfoController(loadExercise)
     Scaffold(
@@ -92,12 +95,12 @@ fun PlanListScreen(
             if (state.offline) item { Muted(R.string.planning_offline_list) }
             item {
                 ProminentButton(
-                    onClick = actions::newPlan,
+                    onClick = { actions.newPlan(selectedDay) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
                 ) { Text(stringResource(R.string.planning_plan_title)) }
             }
             week?.invoke(this)
-            plans(state, actions, info::show)
+            plans(state, actions, info::show, selectedDay)
             templates(state.templates, actions)
         }
     }
@@ -108,20 +111,27 @@ private fun LazyListScope.plans(
     state: PlanListState,
     actions: PlanListActions,
     onInfo: (String) -> Unit,
+    selectedDay: CalendarDate?,
 ) {
-    item { DashSectionTitle(stringResource(R.string.planning_week)) }
+    item {
+        DashSectionTitle(
+            selectedDay?.let { dayTitle(it, currentLocale()) } ?: stringResource(R.string.planning_week),
+        )
+    }
     when (val plans = state.plans) {
         Load.Loading -> item { Spinner() }
         is Load.Failed -> item { FailureText(plans.failure) }
-        is Load.Ready ->
-            if (plans.value.isEmpty()) {
+        is Load.Ready -> {
+            val shown = selectedDay?.let { day -> plans.value.filter { it.plannedOn == day } } ?: plans.value
+            if (shown.isEmpty()) {
                 item { Muted(R.string.planning_no_plans) }
             } else {
-                items(plans.value, key = { "plan-${it.id}" }) { plan ->
+                items(shown, key = { "plan-${it.id}" }) { plan ->
                     val startable = plan.plannedOn == state.today && plan.status == PlanStatus.Planned
                     PlanCard(plan, startable, actions, onInfo)
                 }
             }
+        }
     }
 }
 

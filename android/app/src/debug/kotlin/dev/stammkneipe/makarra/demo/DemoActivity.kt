@@ -1,7 +1,9 @@
 package dev.stammkneipe.makarra.demo
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
@@ -121,9 +123,11 @@ import java.util.Locale
 class DemoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         val scene = intent.getStringExtra(EXTRA_SCENE) ?: SCENE_OVERVIEW
         val dark = intent.getBooleanExtra(EXTRA_DARK, false)
+        // The scene picks its theme, not the system: keep the status bar icons readable on paper.
+        val bar = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bar, navigationBarStyle = bar)
         setContent {
             MakarraTheme(darkTheme = dark) {
                 when (scene) {
@@ -752,7 +756,7 @@ internal object StorePlanActions : PlanListActions {
 
     override fun newTemplate() = Unit
 
-    override fun newPlan() = Unit
+    override fun newPlan(date: CalendarDate?) = Unit
 
     override fun editTemplate(template: Template) = Unit
 
