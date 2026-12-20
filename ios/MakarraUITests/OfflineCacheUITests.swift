@@ -51,9 +51,7 @@ final class OfflineCacheUITests: XCTestCase {
     }
 
     private func openTab(_ app: XCUIApplication, _ title: String) {
-        let tab = app.tabBars.buttons[title]
-        XCTAssertTrue(tab.waitForExistence(timeout: 10), "tab \(title) missing")
-        tab.tap()
+        navOpen(app, title)
     }
 
     private func launch(demo: String, cache: String) -> XCUIApplication {

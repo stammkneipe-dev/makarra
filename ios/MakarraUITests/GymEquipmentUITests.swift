@@ -45,12 +45,12 @@ final class GymEquipmentUITests: XCTestCase {
         app.launchEnvironment["MAKARRA_DEMO"] = "empty"
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-AppleInterfaceStyle", style]
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Einstellungen"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Heute"].waitForExistence(timeout: 10))
         return app
     }
 
     private func openEditor(_ app: XCUIApplication) {
-        app.tabBars.buttons["Einstellungen"].tap()
+        navOpenSettings(app)
         let studio = app.buttons["settings.studio"]
         for _ in 0..<8 where !studio.exists || !studio.isHittable {
             app.swipeUp()

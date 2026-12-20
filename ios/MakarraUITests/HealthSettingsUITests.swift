@@ -54,9 +54,7 @@ final class HealthSettingsUITests: XCTestCase {
     }
 
     private func openTab(_ app: XCUIApplication, _ title: String) {
-        let tab = app.tabBars.buttons[title]
-        XCTAssertTrue(tab.waitForExistence(timeout: 10))
-        tab.tap()
+        navOpen(app, title)
     }
 
     /// Drags up until `element` is mounted; the section sits far down the settings list.

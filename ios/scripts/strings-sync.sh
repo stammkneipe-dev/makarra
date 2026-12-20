@@ -49,14 +49,49 @@ for path in sys.argv[1:]:
 PY
 }
 
-if [ "${1:-}" != "--check" ]; then
-  xcrun xcstringstool sync "${CATALOGS[@]}" "${STRINGSDATA[@]}"
-  normalize "${CATALOGS[@]}"
-  exit 0
-fi
+# xcstringstool writes every object in its own order, so one added key reorders the whole
+# catalog. Restore the reference catalog's order recursively and append new keys instead.
+restore_order() {
+  /usr/bin/python3 - "$@" <<'PY'
+import json, sys
+
+def reorder(value, reference):
+    if isinstance(value, dict) and isinstance(reference, dict):
+        merged = {key: reorder(value[key], reference[key]) for key in reference if key in value}
+        merged.update((key, reorder(item, None)) for key, item in value.items() if key not in merged)
+        return merged
+    if isinstance(value, list) and isinstance(reference, list) and len(value) == len(reference):
+        return [reorder(item, ref) for item, ref in zip(value, reference)]
+    return value
+
+for target, reference in zip(sys.argv[1::2], sys.argv[2::2]):
+    with open(target, encoding="utf-8") as f:
+        data = json.load(f)
+    with open(reference, encoding="utf-8") as f:
+        order = json.load(f)
+    with open(target, "w", encoding="utf-8") as f:
+        f.write(json.dumps(reorder(data, order), indent=2, ensure_ascii=False) + "\n")
+PY
+}
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
+REFS=()
+for catalog in "${CATALOGS[@]}"; do
+  mkdir -p "$WORK/ref/$(dirname "$catalog")"
+  cp "$catalog" "$WORK/ref/$catalog"
+  REFS+=("$WORK/ref/$catalog")
+done
+
+if [ "${1:-}" != "--check" ]; then
+  xcrun xcstringstool sync "${CATALOGS[@]}" "${STRINGSDATA[@]}"
+  normalize "${CATALOGS[@]}"
+  PAIRS=()
+  for i in "${!CATALOGS[@]}"; do PAIRS+=("${CATALOGS[$i]}" "${REFS[$i]}"); done
+  restore_order "${PAIRS[@]}"
+  exit 0
+fi
+
 COPIES=()
 for catalog in "${CATALOGS[@]}"; do
   mkdir -p "$WORK/$(dirname "$catalog")"
@@ -65,6 +100,9 @@ for catalog in "${CATALOGS[@]}"; do
 done
 xcrun xcstringstool sync "${COPIES[@]}" "${STRINGSDATA[@]}"
 normalize "${COPIES[@]}"
+PAIRS=()
+for i in "${!COPIES[@]}"; do PAIRS+=("${COPIES[$i]}" "${REFS[$i]}"); done
+restore_order "${PAIRS[@]}"
 for catalog in "${CATALOGS[@]}"; do
   if ! cmp -s "$catalog" "$WORK/$catalog"; then
     echo "strings-sync.sh: $catalog is out of date with the code; run ios/scripts/strings-sync.sh" >&2

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The Verlauf tab: every workout, newest first, with an Alle/Kraft/Rad/Schwimmen filter and paging.
+/// The whole training history, newest first, with an Alle/Kraft/Rad/Schwimmen filter and paging.
+/// Embedded in Fortschritt → Verlauf, whose stack owns the navigation.
 struct VerlaufView: View {
     @State private var history: WorkoutHistory
     /// The picker's selection; `history.scope` follows once the reload for it starts.
@@ -13,49 +14,45 @@ struct VerlaufView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    Picker("Filter", selection: $scope) {
-                        ForEach(WorkoutScope.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
+        List {
+            Section {
+                Picker("Filter", selection: $scope) {
+                    ForEach(WorkoutScope.allCases) { Text($0.title).tag($0) }
                 }
-                .listRowBackground(Color.clear)
-                Section {
-                    switch history.content {
-                    case .loading:
-                        ForEach(PlaceholderData.rides) { WorkoutRow(workout: .bike($0)).loadingPlaceholder() }
-                    case .failed(let error):
-                        LoadFailedView(error: error) { await history.reload() }
-                    case .loaded(let workouts):
-                        rows(workouts)
-                    }
+                .pickerStyle(.segmented)
+            }
+            .listRowBackground(Color.clear)
+            Section {
+                switch history.content {
+                case .loading:
+                    ForEach(PlaceholderData.rides) { WorkoutRow(workout: .bike($0)).loadingPlaceholder() }
+                case .failed(let error):
+                    LoadFailedView(error: error) { await history.reload() }
+                case .loaded(let workouts):
+                    rows(workouts)
                 }
-                .listRowBackground(Color.surface)
             }
-            .scrollContentBackground(.hidden)
-            .background(Color.paper)
-            .navigationTitle(AppTab.verlauf.title)
-            .navigationDestination(for: Workout.self) { WorkoutDetail(workout: $0, app: app) { await history.reload() } }
-            .task {
-                if history.content.value == nil { await history.reload() } else { await history.reloadIfStale() }
-            }
-            .refreshable { await history.reload() }
-            .logErrorAlert(history.error) { history.clearError() }
-            .onChange(of: scope) { _, next in
-                Task { await history.reload(scope: next) }
-            }
-            .onChange(of: app.workoutsRevision) { _, _ in
-                Task { await history.reloadIfStale() }
-            }
+            .listRowBackground(Color.surface)
+        }
+        .scrollContentBackground(.hidden)
+        .background(Color.paper)
+        .task {
+            if history.content.value == nil { await history.reload() } else { await history.reloadIfStale() }
+        }
+        .refreshable { await history.reload() }
+        .logErrorAlert(history.error) { history.clearError() }
+        .onChange(of: scope) { _, next in
+            Task { await history.reload(scope: next) }
+        }
+        .onChange(of: app.workoutsRevision) { _, _ in
+            Task { await history.reloadIfStale() }
         }
     }
 
     @ViewBuilder
     private func rows(_ workouts: [Workout]) -> some View {
         if workouts.isEmpty {
-            ContentUnavailableView(history.scope.emptyTitle, systemImage: AppTab.verlauf.symbol, description: Text(history.scope.emptyMessage))
+            ContentUnavailableView(history.scope.emptyTitle, systemImage: AppTab.fortschritt.symbol, description: Text(history.scope.emptyMessage))
         }
         ForEach(workouts) { workout in
             NavigationLink(value: workout) { WorkoutRow(workout: workout) }
@@ -85,9 +82,9 @@ private extension WorkoutScope {
     var emptyMessage: String {
         switch self {
         case .all: String(localized: "Beendete Krafttrainings, Fahrten und Schwimmeinheiten erscheinen hier.")
-        case .strength: String(localized: "Starte ein Training im Kraft-Tab.")
-        case .bike: String(localized: "Trag eine Fahrt im Tracking-Tab ein oder verbinde Apple Health.")
-        case .swim: String(localized: "Trag Schwimmen im Tracking-Tab ein oder verbinde Apple Health.")
+        case .strength: String(localized: "Starte ein Training im Heute-Tab.")
+        case .bike: String(localized: "Trag eine Fahrt unter Fortschritt → Körper ein oder verbinde Apple Health.")
+        case .swim: String(localized: "Trag Schwimmen unter Fortschritt → Körper ein oder verbinde Apple Health.")
         }
     }
 }

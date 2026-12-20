@@ -168,9 +168,7 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     private func openTab(_ app: XCUIApplication, _ title: String) {
-        let tab = app.tabBars.buttons[title]
-        XCTAssertTrue(tab.waitForExistence(timeout: 10))
-        tab.tap()
+        navOpen(app, title)
     }
 
     /// Drags up until `element` is mounted. Unlike `scroll` it needs no hittability: a row

@@ -14,9 +14,7 @@ final class PlatesUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Pause überspringen"].waitForExistence(timeout: 10))
 
-        let settings = app.tabBars.buttons["Einstellungen"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 5))
-        settings.tap()
+        navOpenSettings(app)
 
         let header = app.staticTexts["Hantelscheiben"]
         for _ in 0..<6 where !header.exists {
@@ -40,7 +38,7 @@ final class PlatesUITests: XCTestCase {
         XCTAssertTrue(caption.waitForExistence(timeout: 5), "plates caption missing in dark mode")
         keepShot(app, name: "plates-live-row-dark")
 
-        app.tabBars.buttons["Einstellungen"].tap()
+        navOpenSettings(app)
         let darkHeader = app.staticTexts["Hantelscheiben"]
         for _ in 0..<6 where !darkHeader.exists {
             app.swipeUp()
@@ -61,7 +59,7 @@ final class PlatesUITests: XCTestCase {
         XCTAssertTrue(caption.waitForExistence(timeout: 5), "plates caption missing in light mode")
         keepShot(app, name: "plates-live-row-light")
 
-        app.tabBars.buttons["Einstellungen"].tap()
+        navOpenSettings(app)
         let lightHeader = app.staticTexts["Hantelscheiben"]
         for _ in 0..<6 where !lightHeader.exists {
             app.swipeUp()

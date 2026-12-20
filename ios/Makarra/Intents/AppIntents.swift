@@ -3,9 +3,9 @@ import CoreSpotlight
 import Foundation
 import Observation
 
-/// What an intent asks the visible app to do. `MainTabs` switches to the request's tab; the tab
-/// (`KraftView`, `TrackingView`) clears it once handled, so a request survives a cold launch until
-/// the views exist.
+/// What an intent asks the visible app to do. `MainTabs` switches to the request's destination;
+/// the tab (`KraftView`, `PlanTab`, `TrackingView`) clears it once handled, so a request survives
+/// a cold launch until the views exist.
 @MainActor
 @Observable
 final class IntentRouter {
@@ -13,14 +13,17 @@ final class IntentRouter {
         case startWorkout
         /// Opens the add sheet of one tracker.
         case addEntry(Tracker)
-        /// Opens a program's detail in the Kraft tab, for example after a redeemed code.
+        /// Opens a program's detail in the Plan tab, for example after a redeemed code.
         case showProgram(id: String)
+        /// An old tab name from a link or saved state, mapped to its new home.
+        case legacy(LegacyTab)
 
-        var tab: AppTab {
+        var destination: AppDestination {
             switch self {
-            case .startWorkout: AppTab.training
-            case .addEntry: .tracking
-            case .showProgram: .kraft
+            case .startWorkout: .heute
+            case .addEntry: .progress(.body)
+            case .showProgram: .plan
+            case .legacy(let tab): tab.destination
             }
         }
     }
@@ -28,8 +31,10 @@ final class IntentRouter {
     static let shared = IntentRouter()
 
     var pending: Request?
-    /// Bumped when the program list changed outside the Kraft tab (a redeemed code); it reloads.
+    /// Bumped when the program list changed outside the Plan tab (a redeemed code); it reloads.
     var programsChanged = 0
+    /// Bumped when a confirmed coach change touched plans; Heute and Plan reload on it.
+    var plansChanged = 0
 
     /// The app side of `StartWorkoutIntent`: queues the request for the Kraft tab.
     func startWorkout(signedIn: Bool) -> Bool {
@@ -50,7 +55,7 @@ final class IntentRouter {
 /// without opening the app stays `LogWeightIntent`.
 struct AddEntryIntent: AppIntent {
     static let title: LocalizedStringResource = "Eintrag hinzufügen"
-    static let description = IntentDescription("Öffnet Makarra im Tracking-Tab mit dem Formular für einen neuen Eintrag.")
+    static let description = IntentDescription("Öffnet Makarra unter Fortschritt → Körper mit dem Formular für einen neuen Eintrag.")
     static let supportedModes: IntentModes = .foreground
 
     @Parameter(title: "Tracker")

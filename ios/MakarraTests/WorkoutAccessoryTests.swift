@@ -56,10 +56,10 @@ struct WorkoutAccessoryTests {
     }
 
     @Test func showsOnEveryTabButTheTrainingOneWhileAWorkoutRuns() {
-        #expect(AppTab.training == .kraft)
-        #expect(AppTab.tracking.showsWorkoutAccessory(workoutRunning: true))
+        #expect(AppTab.training == .heute)
+        #expect(AppTab.plan.showsWorkoutAccessory(workoutRunning: true))
         for tab in AppTab.allCases {
-            #expect(tab.showsWorkoutAccessory(workoutRunning: true) == (tab != .kraft))
+            #expect(tab.showsWorkoutAccessory(workoutRunning: true) == (tab != .heute))
             #expect(!tab.showsWorkoutAccessory(workoutRunning: false))
         }
     }

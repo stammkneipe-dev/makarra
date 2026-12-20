@@ -114,8 +114,8 @@ struct ProjectTests {
     }
 
     @Test func fourTabsInPlanOrder() {
-        #expect(AppTab.allCases.map(\.title) == ["Kraft", "Tracking", "Verlauf", "Einstellungen"])
-        #expect(AppTab.allCases.map(\.symbol) == ["dumbbell", "chart.line.uptrend.xyaxis", "list.bullet.rectangle", "gearshape"])
+        #expect(AppTab.allCases.map(\.title) == ["Heute", "Plan", "Coach", "Fortschritt"])
+        #expect(AppTab.allCases.map(\.symbol) == ["dumbbell", "calendar", "bubble.left.and.bubble.right", "chart.line.uptrend.xyaxis"])
         for tab in AppTab.allCases {
             #expect(UIImage(systemName: tab.symbol) != nil, "missing SF Symbol \(tab.symbol)")
         }
