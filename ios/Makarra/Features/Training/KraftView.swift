@@ -11,6 +11,8 @@ struct KraftView: View {
     /// One path for every push in the tab. Closure links and value links in the same stack
     /// disagree about the order of the pages, so the program flow pushes values only.
     @State private var path = NavigationPath()
+    /// The 250 ms rule lives at the tab root, not in a List row that may be rebuilt.
+    @State private var skeleton = SkeletonDelay()
     private let router = IntentRouter.shared
     private let app: LoginState
     private let profile: ProfileModel
@@ -34,6 +36,12 @@ struct KraftView: View {
         _programs = State(initialValue: ProgramModel(app: app))
     }
 
+    /// Only the first load without content is cold; a refresh keeps the loaded screen.
+    private var coldLoading: Bool {
+        if case .loading = training.phase { return true }
+        return false
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             Group {
@@ -45,6 +53,7 @@ struct KraftView: View {
                         stats: stats,
                         planning: planning,
                         programs: programs,
+                        showsSkeleton: skeleton.shown,
                         widgets: WidgetSync(app: app),
                         profile: profile,
                         openProfile: openProfile,
@@ -55,6 +64,7 @@ struct KraftView: View {
             }
             .background(Color.paper)
         }
+        .task(id: coldLoading) { await skeleton.wait(isLoading: coldLoading) }
         .onChange(of: router.pending, initial: true) { _, request in
             guard request == .startWorkout else { return }
             router.pending = nil
@@ -72,6 +82,7 @@ private struct PlanOverview: View {
     let stats: KraftStatsModel
     let planning: PlanningModel
     let programs: ProgramModel
+    let showsSkeleton: Bool
     let widgets: WidgetSync
     let profile: ProfileModel
     let openProfile: () -> Void
@@ -199,8 +210,7 @@ private struct PlanOverview: View {
     private var content: some View {
         switch training.phase {
         case .loading:
-            ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if showsSkeleton { TodaySkeleton() }
         case .failed(let error):
             ContentUnavailableView {
                 Label("Nicht geladen", systemImage: "wifi.exclamationmark")

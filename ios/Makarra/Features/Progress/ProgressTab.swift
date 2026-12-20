@@ -60,15 +60,25 @@ struct ProgressTab: View {
 
 private struct ProgressOverview: View {
     let stats: KraftStatsModel
+    /// The 250 ms rule lives at the screen root: a row of the List may be rebuilt before its wait.
+    @State private var skeleton = SkeletonDelay()
 
     var body: some View {
         List {
-            KraftWeekSection(stats: stats)
-            KraftStatsSections(stats: stats)
+            if stats.isLoading {
+                if skeleton.shown {
+                    ProgressSkeleton()
+                        .listRowBackground(Color.surface)
+                }
+            } else {
+                KraftWeekSection(stats: stats)
+                KraftStatsSections(stats: stats)
+            }
         }
         .scrollContentBackground(.hidden)
         .background(Color.paper)
         .task { await stats.load() }
+        .task(id: stats.isLoading) { await skeleton.wait(isLoading: stats.isLoading) }
         .refreshable { await stats.load() }
     }
 }

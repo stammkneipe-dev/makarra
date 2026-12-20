@@ -12,6 +12,8 @@ final class KraftStatsModel {
     private(set) var currentWeek: WeekStat?
     private(set) var weekDays: [KraftStats.WeekDay] = []
     private(set) var progress: [ExerciseProgress] = []
+    /// A first load without any week answer yet. A refresh keeps the loaded content and stays false.
+    private(set) var isLoading = false
     let muscles: MuscleVolumeModel
 
     @ObservationIgnored let app: LoginState
@@ -27,6 +29,9 @@ final class KraftStatsModel {
     }
 
     func load() async {
+        let cold = weeks == nil
+        if cold { isLoading = true }
+        defer { if cold { isLoading = false } }
         guard let today = CalendarDate.today(now: now()) else { return }
         // A year, so the heatmap is a real calendar; the week chart shows the last eight.
         async let weeksResult = result(.weeks(52))

@@ -55,6 +55,12 @@ enum DemoLaunch: String {
         ProcessInfo.processInfo.environment["MAKARRA_DEMO_EXERCISES"].flatMap(Int.init) ?? 0
     }
 
+    /// `MAKARRA_DEMO_DELAY_MS` holds every demo `GET` that long, so a skeleton test can see the
+    /// cold load instead of an instant answer. Zero keeps the demo as fast as before.
+    static var delayMilliseconds: Int {
+        ProcessInfo.processInfo.environment["MAKARRA_DEMO_DELAY_MS"].flatMap(Int.init) ?? 0
+    }
+
     @MainActor
     func login() -> LoginState {
         let vault = DemoVault(token: self == .signedOut ? nil : "ft_" + String(repeating: "A", count: 43))
@@ -394,6 +400,11 @@ private struct DemoTransport: HTTPTransport {
     func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
         if demo == .offline { throw URLError(.notConnectedToInternet) }
         let url = request.url ?? URL(fileURLWithPath: "/")
+        // The restore stays fast so the tabs appear at once; the screens' own reads are held.
+        let restorePath = url.path() == "/api/profile" || url.path() == "/api/export"
+        if request.httpMethod == "GET", !restorePath, DemoLaunch.delayMilliseconds > 0 {
+            try? await Task.sleep(for: .milliseconds(DemoLaunch.delayMilliseconds))
+        }
         if let reply = CoachDemoScene.current?.response(to: request) { return reply }
         if let reply = DemoPlanEdits.shared.answer(request, demo: demo) {
             let response = HTTPURLResponse(url: url, statusCode: reply.status, httpVersion: nil, headerFields: nil)
