@@ -159,7 +159,7 @@ class AppGraph(
     val shareSource = ShareSource(api) { session.signOut() }
 
     /** #154: the catalog screens; a 401 signs out through [session]. */
-    val catalog = CatalogDeps(mirror, api) { session.signOut() }
+    val catalog = CatalogDeps(mirror, api, gyms::gymQuery) { session.signOut() }
 
     /** A 401 while flushing signs out through [session], like any other signed-in call. */
     val flusher = OutboxFlusher(outbox, api, onSynced = { lastSyncStore.record() }) { session.signOut() }
@@ -365,18 +365,24 @@ class AppGraph(
     /** The mirrored exercises, refreshed first when the server answers; offline the last mirror. 401 signs out. */
     suspend fun pickableExercises(): List<Exercise> {
         try {
-            session.authorized { mirror.refreshExercises() }
+            session.authorized { mirror.refreshExercises(gyms.gymQuery()) }
         } catch (ignored: ApiFailure) {
             // Offline, or signed out by `authorized`: the previous mirror is what the picker shows.
         }
         return mirror.exercises()
     }
 
+    /** Ready workouts for the active gym when one is on; the query is omitted otherwise. */
+    suspend fun readyWorkouts() = session.authorized { api.readyWorkouts(gyms.gymQuery()) }
+
     /**
      * Ranked swap candidates from the server (issue #276), which owns the ranking. Offline the
      * caller filters its mirror by primary muscle instead.
      */
-    suspend fun similarExercises(id: String): List<Exercise> = session.authorized { api.similarExercises(id) }
+    suspend fun similarExercises(id: String): List<Exercise> {
+        val gym = gyms.gymQuery()
+        return session.authorized { api.similarExercises(id, gym) }
+    }
 
     /** The ranked session for the tapped muscles (issue #285); the server owns the ranking. */
     suspend fun proposeSession(muscles: List<Muscle>) = session.authorized { api.sessionProposal(muscles) }

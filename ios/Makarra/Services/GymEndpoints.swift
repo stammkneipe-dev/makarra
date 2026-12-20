@@ -1,15 +1,42 @@
 import Foundation
 
-/// `POST /api/gyms`.
+/// `POST /api/gyms`. Nil fields are left out. A save from this app sends `equipment_detail`, not the
+/// coarse list, so the Worker derives `equipment` and benches survive.
 struct GymCreateBody: Encodable, Sendable, Equatable {
-    let name: String
-    let equipment: [ExerciseEquipment]
+    var name: String
+    var equipment: [ExerciseEquipment]? = nil
+    var equipmentDetail: [EquipmentId]? = nil
+    var weights: [GymWeights]? = nil
+    var exerciseAllow: [String]? = nil
+    var exerciseDeny: [String]? = nil
+
+    enum CodingKeys: String, CodingKey {
+        case name
+        case equipment
+        case equipmentDetail = "equipment_detail"
+        case weights
+        case exerciseAllow = "exercise_allow"
+        case exerciseDeny = "exercise_deny"
+    }
 }
 
 /// `PATCH /api/gyms/:id`; a nil field is left out, so the server keeps it.
 struct GymPatchBody: Encodable, Sendable, Equatable {
-    let name: String?
-    let equipment: [ExerciseEquipment]?
+    var name: String? = nil
+    var equipment: [ExerciseEquipment]? = nil
+    var equipmentDetail: [EquipmentId]? = nil
+    var weights: [GymWeights]? = nil
+    var exerciseAllow: [String]? = nil
+    var exerciseDeny: [String]? = nil
+
+    enum CodingKeys: String, CodingKey {
+        case name
+        case equipment
+        case equipmentDetail = "equipment_detail"
+        case weights
+        case exerciseAllow = "exercise_allow"
+        case exerciseDeny = "exercise_deny"
+    }
 }
 
 extension Endpoint where Response == GymList {

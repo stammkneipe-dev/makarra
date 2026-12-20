@@ -63,7 +63,9 @@ struct QuickLog {
 
     /// Strength exercises from the catalog, filtered by name. Empty when signed out or offline.
     func exercises(matching text: String? = nil) async -> [Exercise] {
-        guard app.hasToken, let list = try? await app.send(.exercises) else { return [] }
+        guard app.hasToken else { return [] }
+        await app.gymStore.load(using: app)
+        guard let list = try? await app.send(.exercises(gymActive: app.gymStore.filtersExercises)) else { return [] }
         let strength = list.exercises.filter { $0.kind == .strength }
         guard let text, !text.isEmpty else { return strength }
         return ExerciseSearch.filter(strength, query: text)

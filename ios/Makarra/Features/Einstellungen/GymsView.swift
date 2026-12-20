@@ -29,18 +29,19 @@ struct GymsView: View {
                         }
                 }
                 Button { editor = .new } label: {
-                    Label("Gym hinzufügen", systemImage: "plus")
+                    Label("Studio hinzufügen", systemImage: "plus")
                         .frame(minHeight: 44)
                 }
+                .accessibilityIdentifier("gym.add")
             } footer: {
-                Text("Das aktive Gym bestimmt, welche Geräte die Übungsauswahl und die Tauschvorschläge bevorzugen. Übungen ohne passendes Gerät bleiben sichtbar, nur weiter unten.")
+                Text("Das aktive Studio filtert Übungsauswahl, Suche und Tauschvorschläge. Ohne Studio bleibt alles sichtbar.")
                     .typeRole(.caption)
                     .foregroundStyle(Color.inkTertiary)
             }
         }
         .scrollContentBackground(.hidden)
         .background(Color.paper)
-        .navigationTitle("Gyms")
+        .navigationTitle("Studio")
         .navigationBarTitleDisplayMode(.inline)
         .task { await app.gymStore.load(using: app) }
         .refreshable { await app.gymStore.reload(using: app) }
@@ -50,10 +51,10 @@ struct GymsView: View {
             }
         }
         .sheet(item: $editor) { editor in
-            GymEditorSheet(app: app, gym: editor.gym)
+            GymStudioEditor(app: app, gym: editor.gym)
         }
         .confirmationDialog(
-            "Gym löschen?",
+            "Studio löschen?",
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             titleVisibility: .visible
         ) {
@@ -61,7 +62,7 @@ struct GymsView: View {
                 if let gym = deleting { Task { await delete(gym) } }
             }
         } message: {
-            Text("Die Übungen bleiben; nur dieses Gym und seine Geräteliste verschwinden.")
+            Text("Die Übungen bleiben; nur dieses Studio und seine Geräteliste verschwinden.")
         }
         .alert("Fehler", item: $actionError) { _ in
             Button("OK", role: .cancel) {}
@@ -91,9 +92,12 @@ struct GymsView: View {
         .contentShape(.rect)
     }
 
-    /// Joined as one string, so every equipment name keeps its catalog translation.
+    /// Detail labels when this app saved them; otherwise the coarse list an older response still sends.
     private func equipmentCaption(_ gym: Gym) -> String {
-        gym.equipment.isEmpty
+        if !gym.equipmentDetail.isEmpty {
+            return gym.equipmentDetail.map { String(localized: $0.label) }.joined(separator: " · ")
+        }
+        return gym.equipment.isEmpty
             ? String(localized: "Keine Geräte gespeichert")
             : gym.equipment.map { String(localized: $0.label) }.joined(separator: " · ")
     }
@@ -127,92 +131,4 @@ private enum GymEditor: Identifiable {
     }
 }
 
-/// Name and equipment of one gym, saved through `GymStore`.
-private struct GymEditorSheet: View {
-    let app: LoginState
-    let gym: Gym?
-    @Environment(\.dismiss) private var dismiss
-    @State private var name: String
-    @State private var equipment: Set<ExerciseEquipment>
-    @State private var error: APIError?
-    @State private var saving = false
 
-    init(app: LoginState, gym: Gym?) {
-        self.app = app
-        self.gym = gym
-        _name = State(initialValue: gym?.name ?? "")
-        _equipment = State(initialValue: Set(gym?.equipment ?? []))
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("Name") {
-                    TextField("Gym oder Zuhause", text: $name)
-                }
-                Section {
-                    ForEach(ExerciseEquipment.allCases, id: \.self) { equipment in
-                        Toggle(isOn: binding(equipment)) {
-                            Text(equipment.label)
-                        }
-                    }
-                } header: {
-                    Text("Geräte")
-                } footer: {
-                    Text("Nur Geräte einschalten, die es dort gibt. Ohne Auswahl wird nichts bevorzugt.")
-                        .typeRole(.caption)
-                        .foregroundStyle(Color.inkTertiary)
-                }
-                if let error {
-                    Section {
-                        Text(error.userMessage)
-                            .foregroundStyle(Color.danger)
-                    }
-                }
-            }
-            .navigationTitle(gym == nil ? "Neues Gym" : "Gym bearbeiten")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen", role: .cancel) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Speichern") { save() }
-                        .disabled(saving || trimmedName.isEmpty)
-                }
-            }
-        }
-    }
-
-    private var trimmedName: String {
-        name.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private func binding(_ equipment: ExerciseEquipment) -> Binding<Bool> {
-        Binding(
-            get: { self.equipment.contains(equipment) },
-            set: { on in
-                if on {
-                    self.equipment.insert(equipment)
-                } else {
-                    self.equipment.remove(equipment)
-                }
-            }
-        )
-    }
-
-    private func save() {
-        saving = true
-        Task {
-            let ordered = ExerciseEquipment.allCases.filter(equipment.contains)
-            let result: APIError?
-            if let gym {
-                result = await app.gymStore.update(id: gym.id, name: name, equipment: ordered, using: app)
-            } else {
-                result = await app.gymStore.create(name: name, equipment: ordered, using: app)
-            }
-            saving = false
-            if let result { error = result } else { dismiss() }
-        }
-    }
-}

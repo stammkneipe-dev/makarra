@@ -12,11 +12,14 @@ final class GymStore {
 
     var active: Gym? { gyms.first(where: \.active) }
 
-    /// nil when no gym is active or it saved no equipment: then the pickers rank nothing down.
+    /// nil when no gym is active or it saved no equipment: then the offline pickers rank nothing down.
     var activeEquipment: [ExerciseEquipment]? {
         guard let active, !active.equipment.isEmpty else { return nil }
         return active.equipment
     }
+
+    /// True when a gym is configured. Callers then pass `gym=active`; with no gym they omit it.
+    var filtersExercises: Bool { active != nil }
 
     /// Loads unless the list is already here; a failed load is retried.
     func load(using app: LoginState) async {
@@ -32,14 +35,12 @@ final class GymStore {
         }
     }
 
-    func create(name: String, equipment: [ExerciseEquipment], using app: LoginState) async -> APIError? {
-        let body = GymCreateBody(name: trimmed(name), equipment: equipment)
-        return await write(using: app) { () throws(UnencodableBody) in try .createGym(body) }
+    func create(_ draft: GymDraft, using app: LoginState) async -> APIError? {
+        await write(using: app) { () throws(UnencodableBody) in try .createGym(draft.create) }
     }
 
-    func update(id: String, name: String, equipment: [ExerciseEquipment], using app: LoginState) async -> APIError? {
-        let body = GymPatchBody(name: trimmed(name), equipment: equipment)
-        return await write(using: app) { () throws(UnencodableBody) in try .updateGym(id: id, body) }
+    func update(id: String, _ draft: GymDraft, using app: LoginState) async -> APIError? {
+        await write(using: app) { () throws(UnencodableBody) in try .updateGym(id: id, draft.patch) }
     }
 
     func activate(id: String, using app: LoginState) async -> APIError? {

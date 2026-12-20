@@ -256,9 +256,10 @@ struct SettingsView: View {
             NavigationLink {
                 GymsView(app: app)
             } label: {
-                LabeledContent("Gyms", value: app.gymStore.active?.name ?? String(localized: "Keins"))
+                LabeledContent("Studio", value: app.gymStore.active?.name ?? String(localized: "Keins"))
             }
             .typeRole(.body)
+            .accessibilityIdentifier("settings.studio")
         } header: {
             Text("Geräte")
         } footer: {

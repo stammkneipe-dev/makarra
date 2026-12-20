@@ -49,7 +49,10 @@ final class PlanningModel {
             self.error = error
         }
         // Optional: a Worker without the route answers 404 and the section stays away.
-        if let list = try? await app.send(.readyWorkouts) { readyWorkouts = list.readyWorkouts }
+        await app.gymStore.load(using: app)
+        if let list = try? await app.send(.readyWorkouts(gymActive: app.gymStore.filtersExercises)) {
+            readyWorkouts = list.readyWorkouts
+        }
     }
 
     /// A ready workout as today's plan, through the server so the plan is an ordinary one.

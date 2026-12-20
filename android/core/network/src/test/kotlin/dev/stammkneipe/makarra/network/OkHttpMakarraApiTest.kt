@@ -100,6 +100,26 @@ class OkHttpMakarraApiTest {
     }
 
     @Test
+    fun gymActiveIsOmittedUnlessAsked() {
+        server.enqueue(json(200, """{"exercises":[]}"""))
+        server.enqueue(json(200, """{"exercises":[]}"""))
+        server.enqueue(json(200, """{"suggestions":[]}"""))
+        server.enqueue(json(200, """{"ready_workouts":[{"id":"core","title":"Core","display_title":"Core"}]}"""))
+        runBlocking {
+            api.exercises("de")
+            api.exercises("de", gym = "active")
+            api.similarExercises("bench", gym = "active")
+            api.readyWorkouts("active")
+        }
+        assertEquals(null, server.takeRequest().url.queryParameter("gym"))
+        assertEquals("active", server.takeRequest().url.queryParameter("gym"))
+        assertEquals("active", server.takeRequest().url.queryParameter("gym"))
+        val ready = server.takeRequest().url
+        assertEquals("/api/ready-workouts", ready.encodedPath)
+        assertEquals("active", ready.queryParameter("gym"))
+    }
+
+    @Test
     fun similarExercisesReadsTheCatalogPath() {
         server.enqueue(json(200, """{"suggestions":[${Fixtures.exercise("bench")}]}"""))
         val suggestions = runBlocking { api.similarExercises("bench") }

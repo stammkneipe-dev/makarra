@@ -19,6 +19,13 @@ data class Gym(
     /** The location the picker and swap suggestions prefer; at most one per user. */
     val active: Boolean,
     @SerialName("created_at") val createdAt: String,
+    /** Detailed ids (ADR-038). Missing on an old payload, which still reads [equipment]. */
+    @SerialName("equipment_detail")
+    @Serializable(with = KnownEquipmentIdList::class)
+    val equipmentDetail: List<EquipmentId> = emptyList(),
+    @Serializable(with = KnownWeightsList::class) val weights: List<GymWeights> = emptyList(),
+    @SerialName("exercise_allow") val exerciseAllow: List<String> = emptyList(),
+    @SerialName("exercise_deny") val exerciseDeny: List<String> = emptyList(),
 )
 
 @Serializable
@@ -30,7 +37,12 @@ data class GymList(
 @Serializable
 data class GymWrite(
     val name: String,
-    val equipment: List<ExerciseEquipment>,
+    /** Coarse list for an old write. Null omits it; [equipmentDetail] wins when set. */
+    val equipment: List<ExerciseEquipment>? = null,
+    @SerialName("equipment_detail") val equipmentDetail: List<EquipmentId>? = null,
+    val weights: List<GymWeights>? = null,
+    @SerialName("exercise_allow") val exerciseAllow: List<String>? = null,
+    @SerialName("exercise_deny") val exerciseDeny: List<String>? = null,
 )
 
 /** Equipment values this build knows; one a newer server adds is skipped, like a muscle. */

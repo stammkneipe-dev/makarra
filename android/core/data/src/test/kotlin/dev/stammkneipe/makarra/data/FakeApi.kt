@@ -39,6 +39,7 @@ import dev.stammkneipe.makarra.model.ProgramRun
 import dev.stammkneipe.makarra.model.ProgramRunPatch
 import dev.stammkneipe.makarra.model.Progression
 import dev.stammkneipe.makarra.model.ProgressionOverview
+import dev.stammkneipe.makarra.model.ReadyWorkout
 import dev.stammkneipe.makarra.model.RepeatProgramRun
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.SessionChange
@@ -95,16 +96,22 @@ internal class FakeApi : MakarraApi {
     override suspend fun exercises(
         locale: String,
         includeArchived: Boolean,
+        gym: String?,
     ): List<Exercise> {
-        record("exercises")
+        record("exercises" + (gym?.let { " gym=$it" } ?: ""))
         locales += locale
         return exercisesReply()
     }
 
-    override suspend fun similarExercises(id: String): List<Exercise> {
-        record("similarExercises $id")
+    override suspend fun similarExercises(
+        id: String,
+        gym: String?,
+    ): List<Exercise> {
+        record("similarExercises $id" + (gym?.let { " gym=$it" } ?: ""))
         return similarExercisesReply(id)
     }
+
+    override suspend fun readyWorkouts(gym: String?): List<ReadyWorkout> = unexpected("readyWorkouts")
 
     override suspend fun sessionProposal(
         muscles: List<Muscle>,

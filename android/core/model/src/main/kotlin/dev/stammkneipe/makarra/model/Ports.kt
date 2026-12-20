@@ -101,13 +101,24 @@ interface MakarraApi {
     suspend fun exercises(
         locale: String,
         includeArchived: Boolean = false,
+        /** `active` filters to the active gym (ADR-038). Null omits the parameter, so old lists stay whole. */
+        gym: String? = null,
     ): List<Exercise>
 
     /**
      * `GET /api/exercises/{id}/similar` (issue #276): ranked swap candidates from the server, which
      * owns the ranking. The app falls back to its cached catalog when this fails offline.
+     * [gym] is `active` when a gym is active; the Worker always ranks by the active gym either way.
      */
-    suspend fun similarExercises(id: String): List<Exercise>
+    suspend fun similarExercises(
+        id: String,
+        gym: String? = null,
+    ): List<Exercise>
+
+    /**
+     * `GET /api/ready-workouts` (ADR-037, ADR-038). [gym] `active` keeps workouts the active gym can do.
+     */
+    suspend fun readyWorkouts(gym: String? = null): List<ReadyWorkout>
 
     /**
      * `GET /api/session-proposal` (issue #285): the session for the tapped muscles, ranked by the

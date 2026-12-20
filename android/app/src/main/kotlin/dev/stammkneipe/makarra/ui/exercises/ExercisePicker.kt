@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -40,9 +44,37 @@ import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.isAvailableAt
 import dev.stammkneipe.makarra.model.rankedAt
 import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.dashColors
 
 /** The active gym's equipment (#291); null means no preference. Provided once at the app root. */
 val LocalGymEquipment = staticCompositionLocalOf<List<ExerciseEquipment>?> { null }
+
+/** Whether lists should ask for `gym=active`. Null when the store is not in this tree. */
+class GymScopeState(
+    val active: Boolean,
+    val onlyMine: Boolean,
+    val toggle: () -> Unit,
+)
+
+val LocalGymScope = staticCompositionLocalOf<GymScopeState?> { null }
+
+/** Selected chip is kraftFill with a white label, never Material green. */
+@OptIn(ExperimentalMaterial3Api::class) // FilterChip is still experimental in Material 3.
+@Composable
+fun GymFilterChip() {
+    val scope = LocalGymScope.current
+    if (scope == null || !scope.active) return
+    FilterChip(
+        selected = scope.onlyMine,
+        onClick = scope.toggle,
+        label = { Text(stringResource(R.string.gym_only_mine)) },
+        colors =
+            FilterChipDefaults.filterChipColors(
+                selectedContainerColor = dashColors().kraftFill,
+                selectedLabelColor = Color.White,
+            ),
+    )
+}
 
 /**
  * The reusable exercise picker: a search field over [Exercise.displayName] and the matching rows. Archived own
@@ -68,6 +100,7 @@ fun ExercisePicker(
     val exactHit = exercises.any { it.displayName.equals(name, ignoreCase = true) }
     val offer = if (create != null && name.isNotEmpty() && !exactHit) CreateOffer(name) { creating = name } else null
     Column(modifier) {
+        GymFilterChip()
         ExerciseSearchField(query, onQuery = { query = it })
         ExerciseRows(
             filterExercises(offered, query),

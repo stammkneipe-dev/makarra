@@ -147,8 +147,11 @@ private struct ReadyWorkoutPlanBody: Encodable {
 }
 
 extension Endpoint where Response == ReadyWorkoutList {
-    /// `404` on a Worker before ADR-037; the app then shows no ready workouts.
-    static var readyWorkouts: Self { Endpoint(.get, ["api", "ready-workouts"]) }
+    /// `404` on a Worker before ADR-037; the app then shows no ready workouts. No `gym` query when
+    /// no gym is configured, so the list stays the old unfiltered one.
+    static func readyWorkouts(gymActive: Bool) -> Self {
+        Endpoint(.get, ["api", "ready-workouts"], query: GymActiveQuery.items(active: gymActive))
+    }
 }
 
 extension Endpoint where Response == Plan {
