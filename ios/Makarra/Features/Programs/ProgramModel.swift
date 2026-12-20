@@ -15,7 +15,6 @@ final class ProgramModel {
     }
 
     private(set) var programs: Loadable<[Program]> = .loading
-    private(set) var readyWorkouts: [ReadyWorkoutSummary] = []
     private(set) var run: ProgramRun?
     private(set) var runLoaded = false
     private(set) var busy = false
@@ -47,8 +46,6 @@ final class ProgramModel {
         async let currentResult = result(.currentProgramRun)
         let (list, current) = await (listResult, currentResult)
         programs = programs.finished(list.map(\.programs))
-        await app.gymStore.load(using: app)
-        readyWorkouts = (try? await app.send(.readyWorkouts(gymActive: app.gymStore.filtersExercises)))?.readyWorkouts ?? []
         switch current {
         case .success(let value):
             run = value.run
