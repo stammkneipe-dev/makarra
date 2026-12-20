@@ -14,7 +14,6 @@ struct PlanTab: View {
     @State private var planning: PlanningModel
     @State private var programs: ProgramModel
     @State private var path = NavigationPath()
-    @State private var selected: CalendarDate?
     @State private var planSheet: PlanSheetRequest?
     @State private var howTo: ExerciseRef?
     @State private var doomed: Plan?
@@ -32,8 +31,9 @@ struct PlanTab: View {
         self.openProfile = openProfile
         self.openToday = openToday
         let today = CalendarDate.today(now: Date())
-        _model = State(initialValue: PlanWeekModel(app: app, week: today.map(PlanWeek.containing)))
-        _selected = State(initialValue: today)
+        let week = PlanWeekModel(app: app, week: today.map(PlanWeek.containing))
+        week.select(today)
+        _model = State(initialValue: week)
         _planning = State(initialValue: PlanningModel(app: app))
         _programs = State(initialValue: ProgramModel(app: app))
     }
@@ -72,10 +72,7 @@ struct PlanTab: View {
                     ProfileButton(initials: profile.initials, open: openProfile)
                 }
             }
-            .task {
-                await reload()
-                if selected == nil { selected = today ?? model.week?.start }
-            }
+            .task { await reload() }
             .refreshable { await reload() }
             .sheet(item: $howTo) { ref in
                 ExerciseDetailSheet(app: app, ref: ref)
@@ -135,7 +132,7 @@ struct PlanTab: View {
             Section {
                 HStack(spacing: Theme.Space.unit) {
                     Button {
-                        Task { await shift(by: -1) }
+                        shift(by: -1)
                     } label: {
                         Image(systemName: "chevron.left").frame(minWidth: 44, minHeight: 44)
                     }
@@ -152,7 +149,7 @@ struct PlanTab: View {
                     }
                     Spacer(minLength: 0)
                     Button {
-                        Task { await shift(by: 1) }
+                        shift(by: 1)
                     } label: {
                         Image(systemName: "chevron.right").frame(minWidth: 44, minHeight: 44)
                     }
@@ -160,7 +157,7 @@ struct PlanTab: View {
                 }
                 if !week.contains(today ?? week.start) {
                     Button("Zu dieser Woche", systemImage: "arrow.uturn.backward") {
-                        Task { await showCurrentWeek() }
+                        showCurrentWeek()
                     }
                 }
             }
@@ -188,11 +185,11 @@ struct PlanTab: View {
 
     private func dayChip(_ day: CalendarDate, in week: PlanWeek) -> some View {
         let isToday = day == today
-        let chosen = day == selected
+        let chosen = day == model.selected
         let weekday = week.weekday(of: day)
         let count = model.plans(on: day).count
         return Button {
-            selected = day
+            model.select(day)
         } label: {
             VStack(spacing: 2) {
                 Text(weekday?.short ?? "")
@@ -222,7 +219,7 @@ struct PlanTab: View {
 
     @ViewBuilder
     private var daySection: some View {
-        if let day = selected, let week = model.week, week.contains(day) {
+        if let day = model.selected, let week = model.week, week.contains(day) {
             Section {
                 switch model.phase {
                 case .loading:
@@ -308,17 +305,16 @@ struct PlanTab: View {
         return draft
     }
 
-    private func shift(by weeks: Int) async {
+    private func shift(by weeks: Int) {
         guard let week = model.week else { return }
-        let next = week.shifting(by: weeks)
-        await model.show(next)
-        selected = next.contains(today ?? next.start) ? (today ?? next.start) : next.start
+        model.show(week.shifting(by: weeks), today: today)
+        Task { await model.load() }
     }
 
-    private func showCurrentWeek() async {
+    private func showCurrentWeek() {
         guard let today else { return }
-        await model.show(PlanWeek.containing(today))
-        selected = today
+        model.show(PlanWeek.containing(today), today: today)
+        Task { await model.load() }
     }
 
     private func reload() async {

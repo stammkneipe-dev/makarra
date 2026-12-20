@@ -49,7 +49,8 @@ struct PlanWeek: Equatable, Sendable {
 
 /// Reads one Plan week from the existing plans API. It owns no training state: starting,
 /// skipping and deleting stay with `TrainingModel`. `week` is nil until a real calendar day
-/// resolves it; no placeholder date is ever shown or requested.
+/// resolves it; no placeholder date is ever shown or requested. Only the latest load may write
+/// `plans` or `phase`, so a slow answer cannot win over a newer week.
 @MainActor
 @Observable
 final class PlanWeekModel {
@@ -60,18 +61,41 @@ final class PlanWeekModel {
     }
 
     private(set) var week: PlanWeek?
+    /// The chosen day. A load never touches it; only a tap or a week change does, synchronously.
+    private(set) var selected: CalendarDate?
     private(set) var plans: [Plan] = []
     private(set) var phase: Phase = .loading
 
-    @ObservationIgnored private let app: LoginState
+    @ObservationIgnored private let fetch: (CalendarDate, CalendarDate) async throws -> [Plan]
+    /// Counts loads; a result is applied only when it still belongs to the newest one.
+    @ObservationIgnored private var generation = 0
 
-    init(app: LoginState, week: PlanWeek? = nil) {
-        self.app = app
+    init(week: PlanWeek? = nil, fetch: @escaping (CalendarDate, CalendarDate) async throws -> [Plan]) {
         self.week = week
+        self.fetch = fetch
+    }
+
+    convenience init(app: LoginState, week: PlanWeek? = nil) {
+        self.init(week: week) { from, to in
+            try await app.send(.plans(from: from, to: to)).plans
+        }
     }
 
     func plans(on day: CalendarDate) -> [Plan] {
         plans.filter { $0.plannedOn == day }
+    }
+
+    func select(_ day: CalendarDate?) {
+        selected = day
+    }
+
+    /// Switches the week and the selected day at once, before any network work starts. The view
+    /// then calls `load()`.
+    func show(_ next: PlanWeek, today: CalendarDate?) {
+        guard next != week else { return }
+        week = next
+        selected = next.contains(today ?? next.start) ? (today ?? next.start) : next.start
+        phase = .loading
     }
 
     func load() async {
@@ -83,18 +107,19 @@ final class PlanWeekModel {
             week = PlanWeek.containing(today)
         }
         guard let week else { return }
+        generation += 1
+        let request = generation
         do {
-            plans = try await app.send(.plans(from: week.start, to: week.end)).plans
+            let plans = try await fetch(week.start, week.end)
+            guard request == generation, self.week == week else { return }
+            self.plans = plans
             phase = .loaded
-        } catch {
+        } catch let error as APIError {
+            guard request == generation, self.week == week else { return }
             phase = .failed(error)
+        } catch {
+            guard request == generation, self.week == week else { return }
+            phase = .failed(.invalidRequest(error.localizedDescription))
         }
-    }
-
-    func show(_ next: PlanWeek) async {
-        guard next != week else { return }
-        week = next
-        phase = .loading
-        await load()
     }
 }
