@@ -71,6 +71,7 @@ import dev.stammkneipe.makarra.model.TemplateWrite
 import dev.stammkneipe.makarra.model.TrendResponse
 import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.model.WorkoutType
+import dev.stammkneipe.makarra.model.toJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -157,15 +158,20 @@ class OkHttpMakarraApi(
     override suspend fun exercises(
         locale: String,
         includeArchived: Boolean,
+        gym: String?,
     ): List<Exercise> {
-        val query = localeQuery(locale) + listOfNotNull(("include_archived" to "true").takeIf { includeArchived })
+        val archived = ("include_archived" to "true").takeIf { includeArchived }
+        val query = localeQuery(locale) + listOfNotNull(archived, gym?.let { "gym" to it })
         return call(Route("GET", path("api", "exercises"), query)) {
             decode(ExerciseList.serializer(), it).exercises
         }
     }
 
-    override suspend fun similarExercises(id: String): List<Exercise> =
-        call(Route("GET", path("api", "exercises", id, "similar"))) {
+    override suspend fun similarExercises(
+        id: String,
+        gym: String?,
+    ): List<Exercise> =
+        call(Route("GET", path("api", "exercises", id, "similar"), gymQuery(gym))) {
             decode(ExerciseSuggestions.serializer(), it).suggestions
         }
 
@@ -185,7 +191,7 @@ class OkHttpMakarraApi(
         }
 
     override suspend fun createGym(body: GymWrite): Gym =
-        call(Route("POST", path("api", "gyms"), body = encode(GymWrite.serializer(), body))) {
+        call(Route("POST", path("api", "gyms"), body = body.toJson())) {
             decode(Gym.serializer(), it)
         }
 
@@ -193,7 +199,7 @@ class OkHttpMakarraApi(
         id: String,
         body: GymWrite,
     ): Gym =
-        call(Route("PATCH", path("api", "gyms", id), body = encode(GymWrite.serializer(), body))) {
+        call(Route("PATCH", path("api", "gyms", id), body = body.toJson())) {
             decode(Gym.serializer(), it)
         }
 
@@ -366,8 +372,11 @@ class OkHttpMakarraApi(
             decode(ProgramList.serializer(), it).programs
         }
 
-    override suspend fun readyWorkouts(locale: String): List<ReadyWorkout> =
-        call(Route("GET", path("api", "ready-workouts"), localeQuery(locale))) {
+    override suspend fun readyWorkouts(
+        locale: String,
+        gym: String?,
+    ): List<ReadyWorkout> =
+        call(Route("GET", path("api", "ready-workouts"), localeQuery(locale) + gymQuery(gym))) {
             decode(ReadyWorkoutList.serializer(), it).readyWorkouts
         }
 
@@ -744,6 +753,9 @@ class OkHttpMakarraApi(
 
     /** Exercise and program reads send the language as `locale` too (PLAN.md section 6). */
     private fun localeQuery(locale: String): List<Pair<String, String>> = listOf("locale" to locale)
+
+    /** `gym=active` when a gym is active; omitted otherwise so old lists stay whole. */
+    private fun gymQuery(gym: String?): List<Pair<String, String>> = listOfNotNull(gym?.let { "gym" to it })
 
     private class Route(
         val method: String,

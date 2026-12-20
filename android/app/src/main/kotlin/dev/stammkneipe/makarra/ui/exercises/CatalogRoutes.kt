@@ -26,6 +26,7 @@ import dev.stammkneipe.makarra.model.MakarraApi
 class CatalogDeps(
     val mirror: MirrorRepository,
     val api: MakarraApi,
+    val gymQuery: () -> String? = { null },
     val onUnauthorized: suspend () -> Unit,
 )
 
@@ -77,7 +78,7 @@ private fun NavGraphBuilder.listRoute(
     deps: CatalogDeps,
 ) {
     composable(CatalogRoute.LIST) {
-        val model = viewModel { ExerciseListViewModel(deps.mirror, deps.onUnauthorized) }
+        val model = viewModel { ExerciseListViewModel(deps.mirror, deps.gymQuery, deps.onUnauthorized) }
         val state by model.state.collectAsStateWithLifecycle()
         // Back from the editor: the mirror may hold a new row.
         LaunchedEffect(Unit) { model.reload() }

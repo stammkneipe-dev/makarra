@@ -152,8 +152,11 @@ internal class PlanningFakeApi : MakarraApi by unexpected {
         Idempotent(plan("p-$id", body.plannedOn.iso), false)
     }
 
-    override suspend fun readyWorkouts(locale: String): List<ReadyWorkout> {
-        calls += "readyWorkouts $locale"
+    override suspend fun readyWorkouts(
+        locale: String,
+        gym: String?,
+    ): List<ReadyWorkout> {
+        calls += "readyWorkouts $locale" + (gym?.let { " $it" } ?: "")
         return readyReply()
     }
 

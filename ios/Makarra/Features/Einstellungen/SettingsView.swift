@@ -249,13 +249,14 @@ struct SettingsView: View {
             NavigationLink {
                 GymsView(app: app)
             } label: {
-                LabeledContent("Gyms", value: app.gymStore.active?.name ?? String(localized: "Keins"))
+                LabeledContent("Studio", value: app.gymStore.active?.name ?? String(localized: "Keins"))
             }
             .typeRole(.body)
+            .accessibilityIdentifier("settings.studio")
         } header: {
             Text("Geräte")
         } footer: {
-            Text("Das aktive Gym bevorzugt seine Geräte in der Übungsauswahl und bei Tauschvorschlägen.")
+            Text("Das aktive Studio filtert Übungsauswahl, Suche und Tauschvorschläge. Ohne Studio bleibt alles sichtbar.")
                 .typeRole(.caption)
                 .foregroundStyle(Color.inkTertiary)
         }

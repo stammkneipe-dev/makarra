@@ -97,14 +97,18 @@ internal class FakeApi : MakarraApi {
     override suspend fun exercises(
         locale: String,
         includeArchived: Boolean,
+        gym: String?,
     ): List<Exercise> {
-        record("exercises")
+        record("exercises" + (gym?.let { " gym=$it" } ?: ""))
         locales += locale
         return exercisesReply()
     }
 
-    override suspend fun similarExercises(id: String): List<Exercise> {
-        record("similarExercises $id")
+    override suspend fun similarExercises(
+        id: String,
+        gym: String?,
+    ): List<Exercise> {
+        record("similarExercises $id" + (gym?.let { " gym=$it" } ?: ""))
         return similarExercisesReply(id)
     }
 
@@ -298,7 +302,10 @@ internal class FakeApi : MakarraApi {
 
     override suspend fun programs(locale: String): List<Program> = unexpected("programs")
 
-    override suspend fun readyWorkouts(locale: String): List<ReadyWorkout> = unexpected("readyWorkouts")
+    override suspend fun readyWorkouts(
+        locale: String,
+        gym: String?,
+    ): List<ReadyWorkout> = unexpected("readyWorkouts")
 
     override suspend fun planReadyWorkout(
         id: String,

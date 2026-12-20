@@ -236,7 +236,10 @@ private fun PickScreen(
     onPick: (Exercise) -> Unit,
     onBack: () -> Unit,
 ) {
-    val exercises by produceState(emptyList<Exercise>(), load) {
+    val onlyMine =
+        dev.stammkneipe.makarra.ui.exercises.LocalGymScope.current
+            ?.onlyMine
+    val exercises by produceState(emptyList<Exercise>(), load, onlyMine) {
         value = load().filter { it.kind != ExerciseKind.Bike }
     }
     Scaffold(

@@ -147,7 +147,7 @@ class PlanEditorViewModel(
 
     /** An older server has no route (404): then the section stays empty. */
     private suspend fun loadReady() {
-        val listed = signedIn(deps.onUnauthorized) { deps.api.readyWorkouts(deps.locale()) }
+        val listed = signedIn(deps.onUnauthorized) { deps.api.readyWorkouts(deps.locale(), deps.gym()) }
         if (listed is Call.Ok) mutableState.update { it.copy(ready = it.ready.copy(workouts = listed.value)) }
     }
 

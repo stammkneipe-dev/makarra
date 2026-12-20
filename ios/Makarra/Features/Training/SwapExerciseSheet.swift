@@ -12,6 +12,9 @@ struct SwapExerciseSheet: View {
     @State private var offline = false
     @State private var loading = true
     @State private var query = ""
+    @State private var gymOnly = true
+    @State private var serverList: [ExerciseSummary]?
+    @State private var filterFailed = false
 
     var body: some View {
         NavigationStack {
@@ -32,11 +35,37 @@ struct SwapExerciseSheet: View {
                     Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() }
                 }
             }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if app.gymStore.active != nil {
+                    Toggle("Nur mein Gym", isOn: $gymOnly)
+                        .typeRole(.subhead)
+                        .padding(.horizontal, Theme.Space.edge)
+                        .padding(.vertical, Theme.Space.row)
+                        .background(Color.paper)
+                }
+            }
             .task {
                 await app.exerciseCatalog.load(using: app)
                 await app.gymStore.load(using: app)
+                await reloadGymList()
                 await load()
             }
+            .onChange(of: gymOnly) { _, _ in Task { await reloadGymList() } }
+        }
+    }
+
+    private func reloadGymList() async {
+        guard gymOnly, app.gymStore.active != nil else {
+            serverList = nil
+            filterFailed = false
+            return
+        }
+        do {
+            serverList = try await app.send(.exerciseSummaries(includeArchived: false, gymActive: true)).exercises
+            filterFailed = false
+        } catch {
+            serverList = nil
+            filterFailed = true
         }
     }
 
@@ -74,12 +103,7 @@ struct SwapExerciseSheet: View {
 
     private var searchSection: some View {
         Section("Katalog") {
-            ForEach(
-                GymAvailability.ranked(
-                    ExerciseSearch.filter(compatible, query: query),
-                    equipment: app.gymStore.activeEquipment
-                )
-            ) { candidate in
+            ForEach(ExerciseSearch.filter(searchSource, query: query)) { candidate in
                 row(candidate, shared: nil, lastUsedOn: nil)
             }
         }
@@ -88,6 +112,18 @@ struct SwapExerciseSheet: View {
     /// Only what a swap can take: not bike, same set mode as the live entry (issue #276).
     private var compatible: [ExerciseSummary] {
         app.exerciseCatalog.attachable.filter { $0.mode == exercise.mode && $0.mode != .bike }
+    }
+
+    /// Server list when a gym is active and the chip is on. No gym, or the chip off: the catalog.
+    private var searchSource: [ExerciseSummary] {
+        guard gymOnly, app.gymStore.active != nil else { return compatible }
+        if let serverList {
+            return serverList.filter { $0.mode == exercise.mode && $0.mode != .bike }
+        }
+        if filterFailed {
+            return GymAvailability.ranked(compatible, equipment: app.gymStore.activeEquipment)
+        }
+        return compatible
     }
 
     private func row<Row: ExerciseRow>(_ candidate: Row, shared: Int?, lastUsedOn: CalendarDate?) -> some View {
@@ -118,7 +154,8 @@ struct SwapExerciseSheet: View {
         var parts = [ExerciseCaption.text(candidate)]
         if let shared { parts.append(String(localized: "\(shared) gemeinsame Muskeln")) }
 
-        if !GymAvailability.isAvailable(candidate, equipment: app.gymStore.activeEquipment) {
+        let offlineRank = gymOnly && app.gymStore.active != nil && serverList == nil && filterFailed
+        if offlineRank, !GymAvailability.isAvailable(candidate, equipment: app.gymStore.activeEquipment) {
             parts.append(String(localized: "Gerät nicht im Gym"))
         }
 
@@ -142,7 +179,7 @@ struct SwapExerciseSheet: View {
     private func load() async {
         defer { loading = false }
         do {
-            let list: ExerciseSuggestions = try await app.send(.similarExercises(id: exercise.exerciseID))
+            let list: ExerciseSuggestions = try await app.send(.similarExercises(id: exercise.exerciseID, gymActive: app.gymStore.filtersExercises))
             suggestions = list.suggestions
         } catch {
             offline = true

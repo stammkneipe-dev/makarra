@@ -4,8 +4,13 @@ import SwiftUI
 /// workout and the editor.
 struct ExercisePicker: View {
     let app: LoginState
+    /// The studio allow/deny picker must see every exercise, so it turns the gym filter off.
+    var respectsGym = true
     let pick: (ExerciseSummary) -> Void
     @State private var query = ""
+    @State private var gymOnly = true
+    @State private var serverList: [ExerciseSummary]?
+    @State private var filterFailed = false
     @State private var howTo: ExerciseRef?
     @State private var creating: NewOwnName?
     @Environment(\.dismiss) private var dismiss
@@ -45,10 +50,37 @@ struct ExercisePicker: View {
                     Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() }
                 }
             }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if respectsGym, app.gymStore.active != nil {
+                    Toggle("Nur mein Gym", isOn: $gymOnly)
+                        .typeRole(.subhead)
+                        .padding(.horizontal, Theme.Space.edge)
+                        .padding(.vertical, Theme.Space.row)
+                        .background(Color.paper)
+                        .accessibilityIdentifier("gym.filter")
+                }
+            }
             .task {
                 await catalog.load(using: app)
                 await app.gymStore.load(using: app)
+                await reloadGymList()
             }
+            .onChange(of: gymOnly) { _, _ in Task { await reloadGymList() } }
+        }
+    }
+
+    private func reloadGymList() async {
+        guard respectsGym, gymOnly, app.gymStore.active != nil else {
+            serverList = nil
+            filterFailed = false
+            return
+        }
+        do {
+            serverList = try await app.send(.exerciseSummaries(includeArchived: false, gymActive: true)).exercises
+            filterFailed = false
+        } catch {
+            serverList = nil
+            filterFailed = true
         }
     }
 
@@ -98,18 +130,35 @@ struct ExercisePicker: View {
         }
     }
 
+    /// Server list when a gym is active and the chip is on. Offline, the coarse rank still applies.
+    /// No gym, or the chip off: the whole catalog, unfiltered.
     private var filtered: [ExerciseSummary] {
-        GymAvailability.ranked(
-            ExerciseSearch.filter(catalog.attachable, query: query),
-            equipment: app.gymStore.activeEquipment
-        )
+        let base: [ExerciseSummary]
+        if respectsGym, gymOnly, app.gymStore.active != nil {
+            if let serverList {
+                base = serverList
+            } else if filterFailed {
+                base = GymAvailability.ranked(catalog.attachable, equipment: app.gymStore.activeEquipment)
+            } else {
+                base = catalog.attachable
+            }
+        } else {
+            base = catalog.attachable
+        }
+        return ExerciseSearch.filter(base, query: query)
     }
 
-    /// The usual caption plus a marker when the active gym lacks the equipment; the row stays.
+    private var marksMissingEquipment: Bool {
+        respectsGym && gymOnly && app.gymStore.active != nil && serverList == nil
+    }
+
+    /// The usual caption plus a marker when the offline rank put the row below; a server list is already filtered.
     private func caption<Row: ExerciseRow>(_ exercise: Row) -> String {
         let base = ExerciseCaption.text(exercise)
+        guard marksMissingEquipment else { return base }
         let available = GymAvailability.isAvailable(exercise, equipment: app.gymStore.activeEquipment)
-        return available ? base : base + " · " + String(localized: "Gerät nicht im Gym")    }
+        return available ? base : base + " · " + String(localized: "Gerät nicht im Gym")
+    }
 
     @ViewBuilder
     private var overlay: some View {

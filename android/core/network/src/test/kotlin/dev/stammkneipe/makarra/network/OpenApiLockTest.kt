@@ -134,6 +134,7 @@ class OpenApiLockTest {
                 "/api/exercises/{id}/progression" to listOf("get"),
                 "/api/exercises/{id}/settings" to listOf("get", "put"),
                 "/api/gyms" to listOf("get", "post"),
+                "/api/ready-workouts" to listOf("get"),
                 "/api/gyms/{id}" to listOf("get", "patch", "delete"),
                 "/api/gyms/{id}/active" to listOf("put"),
                 "/api/sessions" to listOf("get", "post"),

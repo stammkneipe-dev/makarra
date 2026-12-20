@@ -46,7 +46,9 @@ import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.UpdateRequiredScreen
 import dev.stammkneipe.makarra.ui.WidgetOpen
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
+import dev.stammkneipe.makarra.ui.exercises.GymScopeState
 import dev.stammkneipe.makarra.ui.exercises.LocalGymEquipment
+import dev.stammkneipe.makarra.ui.exercises.LocalGymScope
 import dev.stammkneipe.makarra.ui.exercises.MachineSettingsDeps
 import dev.stammkneipe.makarra.ui.home.LocalHomeEquipment
 import dev.stammkneipe.makarra.ui.login.LoginScreen
@@ -66,6 +68,7 @@ import dev.stammkneipe.makarra.ui.training.kraftTab
 @Composable
 private fun AppLocals(
     equipment: List<ExerciseEquipment>?,
+    scope: GymScopeState,
     graph: AppGraph,
     content: @Composable () -> Unit,
 ) {
@@ -73,6 +76,7 @@ private fun AppLocals(
     CompositionLocalProvider(
         dev.stammkneipe.makarra.ui.ai.LocalAiApi provides graph.api,
         LocalGymEquipment provides equipment,
+        LocalGymScope provides scope,
         LocalHomeEquipment provides home,
         LocalShareSource provides graph.shareSource,
         LocalTemplateSaver provides graph.templateSaver,
@@ -91,6 +95,26 @@ class GraphHolder(
  * The one activity. It builds the [AppGraph] by hand (PLAN.md section 4, no Hilt) and receives
  * `makarra://auth/finish` (`singleTask`, so the Custom Tab returns here).
  */
+@Composable
+private fun WatchSession(
+    state: SessionState,
+    holder: GraphHolder,
+) {
+    LaunchedEffect(state) {
+        when (state) {
+            is SessionState.SignedIn -> {
+                holder.graph.gyms.load(force = true)
+                holder.graph.onboarding.check()
+            }
+            is SessionState.SignedOut -> {
+                holder.graph.gyms.clear()
+                holder.graph.onboarding.reset()
+            }
+            else -> Unit
+        }
+    }
+}
+
 class MakarraActivity : ComponentActivity() {
     /** A widget tap waiting for the shell; [widgetTaps] makes tapping the same tab again a new event. */
     private var widgetOpen by mutableStateOf<WidgetOpen?>(null)
@@ -126,28 +150,19 @@ class MakarraActivity : ComponentActivity() {
                 val update by holder.graph.updateRequired.collectAsStateWithLifecycle()
                 val gyms by holder.graph.gyms.gyms
                     .collectAsStateWithLifecycle()
+                val onlyMine by holder.graph.gyms.onlyMine
+                    .collectAsStateWithLifecycle()
                 val equipment =
                     gyms
                         .firstOrNull { it.active }
                         ?.equipment
                         ?.takeIf { it.isNotEmpty() }
+                val gymScope = GymScopeState(gyms.any { it.active }, onlyMine, holder.graph.gyms::toggleOnlyMine)
                 val onboardingShow by holder.graph.onboarding.show
                     .collectAsStateWithLifecycle()
-                LaunchedEffect(state) {
-                    when (state) {
-                        is SessionState.SignedIn -> {
-                            holder.graph.gyms.load(force = true)
-                            holder.graph.onboarding.check()
-                        }
-                        is SessionState.SignedOut -> {
-                            holder.graph.gyms.clear()
-                            holder.graph.onboarding.reset()
-                        }
-                        else -> Unit
-                    }
-                }
+                WatchSession(state, holder)
                 val outdated = update
-                AppLocals(equipment, holder.graph) {
+                AppLocals(equipment, gymScope, holder.graph) {
                     if (outdated != null) {
                         UpdateRequiredScreen(outdated) { store -> openStore(store) }
                     } else {
