@@ -1,0 +1,1 @@
+Strength tab: today's workout shows under "Today" again after midnight or a longer break and can be started.
