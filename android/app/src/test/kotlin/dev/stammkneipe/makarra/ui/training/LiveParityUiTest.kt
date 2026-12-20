@@ -3,6 +3,8 @@ package dev.stammkneipe.makarra.ui.training
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +19,8 @@ import dev.stammkneipe.makarra.training.MemoryDraftStore
 import dev.stammkneipe.makarra.training.RecordingEffects
 import dev.stammkneipe.makarra.training.TrainingPrefs
 import dev.stammkneipe.makarra.training.exercise
+import dev.stammkneipe.makarra.ui.AppDestination
+import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import dev.stammkneipe.makarra.ui.exercises.CatalogFakeApi
 import dev.stammkneipe.makarra.ui.exercises.MachineSettingsDeps
@@ -103,6 +107,49 @@ class LiveParityUiTest {
     }
 
     private fun active(model: LiveWorkoutViewModel) = assertIs<LiveState.Active>(model.state.value).draft
+
+    @Test
+    fun returningToStrengthKeepsTheDraftAndRestDeadlineUntilDiscard() {
+        val start = draft(bank, row)
+        val first = start.exercises.first()
+        val resting = toggle(start, first.id, first.sets.first().id)
+        val store = MemoryDraftStore(resting)
+        val model = LiveWorkoutViewModel(store, reducer, clock, finisher = Recording(store))
+        val kraft = kraftTab(model, { today }, ExerciseSources())
+        compose.setContent {
+            MakarraTheme { MakarraNav(screens = mapOf(AppDestination.Kraft to kraft)) }
+        }
+        compose.onNodeWithContentDescription("Trainingsoptionen").assertIsDisplayed()
+        compose.onNodeWithText("Pause").assertIsDisplayed()
+        compose.onNodeWithText("Tracking").performClick()
+        compose.onNodeWithContentDescription("Trainingsoptionen").assertDoesNotExist()
+        compose.onNodeWithText("Kraft").performClick()
+        compose.onNodeWithContentDescription("Trainingsoptionen").assertIsDisplayed()
+        assertEquals(resting, active(model))
+        compose.runOnIdle { model.discard() }
+        compose.onNodeWithContentDescription("Trainingsoptionen").assertDoesNotExist()
+        compose.onNodeWithText("Tracking").assertIsDisplayed()
+    }
+
+    @Test
+    fun adjustingAnotherExerciseEditsAndCompletesOnlyThatSetThenReturnsToNext() {
+        val (model, _) = show(draft(bank, row))
+        compose.onAllNodesWithText("Körper").onLast().performClick()
+        compose.onNodeWithContentDescription("1 kg mehr").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("erledigen", substring = true).performClick()
+        compose.waitForIdle()
+
+        val exercises = active(model).exercises
+        val first = exercises.first().sets.first()
+        val last = exercises.last().sets.last()
+        assertEquals(null, first.weightKg)
+        assertEquals(false, first.done)
+        assertEquals(1.0, last.weightKg)
+        assertEquals(true, last.done)
+        compose.onNodeWithContentDescription("1 kg mehr").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Bankdrücken · Satz 1 erledigen").assertIsDisplayed()
+    }
 
     @Test
     fun theOptionsMenuHasTheIosEntriesInOrderAndTheTopBarNoLongerFinishes() {

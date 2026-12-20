@@ -111,6 +111,7 @@ class NestedTabTest {
             MakarraTheme { MakarraNav(catalog = catalog, screens = mapOf(AppDestination.Kraft to kraft)) }
         }
 
+        selected("Kraft")
         compose.onNodeWithText("Übung hinzufügen").performClick()
         compose.waitForIdle()
 

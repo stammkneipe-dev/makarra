@@ -37,6 +37,8 @@
     <string name="catalog_edit">Bearbeiten</string>
     <string name="catalog_back">Zurück</string>
     <string name="catalog_steps">Anleitung</string>
+    <string name="catalog_play">Bewegungsablauf abspielen</string>
+    <string name="catalog_pause">Bewegungsablauf pausieren</string>
     <string name="catalog_image">Bild %1$d von %2$d</string>
     <string name="catalog_missing">Diese Übung gibt es nicht mehr.</string>
     <string name="catalog_settings">Maschineneinstellungen</string>
@@ -448,6 +450,7 @@
     <string name="training_set_type_drop">Drop</string>
     <string name="training_set_type_failure">Failure</string>
     <string name="training_set_type_rest_pause">Rest-Pause</string>
+    <string name="training_effort_unset">Nicht gesetzt</string>
     <string name="training_rpe_value">RPE %1$s</string>
     <string name="training_rir_value">RIR %1$s</string>
     <string name="training_rpe_minus">RPE niedriger</string>
