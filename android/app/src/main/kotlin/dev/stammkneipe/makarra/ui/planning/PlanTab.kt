@@ -136,10 +136,7 @@ private fun PlanRoot(
         state = state,
         actions =
             object : PlanListActions {
-                override fun start(plan: Plan) {
-                    model.lock(plan)
-                    starter.start(nav, plan)
-                }
+                override fun start(plan: Plan) = starter.start(nav, plan)
 
                 override fun skip(plan: Plan) = model.skip(plan.id)
 
@@ -166,8 +163,16 @@ private fun PlanRoot(
             },
         loadExercise = loadExercise,
         selectedDay = selected,
-        autoPlans = run != null || routines.isNotEmpty(),
-        unitActions = UnitActions(edits.capabilities?.move == true, edits.capabilities?.editExercises == true),
+        flags =
+            PlanListFlags(
+                selectedDay = selected,
+                unitActions =
+                    UnitActions(
+                        move = edits.capabilities?.move == true,
+                        edit = edits.capabilities?.editExercises == true,
+                    ),
+                autoPlans = run != null || routines.isNotEmpty(),
+            ),
         header = {
             item(key = "active-plan") {
                 PlanActiveCard(
@@ -256,7 +261,8 @@ private fun PlanRoot(
                 PlanAdjustActions(
                     choose = editsModel::chooseSeries,
                     toggleDay = editsModel::toggleAdjustDay,
-                    weekOnly = editsModel::setAdjustWeekOnly,
+                    scope = editsModel::setAdjustScope,
+                    skip = editsModel::toggleAdjustSkip,
                     submit = editsModel::submitAdjust,
                     close = editsModel::closeAdjust,
                 ),

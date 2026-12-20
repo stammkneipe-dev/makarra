@@ -79,6 +79,15 @@ sealed interface SeriesRef {
     }
 }
 
+/** The units of [series] in a week, for the explicit skips of a one-week frequency reduction. */
+fun List<Plan>.ofSeries(series: SeriesRef): List<Plan> =
+    filter { plan ->
+        when (series) {
+            is SeriesRef.Program -> (UnitOrigin.of(plan) as? UnitOrigin.Program)?.runId == series.run.id
+            is SeriesRef.Routine -> (UnitOrigin.of(plan) as? UnitOrigin.Routine)?.templateId == series.template.id
+        }
+    }
+
 /** The routines that plan on their own: weekly days, not paused. */
 fun List<Template>.planningRoutines(): List<Template> = filter { it.weekdays.isNotEmpty() && !it.paused }
 

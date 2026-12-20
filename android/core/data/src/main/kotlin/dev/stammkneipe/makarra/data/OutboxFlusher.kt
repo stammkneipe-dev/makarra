@@ -125,8 +125,10 @@ class OutboxFlusher(
     /**
      * Decodes [entry] by kind and calls the API. `false` when this build has no call for the kind.
      * Throws [UnreadablePayload] when the payload does not decode. A response that does not decode is
-     * not caught here, so a row is never passed over for a server reply.
+     * not caught here, so a row is never passed over for a server reply. One branch per OutboxKind;
+     * the count is the queue's vocabulary, not tangled logic.
      */
+    @Suppress("CyclomaticComplexMethod")
     private suspend fun send(entry: OutboxEntry): Boolean {
         val json = entry.payloadJson
         return when (entry.kind) {
@@ -145,6 +147,10 @@ class OutboxFlusher(
             }
             OutboxKind.DeletePlan -> {
                 api.deletePlan(decode(DeletePlanPayload.serializer(), json).planId)
+                true
+            }
+            OutboxKind.CancelPlan -> {
+                api.cancelPlan(decode(CancelPlanPayload.serializer(), json).planId)
                 true
             }
             OutboxKind.CreateBodyweight -> {

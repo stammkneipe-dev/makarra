@@ -22,6 +22,9 @@ enum class OutboxKind {
     CreateSession,
     PatchPlan,
     DeletePlan,
+
+    /** Releases a started plan's server lock after a discarded workout; queued only when offline. */
+    CancelPlan,
     CreateBodyweight,
     PatchBodyweight,
     DeleteBodyweight,

@@ -94,9 +94,54 @@ sealed interface SeriesChange {
 
     data class Exercises(
         val planId: String,
-        val exercises: List<TemplateExercise>,
+        val exercises: List<SeriesExercise>,
     ) : SeriesChange
 }
+
+/**
+ * One exercise of a series change in the create shape `POST /api/plans` uses: no ids, only the
+ * targets. The response echoes it, so the same type reads and writes it.
+ */
+@Serializable
+data class SeriesExercise(
+    @SerialName("exercise_id") val exerciseId: String,
+    val notes: String? = null,
+    val superset: Int? = null,
+    @SerialName("warmup_sets") val warmupSets: List<SeriesSet> = emptyList(),
+    val sets: List<SeriesSet> = emptyList(),
+)
+
+@Serializable
+data class SeriesSet(
+    val reps: Int,
+    @SerialName("weight_kg") val weightKg: Double? = null,
+    @SerialName("rest_seconds") val restSeconds: Int? = null,
+    @SerialName("duration_s") val durationS: Int? = null,
+    @SerialName("distance_m") val distanceM: Int? = null,
+    val level: Int? = null,
+    val warmup: Boolean = false,
+)
+
+/** The editor's template rows in the series create shape. */
+fun TemplateExercise.asSeriesExercise(): SeriesExercise =
+    SeriesExercise(
+        exerciseId = exerciseId,
+        notes = notes,
+        superset = superset,
+        warmupSets = warmupSets.map { it.asSeriesSet() },
+        sets = sets.map { it.asSeriesSet() },
+    )
+
+private fun TemplateSet.asSeriesSet(): SeriesSet =
+    SeriesSet(
+        reps = reps,
+        weightKg = weightKg,
+        restSeconds = restSeconds,
+        durationS = durationS,
+        distanceM = distanceM,
+        level = level,
+        warmup = warmup,
+    )
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -106,7 +151,7 @@ private data class SeriesChangeFields(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("plan_id") val planId: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val exercises: List<TemplateExercise>? = null,
+    val exercises: List<SeriesExercise>? = null,
 )
 
 object SeriesChangeSerializer : KSerializer<SeriesChange> {
@@ -161,6 +206,10 @@ data class PlanSeriesPreviewRequest(
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("week_start") val weekStart: CalendarDate? = null,
+    /** Units the user explicitly leaves out for a one-time frequency reduction; skipped, not moved. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("skip_plan_ids") val skipPlanIds: List<String> = emptyList(),
 )
 
 /** The preview body plus the revision it was shown under; the server refuses another revision. */
@@ -183,6 +232,9 @@ data class SeriesEntry(
     @SerialName("program_session") val programSession: Int? = null,
 ) {
     val moves: Boolean get() = action == "move" || action == "edit"
+
+    /** An explicit frequency reduction: the unit is skipped, not moved. */
+    val skips: Boolean get() = action == "skip"
 }
 
 /** A collision the preview found: two units of the series on one day, or a day already held. */
@@ -208,6 +260,7 @@ data class SeriesCreate(
 data class SeriesSummary(
     val move: Int = 0,
     val edit: Int = 0,
+    val skip: Int = 0,
     val keep: Int = 0,
     val create: Int = 0,
     val conflicts: Int = 0,
@@ -232,6 +285,8 @@ data class SeriesPreview(
     val change: SeriesChange,
     val revision: String,
     val today: CalendarDate,
+    @SerialName("week_start") val weekStart: CalendarDate? = null,
+    @SerialName("skip_plan_ids") val skipPlanIds: List<String> = emptyList(),
     val entries: List<SeriesEntry> = emptyList(),
     val creates: List<SeriesCreate> = emptyList(),
     val conflicts: List<SeriesConflict> = emptyList(),
@@ -267,6 +322,7 @@ data class SeriesApplied(
     val revision: String,
     val moved: List<SeriesMoved> = emptyList(),
     val edited: List<SeriesEdited> = emptyList(),
+    val skipped: List<SeriesSkipped> = emptyList(),
     val kept: List<SeriesKept> = emptyList(),
     val created: List<SeriesCreated> = emptyList(),
     @SerialName("source_updated_at") val sourceUpdatedAt: String? = null,
@@ -275,5 +331,10 @@ data class SeriesApplied(
 
 @Serializable
 data class SeriesEdited(
+    @SerialName("plan_id") val planId: String,
+)
+
+@Serializable
+data class SeriesSkipped(
     @SerialName("plan_id") val planId: String,
 )

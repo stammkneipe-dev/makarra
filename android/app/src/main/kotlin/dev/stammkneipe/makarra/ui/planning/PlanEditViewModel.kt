@@ -15,11 +15,14 @@ import dev.stammkneipe.makarra.model.SeriesChange
 import dev.stammkneipe.makarra.model.SeriesPreview
 import dev.stammkneipe.makarra.model.SeriesSource
 import dev.stammkneipe.makarra.model.Weekday
+import dev.stammkneipe.makarra.model.asSeriesExercise
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+private const val DAYS_PER_WEEK = 7
 
 /** One "Verschieben" sheet: the unit, its allowed days, the chosen one, and why it may be blocked. */
 data class MoveDraft(
@@ -36,14 +39,25 @@ data class SeriesPreviewShown(
     val preview: SeriesPreview,
 )
 
-/** One "Anpassen" sheet: the series it may change, the chosen one, its days, and the preview. */
+/** Where a series change reaches: one week, or the series itself. No unchecked middle state. */
+enum class SeriesScope {
+    Week,
+    Permanent,
+}
+
+/** One "Anpassen" sheet: the series it may change, the chosen one, its days, scope, and preview. */
 data class AdjustDraft(
     val series: List<SeriesRef>,
     val chosen: Int = 0,
     val days: Set<Weekday> = series.firstOrNull()?.days.orEmpty(),
-    val weekOnly: Boolean = false,
+    val scope: SeriesScope = SeriesScope.Permanent,
     val canWeekScope: Boolean = false,
     val canPreview: Boolean = false,
+    val weekStart: CalendarDate,
+    val weekEnd: CalendarDate,
+    /** The series' units in the current week, offered as explicit skips for a frequency reduction. */
+    val week: List<Plan> = emptyList(),
+    val skips: Set<String> = emptySet(),
     val shown: SeriesPreviewShown? = null,
     val sending: Boolean = false,
 ) {
@@ -61,6 +75,8 @@ data class UnitDraft(
     val dirty: Boolean = false,
     val sending: Boolean = false,
     val shown: SeriesPreviewShown? = null,
+    /** The capability the scope list was built from, so a week save cannot slip through later. */
+    val weekScope: Boolean = false,
 )
 
 /** The three plan-edit sheets and their shared failure and notice. */
@@ -158,8 +174,10 @@ class PlanEditViewModel(
     fun openAdjust(
         series: List<SeriesRef>,
         capabilities: PlanEditing?,
+        week: List<Plan> = emptyList(),
     ) {
         if (series.isEmpty()) return
+        val weekStart = currentWeekStart()
         mutableState.update {
             it.copy(
                 adjust =
@@ -167,6 +185,9 @@ class PlanEditViewModel(
                         series = series,
                         canWeekScope = capabilities?.weekScope == true,
                         canPreview = capabilities?.seriesPreview == true,
+                        weekStart = weekStart,
+                        weekEnd = DefaultCalendarRules.addDays(weekStart, DAYS_PER_WEEK - 1),
+                        week = week,
                     ),
                 failure = null,
                 notice = null,
@@ -178,7 +199,10 @@ class PlanEditViewModel(
         mutableState.update { state ->
             val adjust = state.adjust ?: return@update state
             val chosen = adjust.series.getOrNull(index) ?: return@update state
-            state.copy(adjust = adjust.copy(chosen = index, days = chosen.days, shown = null), failure = null)
+            state.copy(
+                adjust = adjust.copy(chosen = index, days = chosen.days, skips = emptySet(), shown = null),
+                failure = null,
+            )
         }
 
     fun toggleAdjustDay(day: Weekday) =
@@ -187,10 +211,23 @@ class PlanEditViewModel(
             state.copy(adjust = adjust.copy(days = Weekdays.toggle(adjust.days, day), shown = null))
         }
 
-    fun setAdjustWeekOnly(weekOnly: Boolean) =
+    /** A week scope needs the server's `week_scope`; without it the choice is refused, never permanent. */
+    fun setAdjustScope(scope: SeriesScope) =
         mutableState.update { state ->
             val adjust = state.adjust ?: return@update state
-            state.copy(adjust = adjust.copy(weekOnly = weekOnly, shown = null))
+            if (scope == SeriesScope.Week && !adjust.canWeekScope) {
+                return@update state.copy(notice = R.string.plan_week_unsupported)
+            }
+            // Skips belong to a one-week frequency reduction only; a permanent change keeps the days.
+            state.copy(adjust = adjust.copy(scope = scope, skips = emptySet(), shown = null))
+        }
+
+    /** One unit the user leaves out this week; it is skipped, not moved, and keeps its program progress. */
+    fun toggleAdjustSkip(planId: String) =
+        mutableState.update { state ->
+            val adjust = state.adjust ?: return@update state
+            val skips = if (planId in adjust.skips) adjust.skips - planId else adjust.skips + planId
+            state.copy(adjust = adjust.copy(skips = skips, shown = null))
         }
 
     /** The week a "nur diese Woche" choice names: the current Berlin week, never a past one. */
@@ -229,7 +266,12 @@ class PlanEditViewModel(
                     is SeriesRef.Routine -> SeriesSource.Routine(series.template.id)
                 },
             change = SeriesChange.Weekdays(adjust.days.sorted()),
-            weekStart = currentWeekStart().takeIf { adjust.weekOnly },
+            weekStart = adjust.weekStart.takeIf { adjust.scope == SeriesScope.Week },
+            skipPlanIds =
+                adjust.skips
+                    .sorted()
+                    .takeIf { adjust.scope == SeriesScope.Week }
+                    .orEmpty(),
         )
 
     fun applyAdjust() {
@@ -312,10 +354,10 @@ class PlanEditViewModel(
         if (plan.startedAt != null) return
         val scopes = editScopes(plan, today).filter { scope -> capabilities.supports(scope) }
         if (scopes.isEmpty()) return
-        val draft = PlanDraft.of(PlanOrigin.FromStarter, plan.title, plan.exercises.map { it.asEditable() })
+        val draft = PlanDraft.of(PlanSource.FromStarter, plan.title, plan.exercises.map { it.asEditable() })
         mutableState.update {
             it.copy(
-                unit = UnitDraft(plan, draft, scopes),
+                unit = UnitDraft(plan, draft, scopes, weekScope = capabilities?.weekScope == true),
                 failure = null,
                 notice = null,
             )
@@ -349,12 +391,14 @@ class PlanEditViewModel(
      * `week_start` for "nur diese Woche"; the apply needs the shown preview's revision.
      */
     fun saveUnit() {
-        val unit = mutableState.value.unit ?: return
-        if (unit.sending || unit.draft.exercises.isEmpty()) return
-        if (unit.scope == EditScope.Unit) {
-            saveUnitOnly(unit)
-        } else {
-            previewUnitSeries(unit)
+        val unit = mutableState.value.unit?.takeIf { !it.sending && it.draft.exercises.isNotEmpty() } ?: return
+        if (unit.scope == EditScope.Week && !unit.weekScope) {
+            mutableState.update { it.copy(notice = R.string.plan_week_unsupported) }
+            return
+        }
+        when (unit.scope) {
+            EditScope.Unit -> saveUnitOnly(unit)
+            else -> previewUnitSeries(unit)
         }
     }
 
@@ -405,7 +449,7 @@ class PlanEditViewModel(
             }
         return PlanSeriesPreviewRequest(
             source = source,
-            change = SeriesChange.Exercises(unit.plan.id, unit.draft.exercises),
+            change = SeriesChange.Exercises(unit.plan.id, unit.draft.exercises.map { it.asSeriesExercise() }),
             weekStart = DefaultCalendarRules.isoWeekStart(unit.plan.plannedOn).takeIf { unit.scope == EditScope.Week },
         )
     }

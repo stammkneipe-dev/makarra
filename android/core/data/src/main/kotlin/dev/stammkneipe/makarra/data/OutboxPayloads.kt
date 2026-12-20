@@ -61,6 +61,12 @@ data class DeletePlanPayload(
     val planId: String,
 )
 
+/** [OutboxKind.CancelPlan]: `POST /api/plans/{id}/cancel` after the local draft was discarded offline. */
+@Serializable
+data class CancelPlanPayload(
+    val planId: String,
+)
+
 /** [OutboxKind.CreateBodyweight]. */
 @Serializable
 data class CreateBodyweightPayload(

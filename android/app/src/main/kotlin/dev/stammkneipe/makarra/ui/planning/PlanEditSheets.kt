@@ -1,41 +1,49 @@
 package dev.stammkneipe.makarra.ui.planning
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Weekday
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.ProminentButton
-import dev.stammkneipe.makarra.ui.kraftChipColors
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
+
+/**
+ * The scrolling part of a sheet. Capped, so a long preview scrolls and the footer stays on screen;
+ * a short form still wraps to its own height.
+ */
+@Composable
+private fun sheetContentMaxHeight() = (LocalConfiguration.current.screenHeightDp * SHEET_CONTENT_FRACTION).dp
+
+private const val SHEET_CONTENT_FRACTION = 0.55f
 
 /** One compact day for a date chip: "Do 14." in the app language. */
 internal fun chipLabel(
@@ -51,115 +59,21 @@ internal fun chipLabel(
     }
 
 /**
- * "Verschieben" of one unit: a day in its week, then one confirming button that names the target.
- * The series is never part of this sheet; the note says the next unit keeps the original day.
+ * The sheet's taps; [submit] is the one button: preview, apply the shown preview, or the direct save.
  */
-@OptIn(ExperimentalMaterial3Api::class) // ModalBottomSheet is still experimental in Material 3.
-@Composable
-fun PlanMoveSheet(
-    move: MoveDraft,
-    failure: ApiFailure?,
-    onPick: (CalendarDate) -> Unit,
-    onConfirm: () -> Unit,
-    onClose: () -> Unit,
-) {
-    val locale = currentLocale()
-    ModalBottomSheet(onDismissRequest = onClose) {
-        Column(
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Dash.edge)
-                .padding(bottom = Dash.section),
-            verticalArrangement = Arrangement.spacedBy(Dash.gap),
-        ) {
-            Text(
-                stringResource(R.string.plan_move_title),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
-            Text(
-                stringResource(R.string.plan_move_current, move.plan.title, dayTitle(move.plan.plannedOn, locale)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(stringResource(R.string.plan_move_new_date), style = MaterialTheme.typography.titleMedium)
-            MoveDays(move, locale, onPick)
-            failure?.let { FailureText(it) }
-            move.blocked?.let {
-                Text(
-                    stringResource(R.string.plan_move_blocked),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            Text(
-                stringResource(R.string.plan_move_series_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            MoveConfirm(move, locale, onConfirm)
-            TextButton(
-                onClick = onClose,
-                modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
-            ) { Text(stringResource(R.string.programs_cancel)) }
-        }
-    }
-}
-
-@Composable
-private fun MoveDays(
-    move: MoveDraft,
-    locale: Locale,
-    onPick: (CalendarDate) -> Unit,
-) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(Dash.unit)) {
-        items(move.targets) { day ->
-            FilterChip(
-                selected = day == move.date,
-                onClick = { onPick(day) },
-                label = { Text(chipLabel(day, locale)) },
-                colors = kraftChipColors(),
-                modifier = Modifier.heightIn(min = Dash.touchTarget),
-            )
-        }
-    }
-}
-
-@Composable
-private fun MoveConfirm(
-    move: MoveDraft,
-    locale: Locale,
-    onConfirm: () -> Unit,
-) {
-    val target = move.date
-    ProminentButton(
-        onClick = onConfirm,
-        enabled = target != null && target != move.plan.plannedOn && move.blocked == null && !move.sending,
-        modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
-    ) {
-        Text(
-            if (target == null) {
-                stringResource(R.string.plan_move_pick)
-            } else {
-                stringResource(R.string.plan_move_apply, chipLabel(target, locale))
-            },
-        )
-    }
-}
-
-/** The sheet's taps; [submit] is the one button: preview, apply the shown preview, or the direct save. */
 class PlanAdjustActions(
     val choose: (Int) -> Unit = {},
     val toggleDay: (Weekday) -> Unit = {},
-    val weekOnly: (Boolean) -> Unit = {},
+    val scope: (SeriesScope) -> Unit = {},
+    val skip: (String) -> Unit = {},
     val submit: () -> Unit = {},
     val close: () -> Unit = {},
 )
 
 /**
- * "Anpassen" of a series: which program or routine, its training days, then a preview with the
- * concrete affected units and conflicts before anything is written. "Nur diese Woche" sends
- * `week_start`, so the source's weekdays stay; without it the change is permanent.
+ * "Anpassen" of a series: which program or routine, its training days, an explicit "nur diese Woche
+ * (dates)" or "dauerhaft", then a preview with the concrete affected units and conflicts before
+ * anything is written. Without the server's week scope only the permanent change is offered.
  */
 @OptIn(ExperimentalMaterial3Api::class) // ModalBottomSheet is still experimental in Material 3.
 @Composable
@@ -168,34 +82,49 @@ fun PlanAdjustSheet(
     failure: ApiFailure?,
     actions: PlanAdjustActions,
 ) {
-    ModalBottomSheet(onDismissRequest = actions.close) {
-        Column(
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = Dash.edge)
-                .padding(bottom = Dash.section),
-            verticalArrangement = Arrangement.spacedBy(Dash.gap),
-        ) {
-            Text(
-                stringResource(R.string.plan_adjust_title),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
-            SeriesChoice(adjust, actions.choose)
-            Text(stringResource(R.string.plan_adjust_days), style = MaterialTheme.typography.titleMedium)
-            WeekdayChips(adjust.days, actions.toggleDay)
-            failure?.let { FailureText(it) }
-            if (adjust.canPreview) {
-                if (adjust.canWeekScope) WeekOnlyRow(adjust.weekOnly, actions.weekOnly)
-                AdjustPreview(adjust)
-            } else {
-                AdjustEffect(adjust)
+    val locale = currentLocale()
+    ModalBottomSheet(
+        onDismissRequest = actions.close,
+        // The sheet carries the actions: open it fully, never half expanded above them.
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        // Bounded to most of the screen: the footer (apply and cancel) always fits above the
+        // navigation bar, and a long preview scrolls in the middle instead of pushing it out.
+        Column(Modifier.navigationBarsPadding()) {
+            Column(
+                Modifier
+                    .heightIn(max = sheetContentMaxHeight())
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Dash.edge),
+                verticalArrangement = Arrangement.spacedBy(Dash.gap),
+            ) {
+                Text(
+                    stringResource(R.string.plan_adjust_title),
+                    Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                SeriesChoice(adjust, actions.choose)
+                Text(stringResource(R.string.plan_adjust_days), style = MaterialTheme.typography.titleMedium)
+                WeekdayChips(adjust.days, actions.toggleDay)
+                failure?.let { FailureText(it) }
+                if (adjust.canPreview) {
+                    ScopeRows(adjust, locale, actions.scope)
+                    SkipRows(adjust, locale, actions.skip)
+                    AdjustPreview(adjust)
+                } else {
+                    AdjustEffect(adjust)
+                }
             }
-            AdjustButtons(adjust, actions.submit)
-            TextButton(
-                onClick = actions.close,
-                modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
-            ) { Text(stringResource(R.string.programs_cancel)) }
+            Column(
+                Modifier.padding(horizontal = Dash.edge).padding(top = Dash.gap, bottom = Dash.gap),
+                verticalArrangement = Arrangement.spacedBy(Dash.row),
+            ) {
+                AdjustButtons(adjust, actions.submit)
+                TextButton(
+                    onClick = actions.close,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
+                ) { Text(stringResource(R.string.programs_cancel)) }
+            }
         }
     }
 }
@@ -248,31 +177,6 @@ private fun AdjustButtons(
             enabled = !adjust.shown.preview.blocked && !adjust.sending,
             modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
         ) { Text(stringResource(R.string.plan_apply)) }
-    }
-}
-
-/** "Nur diese Woche": a week choice sends `week_start` and never changes the series itself. */
-@Composable
-private fun WeekOnlyRow(
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = Dash.touchTarget)
-            .toggleable(checked, role = Role.Checkbox) { onChange(it) },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = checked, onCheckedChange = null)
-        Column(Modifier.padding(start = Dash.row)) {
-            Text(stringResource(R.string.plan_week_only))
-            Text(
-                stringResource(R.string.plan_week_only_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
 

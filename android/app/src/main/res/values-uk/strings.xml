@@ -967,11 +967,11 @@
     <string name="plan_edit_scope_unit">Лише це тренування</string>
     <string name="plan_edit_scope_week">Лише цей тиждень</string>
     <string name="plan_edit_scope_routine">Назавжди для цієї рутини</string>
-    <string name="plan_edit_scope_program">Позиція A/B у поточній програмі</string>
+    <string name="plan_edit_scope_program">Усі майбутні тренування %1$s</string>
     <string name="plan_edit_hint_unit">Змінює лише це тренування.</string>
-    <string name="plan_edit_hint_week">Змінює відкриті тренування цього тижня, не наступного і не джерело.</string>
+    <string name="plan_edit_hint_week">Змінює відкриті тренування цього тижня, не наступного і не серію.</string>
     <string name="plan_edit_hint_routine">Змінює відповідні тренування цієї рутини.</string>
-    <string name="plan_edit_hint_program">Змінює цю позицію A/B у всіх майбутніх тренуваннях поточної програми.</string>
+    <string name="plan_edit_hint_program">Змінює лише цей тип тренування в поточній програмі, не інші.</string>
     <string name="plan_edit_unsupported">Сервер ще не вміє змінювати тренування. Нічого не збережено.</string>
     <string name="plan_edit_done">Тренування збережено.</string>
         <string name="plan_origin_routine">Рутина</string>
@@ -981,7 +981,7 @@
     <string name="plan_preview_keep">%1$s залишається · %2$s · %3$s</string>
     <string name="plan_preview_create">Нове: %1$s · %2$s</string>
     <string name="plan_preview_conflict">%1$s уже зайнято.</string>
-    <string name="plan_preview_counts">%1$d перенесено · %2$d змінено · %3$d залишається · %4$d нових</string>
+    <string name="plan_preview_counts">%1$d перенесено · %2$d змінено · %3$d пропущено · %4$d залишається · %5$d нових</string>
     <string name="plan_reason_today">сьогодні</string>
     <string name="plan_reason_started">розпочато</string>
     <string name="plan_reason_edited">змінено вручну</string>
@@ -995,4 +995,16 @@
     <string name="plan_apply">Застосувати</string>
     <string name="plan_open">Відкрити в Плані</string>
     <string name="plan_auto_window">Ми плануємо автоматично на сьогодні й наступні шість днів.</string>
+    <string name="plan_scope_title">Стосується</string>
+    <string name="plan_scope_week">Лише цей тиждень (%1$s)</string>
+    <string name="plan_scope_week_hint">Змінює лише цей тиждень. Дні та вправи серії залишаються.</string>
+    <string name="plan_scope_permanent">Назавжди</string>
+    <string name="plan_scope_permanent_hint">Змінює дні та вправи серії відтепер.</string>
+    <string name="plan_week_no_capability">Цей сервер ще не вміє змінювати лише один тиждень. Зміна буде назавжди.</string>
+    <string name="plan_week_unsupported">Цей сервер ще не вміє змінювати лише один тиждень. Нічого не збережено.</string>
+    <string name="plan_skip_title">Пропустити тренування</string>
+    <string name="plan_skip_hint">Менше днів тренувань цього тижня: вибери тренування, які пропустити.</string>
+    <string name="plan_preview_skip">%1$s пропускається · %2$s</string>
+    <string name="plan_reason_explicit">пропущено</string>
+    <string name="plan_reason_past">минуло</string>
 </resources>

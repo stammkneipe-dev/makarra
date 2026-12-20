@@ -37,6 +37,7 @@ import dev.stammkneipe.makarra.model.prefill
 import dev.stammkneipe.makarra.training.EffectHandler
 import dev.stammkneipe.makarra.training.FinishOutcome
 import dev.stammkneipe.makarra.training.Finisher
+import dev.stammkneipe.makarra.training.PlanLock
 import dev.stammkneipe.makarra.training.TrainingPrefs
 import dev.stammkneipe.makarra.wear.WatchTransportException
 import kotlinx.coroutines.CancellationException
@@ -135,6 +136,8 @@ class LiveWorkoutViewModel(
     // #125: the progression hint's weight for one catalog id, null offline or without history. The app
     // graph asks `GET /api/exercises/{id}/progression`; tests and previews prefill nothing.
     private val suggestedWeight: suspend (String) -> Double? = { null },
+    // The server lock of a planned unit: start before the workout, cancel after a discard (never on finish).
+    private val planLock: PlanLock = PlanLock.None,
 ) : ViewModel() {
     /** The week of a just-posted session for the share card (#172); the app graph sets it. */
     internal var loadWeek: suspend (CalendarDate) -> WeekStat? = { null }
@@ -179,6 +182,7 @@ class LiveWorkoutViewModel(
         plan: Plan,
         today: CalendarDate,
     ) {
+        viewModelScope.launch { planLock.started(plan.id) }
         begin { reducer.fromPlan(plan, today, appRequestId(), clock()) }
         prefillWeights()
     }
@@ -407,18 +411,22 @@ class LiveWorkoutViewModel(
     fun discard() {
         val end = finisher ?: return
         viewModelScope.launch {
-            lock.withLock {
-                val current = mutableState.value
-                if (current !is LiveState.Active) return@withLock
-                end.discard()
-                mutableState.value = LiveState.Idle()
-                effects.handle(WorkoutEffect.Discarded, null)
-                if (current.draft.recorder == HealthRecorder.Watch) {
-                    publishEnded(WatchEnding.Discarded(clock()))
-                } else {
-                    publishWatch(null)
+            val discardedPlan =
+                lock.withLock {
+                    val current = mutableState.value
+                    if (current !is LiveState.Active) return@launch
+                    end.discard()
+                    mutableState.value = LiveState.Idle()
+                    effects.handle(WorkoutEffect.Discarded, null)
+                    if (current.draft.recorder == HealthRecorder.Watch) {
+                        publishEnded(WatchEnding.Discarded(clock()))
+                    } else {
+                        publishWatch(null)
+                    }
+                    current.draft.planId
                 }
-            }
+            // After the lock, not under it: the network cancel must not hold the workout mutex.
+            discardedPlan?.let { planId -> planLock.discarded(planId) }
         }
     }
 

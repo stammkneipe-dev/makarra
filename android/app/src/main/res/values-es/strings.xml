@@ -961,11 +961,11 @@
     <string name="plan_edit_scope_unit">Solo esta sesión</string>
     <string name="plan_edit_scope_week">Solo esta semana</string>
     <string name="plan_edit_scope_routine">Permanentemente para esta rutina</string>
-    <string name="plan_edit_scope_program">Posición A/B en el programa en curso</string>
+    <string name="plan_edit_scope_program">Todas las futuras sesiones %1$s</string>
     <string name="plan_edit_hint_unit">Cambia solo esta sesión.</string>
-    <string name="plan_edit_hint_week">Cambia las sesiones abiertas de esta semana, no la próxima ni la fuente.</string>
+    <string name="plan_edit_hint_week">Cambia las sesiones abiertas de esta semana, no la próxima ni la serie.</string>
     <string name="plan_edit_hint_routine">Cambia las sesiones correspondientes de esta rutina.</string>
-    <string name="plan_edit_hint_program">Cambia esta posición A/B en todas las sesiones futuras del programa en curso.</string>
+    <string name="plan_edit_hint_program">Cambia solo este tipo de sesión del programa en curso, no las demás.</string>
     <string name="plan_edit_unsupported">El servidor aún no puede editar sesiones. No se guarda nada.</string>
     <string name="plan_edit_done">Sesión guardada.</string>
         <string name="plan_origin_routine">Rutina</string>
@@ -975,7 +975,7 @@
     <string name="plan_preview_keep">%1$s se queda · %2$s · %3$s</string>
     <string name="plan_preview_create">Nuevo: %1$s · %2$s</string>
     <string name="plan_preview_conflict">%1$s ya está ocupado.</string>
-    <string name="plan_preview_counts">%1$d movidos · %2$d ajustados · %3$d se quedan · %4$d nuevos</string>
+    <string name="plan_preview_counts">%1$d movidos · %2$d ajustados · %3$d omitidos · %4$d se quedan · %5$d nuevos</string>
     <string name="plan_reason_today">hoy</string>
     <string name="plan_reason_started">iniciado</string>
     <string name="plan_reason_edited">ajustado a mano</string>
@@ -989,4 +989,16 @@
     <string name="plan_apply">Aplicar</string>
     <string name="plan_open">Ver en Plan</string>
     <string name="plan_auto_window">Planificamos automáticamente para hoy y los próximos seis días.</string>
+    <string name="plan_scope_title">Se aplica a</string>
+    <string name="plan_scope_week">Solo esta semana (%1$s)</string>
+    <string name="plan_scope_week_hint">Cambia solo esta semana. Los días y ejercicios de la serie se mantienen.</string>
+    <string name="plan_scope_permanent">Permanente</string>
+    <string name="plan_scope_permanent_hint">Cambia los días y ejercicios de la serie desde ahora.</string>
+    <string name="plan_week_no_capability">Este servidor aún no puede cambiar solo una semana. El cambio es permanente.</string>
+    <string name="plan_week_unsupported">Este servidor aún no puede cambiar solo una semana. No se guarda nada.</string>
+    <string name="plan_skip_title">Omitir sesiones</string>
+    <string name="plan_skip_hint">Menos días de entrenamiento esta semana: elige las sesiones que se omiten.</string>
+    <string name="plan_preview_skip">%1$s se omite · %2$s</string>
+    <string name="plan_reason_explicit">omitido</string>
+    <string name="plan_reason_past">pasado</string>
 </resources>

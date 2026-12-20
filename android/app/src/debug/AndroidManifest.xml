@@ -6,7 +6,6 @@
         <activity
             android:name=".demo.DemoActivity"
             android:exported="true"
-            android:screenOrientation="portrait"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
     </application>
 </manifest>

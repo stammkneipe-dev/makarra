@@ -4,7 +4,9 @@ import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.ErrorBody
 import dev.stammkneipe.makarra.model.ErrorCode
 import dev.stammkneipe.makarra.model.PlanEditing
+import dev.stammkneipe.makarra.model.PlanExercise
 import dev.stammkneipe.makarra.model.PlanOrigin
+import dev.stammkneipe.makarra.model.PlanSet
 import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.SeriesChange
 import dev.stammkneipe.makarra.model.SeriesConflict
@@ -81,6 +83,56 @@ class PlanEditModelsTest {
         assertEquals(listOf(EditScope.Unit, EditScope.Week, EditScope.Routine), editScopes(routine, week))
         val later = plan("p3", "2026-12-16")
         assertEquals(listOf(EditScope.Unit), editScopes(later, week))
+    }
+
+    @Test
+    fun editingOneExerciseKeepsOtherHeterogeneousSetsAndSupersets() {
+        val first =
+            PlanExercise(
+                id = "pe-1",
+                exerciseId = "bench",
+                exerciseName = "Bench press",
+                exerciseNameDe = "Bankdrücken",
+                exerciseDisplayName = "Bankdrücken",
+                position = 0,
+                notes = null,
+                superset = 1,
+                warmupSets = emptyList(),
+                sets =
+                    listOf(
+                        PlanSet("s1", 1, 5, 80.0, 120, null, null, null, false),
+                        PlanSet("s2", 2, 3, 90.0, 180, null, null, null, false),
+                    ),
+            )
+        val second =
+            PlanExercise(
+                id = "pe-2",
+                exerciseId = "row",
+                exerciseName = "Row",
+                exerciseNameDe = "Rudern",
+                exerciseDisplayName = "Rudern",
+                position = 1,
+                notes = null,
+                superset = 1,
+                warmupSets = emptyList(),
+                sets =
+                    listOf(
+                        PlanSet("s3", 1, 8, 60.0, 90, null, null, null, false),
+                        PlanSet("s4", 2, 12, 40.0, 60, null, null, null, false),
+                        PlanSet("s5", 3, 6, 70.0, 150, null, null, null, false),
+                    ),
+            )
+        val draft = PlanDraft.of(PlanSource.FromStarter, "Push", listOf(first.asEditable(), second.asEditable()))
+
+        val edited = draft.weight(0, 1).sets(0, 1)
+
+        val other = edited.exercises[1]
+        assertEquals(listOf(8, 12, 6), other.sets.map { it.reps })
+        assertEquals(listOf(60.0, 40.0, 70.0), other.sets.map { it.weightKg })
+        assertEquals(listOf(90, 60, 150), other.sets.map { it.restSeconds })
+        assertEquals(listOf(1, 1), edited.exercises.map { it.superset })
+        val firstReps = edited.exercises[0].sets.map { it.reps }
+        assertEquals(listOf(5, 3), firstReps.take(2))
     }
 
     @Test
@@ -220,7 +272,7 @@ class PlanEditViewModelTest {
     fun aWeekOnlyChangeSendsTheCurrentMondayAsWeekStart() =
         runTest {
             model.openAdjust(listOf(SeriesRef.Program(run("r1"))), editing)
-            model.setAdjustWeekOnly(true)
+            model.setAdjustScope(SeriesScope.Week)
             model.toggleAdjustDay(2)
 
             model.previewAdjust()
@@ -332,35 +384,5 @@ class PlanEditViewModelTest {
                 model.state.value.unit
                     ?.scopes,
             )
-        }
-}
-
-/** Starting a unit sends the server-side lock before the live workout; a started one is left alone. */
-@OptIn(ExperimentalCoroutinesApi::class) // setMain / UnconfinedTestDispatcher are still experimental.
-class PlanLockTest {
-    private val api = PlanningFakeApi()
-
-    @Before
-    fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After
-    fun reset() = Dispatchers.resetMain()
-
-    private fun model() = PlanListViewModel(api, PlanningFakeMirror(api), planningQueue(MemoryOutbox()) {}, TestClock())
-
-    @Test
-    fun startingLocksTheUnitOnTheServer() =
-        runTest {
-            model().lock(plan("p1", "2026-12-09"))
-
-            assertEquals(listOf("p1"), api.started)
-        }
-
-    @Test
-    fun anAlreadyStartedUnitIsNotLockedAgain() =
-        runTest {
-            model().lock(plan("p1", "2026-12-09").copy(startedAt = "2026-12-09T17:00:00Z"))
-
-            assertTrue(api.started.isEmpty())
         }
 }

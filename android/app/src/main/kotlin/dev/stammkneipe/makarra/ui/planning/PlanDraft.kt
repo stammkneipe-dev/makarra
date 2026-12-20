@@ -23,15 +23,15 @@ enum class PlanTiming {
 }
 
 /** Where the exercise list came from. A weekly save of an existing template updates it. */
-sealed interface PlanOrigin {
-    data object Fresh : PlanOrigin
+sealed interface PlanSource {
+    data object Fresh : PlanSource
 
     data class FromTemplate(
         val id: String,
-    ) : PlanOrigin
+    ) : PlanSource
 
     /** A suggested starter: saved as a template too, so it shows under Vorlagen next time (iOS `.starter`). */
-    data object FromStarter : PlanOrigin
+    data object FromStarter : PlanSource
 }
 
 /** What one save sends: a plan for one day, or a routine (a template with weekdays). */
@@ -59,7 +59,7 @@ sealed interface PlanRequest {
  */
 @Suppress("TooManyFunctions") // One operation per editable field, all on the same immutable draft.
 data class PlanDraft(
-    val origin: PlanOrigin,
+    val origin: PlanSource,
     val title: String,
     val exercises: List<TemplateExercise>,
     val timing: PlanTiming,
@@ -86,15 +86,15 @@ data class PlanDraft(
     /** The request for [today], or null while the form cannot be saved. */
     fun request(today: CalendarDate): PlanRequest? {
         if (!canSave) return null
-        val starter = templateWrite(emptyList()).takeIf { origin == PlanOrigin.FromStarter }
+        val starter = templateWrite(emptyList()).takeIf { origin == PlanSource.FromStarter }
         return when (timing) {
             PlanTiming.Today -> PlanRequest.Create(plan(today), starter)
             PlanTiming.Date -> date?.let { PlanRequest.Create(plan(it), starter) }
             PlanTiming.Weekly -> {
                 val write = templateWrite(weekdays.sorted())
                 when (val from = origin) {
-                    PlanOrigin.Fresh, PlanOrigin.FromStarter -> PlanRequest.CreateRoutine(write)
-                    is PlanOrigin.FromTemplate -> PlanRequest.UpdateRoutine(from.id, write)
+                    PlanSource.Fresh, PlanSource.FromStarter -> PlanRequest.CreateRoutine(write)
+                    is PlanSource.FromTemplate -> PlanRequest.UpdateRoutine(from.id, write)
                 }
             }
         }
@@ -229,7 +229,7 @@ data class PlanDraft(
             requestId: String = appRequestId(),
         ): PlanDraft =
             PlanDraft(
-                origin = PlanOrigin.Fresh,
+                origin = PlanSource.Fresh,
                 title = title,
                 exercises = emptyList(),
                 timing = PlanTiming.Today,
@@ -241,7 +241,7 @@ data class PlanDraft(
 
         /** A starter or the last workout: its exercises under [title], planned for today. */
         fun of(
-            origin: PlanOrigin,
+            origin: PlanSource,
             title: String,
             exercises: List<TemplateExercise>,
             requestId: String = appRequestId(),
@@ -253,7 +253,7 @@ data class PlanDraft(
             requestId: String = appRequestId(),
         ): PlanDraft =
             PlanDraft(
-                origin = PlanOrigin.FromTemplate(template.id),
+                origin = PlanSource.FromTemplate(template.id),
                 title = template.title,
                 exercises = template.exercises.positioned(),
                 timing = if (template.weekdays.isEmpty()) PlanTiming.Today else PlanTiming.Weekly,

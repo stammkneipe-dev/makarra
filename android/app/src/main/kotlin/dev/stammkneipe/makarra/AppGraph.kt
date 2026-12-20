@@ -7,11 +7,13 @@ import androidx.health.connect.client.records.WeightRecord
 import dev.stammkneipe.makarra.auth.Session
 import dev.stammkneipe.makarra.auth.SignOut
 import dev.stammkneipe.makarra.auth.deviceName
+import dev.stammkneipe.makarra.data.CancelPlanPayload
 import dev.stammkneipe.makarra.data.MakarraDatabase
 import dev.stammkneipe.makarra.data.MirrorRepository
 import dev.stammkneipe.makarra.data.OutboxFlusher
 import dev.stammkneipe.makarra.data.RoomDraftStore
 import dev.stammkneipe.makarra.data.RoomOutbox
+import dev.stammkneipe.makarra.data.encodeOutboxPayload
 import dev.stammkneipe.makarra.data.wipe
 import dev.stammkneipe.makarra.health.ChangesTokenStore
 import dev.stammkneipe.makarra.health.HealthConnect
@@ -28,8 +30,11 @@ import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
 import dev.stammkneipe.makarra.model.DraftStore
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.HealthSink
+import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.Muscle
 import dev.stammkneipe.makarra.model.Outbox
+import dev.stammkneipe.makarra.model.OutboxEntry
+import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.model.TokenStore
 import dev.stammkneipe.makarra.model.WatchEnding
 import dev.stammkneipe.makarra.model.WorkoutReducer
@@ -41,6 +46,7 @@ import dev.stammkneipe.makarra.training.FinishHealth
 import dev.stammkneipe.makarra.training.FinishWorkout
 import dev.stammkneipe.makarra.training.Finisher
 import dev.stammkneipe.makarra.training.RestAlarm
+import dev.stammkneipe.makarra.training.ServerPlanLock
 import dev.stammkneipe.makarra.training.SharedTrainingPrefs
 import dev.stammkneipe.makarra.training.SignedInFinisher
 import dev.stammkneipe.makarra.training.TrainingPrefs
@@ -128,6 +134,9 @@ class AppGraph(
 
     /** The API with the stored token, read before every call. */
     val api: OkHttpMakarraApi = OkHttpMakarraApi(baseUrl, tokenStore::load, language, clientVersion, onOutdated, http)
+
+    /** One capability probe per process, shared by the Plan tab and the live workout's start/cancel lock. */
+    private val planEditing = PlanEditingCache(api)
     val drafts: DraftStore = RoomDraftStore(database)
     val outbox: Outbox = RoomOutbox(database)
     val mirror = MirrorRepository(database, api, onSynced = { lastSyncStore.record() }, locale = language)
@@ -177,7 +186,7 @@ class AppGraph(
             locale = { locale },
         ) { session.signOut() }.also {
             it.gym = gyms::gymQuery
-            it.capabilities = PlanEditingCache(api)::get
+            it.capabilities = planEditing::get
         }
 
     /** The wall clock of the live workout; tests build the ViewModel with their own. */
@@ -332,6 +341,27 @@ class AppGraph(
                     .PlateSettings()
             },
             suggestedWeight = ::suggestedWeight,
+            planLock =
+                ServerPlanLock(
+                    api = api,
+                    capabilities = planEditing::get,
+                    queueCancel = { planId ->
+                        outbox.enqueue(
+                            OutboxEntry(
+                                id = LocalId.random(),
+                                kind = OutboxKind.CancelPlan,
+                                payloadJson =
+                                    encodeOutboxPayload(
+                                        CancelPlanPayload.serializer(),
+                                        CancelPlanPayload(planId),
+                                    ),
+                                createdAt = clock(),
+                                attempts = 0,
+                            ),
+                        )
+                    },
+                    onUnauthorized = { session.signOut() },
+                ),
         ).also { model ->
             // #253: a draft the watch applied (or the ack settled) refreshes this screen in place.
             watchLink.onDraftApplied = model::refreshFromWatch

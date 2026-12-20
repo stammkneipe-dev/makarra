@@ -179,7 +179,7 @@ class PlanEditorViewModel(
     ) {
         val draft =
             PlanDraft
-                .of(PlanOrigin.Fresh, session.notes ?: fallbackTitle, session.asTemplateExercises())
+                .of(PlanSource.Fresh, session.notes ?: fallbackTitle, session.asTemplateExercises())
                 .onPlannedDate()
         mutableState.update { it.copy(step = PlanSheetStep.Editing(draft)) }
     }
@@ -188,7 +188,7 @@ class PlanEditorViewModel(
         title: String,
         exercises: List<TemplateExercise>,
     ) {
-        val draft = PlanDraft.of(PlanOrigin.FromStarter, title, exercises).onPlannedDate()
+        val draft = PlanDraft.of(PlanSource.FromStarter, title, exercises).onPlannedDate()
         mutableState.update { it.copy(step = PlanSheetStep.Editing(draft)) }
     }
 

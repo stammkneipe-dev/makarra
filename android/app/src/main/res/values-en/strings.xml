@@ -961,11 +961,11 @@
     <string name="plan_edit_scope_unit">Only this session</string>
     <string name="plan_edit_scope_week">Only this week</string>
     <string name="plan_edit_scope_routine">Permanently for this routine</string>
-    <string name="plan_edit_scope_program">A/B position in the running program</string>
+    <string name="plan_edit_scope_program">All future %1$s sessions</string>
     <string name="plan_edit_hint_unit">Changes only this one session.</string>
-    <string name="plan_edit_hint_week">Changes open sessions this week, not next week and not the source.</string>
+    <string name="plan_edit_hint_week">Changes open sessions this week, not next week and not the series.</string>
     <string name="plan_edit_hint_routine">Changes matching sessions of this routine.</string>
-    <string name="plan_edit_hint_program">Changes this A/B position in all future sessions of the running program.</string>
+    <string name="plan_edit_hint_program">Changes only this kind of session in the running program, not the others.</string>
     <string name="plan_edit_unsupported">The server cannot edit sessions yet. Nothing is saved.</string>
     <string name="plan_edit_done">Session saved.</string>
         <string name="plan_origin_routine">Routine</string>
@@ -975,7 +975,7 @@
     <string name="plan_preview_keep">%1$s stays · %2$s · %3$s</string>
     <string name="plan_preview_create">New: %1$s · %2$s</string>
     <string name="plan_preview_conflict">%1$s is already taken.</string>
-    <string name="plan_preview_counts">%1$d moved · %2$d edited · %3$d kept · %4$d new</string>
+    <string name="plan_preview_counts">%1$d moved · %2$d edited · %3$d left out · %4$d kept · %5$d new</string>
     <string name="plan_reason_today">today</string>
     <string name="plan_reason_started">started</string>
     <string name="plan_reason_edited">edited manually</string>
@@ -989,4 +989,16 @@
     <string name="plan_apply">Apply</string>
     <string name="plan_open">Open in Plan</string>
     <string name="plan_auto_window">We plan automatically for today and the next six days.</string>
+    <string name="plan_scope_title">Applies to</string>
+    <string name="plan_scope_week">Only this week (%1$s)</string>
+    <string name="plan_scope_week_hint">Changes only this week. The training days and exercises of the series stay.</string>
+    <string name="plan_scope_permanent">Permanent</string>
+    <string name="plan_scope_permanent_hint">Changes the training days and exercises of the series from now on.</string>
+    <string name="plan_week_no_capability">This server cannot change only one week yet. The change is permanent.</string>
+    <string name="plan_week_unsupported">This server cannot change only one week yet. Nothing is saved.</string>
+    <string name="plan_skip_title">Leave out sessions</string>
+    <string name="plan_skip_hint">Fewer training days this week: pick the sessions to leave out.</string>
+    <string name="plan_preview_skip">%1$s is left out · %2$s</string>
+    <string name="plan_reason_explicit">left out</string>
+    <string name="plan_reason_past">past</string>
 </resources>

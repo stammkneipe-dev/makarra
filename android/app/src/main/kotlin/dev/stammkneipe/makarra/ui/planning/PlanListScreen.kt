@@ -58,10 +58,7 @@ fun PlanListScreen(
     week: (LazyListScope.() -> Unit)? = null,
     selectedDay: CalendarDate? = null,
     header: (LazyListScope.() -> Unit)? = null,
-    /** The new unit actions show only when the server's plan-editing probe said yes. */
-    unitActions: UnitActions = UnitActions(move = true, edit = true),
-    /** A routine or program plans this window automatically: an empty week is not "nothing to do". */
-    autoPlans: Boolean = false,
+    flags: PlanListFlags = PlanListFlags(),
 ) {
     val info = rememberExerciseInfoController(loadExercise)
     Scaffold(
@@ -89,7 +86,7 @@ fun PlanListScreen(
             if (state.offline) item { Muted(R.string.planning_offline_list) }
             header?.invoke(this)
             week?.invoke(this)
-            plans(state, actions, info::show, selectedDay, unitActions, autoPlans)
+            plans(state, actions, info::show, flags)
             item {
                 ProminentButton(
                     onClick = { actions.newPlan(selectedDay) },
@@ -106,9 +103,7 @@ private fun LazyListScope.plans(
     state: PlanListState,
     actions: PlanListActions,
     onInfo: (String) -> Unit,
-    selectedDay: CalendarDate?,
-    unitActions: UnitActions,
-    autoPlans: Boolean,
+    flags: PlanListFlags,
 ) {
     item {
         // Neutral on purpose: the displayed week may not be the current one, and a selected
@@ -119,13 +114,13 @@ private fun LazyListScope.plans(
         Load.Loading -> item { Spinner() }
         is Load.Failed -> item { FailureText(plans.failure) }
         is Load.Ready -> {
-            val shown = selectedDay?.let { day -> plans.value.filter { it.plannedOn == day } } ?: plans.value
+            val shown = flags.selectedDay?.let { day -> plans.value.filter { it.plannedOn == day } } ?: plans.value
             if (shown.isEmpty()) {
-                item { Muted(if (autoPlans) R.string.plan_auto_window else R.string.planning_no_plans) }
+                item { Muted(if (flags.autoPlans) R.string.plan_auto_window else R.string.planning_no_plans) }
             } else {
                 items(shown, key = { "plan-${it.id}" }) { plan ->
                     val startable = plan.plannedOn == state.today && plan.status == PlanStatus.Planned
-                    PlanCard(plan, startable, actions, onInfo, unitActions)
+                    PlanCard(plan, startable, actions, onInfo, flags.unitActions)
                 }
             }
         }

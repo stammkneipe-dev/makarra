@@ -38,6 +38,7 @@ private val goneIsDone =
         OutboxKind.DeleteSession,
         OutboxKind.DeleteBodyweight,
         OutboxKind.DeletePlan,
+        OutboxKind.CancelPlan,
         OutboxKind.PatchPlan,
         OutboxKind.PatchTemplate,
         OutboxKind.PatchSession,

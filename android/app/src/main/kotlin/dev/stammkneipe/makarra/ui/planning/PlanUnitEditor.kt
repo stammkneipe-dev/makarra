@@ -48,7 +48,7 @@ fun PlanUnitEditorScreen(
 ) {
     val canSave = unit.dirty && unit.draft.exercises.isNotEmpty() && !unit.sending && unit.shown == null
     Scaffold(
-        topBar = { UnitTopBar(canSave, actions) },
+        topBar = { UnitTopBar(canSave, unit.scope, actions) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         LazyColumn(
@@ -84,6 +84,7 @@ fun PlanUnitEditorScreen(
             unit.shown?.let { shown ->
                 item {
                     DashCard {
+                        Text(stringResource(R.string.plan_preview_title), style = MaterialTheme.typography.titleMedium)
                         SeriesPreviewRows(shown.preview)
                         ProminentButton(
                             onClick = actions.applyPreview,
@@ -101,6 +102,7 @@ fun PlanUnitEditorScreen(
 @Composable
 private fun UnitTopBar(
     canSave: Boolean,
+    scope: EditScope,
     actions: UnitEditorActions,
 ) {
     TopAppBar(
@@ -115,7 +117,13 @@ private fun UnitTopBar(
                 onClick = actions.save,
                 enabled = canSave,
                 modifier = Modifier.heightIn(min = Dash.touchTarget),
-            ) { Text(stringResource(R.string.planning_save)) }
+            ) {
+                Text(
+                    stringResource(
+                        if (scope == EditScope.Unit) R.string.planning_save else R.string.plan_preview_button,
+                    ),
+                )
+            }
         },
     )
 }
@@ -139,7 +147,13 @@ private fun ScopeCard(
                 ) {
                     RadioButton(selected = scope == unit.scope, onClick = null)
                     Column(Modifier.padding(start = Dash.row)) {
-                        Text(stringResource(scope.label()), Modifier.semantics { heading() })
+                        val title =
+                            if (scope == EditScope.ProgramPosition) {
+                                stringResource(R.string.plan_edit_scope_program, unit.plan.title)
+                            } else {
+                                stringResource(scope.label())
+                            }
+                        Text(title, Modifier.semantics { heading() })
                         Text(
                             stringResource(scope.hint()),
                             style = MaterialTheme.typography.bodySmall,

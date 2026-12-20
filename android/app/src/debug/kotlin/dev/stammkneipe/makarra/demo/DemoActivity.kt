@@ -106,12 +106,15 @@ import dev.stammkneipe.makarra.ui.planning.PlanAdjustActions
 import dev.stammkneipe.makarra.ui.planning.PlanAdjustSheet
 import dev.stammkneipe.makarra.ui.planning.PlanDraft
 import dev.stammkneipe.makarra.ui.planning.PlanListActions
+import dev.stammkneipe.makarra.ui.planning.PlanListFlags
 import dev.stammkneipe.makarra.ui.planning.PlanListScreen
 import dev.stammkneipe.makarra.ui.planning.PlanListState
 import dev.stammkneipe.makarra.ui.planning.PlanMoveSheet
+import dev.stammkneipe.makarra.ui.planning.PlanSource
 import dev.stammkneipe.makarra.ui.planning.PlanUnitEditorScreen
 import dev.stammkneipe.makarra.ui.planning.SeriesPreviewShown
 import dev.stammkneipe.makarra.ui.planning.SeriesRef
+import dev.stammkneipe.makarra.ui.planning.SeriesScope
 import dev.stammkneipe.makarra.ui.planning.UnitActions
 import dev.stammkneipe.makarra.ui.planning.UnitDraft
 import dev.stammkneipe.makarra.ui.planning.UnitEditorActions
@@ -141,7 +144,6 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
-import dev.stammkneipe.makarra.ui.planning.PlanOrigin as DraftOrigin
 
 /**
  * Debug-only store-screenshot scene host (`src/debug`, never in release builds).
@@ -877,7 +879,7 @@ private fun PlanScene() {
             ),
         actions = StorePlanActions,
         onBack = {},
-        unitActions = UnitActions(move = true, edit = true),
+        flags = PlanListFlags(unitActions = UnitActions(move = true, edit = true)),
         header = {
             item {
                 PlanActiveCard(
@@ -901,6 +903,7 @@ private fun PlanScene() {
 private fun demoPreview(
     change: SeriesChange,
     conflicts: Boolean,
+    skips: Boolean = false,
 ): SeriesPreview =
     SeriesPreview(
         source = SeriesSourceInfo("program", programRunId = "demo-run", title = upperBodyName()),
@@ -908,7 +911,7 @@ private fun demoPreview(
         revision = "demo-revision",
         today = CalendarDate("2026-12-14"),
         entries =
-            listOf(
+            listOfNotNull(
                 SeriesEntry(
                     "demo-plan",
                     "move",
@@ -920,25 +923,47 @@ private fun demoPreview(
                     upperBodyName(),
                     programSession = 2,
                 ),
+                if (skips) {
+                    SeriesEntry(
+                        "demo-plan-skip",
+                        "skip",
+                        "explicit",
+                        CalendarDate("2026-12-18"),
+                        CalendarDate("2026-12-18"),
+                        5,
+                        5,
+                        legsName(),
+                        programSession = 3,
+                    )
+                } else {
+                    null
+                },
                 SeriesEntry(
-                    "demo-plan-routine",
+                    "demo-plan-today",
                     "keep",
-                    "started",
-                    CalendarDate("2026-12-18"),
-                    CalendarDate("2026-12-18"),
-                    5,
-                    5,
-                    legsName(),
+                    "today",
+                    CalendarDate("2026-12-14"),
+                    CalendarDate("2026-12-14"),
+                    1,
+                    1,
+                    upperBodyName(),
                 ),
             ),
-        creates = listOf(SeriesCreate(CalendarDate("2026-12-17"), 4, upperBodyName(), 4)),
+        creates = listOf(SeriesCreate(CalendarDate("2026-12-19"), 6, upperBodyName(), 4)),
         conflicts =
             if (conflicts) {
                 listOf(SeriesConflict("demo-plan", "target_occupied", CalendarDate("2026-12-15"), "demo-plan-routine"))
             } else {
                 emptyList()
             },
-        summary = SeriesSummary(move = 1, keep = 1, create = 1, conflicts = if (conflicts) 1 else 0),
+        summary =
+            SeriesSummary(
+                move = 1,
+                skip = if (skips) 1 else 0,
+                keep = 1,
+                create = 1,
+                conflicts = if (conflicts) 1 else 0,
+            ),
     )
 
 @Composable
@@ -950,7 +975,7 @@ private fun PlanAdjustScene(
     weekCapability: Boolean = true,
 ) {
     PlanScene()
-    val change = SeriesChange.Weekdays(listOf(2, 4))
+    val change = SeriesChange.Weekdays(listOf(2, 4, 6))
     val request =
         PlanSeriesPreviewRequest(
             source = SeriesSource.Program("demo-run"),
@@ -966,11 +991,18 @@ private fun PlanAdjustScene(
                     } else {
                         listOf(SeriesRef.Program(demoRun()), SeriesRef.Routine(storeTemplate()))
                     },
-                days = setOf(2, 4),
-                weekOnly = weekOnly,
+                days = setOf(2, 4, 6),
+                scope = if (weekOnly) SeriesScope.Week else SeriesScope.Permanent,
                 canWeekScope = weekCapability,
                 canPreview = true,
-                shown = if (withPreview) SeriesPreviewShown(request, demoPreview(change, conflicts)) else null,
+                weekStart = CalendarDate("2026-12-14"),
+                weekEnd = CalendarDate("2026-12-20"),
+                shown =
+                    if (withPreview) {
+                        SeriesPreviewShown(request, demoPreview(change, conflicts, skips = weekOnly))
+                    } else {
+                        null
+                    },
             ),
         failure = null,
         actions = PlanAdjustActions(),
@@ -996,12 +1028,12 @@ private fun PlanMoveScene() {
 
 @Composable
 private fun PlanEditorScene() {
-    val plan = demoProgramPlan().let { it.copy(exercises = it.exercises.take(1)) }
+    val plan = demoProgramPlan()
     PlanUnitEditorScreen(
         unit =
             UnitDraft(
                 plan = plan,
-                draft = PlanDraft.of(DraftOrigin.FromStarter, plan.title, plan.exercises.map { it.asEditable() }),
+                draft = PlanDraft.of(PlanSource.FromStarter, plan.title, plan.exercises.map { it.asEditable() }),
                 scopes = listOf(EditScope.Unit, EditScope.Week, EditScope.ProgramPosition),
                 scope = EditScope.Week,
                 dirty = true,

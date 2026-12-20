@@ -44,6 +44,7 @@ internal fun SeriesPreviewRows(preview: SeriesPreview) {
                 R.string.plan_preview_counts,
                 summary.move,
                 summary.edit,
+                summary.skip,
                 summary.keep,
                 summary.create,
             ),
@@ -59,7 +60,9 @@ private fun SeriesEntryRow(
     locale: Locale,
 ) {
     val text =
-        if (entry.moves) {
+        if (entry.skips) {
+            stringResource(R.string.plan_preview_skip, shortDay(entry.fromOn, locale), entry.title)
+        } else if (entry.moves) {
             stringResource(
                 R.string.plan_preview_move,
                 shortDay(entry.fromOn, locale),
@@ -90,5 +93,7 @@ private fun SeriesEntry.reasonText(): Int =
         "unchanged" -> R.string.plan_reason_unchanged
         "weekday_changed" -> R.string.plan_reason_weekday
         "exercise_changed" -> R.string.plan_reason_exercise
+        "explicit" -> R.string.plan_reason_explicit
+        "past" -> R.string.plan_reason_past
         else -> R.string.plan_reason_other
     }

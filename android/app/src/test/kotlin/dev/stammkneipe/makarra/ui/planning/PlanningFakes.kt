@@ -139,14 +139,17 @@ internal class PlanningFakeApi : MakarraApi by unexpected {
     val started = mutableListOf<String>()
     val cancelled = mutableListOf<String>()
 
+    var planStartReply: (String) -> Plan = { plan(it, "2026-12-09") }
+    var planCancelReply: (String) -> Plan = { plan(it, "2026-12-09") }
+
     override suspend fun startPlan(id: String): Plan {
         started += id
-        return plan(id, "2026-12-09")
+        return planStartReply(id)
     }
 
     override suspend fun cancelPlan(id: String): Plan {
         cancelled += id
-        return plan(id, "2026-12-09")
+        return planCancelReply(id)
     }
 
     val previewRequests = mutableListOf<PlanSeriesPreviewRequest>()

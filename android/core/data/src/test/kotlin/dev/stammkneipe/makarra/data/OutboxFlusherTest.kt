@@ -67,6 +67,18 @@ class OutboxFlusherTest {
         }
 
     @Test
+    fun aQueuedCancelReleasesThePlanOnTheServer() =
+        runTest {
+            enqueue("1", OutboxKind.CancelPlan, CancelPlanPayload.serializer(), CancelPlanPayload("p7"))
+            api.cancelPlanReply = { Rows.plan(it, PlanStatus.Planned) }
+
+            assertEquals(FlushResult.Done, flusher.flush())
+
+            assertEquals(listOf("cancelPlan p7"), api.calls)
+            assertEquals(emptyList(), outbox.pending())
+        }
+
+    @Test
     fun replayedCreateRemovesTheRow() =
         runTest {
             enqueue("1", OutboxKind.CreateSession, CreateSessionPayload.serializer(), bike("app-b"))
