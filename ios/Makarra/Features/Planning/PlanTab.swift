@@ -145,10 +145,10 @@ struct PlanTab: View {
                         Text(week.contains(today ?? week.start) ? String(localized: "Diese Woche") : "\(week.start.name()) – \(week.end.name())")
                             .typeRole(.sectionHead)
                             .multilineTextAlignment(.center)
-                        Text("\(week.start.description) – \(week.end.description)")
+                        Text(week.rangeLabel())
                             .typeRole(.caption)
                             .foregroundStyle(Color.inkTertiary)
-                            .monospacedDigit()
+                            .multilineTextAlignment(.center)
                     }
                     Spacer(minLength: 0)
                     Button {

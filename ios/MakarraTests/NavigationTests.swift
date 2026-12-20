@@ -60,6 +60,21 @@ struct NavigationTests {
         #expect(week.weekday(of: week.start) == .monday)
     }
 
+    @Test func weekRangeIsWrittenInTheLocale() throws {
+        let day = try #require(CalendarDate("2026-12-16"))
+        let label = PlanWeek.containing(day).rangeLabel(locale: Locale(identifier: "de_DE"))
+        #expect(label.contains("Dezember"))
+        #expect(label.contains("2026"))
+        #expect(!label.contains("2026-12"))
+    }
+
+    @Test func weekRangeKeepsBothYears() throws {
+        let day = try #require(CalendarDate("2026-12-30"))
+        let label = PlanWeek.containing(day).rangeLabel(locale: Locale(identifier: "de_DE"))
+        #expect(label.contains("2026"))
+        #expect(label.contains("2027"))
+    }
+
     @Test func profileInitialsComeFromTheDisplayName() {
         #expect(ProfileModel.initials(from: "Henry Sachs") == "HS")
         #expect(ProfileModel.initials(from: "Henry") == "H")

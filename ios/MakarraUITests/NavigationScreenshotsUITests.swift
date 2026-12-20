@@ -36,10 +36,29 @@ final class NavigationScreenshotsUITests: XCTestCase {
         shot(app, "heute-dunkel")
     }
 
-    private func launch(style: String) -> XCUIApplication {
+    func testTodayEmpty() {
+        let app = launch(style: "Light", demo: "empty")
+        XCTAssertTrue(app.staticTexts["Nichts geplant"].waitForExistence(timeout: 10))
+        shot(app, "heute-leer")
+    }
+
+    /// The tab bar and both tiles at an accessibility text size on the smallest supported phone.
+    func testHeuteSmallLargeFont() {
+        let app = launch(style: "Light", demo: "empty", size: "UICTContentSizeCategoryAccessibilityXL")
+        XCTAssertTrue(app.tabBars.buttons["Heute"].waitForExistence(timeout: 10))
+        let free = app.buttons["start-free"]
+        for _ in 0..<8 where !free.exists { app.swipeUp() }
+        XCTAssertTrue(free.waitForExistence(timeout: 10))
+        shot(app, "heute-klein-grossschrift")
+    }
+
+    private func launch(style: String, demo: String = "planned", size: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchEnvironment["MAKARRA_DEMO"] = "planned"
+        app.launchEnvironment["MAKARRA_DEMO"] = demo
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-AppleInterfaceStyle", style]
+        if let size {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", size]
+        }
         app.launch()
         return app
     }

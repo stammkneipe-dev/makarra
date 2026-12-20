@@ -88,6 +88,9 @@ struct AICoach: View {
     var preferences = ""
     var finished: (() async -> Void)?
     var presentation: Presentation = .modal
+    /// The tab shows the same profile access as the other main pages. A modal keeps its close.
+    var profile: ProfileModel?
+    var openProfile: (() -> Void)?
     #if DEBUG
     var demo: CoachDemoScene?
     #endif
@@ -131,6 +134,11 @@ struct AICoach: View {
                         Button("Einwilligung widerrufen", role: .destructive) { perform { try await remove("consent") } }
                     } label: { Label("Mehr", systemImage: "ellipsis.circle") }
                     .disabled(busy || conversation.replying)
+                }
+                if presentation == .tab, let profile, let openProfile {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        ProfileButton(initials: profile.initials, open: openProfile)
+                    }
                 }
             }
         }

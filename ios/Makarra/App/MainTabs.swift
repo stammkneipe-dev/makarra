@@ -48,7 +48,12 @@ struct MainTabs: View {
                 )
             }
             Tab(AppTab.coach.title, systemImage: AppTab.coach.symbol, value: AppTab.coach) {
-                AICoach(app: session, presentation: .tab)
+                AICoach(
+                    app: session,
+                    presentation: .tab,
+                    profile: profile,
+                    openProfile: { open(.profile) }
+                )
             }
             Tab(AppTab.fortschritt.title, systemImage: AppTab.fortschritt.symbol, value: AppTab.fortschritt) {
                 ProgressTab(

@@ -93,11 +93,6 @@ struct ProfileView: View {
                 VStack(alignment: .leading, spacing: Theme.Space.unit) {
                     Text(model.displayName.isEmpty ? String(localized: "Dein Profil") : model.displayName)
                         .typeRole(.sectionHead)
-                    if let target = model.profile?.weeklyStrengthTarget {
-                        Text("Wochenziel: \(target) Krafttrainings")
-                            .typeRole(.footnote)
-                            .foregroundStyle(Color.inkSecondary)
-                    }
                 }
             }
             .padding(.vertical, Theme.Space.unit)

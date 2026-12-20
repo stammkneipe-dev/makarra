@@ -16,6 +16,22 @@ struct PlanWeek: Equatable, Sendable {
 
     func contains(_ date: CalendarDate) -> Bool { days.contains(date) }
 
+    /// The week as people read dates: "14.–20. Dezember 2026" in German, with the month and year
+    /// written once where the locale allows it. Foundation's interval formatter owns the locale
+    /// rules, including a week that crosses a month or a year.
+    func rangeLabel(locale: Locale = .current) -> String {
+        let timeZone = CalendarDate.berlin
+        guard let from = start.noon(in: timeZone), let to = end.noon(in: timeZone) else {
+            return "\(start.description) – \(end.description)"
+        }
+        let formatter = DateIntervalFormatter()
+        formatter.locale = locale
+        formatter.timeZone = timeZone
+        formatter.dateStyle = .long
+        formatter.timeStyle = .none
+        return formatter.string(from: from, to: to)
+    }
+
     func shifting(by weeks: Int) -> PlanWeek {
         PlanWeek(start: start.adding(days: weeks * 7)?.isoWeekStart ?? start)
     }
