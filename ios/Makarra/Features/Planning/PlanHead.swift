@@ -128,9 +128,10 @@ struct PlanHead: View {
             ProgressView(value: Double(run.sessionsDone), total: Double(max(run.sessionsTotal, 1)))
                 .tint(Color.kraft)
             if let next = run.next {
-                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.unit) {
+                VStack(alignment: .leading, spacing: Theme.Space.unit) {
                     Text("Nächste Einheit: \(next.workoutTitle)")
                         .typeRole(.body)
+                        .fixedSize(horizontal: false, vertical: true)
                     if let day = next.plannedOn {
                         Text(day.name(.abbreviated))
                             .typeRole(.caption)

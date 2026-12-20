@@ -210,6 +210,30 @@ struct TrainingModelTests {
         #expect(try #require(patch.httpBody).utf8String.contains("\"session_id\":\"w1\""))
     }
 
+    @Test func discardingAPlanWorkoutCancelsWithTheStartedAtItRead() async throws {
+        let started = planJSON.replacingOccurrences(
+            of: "\"session_id\":null,",
+            with: "\"session_id\":null,\"started_at\":\"2026-12-02T17:00:00.000Z\",")
+        let transport = RouteTransport([
+            "POST /api/plans/p1/start": (200, started),
+            "POST /api/plans/p1/cancel": (200, started),
+        ])
+        let model = makeModel(transport)
+        model.start(plan: try decodePlan())
+        await model.discard()
+        let cancel = try #require(transport.requests.first { $0.url?.path == "/api/plans/p1/cancel" })
+        let body = try #require(cancel.httpBody).utf8String
+        #expect(body.contains("\"expected_started_at\":\"2026-12-02T17:00:00.000Z\""))
+    }
+
+    @Test func discardingWithoutAStartAnswerSendsNoCancel() async throws {
+        let transport = RouteTransport([:])
+        let model = makeModel(transport)
+        model.start(plan: try decodePlan())
+        await model.discard()
+        #expect(!transport.requests.contains { $0.url?.path.hasSuffix("/cancel") == true })
+    }
+
     @Test func retriesWithTheSameRequestIDAfterAFailedPost() async throws {
         let transport = RouteTransport([:])
         let model = makeModel(transport)

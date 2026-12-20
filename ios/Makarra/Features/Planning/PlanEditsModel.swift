@@ -108,12 +108,6 @@ final class PlanEditsModel {
         _ = await perform { try await app.send(.startPlan(id: plan.id)) }
     }
 
-    /// Clears the start mark when the workout is discarded.
-    func cancel(_ planID: String) async {
-        guard editing?.cancel == true else { return }
-        _ = await perform { try await app.send(.cancelPlan(id: planID)) }
-    }
-
     func move(_ plan: Plan, to day: CalendarDate) async -> Plan? {
         guard editing?.move == true else { return nil }
         return await perform {
@@ -137,12 +131,18 @@ final class PlanEditsModel {
 
     // MARK: - Series
 
-    func preview(source: PlanSeriesSource, change: PlanSeriesChange, weekStart: CalendarDate? = nil) async -> PlanSeriesPreview? {
+    func preview(
+        source: PlanSeriesSource,
+        change: PlanSeriesChange,
+        weekStart: CalendarDate? = nil,
+        skipPlanIDs: [String] = []
+    ) async -> PlanSeriesPreview? {
         guard editing?.seriesPreview == true else { return nil }
         guard weekStart == nil || editing?.weekScope == true else { return nil }
+        let skips: [String]? = skipPlanIDs.isEmpty ? nil : skipPlanIDs
         return await perform {
             try await app.send(try endpoint { () throws(UnencodableBody) -> Endpoint<PlanSeriesPreviewEnvelope> in
-                try .previewPlanSeries(PlanSeriesPreviewBody(source: source, change: change, weekStart: weekStart))
+                try .previewPlanSeries(PlanSeriesPreviewBody(source: source, change: change, weekStart: weekStart, skipPlanIDs: skips))
             }).preview
         }
     }
@@ -151,13 +151,15 @@ final class PlanEditsModel {
         source: PlanSeriesSource,
         change: PlanSeriesChange,
         revision: String,
-        weekStart: CalendarDate? = nil
+        weekStart: CalendarDate? = nil,
+        skipPlanIDs: [String] = []
     ) async -> PlanSeriesApplied? {
         guard editing?.seriesApply == true else { return nil }
         guard weekStart == nil || editing?.weekScope == true else { return nil }
+        let skips: [String]? = skipPlanIDs.isEmpty ? nil : skipPlanIDs
         return await perform {
             try await app.send(try endpoint { () throws(UnencodableBody) -> Endpoint<PlanSeriesAppliedEnvelope> in
-                try .applyPlanSeries(PlanSeriesApplyBody(source: source, change: change, revision: revision, weekStart: weekStart))
+                try .applyPlanSeries(PlanSeriesApplyBody(source: source, change: change, revision: revision, weekStart: weekStart, skipPlanIDs: skips))
             }).applied
         }
     }

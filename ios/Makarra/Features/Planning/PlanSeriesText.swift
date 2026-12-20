@@ -25,6 +25,7 @@ enum PlanSeriesText {
     static func reason(_ reason: String) -> String {
         switch reason {
         case "today": String(localized: "Heute bleibt bestehen")
+        case "past": String(localized: "Vergangenheit · bleibt")
         case "started": String(localized: "Gestartet · gesperrt")
         case "edited": String(localized: "Manuell angepasst · gesperrt")
         case "status": String(localized: "Erledigt oder übersprungen")
@@ -55,6 +56,11 @@ enum PlanSeriesText {
     /// "Mi, 13. → Do, 14. · Ganzkörper B".
     static func moved(_ entry: PlanSeriesEntry) -> String {
         "\(entry.fromWeekday.short), \(entry.fromOn.day). → \(entry.toWeekday.short), \(entry.toOn.day). · \(entry.title)"
+    }
+
+    /// "Ausgelassen: Do, 24. · Ganzkörper B" for a plan the user left out.
+    static func skipped(_ entry: PlanSeriesEntry) -> String {
+        String(localized: "Ausgelassen: \(entry.fromOn.name(.abbreviated)) · \(entry.title)")
     }
 
     static func kept(_ entry: PlanSeriesEntry) -> String {

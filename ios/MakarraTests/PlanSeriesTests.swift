@@ -20,6 +20,49 @@ struct PlanSeriesTests {
         #expect(older.planEditing?.weekScope == false)
     }
 
+    @Test func workerPreviewFixtureWithSkipAndExerciseEchoDecodes() throws {
+        let envelope = try MakarraJSON.decode(PlanSeriesPreviewEnvelope.self, from: Data(#"""
+        {"preview":{"source":{"kind":"program","id":"r1","title":"Ganzkörper A/B"},
+         "change":{"kind":"exercises","plan_id":"p1","exercises":[{"exercise_id":"bench-press","sets":[{"reps":8,"weight_kg":60,"rest_seconds":120}]}]},
+         "revision":"9f2c","today":"2026-12-20",
+         "entries":[
+          {"plan_id":"p1","action":"move","reason":"weekday_changed","from_on":"2026-12-23","to_on":"2026-12-22","from_weekday":3,"to_weekday":2,"title":"Ganzkörper B","program_session":9},
+          {"plan_id":"p7","action":"skip","reason":"explicit","from_on":"2026-12-24","to_on":"2026-12-24","from_weekday":4,"to_weekday":4,"title":"Ganzkörper A","program_session":10}],
+         "creates":[], "conflicts":[], "summary":{"move":1,"edit":0,"keep":0,"create":0,"conflicts":0}}}
+        """#.utf8))
+        let preview = envelope.preview
+        #expect(preview.source.sourceID == "r1")
+        #expect(preview.change.kind == "exercises")
+        #expect(preview.change.planID == "p1")
+        #expect(preview.entries.last?.action == "skip")
+        #expect(preview.entries.last?.reason == "explicit")
+        #expect(preview.entries.last?.toOn == preview.entries.last?.fromOn)
+        #expect(preview.today == CalendarDate("2026-12-20"))
+    }
+
+    @Test func workerAppliedFixtureRepeatsSkipsAndToleratesAnOlderOne() throws {
+        let applied = try MakarraJSON.decode(PlanSeriesAppliedEnvelope.self, from: Data(#"""
+        {"applied":{"source":{"kind":"routine","id":"t1","title":"Ganzkörper A/B"},
+         "change":{"kind":"weekdays","weekdays":[2,4]},"revision":"9f2c",
+         "moved":[{"plan_id":"p1","from_on":"2026-12-23","to_on":"2026-12-22"}],"edited":[],
+         "kept":[{"plan_id":"p2","reason":"started"}],"created":[],
+         "skipped":[{"plan_id":"p7"}],
+         "source_updated_at":"2026-12-20T18:00:00.000Z","plans":[]}}
+        """#.utf8)).applied
+        #expect(applied.skipped.map(\.planID) == ["p7"])
+        #expect(applied.source.kind == "routine")
+        #expect(applied.moved.first?.toOn == CalendarDate("2026-12-22"))
+
+        let older = try MakarraJSON.decode(PlanSeriesAppliedEnvelope.self, from: Data(#"""
+        {"applied":{"source":{"kind":"routine","template_id":"t1","title":"A/B"},
+         "change":{"kind":"weekdays","weekdays":[2,4]},"revision":"9f2c",
+         "moved":[],"edited":[],"kept":[],"created":[],
+         "source_updated_at":"2026-12-20T18:00:00.000Z","plans":[]}}
+        """#.utf8)).applied
+        #expect(older.skipped.isEmpty)
+        #expect(older.source.sourceID == "t1")
+    }
+
     @Test func planReadsOriginAndEditFields() throws {
         let plan = try MakarraJSON.decode(Plan.self, from: Data(#"""
         {"id":"p1","client_request_id":"routine:t1:2026-12-16","planned_on":"2026-12-16","title":"Ganzkörper B",
@@ -75,6 +118,18 @@ struct PlanSeriesTests {
         let sourceObject = try #require(weekObject["source"] as? [String: Any])
         #expect(sourceObject["kind"] as? String == "program")
         #expect(sourceObject["program_run_id"] as? String == "r1")
+    }
+
+    @Test func seriesBodySendsSkipsOnlyWhenGiven() throws {
+        let monday = try #require(CalendarDate("2026-12-14"))
+        let source = PlanSeriesSource.routine(templateID: "t1")
+        let change = PlanSeriesChange.weekdays([.tuesday])
+        let withSkips = try MakarraJSON.encode(PlanSeriesPreviewBody(source: source, change: change, weekStart: monday, skipPlanIDs: ["p2", "p1"]))
+        let without = try MakarraJSON.encode(PlanSeriesPreviewBody(source: source, change: change))
+        let skipObject = try #require(try JSONSerialization.jsonObject(with: withSkips) as? [String: Any])
+        let plainObject = try #require(try JSONSerialization.jsonObject(with: without) as? [String: Any])
+        #expect(skipObject["skip_plan_ids"] as? [String] == ["p2", "p1"])
+        #expect(plainObject["skip_plan_ids"] == nil)
     }
 
     @Test func previewDecodesTheContractExample() throws {

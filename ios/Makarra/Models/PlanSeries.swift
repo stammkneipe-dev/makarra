@@ -55,10 +55,13 @@ struct PlanSeriesPreviewBody: Encodable, Sendable, Equatable {
     let change: PlanSeriesChange
     /// Monday of the week to change only that week; nil changes the series permanently.
     var weekStart: CalendarDate? = nil
+    /// Plans the user leaves out to reduce the frequency once; the server skips them.
+    var skipPlanIDs: [String]? = nil
 
     enum CodingKeys: String, CodingKey {
         case source, change
         case weekStart = "week_start"
+        case skipPlanIDs = "skip_plan_ids"
     }
 }
 
@@ -68,10 +71,13 @@ struct PlanSeriesApplyBody: Encodable, Sendable, Equatable {
     let revision: String
     /// Monday of the week to change only that week; nil changes the series permanently.
     var weekStart: CalendarDate? = nil
+    /// Plans the user leaves out to reduce the frequency once; the server skips them.
+    var skipPlanIDs: [String]? = nil
 
     enum CodingKeys: String, CodingKey {
         case source, change, revision
         case weekStart = "week_start"
+        case skipPlanIDs = "skip_plan_ids"
     }
 }
 
@@ -217,6 +223,15 @@ struct PlanSeriesCreated: Decodable, Sendable, Equatable {
     }
 }
 
+/// One plan the user left out to reduce the frequency once.
+struct PlanSeriesSkipped: Codable, Sendable, Equatable {
+    let planID: String
+
+    enum CodingKeys: String, CodingKey {
+        case planID = "plan_id"
+    }
+}
+
 struct PlanSeriesApplied: Decodable, Sendable, Equatable {
     let source: PlanSeriesSourceInfo
     let change: PlanSeriesChangeInfo
@@ -224,11 +239,13 @@ struct PlanSeriesApplied: Decodable, Sendable, Equatable {
     let moved: [PlanSeriesMoved]
     let kept: [PlanSeriesKept]
     let created: [PlanSeriesCreated]
+    /// Absent from the first contract version, so an older Worker still decodes.
+    @OrAbsent var skipped: [PlanSeriesSkipped] = []
     let sourceUpdatedAt: Date
     let plans: [Plan]
 
     enum CodingKeys: String, CodingKey {
-        case source, change, revision, moved, kept, created, plans
+        case source, change, revision, moved, kept, created, skipped, plans
         case sourceUpdatedAt = "source_updated_at"
     }
 }

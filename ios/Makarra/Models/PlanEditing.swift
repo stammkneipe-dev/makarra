@@ -50,6 +50,16 @@ struct PlanEditBody: Encodable, Sendable, Equatable {
     }
 }
 
+/// `POST /api/plans/:id/cancel`: the started_at the app read from its start answer. A mismatch
+/// is a `409` the app does not retry, so an old discard never unlocks a newer session.
+struct PlanCancelBody: Encodable, Sendable, Equatable {
+    let expectedStartedAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case expectedStartedAt = "expected_started_at"
+    }
+}
+
 extension Endpoint where Response == Plan {
     /// Marks the unit started on the server; a started unit cannot be moved, edited or deleted.
     static func startPlan(id: String) -> Self {
@@ -57,8 +67,8 @@ extension Endpoint where Response == Plan {
     }
 
     /// Clears the start mark again when the workout is discarded.
-    static func cancelPlan(id: String) -> Self {
-        Endpoint(.post, ["api", "plans", id, "cancel"])
+    static func cancelPlan(id: String, expectedStartedAt: Date) throws(UnencodableBody) -> Self {
+        Endpoint(.post, ["api", "plans", id, "cancel"], body: try MakarraJSON.encode(PlanCancelBody(expectedStartedAt: expectedStartedAt)))
     }
 
     static func updatePlanEdits(id: String, _ body: PlanEditBody) throws(UnencodableBody) -> Self {

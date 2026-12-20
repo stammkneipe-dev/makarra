@@ -69,6 +69,8 @@ final class TrainingModel {
     /// The recorder choice of the last start: waits for the watch, falls back to the phone.
     @ObservationIgnored private var choosing: Task<Void, Never>?
     @ObservationIgnored private var choosingAttempt: UUID?
+    /// The in-flight server start of the live plan, bound to the draft that began it.
+    @ObservationIgnored private var planStart: PlanStart?
     @ObservationIgnored private var activitySync: Task<Void, Never>?
     @ObservationIgnored private var prefilling: Task<Void, Never>?
     @ObservationIgnored private var restWatch: (end: Date, task: Task<Void, Never>)?
@@ -216,7 +218,10 @@ final class TrainingModel {
         prefillWeights()
         // Marks the unit started for other devices (plan-editing contract). An older Worker
         // answers 404; the workout still runs, so the failure is not surfaced here.
-        Task { _ = try? await app.send(.startPlan(id: plan.id)) }
+        planStart = PlanStart(
+            planID: plan.id,
+            draftID: next.clientRequestID,
+            task: Task { try? await app.send(.startPlan(id: plan.id)) })
     }
 
     func startFree() {
@@ -660,16 +665,37 @@ final class TrainingModel {
     func discard() async {
         await choosing?.value
         guard !finishing else { return }
-        if let current = draft, current.recorder == .watch {
+        let current = draft
+        if let current, current.recorder == .watch {
             watch.end(WatchEnding(clientRequestID: current.clientRequestID, outcome: .discarded, at: now()))
-        }
-        // Clears the server's start mark so the unit is editable again (plan-editing contract).
-        if let planID = draft?.planID {
-            _ = try? await app.send(.cancelPlan(id: planID))
         }
         update(nil)
         await notifier.cancel()
         await session.discard()
+        // Clears the server's start mark so the unit is editable again (plan-editing contract).
+        await unlockStartedPlan(draftID: current?.clientRequestID)
+    }
+
+    /// One plan start on the server, tied to the draft that began it: a later draft's start
+    /// replaces it, so an old discard can never unlock the newer session.
+    private struct PlanStart {
+        let planID: String
+        let draftID: String
+        let task: Task<Plan?, Never>
+    }
+
+    /// Waits for this draft's start before it cancels, and sends the started_at it read back.
+    /// Without a start answer (offline, older Worker) nothing is cancelled; a `409` is not retried.
+    private func unlockStartedPlan(draftID: String?) async {
+        guard let draftID, let mark = planStart, mark.draftID == draftID else { return }
+        let started = await mark.task.value
+        // A newer start may have replaced this one while the request ran.
+        guard planStart?.draftID == draftID else { return }
+        planStart = nil
+        guard let startedAt = started?.startedAt,
+              let endpoint = try? Endpoint<Plan>.cancelPlan(id: mark.planID, expectedStartedAt: startedAt)
+        else { return }
+        _ = try? await app.send(endpoint)
     }
 
     /// Exactly one recorder per workout (ADR-014): none without Health, the watch when its app can
