@@ -6,6 +6,7 @@ import {
   notPlannedConflict,
   readPlan,
   startedConflict,
+  staleConflict,
   startStatement,
 } from "../db/plan-edits";
 import { notFound, type Clock } from "./training";
@@ -86,16 +87,34 @@ export async function cancelPlan(
   userId: string,
   nowIso: string,
   locale: Locale,
+  expectedStartedAt?: string | null,
 ): Promise<PlanEditResult> {
   const row = await loadPlanEditRow(db, planId, userId);
 
   if (row === undefined) return { ok: false, status: 404, body: notFound("plan") };
 
-  if (row.started_at !== null) await cancelStatement(db, planId, userId, nowIso).run();
+  // Already clear: idempotent, whatever the queued body says.
+  if (row.started_at === null) {
+    const result = await afterWrite(db, planId, userId, locale);
+
+    return result.ok ? { ...result, replay: true } : result;
+  }
+
+  if (expectedStartedAt !== undefined && row.started_at !== expectedStartedAt)
+    return { ok: false, status: 409, body: staleConflict(planId) };
+
+  const written = await cancelStatement(db, planId, userId, nowIso, expectedStartedAt).run();
+
+  if (written.meta.changes === 0) {
+    const current = await loadPlanEditRow(db, planId, userId);
+
+    if (current?.started_at !== null)
+      return { ok: false, status: 409, body: staleConflict(planId) };
+  }
 
   const result = await afterWrite(db, planId, userId, locale);
 
-  return result.ok ? { ...result, replay: row.started_at === null } : result;
+  return result.ok ? { ...result, replay: false } : result;
 }
 
 export { patchPlan } from "./plan-patch";

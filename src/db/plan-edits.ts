@@ -51,13 +51,22 @@ export function cancelStatement(
   id: string,
   userId: string,
   nowIso: string,
+  expectedStartedAt: string | null | undefined,
 ): D1PreparedStatement {
-  return db
-    .prepare(
-      "UPDATE plans SET started_at = NULL, cancelled_at = ?3, updated_at = ?3" +
-        " WHERE id = ?1 AND user_id = ?2 AND started_at IS NOT NULL",
-    )
-    .bind(id, userId, nowIso);
+  // A queued offline cancel compares the lock it saw: it never clears a newer start.
+  return expectedStartedAt === undefined
+    ? db
+        .prepare(
+          "UPDATE plans SET started_at = NULL, cancelled_at = ?3, updated_at = ?3" +
+            " WHERE id = ?1 AND user_id = ?2 AND started_at IS NOT NULL",
+        )
+        .bind(id, userId, nowIso)
+    : db
+        .prepare(
+          "UPDATE plans SET started_at = NULL, cancelled_at = ?3, updated_at = ?3" +
+            " WHERE id = ?1 AND user_id = ?2 AND started_at = ?4",
+        )
+        .bind(id, userId, nowIso, expectedStartedAt);
 }
 
 /**

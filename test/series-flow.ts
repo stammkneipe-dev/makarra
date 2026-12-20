@@ -111,6 +111,8 @@ export async function previewSeries(
     JSON.stringify(body),
   );
 
+  if (!response.ok) throw new Error(await response.text());
+
   return SeriesPreviewSchema.parse(await response.json()).preview;
 }
 
