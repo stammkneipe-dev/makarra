@@ -43,21 +43,20 @@ final class PlanEditScreenshotsUITests: XCTestCase {
         shot(app, "editor")
     }
 
-    /// Three days become two: Mi is left out, so the preview shows the explicit skip.
-    func testThreeToTwoPreview() {
+    /// A permanent 3→3 change: one Trainingsplan day moves, no weekly skip is offered.
+    func testPermanentPreview() {
         let app = launch()
         openPlan(app)
         openTrainingDays(app)
         XCTAssertTrue(app.staticTexts["Vorschau"].waitForExistence(timeout: 10))
-        app.buttons["weekday-3"].tap()
-        let skip = app.switches["skip-p-run-c"]
-        XCTAssertTrue(skip.waitForExistence(timeout: 10))
-        skip.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Ausgelassen")).firstMatch.waitForExistence(timeout: 10))
+        app.buttons["weekday-2"].tap()
+        app.buttons["weekday-1"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Erster Wechsel")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.switches["skip-p-run-c"].exists)
         shot(app, "vorschau")
     }
 
-    /// Week scope on a Sunday: only this week's units, no next week and no creates.
+    /// One week, three days become two: Mi is left out, so the preview shows the explicit skip.
     func testWeekScope() {
         let app = launch()
         openPlan(app)
@@ -69,7 +68,15 @@ final class PlanEditScreenshotsUITests: XCTestCase {
         XCTAssertTrue(week.waitForExistence(timeout: 5))
         week.tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Nur diese Woche ab")).firstMatch.waitForExistence(timeout: 10))
+        app.buttons["weekday-3"].tap()
+        let skip = app.switches["skip-p-past-wed"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 10))
+        for _ in 0..<3 where !skip.isHittable { app.swipeUp() }
+        skip.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Ausgelassen")).firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Neu:")).firstMatch.exists)
+        // The preview with the skip is below the toggles.
+        app.swipeUp()
         shot(app, "wochenaenderung")
     }
 
@@ -109,6 +116,8 @@ final class PlanEditScreenshotsUITests: XCTestCase {
     private func launch(demo: String = "plan-edits", style: String = "Light", size: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["MAKARRA_DEMO"] = demo
+        // A fixed Monday keeps the week scope and its screenshots the same on every run.
+        app.launchEnvironment["MAKARRA_DEMO_TODAY"] = "2026-12-14"
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-AppleInterfaceStyle", style]
         if let size {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", size]

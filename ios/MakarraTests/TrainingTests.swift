@@ -314,10 +314,38 @@ struct TrainingModelTests {
         #expect(paths == ["/api/plans/p1/start", "/api/plans/p1/cancel", "/api/plans/p1/start"])
     }
 
-    private func startedPlanJSON() -> String {
+    private func startedPlanJSON(millis: String = "000") -> String {
         planJSON.replacingOccurrences(
             of: "\"session_id\":null,",
-            with: "\"session_id\":null,\"started_at\":\"2026-12-02T17:00:00.000Z\",")
+            with: "\"session_id\":null,\"started_at\":\"2026-12-02T17:00:00.\(millis)Z\",")
+    }
+
+    /// An offline cancel stays queued; restarting the same plan must drop it, because the server
+    /// replays the same started_at and a later retry would unlock the running workout.
+    @Test func restartingTheSamePlanSupersedesAQueuedOfflineCancel() async throws {
+        let defaults = scratchDefaults()
+        let started = startedPlanJSON()
+        let offline = RouteTransport(["POST /api/plans/p1/start": (200, started)])
+        let model = makeModel(offline, defaults: defaults)
+        let plan = try decodePlan()
+        model.start(plan: plan)
+        await model.discard()
+        #expect(offline.requests.contains { $0.url?.path == "/api/plans/p1/cancel" })
+
+        let second = RouteTransport(["POST /api/plans/p1/start": (200, started)])
+        let restarted = makeModel(second, defaults: defaults)
+        restarted.start(plan: plan)
+        await restarted.retryPendingPlanCancels()
+        #expect(!second.requests.contains { $0.url?.path == "/api/plans/p1/cancel" })
+    }
+
+    /// The Worker writes millisecond timestamps; the cancel must echo them unchanged.
+    @Test func theCancelEchoesStartedAtToTheMillisecond() throws {
+        let plan = try MakarraJSON.decode(Plan.self, from: Data(startedPlanJSON(millis: "123").utf8))
+        let startedAt = try #require(plan.startedAt)
+        let endpoint = try Endpoint<Plan>.cancelPlan(id: "p1", expectedStartedAt: startedAt)
+        let body = try #require(endpoint.body).utf8String
+        #expect(body.contains("\"expected_started_at\":\"2026-12-02T17:00:00.123Z\""))
     }
 
     @Test func retriesWithTheSameRequestIDAfterAFailedPost() async throws {

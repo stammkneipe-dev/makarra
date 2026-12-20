@@ -230,6 +230,8 @@ final class TrainingModel {
         let draftID = next.clientRequestID
         appendPlanTask(planID: plan.id) { [weak self] in
             guard let self else { return }
+            // A queued offline cancel of the same plan would unlock this new start later.
+            self.supersedePendingCancels(planID: plan.id)
             guard let startedAt = (try? await self.app.send(.startPlan(id: plan.id)))?.startedAt else { return }
             self.startedAtByDraft[draftID] = startedAt
             // Kept with the draft, so a relaunch can cancel the exact start it saw.
@@ -750,6 +752,14 @@ final class TrainingModel {
 
     private func remove(_ cancel: PendingPlanCancel) {
         setPendingPlanCancels(pendingPlanCancels().filter { $0 != cancel })
+    }
+
+    /// Drops the queued cancels of a plan that starts again: the server replays the same
+    /// started_at, so a later retry would unlock the new session.
+    private func supersedePendingCancels(planID: String) {
+        let list = pendingPlanCancels()
+        let kept = list.filter { $0.planID != planID }
+        if kept.count != list.count { setPendingPlanCancels(kept) }
     }
 
     /// Retries the bound cancels of one plan. A stale `409` is final: a newer start owns the lock.

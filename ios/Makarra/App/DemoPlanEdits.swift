@@ -30,12 +30,16 @@ struct DemoPlanEdits: Sendable {
         today.adding(days: offset)?.description ?? today.description
     }
 
-    private func nextWeek(_ weekday: Int) -> String {
-        (monday.adding(days: 7 + weekday - 1) ?? monday).description
+    private func nextWeek(_ weekday: Int) -> String { nextWeekDay(weekday).description }
+
+    private func thisWeek(_ weekday: Int) -> String { thisWeekDay(weekday).description }
+
+    private func nextWeekDay(_ weekday: Int) -> CalendarDate {
+        monday.adding(days: 7 + weekday - 1) ?? monday
     }
 
-    private func thisWeek(_ weekday: Int) -> String {
-        (monday.adding(days: weekday - 1) ?? monday).description
+    private func thisWeekDay(_ weekday: Int) -> CalendarDate {
+        monday.adding(days: weekday - 1) ?? monday
     }
 
     // MARK: - Reads
@@ -46,7 +50,7 @@ struct DemoPlanEdits: Sendable {
         case "/api/plan-editing":
             return #"{"plan_editing":{"version":1,"start":true,"cancel":true,"move":true,"edit_exercises":true,"series_preview":true,"series_apply":true,"week_scope":true,"revision":"updated_at"}}"#
         case "/api/plans":
-            return #"{"plans":[\#(pastMon), \#(pastWed), \#(pastFri), \#(thisWeekPlan), \#(runB), \#(runC), \#(routinePlan), \#(manualPlan)]}"#
+            return #"{"plans":[\#(pastMon), \#(pastWed), \#(pastFri), \#(runB), \#(runC), \#(runD), \#(routinePlan), \#(manualPlan)]}"#
         case "/api/templates":
             return #"{"templates":[\#(routine)]}"#
         case "/api/program-runs/current":
@@ -114,9 +118,9 @@ struct DemoPlanEdits: Sendable {
     private var pastMon: String { plan(id: "p-past-mon", title: "Ganzkörper A", day: thisWeek(1), run: "run-demo", session: 5) }
     private var pastWed: String { plan(id: "p-past-wed", title: "Ganzkörper B", day: thisWeek(3), run: "run-demo", session: 6) }
     private var pastFri: String { plan(id: "p-past-fri", title: "Ganzkörper A", day: thisWeek(5), run: "run-demo", session: 7) }
-    private var thisWeekPlan: String { plan(id: "p-today", title: "Ganzkörper A", day: day(0), run: "run-demo", session: 8) }
     private var runB: String { plan(id: "p-run-b", title: "Ganzkörper B", day: nextWeek(1), run: "run-demo", session: 9) }
     private var runC: String { plan(id: "p-run-c", title: "Ganzkörper A", day: nextWeek(3), run: "run-demo", session: 10) }
+    private var runD: String { plan(id: "p-run-d", title: "Ganzkörper B", day: nextWeek(5), run: "run-demo", session: 11) }
     private var routinePlan: String { plan(id: "p-routine", title: "Mobilität", day: nextWeek(2), requestID: "routine:t-demo:\(nextWeek(2))") }
     private var manualPlan: String { plan(id: "p-manual", title: "Oberkörper A", day: nextWeek(4)) }
 
@@ -157,50 +161,64 @@ struct DemoPlanEdits: Sendable {
 
     // MARK: - Series preview
 
-    /// The answer depends on the request: a week scope lists only this week with no creates,
-    /// a permanent change moves next week's units and may create one.
+    /// The answer follows the request: the same weekday remap over this week's units for a week
+    /// scope, over next week's for a permanent change, with explicit skips and real collisions.
     private func preview(body: [String: Any], conflict: Bool) -> String {
         let isWeek = body["week_start"] is String
         let change = body["change"] as? [String: Any] ?? [:]
-        let weekdays = (change["weekdays"] as? [Int]) ?? []
+        let requested = (change["weekdays"] as? [Int]) ?? [1, 3, 5]
+        let days = requested.isEmpty ? [1, 3, 5] : requested
         let skips = (body["skip_plan_ids"] as? [String]) ?? []
-        let entries: [String]
-        let creates: [String]
-        let conflicts: [String]
-        if isWeek {
-            entries = [
-                entry("p-past-mon", "keep", "past", thisWeek(1), thisWeek(1), 1, 1, "Ganzkörper A", 5),
-                entry("p-past-wed", "keep", "past", thisWeek(3), thisWeek(3), 3, 3, "Ganzkörper B", 6),
-                entry("p-past-fri", "keep", "past", thisWeek(5), thisWeek(5), 5, 5, "Ganzkörper A", 7),
-                entry("p-today", "keep", "today", day(0), day(0), todayWeekday, todayWeekday, "Ganzkörper A", 8),
+
+        let units: [(id: String, title: String, origin: Int, number: Int, day: CalendarDate)] = isWeek
+            ? [
+                ("p-past-mon", "Ganzkörper A", 1, 5, thisWeekDay(1)),
+                ("p-past-wed", "Ganzkörper B", 3, 6, thisWeekDay(3)),
+                ("p-past-fri", "Ganzkörper A", 5, 7, thisWeekDay(5)),
             ]
-            creates = []
-            conflicts = []
-        } else {
-            let targets = weekdays.isEmpty ? [1, 3, 5] : weekdays
-            var rows: [String] = [entry("p-today", "keep", "today", day(0), day(0), todayWeekday, todayWeekday, "Ganzkörper A", 8)]
-            rows.append(entry("p-run-b", targets.first == 1 ? "keep" : "move", targets.first == 1 ? "unchanged" : "weekday_changed", nextWeek(1), nextWeek(targets.first ?? 1), 1, targets.first ?? 1, "Ganzkörper B", 9))
-            if skips.contains("p-run-c") {
-                rows.append(entry("p-run-c", "skip", "explicit", nextWeek(3), nextWeek(3), 3, 3, "Ganzkörper A", 10))
-            } else {
-                rows.append(entry("p-run-c", "move", "weekday_changed", nextWeek(3), nextWeek(targets.count > 1 ? targets[1] : 3), 3, targets.count > 1 ? targets[1] : 3, "Ganzkörper A", 10))
-            }
-            entries = rows
-            creates = [
-                #"{"planned_on":"\#(nextWeek(5))","origin_weekday":5,"title":"Ganzkörper B","program_session":11}"#,
+            : [
+                ("p-run-b", "Ganzkörper B", 1, 9, nextWeekDay(1)),
+                ("p-run-c", "Ganzkörper A", 3, 10, nextWeekDay(3)),
+                ("p-run-d", "Ganzkörper B", 5, 11, nextWeekDay(5)),
             ]
-            conflicts = conflict
-                ? [ #"{"plan_id":"p-run-b","reason":"target_occupied","target_on":"\#(nextWeek(targets.first ?? 1))","occupied_by":"p-routine"}"# ]
-                : []
+
+        var rows: [String] = []
+        if !isWeek {
+            rows.append(entry("p-past-mon", "keep", "today", day(0), day(0), todayWeekday, todayWeekday, "Ganzkörper A", 5))
         }
-        let summary = #"{"move":\#(entries.filter { $0.contains("\"action\":\"move\"") }.count),"edit":0,"keep":\#(entries.filter { $0.contains("\"action\":\"keep\"") }.count),"create":\#(creates.count),"conflicts":\#(conflicts.count)}"#
+        var occupied: [String: String] = [:]
+        var conflicts: [String] = []
+        for (index, unit) in units.enumerated() {
+            let targetWeekday = days[min(index, days.count - 1)]
+            let target = isWeek ? thisWeekDay(targetWeekday) : nextWeekDay(targetWeekday)
+            if isWeek, skips.contains(unit.id) {
+                rows.append(entry(unit.id, "skip", "explicit", unit.day.description, unit.day.description, unit.origin, unit.origin, unit.title, unit.number))
+                continue
+            }
+            let unchanged = target == unit.day
+            rows.append(entry(unit.id, unchanged ? "keep" : "move", unchanged ? "unchanged" : "weekday_changed",
+                              unit.day.description, target.description, unit.origin, targetWeekday, unit.title, unit.number))
+            if let first = occupied[target.description] {
+                conflicts.append(#"{"plan_id":"\#(unit.id)","reason":"duplicate_target","target_on":"\#(target)","occupied_by":"\#(first)"}"#)
+            } else {
+                occupied[target.description] = unit.id
+            }
+        }
+        if conflict, !isWeek, let first = days.first {
+            conflicts.append(#"{"plan_id":"p-run-b","reason":"target_occupied","target_on":"\#(nextWeek(first))","occupied_by":"p-routine"}"#)
+        }
+
+        let moves = rows.filter { $0.contains("\"action\":\"move\"") }.count
+        let editsCount = rows.filter { $0.contains("\"action\":\"edit\"") }.count
+        let keeps = rows.filter { $0.contains("\"action\":\"keep\"") }.count
+        let summary = #"{"move":\#(moves),"edit":\#(editsCount),"keep":\#(keeps),"create":0,"conflicts":\#(conflicts.count)}"#
         return #"""
         {"source":{"kind":"program","id":"run-demo","title":"Ganzkörper A/B"},
-         "change":\#(changeJSON(weekdays: weekdays)),
+         "change":\#(changeJSON(weekdays: days)),
          "week_start":\#(isWeek ? #""\#(body["week_start"] as? String ?? "null")""# : "null"),
          "skip_plan_ids":[\#(skips.map { "\"\($0)\"" }.joined(separator: ","))],
          "revision":"demo-revision-1","today":"\#(day(0))",
-         "entries":[\#(entries.joined(separator: ","))],"creates":[\#(creates.joined(separator: ","))],
+         "entries":[\#(rows.joined(separator: ","))],"creates":[],
          "conflicts":[\#(conflicts.joined(separator: ","))],"summary":\#(summary)}
         """#
     }
@@ -222,10 +240,10 @@ struct DemoPlanEdits: Sendable {
 
     private var applied: String {
         #"""
-        {"source":{"kind":"program","program_run_id":"run-demo","title":"Ganzkörper A/B"},
+        {"source":{"kind":"program","id":"run-demo","title":"Ganzkörper A/B"},
          "change":{"kind":"weekdays","weekdays":[2,4]},"revision":"demo-revision-1",
          "moved":[{"plan_id":"p-run-b","from_on":"\#(nextWeek(1))","to_on":"\#(nextWeek(2))"}],"edited":[],
-         "kept":[{"plan_id":"p-today","reason":"today"},{"plan_id":"p-run-c","reason":"started"}],
+         "skipped":[],"kept":[{"plan_id":"p-past-mon","reason":"today"},{"plan_id":"p-run-c","reason":"started"}],
          "created":[],"source_updated_at":"2026-12-20T18:00:00.000Z","plans":[]}
         """#
     }

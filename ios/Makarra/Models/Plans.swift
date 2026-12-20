@@ -212,6 +212,13 @@ extension CalendarDate {
 
     /// The calendar date in Berlin, the day the backend counts weeks and plans by.
     static func today(now: Date, timeZone: TimeZone = CalendarDate.berlin) -> CalendarDate? {
+        #if DEBUG
+        // The demo and screenshot runs can pin a weekday; a normal Debug or Release launch
+        // never sets this variable and keeps the real day.
+        if let pinned = ProcessInfo.processInfo.environment["MAKARRA_DEMO_TODAY"], let day = CalendarDate(pinned) {
+            return day
+        }
+        #endif
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let parts = calendar.dateComponents([.year, .month, .day], from: now)

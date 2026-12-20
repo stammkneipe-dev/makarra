@@ -41898,6 +41898,74 @@
           }
         }
       }
+    },
+    "Ausgelassene Einheiten werden übersprungen und behalten ihren Fortschritt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left-out units are skipped and keep their progress."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las unidades omitidas se saltan y conservan su progreso."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As unidades deixadas de fora são ignoradas e mantêm o progresso."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропущені одиниці позначаються як пропущені й зберігають прогрес."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُتخطى الوحدات المستبعدة وتحتفظ بتقدمها."
+          }
+        }
+      }
+    },
+    "Einheiten auslassen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave out units"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitir unidades"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deixar unidades de fora"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропустити одиниці"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استبعاد وحدات"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

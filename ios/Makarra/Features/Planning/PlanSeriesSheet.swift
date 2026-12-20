@@ -82,25 +82,18 @@ struct PlanSeriesSheet: View {
         }
     }
 
-    /// A preview may be requested with fewer days than the program runs: the units to leave out
-    /// are chosen from its answer. Apply needs the count or explicit skips to add up.
-    private var previewValid: Bool {
+    /// A permanent program keeps its sessions per week exactly. A week-only change may drop one,
+    /// and the units to leave out are chosen from its answer.
+    private var valid: Bool {
         guard editsDays else { return true }
         if scope == .week { return !days.isEmpty }
-        if let sessionsPerWeek { return days.count <= sessionsPerWeek }
+        if let sessionsPerWeek { return days.count == sessionsPerWeek }
         return !days.isEmpty
     }
 
-    private var applyValid: Bool {
-        guard editsDays else { return true }
-        if scope == .week { return !days.isEmpty }
-        if let sessionsPerWeek { return days.count == sessionsPerWeek || (days.count < sessionsPerWeek && !skipped.isEmpty) }
-        return !days.isEmpty
-    }
-
-    /// The explicit left-out units appear once the week is shortened.
+    /// Skips reduce one week only; a permanent change never carries them.
     private var offersSkips: Bool {
-        !candidates.isEmpty && (days.count < currentWeekdays.count || !skipped.isEmpty)
+        scope == .week && !candidates.isEmpty && (days.count < currentWeekdays.count || !skipped.isEmpty)
     }
 
     private var key: PreviewKey {
@@ -109,7 +102,7 @@ struct PlanSeriesSheet: View {
 
     /// Apply needs a preview that answers exactly the current picks and skips.
     private var canApply: Bool {
-        applyValid && !previewing && !applying && preview != nil && previewKey == key && preview?.conflicts.isEmpty == true
+        valid && !previewing && !applying && preview != nil && previewKey == key && preview?.conflicts.isEmpty == true
     }
 
     var body: some View {
@@ -121,6 +114,7 @@ struct PlanSeriesSheet: View {
                     unavailableScopeSection
                 }
                 if editsDays { daysSection.disabled(applying) }
+                if offersSkips { skipSection }
                 previewSection
             }
             .scrollContentBackground(.hidden)
@@ -139,6 +133,11 @@ struct PlanSeriesSheet: View {
                 }
             }
             .task(id: key) { await loadPreview(debounced: true) }
+            // Skips belong to one week: a new scope starts from the preview's own candidates.
+            .onChange(of: scope) {
+                skipped = []
+                candidates = []
+            }
             .logErrorAlert(edits.conflict == nil ? edits.error : nil) { edits.clearError() }
         }
         .presentationDetents([.large])
@@ -153,7 +152,7 @@ struct PlanSeriesSheet: View {
                 .pickerStyle(.segmented)
                 .disabled(applying)
             }
-            if scopes.contains(.week) {
+            if scope == .week {
                 Text("Nur diese Woche: \(weekRange).")
                     .typeRole(.caption)
                     .foregroundStyle(Color.inkSecondary)
@@ -214,6 +213,30 @@ struct PlanSeriesSheet: View {
         .listRowBackground(Color.surface)
     }
 
+    /// The units to leave out of a shortened week. Above the preview, so every toggle stays reachable.
+    private var skipSection: some View {
+        Section {
+            ForEach(candidates) { candidate in
+                Toggle(isOn: skipBinding(candidate.id)) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(candidate.day.name(.abbreviated)) · \(candidate.title)")
+                            .typeRole(.subhead)
+                        Text("Auslassen")
+                            .typeRole(.caption)
+                            .foregroundStyle(Color.inkTertiary)
+                    }
+                }
+                .accessibilityIdentifier("skip-\(candidate.id)")
+                .disabled(applying)
+            }
+        } header: {
+            Text("Einheiten auslassen")
+        } footer: {
+            Text("Ausgelassene Einheiten werden übersprungen und behalten ihren Fortschritt.")
+        }
+        .listRowBackground(Color.surface)
+    }
+
     @ViewBuilder
     private var previewSection: some View {
         Section {
@@ -232,21 +255,6 @@ struct PlanSeriesSheet: View {
                 }
                 if !preview.conflicts.isEmpty, edits.conflict == nil {
                     reloadRow
-                }
-                if offersSkips {
-                    ForEach(candidates) { candidate in
-                        Toggle(isOn: skipBinding(candidate.id)) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("\(candidate.day.name(.abbreviated)) · \(candidate.title)")
-                                    .typeRole(.subhead)
-                                Text("Auslassen")
-                                    .typeRole(.caption)
-                                    .foregroundStyle(Color.inkTertiary)
-                            }
-                        }
-                        .accessibilityIdentifier("skip-\(candidate.id)")
-                        .disabled(applying)
-                    }
                 }
                 ForEach(preview.entries.filter { $0.action == "skip" }) { entry in
                     Label(PlanSeriesText.skipped(entry), systemImage: "forward")
@@ -267,7 +275,7 @@ struct PlanSeriesSheet: View {
                         .typeRole(.subhead)
                         .foregroundStyle(Color.kraftInk)
                 }
-            } else if !previewValid {
+            } else if !valid {
                 Text("Wähle zuerst gültige Tage.")
                     .typeRole(.subhead)
                     .foregroundStyle(Color.inkSecondary)
@@ -308,7 +316,7 @@ struct PlanSeriesSheet: View {
     }
 
     private func loadPreview(debounced: Bool) async {
-        guard previewValid, scopes.contains(scope) else {
+        guard valid, scopes.contains(scope) else {
             preview = nil
             previewKey = nil
             return
@@ -321,10 +329,11 @@ struct PlanSeriesSheet: View {
             try? await Task.sleep(for: .milliseconds(250))
             guard !Task.isCancelled, request == key else { return }
         }
-        // A reduced request may be refused before a skip is chosen; the original days still
-        // offer the units to leave out.
-        if candidates.isEmpty, days.sorted() != currentWeekdays.sorted() {
+        // A reduced request may be refused before a skip is chosen; the original week still
+        // offers the units to leave out.
+        if scope == .week, candidates.isEmpty, days.sorted() != currentWeekdays.sorted() {
             if let seed = await edits.preview(source: source, change: seedChange, weekStart: weekStart) {
+                guard !Task.isCancelled, request == key else { return }
                 noteCandidates(seed)
             }
             guard !Task.isCancelled, request == key else { return }
@@ -334,7 +343,7 @@ struct PlanSeriesSheet: View {
             source: source,
             change: changeNow,
             weekStart: weekStart,
-            skipPlanIDs: skipped.sorted())
+            skipPlanIDs: scope == .week ? skipped.sorted() : [])
         // A slow answer of an older pick never overwrites the current one.
         guard !Task.isCancelled, request == key else { return }
         preview = answer
@@ -344,6 +353,7 @@ struct PlanSeriesSheet: View {
 
     /// Only open, untouched units can be left out; started, edited, done or past ones stay locked.
     private func noteCandidates(_ preview: PlanSeriesPreview) {
+        guard scope == .week else { return }
         for entry in preview.entries where entry.action == "move" || (entry.action == "keep" && entry.reason == "unchanged") {
             guard !candidates.contains(where: { $0.id == entry.planID }) else { continue }
             candidates.append(SkipCandidate(id: entry.planID, title: entry.title, day: entry.fromOn))
@@ -360,15 +370,19 @@ struct PlanSeriesSheet: View {
 
     private func apply() {
         guard canApply, let preview, let request = previewKey else { return }
+        // Frozen before the Task: a pick made while the request runs must not change its body.
+        let change = changeNow
+        let week = weekStart
+        let skips = scope == .week ? skipped.sorted() : []
         applying = true
         Task {
             defer { applying = false }
             let applied = await edits.apply(
                 source: source,
-                change: changeNow,
+                change: change,
                 revision: preview.revision,
-                weekStart: weekStart,
-                skipPlanIDs: skipped.sorted())
+                weekStart: week,
+                skipPlanIDs: skips)
             guard applied != nil else {
                 await loadPreview(debounced: false)
                 return
