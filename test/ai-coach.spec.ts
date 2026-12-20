@@ -57,12 +57,29 @@ it("refuses out-of-scope messages before any tool and counts the request", async
     },
   );
 
-  expect(result).toEqual({ kind: "reply", text: refusal, card: null });
+  expect(result).toEqual({ kind: "reply", text: refusal(ctx.locale), card: null });
   expect(calls).toBe(1);
   expect(await remaining(db, ctx.userId, now)).toBe(49);
   expect(await history(db, ctx.userId, now)).toHaveLength(1);
   await consent(db, ctx.userId, null, now);
   expect(await history(db, ctx.userId, now)).toHaveLength(0);
+});
+
+it("refuses out-of-scope messages in the request locale", async () => {
+  const { ctx } = await setup("ai-refuse-de");
+  const german: typeof ctx = { ...ctx, locale: "de" };
+
+  const result = await chat(
+    german,
+    { id: crypto.randomUUID(), message: "Mach meine Hausaufgaben" },
+    "test",
+    config,
+    () => Promise.resolve(Response.json({ choices: [{ message: { content: "NO" } }] })),
+  );
+
+  expect(result).toEqual({ kind: "reply", text: refusal(german.locale), card: null });
+  expect(refusal(german.locale)).toContain("Da bin ich raus");
+  expect(refusal(ctx.locale)).not.toBe(refusal(german.locale));
 });
 
 it("admits only one of two parallel requests for the last Berlin-day slot", async () => {
