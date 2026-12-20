@@ -14,12 +14,17 @@ struct PlanningSections: View {
     @Binding var sheet: PlanSheetRequest?
     /// False while the empty Heute section shows the same two buttons.
     var showsActions = true
+    /// False while the empty day section shows its own Training planen.
+    var showsPlanAction = true
     @State private var doomed: Template?
 
     var body: some View {
         Section {
             if showsActions {
-                PlanningActions(plan: { sheet = PlanSheetRequest(prefill: nil) }, startFree: startFree)
+                PlanningActions(
+                    plan: { sheet = PlanSheetRequest(prefill: nil) },
+                    startFree: startFree,
+                    showsPlan: showsPlanAction)
                     .padding(.vertical, Theme.Space.unit)
             }
         }
@@ -61,15 +66,17 @@ struct PlanningActions: View {
     let plan: () -> Void
     let startFree: () -> Void
     var todayFirst = false
+    /// False while the empty day section owns the one Training planen.
+    var showsPlan = true
 
     var body: some View {
         VStack(spacing: Theme.Space.row) {
             if todayFirst {
                 startFreeButton(prominent: true)
-                planButton(prominent: false)
+                if showsPlan { planButton(prominent: false) }
             } else {
-                planButton(prominent: true)
-                startFreeButton(prominent: false)
+                if showsPlan { planButton(prominent: true) }
+                startFreeButton(prominent: !showsPlan)
             }
         }
     }
