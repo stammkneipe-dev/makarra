@@ -6,6 +6,7 @@ import { guardStatements } from "./plan-edits";
 import type { NewPlanExercise } from "./plans";
 import { exerciseStatements } from "./plans";
 import type { SeriesSource } from "./plan-series-reads";
+import { applyGuard } from "./plan-series-guard";
 import { programExerciseStatements } from "./program-exercise-writes";
 import { templateExerciseStatements } from "./templates";
 
@@ -152,7 +153,7 @@ function exercisePlanStatements(
     statements.push(
       db
         .prepare(
-          "UPDATE plans SET updated_at = ?3, edited_at = ?3 WHERE id = ?1 AND updated_at = ?2" +
+          "UPDATE plans SET updated_at = ?3 WHERE id = ?1 AND updated_at = ?2" +
             " AND status = 'planned' AND started_at IS NULL AND edited_at IS NULL",
         )
         .bind(entry.plan_id, planRevision(plans, entry.plan_id), nowIso),
@@ -183,8 +184,10 @@ function sourceStatements(db: Readonly<D1Database>, data: SeriesApplyData): D1Pr
       change.kind === "exercises" && !weekOnly && data.preparedExercises !== undefined
         ? [
             db
-              .prepare("UPDATE templates SET updated_at = ?2 WHERE id = ?1 AND updated_at = ?3")
-              .bind(source.id, nowIso, source.updated_at),
+              .prepare(
+                "UPDATE templates SET updated_at = ?2 WHERE id = ?1 AND user_id = ?4 AND updated_at = ?3",
+              )
+              .bind(source.id, nowIso, source.updated_at, userId),
             db.prepare("DELETE FROM template_exercises WHERE template_id = ?1").bind(source.id),
             ...templateExerciseStatements(db, source.id, data.preparedExercises),
           ]
@@ -198,9 +201,9 @@ function sourceStatements(db: Readonly<D1Database>, data: SeriesApplyData): D1Pr
       ? [
           db
             .prepare(
-              "UPDATE program_runs SET weekdays = ?2, updated_at = ?3 WHERE id = ?1 AND updated_at = ?4",
+              "UPDATE program_runs SET weekdays = ?2, updated_at = ?3 WHERE id = ?1 AND user_id = ?5 AND updated_at = ?4",
             )
-            .bind(source.id, JSON.stringify(change.weekdays), nowIso, source.updated_at),
+            .bind(source.id, JSON.stringify(change.weekdays), nowIso, source.updated_at, userId),
         ]
       : [];
 
@@ -218,10 +221,7 @@ export function seriesApplyStatements(
   data: SeriesApplyData,
 ): D1PreparedStatement[] {
   const { source, preview, nowIso, weekOnly } = data;
-  const moves = preview.entries.filter((entry) => entry.action === "move");
-  const skips = preview.entries.filter((entry) => entry.action === "skip");
   const guard = crypto.randomUUID();
-  const sourceTable = source.kind === "routine" ? "templates" : "program_runs";
   const expectedSource = weekOnly ? source.updated_at : nowIso;
 
   const weekStart = isoWeekStart(preview.today);
@@ -234,13 +234,7 @@ export function seriesApplyStatements(
   );
 
   const settleCurrentWeek = !weekOnly && data.change.kind === "weekdays" && hasCurrentWeek;
-
-  const condition =
-    "(SELECT updated_at FROM " +
-    sourceTable +
-    " WHERE id = ?2) = ?3" +
-    " AND (SELECT count(*) FROM plans WHERE id IN (SELECT value FROM json_each(?4)) AND updated_at = ?5) = ?6" +
-    " AND (SELECT count(*) FROM plans WHERE id IN (SELECT value FROM json_each(?7)) AND updated_at = ?5 AND status = 'skipped') = ?8";
+  const guarded = applyGuard(source, preview, expectedSource, nowIso, data.userId);
 
   return [
     ...sourceStatements(db, data),
@@ -249,14 +243,6 @@ export function seriesApplyStatements(
     ...(data.change.kind === "exercises" && data.preparedExercises !== undefined
       ? exercisePlanStatements(db, preview, data.plans, data.preparedExercises, nowIso)
       : []),
-    ...guardStatements(db, guard, condition, [
-      source.id,
-      expectedSource,
-      JSON.stringify(moves.map((entry) => entry.plan_id)),
-      nowIso,
-      moves.length,
-      JSON.stringify(skips.map((entry) => entry.plan_id)),
-      skips.length,
-    ]),
+    ...guardStatements(db, guard, guarded.condition, guarded.values),
   ];
 }

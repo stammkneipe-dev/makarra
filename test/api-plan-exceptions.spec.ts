@@ -163,3 +163,95 @@ describe("updates the routine and untouched units but keeps edited ones", () => 
     expect(TemplateSchema.parse(await templateRead.json()).exercises[0]?.exercise_id).toBe(own.id);
   });
 });
+
+const SECOND = "barbell-deadlift";
+const THIRD = "barbell-bench-press-medium-grip";
+const ONE_OFF = "band-assisted-pull-up";
+const FOURTH = "ab-crunch-machine";
+
+type RoutineSource = { readonly kind: "routine"; readonly template_id: string };
+
+async function routineWeek(prefix: string) {
+  const token = await userToken(prefix);
+  const template = await createTemplate(token, { weekdays: [3] });
+
+  await runCron(NEXT_WEEK);
+
+  return {
+    token,
+    template,
+    source: { kind: "routine", template_id: template.id } as const,
+    today: planOn(await plansOf(token), "2026-12-02"),
+    next: planOn(await plansOf(token), "2026-12-09"),
+  };
+}
+
+async function changeExercises(
+  token: string,
+  source: RoutineSource,
+  planId: string | undefined,
+  exerciseId: string,
+) {
+  const exercises = [{ exercise_id: exerciseId, sets: [{ reps: 5, weight_kg: 40 }] }];
+
+  const body = {
+    source,
+    change: { kind: "exercises" as const, plan_id: String(planId), exercises },
+  };
+
+  const preview = await previewSeries(token, body);
+
+  await applyOk(token, { ...body, revision: preview.revision });
+
+  return preview;
+}
+
+describe("a second permanent exercise change", () => {
+  it("propagates to an untouched future unit", async () => {
+    const { token, source, today, next } = await routineWeek("ps-ex-twice");
+
+    await changeExercises(token, source, today?.id, SECOND);
+
+    const preview = await changeExercises(token, source, today?.id, THIRD);
+
+    expect(entryOf(preview.entries, next?.id)?.action).toBe("edit");
+    expect(exerciseById(await plansOf(token), next?.id)).toBe(THIRD);
+  });
+});
+
+describe("a one-off exercise edit", () => {
+  it("stays protected from a later permanent change", async () => {
+    const { token, template, source, today, next } = await routineWeek("ps-ex-oneoff");
+
+    await changeExercises(token, source, today?.id, SECOND);
+
+    const edited = planOn(await plansOf(token), "2026-12-09");
+
+    await sendAt(
+      NOW,
+      token,
+      "PATCH",
+      "/api/plans/" + String(edited?.id),
+      JSON.stringify({
+        expected_updated_at: edited?.updated_at,
+        exercises: [{ exercise_id: ONE_OFF, sets: [{ reps: 3 }] }],
+      }),
+    );
+
+    const preview = await changeExercises(token, source, today?.id, FOURTH);
+
+    expect(entryOf(preview.entries, next?.id)?.reason).toBe("edited");
+    await runCron(NOW);
+    await runCron(NOW);
+
+    const after = await plansOf(token);
+
+    expect(exerciseById(after, next?.id)).toBe(ONE_OFF);
+    expect(uniqueDates(after)).toEqual(datesOf(after).toSorted());
+    expect(
+      TemplateSchema.parse(
+        await (await sendAt(NOW, token, "GET", "/api/templates/" + template.id)).json(),
+      ).exercises[0]?.exercise_id,
+    ).toBe(FOURTH);
+  });
+});
