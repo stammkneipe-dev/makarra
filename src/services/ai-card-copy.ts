@@ -128,6 +128,66 @@ function targets(sets: readonly NewPlanSet[], locale: Locale): string {
   return new Set(parts).size === 1 ? `${parts.length} × ${parts[0]}` : parts.join(" / ");
 }
 
+/**
+ * How far a plan change reaches: one dated workout, only its week, or every future match of the
+ * series. A single workout never gets the series scopes.
+ */
+export const PLAN_SCOPES = ["unit", "week", "permanent"] as const;
+
+export type PlanScope = (typeof PLAN_SCOPES)[number];
+
+const LABELS: Readonly<Record<PlanScope, Readonly<Record<Locale, string>>>> = {
+  unit: {
+    de: "Nur diese Einheit",
+    en: "Only this workout",
+    es: "Solo esta sesión",
+    pt: "Só este treino",
+    uk: "Лише це тренування",
+    ar: "هذه الحصة فقط",
+  },
+  week: {
+    de: "Nur diese Woche",
+    en: "Only this week",
+    es: "Solo esta semana",
+    pt: "Só esta semana",
+    uk: "Лише цей тиждень",
+    ar: "هذا الأسبوع فقط",
+  },
+  permanent: {
+    de: "Dauerhaft",
+    en: "Permanent",
+    es: "Permanente",
+    pt: "Permanente",
+    uk: "Постійно",
+    ar: "دائمًا",
+  },
+};
+
+/** Spellings a tool argument may use for the same reach. */
+const SYNONYMS = new Map<string, PlanScope>([
+  ["once", "unit"],
+  ["one", "unit"],
+  ["single", "unit"],
+  ["unit", "unit"],
+  ["this_unit", "unit"],
+  ["week", "week"],
+  ["weekly", "week"],
+  ["this_week", "week"],
+  ["always", "permanent"],
+  ["future", "permanent"],
+  ["permanent", "permanent"],
+  ["series", "permanent"],
+]);
+
+/** The scope a tool argument names, or undefined for anything else. */
+export function parseScope(value: string): PlanScope | undefined {
+  return SYNONYMS.get(value.trim().toLowerCase());
+}
+
+export function scopeLabel(scope: PlanScope, locale: Locale): string {
+  return LABELS[scope][locale];
+}
+
 export async function cardExercise(ctx: ToolContext, id: string) {
   const row = await findExercise(ctx.db, id, ctx.userId);
 

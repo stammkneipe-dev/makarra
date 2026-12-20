@@ -5,7 +5,7 @@ import type { ToolContext } from "../mcp/tool-kit";
 import { planCreateSchema } from "../plan-schemas";
 import type { Action } from "./ai-schema";
 import { preparePlan } from "./plans";
-import { calendarDate, planSummary } from "./ai-card-copy";
+import { calendarDate, planSummary, scopeLabel } from "./ai-card-copy";
 
 type Schedule = Extract<Action, { kind: "schedule" }>;
 
@@ -62,7 +62,7 @@ export async function replacement(ctx: ToolContext, action: Edit) {
 
   return {
     run: old.updated_at,
-    summary: `${calendarDate(old.planned_on, ctx.locale)} · ${old.title} →\n${draft.summary}`,
+    summary: `${scopeLabel("unit", ctx.locale)} · ${calendarDate(old.planned_on, ctx.locale)} · ${old.title} →\n${draft.summary}`,
   };
 }
 

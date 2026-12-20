@@ -21,8 +21,14 @@ it("replans only the caller's active run and refuses stale switch proposals", as
   const targets = await token({ kind: "targets", id, sets: 4, reps: 9 });
   expect(await confirm(ctx, targets, false)).toBe(true);
   expect((await run())?.exercises[0]).toMatchObject({ sets: 4, reps: 9 });
-  const days = await token({ kind: "days", weekdays: [1, 3] });
-  expect(await confirm(ctx, days, false)).toBe(true);
+
+  const daysCard = z
+    .object({ token: z.string(), summary: z.string() })
+    .parse(await card(ctx, { kind: "days", weekdays: [1, 3] }));
+
+  expect(daysCard.summary).toContain("Tuesday and Thursday → Monday and Wednesday");
+  expect(daysCard.summary).toContain("Permanent");
+  expect(await confirm(ctx, daysCard.token, false)).toBe(true);
   expect((await run())?.weekdays).toEqual([1, 3]);
   const end = await card(ctx, { kind: "end" });
   expect(end?.destructive).toBe(true);

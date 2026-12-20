@@ -9,7 +9,7 @@ export const scheduleTools: ToolRegistration = (registry, ctx) => {
     name: "create_schedule",
     title: "Schedule workouts",
     description:
-      "Create up to seven dated workouts atomically. Use search_exercises ids. Specify reps or seconds, and rest in seconds.",
+      "Create up to seven dated workouts atomically, each one workout only: this does not change a routine or program. Use search_exercises ids. Specify reps or seconds, and rest in seconds.",
     annotations: WRITE,
     input: z.strictObject({ days }),
     run: async (input) =>
@@ -21,7 +21,7 @@ export const scheduleTools: ToolRegistration = (registry, ctx) => {
     name: "edit_plan",
     title: "Replace a planned workout",
     description:
-      "Replace the title, date and all exercises of your planned standalone workout. Use updated_at from list_plans with detail as revision. Include all exercises to keep.",
+      "Replace the title, date and all exercises of your planned standalone workout, one workout only. Use updated_at from list_plans with detail as revision. Include all exercises to keep. Not for program or routine generated workouts.",
     annotations: { ...WRITE, destructiveHint: true },
     input: edit.extend({ revision: z.string().min(1) }),
     run: async (input) =>

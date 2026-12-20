@@ -8,7 +8,14 @@ import { findReadyWorkout } from "../db/ready-workouts";
 import { findSession } from "../db/sessions";
 import { findPlan } from "../db/plans";
 import { schedule, replacement } from "./ai-schedule";
-import { calendarDate, cardExercise, sessionName, trainingDays, weekly } from "./ai-card-copy";
+import {
+  calendarDate,
+  cardExercise,
+  scopeLabel,
+  sessionName,
+  trainingDays,
+  weekly,
+} from "./ai-card-copy";
 
 /** Summary and run revision of a plan action; generic tool actions go through ai-titles. */
 export async function describe(
@@ -92,7 +99,10 @@ async function describeRun(
   if (a.kind === "end") return { run, summary: active.title };
 
   if (a.kind === "days")
-    return { run, summary: `${active.title} · ${trainingDays(a.weekdays, locale)}` };
+    return {
+      run,
+      summary: `${active.title} · ${trainingDays(active.weekdays, locale)} → ${trainingDays(a.weekdays, locale)} · ${scopeLabel("permanent", locale)}`,
+    };
 
   if (a.kind === "progression")
     return { run, summary: `${active.title} · ${a.enabled ? "✓" : "✗"}` };

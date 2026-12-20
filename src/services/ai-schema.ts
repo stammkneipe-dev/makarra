@@ -29,13 +29,24 @@ export const start = z.strictObject({ id, weekdays: weekdaysSchema });
 /** Plan, program and note changes with their own summaries and checks. */
 export const planAction = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("schedule"), days }),
-  edit.extend({ kind: z.literal("edit") }),
+  edit.extend({
+    kind: z
+      .literal("edit")
+      .describe("Replace one saved workout only. Never use it for a series or a program unit."),
+  }),
   start.extend({ kind: z.literal("start") }),
   z.strictObject({ kind: z.literal("ready"), id, date: z.iso.date() }),
   z.strictObject({ kind: z.literal("note"), id, text: z.string().trim().min(1).max(400) }),
   z.strictObject({ kind: z.literal("delete"), id }),
   z.strictObject({ kind: z.literal("end") }),
-  z.strictObject({ kind: z.literal("days"), weekdays: weekdaysSchema }),
+  z.strictObject({
+    kind: z
+      .literal("days")
+      .describe(
+        "Change the program's weekdays permanently, for this and all future weeks. For only this week, ask first.",
+      ),
+    weekdays: weekdaysSchema,
+  }),
   z.strictObject({ kind: z.literal("progression"), enabled: z.boolean() }),
   z.strictObject({ kind: z.literal("swap"), id, replacement: id }),
   z.strictObject({

@@ -183,6 +183,7 @@ it("creates two dated plans through MCP and only replaces the confirmed revision
   expect(await card(other.ctx, { kind: "edit", ...edit })).toBeNull();
   const first = await propose("edit_plan", JSON.stringify(edit));
   const stale = await propose("edit_plan", JSON.stringify(edit));
+  expect(first.summary).toContain("Only this workout");
   expect((await plans())[0]?.exercises[0]?.sets[0]?.reps).toBe(8);
   expect(await confirm(ctx, first.token, false)).toBe(true);
   expect(await confirm(ctx, stale.token, false)).toBe(false);

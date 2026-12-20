@@ -5,7 +5,15 @@ import { createPlanInput } from "../mcp/plan-tools";
 import type { ToolContext } from "../mcp/tool-kit";
 import { bodyweightCreateSchema } from "../schemas";
 import { weekdaysSchema } from "../template-schemas";
-import { calendarDate, kg, toolPlan, trainingDays, weekly } from "./ai-card-copy";
+import {
+  calendarDate,
+  kg,
+  parseScope,
+  scopeLabel,
+  toolPlan,
+  trainingDays,
+  weekly,
+} from "./ai-card-copy";
 import type { Action } from "./ai-schema";
 import { describe } from "./ai-summary";
 
@@ -191,6 +199,8 @@ const units = new Map([
   ["kcal", "kcal"],
 ]);
 
+const dates: ReadonlySet<string> = new Set(["date", "from", "planned_on", "to"]);
+
 /** Present units and named fields, never request IDs, schema keys or raw objects. */
 function argumentParts(text: string, locale: Locale): readonly string[] {
   const parts: string[] = [];
@@ -198,8 +208,13 @@ function argumentParts(text: string, locale: Locale): readonly string[] {
   for (const [key, value] of Object.entries(argumentObject(text) ?? {})) {
     const label = fields.get(key === "equipment_detail" ? "equipment" : key)?.[locale];
     const unit = units.get(key);
+    const scope = key === "scope" ? z.string().safeParse(value) : undefined;
+    const scopeName = scope?.success === true ? parseScope(scope.data) : undefined;
+    const date = dates.has(key) ? z.iso.date().safeParse(value) : undefined;
 
-    if (key === "performed_on") parts.push(calendarDate(z.iso.date().parse(value), locale));
+    if (scopeName !== undefined) parts.push(scopeLabel(scopeName, locale));
+    else if (date?.success === true) parts.push(calendarDate(date.data, locale));
+    else if (key === "performed_on") parts.push(calendarDate(z.iso.date().parse(value), locale));
     else if (key === "weekly_strength_target" || key === "sessions_per_week")
       parts.push(weekly(z.number().parse(value), locale));
     else if (key === "weekdays") parts.push(trainingDays(weekdaysSchema.parse(value), locale));
