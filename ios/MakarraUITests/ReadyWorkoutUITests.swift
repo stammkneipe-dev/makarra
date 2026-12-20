@@ -13,9 +13,7 @@ final class ReadyWorkoutUITests: XCTestCase {
         app.launchEnvironment["MAKARRA_DEMO"] = "home"
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-ownedEquipment", "unset"]
         app.launch()
-        let plan = app.buttons["Training planen"].firstMatch
-        XCTAssertTrue(plan.waitForExistence(timeout: 10), "Training planen missing")
-        plan.tap()
+        openSources(app)
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Zuhause Ganzkörper 15 min")).firstMatch
         for _ in 0..<4 where !row.exists { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "ready workout row missing")
@@ -32,12 +30,19 @@ final class ReadyWorkoutUITests: XCTestCase {
         app.launchEnvironment["MAKARRA_DEMO"] = "home"
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-ownedEquipment", ""]
         app.launch()
-        let plan = app.buttons["Training planen"].firstMatch
-        XCTAssertTrue(plan.waitForExistence(timeout: 10))
-        plan.tap()
+        openSources(app)
         let bodyweight = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Core 10 min")).firstMatch
         for _ in 0..<4 where !bodyweight.exists { app.swipeUp() }
         XCTAssertTrue(bodyweight.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Band Oberkörper")).firstMatch.exists)
+    }
+
+    private func openSources(_ app: XCUIApplication) {
+        navOpenTab(app, "Plan")
+        let plan = app.buttons["Training planen"]
+        for _ in 0..<4 where !plan.exists || !plan.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(plan.isHittable)
+        plan.tap()
+        app.buttons["Vorlagen"].tap()
     }
 }

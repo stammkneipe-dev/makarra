@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Einstellungen from docs/ios/plan.md: athlete settings first; Konto, Coach-Bot tokens and Abmelden
-/// at the end, each in its own section (#136).
+/// Each profile page owns a separate draft. The profile stack supplies navigation and dismissal.
 struct SettingsView: View {
     @State private var settings: SettingsModel
     @State private var appIcon = AppIconModel(switcher: UIApplication.shared)
@@ -25,12 +24,11 @@ struct SettingsView: View {
     private let app: LoginState
     /// Opens the Einführung again; `MainTabs` owns it.
     private let openIntro: () -> Void
-    /// False when the profile's stack pushes the page, so two stacks never nest.
-    private let showsNavigationStack: Bool
+    private let page: ProfilePage
 
-    init(app: LoginState, openIntro: @escaping () -> Void, showsNavigationStack: Bool = true) {
+    init(app: LoginState, page: ProfilePage, openIntro: @escaping () -> Void) {
         self.openIntro = openIntro
-        self.showsNavigationStack = showsNavigationStack
+        self.page = page
         _settings = State(initialValue: SettingsModel(app: app))
         server = app.server
         health = HealthSync(app: app)
@@ -38,46 +36,40 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        if showsNavigationStack {
-            NavigationStack { page }
-        } else {
-            page
-        }
+        content
+            .scrollContentBackground(.hidden)
+            .background(Color.paper)
+            .navigationTitle(page.title)
+            .task { await load() }
+            .refreshable { await load() }
+            .onChange(of: settings.account?.profile) { _, profile in
+                if let profile { draft = ProfileDraft(profile) }
+            }
+            .alert("Fehler", item: $settings.actionError) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { error in
+                Text(error.userMessage)
+            }
+            .sheet(isPresented: $redeemingCode) { CodeRedeemSheet(app: app) }
+            .sheet(item: $exportFile) { SharedExportSheet(export: $0) }
+            .alert("Konto löschen", isPresented: $confirmingDelete) {
+                TextField("E-Mail", text: $deleteEmail)
+                    .textContentType(.emailAddress)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Endgültig löschen", role: .destructive) {
+                    Task { await settings.deleteAccount(email: deleteEmail) }
+                }
+                Button("Abbrechen", role: .cancel) {}
+            } message: {
+                Text(AccountDeletionText.confirmation)
+            }
     }
 
-    private var page: some View {
-        content
-                .scrollContentBackground(.hidden)
-                .background(Color.paper)
-                .navigationTitle("Einstellungen")
-                .task {
-                    await settings.load()
-                    await app.gymStore.load(using: app)
-                }
-                .refreshable { await settings.load() }
-                .onChange(of: settings.account?.profile) { _, profile in
-                    if let profile { draft = ProfileDraft(profile) }
-                }
-                .alert("Fehler", item: $settings.actionError) { _ in
-                    Button("OK", role: .cancel) {}
-                } message: { error in
-                    Text(error.userMessage)
-                }
-                .sheet(isPresented: $redeemingCode) { CodeRedeemSheet(app: app) }
-                .sheet(item: $exportFile) { SharedExportSheet(export: $0) }
-                .alert("Konto löschen", isPresented: $confirmingDelete) {
-                    TextField("E-Mail", text: $deleteEmail)
-                        .textContentType(.emailAddress)
-                        .keyboardType(.emailAddress)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    Button("Endgültig löschen", role: .destructive) {
-                        Task { await settings.deleteAccount(email: deleteEmail) }
-                    }
-                    Button("Abbrechen", role: .cancel) {}
-                } message: {
-                    Text(AccountDeletionText.confirmation)
-                }
+    private func load() async {
+        await settings.load()
+        if page == .equipment { await app.gymStore.load(using: app) }
     }
 
     @ViewBuilder
@@ -85,8 +77,11 @@ struct SettingsView: View {
         // Device actions (Abmelden, Health, reminder, local settings) never depend on the remote
         // account sections loading; offline users can always sign out or disconnect Health (#27).
         List {
-            Button("KI-Coach") { coach = true }
-                .sheet(isPresented: $coach) { AICoach(app: app) }
+            if page == .settings {
+                Button("KI-Coach") { coach = true }
+                    .sheet(isPresented: $coach) { AICoach(app: app) }
+            }
+            if page == .equipment { gymsSection }
             switch settings.phase {
             case .loading:
                 Section {
@@ -107,47 +102,53 @@ struct SettingsView: View {
                 }
                 .listRowBackground(Color.clear)
             case .loaded(let account):
-                Section {
-                    Text("Angemeldet als \(account.profile.displayName) (\(account.email))")
-                        .typeRole(.subhead)
-                        .foregroundStyle(Color.inkSecondary)
-                        .listRowBackground(Color.surface)
+                switch page {
+                case .edit:
+                    profileSection
+                case .equipment:
+                    platesSection
+                case .settings:
+                    Section {
+                        Text("Angemeldet als \(account.profile.displayName) (\(account.email))")
+                            .typeRole(.subhead)
+                            .foregroundStyle(Color.inkSecondary)
+                            .listRowBackground(Color.surface)
+                    }
                 }
-                profileSection
-                trainingSection
-                platesSection
-                gymsSection
             }
-            if settings.account == nil {
-                trainingSection
-            }
-            ReminderSection(app: app)
-            HealthSettingsSection(health: health)
-            AppIconSection(model: appIcon)
-            if case .loaded(let account) = settings.phase {
-                accountSection
-                coachBotSection(account.tokens)
-            }
-            DiagnosticsSection(app: app)
-            Section {
-                Button("Einführung ansehen", systemImage: "sparkles", action: openIntro)
-            }
-            .listRowBackground(Color.surface)
-            Section {
-                Button("Abmelden") { settings.signOut() }
-            } footer: {
-                Text("Nur dieses Gerät meldet sich ab. Der Coach-Bot bleibt verbunden.")
-                    .typeRole(.caption)
-                    .foregroundStyle(Color.inkTertiary)
-            }
-            .listRowBackground(Color.surface)
-            Section {
-                Text(AppName.current)
-                    .typeRole(.caption)
-                    .foregroundStyle(Color.inkTertiary)
-                    .frame(maxWidth: .infinity)
-                    .listRowBackground(Color.clear)
-            }
+            if page == .settings { generalSections }
+        }
+    }
+
+    @ViewBuilder
+    private var generalSections: some View {
+        trainingSection
+        ReminderSection(app: app)
+        HealthSettingsSection(health: health)
+        AppIconSection(model: appIcon)
+        if case .loaded(let account) = settings.phase {
+            accountSection
+            coachBotSection(account.tokens)
+        }
+        DiagnosticsSection(app: app)
+        Section {
+            Button("Einführung ansehen", systemImage: "sparkles", action: openIntro)
+        }
+        .listRowBackground(Color.surface)
+        Section {
+            Button("Abmelden") { settings.signOut() }
+        } footer: {
+            Text("Nur dieses Gerät meldet sich ab. Der Coach-Bot bleibt verbunden.")
+                .typeRole(.caption)
+                .foregroundStyle(Color.inkTertiary)
+        }
+        .listRowBackground(Color.surface)
+        Section {
+            Text(AppName.current)
+                .typeRole(.caption)
+                .foregroundStyle(Color.inkTertiary)
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
         }
     }
 
@@ -167,7 +168,6 @@ struct SettingsView: View {
                             .keyboardType(.numberPad)
                             .multilineTextAlignment(.trailing)
                     }
-                    .typeRole(.body)
                     issue("height_cm")
                 }
                 VStack(alignment: .leading, spacing: Theme.Space.unit) {
@@ -178,7 +178,6 @@ struct SettingsView: View {
                                 .contentTransition(.numericText())
                         }
                     }
-                    .typeRole(.body)
                     issue("weekly_strength_target")
                 }
                 Button {
@@ -199,7 +198,8 @@ struct SettingsView: View {
             Section {
                 VStack(alignment: .leading, spacing: Theme.Space.unit) {
                     Stepper(value: binding.barKg, in: PlateSettings.barRange, step: 0.5) {
-                        LabeledContent("Stangengewicht") {
+                        VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                            Text("Stangengewicht")
                             Text("\(WeightInput.text(for: binding.wrappedValue.barKg)) kg")
                                 .typeRole(.metric)
                                 .contentTransition(.numericText())
@@ -338,6 +338,7 @@ struct SettingsView: View {
                 .typeRole(.body)
             NavigationLink(String(localized: "Eigene Übungen")) { OwnExercisesView(app: app) }
                 .typeRole(.body)
+            NavigationLink("Meine Ausstattung") { OwnedEquipmentView() }
             // The label is drawn once and hidden from VoiceOver, which hears it on the switch:
             // a Toggle row would otherwise announce it twice and the audit reads the label as
             // its own node.

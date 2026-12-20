@@ -70,18 +70,10 @@ final class KeepScreenOnUITests: XCTestCase {
         return app
     }
 
-    /// Back to the running workout: the Kraft tab, or the workout accessory when the scrolled
-    /// settings list has minimized the tab bar down to the selected tab and the accessory.
     private func openLiveWorkout(_ app: XCUIApplication) {
-        let kraft = app.tabBars.buttons["Heute"]
-        if kraft.exists {
-            kraft.tap()
-            return
-        }
-        // Minimized, the accessory fills the middle of the tab bar; tap it there.
-        let bar = app.tabBars.firstMatch
-        XCTAssertTrue(bar.waitForExistence(timeout: 5), "no tab bar\n\(app.debugDescription)")
-        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        app.navigationBars["Einstellungen"].buttons.firstMatch.tap()
+        app.navigationBars["Profil"].buttons["Schließen"].tap()
+        navOpenTab(app, "Heute")
     }
 
     /// A List Toggle's row only toggles when the switch itself is hit, not its label area.

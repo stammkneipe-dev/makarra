@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+#MISE description="Offline iOS navigation smoke tests on a disposable narrow iPhone"
+set -euo pipefail
+
+cd "$(dirname "$0")/../ios"
+xcodegen generate --spec project.yml --quiet
+mkdir -p build
+run="$(mktemp -d "$PWD/build/navigation.XXXXXX")"
+bundle="$run/Navigation.xcresult"
+echo "ios-ui: $bundle"
+
+type=com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation
+runtime="$(xcrun simctl list runtimes --json | /usr/bin/python3 -c '
+import json, sys
+compatible = [
+    r for r in json.load(sys.stdin)["runtimes"]
+    if r["platform"] == "iOS" and r["isAvailable"]
+    and any(d["identifier"] == sys.argv[1] for d in r["supportedDeviceTypes"])
+]
+if not compatible:
+    sys.exit("Install an iOS simulator runtime supporting iPhone SE (3rd generation)")
+print(max(compatible, key=lambda r: tuple(map(int, r["version"].split("."))))["identifier"])
+' "$type")"
+device="$(xcrun simctl create "Makarra Navigation $$" "$type" "$runtime")"
+cleanup() {
+    xcrun simctl shutdown "$device" || true
+    xcrun simctl delete "$device"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+xcrun simctl bootstatus "$device" -b
+xcrun simctl ui "$device" appearance dark
+xcodebuild test -quiet -project Makarra.xcodeproj -scheme MakarraUITests \
+    -configuration Debug -destination "id=$device" -parallel-testing-enabled NO \
+    -derivedDataPath build/NavigationDerivedData -resultBundlePath "$bundle" \
+    -only-testing:MakarraUITests/NavigationUITests \
+    -only-testing:MakarraUITests/PlanEmptyScreenshotsUITests/testSelectingADayKeepsTheEmptyState \
+    -only-testing:MakarraUITests/FirstRunUITests/testReopensFromSettings \
+    -only-testing:MakarraUITests/GymEquipmentUITests/testSavingEquipmentShowsItOnTheStudio \
+    -only-testing:MakarraUITests/ProgramRoutingUITests \
+    -only-testing:MakarraUITests/ReadyWorkoutUITests
+
+xcrun xcresulttool get test-results summary --path "$bundle" --compact | /usr/bin/python3 -c '
+import json, sys
+s = json.load(sys.stdin)
+print("ios-ui: {passedTests} passed, {failedTests} failed, {skippedTests} skipped".format(**s))
+if s["result"] != "Passed" or not s["passedTests"] or s["passedTests"] != s["totalTestCount"]:
+    sys.exit(1)
+'

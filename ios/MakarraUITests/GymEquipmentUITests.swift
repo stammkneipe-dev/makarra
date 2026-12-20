@@ -50,7 +50,7 @@ final class GymEquipmentUITests: XCTestCase {
     }
 
     private func openEditor(_ app: XCUIApplication) {
-        navOpenSettings(app)
+        navOpenProfilePage(app, "Studios und Ausrüstung")
         let studio = app.buttons["settings.studio"]
         for _ in 0..<8 where !studio.exists || !studio.isHittable {
             app.swipeUp()

@@ -187,13 +187,21 @@ struct PlanHead: View {
             Text("Noch kein Trainingsplan und keine Routine.")
                 .typeRole(.subhead)
                 .foregroundStyle(Color.inkSecondary)
-            let layout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.row))
-                : AnyLayout(HStackLayout(spacing: Theme.Space.row))
-            layout {
-                Button("Trainingsplan wählen", systemImage: "calendar.badge.checkmark", action: openPrograms)
-                Button("Routine anlegen", systemImage: "plus", action: newRoutine)
+            VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                Button(action: openPrograms) {
+                    Label("Trainingsplan wählen", systemImage: "calendar.badge.checkmark")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                Button(action: newRoutine) {
+                    Label("Routine anlegen", systemImage: "plus")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(.rect)
+                }
             }
+            // Automatic list buttons would both fire for a single tap anywhere in the row.
+            .buttonStyle(.borderless)
+            .labelStyle(.titleAndIcon)
             .font(.footnote)
             .fixedSize(horizontal: false, vertical: true)
         }

@@ -44,6 +44,17 @@ The batch produces set/rest/done images for de-DE, en-US, es-ES and es-MX. Outpu
 
 ## iPhone
 
+### Navigation smoke test
+
+From a clean checkout with mise, Xcode (iOS and watchOS runtimes) and XcodeGen, run
+`mise run ios-ui`. This generates the project and taps through the real tabs, planning actions
+and profile pages using offline Debug fixtures on a fresh dark iPhone SE (3rd generation).
+It also checks an empty day at accessibility text size. The task deletes its simulator on exit
+and fails on build errors, test failures or zero tests. Open the printed
+`ios/build/navigation.*/Navigation.xcresult` in Xcode for test steps and screenshot attachments.
+
+### Demo captures
+
 Use the existing Debug-only `MAKARRA_DEMO=empty|live|signed-out` launch modes in `ios/Makarra/App/DemoLaunch.swift`. `MAKARRA_DEMO_REST` controls the live rest duration. These avoid network, keychain, Health and persistent draft writes; they use `NoWatch` and cannot prove connectivity.
 
 Set AppleLanguages/AppleLocale before launch, choose the native iPhone screenshot size, and capture Light/Dark states separately. Demo/API exercise names are data, not UI strings; AppleLocale does not translate them. Check the fixture names for each locale. Reuse the UI controls and accessibility identifiers in `ios/MakarraUITests`. The Watch helper does not automate the iPhone editor. Do not put a real token on a login screenshot.

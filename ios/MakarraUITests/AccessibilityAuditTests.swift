@@ -93,11 +93,22 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    func testProfileEditor() throws {
+        for size in TextSize.allCases {
+            let app = launch(.empty, size)
+            navOpenProfilePage(app, "Profil und Ziel bearbeiten")
+            XCTAssertTrue(app.staticTexts["Profil"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.textFields["Anzeigename"].waitForExistence(timeout: 10))
+            try audit(app, "Profil und Ziel bearbeiten", size)
+        }
+    }
+
     func testEinstellungen() throws {
         for size in TextSize.allCases {
             let app = launch(.empty, size)
             openTab(app, "Einstellungen")
-            XCTAssertTrue(app.staticTexts["Profil"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["KI-Coach"].isHittable)
             try audit(app, "Einstellungen", size)
 
             // "Über & Diagnose" functionally: every row label scrolls by, "Kopieren" copies.
