@@ -140,6 +140,7 @@ class DemoActivity : ComponentActivity() {
                     in ParityBScenes.all -> ParityBScene(scene)
                     in StudioScenes.all -> StudioScene(scene)
                     in HomeScenes.all -> HomeScene(scene)
+                    in CoachScenes.all -> CoachScene(scene)
                     else -> OverviewScene()
                 }
             }

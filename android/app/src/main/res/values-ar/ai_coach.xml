@@ -30,4 +30,12 @@
     <string name="ai_delete">حذف الخطة</string>
     <string name="ai_done">تم حفظ التغيير</string>
     <string name="ai_close">إغلاق</string>
+    <string name="ai_thinking">يفكّر …</string>
+    <string name="ai_reading">يطّلع على بياناتك …</string>
+    <string name="ai_typing">المدرّب يكتب</string>
+    <string name="ai_error_daily">تم بلوغ الحد اليومي. نكمل غدًا.</string>
+    <string name="ai_error_busy">المدرّب مشغول الآن. حاول مرة أخرى بعد قليل.</string>
+    <string name="ai_error_down">المدرّب لا يستجيب الآن. حاول مرة أخرى بعد قليل.</string>
+    <string name="ai_again">إعادة المحاولة</string>
+    <string name="ai_confirm">تأكيد</string>
 </resources>

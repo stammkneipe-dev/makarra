@@ -73,6 +73,14 @@ import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.model.WorkoutType
 import dev.stammkneipe.makarra.model.toJson
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
@@ -91,6 +99,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import java.io.IOException
 
 // One override per MakarraApi route (PLAN.md section 6); the port fixes the count, like Ports.kt.
@@ -136,6 +145,41 @@ class OkHttpMakarraApi(
         call(Route("POST", path("api", "coach", "messages"), body = messageBody(text, answers))) {
             decode(AiReply.serializer(), it)
         }
+
+    /**
+     * The coach reply as [CoachEvent]s (coach stream contract). Asks for `text/event-stream`; a worker
+     * that still answers JSON yields one [CoachEvent.Done]. `503 coach_offline` and a transport failure
+     * end in [CoachEvent.Failed]; any other non-2xx (consent missing, validation) throws [ApiFailure].
+     */
+    fun aiStream(
+        text: String,
+        answers: AiAnswers?,
+    ): Flow<CoachEvent> =
+        flow {
+            val request = request(Route("POST", COACH_MESSAGES, body = messageBody(text, answers)), EVENT_STREAM)
+            val call = coachClient.newCall(request)
+            // Closing the chat cancels the collector; that must also stop the blocking read.
+            val stop = currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
+            try {
+                call.execute().use { response -> emitAll(coachEvents(response)) }
+            } catch (ignored: IOException) {
+                // A transport failure is a friendly provider_error, unless the chat closed and cancelled it.
+                currentCoroutineContext().ensureActive()
+                emit(CoachEvent.Failed(CoachOffline.ProviderError))
+            } finally {
+                stop?.dispose()
+            }
+        }.flowOn(Dispatchers.IO)
+
+    private fun coachEvents(response: Response): Flow<CoachEvent> {
+        if (response.code in HTTP_OK_RANGE) return coachReply(response.body)
+        val body = response.body.string()
+        val offline = coachOffline(body).takeIf { response.code == HTTP_UNAVAILABLE }
+        if (offline != null) return flowOf(CoachEvent.Failed(offline))
+        val failure = failure(response.code, errorBody(body), response.header("Retry-After"))
+        if (failure is ApiFailure.ClientOutdated) onOutdated(failure)
+        throw failure
+    }
 
     suspend fun aiDecision(
         card: AiCard,
@@ -621,6 +665,20 @@ class OkHttpMakarraApi(
         route: Route,
         read: (Reply) -> T,
     ): T {
+        val request = request(route, JSON)
+        val transport = if (route.path == COACH_MESSAGES) coachClient else client
+        val reply = send(request, transport)
+        val empty = route.notFoundIsEmpty && reply.status == HTTP_NOT_FOUND
+        if (reply.status in HTTP_OK_RANGE || empty) return read(reply)
+        val failure = failure(reply.status, errorBody(reply.body), reply.retryAfter)
+        if (failure is ApiFailure.ClientOutdated) onOutdated(failure)
+        throw failure
+    }
+
+    private suspend fun request(
+        route: Route,
+        accept: String,
+    ): Request {
         val language = locale()
         val bearer = if (route.bearer) token() ?: throw ApiFailure.Unauthorized(null) else null
         val url =
@@ -631,23 +689,15 @@ class OkHttpMakarraApi(
                     route.query.forEach { (name, value) -> addQueryParameter(name, value) }
                 }.build()
         val body = route.body?.let { MakarraJson.encodeToString(JsonElement.serializer(), it) }
-        val request =
-            Request
-                .Builder()
-                .url(url)
-                .header("Accept", JSON)
-                .header("Accept-Language", language)
-                .header(CLIENT_HEADER, clientVersion.header)
-                .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
-                .method(route.method, body?.toRequestBody(JSON_TYPE))
-                .build()
-        val transport = if (route.path == COACH_MESSAGES) coachClient else client
-        val reply = send(request, transport)
-        val empty = route.notFoundIsEmpty && reply.status == HTTP_NOT_FOUND
-        if (reply.status in HTTP_OK_RANGE || empty) return read(reply)
-        val failure = failure(reply.status, errorBody(reply.body), reply.retryAfter)
-        if (failure is ApiFailure.ClientOutdated) onOutdated(failure)
-        throw failure
+        return Request
+            .Builder()
+            .url(url)
+            .header("Accept", accept)
+            .header("Accept-Language", language)
+            .header(CLIENT_HEADER, clientVersion.header)
+            .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
+            .method(route.method, body?.toRequestBody(JSON_TYPE))
+            .build()
     }
 
     /** Runs the blocking OkHttp call on [Dispatchers.IO]. A transport failure is [ApiFailure.Network]. */
@@ -775,6 +825,7 @@ class OkHttpMakarraApi(
 
     private companion object {
         const val JSON = "application/json"
+        const val EVENT_STREAM = "text/event-stream"
         val JSON_TYPE = "$JSON; charset=utf-8".toMediaType()
         const val REPLAY_HEADER = "X-Idempotent-Replay"
         const val CLIENT_HEADER = "X-Makarra-Client"
