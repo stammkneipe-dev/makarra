@@ -90,7 +90,7 @@ fun PlanUnitEditorScreen(
                             onClick = actions.applyPreview,
                             enabled = !shown.preview.blocked && !unit.sending,
                             modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
-                        ) { Text(stringResource(R.string.plan_adjust_apply)) }
+                        ) { Text(stringResource(R.string.plan_apply)) }
                     }
                 }
             }
