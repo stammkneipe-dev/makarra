@@ -41,7 +41,9 @@ import dev.stammkneipe.makarra.training.PlanLock
 import dev.stammkneipe.makarra.training.TrainingPrefs
 import dev.stammkneipe.makarra.wear.WatchTransportException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -179,23 +181,26 @@ class LiveWorkoutViewModel(
     fun startFree(
         title: String,
         today: CalendarDate,
-    ) = begin { reducer.free(today, appRequestId(), title, clock()) }
+    ) {
+        begin { reducer.free(today, appRequestId(), title, clock()) }
+    }
 
     fun startPlan(
         plan: Plan,
         today: CalendarDate,
     ) {
-        begin { reducer.fromPlan(plan, today, appRequestId(), clock()) }
+        // The accepted begin, not a blind load: its save may still be suspended in the recorder.
+        val opened = begin { reducer.fromPlan(plan, today, appRequestId(), clock()) }
         prefillWeights()
         viewModelScope.launch {
-            // A discard waits on this mutex, so it sees the binding below or a finished attempt.
+            // The whole planned chain is serialized: begin, server start and binding, discard, next start.
             planLockMutex.withLock {
-                val opened = drafts.load()?.takeIf { it.planId == plan.id } ?: return@withLock
+                val draft = opened.await()?.takeIf { it.planId == plan.id } ?: return@withLock
                 val startedAt = planLock.started(plan.id) ?: return@withLock
                 // Under the workout lock, on the current draft: a set toggled meanwhile is kept.
                 lock.withLock {
                     val active = mutableState.value
-                    if (active is LiveState.Active && active.draft.clientRequestId == opened.clientRequestId) {
+                    if (active is LiveState.Active && active.draft.clientRequestId == draft.clientRequestId) {
                         val bound = active.draft.copy(planStartedAt = startedAt)
                         mutableState.value = active.copy(draft = bound)
                         drafts.save(bound)
@@ -429,9 +434,10 @@ class LiveWorkoutViewModel(
     fun discard() {
         val end = finisher ?: return
         viewModelScope.launch {
-            // Serialized with the start, so the binding is either stored already or never comes.
-            val released =
-                planLockMutex.withLock {
+            // The cancel runs inside this mutex too: a same-plan restart waits until the old session
+            // is released, so it cannot replay the old started_at and lose its lock to a late cancel.
+            planLockMutex.withLock {
+                val released =
                     lock.withLock {
                         val current = mutableState.value
                         if (current !is LiveState.Active) return@launch
@@ -447,10 +453,10 @@ class LiveWorkoutViewModel(
                         }
                         planId to startedAt
                     }
-                }
-            // After the mutex, not under it: the network cancel must not hold it. No binding, no cancel.
-            val (planId, startedAt) = released
-            if (planId != null && startedAt != null) planLock.discarded(planId, startedAt)
+                // Outside the workout lock, so the network never holds it. No binding, no cancel.
+                val (planId, startedAt) = released
+                if (planId != null && startedAt != null) planLock.discarded(planId, startedAt)
+            }
         }
     }
 
@@ -517,18 +523,23 @@ class LiveWorkoutViewModel(
 
     private fun command(command: WorkoutCommand) = change { draft -> reducer.reduce(draft, command, clock()) }
 
-    private fun begin(make: () -> WorkoutDraft) {
-        viewModelScope.launch {
+    /**
+     * Starts a workout unless one exists. The deferred completes with the saved draft, or null when
+     * the screen was not idle: a planned start waits for that answer instead of loading the draft
+     * before its save (which suspends in the recorder) has happened.
+     */
+    private fun begin(make: () -> WorkoutDraft): Deferred<WorkoutDraft?> =
+        viewModelScope.async {
             lock.withLock {
-                if (mutableState.value !is LiveState.Idle) return@withLock
+                if (mutableState.value !is LiveState.Idle) return@withLock null
                 val draft = make().copy(recorder = prefs.recorder())
                 drafts.save(draft)
                 mutableState.value = LiveState.Active(draft)
                 effects.handle(WorkoutEffect.None, draft)
                 publishWatch(draft)
+                draft
             }
         }
-    }
 
     /** Runs [step] on the open draft, saves, publishes, then hands the effect on. No draft: no-op. */
     private fun change(step: suspend (WorkoutDraft) -> ReduceResult) {

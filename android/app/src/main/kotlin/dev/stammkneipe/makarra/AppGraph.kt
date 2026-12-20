@@ -45,6 +45,7 @@ import dev.stammkneipe.makarra.training.EffectHandler
 import dev.stammkneipe.makarra.training.FinishHealth
 import dev.stammkneipe.makarra.training.FinishWorkout
 import dev.stammkneipe.makarra.training.Finisher
+import dev.stammkneipe.makarra.training.PlanLockQueue
 import dev.stammkneipe.makarra.training.RestAlarm
 import dev.stammkneipe.makarra.training.ServerPlanLock
 import dev.stammkneipe.makarra.training.SharedTrainingPrefs
@@ -361,6 +362,7 @@ class AppGraph(
                         )
                     },
                     onUnauthorized = { session.signOut() },
+                    beforeStart = PlanLockQueue(outbox, flusher::exclusive)::beforeStart,
                 ),
         ).also { model ->
             // #253: a draft the watch applied (or the ack settled) refreshes this screen in place.

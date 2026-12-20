@@ -46,9 +46,12 @@ class ServerPlanLock(
     private val capabilities: suspend () -> PlanEditing?,
     private val queueCancel: suspend (planId: String, startedAt: String) -> Unit = { _, _ -> },
     private val onUnauthorized: suspend () -> Unit = {},
+    /** Runs before a start: drops a queued cancel of this plan, so it cannot clear the replayed session. */
+    private val beforeStart: suspend (String) -> Unit = {},
 ) : PlanLock {
     override suspend fun started(planId: String): String? {
         if (capabilities()?.start != true) return null
+        beforeStart(planId)
         return try {
             api.startPlan(planId).startedAt
         } catch (failure: ApiFailure) {
