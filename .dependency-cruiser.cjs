@@ -2,6 +2,8 @@
 module.exports = {
   options: {
     doNotFollow: { path: "node_modules" },
+    // Workers runtime modules, provided by workerd like Node built-ins (ADR-041).
+    builtInModules: { add: ["cloudflare:workers"] },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: "tsconfig.json" },
     enhancedResolveOptions: {
