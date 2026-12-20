@@ -68,11 +68,72 @@ enum WebPage: Equatable, Sendable {
 /// Sends one request. `URLSession` in the app, a recorded stub in tests.
 protocol HTTPTransport: Sendable {
     func send(_ request: URLRequest) async throws -> (Data, URLResponse)
+    /// The body as it arrives, one line at a time without its `\n`, blank lines included.
+    func lines(_ request: URLRequest) async throws -> (AsyncThrowingStream<String, any Error>, URLResponse)
+}
+
+extension HTTPTransport {
+    /// A transport without streaming answers with the whole body, split into lines.
+    func lines(_ request: URLRequest) async throws -> (AsyncThrowingStream<String, any Error>, URLResponse) {
+        let (data, response) = try await send(request)
+        let text = String(decoding: data, as: UTF8.self)
+        return (AsyncThrowingStream { continuation in
+            // By scalar, not Character: "\r\n" is one Character and would not split.
+            for line in text.components(separatedBy: "\n") { continuation.yield(line) }
+            continuation.finish()
+        }, response)
+    }
 }
 
 extension URLSession: HTTPTransport {
     func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
         try await data(for: request)
+    }
+
+    /// `AsyncBytes.lines` drops blank lines, which end a server-sent event, so this splits itself.
+    func lines(_ request: URLRequest) async throws -> (AsyncThrowingStream<String, any Error>, URLResponse) {
+        let (bytes, response) = try await bytes(for: request)
+        return (AsyncThrowingStream { continuation in
+            let task = Task {
+                var line: [UInt8] = []
+                do {
+                    for try await byte in bytes {
+                        if byte == UInt8(ascii: "\n") {
+                            continuation.yield(String(decoding: line, as: UTF8.self))
+                            line.removeAll(keepingCapacity: true)
+                        } else {
+                            line.append(byte)
+                        }
+                    }
+                    if !line.isEmpty { continuation.yield(String(decoding: line, as: UTF8.self)) }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }, response)
+    }
+}
+
+/// A response read as it arrives. `status` and `contentType` come first, the body follows in `lines`.
+struct StreamedResponse: Sendable {
+    let status: Int
+    let contentType: String
+    let lines: AsyncThrowingStream<String, any Error>
+
+    var isEventStream: Bool { contentType.lowercased().hasPrefix("text/event-stream") }
+
+    /// The rest of the body as bytes, for a JSON answer or an error body.
+    func body() async throws -> Data {
+        var parts: [String] = []
+        for try await line in lines { parts.append(line) }
+        return Data(parts.joined(separator: "\n").utf8)
+    }
+
+    /// The body of a non-2xx answer; a broken read leaves it empty, which `check` maps by status.
+    func errorBody() async -> Data {
+        (try? await body()) ?? Data()
     }
 }
 
@@ -125,10 +186,35 @@ struct APIClient: Sendable {
         guard let http = response as? HTTPURLResponse else {
             throw .transport(.badServerResponse)
         }
+        try Self.check(status: http.statusCode, body: data)
+        return data
+    }
 
-        guard (200..<300).contains(http.statusCode) else {
-            if http.statusCode == 429 { throw .rateLimited }
-            if http.statusCode == 401 {
+    /// Opens `endpoint` with `accept` and hands back the body as it arrives. Unlike `send`, a
+    /// non-2xx status is the caller's to read; only the transport failing throws.
+    func stream<Response>(_ endpoint: Endpoint<Response>, accept: String) async throws(APIError) -> StreamedResponse {
+        var request = try makeRequest(endpoint)
+        request.setValue(accept, forHTTPHeaderField: "Accept")
+        let lines: AsyncThrowingStream<String, any Error>
+        let response: URLResponse
+        do {
+            (lines, response) = try await transport.lines(request)
+        } catch let error as URLError {
+            throw .transport(error.code)
+        } catch {
+            throw .transport(.unknown)
+        }
+        guard let http = response as? HTTPURLResponse else {
+            throw .transport(.badServerResponse)
+        }
+        return StreamedResponse(status: http.statusCode, contentType: http.value(forHTTPHeaderField: "Content-Type") ?? "", lines: lines)
+    }
+
+    /// Maps a non-2xx status and its body to an `APIError`; a 2xx passes.
+    static func check(status: Int, body data: Data) throws(APIError) {
+        guard (200..<300).contains(status) else {
+            if status == 429 { throw .rateLimited }
+            if status == 401 {
                 // A 401 ends the session regardless of the body: proxies and intermediaries may
                 // reply without our ErrorBody (finding #52).
                 let message = (try? MakarraJSON.decode(ErrorBody.self, from: data))?.error.message ?? ""
@@ -138,12 +224,10 @@ struct APIClient: Sendable {
             do {
                 body = try MakarraJSON.decode(ErrorBody.self, from: data)
             } catch {
-                throw .unexpectedStatus(http.statusCode, error)
+                throw .unexpectedStatus(status, error)
             }
             throw APIError(body)
         }
-
-        return data
     }
 
     /// The languages the app shows, best first: "es", then the source language German.

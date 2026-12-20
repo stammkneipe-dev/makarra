@@ -241,6 +241,32 @@ final class LoginState {
         }
     }
 
+    /// Like `send`, for a body read as it arrives (the coach's server-sent events). A `503` is handed
+    /// back for the caller to read; every other non-2xx ends here as an `APIError`, so a `401` still
+    /// ends the session in one place. Nothing is cached.
+    func stream<Response>(_ endpoint: Endpoint<Response>, accept: String) async throws(APIError) -> StreamedResponse {
+        let scope: RequestScope
+        do {
+            scope = try requestScope()
+        } catch {
+            handle(error)
+            throw error
+        }
+        let client = makeClient(FixedToken(value: scope.token))
+        do throws(APIError) {
+            let response = try await client.stream(endpoint, accept: accept)
+            if (200..<300).contains(response.status) || response.status == 503 {
+                if isCurrent(scope) { SyncStamp.record() }
+                return response
+            }
+            try await APIClient.check(status: response.status, body: response.errorBody())
+            throw APIError.transport(.badServerResponse)
+        } catch {
+            handle(error, scope: scope)
+            throw error
+        }
+    }
+
     /// Deletes the account on the server, then forgets the token, which the server already killed.
     func deleteAccount(email: String) async throws(APIError) {
         let endpoint: Endpoint<Deleted>
