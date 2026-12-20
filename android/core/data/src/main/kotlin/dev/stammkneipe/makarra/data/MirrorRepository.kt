@@ -35,8 +35,8 @@ class MirrorRepository(
     private val bodyweightRows = db.bodyweight()
     private val profileRow = db.profile()
 
-    suspend fun refreshExercises() {
-        val exercises = api.exercises(locale())
+    suspend fun refreshExercises(gym: String? = null) {
+        val exercises = api.exercises(locale(), gym = gym)
         exerciseRows.replace(
             exercises.mapIndexed { i, row -> ExerciseRow(row.id, i, encode(Exercise.serializer(), row)) },
         )

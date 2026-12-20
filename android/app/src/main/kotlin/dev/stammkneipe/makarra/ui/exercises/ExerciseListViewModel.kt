@@ -27,6 +27,7 @@ data class ExerciseListState(
  */
 class ExerciseListViewModel(
     private val mirror: MirrorRepository,
+    private val gymQuery: () -> String? = { null },
     private val onUnauthorized: suspend () -> Unit,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(ExerciseListState("", emptyList(), refreshing = false))
@@ -52,7 +53,7 @@ class ExerciseListViewModel(
         mutableState.update { it.copy(refreshing = true, failure = null) }
         viewModelScope.launch {
             val failure =
-                when (val refreshed = attempt(onUnauthorized) { mirror.refreshExercises() }) {
+                when (val refreshed = attempt(onUnauthorized) { mirror.refreshExercises(gymQuery()) }) {
                     is Attempt.Done -> null
                     is Attempt.Failed -> refreshed.failure
                 }

@@ -70,9 +70,11 @@ fun settingsTab(
                 SettingsEntries(
                     catalog = { CatalogEntry { nav.navigate(CatalogRoute.LIST) } },
                     onboarding = { OnboardingEntry(onReplayOnboarding) },
+                    onOpenStudio = { nav.navigate(StudioRoute.LIST) },
                 ),
             )
         },
+        routes = { nav -> studioRoutes(nav, deps) },
     )
 
 @Composable

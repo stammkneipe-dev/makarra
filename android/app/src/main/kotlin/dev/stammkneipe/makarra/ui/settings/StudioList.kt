@@ -1,0 +1,102 @@
+package dev.stammkneipe.makarra.ui.settings
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.Gym
+import dev.stammkneipe.makarra.ui.dashColors
+import kotlinx.coroutines.launch
+
+/** Einstellungen → Studio: the gym list. One gym opens its equipment, weights and rules. */
+@Composable
+fun StudioListScreen(
+    store: GymStore,
+    onOpen: (String) -> Unit,
+    onBack: () -> Unit,
+) {
+    val gyms by store.gyms.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { store.load() }
+    var naming by remember { mutableStateOf(false) }
+    StudioScaffold(stringResource(R.string.settings_gyms), onBack) { modifier ->
+        LazyColumn(modifier.fillMaxSize()) {
+            items(gyms, key = { it.id }) { gym ->
+                GymLine(gym, onOpen) { scope.launch { store.activate(gym.id) } }
+                HorizontalDivider(color = dashColors().hairline)
+            }
+            item {
+                WideButton(R.string.gym_add, { naming = true }, Modifier.padding(12.dp))
+            }
+        }
+    }
+    if (naming) {
+        NameDialog { name ->
+            naming = false
+            if (name != null) scope.launch { store.createNamed(name)?.let(onOpen) }
+        }
+    }
+}
+
+@Composable
+private fun GymLine(
+    gym: Gym,
+    onOpen: (String) -> Unit,
+    onActivate: () -> Unit,
+) {
+    ListItem(
+        leadingContent = { RadioButton(selected = gym.active, onClick = onActivate) },
+        headlineContent = { Text(gym.name) },
+        supportingContent = { Text(stringResource(R.string.gym_equipment_title)) },
+        modifier = Modifier.heightIn(min = 48.dp).clickable { onOpen(gym.id) },
+    )
+}
+
+@Composable
+private fun NameDialog(onResult: (String?) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { onResult(null) },
+        title = { Text(stringResource(R.string.gym_new)) },
+        text = {
+            Column {
+                androidx.compose.material3.OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.gym_name)) },
+                    singleLine = true,
+                )
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(
+                enabled = name.isNotBlank(),
+                onClick = { onResult(name) },
+            ) { Text(stringResource(R.string.settings_save)) }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = { onResult(null) }) {
+                Text(stringResource(R.string.training_cancel))
+            }
+        },
+    )
+}
