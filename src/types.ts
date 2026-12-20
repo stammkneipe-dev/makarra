@@ -217,6 +217,29 @@ export type PlanExercise = {
   sets: PlanSet[];
 };
 
+/** Where a plan came from (ADR-042); origin_on stays the series slot when planned_on moves. */
+export type PlanOrigin =
+  | {
+      kind: "manual";
+      origin_on: DateString;
+      origin_weekday: Weekday;
+      moved: boolean;
+    }
+  | {
+      kind: "routine";
+      template_id: string;
+      origin_on: DateString;
+      origin_weekday: Weekday;
+      moved: boolean;
+    }
+  | {
+      kind: "program";
+      program_run_id: string;
+      origin_on: DateString;
+      origin_weekday: Weekday;
+      moved: boolean;
+    };
+
 export type Plan = {
   created_by_user_id?: string;
   created_by_name?: string | null;
@@ -233,6 +256,13 @@ export type Plan = {
   /** The program run that planned it (ADR Trainingspläne); null outside a program. */
   program_run_id: string | null;
   program_session: number | null;
+  origin: PlanOrigin;
+  /** Set by POST /api/plans/{id}/start; a started unit is protected from move, edit and delete. */
+  started_at: string | null;
+  /** Set by POST /api/plans/{id}/cancel; informational. */
+  cancelled_at: string | null;
+  /** A moved or exercise-edited plan; series alignment keeps it. */
+  edited_at: string | null;
 };
 
 export type AccountExport = {

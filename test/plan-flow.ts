@@ -14,6 +14,29 @@ export const PlanSetSchema = z.strictObject({
   warmup: z.boolean(),
 });
 
+export const PlanOriginSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("manual"),
+    origin_on: z.string(),
+    origin_weekday: z.number(),
+    moved: z.boolean(),
+  }),
+  z.strictObject({
+    kind: z.literal("routine"),
+    template_id: z.string(),
+    origin_on: z.string(),
+    origin_weekday: z.number(),
+    moved: z.boolean(),
+  }),
+  z.strictObject({
+    kind: z.literal("program"),
+    program_run_id: z.string(),
+    origin_on: z.string(),
+    origin_weekday: z.number(),
+    moved: z.boolean(),
+  }),
+]);
+
 export const PlanSchema = z.strictObject({
   id: z.string(),
   client_request_id: z.string().nullable(),
@@ -53,6 +76,10 @@ export const PlanSchema = z.strictObject({
   updated_at: z.string(),
   program_run_id: z.string().nullable(),
   program_session: z.number().nullable(),
+  origin: PlanOriginSchema,
+  started_at: z.string().nullable(),
+  cancelled_at: z.string().nullable(),
+  edited_at: z.string().nullable(),
 });
 
 export const PlanListSchema = z.strictObject({ plans: z.array(PlanSchema) });
