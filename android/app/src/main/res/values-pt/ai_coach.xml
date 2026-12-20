@@ -1,0 +1,33 @@
+<resources>
+    <string name="ai_plan_intro">O treinador de IA considera sua experiência, seus equipamentos e seus dias de treino. Você decide se aceita o plano.</string>
+    <string name="ai_plan_preferences">Objetivo e tempo por treino (opcional)</string>
+    <string name="ai_plan_with">Planejar com o treinador de IA</string>
+    <string name="ai_plan_local">Ver sugestão sem IA</string>
+    <string name="ai_title">Treinador IA</string>
+    <string name="ai_disclosure">Consinto expressamente no envio de mensagens e dados de treino e corporais (saúde) a uma IA externa nos EUA. A Makarra guarda a conversa por 30 dias. Revogue na conversa para apagar o histórico.</string>
+    <string name="ai_zdr">Sem retenção ou treino de modelos pelo fornecedor.</string>
+    <string name="ai_accept">Aceitar e continuar</string>
+    <string name="ai_policy">Privacidade</string>
+    <string name="ai_offline">Treinador IA offline</string>
+    <string name="ai_mcp">Conecte seu treinador via MCP</string>
+    <string name="ai_retry">Tentar novamente</string>
+    <string name="ai_prompt">Pergunte sobre treino</string>
+    <string name="ai_suggest">Sugira um plano de treino.</string>
+    <string name="ai_next_workout">Quando é meu próximo treino?</string>
+    <string name="ai_send">Enviar</string>
+    <string name="ai_revoke">Revogar consentimento</string>
+    <string name="ai_erase">Apagar conversa</string>
+    <string name="ai_dismiss">Descartar</string>
+    <string name="ai_start">Iniciar este plano</string>
+    <string name="ai_switch">Terminar plano atual e trocar</string>
+    <string name="ai_ready">Agendar treino</string>
+    <string name="ai_days">Alterar dias (1 = seg)</string>
+    <string name="ai_targets">Alterar séries e repetições</string>
+    <string name="ai_swap">Trocar exercício e repor peso</string>
+    <string name="ai_progression">Alterar progressão</string>
+    <string name="ai_note">Adicionar nota</string>
+    <string name="ai_end">Terminar programa</string>
+    <string name="ai_delete">Apagar plano</string>
+    <string name="ai_done">Alteração salva</string>
+    <string name="ai_close">Fechar</string>
+</resources>

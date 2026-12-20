@@ -1,55 +1,15 @@
 import { z } from "zod";
 import { findProfile } from "../db/account";
 import { allExerciseSettings } from "../db/exercise-settings";
-import { filteredExerciseRows } from "../db/exercises";
 import { findSession, listSessions } from "../db/sessions";
 import { sessionListQuerySchema } from "../schemas";
-import type { ExerciseListRow, ExerciseSetting } from "../types";
+import type { ExerciseSetting } from "../types";
 import { dataOwner, ownerInput } from "./owner";
 import { sessionDetail, sessionSummary, type SessionView } from "./session-view";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
 import { plural, READ_ONLY, toolError, toolResult } from "./tool-kit";
 
 const noInput = z.strictObject({});
-
-const searchInput = z.strictObject({
-  query: z
-    .string()
-    .trim()
-    .max(80)
-    .optional()
-    .describe("Part of the English or German name, case-insensitive"),
-  muscle_group: z
-    .string()
-    .trim()
-    .max(40)
-    .optional()
-    .describe("chest, back, shoulders, arms, core, legs, or cardio"),
-  kind: z.enum(["strength", "bike", "cardio"]).optional(),
-  limit: z.number().int().min(1).max(100).default(20),
-});
-
-function named(exercise: Readonly<ExerciseListRow>, needle: string | undefined): boolean {
-  return (
-    needle === undefined ||
-    exercise.name.toLowerCase().includes(needle) ||
-    (exercise.name_de?.toLowerCase().includes(needle) ?? false)
-  );
-}
-
-/** The catalog row without instructions, which would flood the agent's context. */
-function catalogEntry(exercise: Readonly<ExerciseListRow>) {
-  return {
-    id: exercise.id,
-    name: exercise.name,
-    name_de: exercise.name_de,
-    muscle_group: exercise.muscle_group,
-    kind: exercise.kind,
-    measure: exercise.measure,
-    equipment: exercise.equipment,
-    custom: exercise.user_id !== null,
-  };
-}
 
 /** The caller's settings lists by exercise id (#94). */
 async function settingsByExercise(context: ToolContext): Promise<Map<string, ExerciseSetting[]>> {
@@ -74,37 +34,6 @@ function profileTools(registry: ToolRegistry, context: ToolContext): void {
       if (profile === undefined) return toolError("not_found", "No profile.");
 
       return toolResult("Profile of " + profile.display_name + ".", { ...profile });
-    },
-  });
-
-  registry.add({
-    name: "search_exercises",
-    title: "Search exercises",
-    description:
-      "Finds exercises in the catalog and the user's own, own first, archived left out. Use the " +
-      "returned id in other tools. kind strength has reps and weight_kg (or duration_s held for " +
-      "measure time); cardio and bike have duration_s.",
-    annotations: READ_ONLY,
-    input: searchInput,
-    run: async (input) => {
-      // Own exercises first: a user who created one usually means it.
-      const rows = await filteredExerciseRows(context.db, context.userId, {
-        muscleGroup: input.muscle_group,
-        kind: input.kind,
-      });
-
-      const needle = input.query?.toLowerCase();
-      const exercises = [];
-
-      for (const row of rows) {
-        if (exercises.length === input.limit) break;
-
-        if (named(row, needle)) exercises.push(catalogEntry(row));
-      }
-
-      return toolResult(plural(exercises.length, "exercise", "exercises") + " found.", {
-        exercises,
-      });
     },
   });
 }

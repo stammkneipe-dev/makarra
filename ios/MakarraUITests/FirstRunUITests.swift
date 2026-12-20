@@ -42,6 +42,14 @@ final class FirstRunUITests: XCTestCase {
         next.tap()
 
         XCTAssertTrue(app.staticTexts["Dein Plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Mit KI-Coach planen"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Plan ansehen"].exists)
+        shot(app, "5-coach")
+        app.buttons["Mit KI-Coach planen"].tap()
+        XCTAssertTrue(app.buttons["Einwilligen und fortfahren"].waitForExistence(timeout: 5))
+        app.buttons["Schließen"].tap()
+        XCTAssertTrue(app.buttons["Vorschlag ohne KI"].waitForExistence(timeout: 5))
+        app.buttons["Vorschlag ohne KI"].tap()
         // From the demo fixture via the server list, not app copy.
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Ganzkörper Einsteiger'")).firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Zwei Ganzkörper-Einheiten'")).firstMatch.exists)
@@ -85,6 +93,10 @@ final class FirstRunUITests: XCTestCase {
     }
 
     private func shot(_ app: XCUIApplication, _ name: String) {
+        let image = XCTAttachment(screenshot: app.screenshot())
+        image.name = name
+        image.lifetime = .keepAlways
+        add(image)
         guard let folder = ProcessInfo.processInfo.environment["MAKARRA_SHOTS"] else { return }
         let url = URL(fileURLWithPath: folder).appending(path: "\(name).png")
         try? app.screenshot().pngRepresentation.write(to: url)

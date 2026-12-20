@@ -1,0 +1,269 @@
+package dev.stammkneipe.makarra.ui.ai
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.network.AiAnswers
+import dev.stammkneipe.makarra.network.AiCard
+import dev.stammkneipe.makarra.network.AiProvider
+import dev.stammkneipe.makarra.network.OkHttpMakarraApi
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.ProminentButton
+import dev.stammkneipe.makarra.ui.dashColors
+import dev.stammkneipe.makarra.ui.onboarding.ProgramAnswers
+import dev.stammkneipe.makarra.ui.onboarding.label
+
+internal val LocalAiApi = staticCompositionLocalOf<OkHttpMakarraApi?> { null }
+private const val MESSAGE_LIMIT = 1000
+
+@Composable
+internal fun AiEntry(
+    answers: ProgramAnswers? = null,
+    preferences: String = "",
+    finish: () -> Unit = {},
+) {
+    val api = LocalAiApi.current ?: return
+    var open by remember { mutableStateOf(false) }
+    if (answers == null) {
+        TextButton(onClick = { open = true }) { Text(stringResource(R.string.ai_title)) }
+    } else {
+        ProminentButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.ai_plan_with))
+        }
+    }
+    if (open) {
+        Dialog({ open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            val scope = rememberCoroutineScope()
+            val suggestion =
+                listOfNotNull(stringResource(R.string.ai_suggest), answers?.experience?.label, preferences.trim())
+                    .filter { it.isNotEmpty() }
+                    .joinToString("\n")
+            val model =
+                remember(api) {
+                    val context =
+                        answers?.let {
+                            AiAnswers(it.frequency.weeklyTarget, it.equipment.name, it.frequency.weeklyTarget)
+                        }
+                    AiModel(api, scope, suggestion, context)
+                }
+            LaunchedEffect(model) { model.load() }
+            AiScreen(model, { open = false }, finish)
+        }
+    }
+}
+
+@Composable
+private fun AiScreen(
+    model: AiModel,
+    close: () -> Unit,
+    finish: () -> Unit,
+) {
+    Surface(Modifier.fillMaxSize()) {
+        Column(Modifier.imePadding().padding(Dash.edge)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.ai_title),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                AiMenu(model)
+                TextButton(close) { Text(stringResource(R.string.ai_close)) }
+            }
+            when (val phase = model.phase) {
+                AiPhase.Loading -> CircularProgressIndicator()
+                AiPhase.Offline -> Offline(model)
+                is AiPhase.Consent -> Consent(model, phase.provider)
+                AiPhase.Chat -> Chat(model, finish)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiMenu(model: AiModel) {
+    var show by remember { mutableStateOf(false) }
+    TextButton({ show = true }, enabled = !model.busy) { Text(stringResource(R.string.ai_policy)) }
+    DropdownMenu(show, { show = false }) {
+        DropdownMenuItem({ Text(stringResource(R.string.ai_erase)) }, {
+            show = false
+            model.clear(false)
+        })
+        DropdownMenuItem({ Text(stringResource(R.string.ai_revoke)) }, {
+            show = false
+            model.clear(true)
+        })
+    }
+}
+
+@Composable
+private fun Offline(model: AiModel) {
+    val browser = LocalUriHandler.current
+    Text(stringResource(R.string.ai_offline), Modifier.padding(vertical = Dash.section))
+    ProminentButton({ browser.openWebPage("https://makarra.stammkneipe.dev/mcp-setup") }) {
+        Text(stringResource(R.string.ai_mcp))
+    }
+    TextButton(model::load, enabled = !model.busy) { Text(stringResource(R.string.ai_retry)) }
+}
+
+@Composable
+private fun Consent(
+    model: AiModel,
+    provider: AiProvider,
+) {
+    val browser = LocalUriHandler.current
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        TextButton({ browser.openWebPage(provider.privacy) }) { Text("${provider.name} · ${provider.region}") }
+        Text(stringResource(R.string.ai_disclosure))
+        if (provider.zdr) Text(stringResource(R.string.ai_zdr), Modifier.padding(top = Dash.section))
+        TextButton({ browser.openWebPage("https://privacy.stammkneipe.dev/makarra/") }) {
+            Text(stringResource(R.string.ai_policy))
+        }
+        ProminentButton({ model.consent(provider) }, enabled = !model.busy) { Text(stringResource(R.string.ai_accept)) }
+    }
+}
+
+private fun UriHandler.openWebPage(url: String) {
+    if (!url.startsWith("https://")) return
+    try {
+        openUri(url)
+    } catch (ignored: IllegalArgumentException) {
+        // A FOSS device can have no browser installed. Leave the chat navigable.
+    }
+}
+
+@Composable
+private fun Chat(
+    model: AiModel,
+    finish: () -> Unit,
+) {
+    val scroll = rememberScrollState()
+    LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+    Column {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
+            model.turns.forEach { turn ->
+                Surface(
+                    Modifier.align(Alignment.End),
+                    color = dashColors().kraftFill,
+                    contentColor = Color.White,
+                    shape = MaterialTheme.shapes.medium,
+                ) { Text(turn.message, Modifier.padding(12.dp)) }
+                Text(turn.reply, Modifier.padding(vertical = 12.dp))
+            }
+            model.pending?.let { Confirmation(it, model, finish) }
+            if (model.saved) Text(stringResource(R.string.ai_done))
+            if (model.busy) CircularProgressIndicator()
+        }
+        if (model.pending == null && model.draft.isEmpty() && !model.busy) PlanActions(model)
+        Composer(model)
+    }
+}
+
+@Composable
+private fun PlanActions(model: AiModel) {
+    val suggest = stringResource(R.string.ai_suggest)
+    val edit = stringResource(R.string.programs_edit_run)
+    val next = stringResource(R.string.ai_next_workout)
+    val colors = ButtonDefaults.textButtonColors(contentColor = dashColors().kraftFill)
+    FlowRow {
+        TextButton({ model.draft = "$suggest " }, colors = colors) {
+            Text(stringResource(R.string.planning_plan_title))
+        }
+        TextButton({ model.draft = "$edit: " }, colors = colors) { Text(edit) }
+    }
+    TextButton({ model.draft = next }, colors = colors) { Text(next) }
+}
+
+@Composable
+private fun Composer(model: AiModel) {
+    val enabled = !model.busy && model.pending == null
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            model.draft,
+            { if (it.length <= MESSAGE_LIMIT) model.draft = it },
+            Modifier.weight(1f),
+            enabled = enabled,
+            label = { Text(stringResource(R.string.ai_prompt)) },
+            maxLines = 4,
+        )
+        TextButton(model::send, enabled = enabled && model.draft.isNotBlank()) {
+            Text(stringResource(R.string.ai_send))
+        }
+    }
+}
+
+@Composable
+private fun Confirmation(
+    card: AiCard,
+    model: AiModel,
+    finish: () -> Unit,
+) {
+    val label = if (card.kind == "start" && card.destructive) R.string.ai_switch else labels[card.kind]
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Dash.edge)) {
+            card.summary.split("\n\n").forEach { section ->
+                Text(section, Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyLarge)
+            }
+            val fill = if (card.destructive) MaterialTheme.colorScheme.error else dashColors().kraftFill
+            if (label != null) {
+                Button(
+                    onClick = { model.decide(true, finish) },
+                    enabled = !model.busy,
+                    colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = Color.White),
+                ) { Text(stringResource(label)) }
+            }
+            TextButton({ model.decide(false, finish) }, enabled = !model.busy) {
+                Text(stringResource(R.string.ai_dismiss))
+            }
+        }
+    }
+}
+
+private val labels =
+    mapOf(
+        "start" to R.string.ai_start,
+        "ready" to R.string.ai_ready,
+        "schedule" to R.string.ai_ready,
+        "edit" to R.string.programs_edit_run,
+        "days" to R.string.ai_days,
+        "targets" to R.string.ai_targets,
+        "progression" to R.string.ai_progression,
+        "note" to R.string.ai_note,
+        "swap" to R.string.ai_swap,
+        "end" to R.string.ai_end,
+        "delete" to R.string.ai_delete,
+    )

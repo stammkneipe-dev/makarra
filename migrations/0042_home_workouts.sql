@@ -210,3 +210,116 @@ INSERT INTO ready_workout_translations (workout_id, locale, title, description) 
   ('zuhause-ganzkoerper-30', 'en', 'Home Full Body 30 min', 'The longer full-body session, no equipment.'),
   ('zuhause-ganzkoerper-30', 'es', 'Cuerpo completo en casa 30 min', 'La sesión larga de cuerpo completo, sin material.')
 ON CONFLICT (workout_id, locale) DO UPDATE SET title = excluded.title, description = excluded.description;
+
+-- Level 2 (ADR-037): band and kettlebell programs and workouts. requires names the equipment,
+-- so they only show to users who have it. Kettlebell steps go up 4 kg, bands by reps.
+INSERT INTO programs (id, user_id, client_request_id, title, description, experience, equipment,
+  sessions_per_week, weeks, deload_week, deload_load_percent, next_program_id, position, created_at,
+  updated_at) VALUES
+  ('zuhause-band-2', NULL, NULL, 'Zuhause mit Band 2×', 'Zwei Ganzkörper-Trainings im Wechsel, zweimal pro Woche, mit Widerstandsband und Körpergewicht. Das Band wird unter die Füße gestellt, ein Anker an Tür oder Pfosten ist nicht nötig. Wiederholungen steigen jede Einheit; ist das Ende erreicht, nimm ein stärkeres Band.', 'beginner', 'home', 2, 8, NULL, 70, 'zuhause-band-3', 20, '2026-12-19T12:00:00.000Z', '2026-12-19T12:00:00.000Z'),
+  ('zuhause-band-3', NULL, NULL, 'Zuhause mit Band 3×', 'Zwei Ganzkörper-Trainings im Wechsel, dreimal pro Woche, mit Widerstandsband und Körpergewicht. Mehr Sätze und schwerere Varianten für alle, die zuhause weiterkommen wollen. Ist das Ende der Wiederholungen erreicht, nimm ein stärkeres Band.', 'intermediate', 'home', 3, 8, NULL, 70, 'kettlebell-ganzkoerper-2', 21, '2026-12-19T12:00:00.000Z', '2026-12-19T12:00:00.000Z'),
+  ('kettlebell-ganzkoerper-2', NULL, NULL, 'Kettlebell Ganzkörper 2×', 'Zwei Ganzkörper-Trainings im Wechsel, zweimal pro Woche, mit einer Kettlebell und Körpergewicht. Erst mehr Wiederholungen, dann die nächste Kettlebell (meist 4 kg schwerer). Einarmige Übungen gelten pro Seite.', 'beginner', 'home', 2, 8, NULL, 70, 'kurzhantel-ganzkoerper-3', 22, '2026-12-19T12:00:00.000Z', '2026-12-19T12:00:00.000Z')
+ON CONFLICT (id) DO UPDATE SET title = excluded.title, description = excluded.description,
+  experience = excluded.experience, equipment = excluded.equipment,
+  sessions_per_week = excluded.sessions_per_week, weeks = excluded.weeks,
+  deload_week = excluded.deload_week, next_program_id = excluded.next_program_id,
+  position = excluded.position, updated_at = excluded.updated_at
+WHERE programs.user_id IS NULL;
+
+INSERT INTO program_workouts (id, program_id, position, title) VALUES
+  ('zuhause-band-2:a', 'zuhause-band-2', 1, 'Band A'),
+  ('zuhause-band-2:b', 'zuhause-band-2', 2, 'Band B'),
+  ('zuhause-band-3:a', 'zuhause-band-3', 1, 'Band A'),
+  ('zuhause-band-3:b', 'zuhause-band-3', 2, 'Band B'),
+  ('kettlebell-ganzkoerper-2:a', 'kettlebell-ganzkoerper-2', 1, 'Kettlebell A'),
+  ('kettlebell-ganzkoerper-2:b', 'kettlebell-ganzkoerper-2', 2, 'Kettlebell B')
+ON CONFLICT (id) DO UPDATE SET program_id = excluded.program_id, position = excluded.position, title = excluded.title;
+
+INSERT INTO program_exercises (id, workout_id, exercise_id, position, sets, reps, rest_seconds,
+  duration_s, main, progression, notes) VALUES
+  ('zuhause-band-2:a:1', 'zuhause-band-2:a', 'squats-with-bands', 1, 3, 12, 90, NULL, 1, '{"kind":"double","rep_min":12,"rep_max":20,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-2:a:2', 'zuhause-band-2:a', 'incline-push-up', 2, 3, 8, 90, NULL, 0, '{"kind":"double","rep_min":8,"rep_max":15,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-2:a:3', 'zuhause-band-2:a', 'upright-row-with-bands', 3, 3, 12, 60, NULL, 0, '{"kind":"double","rep_min":12,"rep_max":20,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-2:a:4', 'zuhause-band-2:a', 'butt-lift-bridge', 4, 3, 12, 60, NULL, 0, '{"kind":"double","rep_min":12,"rep_max":20,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-2:a:5', 'zuhause-band-2:a', 'plank', 5, 3, 1, 60, 30, 0, '{"kind":"none"}', NULL),
+  ('zuhause-band-2:b:1', 'zuhause-band-2:b', 'band-good-morning', 1, 3, 12, 90, NULL, 1, '{"kind":"double","rep_min":12,"rep_max":20,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-2:b:2', 'zuhause-band-2:b', 'shoulder-press-with-bands', 2, 3, 10, 90, NULL, 0, '{"kind":"double","rep_min":10,"rep_max":15,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-2:b:3', 'zuhause-band-2:b', 'band-pull-apart', 3, 3, 15, 60, NULL, 0, '{"kind":"double","rep_min":15,"rep_max":25,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-2:b:4', 'zuhause-band-2:b', 'monster-walk', 4, 2, 10, 60, NULL, 0, '{"kind":"double","rep_min":10,"rep_max":20,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-2:b:5', 'zuhause-band-2:b', 'dead-bug', 5, 2, 8, 60, NULL, 0, '{"kind":"double","rep_min":8,"rep_max":12,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-3:a:1', 'zuhause-band-3:a', 'squats-with-bands', 1, 4, 15, 90, NULL, 1, '{"kind":"double","rep_min":15,"rep_max":25,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-3:a:2', 'zuhause-band-3:a', 'pushups', 2, 4, 8, 90, NULL, 0, '{"kind":"double","rep_min":8,"rep_max":15,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-3:a:3', 'zuhause-band-3:a', 'upright-row-with-bands', 3, 3, 12, 60, NULL, 0, '{"kind":"double","rep_min":12,"rep_max":20,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-3:a:4', 'zuhause-band-3:a', 'single-leg-glute-bridge', 4, 3, 10, 60, NULL, 0, '{"kind":"double","rep_min":10,"rep_max":15,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-3:a:5', 'zuhause-band-3:a', 'lateral-raise-with-bands', 5, 3, 12, 60, NULL, 0, '{"kind":"double","rep_min":12,"rep_max":20,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-3:a:6', 'zuhause-band-3:a', 'plank', 6, 3, 1, 60, 45, 0, '{"kind":"none"}', NULL),
+  ('zuhause-band-3:b:1', 'zuhause-band-3:b', 'band-good-morning', 1, 4, 12, 90, NULL, 1, '{"kind":"double","rep_min":12,"rep_max":20,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-3:b:2', 'zuhause-band-3:b', 'shoulder-press-with-bands', 2, 4, 10, 90, NULL, 0, '{"kind":"double","rep_min":10,"rep_max":15,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-3:b:3', 'zuhause-band-3:b', 'band-pull-apart', 3, 3, 15, 60, NULL, 0, '{"kind":"double","rep_min":15,"rep_max":25,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-3:b:4', 'zuhause-band-3:b', 'step-up-with-knee-raise', 4, 3, 10, 60, NULL, 0, '{"kind":"double","rep_min":10,"rep_max":15,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-3:b:5', 'zuhause-band-3:b', 'calf-raises-with-bands', 5, 3, 15, 60, NULL, 0, '{"kind":"double","rep_min":15,"rep_max":25,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('zuhause-band-3:b:6', 'zuhause-band-3:b', 'side-bridge', 6, 3, 1, 45, 30, 0, '{"kind":"none"}', NULL),
+  ('kettlebell-ganzkoerper-2:a:1', 'kettlebell-ganzkoerper-2:a', 'goblet-squat', 1, 3, 8, 90, NULL, 1, '{"kind":"double","rep_min":8,"rep_max":15,"increment_kg":4,"deload_after":3,"deload_percent":10}', NULL),
+  ('kettlebell-ganzkoerper-2:a:2', 'kettlebell-ganzkoerper-2:a', 'one-arm-kettlebell-floor-press', 2, 3, 8, 90, NULL, 0, '{"kind":"double","rep_min":8,"rep_max":12,"increment_kg":4,"deload_after":3,"deload_percent":10}', NULL),
+  ('kettlebell-ganzkoerper-2:a:3', 'kettlebell-ganzkoerper-2:a', 'one-arm-kettlebell-row', 3, 3, 8, 90, NULL, 0, '{"kind":"double","rep_min":8,"rep_max":12,"increment_kg":4,"deload_after":3,"deload_percent":10}', NULL),
+  ('kettlebell-ganzkoerper-2:a:4', 'kettlebell-ganzkoerper-2:a', 'butt-lift-bridge', 4, 3, 12, 60, NULL, 0, '{"kind":"double","rep_min":12,"rep_max":20,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('kettlebell-ganzkoerper-2:a:5', 'kettlebell-ganzkoerper-2:a', 'plank', 5, 3, 1, 60, 30, 0, '{"kind":"none"}', NULL),
+  ('kettlebell-ganzkoerper-2:b:1', 'kettlebell-ganzkoerper-2:b', 'one-arm-kettlebell-swings', 1, 3, 10, 90, NULL, 1, '{"kind":"double","rep_min":10,"rep_max":15,"increment_kg":4,"deload_after":3,"deload_percent":10}', NULL),
+  ('kettlebell-ganzkoerper-2:b:2', 'kettlebell-ganzkoerper-2:b', 'one-arm-kettlebell-military-press-to-the-side', 2, 3, 6, 90, NULL, 0, '{"kind":"double","rep_min":6,"rep_max":10,"increment_kg":4,"deload_after":3,"deload_percent":10}', NULL),
+  ('kettlebell-ganzkoerper-2:b:3', 'kettlebell-ganzkoerper-2:b', 'kettlebell-one-legged-deadlift', 3, 3, 6, 90, NULL, 0, '{"kind":"double","rep_min":6,"rep_max":10,"increment_kg":4,"deload_after":3,"deload_percent":10}', NULL),
+  ('kettlebell-ganzkoerper-2:b:4', 'kettlebell-ganzkoerper-2:b', 'pushups', 4, 3, 6, 90, NULL, 0, '{"kind":"double","rep_min":6,"rep_max":12,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL),
+  ('kettlebell-ganzkoerper-2:b:5', 'kettlebell-ganzkoerper-2:b', 'dead-bug', 5, 2, 8, 60, NULL, 0, '{"kind":"double","rep_min":8,"rep_max":12,"increment_kg":0,"deload_after":3,"deload_percent":10}', NULL)
+ON CONFLICT (id) DO UPDATE SET exercise_id = excluded.exercise_id, position = excluded.position,
+  sets = excluded.sets, reps = excluded.reps, rest_seconds = excluded.rest_seconds,
+  duration_s = excluded.duration_s, main = excluded.main, progression = excluded.progression, notes = excluded.notes;
+
+INSERT INTO program_translations (program_id, locale, title, description) VALUES
+  ('zuhause-band-2', 'en', 'Home with Band 2×', 'Two full-body workouts in rotation, twice a week, with a resistance band and bodyweight. You stand on the band, no door anchor needed. Reps go up every session; at the top, switch to a stronger band.'),
+  ('zuhause-band-2', 'es', 'En casa con banda 2×', 'Dos entrenamientos de cuerpo completo que se alternan, dos veces por semana, con banda elástica y peso corporal. Pisas la banda, no hace falta anclaje. Las repeticiones suben en cada sesión; al llegar arriba, usa una banda más fuerte.'),
+  ('zuhause-band-3', 'en', 'Home with Band 3×', 'Two full-body workouts in rotation, three times a week, with a resistance band and bodyweight. More sets and harder variations for getting further at home. At the top of the reps, switch to a stronger band.'),
+  ('zuhause-band-3', 'es', 'En casa con banda 3×', 'Dos entrenamientos de cuerpo completo que se alternan, tres veces por semana, con banda elástica y peso corporal. Más series y variantes más duras para avanzar en casa. Al llegar al máximo de repeticiones, usa una banda más fuerte.'),
+  ('kettlebell-ganzkoerper-2', 'en', 'Kettlebell Full Body 2×', 'Two full-body workouts in rotation, twice a week, with one kettlebell and bodyweight. First more reps, then the next kettlebell (usually 4 kg heavier). One-arm exercises count per side.'),
+  ('kettlebell-ganzkoerper-2', 'es', 'Kettlebell cuerpo completo 2×', 'Dos entrenamientos de cuerpo completo que se alternan, dos veces por semana, con una kettlebell y peso corporal. Primero más repeticiones, luego la siguiente kettlebell (normalmente 4 kg más). Los ejercicios a un brazo cuentan por lado.')
+ON CONFLICT (program_id, locale) DO UPDATE SET title = excluded.title, description = excluded.description;
+
+INSERT INTO program_workout_translations (workout_id, locale, title) VALUES
+  ('zuhause-band-2:a', 'en', 'Band A'),
+  ('zuhause-band-2:a', 'es', 'Banda A'),
+  ('zuhause-band-2:b', 'en', 'Band B'),
+  ('zuhause-band-2:b', 'es', 'Banda B'),
+  ('zuhause-band-3:a', 'en', 'Band A'),
+  ('zuhause-band-3:a', 'es', 'Banda A'),
+  ('zuhause-band-3:b', 'en', 'Band B'),
+  ('zuhause-band-3:b', 'es', 'Banda B'),
+  ('kettlebell-ganzkoerper-2:a', 'en', 'Kettlebell A'),
+  ('kettlebell-ganzkoerper-2:a', 'es', 'Kettlebell A'),
+  ('kettlebell-ganzkoerper-2:b', 'en', 'Kettlebell B'),
+  ('kettlebell-ganzkoerper-2:b', 'es', 'Kettlebell B')
+ON CONFLICT (workout_id, locale) DO UPDATE SET title = excluded.title;
+
+INSERT INTO ready_workouts (id, title, description, categories, position, created_at, updated_at) VALUES
+  ('zuhause-band-15', 'Band Ganzkörper 15 min', 'Ganzkörper mit Widerstandsband, ohne Anker.', '["home","full_body"]', 6, '2026-12-19T12:00:00.000Z', '2026-12-19T12:00:00.000Z'),
+  ('zuhause-kettlebell-15', 'Kettlebell Ganzkörper 15 min', 'Ganzkörper mit einer Kettlebell. Einarmige Übungen gelten pro Seite.', '["home","full_body"]', 7, '2026-12-19T12:00:00.000Z', '2026-12-19T12:00:00.000Z')
+ON CONFLICT (id) DO UPDATE SET title = excluded.title, description = excluded.description,
+  categories = excluded.categories, position = excluded.position, updated_at = excluded.updated_at;
+
+INSERT INTO ready_workout_exercises (id, workout_id, exercise_id, position, sets, reps, rest_seconds, duration_s) VALUES
+  ('zuhause-band-15:1', 'zuhause-band-15', 'squats-with-bands', 1, 3, 12, 30, NULL),
+  ('zuhause-band-15:2', 'zuhause-band-15', 'shoulder-press-with-bands', 2, 3, 10, 30, NULL),
+  ('zuhause-band-15:3', 'zuhause-band-15', 'upright-row-with-bands', 3, 3, 12, 30, NULL),
+  ('zuhause-band-15:4', 'zuhause-band-15', 'band-pull-apart', 4, 2, 15, 30, NULL),
+  ('zuhause-band-15:5', 'zuhause-band-15', 'band-good-morning', 5, 2, 12, 30, NULL),
+  ('zuhause-kettlebell-15:1', 'zuhause-kettlebell-15', 'goblet-squat', 1, 3, 10, 30, NULL),
+  ('zuhause-kettlebell-15:2', 'zuhause-kettlebell-15', 'one-arm-kettlebell-swings', 2, 3, 10, 30, NULL),
+  ('zuhause-kettlebell-15:3', 'zuhause-kettlebell-15', 'one-arm-kettlebell-row', 3, 2, 8, 30, NULL),
+  ('zuhause-kettlebell-15:4', 'zuhause-kettlebell-15', 'one-arm-kettlebell-floor-press', 4, 2, 8, 30, NULL),
+  ('zuhause-kettlebell-15:5', 'zuhause-kettlebell-15', 'plank', 5, 2, 1, 30, 30)
+ON CONFLICT (id) DO UPDATE SET exercise_id = excluded.exercise_id, position = excluded.position,
+  sets = excluded.sets, reps = excluded.reps, rest_seconds = excluded.rest_seconds, duration_s = excluded.duration_s;
+
+INSERT INTO ready_workout_translations (workout_id, locale, title, description) VALUES
+  ('zuhause-band-15', 'en', 'Band Full Body 15 min', 'Full body with a resistance band, no anchor.'),
+  ('zuhause-band-15', 'es', 'Cuerpo completo con banda 15 min', 'Cuerpo completo con banda elástica, sin anclaje.'),
+  ('zuhause-kettlebell-15', 'en', 'Kettlebell Full Body 15 min', 'Full body with one kettlebell. One-arm exercises count per side.'),
+  ('zuhause-kettlebell-15', 'es', 'Kettlebell cuerpo completo 15 min', 'Cuerpo completo con una kettlebell. Los ejercicios a un brazo cuentan por lado.')
+ON CONFLICT (workout_id, locale) DO UPDATE SET title = excluded.title, description = excluded.description;

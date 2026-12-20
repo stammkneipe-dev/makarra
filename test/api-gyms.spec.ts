@@ -18,6 +18,18 @@ const GymSchema = z.strictObject({
       "other",
     ]),
   ),
+  equipment_detail: z.array(z.string()),
+  weights: z.array(
+    z.strictObject({
+      equipment: z.string(),
+      exercise_id: z.string().nullable(),
+      ranges: z.array(
+        z.strictObject({ min_kg: z.number(), max_kg: z.number(), step_kg: z.number() }),
+      ),
+    }),
+  ),
+  exercise_allow: z.array(z.string()),
+  exercise_deny: z.array(z.string()),
   active: z.boolean(),
   created_at: z.string(),
 });

@@ -123,6 +123,11 @@ struct FirstRunHealth: View {
 
 struct FirstRunPlan: View {
     let model: FirstRunModel
+    @State private var coach = false
+    @State private var available: Bool?
+    @State private var local = false
+    @State private var preferences = ""
+    @State private var opening: String?
 
     private var saving: Bool { model.finishState == .saving }
 
@@ -133,6 +138,43 @@ struct FirstRunPlan: View {
     var body: some View {
         Text("Dein Wochenziel: \(model.answers.frequency.weeklyTarget) Krafttrainings")
             .typeRole(.body)
+            .task { available = await AICoach.available(in: model.app) }
+        Group {
+            if let failure {
+                Text("Das Wochenziel konnte nicht gespeichert werden: \(failure.userMessage)")
+                    .typeRole(.subhead).foregroundStyle(Color.danger)
+                Button("Erneut versuchen") { finish(opening) }.buttonStyle(.firstRunPrimary)
+                Button("Ohne Speichern fortfahren") { model.skipFinish(opening: opening) }
+                    .buttonStyle(.firstRunSecondary)
+            } else {
+                if available == true {
+                    Text("Der KI-Coach berücksichtigt deine Erfahrung, Geräte und Trainingstage. Du entscheidest, ob du den Plan übernimmst.")
+                    TextField("Ziel und Zeit pro Training (optional)", text: $preferences, axis: .vertical)
+                        .textFieldStyle(.roundedBorder).lineLimit(1...4)
+                    Button("Mit KI-Coach planen") { coach = true }
+                        .buttonStyle(.firstRunPrimary).disabled(preferences.utf16.count > 800)
+                    if !local {
+                        Button("Vorschlag ohne KI") { local = true }.buttonStyle(.firstRunSecondary)
+                    }
+                }
+                if local || available == false {
+                    localPlan
+                } else if available == nil {
+                    ProgressView()
+                }
+                Button("Später entscheiden") { finish(nil) }.buttonStyle(.firstRunQuiet)
+            }
+        }
+        .disabled(saving)
+        .sheet(isPresented: $coach) {
+            AICoach(app: model.app, answers: model.answers, preferences: preferences) {
+                opening = nil
+                await model.finish(opening: nil)
+            }
+        }
+    }
+
+    @ViewBuilder private var localPlan: some View {
         switch model.programs {
         case .loading:
             FirstRunPlanCard(program: nil)
@@ -140,37 +182,13 @@ struct FirstRunPlan: View {
             // `pick` falls back to the first built-in plan when the suggested id is missing.
             if let pick = model.suggestion {
                 FirstRunPlanCard(program: pick.best)
-                if let failure {
-                    Text("Das Wochenziel konnte nicht gespeichert werden: \(failure.userMessage)")
-                        .typeRole(.subhead)
-                        .foregroundStyle(Color.danger)
-                    Button { finish(pick.best.id) } label: {
-                        Text("Erneut versuchen")
-                    }
-                    .buttonStyle(.firstRunPrimary)
-                    .disabled(saving)
-                    Button { model.skipFinish(opening: pick.best.id) } label: {
-                        Text("Ohne Speichern fortfahren")
-                    }
-                    .buttonStyle(.firstRunSecondary)
-                    .disabled(saving)
-                } else {
-                    Button { finish(pick.best.id) } label: {
-                        Text("Plan ansehen")
-                    }
-                    .buttonStyle(.firstRunPrimary)
-                    .disabled(saving)
-                    Button { finish(nil) } label: {
-                        Text("Später entscheiden")
-                    }
-                    .buttonStyle(.firstRunSecondary)
-                    .disabled(saving)
-                }
+                Button("Plan ansehen") { finish(pick.best.id) }.buttonStyle(.firstRunPrimary)
             }
         }
     }
 
     private func finish(_ id: String?) {
+        opening = id
         Task { await model.finish(opening: id) }
     }
 }
