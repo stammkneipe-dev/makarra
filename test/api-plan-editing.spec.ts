@@ -205,3 +205,52 @@ describe("plan editing ownership and detection", () => {
     expect(planById(await plansOf(token), plan?.id)?.planned_on).toBe("2026-12-02");
   });
 });
+
+describe("queued cancel", () => {
+  it("clears only the start lock it saw and is idempotent when already clear", async () => {
+    const token = await userToken("pe-cancel-expected");
+    const plan = await planAt(token, "2026-12-02");
+    const path = "/api/plans/" + plan.id;
+
+    const first = PlanSchema.parse(
+      await (await sendAt(NOW, token, "POST", path + "/start", "{}")).json(),
+    );
+
+    const expected = first.started_at;
+
+    await sendAt(NOW, token, "POST", path + "/cancel", "{}");
+
+    const second = PlanSchema.parse(
+      await (await sendAt(NOW + 1000, token, "POST", path + "/start", "{}")).json(),
+    );
+
+    expect(second.started_at).not.toBe(expected);
+
+    const stale = await sendAt(
+      NOW + 1000,
+      token,
+      "POST",
+      path + "/cancel",
+      JSON.stringify({ expected_started_at: expected }),
+    );
+
+    expect(stale.status).toBe(409);
+    expect(reasonOf(ConflictReasonSchema.parse(await stale.json()))).toBe("stale");
+
+    const cancel = (at: number) =>
+      sendAt(
+        at,
+        token,
+        "POST",
+        path + "/cancel",
+        JSON.stringify({ expected_started_at: second.started_at }),
+      );
+
+    expect((await cancel(NOW + 1000)).status).toBe(200);
+    expect((await cancel(NOW + 1000)).headers.get("X-Idempotent-Replay")).toBe("true");
+
+    await sendAt(NOW + 2000, token, "POST", path + "/start", "{}");
+
+    expect((await sendAt(NOW + 2000, token, "POST", path + "/cancel")).status).toBe(200);
+  });
+});

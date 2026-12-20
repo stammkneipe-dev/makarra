@@ -1,4 +1,15 @@
 export const planEditingSchemas = {
+  CancelPlan: {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      expected_started_at: {
+        type: ["string", "null"],
+        description:
+          "The started_at the client last saw. Omit for the legacy unconditional cancel. A mismatch is 409 with details.reason stale; an already clear unit is 200.",
+      },
+    },
+  },
   PlanSeriesSource: {
     oneOf: [
       {

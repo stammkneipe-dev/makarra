@@ -63,12 +63,22 @@ export const planEditingPaths = {
     post: {
       summary: "Cancel a started unit",
       description:
-        "Clears started_at, sets cancelled_at and releases the unit for edits. Idempotent when it was not started.",
+        "Clears started_at, sets cancelled_at and releases the unit for edits. Idempotent when it was not started. An optional expected_started_at makes a queued offline cancel safe: it only clears the lock it saw, a newer start is 409 stale.",
       security: [{ bearerAuth: [] }],
+      requestBody: {
+        required: false,
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/CancelPlan" },
+          },
+        },
+      },
       responses: {
         "200": planResponse,
+        "400": error("Validation"),
         "401": unauthorized,
         "404": error("Missing"),
+        "409": error("The start lock changed since the client read it"),
       },
     },
   },

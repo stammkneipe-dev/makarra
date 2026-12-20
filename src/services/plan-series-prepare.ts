@@ -76,20 +76,71 @@ async function sourceOf(
 function weekdayChange(
   source: SeriesSource,
   weekdays: readonly Weekday[],
+  weekOnly: boolean,
 ): PreparedChange | SeriesFailure {
-  if (source.kind === "program" && weekdays.length !== source.run.sessions_per_week)
+  if (source.kind === "program") {
+    const sessions = source.run.sessions_per_week;
+
+    // A permanent change keeps the program's frequency; a week change may only reduce it,
+    // and only together with explicit skips (checked once the week's plans are loaded).
+    if (!weekOnly && weekdays.length !== sessions)
+      return {
+        ok: false,
+        status: 400,
+        body: validationError("The program keeps its sessions per week.", [
+          { path: "weekdays", message: "Expected " + String(sessions) + " weekdays." },
+        ]),
+      };
+
+    if (weekOnly && weekdays.length > sessions)
+      return {
+        ok: false,
+        status: 400,
+        body: validationError("A week change does not add program sessions.", [
+          { path: "weekdays", message: "At most " + String(sessions) + " weekdays." },
+        ]),
+      };
+  }
+
+  return { change: { kind: "weekdays", weekdays }, preparedExercises: undefined };
+}
+
+/** A reduced week list must skip every removed day that still has an editable unit. */
+function missingSkipRefusal(
+  plans: readonly SeriesPlan[],
+  oldWeekdays: readonly Weekday[],
+  newWeekdays: readonly Weekday[],
+  skipIds: readonly string[],
+  weekStart: string,
+): SeriesFailure | undefined {
+  const removed = new Set(oldWeekdays.filter((day) => !newWeekdays.includes(day)));
+  const weekEnd = addDays(weekStart, 6);
+
+  for (const plan of plans) {
+    if (
+      plan.planned_on < weekStart ||
+      plan.planned_on > weekEnd ||
+      plan.status !== "planned" ||
+      plan.started_at !== null ||
+      plan.edited_at !== null ||
+      !removed.has(plan.origin_weekday) ||
+      skipIds.includes(plan.id)
+    )
+      continue;
+
     return {
       ok: false,
       status: 400,
-      body: validationError("The program keeps its sessions per week.", [
+      body: validationError("Skip the removed day explicitly.", [
         {
-          path: "weekdays",
-          message: "Expected " + String(source.run.sessions_per_week) + " weekdays.",
+          path: "skip_plan_ids",
+          message: "Add " + plan.id + " for " + plan.planned_on + ".",
         },
       ]),
     };
+  }
 
-  return { change: { kind: "weekdays", weekdays }, preparedExercises: undefined };
+  return undefined;
 }
 
 async function exerciseChange(
@@ -119,13 +170,18 @@ async function exerciseChange(
 }
 
 function skipRefusal(
-  plans: readonly { readonly id: string; readonly started_at: string | null }[],
+  plans: readonly {
+    readonly id: string;
+    readonly started_at: string | null;
+    readonly planned_on: string;
+  }[],
   ids: readonly string[],
+  weekStart: string | null,
 ): SeriesFailure | undefined {
   for (const id of ids) {
     const plan = plans.find((candidate) => candidate.id === id);
 
-    if (plan === undefined)
+    if (plan === undefined || (weekStart !== null && plan.planned_on > addDays(weekStart, 6)))
       return {
         ok: false,
         status: 400,
@@ -168,6 +224,29 @@ async function buildPreview(
   });
 }
 
+/** Only a week-scoped reduction may drop weekdays, and only with a skip for each removed day. */
+function reducedWeekRefusal(
+  input: Readonly<SeriesPreviewBody>,
+  source: SeriesSource,
+  plans: readonly SeriesPlan[],
+  skipIds: readonly string[],
+): SeriesFailure | undefined {
+  if (
+    input.week_start === undefined ||
+    input.change.kind !== "weekdays" ||
+    input.change.weekdays.length >= source.weekdays.length
+  )
+    return undefined;
+
+  return missingSkipRefusal(
+    plans,
+    source.weekdays,
+    input.change.weekdays,
+    skipIds,
+    input.week_start,
+  );
+}
+
 /** Reads source and plans, validates the change and builds the pure preview. No writes. */
 export async function prepareSeries(
   db: Readonly<D1Database>,
@@ -185,14 +264,19 @@ export async function prepareSeries(
 
   const changed =
     input.change.kind === "weekdays"
-      ? weekdayChange(source, input.change.weekdays)
+      ? weekdayChange(source, input.change.weekdays, input.week_start !== undefined)
       : await exerciseChange(db, plans, input.change, userId);
 
   if ("ok" in changed) return changed;
 
-  const refused = skipRefusal(plans, input.skip_plan_ids ?? []);
+  const skipIds = input.skip_plan_ids ?? [];
+  const refused = skipRefusal(plans, skipIds, input.week_start ?? null);
 
   if (refused !== undefined) return refused;
+
+  const missing = reducedWeekRefusal(input, source, plans, skipIds);
+
+  if (missing !== undefined) return missing;
 
   const preview = await buildPreview(db, input, source, plans, changed, today);
 

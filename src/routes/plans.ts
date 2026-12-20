@@ -3,7 +3,12 @@ import { planSeriesRoutes } from "./plan-series";
 import { findPlan, findPlanByRequest, insertPlan, listPlans } from "../db/plans";
 import { berlinToday } from "../domain/dates";
 import { validationError } from "../http";
-import { planCreateSchema, planListQuerySchema, planPatchSchema } from "../plan-schemas";
+import {
+  cancelPlanSchema,
+  planCreateSchema,
+  planListQuerySchema,
+  planPatchSchema,
+} from "../plan-schemas";
 import { zodIssues } from "../schemas";
 import {
   cancelPlan,
@@ -54,12 +59,18 @@ function planEditRoutes(clock: Clock): Hono<TrainingEnv> {
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.post("/api/plans/:id/cancel", async (c) => {
+    const body = cancelPlanSchema.safeParse(await c.req.json().catch(() => ({})));
+
+    if (!body.success)
+      return c.json(validationError("Invalid cancel body.", zodIssues(body.error.issues)), 400);
+
     const result = await cancelPlan(
       c.env.DB,
       c.req.param("id"),
       c.get("userId"),
       new Date(clock()).toISOString(),
       c.get("locale"),
+      body.data.expected_started_at,
     );
 
     if (!result.ok) return c.json(result.body, result.status);

@@ -1690,6 +1690,80 @@
         },
         "description": "A training plan a coach agent writes ahead of time. The app works through it and links the finished strength session."
       },
+      "PlanOrigin": {
+        "description": "Where a plan came from (ADR-042). origin_on is the series slot and stays when planned_on moves; a permanent weekday change rewrites it.",
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["kind", "origin_on", "origin_weekday", "moved"],
+            "properties": {
+              "kind": {
+                "const": "manual"
+              },
+              "origin_on": {
+                "type": "string",
+                "format": "date"
+              },
+              "origin_weekday": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "moved": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["kind", "template_id", "origin_on", "origin_weekday", "moved"],
+            "properties": {
+              "kind": {
+                "const": "routine"
+              },
+              "template_id": {
+                "type": "string"
+              },
+              "origin_on": {
+                "type": "string",
+                "format": "date"
+              },
+              "origin_weekday": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "moved": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["kind", "program_run_id", "origin_on", "origin_weekday", "moved"],
+            "properties": {
+              "kind": {
+                "const": "program"
+              },
+              "program_run_id": {
+                "type": "string"
+              },
+              "origin_on": {
+                "type": "string",
+                "format": "date"
+              },
+              "origin_weekday": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "moved": {
+                "type": "boolean"
+              }
+            }
+          }
+        ]
+      },
       "PlanCreate": {
         "type": "object",
         "required": ["planned_on", "title", "exercises"],
@@ -1904,6 +1978,50 @@
           },
           "achieved": {
             "type": "boolean"
+          }
+        }
+      },
+      "PlanEditing": {
+        "type": "object",
+        "required": [
+          "version",
+          "start",
+          "cancel",
+          "move",
+          "edit_exercises",
+          "series_preview",
+          "series_apply",
+          "week_scope",
+          "revision"
+        ],
+        "properties": {
+          "version": {
+            "const": 1
+          },
+          "start": {
+            "const": true
+          },
+          "cancel": {
+            "const": true
+          },
+          "move": {
+            "const": true
+          },
+          "edit_exercises": {
+            "const": true
+          },
+          "series_preview": {
+            "const": true
+          },
+          "series_apply": {
+            "const": true
+          },
+          "week_scope": {
+            "const": true,
+            "description": "Preview and apply accept week_start."
+          },
+          "revision": {
+            "const": "updated_at"
           }
         }
       },
@@ -4546,123 +4664,15 @@
           "propertyName": "kind"
         }
       },
-      "PlanEditing": {
+      "CancelPlan": {
         "type": "object",
-        "required": [
-          "version",
-          "start",
-          "cancel",
-          "move",
-          "edit_exercises",
-          "series_preview",
-          "series_apply",
-          "week_scope",
-          "revision"
-        ],
+        "additionalProperties": false,
         "properties": {
-          "version": {
-            "const": 1
-          },
-          "start": {
-            "const": true
-          },
-          "cancel": {
-            "const": true
-          },
-          "move": {
-            "const": true
-          },
-          "edit_exercises": {
-            "const": true
-          },
-          "series_preview": {
-            "const": true
-          },
-          "series_apply": {
-            "const": true
-          },
-          "week_scope": {
-            "const": true,
-            "description": "Preview and apply accept week_start."
-          },
-          "revision": {
-            "const": "updated_at"
+          "expected_started_at": {
+            "type": ["string", "null"],
+            "description": "The started_at the client last saw. Omit for the legacy unconditional cancel. A mismatch is 409 with details.reason stale; an already clear unit is 200."
           }
         }
-      },
-      "PlanOrigin": {
-        "description": "Where a plan came from (ADR-042). origin_on is the series slot and stays when planned_on moves; a permanent weekday change rewrites it.",
-        "oneOf": [
-          {
-            "type": "object",
-            "required": ["kind", "origin_on", "origin_weekday", "moved"],
-            "properties": {
-              "kind": {
-                "const": "manual"
-              },
-              "origin_on": {
-                "type": "string",
-                "format": "date"
-              },
-              "origin_weekday": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 7
-              },
-              "moved": {
-                "type": "boolean"
-              }
-            }
-          },
-          {
-            "type": "object",
-            "required": ["kind", "template_id", "origin_on", "origin_weekday", "moved"],
-            "properties": {
-              "kind": {
-                "const": "routine"
-              },
-              "template_id": {
-                "type": "string"
-              },
-              "origin_on": {
-                "type": "string",
-                "format": "date"
-              },
-              "origin_weekday": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 7
-              },
-              "moved": {
-                "type": "boolean"
-              }
-            }
-          },
-          {
-            "type": "object",
-            "required": ["kind", "program_run_id", "origin_on", "origin_weekday", "moved"],
-            "properties": {
-              "kind": {
-                "const": "program"
-              },
-              "program_run_id": {
-                "type": "string"
-              },
-              "origin_on": {
-                "type": "string",
-                "format": "date"
-              },
-              "origin_weekday": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 7
-              },
-              "moved": {
-                "type": "boolean"
-              }
-            }
-          }
-        ]
       },
       "PlanSeriesSource": {
         "oneOf": [
@@ -13561,12 +13571,22 @@
       ],
       "post": {
         "summary": "Cancel a started unit",
-        "description": "Clears started_at, sets cancelled_at and releases the unit for edits. Idempotent when it was not started.",
+        "description": "Clears started_at, sets cancelled_at and releases the unit for edits. Idempotent when it was not started. An optional expected_started_at makes a queued offline cancel safe: it only clears the lock it saw, a newer start is 409 stale.",
         "security": [
           {
             "bearerAuth": []
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelPlan"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Plan",
@@ -13574,6 +13594,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -13590,6 +13620,16 @@
           },
           "404": {
             "description": "Missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The start lock changed since the client read it",
             "content": {
               "application/json": {
                 "schema": {

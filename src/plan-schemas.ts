@@ -128,3 +128,8 @@ export const planSetRowSchema = z.object({
 });
 
 export type PlanPatch = z.infer<typeof planPatchSchema>;
+
+/** Optional body of POST /api/plans/{id}/cancel (ADR-042): the start lock the client saw. */
+export const cancelPlanSchema = z
+  .strictObject({ expected_started_at: z.string().min(1).max(60).nullable().optional() })
+  .readonly();

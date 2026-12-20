@@ -1,4 +1,5 @@
-import { addDays, isoWeekStart, isoWeekday } from "./dates";
+import { addDays, isoWeekday } from "./dates";
+import { entry, targetDate } from "./plan-series-entries";
 import { seriesRevision } from "./plan-series-revision";
 import type { DateString, Weekday } from "../types";
 import type {
@@ -72,29 +73,6 @@ function keepReason(
   return undefined;
 }
 
-function entry(
-  plan: Readonly<SeriesPlan>,
-  action: SeriesEntry["action"],
-  reason: SeriesEntry["reason"],
-  toOn: DateString,
-): SeriesEntry {
-  return {
-    plan_id: plan.id,
-    action,
-    reason,
-    from_on: plan.planned_on,
-    to_on: toOn,
-    from_weekday: isoWeekday(plan.planned_on),
-    to_weekday: isoWeekday(toOn),
-    title: plan.title,
-    program_session: plan.program_session,
-  };
-}
-
-function targetDate(plan: Readonly<SeriesPlan>, weekday: Weekday): DateString {
-  return addDays(isoWeekStart(plan.planned_on), weekday - 1);
-}
-
 function weekdayEntries(
   input: Readonly<SeriesPreviewInput> & {
     readonly change: { readonly kind: "weekdays"; readonly weekdays: readonly Weekday[] };
@@ -118,9 +96,14 @@ function weekdayEntries(
       continue;
     }
 
+    const reduced =
+      input.weekStart !== null && input.change.weekdays.length < input.oldWeekdays.length;
+
     const target = targetDate(
       plan,
-      weekdayTarget(plan.origin_weekday, input.oldWeekdays, input.change.weekdays),
+      reduced
+        ? plan.origin_weekday
+        : weekdayTarget(plan.origin_weekday, input.oldWeekdays, input.change.weekdays),
     );
 
     if (target < floor) {
