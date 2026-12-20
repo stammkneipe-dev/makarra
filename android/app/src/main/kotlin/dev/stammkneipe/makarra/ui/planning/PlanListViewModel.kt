@@ -142,6 +142,10 @@ class PlanListViewModel(
         val offlineOverlay = beforeFlush.filterNot { it.id in parked }
         val today = DefaultCalendarRules.berlinToday(clock())
         val shown = range ?: PlanRange.around(today)
+        if (mutableState.value.range != shown) {
+            // Another week: the old week's rows must not stand under the new dates while it loads.
+            mutableState.update { it.copy(range = shown, plans = Load.Loading) }
+        }
         showMirror(shown)
         val plans = signedIn(onUnauthorized) { mirror.refreshPlans(shown.from, shown.to) }
         val templates = signedIn(onUnauthorized) { mirror.refreshTemplates() }

@@ -57,6 +57,9 @@ class PlanWeekUiTest {
     fun theDisplayedWeekIsLoadedAndTheArrowsMoveIt() {
         show()
         assertTrue("plans 2026-12-07 2026-12-13" in api.calls, api.calls.toString())
+        // Neutral title: the shown week is not always the current one.
+        compose.onNodeWithText("Woche").assertExists()
+        compose.onNodeWithText("Diese Woche").assertDoesNotExist()
 
         compose.onNodeWithContentDescription("Nächste Woche").performClick()
         compose.waitForIdle()

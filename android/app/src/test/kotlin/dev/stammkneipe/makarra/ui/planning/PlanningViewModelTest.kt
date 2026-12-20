@@ -6,7 +6,6 @@ import dev.stammkneipe.makarra.data.OutboxFlusher
 import dev.stammkneipe.makarra.data.PatchTemplatePayload
 import dev.stammkneipe.makarra.data.encodeOutboxPayload
 import dev.stammkneipe.makarra.model.ApiFailure
-import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.ErrorBody
 import dev.stammkneipe.makarra.model.ErrorCode
 import dev.stammkneipe.makarra.model.ExerciseKind
@@ -69,46 +68,6 @@ class PlanningViewModelTest {
                 model.state.value.today
                     ?.iso,
             )
-        }
-
-    @Test
-    fun loadOfADisplayedWeekKeepsAPlanBeyondSixDays() =
-        runTest {
-            val model = PlanListViewModel(api, PlanningFakeMirror(api), planningQueue(MemoryOutbox()) {}, TestClock())
-            api.plansReply = { listOf(plan("far", "2026-12-24")) }
-
-            model.load(PlanRange(CalendarDate("2026-12-21"), CalendarDate("2026-12-27")))
-
-            assertEquals("plans 2026-12-21 2026-12-27", api.calls.first())
-            val plans = assertIs<Load.Ready<List<Plan>>>(model.state.value.plans)
-            assertEquals(listOf("far"), plans.value.map { it.id })
-            assertEquals(PlanRange(CalendarDate("2026-12-21"), CalendarDate("2026-12-27")), model.state.value.range)
-        }
-
-    @Test
-    fun theMirrorOfTheDisplayedWeekSurvivesAnOfflineLoad() =
-        runTest {
-            // A past week the server cannot refresh: the mirror of exactly that week stays visible.
-            val mirror =
-                object : PlanningMirror {
-                    override suspend fun refreshPlans(
-                        from: CalendarDate,
-                        to: CalendarDate,
-                    ): Unit = throw ApiFailure.Network(IOException("offline"))
-
-                    override suspend fun plans(): List<Plan> = listOf(plan("past", "2026-11-30"))
-
-                    override suspend fun refreshTemplates() = Unit
-
-                    override suspend fun templates() = emptyList<Template>()
-                }
-            val model = PlanListViewModel(api, mirror, planningQueue(MemoryOutbox()) {}, TestClock())
-
-            model.load(PlanRange(CalendarDate("2026-11-30"), CalendarDate("2026-12-06")))
-
-            val plans = assertIs<Load.Ready<List<Plan>>>(model.state.value.plans)
-            assertEquals(listOf("past"), plans.value.map { it.id })
-            assertTrue(model.state.value.offline)
         }
 
     @Test

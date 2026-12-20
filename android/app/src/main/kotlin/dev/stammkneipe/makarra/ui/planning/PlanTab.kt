@@ -188,7 +188,8 @@ internal fun LazyListScope.planWeekOverview(
             if (!currentWeek) {
                 TextButton(actions.onToday) { Text(stringResource(R.string.plan_week_current)) }
             }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
+            // Tight spacing fits all seven on a normal Pixel; a narrow screen or large type scrolls.
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(Dash.unit)) {
                 items((0 until DAYS_PER_WEEK).map { DefaultCalendarRules.addDays(weekStart, it) }) { day ->
                     DayChip(day, selected = day == selected, today = day == today) { actions.onSelect(day) }
                 }
@@ -219,7 +220,7 @@ private fun DayChip(
                 1.dp,
                 if (today) dashColors().kraft else MaterialTheme.colorScheme.outlineVariant,
             ),
-        modifier = Modifier.heightIn(min = Dash.touchTarget).widthIn(min = 44.dp),
+        modifier = Modifier.heightIn(min = Dash.touchTarget).widthIn(min = 40.dp),
     ) {
         Column(
             Modifier.padding(horizontal = 6.dp, vertical = 4.dp),

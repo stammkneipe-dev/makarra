@@ -105,12 +105,16 @@ internal fun KraftStatsBody(
             item { DashCard { WeekChart(weeks) } }
         }
         heatmapSections(state.weeks)
-        section(R.string.stats_progression_title, state.progression) { list ->
-            item {
-                DashCard {
-                    list.forEachIndexed { index, progress ->
-                        if (index > 0) HorizontalDivider(color = dashColors().hairline)
-                        ProgressRow(progress, onOpen)
+        // An empty progression is no card at all; a loading or failed one still says so.
+        val progression = state.progression
+        if (progression !is Load.Ready || progression.value.isNotEmpty()) {
+            section(R.string.stats_progression_title, progression) { list ->
+                item {
+                    DashCard {
+                        list.forEachIndexed { index, progress ->
+                            if (index > 0) HorizontalDivider(color = dashColors().hairline)
+                            ProgressRow(progress, onOpen)
+                        }
                     }
                 }
             }

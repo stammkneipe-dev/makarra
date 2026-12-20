@@ -9,12 +9,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -70,14 +70,6 @@ fun PlanListScreen(
                 actions = { LocalProfileAccess.current?.invoke() },
             )
         },
-        floatingActionButton = {
-            FloatingActionButton(onClick = actions::newTemplate) {
-                Icon(
-                    painterResource(R.drawable.ic_add),
-                    contentDescription = stringResource(R.string.planning_template_new),
-                )
-            }
-        },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         LazyColumn(
@@ -114,9 +106,9 @@ private fun LazyListScope.plans(
     selectedDay: CalendarDate?,
 ) {
     item {
-        DashSectionTitle(
-            selectedDay?.let { dayTitle(it, currentLocale()) } ?: stringResource(R.string.planning_week),
-        )
+        // Neutral on purpose: the displayed week may not be the current one, and a selected
+        // day's date is already the first line of its card.
+        DashSectionTitle(stringResource(R.string.plan_week_title))
     }
     when (val plans = state.plans) {
         Load.Loading -> item { Spinner() }
@@ -140,8 +132,16 @@ private fun LazyListScope.templates(
     actions: PlanListActions,
 ) {
     item {
-        Box(Modifier.padding(top = Dash.gap)) {
-            DashSectionTitle(stringResource(R.string.planning_templates))
+        Row(
+            Modifier.fillMaxWidth().padding(top = Dash.gap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f)) { DashSectionTitle(stringResource(R.string.planning_templates)) }
+            // Inline and labelled: the old floating + overlapped the list and read like workout planning.
+            TextButton(onClick = actions::newTemplate, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
+                Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.planning_template_new), Modifier.padding(start = Dash.unit))
+            }
         }
     }
     when (templates) {
