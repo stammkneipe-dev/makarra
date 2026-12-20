@@ -1,3 +1,4 @@
+import type { OpenAI } from "openai";
 import { z } from "zod";
 
 const bindings = z.object({
@@ -124,50 +125,79 @@ async function decode(response: Pick<Response, "json">): Promise<Completion> {
   return text === undefined ? offline(500) : { kind: "text", text: text.trim() };
 }
 
+type Message = Readonly<OpenAI.ChatCompletionMessageParam>;
+
+/** One plain chat completion: no tools, reasoning off, no streaming. */
+async function post(
+  config: Provider,
+  transport: typeof fetch,
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- OpenAI message params are mutable SDK types.
+  messages: readonly Message[],
+  limit: number,
+  timeout: number,
+): Promise<Completion> {
+  try {
+    if (timeout <= 0) return offline(500);
+
+    const response = await transport(
+      config.COACH_BASE_URL.replace(/\/$/u, "") + "/chat/completions",
+      {
+        method: "POST",
+        redirect: "manual",
+        signal: AbortSignal.timeout(timeout),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${config.COACH_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: config.COACH_MODEL,
+          max_tokens: limit,
+          temperature: 0,
+          // Reasoning models spend the whole budget thinking and return empty content.
+          reasoning: { enabled: false },
+          messages,
+        }),
+      },
+    );
+
+    if (!response.ok) {
+      console.error("coach upstream", response.status, limit);
+
+      return offline(response.status);
+    }
+
+    return await decode(response);
+  } catch (error) {
+    console.error("coach failure", limit, error instanceof Error ? error.name : "unknown");
+
+    return offline(500);
+  }
+}
+
 export function client(config: Provider, transport: typeof fetch = fetch): Complete {
   const deadline = Date.now() + 45000;
 
-  return async (system, message, limit) => {
-    try {
-      const timeout = Math.min(20000, deadline - Date.now());
+  return (system, message, limit) =>
+    post(
+      config,
+      transport,
+      [
+        { role: "system", content: system },
+        { role: "user", content: message },
+      ],
+      limit,
+      Math.min(20000, deadline - Date.now()),
+    );
+}
 
-      if (timeout <= 0) return offline(500);
-
-      const response = await transport(
-        config.COACH_BASE_URL.replace(/\/$/u, "") + "/chat/completions",
-        {
-          method: "POST",
-          redirect: "manual",
-          signal: AbortSignal.timeout(timeout),
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${config.COACH_API_KEY}`,
-          },
-          body: JSON.stringify({
-            model: config.COACH_MODEL,
-            max_tokens: limit,
-            temperature: 0,
-            // Reasoning models spend the whole budget thinking and return empty content.
-            reasoning: { enabled: false },
-            messages: [
-              { role: "system", content: system },
-              { role: "user", content: message },
-            ],
-          }),
-        },
-      );
-
-      if (!response.ok) {
-        console.error("coach upstream", response.status, limit);
-
-        return offline(response.status);
-      }
-
-      return await decode(response);
-    } catch (error) {
-      console.error("coach failure", limit, error instanceof Error ? error.name : "unknown");
-
-      return offline(500);
-    }
-  };
+/** A last completion over a whole transcript, without tools; used when the tool budget is spent. */
+export function finish(
+  config: Provider,
+  transport: typeof fetch,
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- OpenAI message params are mutable SDK types.
+  messages: readonly Message[],
+  limit: number,
+  timeout: number,
+): Promise<Completion> {
+  return post(config, transport, messages, limit, timeout);
 }

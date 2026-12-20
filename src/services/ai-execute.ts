@@ -8,6 +8,7 @@ import { patchRun } from "../db/program-run-patch";
 import { startProgramRun } from "./program-runs";
 import { planReadyWorkout } from "./ready-workouts";
 import { confirmedWrite } from "../mcp/ai-writes";
+import { coachTools } from "../mcp/ai-tools";
 
 export async function execute(ctx: ToolContext, a: Action, run: string | null): Promise<boolean> {
   const { db, userId, clock, locale } = ctx;
@@ -15,6 +16,15 @@ export async function execute(ctx: ToolContext, a: Action, run: string | null): 
   const nowIso = new Date(clock()).toISOString();
 
   switch (a.kind) {
+    case "tool": {
+      const spec = coachTools(ctx).get(a.name);
+
+      if (!spec || spec.readOnly) return false;
+      const result = await spec.call(a.input);
+
+      return result !== null && result.isError !== true;
+    }
+
     case "schedule":
     case "edit":
     case "delete":

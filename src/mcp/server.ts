@@ -3,15 +3,8 @@ import {
   McpServer,
   originValidationResponse,
 } from "@modelcontextprotocol/server";
-import { exerciseTools } from "./exercise-tools";
-import { muscleTools } from "./muscle-tools";
-import { planningTools } from "./schedule-tools";
-import { programTools } from "./program-tools";
-import { readTools } from "./read-tools";
-import { statsTools } from "./stats-tools";
-import { templateTools } from "./template-tools";
+import { allTools } from "./registrations";
 import type { ToolContext, ToolRegistry } from "./tool-kit";
-import { writeTools } from "./write-tools";
 
 /** The SDK's types reference Node's Buffer; the Worker build has no Node types, so name it here. */
 declare global {
@@ -51,17 +44,7 @@ export function mcpServer(context: ToolContext): McpServer {
     },
   };
 
-  for (const register of [
-    ...readTools,
-    ...statsTools,
-    ...muscleTools,
-    ...planningTools,
-    ...templateTools,
-    ...programTools,
-    ...writeTools,
-    ...exerciseTools,
-  ])
-    register(registry, context);
+  for (const register of allTools) register(registry, context);
 
   return server;
 }

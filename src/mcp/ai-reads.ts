@@ -1,3 +1,4 @@
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { berlinToday } from "../domain/dates";
 import { readTools } from "./read-tools";
@@ -58,6 +59,29 @@ function argumentsFor(context: ToolContext, request: Readonly<z.infer<typeof rea
   return {};
 }
 
+/** A read result as the model sees it: at most 12 000 chars; list_plans without noise. */
+export function compactRead(
+  name: string,
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the MCP SDK result type is deeply mutable JSON.
+  result: Readonly<CallToolResult>,
+): string {
+  if (result.isError === true)
+    return JSON.stringify(result.structuredContent ?? {}).slice(0, 12000);
+
+  if (name === "list_plans") {
+    const parsedPlans = calendar.safeParse(result.structuredContent);
+
+    if (!parsedPlans.success) return JSON.stringify(result.structuredContent ?? {}).slice(0, 12000);
+    const content = JSON.stringify(parsedPlans.data);
+
+    return content.length <= 12000
+      ? content
+      : "Too many workouts. Request list_plans with from and to YYYY-MM-DD.";
+  }
+
+  return JSON.stringify(result.structuredContent ?? {}).slice(0, 12000);
+}
+
 /** Project only these inputs, never the MCP owner selector or its default from a caller. */
 export async function readCoachTool(
   context: ToolContext,
@@ -74,20 +98,8 @@ export async function readCoachTool(
         const parsed = await spec.input["~standard"].validate(args);
 
         if (parsed.issues !== undefined) return "Invalid input";
-        const result = await spec.run(parsed.value);
 
-        if (request.read === "list_plans") {
-          const parsedPlans = calendar.safeParse(result.structuredContent);
-
-          if (!parsedPlans.success) return "Unavailable";
-          const content = JSON.stringify(parsedPlans.data);
-
-          return content.length <= 12000
-            ? content
-            : "Too many workouts. Request list_plans with date YYYY-MM-DD.";
-        }
-
-        return JSON.stringify(result.structuredContent ?? {}).slice(0, 12000);
+        return compactRead(spec.name, await spec.run(parsed.value));
       });
     },
   };

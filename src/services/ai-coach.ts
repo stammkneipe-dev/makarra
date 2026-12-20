@@ -3,7 +3,7 @@ import { history, record, reserve, remaining, consented } from "../db/ai-coach";
 import { berlinToday, addDays } from "../domain/dates";
 import type { ToolContext } from "../mcp/tool-kit";
 import { readCoachTool } from "../mcp/ai-reads";
-import { runAgent, type Reply } from "./ai-agent";
+import { runAgent, type Emit, type Reply } from "./ai-agent";
 import { client, offline, type Provider, type Failure } from "./ai-provider";
 
 export const messageSchema = z.strictObject({
@@ -32,6 +32,7 @@ async function respond(
   allowed: () => Promise<boolean>,
   transport: typeof fetch,
   now: number,
+  emit: Emit | undefined,
 ): Promise<Reply | Failure> {
   const granted = await allowed();
 
@@ -48,7 +49,11 @@ async function respond(
 
   if (gate.kind === "offline") return gate;
 
-  if (gate.text !== "YES") return { kind: "reply", text: refusal, card: null };
+  if (gate.text !== "YES") {
+    emit?.delta(refusal);
+
+    return { kind: "reply", text: refusal, card: null };
+  }
 
   const context = input.onboarding
     ? { programs: await readCoachTool(ctx, { read: "list_programs" }) }
@@ -62,14 +67,9 @@ async function respond(
     onboarding: input.onboarding,
   };
 
-  return runAgent(
-    ctx,
-    config,
-    JSON.stringify(data),
-    allowed,
-    input.onboarding !== undefined,
-    transport,
-  );
+  const prompt = JSON.stringify(data);
+
+  return runAgent(ctx, config, prompt, allowed, input.onboarding !== undefined, transport, emit);
 }
 
 export async function chat(
@@ -78,6 +78,7 @@ export async function chat(
   provider: string,
   config: Provider,
   transport: typeof fetch = fetch,
+  emit?: Emit,
 ): Promise<Reply | Failure> {
   const now = ctx.clock();
 
@@ -94,7 +95,7 @@ export async function chat(
   }
 
   const allowed = () => consented(ctx.db, ctx.userId, provider, now);
-  const result = await respond(ctx, input, config, allowed, transport, now);
+  const result = await respond(ctx, input, config, allowed, transport, now, emit);
 
   if (result.kind === "reply")
     await record(ctx.db, ctx.userId, provider, {
