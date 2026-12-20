@@ -74,34 +74,10 @@ private struct CoachMessage: Encodable {
     let message: String
     let onboarding: Context?
 }
-private struct CoachHistory: Decodable, Sendable {
+struct CoachHistory: Decodable, Sendable {
     struct Turn: Decodable, Sendable { let message, reply: String }
     let turns: [Turn]
 }
-private struct CoachLine: Identifiable, Equatable {
-    let id = UUID()
-    let body: String
-    let mine: Bool
-}
-
-/// The message on its way and the coach's answer to it. It stays after a failure so "Nochmal"
-/// can send the same text again.
-struct CoachTurn: Equatable {
-    let message: String
-    let answers: ProgramAnswers?
-    var reply: CoachReplyState
-}
-
-#if DEBUG
-/// Fixed chat states for screenshots (`MAKARRA_DEMO_COACH`); the screen then sends nothing.
-enum CoachDemoScene: String {
-    case idle, streaming, card, error
-
-    static var current: CoachDemoScene? {
-        ProcessInfo.processInfo.environment["MAKARRA_DEMO_COACH"].flatMap(CoachDemoScene.init(rawValue:))
-    }
-}
-#endif
 
 struct AICoach: View {
     let app: LoginState
@@ -118,17 +94,11 @@ struct AICoach: View {
     }
     private enum Phase { case loading, offline, consent(CoachProvider), chat }
     @State private var phase = Phase.loading
-    @State private var lines: [CoachLine] = []
-    @State private var turn: CoachTurn?
-    @State private var pending: CoachCard?
-    @State private var draft = ""
+    @State private var conversation = CoachConversation()
     @State private var busy = false
     @State private var proposed = false
-    @State private var scroll = ScrollPosition(edge: .bottom)
-    @State private var atBottom = true
+    @State private var decisionError: String?
     @Environment(\.dismiss) private var dismiss
-
-    private var replying: Bool { turn?.reply.isRunning == true }
 
     var body: some View {
         NavigationStack {
@@ -143,14 +113,15 @@ struct AICoach: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.paper)
             .navigationTitle("KI-Coach")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Schließen") { dismiss() } }
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
                         Button("Chat löschen", role: .destructive) { perform { try await remove("history") } }
                         Button("Einwilligung widerrufen", role: .destructive) { perform { try await remove("consent") } }
-                    } label: { Image(systemName: "ellipsis.circle") }
-                    .disabled(busy || replying)
+                    } label: { Label("Mehr", systemImage: "ellipsis.circle") }
+                    .disabled(busy || conversation.replying)
                 }
             }
         }
@@ -158,7 +129,8 @@ struct AICoach: View {
         .task {
             #if DEBUG
             if let demo {
-                seed(demo)
+                conversation = demo.conversation
+                phase = .chat
                 return
             }
             #endif
@@ -200,108 +172,8 @@ struct AICoach: View {
     }
 
     private var chat: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                LazyVStack(spacing: 12) {
-                    ForEach(lines) { line in
-                        CoachBubble(mine: line.mine) {
-                            if line.mine {
-                                Text(verbatim: line.body)
-                            } else {
-                                Text(CoachMarkdown.render(line.body))
-                            }
-                        }
-                    }
-                    if let turn { reply(turn) }
-                    if let pending { confirmation(pending) }
-                }.padding()
-            }
-            .scrollPosition($scroll)
-            .defaultScrollAnchor(.bottom)
-            .scrollDismissesKeyboard(.interactively)
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 40
-            } action: { _, bottom in
-                atBottom = bottom
-            }
-            .onChange(of: lines) { followBottom() }
-            .onChange(of: turn) { followBottom() }
-            .onChange(of: pending) { followBottom() }
-            if pending == nil && draft.isEmpty && !busy && !replying {
-                VStack(spacing: 8) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack { planActions }
-                        VStack { planActions }
-                    }
-                    Button("Wann ist mein nächstes Training?") {
-                        draft = String(localized: "Wann ist mein nächstes Training?")
-                    }
-                }.buttonStyle(.bordered).tint(Color.kraftFill).padding(.horizontal)
-            }
-            HStack(alignment: .bottom) {
-                TextField("Frage zum Training", text: $draft, axis: .vertical)
-                    .lineLimit(1...4).textFieldStyle(.roundedBorder)
-                    .disabled(pending != nil)
-                Button {
-                    submit(draft, answers: nil)
-                } label: { Label("Senden", systemImage: "arrow.up.circle.fill").labelStyle(.iconOnly).font(.title) }
-                    .tint(Color.kraftFill)
-                    .disabled(busy || replying || pending != nil
-                              || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draft.utf16.count > 1000)
-            }.padding()
-        }
-    }
-
-    @ViewBuilder private func reply(_ turn: CoachTurn) -> some View {
-        switch turn.reply {
-        case .waiting(let step):
-            CoachBubble(mine: false) {
-                if let step {
-                    Text(step.hint).foregroundStyle(.secondary)
-                } else {
-                    TypingDots()
-                }
-            }
-        case .streaming(let text):
-            CoachBubble(mine: false) { Text(CoachMarkdown.render(text)) }
-                .accessibilityHidden(true)
-        case .answered:
-            EmptyView()
-        case .failed(let failure):
-            VStack(alignment: .leading, spacing: 8) {
-                Label(failure.message, systemImage: "exclamationmark.bubble")
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Nochmal") { retry() }
-                    .buttonStyle(.bordered).tint(Color.kraftFill)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-        }
-    }
-
-    private func followBottom() {
-        guard atBottom else { return }
-        withAnimation(.easeOut(duration: 0.15)) { scroll.scrollTo(edge: .bottom) }
-    }
-
-    @ViewBuilder private var planActions: some View {
-        Button("Training planen") { draft = String(localized: "Schlag mir einen Trainingsplan vor.") + " " }
-        Button("Plan bearbeiten") { draft = String(localized: "Plan bearbeiten") + ": " }
-    }
-
-    private func confirmation(_ card: CoachCard) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            ForEach(Array(card.summary.components(separatedBy: "\n\n").enumerated()), id: \.offset) { _, section in
-                Text(verbatim: section).font(.body).fixedSize(horizontal: false, vertical: true)
-            }
-            Button(role: card.destructive ? .destructive : nil) { decide(card, accept: true) } label: {
-                card.title.foregroundStyle(.white)
-            }
-                .buttonStyle(.borderedProminent).tint(card.destructive ? Color.red : Color.kraftFill)
-            Button("Verwerfen") { decide(card, accept: false) }
-        }.padding().frame(maxWidth: .infinity, alignment: .leading)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16)).disabled(busy)
+        CoachChat(conversation: $conversation, busy: busy, decisionError: decisionError,
+                  send: submit, retry: retry, decide: decide)
     }
 
     private func perform(_ action: @escaping @MainActor () async throws -> Void) {
@@ -312,7 +184,6 @@ struct AICoach: View {
             do {
                 try await action()
             } catch {
-                pending = nil
                 phase = .offline
             }
         }
@@ -323,193 +194,110 @@ struct AICoach: View {
         guard status.available, let provider = status.provider else { phase = .offline; return }
         guard status.consent else { phase = .consent(provider); return }
         let history: CoachHistory = try await app.send(Endpoint(.get, ["api", "coach", "history"]))
-        lines = history.turns.flatMap { [CoachLine(body: $0.message, mine: true), CoachLine(body: $0.reply, mine: false)] }
+        conversation.load(history)
+        decisionError = nil
         phase = .chat
         if let answers, !proposed {
             let request = [String(localized: "Schlag mir einen Trainingsplan vor."),
                            answers.experience.label, preferences.trimmingCharacters(in: .whitespacesAndNewlines)]
                 .filter { !$0.isEmpty }.joined(separator: "\n")
             proposed = true
-            start(request, answers: answers)
+            run(conversation.start(request, answers: answers))
         }
     }
 
-    /// The message shows at once; the answer follows in `turn`.
-    private func submit(_ text: String, answers: ProgramAnswers?) {
-        guard !busy, !replying else { return }
-        draft = ""
-        start(text, answers: answers)
-    }
-
-    private func start(_ text: String, answers: ProgramAnswers?) {
-        lines.append(CoachLine(body: text, mine: true))
-        run(CoachTurn(message: text, answers: answers, reply: .waiting(nil)))
+    private func submit() {
+        guard !busy, let next = conversation.submit() else { return }
+        run(next)
     }
 
     /// Sends the failed message again under a new id; its bubble stays where it is.
     private func retry() {
-        guard let turn, !replying, !busy else { return }
-        run(CoachTurn(message: turn.message, answers: turn.answers, reply: .waiting(nil)))
+        guard !busy, let next = conversation.retry() else { return }
+        run(next)
     }
 
     private func run(_ next: CoachTurn) {
-        turn = next
-        Task {
-            let outcome = await exchange(next.message, answers: next.answers)
-            if case .consentMissing = outcome {
-                turn = nil
-                perform { try await load() }
-            }
-        }
+        Task { await exchange(next) }
     }
 
-    private enum Outcome { case finished, consentMissing }
-
-    /// Sends one message with `Accept: text/event-stream` and folds the answer into `turn`. Today's
-    /// worker answers JSON; that path reads the same way.
-    private func exchange(_ text: String, answers: ProgramAnswers?) async -> Outcome {
-        let context = answers.map { CoachMessage.Context(frequency: $0.frequency.rawValue,
+    /// Finish on the terminal event, even if the connection stays open.
+    private func exchange(_ turn: CoachTurn) async {
+        let context = turn.answers.map { CoachMessage.Context(frequency: $0.frequency.rawValue,
             equipment: $0.equipment.label, target: $0.frequency.weeklyTarget) }
         do {
-            let body = try JSONEncoder().encode(CoachMessage(message: text, onboarding: context))
+            let body = try JSONEncoder().encode(CoachMessage(message: turn.message, onboarding: context))
             let endpoint = Endpoint<CoachReply>(.post, ["api", "coach", "messages"], body: body)
             let response = try await app.stream(endpoint, accept: "text/event-stream")
             if response.isEventStream {
                 var parser = ServerSentEventParser()
                 for try await line in response.lines {
-                    if let event = parser.feed(line).flatMap(CoachStreamEvent.init) { apply(event) }
+                    guard let event = parser.feed(line).flatMap(CoachStreamEvent.init) else { continue }
+                    apply(event, to: turn.id)
+                    if !conversation.replying { return }
                 }
-                if let event = parser.finish().flatMap(CoachStreamEvent.init) { apply(event) }
+                if let event = parser.finish().flatMap(CoachStreamEvent.init) { apply(event, to: turn.id) }
+                if conversation.replying { apply(.failed(.providerError), to: turn.id) }
             } else {
                 let data = try await response.body()
                 if response.status == 503 {
-                    apply(.failed(CoachFailure(reason: (try? MakarraJSON.decode(CoachOffline.self, from: data))?.error.reason)))
+                    let reason = (try? MakarraJSON.decode(CoachOffline.self, from: data))?.error.reason
+                    apply(.failed(CoachFailure(reason: reason)), to: turn.id)
                 } else {
-                    apply(.done(try MakarraJSON.decode(CoachReply.self, from: data)))
+                    apply(.done(try MakarraJSON.decode(CoachReply.self, from: data)), to: turn.id)
                 }
             }
         } catch APIError.conflict, APIError.unexpectedStatus(409, _) {
-            // `consent_required` is not an `ErrorBody` code, so it arrives as an unexpected 409.
-            return .consentMissing
+            if conversation.draft.isEmpty { conversation.draft = turn.message }
+            perform { try await load() }
         } catch {
-            apply(.failed(.providerError))
+            apply(.failed(.providerError), to: turn.id)
         }
-        finishTurn()
-        return .finished
     }
 
-    private func apply(_ event: CoachStreamEvent) {
-        guard var current = turn else { return }
-        current.reply.apply(event)
-        turn = current
-    }
-
-    /// An answer becomes a normal chat line; VoiceOver reads it once, here.
-    private func finishTurn() {
-        guard var current = turn else { return }
-        current.reply.finish()
-        switch current.reply {
-        case .answered(let text, let card):
-            turn = nil
-            if !text.isEmpty { lines.append(CoachLine(body: text, mine: false)) }
-            pending = card
-            VoiceOverAnnouncer.post(text)
-        case .failed(let failure):
-            turn = current
-            VoiceOverAnnouncer.post(failure.message)
-        case .waiting, .streaming:
-            turn = current
+    private func apply(_ event: CoachStreamEvent, to id: UUID) {
+        if let old = conversation.apply(event, to: id) {
+            decisionError = nil
+            // The old action is already inert locally. Its dismissal must never clear the new one.
+            Task { _ = try? await app.send(old.decision(accept: false)) }
+        }
+        guard let last = conversation.turns.last, last.id == id else { return }
+        switch last.reply {
+        case .answered(let text, _): VoiceOverAnnouncer.post(text)
+        case .failed(let failure): VoiceOverAnnouncer.post(failure.message)
+        case .waiting, .streaming, .resolved: break
         }
     }
 
     private func decide(_ card: CoachCard, accept: Bool) {
+        guard conversation.canDecide(card) else { return }
         perform {
-            let receipt = try await app.send(card.decision(accept: accept))
-            pending = nil
-            if accept && receipt.ok {
-                lines.append(CoachLine(body: String(localized: "Änderung gespeichert"), mine: false))
-                if let finished, [.start, .ready, .schedule].contains(card.kind) {
-                    dismiss()
-                    await finished()
-                }
+            decisionError = nil
+            do {
+                let receipt = try await app.send(card.decision(accept: accept))
+                guard receipt.ok else { conversation.resolve(card, as: .expired); return }
+                conversation.resolve(card, as: accept ? .saved : .dismissed)
+                guard accept, let finished, conversation.draft.isEmpty,
+                      [.start, .ready, .schedule].contains(card.kind) else { return }
+                dismiss()
+                await finished()
+            } catch APIError.conflict, APIError.unexpectedStatus(409, _) {
+                conversation.resolve(card, as: .expired)
+            } catch {
+                decisionError = String(localized: "Die Antwort des Servers fehlt. Prüfe deinen Trainingsstand.")
             }
         }
     }
 
     private func remove(_ path: String) async throws {
         let _: CoachReceipt = try await app.send(Endpoint(.delete, ["api", "coach", path]))
-        lines = []
-        turn = nil
-        pending = nil
+        conversation.load(CoachHistory(turns: []))
         proposed = true
         try await load()
     }
-
-    #if DEBUG
-    private func seed(_ scene: CoachDemoScene) {
-        phase = .chat
-        let question = String(localized: "Wann ist mein nächstes Training?")
-        switch scene {
-        case .idle:
-            lines = []
-        case .streaming:
-            lines = [CoachLine(body: question, mine: true)]
-            turn = CoachTurn(message: question, answers: nil,
-                             reply: .streaming("Dein nächstes Training ist **morgen**:\n- Ganzkörper A\n- 5 Übungen, etwa 50 Minuten"))
-        case .card:
-            lines = [CoachLine(body: "Leg mir morgen Ganzkörper A an.", mine: true),
-                     CoachLine(body: "Gern. Ich plane **Ganzkörper A** für morgen ein.", mine: false)]
-            pending = CoachCard(kind: .schedule, summary: "Ganzkörper A\n\nMorgen · 5 Übungen", token: "demo", destructive: false)
-        case .error:
-            lines = [CoachLine(body: question, mine: true)]
-            turn = CoachTurn(message: question, answers: nil, reply: .failed(.providerLimit))
-        }
-    }
-    #endif
 }
 
 private struct CoachOffline: Decodable {
     struct Payload: Decodable { let reason: String? }
     let error: Payload
-}
-
-/// One chat bubble: the user's on the right in `kraftFill`, the coach's on the left on `surface`.
-private struct CoachBubble<Content: View>: View {
-    let mine: Bool
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        content
-            .textSelection(.enabled)
-            .fixedSize(horizontal: false, vertical: true)
-            .foregroundStyle(mine ? Color.white : Color.primary)
-            .padding(.horizontal, 14).padding(.vertical, 10)
-            .background(mine ? Color.kraftFill : Color.surface, in: RoundedRectangle(cornerRadius: 18))
-            .frame(maxWidth: 520, alignment: mine ? .trailing : .leading)
-            .padding(mine ? .leading : .trailing, 48)
-            .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
-    }
-}
-
-/// Three dots that pulse in turn; still dots with reduce motion.
-private struct TypingDots: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.3)) { context in
-            let step = Int(context.date.timeIntervalSinceReferenceDate / 0.3) % 3
-            HStack(spacing: 5) {
-                ForEach(0..<3, id: \.self) { index in
-                    Circle()
-                        .frame(width: 8, height: 8)
-                        .opacity(reduceMotion || index == step ? 0.8 : 0.3)
-                }
-            }
-            .foregroundStyle(.secondary)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: step)
-        }
-        .padding(.vertical, 6)
-        .accessibilityElement()
-        .accessibilityLabel(Text("Der Coach schreibt …"))
-    }
 }

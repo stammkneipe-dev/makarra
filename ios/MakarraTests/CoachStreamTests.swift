@@ -60,6 +60,53 @@ struct CoachStreamTests {
         #expect(state == .streaming("A"))
     }
 
+    @Test func whitespaceIsNotAnAnswer() {
+        var state = CoachReplyState.waiting(.reading)
+        state.apply(.delta(" \n "))
+        #expect(state == .waiting(.reading))
+        state.apply(.delta("Drei"))
+        state.apply(.delta(" "))
+        state.apply(.delta("Sätze"))
+        #expect(state == .streaming("Drei Sätze"))
+    }
+
+    @Test func legacyCardKeepsStreamedAdvice() {
+        let body = """
+        event: delta
+        data: {"text":"Lass zwei Wiederholungen im Tank."}
+
+        event: done
+        data: {"text":"","card":{"kind":"schedule","summary":"A","destructive":false,"token":"one"}}
+
+        """
+        #expect(fold(body) == .answered(text: "Lass zwei Wiederholungen im Tank.",
+                                       card: CoachCard(kind: .schedule, summary: "A", token: "one", destructive: false)))
+    }
+
+    @Test(arguments: ["", "  ", "Beine\n3 × 8"])
+    func legacyJSONCardHasADistinctReply(text: String) {
+        let card = CoachCard(kind: .schedule, summary: "Beine\n3 × 8", token: "one", destructive: false)
+        var state = CoachReplyState.waiting(nil)
+        state.apply(.done(CoachReply(text: text, card: card)))
+        guard case .answered(let reply, let suggestion) = state else {
+            Issue.record("missing reply")
+            return
+        }
+        #expect(suggestion == card)
+        #expect(!reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        #expect(!reply.contains(card.summary))
+    }
+
+    @Test func legacyStreamAppendsTheSummaryToTheAdvice() {
+        let card = CoachCard(kind: .schedule, summary: "Beine\n3 × 8", token: "one", destructive: false)
+        var state = CoachReplyState.waiting(nil)
+        state.apply(.delta("So hast du einen Tag Pause."))
+        state.apply(.delta(card.summary))
+        state.apply(.card(card))
+        state.apply(.done(CoachReply(text: card.summary, card: card)))
+        #expect(state == .answered(text: "So hast du einen Tag Pause.", card: card))
+    }
+
     @Test(arguments: [("daily_limit", CoachFailure.dailyLimit), ("provider_limit", .providerLimit),
                       ("provider_error", .providerError), ("brand_new", .providerError)])
     func errorEventMapsReason(reason: String, failure: CoachFailure) {

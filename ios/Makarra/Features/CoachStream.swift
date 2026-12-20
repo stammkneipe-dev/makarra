@@ -5,7 +5,7 @@ enum CoachStep: Equatable, Sendable {
     case thinking
     case reading
 
-    /// Shown in the waiting bubble instead of the dots.
+    /// VoiceOver detail for the fixed-size typing indicator.
     var hint: String {
         switch self {
         case .thinking: String(localized: "Denkt nach …")
@@ -75,16 +75,17 @@ enum CoachStreamEvent: Equatable, Sendable {
 
 /// The coach's answer to one message, from the first moment to the last event.
 enum CoachReplyState: Equatable, Sendable {
-    /// No text yet: dots, or the hint of the latest step.
+    /// No visible text yet.
     case waiting(CoachStep?)
     case streaming(String)
     case answered(text: String, card: CoachCard?)
+    case resolved(text: String, summary: String, decision: CoachDecision)
     case failed(CoachFailure)
 
     var isRunning: Bool {
         switch self {
         case .waiting, .streaming: true
-        case .answered, .failed: false
+        case .answered, .resolved, .failed: false
         }
     }
 
@@ -97,14 +98,16 @@ enum CoachReplyState: Equatable, Sendable {
         case .delta(let chunk):
             if case .streaming(let text) = self {
                 self = .streaming(text + chunk)
-            } else {
+            } else if chunk.contains(where: { !$0.isWhitespace }) {
                 self = .streaming(chunk)
             }
         case .card:
             // `done` repeats the card; until then the text keeps streaming.
             break
         case .done(let reply):
-            self = .answered(text: reply.text, card: reply.card)
+            let streamed = if case .streaming(let text) = self { text } else { "" }
+            let text = reply.displayText(streamed: streamed)
+            self = text.isEmpty ? .failed(.providerError) : .answered(text: text, card: reply.card)
         case .failed(let failure):
             self = .failed(failure)
         }
@@ -113,6 +116,25 @@ enum CoachReplyState: Equatable, Sendable {
     /// The stream ended without `done` or `error`: the connection broke.
     mutating func finish() {
         if isRunning { self = .failed(.providerError) }
+    }
+}
+
+extension CoachReply {
+    /// Older servers send the card summary both as the last delta and as the entire final answer.
+    /// Keep any advice before it; the unmodified summary belongs only in the proposal.
+    func displayText(streamed: String) -> String {
+        let final = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let summary = card?.summary.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !final.isEmpty && final != summary { return final }
+
+        var advice = streamed.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !summary.isEmpty && advice.hasSuffix(summary) {
+            advice = String(advice.dropLast(summary.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        if advice.isEmpty && card != nil {
+            return String(localized: "Wie passt das für dich? Sag mir gern, was du ändern möchtest.")
+        }
+        return advice
     }
 }
 
