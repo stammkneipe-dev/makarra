@@ -38,4 +38,11 @@
     <string name="ai_error_down">Тренер зараз не відповідає. Спробуй ще раз за мить.</string>
     <string name="ai_again">Ще раз</string>
     <string name="ai_confirm">Підтвердити</string>
+    <string name="ai_proposal">Пропозиція</string>
+    <string name="ai_followup">Уточнити або змінити</string>
+    <string name="ai_replaced">Пропозицію замінено</string>
+    <string name="ai_dismissed">Пропозицію відхилено</string>
+    <string name="ai_expired">Ця пропозиція вже не актуальна.</string>
+    <string name="ai_card_prompt">Як тобі такий варіант? Скажи, що хочеш змінити.</string>
+    <string name="ai_latest">До останнього повідомлення</string>
 </resources>

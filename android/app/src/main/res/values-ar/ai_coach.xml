@@ -38,4 +38,11 @@
     <string name="ai_error_down">المدرّب لا يستجيب الآن. حاول مرة أخرى بعد قليل.</string>
     <string name="ai_again">إعادة المحاولة</string>
     <string name="ai_confirm">تأكيد</string>
+    <string name="ai_proposal">اقتراح</string>
+    <string name="ai_followup">اسأل أو اطلب تعديلًا</string>
+    <string name="ai_replaced">تم استبدال الاقتراح</string>
+    <string name="ai_dismissed">تم رفض الاقتراح</string>
+    <string name="ai_expired">لم يعد هذا الاقتراح ساريًا.</string>
+    <string name="ai_card_prompt">ما رأيك؟ أخبرني بما تود تغييره.</string>
+    <string name="ai_latest">الانتقال إلى أحدث رسالة</string>
 </resources>

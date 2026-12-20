@@ -1,7 +1,7 @@
 package dev.stammkneipe.makarra.ui.ai
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -10,18 +10,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,14 +39,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.network.AiAnswers
-import dev.stammkneipe.makarra.network.AiCard
 import dev.stammkneipe.makarra.network.AiProvider
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
 import dev.stammkneipe.makarra.ui.Dash
@@ -54,6 +53,7 @@ import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.onboarding.ProgramAnswers
 import dev.stammkneipe.makarra.ui.onboarding.label
+import kotlinx.coroutines.launch
 
 internal val LocalAiApi = staticCompositionLocalOf<OkHttpMakarraApi?> { null }
 private const val MESSAGE_LIMIT = 1000
@@ -180,13 +180,23 @@ private fun Chat(
     finish: () -> Unit,
 ) {
     val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
     // Follow the bottom while the reply grows, unless the user scrolled up to read.
     var follow by remember { mutableStateOf(true) }
-    LaunchedEffect(scroll.isScrollInProgress) {
-        if (scroll.isScrollInProgress) return@LaunchedEffect
-        follow = scroll.value >= scroll.maxValue - FOLLOW_SLACK
+    // Only the user scrolls up; following scrolls down. Reaching the bottom follows again.
+    LaunchedEffect(scroll) {
+        var previous = scroll.value
+        snapshotFlow { scroll.value to scroll.maxValue }.collect { (value, max) ->
+            if (value < previous) follow = false
+            if (value >= max - FOLLOW_SLACK) follow = true
+            previous = value
+        }
     }
     LaunchedEffect(scroll.maxValue) { if (follow) scroll.scrollTo(scroll.maxValue) }
+    LaunchedEffect(model.chat.last?.id) {
+        follow = true
+        scroll.scrollTo(scroll.maxValue)
+    }
     val view = LocalView.current
     LaunchedEffect(model.finished) {
         model.finished?.let {
@@ -194,25 +204,61 @@ private fun Chat(
             model.announced()
         }
     }
+    val chat = model.chat
     Column {
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            model.turns.forEach { turn ->
-                UserBubble(turn.message)
-                if (turn.reply.isNotEmpty()) CoachBubble { Text(coachMarkdown(turn.reply)) }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(scroll),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                chat.turns.forEach { turn ->
+                    Exchange(turn, model, turn.id == chat.last?.id, finish)
+                }
+                if (model.busy && chat.turns.isEmpty()) CircularProgressIndicator()
             }
-            model.live?.let { live ->
-                UserBubble(live.message)
-                LiveBubble(live.reply, !model.busy, model::retry)
+            if (!follow) {
+                SmallFloatingActionButton(
+                    {
+                        follow = true
+                        scope.launch { scroll.animateScrollTo(scroll.maxValue) }
+                    },
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+                    containerColor = dashColors().kraftFill,
+                    contentColor = Color.White,
+                ) { Icon(painterResource(R.drawable.ic_move_down), stringResource(R.string.ai_latest)) }
             }
-            model.pending?.let { Confirmation(it, model, finish) }
-            if (model.saved) Text(stringResource(R.string.ai_done))
-            if (model.busy && model.live == null) CircularProgressIndicator()
         }
-        if (model.pending == null && model.draft.isEmpty() && !model.busy) PlanActions(model)
+        if (chat.turns.isEmpty() && model.draft.isEmpty() && !model.busy) PlanActions(model)
         Composer(model)
+    }
+}
+
+@Composable
+private fun ColumnScope.Exchange(
+    turn: CoachTurn,
+    model: AiModel,
+    last: Boolean,
+    finish: () -> Unit,
+) {
+    UserBubble(turn.message)
+    if (turn.reply is CoachReply.Failed) {
+        if (last) ErrorNote(turn.reply.reason, !model.busy, model::retry)
+        return
+    }
+    CoachSignature()
+    when (val reply = turn.reply) {
+        is CoachReply.Waiting -> TypingDots(reply.step)
+        is CoachReply.Streaming -> CoachBubble { Text(coachMarkdown(reply.text)) }
+        is CoachReply.Answered -> {
+            val text = reply.text.ifEmpty { stringResource(R.string.ai_card_prompt) }
+            CoachBubble { Text(coachMarkdown(text)) }
+            reply.card?.let { Confirmation(it, model, finish) }
+        }
+        is CoachReply.Resolved -> {
+            CoachBubble { Text(coachMarkdown(reply.text.ifEmpty { stringResource(R.string.ai_card_prompt) })) }
+            Receipt(reply.summary, reply.decision)
+        }
+        is CoachReply.Failed -> Unit
     }
 }
 
@@ -231,79 +277,23 @@ private fun PlanActions(model: AiModel) {
     TextButton({ model.draft = next }, colors = colors) { Text(next) }
 }
 
+/** Stays usable while a card is pending; only a streaming reply blocks sending. */
 @Composable
 private fun Composer(model: AiModel) {
-    val enabled = !model.busy && model.pending == null
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val prompt = if (model.chat.pending == null) R.string.ai_prompt else R.string.ai_followup
+    Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             model.draft,
             { if (it.length <= MESSAGE_LIMIT) model.draft = it },
             Modifier.weight(1f),
-            enabled = model.pending == null,
-            label = { Text(stringResource(R.string.ai_prompt)) },
+            label = { Text(stringResource(prompt)) },
             maxLines = 4,
         )
         Button(
             model::send,
-            enabled = enabled && model.draft.isNotBlank(),
+            Modifier.padding(start = 8.dp),
+            enabled = model.canSend,
             colors = ButtonDefaults.buttonColors(containerColor = dashColors().kraftFill, contentColor = Color.White),
         ) { Text(stringResource(R.string.ai_send)) }
     }
 }
-
-@Composable
-private fun ColumnScope.Confirmation(
-    card: AiCard,
-    model: AiModel,
-    finish: () -> Unit,
-) {
-    val known = if (card.kind == "start" && card.destructive) R.string.ai_switch else labels[card.kind]
-    val label = card.title ?: stringResource(known ?: R.string.ai_confirm)
-    // Every surface token is one colour in MakarraTheme; border and elevation lift the card off the page.
-    Card(
-        Modifier.align(Alignment.Start).widthIn(max = BUBBLE_WIDTH),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        border = BorderStroke(1.dp, dashColors().hairline),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            card.summary.split("\n\n").forEach { section ->
-                Text(section, style = MaterialTheme.typography.bodyLarge)
-            }
-            val fill = if (card.destructive) MaterialTheme.colorScheme.error else dashColors().kraftFill
-            Row(
-                Modifier.padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Button(
-                    onClick = { model.decide(true, finish) },
-                    enabled = !model.busy,
-                    colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = Color.White),
-                ) { Text(label) }
-                TextButton(
-                    { model.decide(false, finish) },
-                    enabled = !model.busy,
-                    colors = ButtonDefaults.textButtonColors(contentColor = dashColors().kraft),
-                ) { Text(stringResource(R.string.ai_dismiss)) }
-            }
-        }
-    }
-}
-
-private val labels =
-    mapOf(
-        "start" to R.string.ai_start,
-        "ready" to R.string.ai_ready,
-        "schedule" to R.string.ai_ready,
-        "edit" to R.string.programs_edit_run,
-        "days" to R.string.ai_days,
-        "targets" to R.string.ai_targets,
-        "progression" to R.string.ai_progression,
-        "note" to R.string.ai_note,
-        "swap" to R.string.ai_swap,
-        "end" to R.string.ai_end,
-        "delete" to R.string.ai_delete,
-    )
