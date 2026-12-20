@@ -102,12 +102,6 @@ final class PlanEditsModel {
 
     // MARK: - One unit
 
-    /// Marks the unit started on the server before the workout begins.
-    func start(_ plan: Plan) async {
-        guard editing?.start == true else { return }
-        _ = await perform { try await app.send(.startPlan(id: plan.id)) }
-    }
-
     func move(_ plan: Plan, to day: CalendarDate) async -> Plan? {
         guard editing?.move == true else { return nil }
         return await perform {
@@ -140,7 +134,7 @@ final class PlanEditsModel {
         guard editing?.seriesPreview == true else { return nil }
         guard weekStart == nil || editing?.weekScope == true else { return nil }
         let skips: [String]? = skipPlanIDs.isEmpty ? nil : skipPlanIDs
-        return await perform {
+        return await read {
             try await app.send(try endpoint { () throws(UnencodableBody) -> Endpoint<PlanSeriesPreviewEnvelope> in
                 try .previewPlanSeries(PlanSeriesPreviewBody(source: source, change: change, weekStart: weekStart, skipPlanIDs: skips))
             }).preview
@@ -188,6 +182,20 @@ final class PlanEditsModel {
         conflict = nil
         error = nil
         defer { busy = false }
+        do {
+            return try await call()
+        } catch let error as APIError {
+            handle(error)
+            return nil
+        } catch {
+            self.error = .invalidRequest(error.localizedDescription)
+            return nil
+        }
+    }
+
+    /// A read is never dropped because a write is running: rapid scope changes each get an answer,
+    /// and the newest request wins in the view.
+    private func read<Response>(_ call: () async throws -> Response) async -> Response? {
         do {
             return try await call()
         } catch let error as APIError {

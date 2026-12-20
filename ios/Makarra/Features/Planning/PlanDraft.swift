@@ -94,17 +94,28 @@ struct PlanItem: Equatable, Identifiable, Sendable {
     /// For extensions in other files; `targets` stays read-only outside the type.
     mutating func setTargets(_ next: Targets) { targets = next }
 
-    /// "Übung ersetzen": keeps sets, reps, rest and weights while the new exercise has the same
-    /// kind and measure; a different kind starts from its own defaults.
+    /// "Übung ersetzen": keeps the set count, reps, rest and hold seconds while the new exercise
+    /// has the same kind and measure. Weights and warm-ups of the old exercise never carry over:
+    /// they belong to that exercise. A different kind starts from its own defaults.
     mutating func replace<Row: ExerciseRow>(with exercise: Row) {
         let keepsTargets = (exercise.kind == .cardio) == isCardio && (exercise.measure == .time) == isTimed
         exerciseID = exercise.id
         name = exercise.displayName
-        guard !keepsTargets else { return }
-        let fresh = PlanItem(id: id, exerciseID: exercise.id, name: exercise.displayName, targets: PlanItem(exercise: exercise).targets)
-        targets = fresh.targets
         warmups = []
-        superset = nil
+        guard keepsTargets else {
+            targets = PlanItem(exercise: exercise).targets
+            return
+        }
+        switch targets {
+        case .strength(var lifts):
+            for index in lifts.indices { lifts[index].weightKg = nil }
+            targets = .strength(lifts)
+        case .hold(var holds):
+            for index in holds.indices { holds[index].weightKg = nil }
+            targets = .hold(holds)
+        case .cardio:
+            break
+        }
     }
 
     var isCardio: Bool {

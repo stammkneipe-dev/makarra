@@ -45,9 +45,18 @@ struct PlanMoveSheet: View {
                 Section {
                     Text(plan.title)
                         .typeRole(.sectionHead)
-                    Text("\(plan.plannedOn.name()) → \(target.name())")
-                        .typeRole(.subhead)
-                        .foregroundStyle(Color.inkSecondary)
+                    if changed {
+                        Text("\(plan.plannedOn.name()) → \(target.name())")
+                            .typeRole(.subhead)
+                            .foregroundStyle(Color.inkSecondary)
+                    } else {
+                        Text(plan.plannedOn.name())
+                            .typeRole(.subhead)
+                            .foregroundStyle(Color.inkSecondary)
+                        Text("Wähle einen anderen Tag.")
+                            .typeRole(.caption)
+                            .foregroundStyle(Color.inkTertiary)
+                    }
                 }
                 .listRowBackground(Color.surface)
 
@@ -148,6 +157,7 @@ struct PlanMoveSheet: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(day.name())
+                    .accessibilityIdentifier("move-day-\(week.weekday(of: day)?.rawValue ?? 0)")
                 }
             }
             .padding(.vertical, Theme.Space.unit)

@@ -355,7 +355,6 @@ struct PlanTab: View {
     }
 
     private func start(_ plan: Plan) {
-        Task { await edits.start(plan) }
         training.start(plan: plan)
         openToday()
     }

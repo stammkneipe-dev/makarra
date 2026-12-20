@@ -114,6 +114,9 @@ struct WorkoutDraft: Codable, Sendable, Equatable {
     var appliedWatchCommands: [UUID]? = nil
     /// The account that owns the draft (issue: cross-account draft leak). Optional so old drafts load.
     var owner: String?
+    /// The server's started_at of this plan, kept with the draft so a relaunch can still cancel the
+    /// exact start it saw. Optional, so drafts saved before plan editing load.
+    var planStartedAt: Date?
     /// Frozen at the first finish attempt so a retry keeps the original Health duration (#9).
     var endedAt: Date?
     /// The payload sent by the first finish attempt; retries replay it and newer edits are

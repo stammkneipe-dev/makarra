@@ -21,9 +21,34 @@ extension Plan {
     var isEditable: Bool { status == .planned && startedAt == nil }
 }
 
-/// "Bearbeiten" before the start: the existing plan editor on this unit's exercises, with the
-/// choice to save just it, this week, or every matching unit of the series.
+/// "Bearbeiten" before the start: the existing plan editor on this unit's exercises. The bottom
+/// bar says what a save reaches: this unit, this Berlin week, or every matching unit of the series.
 struct PlanEditSheet: View {
+    /// Where the edited exercises go.
+    enum SaveScope: String, CaseIterable, Identifiable {
+        case unit
+        case week
+        case permanent
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .unit: String(localized: "Nur diese Einheit")
+            case .week: String(localized: "Nur diese Woche")
+            case .permanent: String(localized: "Dauerhaft")
+            }
+        }
+
+        var detail: String {
+            switch self {
+            case .unit: String(localized: "Ändert nur diesen Termin.")
+            case .week: String(localized: "Ändert nur die Einheiten dieser Woche.")
+            case .permanent: String(localized: "Ändert die Serie und passende künftige Einheiten.")
+            }
+        }
+    }
+
     let plan: Plan
     let planning: PlanningModel
     let edits: PlanEditsModel
@@ -32,8 +57,8 @@ struct PlanEditSheet: View {
     let onReload: () -> Void
 
     @State private var draft: PlanDraft
-    @State private var askingScope = false
-    @State private var series: SeriesRequest?
+    @State private var saveScope: SaveScope = .unit
+    @State private var series: SaveScope?
     @Environment(\.dismiss) private var dismiss
 
     init(
@@ -53,36 +78,47 @@ struct PlanEditSheet: View {
         _draft = State(initialValue: PlanDraft.from(plan))
     }
 
-    private enum SeriesRequest: String, Identifiable {
-        case week
-        case permanent
+    private var source: PlanSeriesSource? { plan.seriesSource }
 
-        var id: String { rawValue }
+    /// The week a week-scoped save would touch, and whether this unit is in it.
+    private var weekRange: String { PlanWeek.containing(today).rangeLabel() }
+    private var inCurrentWeek: Bool { plan.plannedOn.isoWeekStart == today.isoWeekStart }
 
-        var scope: PlanSeriesScope { self == .week ? .week : .permanent }
+    /// Never offers a scope the server or the week cannot take. A non-series unit saves directly.
+    private var scopes: [SaveScope] {
+        var scopes: [SaveScope] = [.unit]
+        if source != nil {
+            if edits.canChangeWeekOnly, inCurrentWeek { scopes.append(.week) }
+            scopes.append(.permanent)
+        }
+        return scopes
     }
 
-    private var source: PlanSeriesSource? { plan.seriesSource }
+    private var scopeLabel: String {
+        saveScope == .week
+            ? "\(saveScope.title) · \(weekRange)"
+            : saveScope.title
+    }
 
     var body: some View {
         NavigationStack {
-            PlanEditor(planning: planning, draft: $draft, save: { askingScope = true }, showsTiming: false, heading: String(localized: "Einheit bearbeiten"))
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() }
-                    }
-                }
-        }
-        .confirmationDialog("Speichern für", isPresented: $askingScope, titleVisibility: .visible) {
-            Button("Nur diese Einheit") { saveUnit() }
-            if source != nil {
-                Button("Nur diese Woche") { series = .week }
-                Button("Dauerhaft") { series = .permanent }
+            VStack(spacing: 0) {
+                PlanEditor(
+                    planning: planning,
+                    draft: $draft,
+                    save: save,
+                    showsTiming: false,
+                    heading: String(localized: "Einheit bearbeiten")
+                )
+                if scopes.count > 1 { scopeBar }
             }
-        } message: {
-            Text("Diese Woche ändert nur die kommenden Einheiten. Dauerhaft ändert die Serie.")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() }
+                }
+            }
         }
-        .sheet(item: $series) { request in
+        .sheet(item: $series) { scope in
             if let source {
                 PlanSeriesSheet(
                     edits: edits,
@@ -91,7 +127,7 @@ struct PlanEditSheet: View {
                     today: today,
                     change: .exercises(planID: plan.id, exercises: draft.items.map(\.body)),
                     currentWeekdays: [],
-                    initialScope: request.scope,
+                    initialScope: scope == .week ? .week : .permanent,
                     onApplied: {
                         onSaved()
                         dismiss()
@@ -113,11 +149,46 @@ struct PlanEditSheet: View {
         .logErrorAlert(edits.conflict == nil ? edits.error : nil) { edits.clearError() }
     }
 
+    /// Always visible above the home indicator: what a save reaches, with the exact week.
+    private var scopeBar: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.unit) {
+            Divider()
+            Menu {
+                ForEach(scopes) { scope in
+                    Button(scope == .week ? "\(scope.title) · \(weekRange)" : scope.title) { saveScope = scope }
+                }
+            } label: {
+                HStack(spacing: Theme.Space.row) {
+                    Image(systemName: "square.stack.3d.up")
+                    Text(scopeLabel)
+                    Image(systemName: "chevron.up.chevron.down")
+                }
+                .typeRole(.subhead)
+                .foregroundStyle(Color.kraftInk)
+            }
+            Text(saveScope == .week ? String(localized: "Nur diese Woche: \(weekRange).") : saveScope.detail)
+                .typeRole(.caption)
+                .foregroundStyle(Color.inkTertiary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Theme.Space.cardPad)
+        .padding(.vertical, Theme.Space.row)
+        .background(Color.paper)
+    }
+
     private var conflictBinding: Binding<Bool> {
         Binding {
             edits.conflict != nil
         } set: { shown in
             if !shown { edits.clearError() }
+        }
+    }
+
+    private func save() {
+        guard scopes.contains(saveScope) else { return }
+        switch saveScope {
+        case .unit: saveUnit()
+        case .week, .permanent: series = saveScope
         }
     }
 

@@ -74,13 +74,23 @@ private func makeModel(
     _ transport: RouteTransport,
     store: MemoryDraftStore = MemoryDraftStore(),
     notifier: RecordingNotifier = RecordingNotifier(),
-    activity: RecordingActivity = RecordingActivity()
+    activity: RecordingActivity = RecordingActivity(),
+    defaults: UserDefaults = .standard
 ) -> TrainingModel {
     let login = LoginState(vault: MemoryVault()) { tokens in APIClient(transport: transport, tokens: tokens) }
     return TrainingModel(
         app: login, store: store, notifier: notifier, activity: activity, now: { start }, defaultRest: { 90 },
-        session: FakeWorkoutSession(), feedback: RecordingRestFeedback(), sleep: { try await Task.sleep(for: $0) }
+        session: FakeWorkoutSession(), feedback: RecordingRestFeedback(), sleep: { try await Task.sleep(for: $0) },
+        defaults: defaults
     )
+}
+
+/// A fresh suite per test, so the persisted plan-cancel outbox never leaks between tests.
+private func scratchDefaults() -> UserDefaults {
+    let suite = "dev.stammkneipe.makarra.tests." + UUID().uuidString
+    let defaults = UserDefaults(suiteName: suite) ?? .standard
+    defaults.removePersistentDomain(forName: suite)
+    return defaults
 }
 
 struct RestTimerTests {
@@ -218,7 +228,7 @@ struct TrainingModelTests {
             "POST /api/plans/p1/start": (200, started),
             "POST /api/plans/p1/cancel": (200, started),
         ])
-        let model = makeModel(transport)
+        let model = makeModel(transport, defaults: scratchDefaults())
         model.start(plan: try decodePlan())
         await model.discard()
         let cancel = try #require(transport.requests.first { $0.url?.path == "/api/plans/p1/cancel" })
@@ -228,10 +238,86 @@ struct TrainingModelTests {
 
     @Test func discardingWithoutAStartAnswerSendsNoCancel() async throws {
         let transport = RouteTransport([:])
-        let model = makeModel(transport)
+        let model = makeModel(transport, defaults: scratchDefaults())
         model.start(plan: try decodePlan())
         await model.discard()
         #expect(!transport.requests.contains { $0.url?.path.hasSuffix("/cancel") == true })
+    }
+
+    /// The started_at is bound to the draft, so a relaunch retries the same cancel offline.
+    @Test func anOfflineCancelRetriesAfterRelaunchWithTheSameStartedAt() async throws {
+        let defaults = scratchDefaults()
+        let started = startedPlanJSON()
+        let first = RouteTransport(["POST /api/plans/p1/start": (200, started)])
+        let model = makeModel(first, defaults: defaults)
+        model.start(plan: try decodePlan())
+        await model.discard()
+        #expect(first.requests.contains { $0.url?.path == "/api/plans/p1/cancel" })
+
+        let second = RouteTransport(["POST /api/plans/p1/cancel": (200, started)])
+        let relaunched = makeModel(second, defaults: defaults)
+        await relaunched.load()
+        let cancel = try #require(second.requests.first { $0.url?.path == "/api/plans/p1/cancel" })
+        let body = try #require(cancel.httpBody).utf8String
+        #expect(body.contains("\"expected_started_at\":\"2026-12-02T17:00:00.000Z\""))
+    }
+
+    @Test func aStaleCancelIsDroppedWithoutRetry() async throws {
+        let defaults = scratchDefaults()
+        let started = startedPlanJSON()
+        let first = RouteTransport(["POST /api/plans/p1/start": (200, started)])
+        let model = makeModel(first, defaults: defaults)
+        model.start(plan: try decodePlan())
+        await model.discard()
+
+        let stale = #"{"error":{"code":"conflict","message":"The start lock changed.","details":{"id":"p1","reason":"stale"}}}"#
+        let second = RouteTransport(["POST /api/plans/p1/cancel": (409, stale)])
+        let relaunched = makeModel(second, defaults: defaults)
+        await relaunched.load()
+        #expect(second.requests.filter { $0.url?.path == "/api/plans/p1/cancel" }.count == 1)
+
+        let third = RouteTransport(["POST /api/plans/p1/cancel": (200, started)])
+        let again = makeModel(third, defaults: defaults)
+        await again.load()
+        #expect(!third.requests.contains { $0.url?.path == "/api/plans/p1/cancel" })
+    }
+
+    @Test func aRestoredDraftKeepsItsStartedAt() throws {
+        let store = MemoryDraftStore()
+        var draft = WorkoutDraft.from(
+            plan: try decodePlan(),
+            performedOn: try #require(CalendarDate.today(now: start)),
+            clientRequestID: "d1")
+        draft.planStartedAt = Timestamp.parse("2026-12-02T17:00:00.000Z")
+        store.save(draft)
+
+        let restored = makeModel(RouteTransport([:]), store: store, defaults: scratchDefaults())
+        #expect(restored.draft?.planStartedAt == draft.planStartedAt)
+    }
+
+    /// The cancel of a discarded draft is chained before the restart of the same plan, so the
+    /// restart can never replay the old start and lose its lock to the old cancel.
+    @Test func aRestartOfTheSamePlanRunsAfterItsCancel() async throws {
+        let started = startedPlanJSON()
+        let transport = RouteTransport([
+            "POST /api/plans/p1/start": (200, started),
+            "POST /api/plans/p1/cancel": (200, started),
+        ])
+        let model = makeModel(transport, defaults: scratchDefaults())
+        let plan = try decodePlan()
+        model.start(plan: plan)
+        await model.discard()
+        model.start(plan: plan)
+        try await Task.sleep(for: .milliseconds(200))
+
+        let paths = transport.requests.map { $0.url?.path ?? "" }.filter { $0.hasPrefix("/api/plans/p1") }
+        #expect(paths == ["/api/plans/p1/start", "/api/plans/p1/cancel", "/api/plans/p1/start"])
+    }
+
+    private func startedPlanJSON() -> String {
+        planJSON.replacingOccurrences(
+            of: "\"session_id\":null,",
+            with: "\"session_id\":null,\"started_at\":\"2026-12-02T17:00:00.000Z\",")
     }
 
     @Test func retriesWithTheSameRequestIDAfterAFailedPost() async throws {

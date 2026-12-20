@@ -25,6 +25,9 @@ final class PlanEditScreenshotsUITests: XCTestCase {
         XCTAssertTrue(move.waitForExistence(timeout: 10))
         move.tap()
         XCTAssertTrue(app.navigationBars["Verschieben"].waitForExistence(timeout: 10))
+        let tuesday = app.buttons["move-day-2"]
+        XCTAssertTrue(tuesday.waitForExistence(timeout: 5))
+        tuesday.tap()
         shot(app, "verschieben")
     }
 
@@ -40,19 +43,33 @@ final class PlanEditScreenshotsUITests: XCTestCase {
         shot(app, "editor")
     }
 
-    func testSeriesPreviewAndWeekScope() {
+    /// Three days become two: Mi is left out, so the preview shows the explicit skip.
+    func testThreeToTwoPreview() {
         let app = launch()
         openPlan(app)
         openTrainingDays(app)
         XCTAssertTrue(app.staticTexts["Vorschau"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Erster Wechsel")).firstMatch.waitForExistence(timeout: 10))
+        app.buttons["weekday-3"].tap()
+        let skip = app.switches["skip-p-run-c"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 10))
+        skip.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Ausgelassen")).firstMatch.waitForExistence(timeout: 10))
         shot(app, "vorschau")
+    }
+
+    /// Week scope on a Sunday: only this week's units, no next week and no creates.
+    func testWeekScope() {
+        let app = launch()
+        openPlan(app)
+        openTrainingDays(app)
+        XCTAssertTrue(app.staticTexts["Vorschau"].waitForExistence(timeout: 10))
         let week = app.segmentedControls.buttons["Nur diese Woche"].exists
             ? app.segmentedControls.buttons["Nur diese Woche"]
             : app.buttons["Nur diese Woche"]
         XCTAssertTrue(week.waitForExistence(timeout: 5))
         week.tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Nur diese Woche ab")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Neu:")).firstMatch.exists)
         shot(app, "wochenaenderung")
     }
 
@@ -70,6 +87,9 @@ final class PlanEditScreenshotsUITests: XCTestCase {
         let app = launch(demo: "plan-edits-conflict")
         openPlan(app)
         openTrainingDays(app)
+        // Mo becomes Di, where the routine already has a unit.
+        app.buttons["weekday-2"].tap()
+        app.buttons["weekday-1"].tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Belegt")).firstMatch.waitForExistence(timeout: 10))
         shot(app, "konflikt")
     }

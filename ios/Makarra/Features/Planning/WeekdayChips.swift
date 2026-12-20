@@ -20,6 +20,7 @@ struct WeekdayChips: View {
                 .buttonStyle(.bordered)
                 .tint(on ? Color.kraftInk : Color.inkTertiary)
                 .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("weekday-\(day.rawValue)")
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
