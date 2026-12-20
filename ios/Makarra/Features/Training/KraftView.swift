@@ -58,6 +58,7 @@ private struct PlanOverview: View {
     @State private var sharing: StrengthWorkout?
     @State private var builder: SessionBuilderModel?
     @State private var coach = false
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         content
@@ -78,6 +79,17 @@ private struct PlanOverview: View {
             }
             .task { await reload() }
             .refreshable { await reload() }
+            // The app may stay open or suspended over midnight, and the coach or MCP may add plans
+            // meanwhile: reload on a new day or a load older than `TrainingModel.maxPlanAge`.
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await reloadIfStale() } }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+                Task { await reloadIfStale() }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+                Task { await reloadIfStale() }
+            }
             .sheet(item: $howTo) { ref in
                 ExerciseDetailSheet(app: training.app, ref: ref)
             }
@@ -162,6 +174,12 @@ private struct PlanOverview: View {
         await planning.load()
         await programs.load()
         await widgets.refresh()
+    }
+
+    private func reloadIfStale() async {
+        // A recording workout keeps the app running in the background; the load waits for the foreground.
+        guard scenePhase == .active, training.plansStale else { return }
+        await reload()
     }
 
     @ViewBuilder

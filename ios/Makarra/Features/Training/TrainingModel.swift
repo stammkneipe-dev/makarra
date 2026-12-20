@@ -12,6 +12,8 @@ final class TrainingModel {
     }
 
     private(set) var phase: Phase = .loading
+    /// The Berlin day `phase` was split on and when; nil until the first successful load.
+    @ObservationIgnored private var lastLoad: (day: CalendarDate, at: Date)?
     private(set) var draft: WorkoutDraft?
     /// Bar and plates for the barbell hints (ADR-029); the last profile answer, so live shows offline.
     private(set) var plateSettings = PlateSettingsStore.load()
@@ -187,9 +189,23 @@ final class TrainingModel {
         do {
             let plans = try await app.send(.plans(from: today, to: end)).plans
             phase = .loaded(today: plans.filter { $0.plannedOn == today }, upcoming: plans.filter { $0.plannedOn > today })
+            lastLoad = (day: today, at: now())
         } catch {
             phase = .failed(error)
         }
+    }
+
+    /// A successful load older than this is refreshed when the app comes back: the coach or MCP
+    /// may have added plans meanwhile.
+    static let maxPlanAge: TimeInterval = 60 * 60
+
+    /// The last successful load is out of date. Either the Berlin day moved on, so a plan for the
+    /// new day would sit under "Demnächst" and could not start, or it is older than `maxPlanAge`.
+    /// False before the first successful load, which `.task` already runs.
+    var plansStale: Bool {
+        guard let lastLoad else { return false }
+        let current = now()
+        return CalendarDate.today(now: current) != lastLoad.day || current.timeIntervalSince(lastLoad.at) > Self.maxPlanAge
     }
 
     func start(plan: Plan) {

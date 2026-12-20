@@ -239,6 +239,63 @@ struct TrainingModelTests {
         #expect(todays.map(\.id) == ["p1"])
         #expect(upcoming.map(\.id) == ["p2"])
     }
+
+    /// The app stayed open over midnight: tomorrow's plan was under "Demnächst" and must move to
+    /// "Heute" once the Kraft tab sees the new day.
+    @Test func movesTomorrowsPlanToTodayAfterADayChange() async throws {
+        let clock = MovableClock()
+        let tomorrow = try #require(CalendarDate.today(now: start)?.adding(days: 1))
+        let plan = planJSON.replacingOccurrences(of: "2026-12-02", with: tomorrow.description)
+        let transport = RouteTransport(["GET /api/plans": (200, #"{"plans":["# + plan + "]}")])
+        let login = LoginState(vault: MemoryVault()) { tokens in APIClient(transport: transport, tokens: tokens) }
+        let model = TrainingModel(
+            app: login, store: MemoryDraftStore(), notifier: RecordingNotifier(), activity: RecordingActivity(),
+            now: { clock.now }, defaultRest: { 90 }, session: FakeWorkoutSession(), feedback: RecordingRestFeedback(),
+            sleep: { try await Task.sleep(for: $0) }
+        )
+        await model.load()
+        #expect(model.phase == .loaded(today: [], upcoming: [try decodePlan(on: tomorrow)]))
+        #expect(!model.plansStale)
+
+        clock.now = start.addingTimeInterval(24 * 60 * 60)
+        #expect(model.plansStale)
+        await model.load()
+        #expect(model.phase == .loaded(today: [try decodePlan(on: tomorrow)], upcoming: []))
+        #expect(!model.plansStale)
+    }
+
+    /// Plans the coach or MCP added elsewhere show after a foreground once the last load is over an
+    /// hour old; a short trip away does not reload. `start` is 01:53 in Berlin, so +61 min is the same day.
+    @Test func plansGoStaleAfterAnHourOnTheSameDay() async throws {
+        let clock = MovableClock()
+        let transport = RouteTransport(["GET /api/plans": (200, #"{"plans":[]}"#)])
+        let login = LoginState(vault: MemoryVault()) { tokens in APIClient(transport: transport, tokens: tokens) }
+        let model = TrainingModel(
+            app: login, store: MemoryDraftStore(), notifier: RecordingNotifier(), activity: RecordingActivity(),
+            now: { clock.now }, defaultRest: { 90 }, session: FakeWorkoutSession(), feedback: RecordingRestFeedback(),
+            sleep: { try await Task.sleep(for: $0) }
+        )
+        #expect(!model.plansStale)
+        await model.load()
+
+        clock.now = start.addingTimeInterval(10 * 60)
+        #expect(!model.plansStale)
+
+        clock.now = start.addingTimeInterval(61 * 60)
+        #expect(CalendarDate.today(now: clock.now) == CalendarDate.today(now: start))
+        #expect(model.plansStale)
+        await model.load()
+        #expect(!model.plansStale)
+    }
+}
+
+/// A clock tests can move.
+private final class MovableClock: @unchecked Sendable {
+    var now = start
+}
+
+private func decodePlan(on day: CalendarDate) throws -> Plan {
+    try MakarraJSON.decode(Plan.self, from: Data(planJSON.replacingOccurrences(of: "2026-12-02", with: day.description).utf8))
 }
 
 @MainActor
