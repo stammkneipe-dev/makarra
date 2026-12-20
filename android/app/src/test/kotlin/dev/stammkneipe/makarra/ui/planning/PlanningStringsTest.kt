@@ -26,6 +26,17 @@ class PlanningStringsTest {
     }
 
     @Test
+    fun everyPlanKeyShipsInAllSixLanguages() {
+        val german = keys("values", "plan_")
+        assertTrue(german.isNotEmpty())
+        listOf("values-en", "values-es", "values-pt", "values-uk", "values-ar").forEach { folder ->
+            val other = keys(folder, "plan_")
+            assertEquals(german.keys, other.keys, folder)
+            assertTrue(other.values.all(String::isNotBlank), folder)
+        }
+    }
+
+    @Test
     fun everyPlanningAndProgramKeyShipsInAllThreeLanguages() {
         listOf("planning_", "programs_").forEach { prefix ->
             val german = keys("values", prefix)

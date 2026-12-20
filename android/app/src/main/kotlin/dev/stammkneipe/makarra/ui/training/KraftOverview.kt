@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -234,7 +235,12 @@ private fun LazyListScope.todaySection(
                         }
                     } else {
                         day.open.forEach { plan ->
-                            TodayPlanCard(plan, programLine(plan, day.run), onInfo) { starter?.start(nav, plan) }
+                            TodayPlanCard(
+                                plan = plan,
+                                programLine = programLine(plan, day.run),
+                                onInfo = onInfo,
+                                onOpenPlan = { openTab(AppDestination.Plan, null) },
+                            ) { starter?.start(nav, plan) }
                         }
                     }
             }
@@ -261,6 +267,7 @@ private fun TodayPlanCard(
     plan: Plan,
     programLine: String?,
     onInfo: (String) -> Unit,
+    onOpenPlan: () -> Unit,
     onStart: () -> Unit,
 ) {
     DashCard {
@@ -276,6 +283,9 @@ private fun TodayPlanCard(
             )
         }
         PlanExerciseRows(plan, onInfo)
+        TextButton(onClick = onOpenPlan, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
+            Text(stringResource(R.string.plan_open))
+        }
         ProminentButton(
             onClick = onStart,
             modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),

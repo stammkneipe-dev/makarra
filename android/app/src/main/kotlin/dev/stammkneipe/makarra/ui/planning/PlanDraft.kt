@@ -1,10 +1,12 @@
 package dev.stammkneipe.makarra.ui.planning
-
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
 import dev.stammkneipe.makarra.model.NewPlan
+import dev.stammkneipe.makarra.model.REST_MAX_SECONDS
+import dev.stammkneipe.makarra.model.REST_MIN_SECONDS
+import dev.stammkneipe.makarra.model.REST_STEP_SECONDS
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.TemplateExercise
 import dev.stammkneipe.makarra.model.TemplateSet
@@ -55,6 +57,7 @@ sealed interface PlanRequest {
  * `PlanCreate` and `TemplateCreate` share one exercise schema. [requestId] is made once per form, so a
  * retried save replays instead of planning twice. [date] is only read for [PlanTiming.Date].
  */
+@Suppress("TooManyFunctions") // One operation per editable field, all on the same immutable draft.
 data class PlanDraft(
     val origin: PlanOrigin,
     val title: String,
@@ -180,6 +183,24 @@ data class PlanDraft(
             )
         }
 
+    /** Rest of every work set in [REST_STEP_SECONDS] steps, [REST_MIN_SECONDS] to [REST_MAX_SECONDS]. */
+    fun rest(
+        index: Int,
+        delta: Int,
+    ): PlanDraft =
+        change(index) { exercise ->
+            exercise.copy(
+                sets =
+                    exercise.sets.map { set ->
+                        set.copy(
+                            restSeconds =
+                                (set.restSeconds + delta * REST_STEP_SECONDS)
+                                    .coerceIn(REST_MIN_SECONDS, REST_MAX_SECONDS),
+                        )
+                    },
+            )
+        }
+
     private fun change(
         index: Int,
         edit: (TemplateExercise) -> TemplateExercise,
@@ -244,7 +265,7 @@ data class PlanDraft(
     }
 }
 
-/** Default targets of a picked exercise, like iOS `PlanItem(exercise:)`: 3 × 8, 3 × 30 s, or one 5-minute interval. */
+/** Default targets of a picked exercise, like iOS `PlanItem(exercise:)`: 3 × 8, 3 × 30 s, or one 5-min interval. */
 private fun newPlanExercise(exercise: Exercise): TemplateExercise {
     val cardio = exercise.kind == ExerciseKind.Cardio
     val hold = !cardio && exercise.measure == ExerciseMeasure.Time

@@ -1,5 +1,4 @@
 package dev.stammkneipe.makarra.ui.planning
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -22,8 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -60,6 +57,11 @@ fun PlanListScreen(
     loadExercise: suspend (String) -> Exercise? = { null },
     week: (LazyListScope.() -> Unit)? = null,
     selectedDay: CalendarDate? = null,
+    header: (LazyListScope.() -> Unit)? = null,
+    /** The new unit actions show only when the server's plan-editing probe said yes. */
+    unitActions: UnitActions = UnitActions(move = true, edit = true),
+    /** A routine or program plans this window automatically: an empty week is not "nothing to do". */
+    autoPlans: Boolean = false,
 ) {
     val info = rememberExerciseInfoController(loadExercise)
     Scaffold(
@@ -85,14 +87,15 @@ fun PlanListScreen(
         ) {
             state.failure?.let { failure -> item { FailureRow(failure, actions::dismissFailure) } }
             if (state.offline) item { Muted(R.string.planning_offline_list) }
+            header?.invoke(this)
+            week?.invoke(this)
+            plans(state, actions, info::show, selectedDay, unitActions, autoPlans)
             item {
                 ProminentButton(
                     onClick = { actions.newPlan(selectedDay) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
                 ) { Text(stringResource(R.string.planning_plan_title)) }
             }
-            week?.invoke(this)
-            plans(state, actions, info::show, selectedDay)
             templates(state.templates, actions)
         }
     }
@@ -104,6 +107,8 @@ private fun LazyListScope.plans(
     actions: PlanListActions,
     onInfo: (String) -> Unit,
     selectedDay: CalendarDate?,
+    unitActions: UnitActions,
+    autoPlans: Boolean,
 ) {
     item {
         // Neutral on purpose: the displayed week may not be the current one, and a selected
@@ -116,11 +121,11 @@ private fun LazyListScope.plans(
         is Load.Ready -> {
             val shown = selectedDay?.let { day -> plans.value.filter { it.plannedOn == day } } ?: plans.value
             if (shown.isEmpty()) {
-                item { Muted(R.string.planning_no_plans) }
+                item { Muted(if (autoPlans) R.string.plan_auto_window else R.string.planning_no_plans) }
             } else {
                 items(shown, key = { "plan-${it.id}" }) { plan ->
                     val startable = plan.plannedOn == state.today && plan.status == PlanStatus.Planned
-                    PlanCard(plan, startable, actions, onInfo)
+                    PlanCard(plan, startable, actions, onInfo, unitActions)
                 }
             }
         }
@@ -162,6 +167,7 @@ private fun PlanCard(
     startable: Boolean,
     actions: PlanListActions,
     onInfo: (String) -> Unit,
+    unitActions: UnitActions,
 ) {
     DashCard {
         Text(
@@ -170,6 +176,7 @@ private fun PlanCard(
             color = if (startable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         PlanSummary(plan)
+        PlanOriginLine(plan)
         PlanExerciseRows(plan, onInfo)
         if (startable) {
             ProminentButton(
@@ -179,6 +186,16 @@ private fun PlanCard(
         }
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             if (plan.status == PlanStatus.Planned) {
+                if (unitActions.edit && plan.startedAt == null) {
+                    TextButton(onClick = { actions.edit(plan) }, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
+                        Text(stringResource(R.string.plan_edit))
+                    }
+                }
+                if (unitActions.move && plan.startedAt == null) {
+                    TextButton(onClick = { actions.move(plan) }, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
+                        Text(stringResource(R.string.plan_move))
+                    }
+                }
                 TextButton(onClick = { actions.skip(plan) }, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
                     Text(stringResource(R.string.planning_skip))
                 }
@@ -188,6 +205,28 @@ private fun PlanCard(
             }
         }
     }
+}
+
+/** "Programm · Einheit 4" or "Einzeltermin": the row says what it belongs to, next to its date. */
+@Composable
+internal fun PlanOriginLine(plan: Plan) {
+    val origin = UnitOrigin.of(plan)
+    val text =
+        when (origin) {
+            UnitOrigin.Single -> stringResource(R.string.plan_origin_single)
+            is UnitOrigin.Program ->
+                if (origin.session == null) {
+                    stringResource(R.string.plan_origin_program)
+                } else {
+                    stringResource(R.string.plan_origin_program_session, origin.session)
+                }
+            is UnitOrigin.Routine -> stringResource(R.string.plan_origin_routine)
+        }
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

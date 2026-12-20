@@ -66,12 +66,19 @@ data class PlanListState(
 )
 
 /** What the plan list can do, so the screen takes no ViewModel. */
+@Suppress("TooManyFunctions") // One action per card control, like the iOS planning model.
 interface PlanListActions {
     fun start(plan: Plan)
 
     fun skip(plan: Plan)
 
     fun delete(plan: Plan)
+
+    /** Opens the move sheet for one unit; screens without the sheet leave it. */
+    fun move(plan: Plan) = Unit
+
+    /** Opens the editor of a unit before it starts; screens without it leave it. */
+    fun edit(plan: Plan) = Unit
 
     fun newTemplate()
 
@@ -167,6 +174,25 @@ class PlanListViewModel(
             )
         }
         lastLoad = today to clock()
+    }
+
+    /**
+     * Marks the unit started on the server before the live workout begins, so another device cannot
+     * move, edit, or delete it. Offline the local draft is the only lock; the server refuses later
+     * writes from elsewhere once it sees the start.
+     */
+    fun lock(plan: Plan) {
+        if (plan.startedAt != null) return
+        viewModelScope.launch {
+            val sent = signedIn(onUnauthorized) { api.startPlan(plan.id) }
+            if (sent is Call.Ok) {
+                mutableState.update { state ->
+                    state.copy(
+                        plans = state.plans.map { list -> list.map { if (it.id == plan.id) sent.value else it } },
+                    )
+                }
+            }
+        }
     }
 
     /** Patches the plan to `skipped`; offline the PATCH is queued and the card shows the new status. */

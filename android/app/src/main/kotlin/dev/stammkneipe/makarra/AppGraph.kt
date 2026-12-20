@@ -55,6 +55,7 @@ import dev.stammkneipe.makarra.ui.onboarding.OnboardingGate
 import dev.stammkneipe.makarra.ui.onboarding.SharedOnboardingSeenStore
 import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.MirrorPlanning
+import dev.stammkneipe.makarra.ui.planning.PlanEditingCache
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.planning.PlanningQueue
 import dev.stammkneipe.makarra.ui.planning.TemplateSaver
@@ -174,7 +175,10 @@ class AppGraph(
             queue = PlanningQueue(outbox, { flusher.flush() }, { block -> flusher.exclusive(block) }),
             clock = { clock() },
             locale = { locale },
-        ) { session.signOut() }.also { it.gym = gyms::gymQuery }
+        ) { session.signOut() }.also {
+            it.gym = gyms::gymQuery
+            it.capabilities = PlanEditingCache(api)::get
+        }
 
     /** The wall clock of the live workout; tests build the ViewModel with their own. */
     val clock: () -> Instant = Instant::now
