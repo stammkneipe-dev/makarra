@@ -23,10 +23,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Duration
 import java.time.Instant
 
 /** The days the list asks for: Berlin today and the six after it (the server plans routines that far). */
 private const val DAYS_AHEAD = 6
+
+/** A load older than this is refreshed when the Kraft tab comes back (iOS `TrainingModel.maxPlanAge`). */
+private val MAX_PLAN_AGE: Duration = Duration.ofHours(1)
 
 /**
  * The count a plan card shows. `GET /api/plans` embeds the exercises, so the count is theirs; a plan
@@ -90,6 +94,20 @@ class PlanListViewModel(
     private val mutableState = MutableStateFlow(PlanListState())
     val state: StateFlow<PlanListState> = mutableState.asStateFlow()
 
+    /** The Berlin day the last load split on and when it finished; null before the first, which the screen runs. */
+    private var lastLoad: Pair<CalendarDate, Instant>? = null
+
+    /**
+     * The last load is out of date. Either the Berlin day moved on, so a plan for the new day would sit under
+     * "Demnächst" and could not start, or it is older than [MAX_PLAN_AGE]: the coach or MCP may have added
+     * plans meanwhile. False before the first load.
+     */
+    fun plansStale(): Boolean {
+        val (day, at) = lastLoad ?: return false
+        val now = clock()
+        return DefaultCalendarRules.berlinToday(now) != day || Duration.between(at, now) > MAX_PLAN_AGE
+    }
+
     suspend fun load() {
         // A successful flush removes rows the mirror below may not know about yet; keep them for an
         // offline refresh, or the old mirror would show a deleted plan or an old status again.
@@ -121,6 +139,7 @@ class PlanListViewModel(
                 offline = plans.offline || templates.offline,
             )
         }
+        lastLoad = today to clock()
     }
 
     /** Patches the plan to `skipped`; offline the PATCH is queued and the card shows the new status. */

@@ -1,5 +1,9 @@
 package dev.stammkneipe.makarra.ui.training
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,15 +20,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -68,6 +78,7 @@ import dev.stammkneipe.makarra.ui.stats.StatsRoute
 import dev.stammkneipe.makarra.ui.stats.kraftWeekSection
 import dev.stammkneipe.makarra.ui.stats.statsSections
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 /** Keep workout starts and planning above the variable-length exercise history. */
@@ -187,9 +198,47 @@ private fun kraftModels(
     val emptyPrograms = remember { MutableStateFlow(ProgramListState()) }
     val programState by (programModel?.state ?: emptyPrograms).collectAsStateWithLifecycle()
     LaunchedEffect(plansModel) { plansModel?.load() }
+    plansModel?.let { ReloadWhenStale(it) }
     LaunchedEffect(statsModel) { statsModel?.load() }
     LaunchedEffect(programModel) { programModel?.load() }
     return KraftModels(plansState, statsState, programState, programModel)
+}
+
+/**
+ * The app may stay open or in the background over midnight, and the coach or MCP may add plans meanwhile.
+ * Reloads on resume and on a date, time, or zone change while shown, only when [PlanListViewModel.plansStale].
+ */
+@Composable
+private fun ReloadWhenStale(model: PlanListViewModel) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    DisposableEffect(model, context, lifecycleOwner) {
+        val reload = { if (model.plansStale()) scope.launch { model.load() } }
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) reload() }
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) {
+                    // In the background the next ON_RESUME checks again; no load while not shown.
+                    if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) reload()
+                }
+            }
+        val filter =
+            IntentFilter().apply {
+                addAction(Intent.ACTION_DATE_CHANGED)
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            context.unregisterReceiver(receiver)
+        }
+    }
 }
 
 private fun todayOpenPlans(state: PlanListState): List<Plan> =
