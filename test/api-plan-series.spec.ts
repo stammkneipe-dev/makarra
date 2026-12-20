@@ -265,3 +265,27 @@ describe("answers 404 for another account's source", () => {
     expect(preview.status).toBe(404);
   });
 });
+
+describe("a target before today", () => {
+  it("is kept in a week change and in a permanent change to today", async () => {
+    const token = await userToken("ps-past-target");
+    const template = await createTemplate(token, { weekdays: [5] });
+    const source = { kind: "routine", template_id: template.id } as const;
+
+    const week = await previewWeekdays(token, source, [1], { week_start: "2026-11-30" });
+
+    expect(entryFrom(week.entries, "2026-12-04")).toMatchObject({
+      action: "keep",
+      reason: "past",
+      to_on: "2026-12-04",
+    });
+
+    const permanent = await previewWeekdays(token, source, [3]);
+
+    expect(entryFrom(permanent.entries, "2026-12-04")).toMatchObject({
+      action: "keep",
+      reason: "today",
+      to_on: "2026-12-04",
+    });
+  });
+});

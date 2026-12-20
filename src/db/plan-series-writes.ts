@@ -53,8 +53,8 @@ function moveUpdate(
   if (weekOnly)
     return db
       .prepare(
-        "UPDATE plans SET planned_on = ?3, updated_at = ?4 WHERE id = ?1 AND updated_at = ?2" +
-          " AND status = 'planned' AND started_at IS NULL AND edited_at IS NULL",
+        "UPDATE plans SET planned_on = ?3, updated_at = ?4, edited_at = ?4 WHERE id = ?1" +
+          " AND updated_at = ?2 AND status = 'planned' AND started_at IS NULL AND edited_at IS NULL",
       )
       .bind(entry.plan_id, revision, entry.to_on, nowIso);
 
@@ -144,6 +144,7 @@ function exercisePlanStatements(
   plans: readonly SeriesPlan[],
   exercises: readonly NewPlanExercise[],
   nowIso: string,
+  weekOnly: boolean,
 ): D1PreparedStatement[] {
   const edits = preview.entries.filter((entry) => entry.action === "edit");
 
@@ -153,8 +154,11 @@ function exercisePlanStatements(
     statements.push(
       db
         .prepare(
-          "UPDATE plans SET updated_at = ?3 WHERE id = ?1 AND updated_at = ?2" +
-            " AND status = 'planned' AND started_at IS NULL AND edited_at IS NULL",
+          weekOnly
+            ? "UPDATE plans SET updated_at = ?3, edited_at = ?3 WHERE id = ?1 AND updated_at = ?2" +
+                " AND status = 'planned' AND started_at IS NULL AND edited_at IS NULL"
+            : "UPDATE plans SET updated_at = ?3 WHERE id = ?1 AND updated_at = ?2" +
+                " AND status = 'planned' AND started_at IS NULL AND edited_at IS NULL",
         )
         .bind(entry.plan_id, planRevision(plans, entry.plan_id), nowIso),
       db.prepare("DELETE FROM plan_exercises WHERE plan_id = ?1").bind(entry.plan_id),
@@ -234,14 +238,14 @@ export function seriesApplyStatements(
   );
 
   const settleCurrentWeek = !weekOnly && data.change.kind === "weekdays" && hasCurrentWeek;
-  const guarded = applyGuard(source, preview, expectedSource, nowIso, data.userId);
+  const guarded = applyGuard(source, preview, expectedSource, nowIso, data.userId, weekOnly);
 
   return [
     ...sourceStatements(db, data),
     ...planMoveStatements(db, source, preview, data.plans, nowIso, weekOnly, settleCurrentWeek),
     ...skipStatements(db, preview, data.plans, nowIso),
     ...(data.change.kind === "exercises" && data.preparedExercises !== undefined
-      ? exercisePlanStatements(db, preview, data.plans, data.preparedExercises, nowIso)
+      ? exercisePlanStatements(db, preview, data.plans, data.preparedExercises, nowIso, weekOnly)
       : []),
     ...guardStatements(db, guard, guarded.condition, guarded.values),
   ];

@@ -124,6 +124,8 @@ export async function applyOk(
 ): Promise<z.infer<typeof SeriesAppliedSchema>["applied"]> {
   const response = await applySeries(token, body);
 
+  if (!response.ok) throw new Error(await response.text());
+
   return SeriesAppliedSchema.parse(await response.json()).applied;
 }
 

@@ -2,14 +2,16 @@ import type { SeriesPreview } from "../domain/plan-series";
 import type { SeriesSource } from "./plan-series-reads";
 
 /** The SQL of the batch guard; placeholders start at ?2 (the guard revision is ?1). */
-function guardCondition(routine: boolean): string {
+function guardCondition(routine: boolean, weekOnly: boolean): string {
   return (
     "(SELECT updated_at FROM " +
     (routine ? "templates" : "program_runs") +
     " WHERE id = ?2) = ?3" +
     " AND (SELECT count(*) FROM json_each(?4) j JOIN plans p ON p.id = json_extract(j.value, '$.id')" +
     " WHERE p.updated_at = ?5 AND p.planned_on = json_extract(j.value, '$.to_on')" +
-    " AND p.started_at IS NULL AND p.edited_at IS NULL) = ?6" +
+    " AND p.started_at IS NULL AND " +
+    (weekOnly ? "p.edited_at = ?5" : "p.edited_at IS NULL") +
+    ") = ?6" +
     " AND (SELECT count(*) FROM plans WHERE id IN (SELECT value FROM json_each(?7))" +
     " AND updated_at = ?5 AND status = 'skipped' AND started_at IS NULL) = ?8" +
     " AND (SELECT count(*) FROM plans WHERE id IN (SELECT value FROM json_each(?9))" +
@@ -30,6 +32,7 @@ export function applyGuard(
   expectedSource: string,
   nowIso: string,
   userId: string,
+  weekOnly: boolean,
 ) {
   const moves = preview.entries.filter((entry) => entry.action === "move");
   const skips = preview.entries.filter((entry) => entry.action === "skip");
@@ -39,7 +42,7 @@ export function applyGuard(
   const anchor = preview.entries.find((entry) => entry.action !== "skip")?.plan_id ?? null;
 
   return {
-    condition: guardCondition(source.kind === "routine"),
+    condition: guardCondition(source.kind === "routine", weekOnly),
     values: [
       source.id,
       expectedSource,

@@ -123,8 +123,18 @@ function weekdayEntries(
       weekdayTarget(plan.origin_weekday, input.oldWeekdays, input.change.weekdays),
     );
 
-    if (target < floor) entries.push(entry(plan, "keep", "today", plan.planned_on));
-    else if (target === plan.planned_on) entries.push(entry(plan, "keep", "unchanged", target));
+    if (target < floor) {
+      const occupied = input.plans.some(
+        (other) =>
+          other.id !== plan.id && other.planned_on === target && other.status === "planned",
+      );
+
+      entries.push(
+        occupied
+          ? entry(plan, "move", "weekday_changed", target)
+          : entry(plan, "keep", target < input.today ? "past" : "today", plan.planned_on),
+      );
+    } else if (target === plan.planned_on) entries.push(entry(plan, "keep", "unchanged", target));
     else entries.push(entry(plan, "move", "weekday_changed", target));
   }
 
@@ -245,7 +255,13 @@ function creates(
 }
 
 export function planSeriesPreview(input: Readonly<SeriesPreviewInput>): SeriesPreview {
-  const floor = input.weekStart ?? input.today;
+  // A permanent change never targets today (it could duplicate it); a week change may.
+  const floor =
+    input.weekStart === null
+      ? addDays(input.today, 1)
+      : input.weekStart > input.today
+        ? input.weekStart
+        : input.today;
 
   const entries =
     input.change.kind === "weekdays"
