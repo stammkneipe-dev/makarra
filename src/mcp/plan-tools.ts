@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { ownerInput, athletesTool, athletePlan, athletePlanList } from "./athletes";
-import { deletePlan, findPlan, findPlanByRequest, insertPlan, listPlans } from "../db/plans";
+import { findPlan, findPlanByRequest, insertPlan, listPlans } from "../db/plans";
 import { findTemplate } from "../db/templates";
 import { planCreateSchema, planExerciseCreateSchema, planListQuerySchema } from "../plan-schemas";
-import { afterProgramPlan } from "../services/program-runs";
+import { deletePlanForUser } from "../services/plan-editing";
 import { preparePlan } from "../services/plans";
 import { dateSchema, zodIssues } from "../schemas";
 import { planSummary, templateExercises, type PlanSummaryInput } from "./plan-support";
@@ -156,30 +156,25 @@ function deletePlanTool(registry: ToolRegistry, context: ToolContext): void {
     title: "Delete a training plan",
     description:
       "Deletes one of the user's plans by id, any status. Logged sessions stay; a program plan is " +
-      "not counted as done and the run's open plans are replanned.",
+      "not counted as done and the run's open plans are replanned. A started unit is refused; " +
+      "cancel it first.",
     annotations: DESTRUCTIVE,
     input: z.strictObject({ id: z.string().min(1).max(80), owner: ownerInput }),
     run: async (input) => {
       if (input.owner !== undefined && input.owner !== context.userId)
         return athletePlan(context, input.owner, { kind: "delete", id: input.id });
-      const plan = await findPlan(context.db, input.id, context.userId, context.locale);
 
-      if (plan === undefined) return toolError("not_found", "No such plan.");
-
-      await deletePlan(context.db, input.id, context.userId);
-
-      const deleted = { status: "deleted", sessionId: null } as const;
-
-      await afterProgramPlan(
+      const result = await deletePlanForUser(
         context.db,
-        plan,
-        deleted,
+        input.id,
         context.userId,
         context.clock,
         context.locale,
       );
 
-      return toolResult("Plan deleted.", { deleted: true, id: input.id });
+      return result.ok
+        ? toolResult("Plan deleted.", { deleted: true, id: input.id })
+        : toolError(result.body.error.code, result.body.error.message);
     },
   });
 }

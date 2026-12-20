@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { planPatchSchema } from "../plan-schemas";
+import { seriesApplySchema, seriesPreviewSchema } from "../plan-series-schemas";
 import { weekdaysSchema } from "../template-schemas";
 
 const id = z.string().min(1).max(100);
@@ -29,13 +31,24 @@ export const start = z.strictObject({ id, weekdays: weekdaysSchema });
 /** Plan, program and note changes with their own summaries and checks. */
 export const planAction = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("schedule"), days }),
-  edit.extend({ kind: z.literal("edit") }),
+  edit.extend({
+    kind: z
+      .literal("edit")
+      .describe("Replace one saved workout only. Never use it for a series or a program unit."),
+  }),
   start.extend({ kind: z.literal("start") }),
   z.strictObject({ kind: z.literal("ready"), id, date: z.iso.date() }),
   z.strictObject({ kind: z.literal("note"), id, text: z.string().trim().min(1).max(400) }),
   z.strictObject({ kind: z.literal("delete"), id }),
   z.strictObject({ kind: z.literal("end") }),
-  z.strictObject({ kind: z.literal("days"), weekdays: weekdaysSchema }),
+  z.strictObject({
+    kind: z
+      .literal("days")
+      .describe(
+        "Change the program's weekdays permanently, for this and all future weeks. For only this week, ask first.",
+      ),
+    weekdays: weekdaysSchema,
+  }),
   z.strictObject({ kind: z.literal("progression"), enabled: z.boolean() }),
   z.strictObject({ kind: z.literal("swap"), id, replacement: id }),
   z.strictObject({
@@ -47,6 +60,66 @@ export const planAction = z.discriminatedUnion("kind", [
 ]);
 
 export const writeRequest = z.strictObject({ action: planAction });
+
+/** One saved workout by id, for start and cancel. */
+export const planIdInput = z.strictObject({ id: z.string().min(1).max(80) });
+
+/** The one-unit move/edit a coach may propose: never status, session or swap changes. */
+export const planPatchInput = z.strictObject({
+  id: z.string().min(1).max(80),
+  ...planPatchSchema.pick({
+    planned_on: true,
+    title: true,
+    notes: true,
+    exercises: true,
+    expected_updated_at: true,
+  }).shape,
+});
+
+/** The thing that generates plans: a routine (template with weekdays) or a running program. */
+export const seriesPreviewInput = seriesPreviewSchema;
+
+export const seriesApplyInput = seriesApplySchema;
+
+export type SeriesPreviewAction = Readonly<z.infer<typeof seriesPreviewInput>>;
+
+/** A JSON object from a tool call, already parsed at the MCP boundary. */
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | readonly JsonValue[]
+  | { readonly [key: string]: JsonValue };
+
+export type ToolArguments = Readonly<Record<string, JsonValue>>;
+
+/**
+ * How far a plan change reaches: one dated workout, only its week, or every future match of the
+ * series. A single workout never gets the series scopes.
+ */
+export type PlanScope = "unit" | "week" | "permanent";
+
+/** Spellings a tool argument may use for the same reach. */
+const SYNONYMS = new Map<string, PlanScope>([
+  ["once", "unit"],
+  ["one", "unit"],
+  ["single", "unit"],
+  ["unit", "unit"],
+  ["this_unit", "unit"],
+  ["week", "week"],
+  ["weekly", "week"],
+  ["this_week", "week"],
+  ["always", "permanent"],
+  ["future", "permanent"],
+  ["permanent", "permanent"],
+  ["series", "permanent"],
+]);
+
+/** The scope a tool argument names, or undefined for anything else. */
+export function parseScope(value: string): PlanScope | undefined {
+  return SYNONYMS.get(value.trim().toLowerCase());
+}
 
 /** Any other MCP write tool, run on confirm through its own spec with these validated arguments. */
 const toolAction = z.strictObject({
