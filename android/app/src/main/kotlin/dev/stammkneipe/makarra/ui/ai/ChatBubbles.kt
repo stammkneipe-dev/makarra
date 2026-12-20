@@ -44,7 +44,7 @@ import dev.stammkneipe.makarra.ui.dashColors
 private const val DOT_COUNT = 3
 private const val DOT_CYCLE_MS = 1200
 private const val DIM_DOT = 0.35f
-private val BUBBLE_WIDTH = 320.dp
+internal val BUBBLE_WIDTH = 320.dp
 
 @Composable
 internal fun ColumnScope.UserBubble(text: String) {

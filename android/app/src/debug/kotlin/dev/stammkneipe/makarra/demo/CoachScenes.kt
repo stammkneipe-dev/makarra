@@ -60,7 +60,7 @@ private class CoachFake(
                 .code(200)
         return when {
             path.endsWith("/status") -> builder.json(STATUS)
-            path.endsWith("/history") -> builder.json(if (scene == CoachScenes.IDLE) idleHistory() else """{"turns":[]}""")
+            path.endsWith("/history") -> builder.json("""{"turns":[]}""")
             scene == CoachScenes.ERROR ->
                 builder.code(503).json("""{"error":{"code":"coach_offline","reason":"provider_limit","retryAfter":30}}""")
             scene == CoachScenes.STREAMING -> builder.body(openStream()).build()
@@ -98,17 +98,6 @@ private class CoachFake(
         name: String,
         data: String,
     ) = "event: $name\ndata: $data\n\n"
-
-    private fun idleHistory(): String {
-        val q = if (demoEn) "When is my next workout?" else "Wann ist mein nächstes Training?"
-        val a =
-            if (demoEn) {
-                "Your next workout is **Upper body A** on Monday.\\n- Bench press 3×8\\n- Rows 3×10"
-            } else {
-                "Dein nächstes Training ist **Oberkörper A** am Montag.\\n- Bankdrücken 3×8\\n- Rudern 3×10"
-            }
-        return """{"turns":[{"message":"$q","reply":"$a"}]}"""
-    }
 
     private companion object {
         val JSON = "application/json".toMediaType()

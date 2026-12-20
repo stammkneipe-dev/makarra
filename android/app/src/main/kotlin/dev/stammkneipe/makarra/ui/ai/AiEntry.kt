@@ -1,18 +1,22 @@
 package dev.stammkneipe.makarra.ui.ai
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -36,6 +40,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -247,26 +252,42 @@ private fun Composer(model: AiModel) {
 }
 
 @Composable
-private fun Confirmation(
+private fun ColumnScope.Confirmation(
     card: AiCard,
     model: AiModel,
     finish: () -> Unit,
 ) {
     val known = if (card.kind == "start" && card.destructive) R.string.ai_switch else labels[card.kind]
     val label = card.title ?: stringResource(known ?: R.string.ai_confirm)
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(Dash.edge)) {
+    // Every surface token is one colour in MakarraTheme; border and elevation lift the card off the page.
+    Card(
+        Modifier.align(Alignment.Start).widthIn(max = BUBBLE_WIDTH),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = BorderStroke(1.dp, dashColors().hairline),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             card.summary.split("\n\n").forEach { section ->
-                Text(section, Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyLarge)
+                Text(section, style = MaterialTheme.typography.bodyLarge)
             }
             val fill = if (card.destructive) MaterialTheme.colorScheme.error else dashColors().kraftFill
-            Button(
-                onClick = { model.decide(true, finish) },
-                enabled = !model.busy,
-                colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = Color.White),
-            ) { Text(label) }
-            TextButton({ model.decide(false, finish) }, enabled = !model.busy) {
-                Text(stringResource(R.string.ai_dismiss))
+            Row(
+                Modifier.padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(
+                    onClick = { model.decide(true, finish) },
+                    enabled = !model.busy,
+                    colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = Color.White),
+                ) { Text(label) }
+                TextButton(
+                    { model.decide(false, finish) },
+                    enabled = !model.busy,
+                    colors = ButtonDefaults.textButtonColors(contentColor = dashColors().kraft),
+                ) { Text(stringResource(R.string.ai_dismiss)) }
             }
         }
     }
