@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -111,7 +110,7 @@ private fun LazyListScope.plans(
         DashSectionTitle(stringResource(R.string.plan_week_title))
     }
     when (val plans = state.plans) {
-        Load.Loading -> item { Spinner() }
+        Load.Loading -> item { PlanListSkeleton() }
         is Load.Failed -> item { FailureText(plans.failure) }
         is Load.Ready -> {
             val shown = flags.selectedDay?.let { day -> plans.value.filter { it.plannedOn == day } } ?: plans.value
@@ -145,7 +144,7 @@ private fun LazyListScope.templates(
         }
     }
     when (templates) {
-        Load.Loading -> item { Spinner() }
+        Load.Loading -> item { PlanTemplateSkeleton() }
         is Load.Failed -> item { FailureText(templates.failure) }
         is Load.Ready ->
             if (templates.value.isEmpty()) {
@@ -254,11 +253,6 @@ private fun Muted(text: Int) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-@Composable
-private fun Spinner() {
-    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
 }
 
 @Composable

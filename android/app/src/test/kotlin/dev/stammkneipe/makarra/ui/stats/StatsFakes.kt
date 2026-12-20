@@ -20,7 +20,7 @@ private val unexpected: MakarraApi =
 internal class StatsFakeApi : MakarraApi by unexpected {
     val calls = mutableListOf<String>()
 
-    var weeksReply: () -> WeeksResponse = { decode(WEEKS_JSON) }
+    var weeksReply: suspend () -> WeeksResponse = { decode(WEEKS_JSON) }
     var progressionReply: () -> ProgressionOverview = { decode(PROGRESSION_JSON) }
     var muscleReply: () -> MuscleVolume = { decode(MUSCLES_JSON) }
     var historyReply: (String) -> ExerciseHistory = { throw AssertionError("history $it") }

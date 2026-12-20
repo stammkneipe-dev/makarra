@@ -1003,4 +1003,5 @@
     <string name="plan_preview_skip">%1$s wird ausgelassen · %2$s</string>
     <string name="plan_reason_explicit">ausgelassen</string>
     <string name="plan_reason_past">vergangen</string>
+    <string name="skeleton_loading">Wird geladen</string>
 </resources>

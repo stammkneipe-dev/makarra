@@ -1001,4 +1001,5 @@
     <string name="plan_preview_skip">%1$s se omite · %2$s</string>
     <string name="plan_reason_explicit">omitido</string>
     <string name="plan_reason_past">pasado</string>
+    <string name="skeleton_loading">Cargando</string>
 </resources>
