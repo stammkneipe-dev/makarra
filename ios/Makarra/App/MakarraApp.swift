@@ -47,6 +47,20 @@ struct RootView: View {
 
     var body: some View {
         Group {
+            #if DEBUG
+            if let scene = CoachDemoScene.current {
+                AICoach(app: session, demo: scene)
+            } else {
+                content
+            }
+            #else
+            content
+            #endif
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        Group {
             if let update = session.updateRequired {
                 UpdateRequiredView(update: update)
             } else {

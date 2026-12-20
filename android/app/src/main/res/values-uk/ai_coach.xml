@@ -30,4 +30,12 @@
     <string name="ai_delete">Видалити план</string>
     <string name="ai_done">Зміну збережено</string>
     <string name="ai_close">Закрити</string>
+    <string name="ai_thinking">Думає …</string>
+    <string name="ai_reading">Переглядає твої дані …</string>
+    <string name="ai_typing">Тренер пише</string>
+    <string name="ai_error_daily">Денний ліміт вичерпано. Завтра продовжимо.</string>
+    <string name="ai_error_busy">Тренер зараз перевантажений. Спробуй ще раз за мить.</string>
+    <string name="ai_error_down">Тренер зараз не відповідає. Спробуй ще раз за мить.</string>
+    <string name="ai_again">Ще раз</string>
+    <string name="ai_confirm">Підтвердити</string>
 </resources>

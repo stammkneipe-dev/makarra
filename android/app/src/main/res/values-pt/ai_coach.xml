@@ -30,4 +30,12 @@
     <string name="ai_delete">Apagar plano</string>
     <string name="ai_done">Alteração salva</string>
     <string name="ai_close">Fechar</string>
+    <string name="ai_thinking">A pensar …</string>
+    <string name="ai_reading">A ver os teus dados …</string>
+    <string name="ai_typing">O coach está a escrever</string>
+    <string name="ai_error_daily">Limite diário atingido. Amanhã continuamos.</string>
+    <string name="ai_error_busy">O coach está ocupado agora. Tenta de novo daqui a pouco.</string>
+    <string name="ai_error_down">O coach não está a responder agora. Tenta de novo daqui a pouco.</string>
+    <string name="ai_again">Tentar de novo</string>
+    <string name="ai_confirm">Confirmar</string>
 </resources>

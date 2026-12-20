@@ -30,4 +30,12 @@
     <string name="ai_delete">Plan löschen</string>
     <string name="ai_done">Änderung gespeichert</string>
     <string name="ai_close">Schließen</string>
+    <string name="ai_thinking">Denkt nach …</string>
+    <string name="ai_reading">Schaut in deine Daten …</string>
+    <string name="ai_typing">Coach schreibt</string>
+    <string name="ai_error_daily">Tageslimit erreicht. Morgen geht\'s weiter.</string>
+    <string name="ai_error_busy">Der Coach ist gerade ausgelastet. Versuch es gleich nochmal.</string>
+    <string name="ai_error_down">Der Coach antwortet gerade nicht. Versuch es gleich nochmal.</string>
+    <string name="ai_again">Nochmal</string>
+    <string name="ai_confirm">Bestätigen</string>
 </resources>
