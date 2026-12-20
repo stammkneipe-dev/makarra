@@ -65,6 +65,8 @@ data class DeletePlanPayload(
 @Serializable
 data class CancelPlanPayload(
     val planId: String,
+    /** The session this cancel belongs to; a newer one must not be unlocked by it. */
+    val expectedStartedAt: String,
 )
 
 /** [OutboxKind.CreateBodyweight]. */

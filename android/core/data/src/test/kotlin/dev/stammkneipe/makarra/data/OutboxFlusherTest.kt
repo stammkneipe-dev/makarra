@@ -69,13 +69,29 @@ class OutboxFlusherTest {
     @Test
     fun aQueuedCancelReleasesThePlanOnTheServer() =
         runTest {
-            enqueue("1", OutboxKind.CancelPlan, CancelPlanPayload.serializer(), CancelPlanPayload("p7"))
+            val payload = CancelPlanPayload("p7", "2026-12-09T17:00:00Z")
+            enqueue("1", OutboxKind.CancelPlan, CancelPlanPayload.serializer(), payload)
             api.cancelPlanReply = { Rows.plan(it, PlanStatus.Planned) }
 
             assertEquals(FlushResult.Done, flusher.flush())
 
             assertEquals(listOf("cancelPlan p7"), api.calls)
             assertEquals(emptyList(), outbox.pending())
+        }
+
+    @Test
+    fun aStaleQueuedCancelIsDroppedInsteadOfRetried() =
+        runTest {
+            val payload = CancelPlanPayload("p7", "old-session")
+            enqueue("1", OutboxKind.CancelPlan, CancelPlanPayload.serializer(), payload)
+            api.cancelPlanReply = {
+                throw ApiFailure.Conflict(ErrorBody(ErrorCode.Conflict, "A newer session holds it.", null))
+            }
+
+            assertEquals(FlushResult.Done, flusher.flush())
+
+            assertEquals(emptyList(), outbox.pending())
+            assertEquals(emptyList(), outbox.parked())
         }
 
     @Test

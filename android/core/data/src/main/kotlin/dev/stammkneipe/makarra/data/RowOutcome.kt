@@ -59,7 +59,11 @@ fun outcomeOf(
         is ApiFailure.Validation -> RowOutcome.Drop
         is ApiFailure.NotFound -> if (kind in goneIsDone) RowOutcome.Drop else park(HTTP_NOT_FOUND, failure.body)
         is ApiFailure.Conflict ->
-            holderOf(kind, failure.body)?.let(RowOutcome::Rewrite) ?: park(HTTP_CONFLICT, failure.body)
+            when {
+                // The session this cancel named is gone and a newer one may hold the lock: drop, never retry.
+                kind == OutboxKind.CancelPlan -> RowOutcome.Drop
+                else -> holderOf(kind, failure.body)?.let(RowOutcome::Rewrite) ?: park(HTTP_CONFLICT, failure.body)
+            }
         is ApiFailure.Forbidden -> park(HTTP_FORBIDDEN, failure.body)
         is ApiFailure.Http ->
             if (failure.status >= FIRST_SERVER_ERROR) RowOutcome.Retry else park(failure.status, failure.body)

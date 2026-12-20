@@ -147,8 +147,14 @@ internal class PlanningFakeApi : MakarraApi by unexpected {
         return planStartReply(id)
     }
 
-    override suspend fun cancelPlan(id: String): Plan {
+    val cancelBindings = mutableListOf<Pair<String, String?>>()
+
+    override suspend fun cancelPlan(
+        id: String,
+        expectedStartedAt: String?,
+    ): Plan {
         cancelled += id
+        cancelBindings += id to expectedStartedAt
         return planCancelReply(id)
     }
 

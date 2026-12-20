@@ -139,6 +139,9 @@ class LiveWorkoutViewModel(
     // The server lock of a planned unit: start before the workout, cancel after a discard (never on finish).
     private val planLock: PlanLock = PlanLock.None,
 ) : ViewModel() {
+    // One start or discard at a time, so a discard reads the started_at the start just stored.
+    private val planLockMutex = Mutex()
+
     /** The week of a just-posted session for the share card (#172); the app graph sets it. */
     internal var loadWeek: suspend (CalendarDate) -> WeekStat? = { null }
     private val mutableState = MutableStateFlow<LiveState>(LiveState.Loading)
@@ -182,9 +185,24 @@ class LiveWorkoutViewModel(
         plan: Plan,
         today: CalendarDate,
     ) {
-        viewModelScope.launch { planLock.started(plan.id) }
         begin { reducer.fromPlan(plan, today, appRequestId(), clock()) }
         prefillWeights()
+        viewModelScope.launch {
+            // A discard waits on this mutex, so it sees the binding below or a finished attempt.
+            planLockMutex.withLock {
+                val opened = drafts.load()?.takeIf { it.planId == plan.id } ?: return@withLock
+                val startedAt = planLock.started(plan.id) ?: return@withLock
+                // Under the workout lock, on the current draft: a set toggled meanwhile is kept.
+                lock.withLock {
+                    val active = mutableState.value
+                    if (active is LiveState.Active && active.draft.clientRequestId == opened.clientRequestId) {
+                        val bound = active.draft.copy(planStartedAt = startedAt)
+                        mutableState.value = active.copy(draft = bound)
+                        drafts.save(bound)
+                    }
+                }
+            }
+        }
     }
 
     /** Starts a free workout pre-filled with a built session (issue #285), the normal live path. */
@@ -411,22 +429,28 @@ class LiveWorkoutViewModel(
     fun discard() {
         val end = finisher ?: return
         viewModelScope.launch {
-            val discardedPlan =
-                lock.withLock {
-                    val current = mutableState.value
-                    if (current !is LiveState.Active) return@launch
-                    end.discard()
-                    mutableState.value = LiveState.Idle()
-                    effects.handle(WorkoutEffect.Discarded, null)
-                    if (current.draft.recorder == HealthRecorder.Watch) {
-                        publishEnded(WatchEnding.Discarded(clock()))
-                    } else {
-                        publishWatch(null)
+            // Serialized with the start, so the binding is either stored already or never comes.
+            val released =
+                planLockMutex.withLock {
+                    lock.withLock {
+                        val current = mutableState.value
+                        if (current !is LiveState.Active) return@launch
+                        val planId = current.draft.planId
+                        val startedAt = current.draft.planStartedAt
+                        end.discard()
+                        mutableState.value = LiveState.Idle()
+                        effects.handle(WorkoutEffect.Discarded, null)
+                        if (current.draft.recorder == HealthRecorder.Watch) {
+                            publishEnded(WatchEnding.Discarded(clock()))
+                        } else {
+                            publishWatch(null)
+                        }
+                        planId to startedAt
                     }
-                    current.draft.planId
                 }
-            // After the lock, not under it: the network cancel must not hold the workout mutex.
-            discardedPlan?.let { planId -> planLock.discarded(planId) }
+            // After the mutex, not under it: the network cancel must not hold it. No binding, no cancel.
+            val (planId, startedAt) = released
+            if (planId != null && startedAt != null) planLock.discarded(planId, startedAt)
         }
     }
 

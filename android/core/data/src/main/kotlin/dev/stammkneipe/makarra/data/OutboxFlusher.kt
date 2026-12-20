@@ -150,7 +150,8 @@ class OutboxFlusher(
                 true
             }
             OutboxKind.CancelPlan -> {
-                api.cancelPlan(decode(CancelPlanPayload.serializer(), json).planId)
+                val payload = decode(CancelPlanPayload.serializer(), json)
+                api.cancelPlan(payload.planId, payload.expectedStartedAt)
                 true
             }
             OutboxKind.CreateBodyweight -> {

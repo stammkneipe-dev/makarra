@@ -432,10 +432,18 @@ class OkHttpMakarraApi(
             decode(Plan.serializer(), it)
         }
 
-    override suspend fun cancelPlan(id: String): Plan =
-        call(Route("POST", path("api", "plans", id, "cancel"), body = buildJsonObject {})) {
+    override suspend fun cancelPlan(
+        id: String,
+        expectedStartedAt: String?,
+    ): Plan {
+        val body =
+            buildJsonObject {
+                if (expectedStartedAt != null) put("expected_started_at", expectedStartedAt)
+            }
+        return call(Route("POST", path("api", "plans", id, "cancel"), body = body)) {
             decode(Plan.serializer(), it)
         }
+    }
 
     override suspend fun previewPlanSeries(body: PlanSeriesPreviewRequest): SeriesPreview {
         val request = encode(PlanSeriesPreviewRequest.serializer(), body)

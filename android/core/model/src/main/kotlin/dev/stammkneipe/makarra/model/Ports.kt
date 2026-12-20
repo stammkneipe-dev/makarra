@@ -238,8 +238,14 @@ interface MakarraApi {
     /** `POST /api/plans/{id}/start`: the server-side lock of a unit that is being trained. */
     suspend fun startPlan(id: String): Plan
 
-    /** `POST /api/plans/{id}/cancel`: unlocks a started unit that was given up. */
-    suspend fun cancelPlan(id: String): Plan
+    /**
+     * `POST /api/plans/{id}/cancel`: unlocks a started unit that was given up. [expectedStartedAt]
+     * binds it to the session it was started for; a newer session answers `409 stale` and stays.
+     */
+    suspend fun cancelPlan(
+        id: String,
+        expectedStartedAt: String? = null,
+    ): Plan
 
     /** `POST /api/plan-series/preview`: read-only, returns the concrete affected units. */
     suspend fun previewPlanSeries(body: PlanSeriesPreviewRequest): SeriesPreview

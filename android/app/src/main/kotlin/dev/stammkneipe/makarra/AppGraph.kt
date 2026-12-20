@@ -345,7 +345,7 @@ class AppGraph(
                 ServerPlanLock(
                     api = api,
                     capabilities = planEditing::get,
-                    queueCancel = { planId ->
+                    queueCancel = { planId, startedAt ->
                         outbox.enqueue(
                             OutboxEntry(
                                 id = LocalId.random(),
@@ -353,7 +353,7 @@ class AppGraph(
                                 payloadJson =
                                     encodeOutboxPayload(
                                         CancelPlanPayload.serializer(),
-                                        CancelPlanPayload(planId),
+                                        CancelPlanPayload(planId, startedAt),
                                     ),
                                 createdAt = clock(),
                                 attempts = 0,

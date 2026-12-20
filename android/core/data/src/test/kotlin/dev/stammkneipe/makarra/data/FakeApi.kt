@@ -258,7 +258,10 @@ internal class FakeApi : MakarraApi {
 
     var cancelPlanReply: (String) -> Plan = { unexpected("cancelPlan") }
 
-    override suspend fun cancelPlan(id: String): Plan {
+    override suspend fun cancelPlan(
+        id: String,
+        expectedStartedAt: String?,
+    ): Plan {
         write("cancelPlan $id")
         return cancelPlanReply(id)
     }
