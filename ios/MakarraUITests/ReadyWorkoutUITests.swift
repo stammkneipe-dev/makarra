@@ -1,0 +1,43 @@
+import XCTest
+
+/// A ready workout (ADR-037) planned from "Training planen" starts like any plan. Offline through
+/// `MAKARRA_DEMO=home`, which answers the plan request with a plan for today.
+@MainActor
+final class ReadyWorkoutUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    func testStartingAReadyWorkoutOpensTheLiveWorkout() {
+        let app = XCUIApplication()
+        app.launchEnvironment["MAKARRA_DEMO"] = "home"
+        app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-ownedEquipment", "unset"]
+        app.launch()
+        let plan = app.buttons["Training planen"].firstMatch
+        XCTAssertTrue(plan.waitForExistence(timeout: 10), "Training planen missing")
+        plan.tap()
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Zuhause Ganzkörper 15 min")).firstMatch
+        for _ in 0..<4 where !row.exists { app.swipeUp() }
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "ready workout row missing")
+        XCTAssertTrue(row.label.contains("15 min"), "minutes missing: \(row.label)")
+        row.tap()
+        let start = app.buttons["Jetzt starten"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "start alert missing")
+        start.tap()
+        XCTAssertTrue(app.buttons["Trainingsoptionen"].waitForExistence(timeout: 10), "live workout did not open")
+    }
+
+    func testBodyweightOnlyHidesTheBandWorkout() {
+        let app = XCUIApplication()
+        app.launchEnvironment["MAKARRA_DEMO"] = "home"
+        app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-ownedEquipment", ""]
+        app.launch()
+        let plan = app.buttons["Training planen"].firstMatch
+        XCTAssertTrue(plan.waitForExistence(timeout: 10))
+        plan.tap()
+        let bodyweight = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Core 10 min")).firstMatch
+        for _ in 0..<4 where !bodyweight.exists { app.swipeUp() }
+        XCTAssertTrue(bodyweight.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Band Oberkörper")).firstMatch.exists)
+    }
+}

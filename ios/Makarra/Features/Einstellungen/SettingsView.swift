@@ -18,6 +18,7 @@ struct SettingsView: View {
     @AppStorage(RestCuePreference.hapticKey) private var restHaptic = RestCuePreference.defaultOn
     @AppStorage(WarmupPreference.key) private var suggestWarmups = WarmupPreference.defaultOn
     @AppStorage(KeepScreenOnPreference.key) private var keepScreenOn = KeepScreenOnPreference.defaultOn
+    @AppStorage(EquipmentPreference.key) private var equipmentRaw = EquipmentPreference.unsetRaw
 
     private let server: APIServer
     private let health: HealthSync
@@ -247,6 +248,12 @@ struct SettingsView: View {
     private var gymsSection: some View {
         Section {
             NavigationLink {
+                OwnedEquipmentView()
+            } label: {
+                LabeledContent("Meine Ausstattung", value: EquipmentPreference.choice(raw: equipmentRaw).summary)
+            }
+            .typeRole(.body)
+            NavigationLink {
                 GymsView(app: app)
             } label: {
                 LabeledContent("Studio", value: app.gymStore.active?.name ?? String(localized: "Keins"))
@@ -256,7 +263,7 @@ struct SettingsView: View {
         } header: {
             Text("Geräte")
         } footer: {
-            Text("Das aktive Studio filtert Übungsauswahl, Suche und Tauschvorschläge. Ohne Studio bleibt alles sichtbar.")
+            Text("Meine Ausstattung zeigt nur Pläne und fertige Trainings, die du damit machen kannst. Sie bleibt auf diesem Gerät. Das aktive Gym bevorzugt seine Geräte in der Übungsauswahl und bei Tauschvorschlägen.")
                 .typeRole(.caption)
                 .foregroundStyle(Color.inkTertiary)
         }

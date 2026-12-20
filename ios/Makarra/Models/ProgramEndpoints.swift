@@ -124,34 +124,8 @@ private struct NextPlanBody: Encodable {
     }
 }
 
-/// A built-in single workout (ADR-037). Extra fields are ignored; the list is what `gym=active` filters.
-struct ReadyWorkoutSummary: Decodable, Sendable, Equatable, Identifiable {
-    let id: String
-    let displayTitle: String
-
-    enum CodingKeys: String, CodingKey {
-        case id
-        case displayTitle = "display_title"
-    }
-}
-
-struct ReadyWorkoutList: Decodable, Sendable, Equatable {
-    let readyWorkouts: [ReadyWorkoutSummary]
-
-    enum CodingKeys: String, CodingKey {
-        case readyWorkouts = "ready_workouts"
-    }
-}
-
 extension Endpoint where Response == ProgramList {
     static var programs: Self { Endpoint(.get, ["api", "programs"]) }
-}
-
-extension Endpoint where Response == ReadyWorkoutList {
-    /// No `gym` query when no gym is configured, so the list stays the old unfiltered one.
-    static func readyWorkouts(gymActive: Bool) -> Self {
-        Endpoint(.get, ["api", "ready-workouts"], query: GymActiveQuery.items(active: gymActive))
-    }
 }
 
 extension Endpoint where Response == Program {
