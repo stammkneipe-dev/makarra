@@ -14,6 +14,8 @@ struct PlanHead: View {
     let editRoutine: (Template) -> Void
     /// Opens the preview sheet of a permanent or one-week series change.
     let changeSeries: (PlanSeriesRequest) -> Void
+    /// True once the screen's 250 ms delay passed while the run or routines still load.
+    let showsSkeleton: Bool
     let newPlan: () -> Void
     let newRoutine: () -> Void
 
@@ -34,10 +36,12 @@ struct PlanHead: View {
                 titleRow
                 if let run = activeRun {
                     runLines(run)
+                } else if !planning.loaded || !programs.runLoaded {
+                    if showsSkeleton { PlanHeadSkeleton() }
                 } else if planning.routines.isEmpty {
                     emptyActions
                 }
-                if !planning.routines.isEmpty {
+                if planning.loaded, !planning.routines.isEmpty {
                     routineLines
                 }
             }

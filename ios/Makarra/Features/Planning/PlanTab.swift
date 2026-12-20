@@ -21,6 +21,8 @@ struct PlanTab: View {
     @State private var moving: Plan?
     @State private var editingPlan: Plan?
     @State private var seriesRequest: PlanSeriesRequest?
+    /// The 250 ms rule for the head and the day list, at the screen root.
+    @State private var skeleton = SkeletonDelay()
 
     init(
         app: LoginState,
@@ -81,6 +83,7 @@ struct PlanTab: View {
                 }
             }
             .task { await reload() }
+            .task(id: skeletonLoading) { await skeleton.wait(isLoading: skeletonLoading) }
             .refreshable { await reload() }
             .sheet(item: $howTo) { ref in
                 ExerciseDetailSheet(app: app, ref: ref)
@@ -272,8 +275,7 @@ struct PlanTab: View {
             Section {
                 switch model.phase {
                 case .loading:
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
+                    if skeleton.shown { PlanDaySkeleton() }
                 case .failed(let error):
                     LoadFailedView(error: error) { await model.load() }
                 case .loaded:
@@ -368,6 +370,7 @@ struct PlanTab: View {
             openProgram: { path.append(ProgramRoute(id: $0)) },
             editRoutine: { planSheet = PlanSheetRequest(prefill: .from($0)) },
             changeSeries: { seriesRequest = $0 },
+            showsSkeleton: skeleton.shown,
             newPlan: { planSheet = PlanSheetRequest(prefill: nil) },
             newRoutine: {
                 var draft = PlanDraft.empty()
@@ -412,6 +415,14 @@ struct PlanTab: View {
         guard let today else { return }
         model.show(PlanWeek.containing(today), today: today)
         Task { await model.load() }
+    }
+
+    /// A cold week load, or the head before its run and routines answered. A refresh keeps
+    /// `phase == .loaded`, so nothing here turns true again while content is on screen.
+    private var skeletonLoading: Bool {
+        if case .loading = model.phase { return true }
+        if !planning.loaded, planning.error == nil { return true }
+        return !programs.runLoaded && programs.error == nil
     }
 
     private func reload() async {
