@@ -1,6 +1,11 @@
 import { berlinToday } from "../domain/dates";
-import { planIdInput, seriesApplyInput, seriesPreviewInput } from "../services/ai-schema";
-import { cancelPlan, startPlan } from "../services/plan-editing";
+import {
+  planIdInput,
+  planPatchInput,
+  seriesApplyInput,
+  seriesPreviewInput,
+} from "../services/ai-schema";
+import { cancelPlan, patchPlan, startPlan } from "../services/plan-editing";
 import { applySeries, previewSeries } from "../services/plan-series";
 import type { ToolContext, ToolRegistration, ToolRegistry } from "./tool-kit";
 import { READ_ONLY, WRITE, toolError, toolResult } from "./tool-kit";
@@ -60,13 +65,38 @@ function unitTools(registry: ToolRegistry, context: ToolContext): void {
   });
 }
 
+/** One-unit move/edit through the shared PATCH rules: revision, start lock, program exception. */
+function patchTool(registry: ToolRegistry, context: ToolContext): void {
+  registry.add({
+    name: "patch_plan",
+    title: "Move or edit a workout",
+    description:
+      "Move one planned workout to another day of the same week, or replace its title, notes and exercises. expected_updated_at is the plan's updated_at from list_plans detail: a stale value changes nothing. A started unit is refused; cancel it first.",
+    annotations: WRITE,
+    input: planPatchInput,
+    run: async (input) => {
+      const { id, ...patch } = input;
+
+      const result = await patchPlan(context.db, id, context.userId, patch, {
+        now: context.clock(),
+        today: berlinToday(context.clock()),
+        locale: context.locale,
+      });
+
+      return result.ok
+        ? toolResult("Workout updated.", { ...result.plan })
+        : toolError(result.body.error.code, result.body.error.message);
+    },
+  });
+}
+
 /** Preview and apply of one series change; the revision is the preview's, never a guessed one. */
 function seriesTools(registry: ToolRegistry, context: ToolContext): void {
   registry.add({
     name: "preview_plan_series",
     title: "Preview a series change",
     description:
-      "Read-only. Shows what changing a routine (template_id) or running program (program_run_id) would do: entries from_on → to_on, plans kept with a reason (today, started, edited, status, unchanged), creates, conflicts, and the revision apply needs. week_start (a Monday) limits the change to that week; omit it for a permanent change. Changing exercises for a program edits only the same A/B position.",
+      "Read-only. Shows what changing a routine (template_id) or running program (program_run_id) would do: entries from_on → to_on, plans kept with a reason (today, started, edited, status, unchanged), creates, conflicts, and the revision apply needs. week_start (a Monday) limits the change to that week; omit it for a permanent change. skip_plan_ids deliberately omits those plans: they become skipped and do not count as A/B training. Changing exercises for a program edits only the same A/B position.",
     annotations: READ_ONLY,
     input: seriesPreviewInput,
     run: async (input) => {
@@ -82,7 +112,7 @@ function seriesTools(registry: ToolRegistry, context: ToolContext): void {
 
       const { preview } = result;
       const scope = input.week_start === undefined ? "Permanent" : `Only ${input.week_start}`;
-      const counts = `${preview.summary.move} move, ${preview.summary.edit} edit, ${preview.summary.keep} keep, ${preview.summary.create} create, ${preview.conflicts.length} conflict`;
+      const counts = `${preview.summary.move} move, ${preview.summary.edit} edit, ${preview.summary.skip} skip, ${preview.summary.keep} keep, ${preview.summary.create} create, ${preview.conflicts.length} conflict`;
 
       return toolResult(`${scope}: ${counts}.`, { ...preview });
     },
@@ -92,7 +122,7 @@ function seriesTools(registry: ToolRegistry, context: ToolContext): void {
     name: "apply_plan_series",
     title: "Apply a series change",
     description:
-      "Applies exactly the previewed change. Pass the revision from preview_plan_series with the same source, change and week_start. A stale_preview or series_conflict error changes nothing: preview again. Keeps started, edited, done, skipped and deleted occurrences.",
+      "Applies exactly the previewed change. Pass the revision from preview_plan_series with the same source, change, week_start and skip_plan_ids. A stale_preview or series_conflict error changes nothing: preview again. Keeps started, edited, done, skipped and deleted occurrences.",
     annotations: WRITE,
     input: seriesApplyInput,
     run: async (input) => {
@@ -114,5 +144,6 @@ function seriesTools(registry: ToolRegistry, context: ToolContext): void {
 
 export const planEditTools: ToolRegistration = (registry, context) => {
   unitTools(registry, context);
+  patchTool(registry, context);
   seriesTools(registry, context);
 };

@@ -169,10 +169,17 @@ export function scopeLabel(scope: PlanScope, locale: Locale): string {
   return LABELS[scope][locale];
 }
 
+const STARTED = words("Gestartet", "Started", "Iniciada", "Iniciado", "Розпочато", "بدأت");
+
+/** "Started" only for a unit whose server started_at is set, never inferred from a title. */
+export function startedLabel(locale: Locale): string {
+  return STARTED[locale];
+}
+
 /** The part of a series preview a card shows; the full preview fits. */
 export type SeriesSummaryInput = {
   readonly entries: readonly {
-    readonly action: "move" | "edit" | "keep";
+    readonly action: "move" | "edit" | "skip" | "keep";
     readonly from_on: string;
     readonly to_on: string;
   }[];
@@ -180,6 +187,7 @@ export type SeriesSummaryInput = {
   readonly summary: {
     readonly move: number;
     readonly edit: number;
+    readonly skip: number;
     readonly keep: number;
     readonly create: number;
   };
@@ -188,6 +196,7 @@ export type SeriesSummaryInput = {
 const COUNT_WORDS = {
   move: words("verschoben", "moved", "movidas", "movidos", "переміщено", "منقولة"),
   edit: words("angepasst", "edited", "editadas", "editados", "змінено", "معدّلة"),
+  skip: words("übersprungen", "skipped", "omitidas", "omitidos", "пропущено", "تم تخطيها"),
   create: words("neu", "new", "nuevas", "novos", "нові", "جديدة"),
   keep: words(
     "unverändert",
@@ -225,6 +234,7 @@ export function seriesSummary(
   const counts: readonly (readonly [number, string])[] = [
     [preview.summary.move, COUNT_WORDS.move[locale]],
     [preview.summary.edit, COUNT_WORDS.edit[locale]],
+    [preview.summary.skip, COUNT_WORDS.skip[locale]],
     [preview.summary.create, COUNT_WORDS.create[locale]],
     [preview.summary.keep, COUNT_WORDS.keep[locale]],
     [preview.conflicts.length, COUNT_WORDS.conflict[locale]],

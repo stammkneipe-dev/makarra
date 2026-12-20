@@ -27,6 +27,7 @@ const READ_TOOLS = [
   "list_ready_workouts",
   "get_program_progress",
   "get_exercise_settings",
+  "preview_plan_series",
 ];
 
 const WRITE_TOOLS = [
@@ -34,6 +35,10 @@ const WRITE_TOOLS = [
   "create_schedule",
   "edit_plan",
   "delete_plan",
+  "start_plan",
+  "cancel_plan",
+  "patch_plan",
+  "apply_plan_series",
   "create_template",
   "log_bodyweight",
   "update_profile",

@@ -28,7 +28,7 @@ const preview: SeriesSummaryInput = {
     { action: "keep", from_on: "2026-12-21", to_on: "2026-12-21" },
   ],
   conflicts: [],
-  summary: { move: 1, edit: 0, keep: 1, create: 1 },
+  summary: { move: 1, edit: 0, skip: 0, keep: 1, create: 1 },
 };
 
 it("leads a series card with its scope, never with the counts", () => {

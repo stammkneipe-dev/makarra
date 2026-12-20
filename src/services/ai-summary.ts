@@ -2,7 +2,13 @@ import { currentRun } from "../db/program-runs";
 import { berlinToday } from "../domain/dates";
 import type { ToolContext } from "../mcp/tool-kit";
 
-import { planIdInput, seriesApplyInput, type Action, type ToolArguments } from "./ai-schema";
+import {
+  planIdInput,
+  planPatchInput,
+  seriesApplyInput,
+  type Action,
+  type ToolArguments,
+} from "./ai-schema";
 import { findProgram } from "../db/programs";
 import { findReadyWorkout } from "../db/ready-workouts";
 import { findSession } from "../db/sessions";
@@ -14,6 +20,7 @@ import {
   scopeLabel,
   seriesSummary,
   sessionName,
+  startedLabel,
   trainingDays,
   weekly,
 } from "./ai-card-copy";
@@ -130,33 +137,60 @@ async function describeRun(
   return { run, summary: `${old.exercise_display_name} → ${next.display_name}` };
 }
 
-/**
- * The card for an MCP tool with its own confirmation path; null refuses it, undefined leaves it
- * to the generic argument summary. The run is the plan revision or the preview revision, so a
- * changed target refuses the confirmation instead of applying a stale one.
- */
-export async function toolDetails(
+type ToolDetails = { readonly summary: string; readonly run: string | null };
+
+/** Start, cancel and patch cards: the plan revision refuses a target that changed meanwhile. */
+async function unitDetails(
   ctx: ToolContext,
   name: string,
   args: ToolArguments,
-): Promise<{ readonly summary: string; readonly run: string | null } | null | undefined> {
-  if (name === "start_plan" || name === "cancel_plan") {
-    const parsed = planIdInput.safeParse(args);
+): Promise<ToolDetails | null | undefined> {
+  if (name === "patch_plan") {
+    const parsed = planPatchInput.safeParse(args);
 
     if (!parsed.success) return null;
 
     const plan = await findPlan(ctx.db, parsed.data.id, ctx.userId, ctx.locale);
 
-    return plan === undefined
-      ? null
-      : {
-          run: plan.updated_at,
-          summary: `${plan.title} · ${calendarDate(plan.planned_on, ctx.locale)}`,
-        };
+    if (plan === undefined || plan.started_at !== null) return null;
+
+    const expected = parsed.data.expected_updated_at;
+
+    if (expected !== undefined && expected !== plan.updated_at) return null;
+
+    const target = parsed.data.planned_on;
+
+    const date =
+      target === undefined || target === plan.planned_on
+        ? calendarDate(plan.planned_on, ctx.locale)
+        : `${calendarDate(plan.planned_on, ctx.locale)} → ${calendarDate(target, ctx.locale)}`;
+
+    return {
+      run: plan.updated_at,
+      summary: `${scopeLabel("unit", ctx.locale)} · ${plan.title} · ${date}`,
+    };
   }
 
-  if (name !== "apply_plan_series") return undefined;
+  if (name !== "start_plan" && name !== "cancel_plan") return undefined;
 
+  const parsed = planIdInput.safeParse(args);
+
+  if (!parsed.success) return null;
+
+  const plan = await findPlan(ctx.db, parsed.data.id, ctx.userId, ctx.locale);
+
+  if (plan === undefined) return null;
+
+  const started = plan.started_at === null ? "" : ` · ${startedLabel(ctx.locale)}`;
+
+  return {
+    run: plan.updated_at,
+    summary: `${plan.title} · ${calendarDate(plan.planned_on, ctx.locale)}${started}`,
+  };
+}
+
+/** The series card fixes the preview revision, so a later apply can only match this preview. */
+async function seriesDetails(ctx: ToolContext, args: ToolArguments): Promise<ToolDetails | null> {
   const parsed = seriesApplyInput.safeParse(args);
 
   if (!parsed.success) return null;
@@ -170,4 +204,18 @@ export async function toolDetails(
     run: preview.revision,
     summary: seriesSummary(preview, parsed.data.week_start, ctx.locale),
   };
+}
+
+/**
+ * The card for an MCP tool with its own confirmation path; null refuses it, undefined leaves it
+ * to the generic argument summary.
+ */
+export async function toolDetails(
+  ctx: ToolContext,
+  name: string,
+  args: ToolArguments,
+): Promise<ToolDetails | null | undefined> {
+  const unit = await unitDetails(ctx, name, args);
+
+  return unit === undefined && name === "apply_plan_series" ? seriesDetails(ctx, args) : unit;
 }

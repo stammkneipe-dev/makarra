@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { isoWeekStart } from "../domain/dates";
-import { planExerciseCreateSchema } from "../plan-schemas";
+import { planPatchSchema } from "../plan-schemas";
+import { seriesApplySchema, seriesPreviewSchema } from "../plan-series-schemas";
 import { weekdaysSchema } from "../template-schemas";
 
 const id = z.string().min(1).max(100);
@@ -64,38 +64,22 @@ export const writeRequest = z.strictObject({ action: planAction });
 /** One saved workout by id, for start and cancel. */
 export const planIdInput = z.strictObject({ id: z.string().min(1).max(80) });
 
+/** The one-unit move/edit a coach may propose: never status, session or swap changes. */
+export const planPatchInput = z.strictObject({
+  id: z.string().min(1).max(80),
+  ...planPatchSchema.pick({
+    planned_on: true,
+    title: true,
+    notes: true,
+    exercises: true,
+    expected_updated_at: true,
+  }).shape,
+});
+
 /** The thing that generates plans: a routine (template with weekdays) or a running program. */
-export const seriesSource = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("routine"), template_id: z.string().min(1).max(80) }),
-  z.strictObject({ kind: z.literal("program"), program_run_id: z.string().min(1).max(80) }),
-]);
+export const seriesPreviewInput = seriesPreviewSchema;
 
-export const seriesChange = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("weekdays"), weekdays: weekdaysSchema }),
-  z.strictObject({
-    kind: z.literal("exercises"),
-    plan_id: z.string().min(1).max(80),
-    exercises: z.array(planExerciseCreateSchema).min(1).max(30).readonly(),
-  }),
-]);
-
-/**
- * Monday of the one week to change. Present: only that week's plans change. Absent: the series
- * changes permanently. Never drop or add it silently.
- */
-export const weekStart = z.iso
-  .date()
-  .refine((date) => isoWeekStart(date) === date, "Must be a Monday, YYYY-MM-DD");
-
-export const seriesPreviewInput = z.strictObject({
-  source: seriesSource,
-  change: seriesChange,
-  week_start: weekStart.optional(),
-});
-
-export const seriesApplyInput = seriesPreviewInput.extend({
-  revision: z.string().min(1).max(200),
-});
+export const seriesApplyInput = seriesApplySchema;
 
 export type SeriesPreviewAction = Readonly<z.infer<typeof seriesPreviewInput>>;
 

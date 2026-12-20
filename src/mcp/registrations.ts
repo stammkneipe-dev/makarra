@@ -15,7 +15,7 @@ export const allTools: readonly ToolRegistration[] = [
   ...statsTools,
   ...muscleTools,
   ...planningTools,
-  ...planEditTools,
+  planEditTools,
   ...templateTools,
   ...programTools,
   ...writeTools,

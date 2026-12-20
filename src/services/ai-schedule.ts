@@ -1,31 +1,35 @@
 import { findPlan, planStatements } from "../db/plans";
-import { replaceExercises } from "../db/plan-edit";
-import { berlinToday, isoWeekEnd } from "../domain/dates";
+import { berlinToday } from "../domain/dates";
 import type { ToolContext } from "../mcp/tool-kit";
 import { planCreateSchema } from "../plan-schemas";
 import type { Action, SeriesPreviewAction } from "./ai-schema";
 import { preparePlan } from "./plans";
 import { calendarDate, planSummary, scopeLabel } from "./ai-card-copy";
 import { previewSeries } from "./plan-series";
-import type { SeriesPreview } from "./plan-series";
+import type { SeriesPreviewView } from "./plan-series";
 
 type Schedule = Extract<Action, { kind: "schedule" }>;
 
 type Day = Schedule["days"][number];
 
+/** The exercises of one coach day in the create shape plan create and PATCH share. */
+export function dayExercises(day: Day) {
+  return day.exercises.map((item) => ({
+    exercise_id: item.id,
+    sets: Array.from({ length: item.sets }, () => ({
+      reps: item.reps,
+      duration_s: item.seconds,
+      weight_kg: item.kg,
+      rest_seconds: item.rest,
+    })),
+  }));
+}
+
 export async function prepareDay(ctx: ToolContext, day: Day) {
   const input = planCreateSchema.safeParse({
     title: day.title,
     planned_on: day.date,
-    exercises: day.exercises.map((item) => ({
-      exercise_id: item.id,
-      sets: Array.from({ length: item.sets }, () => ({
-        reps: item.reps,
-        duration_s: item.seconds,
-        weight_kg: item.kg,
-        rest_seconds: item.rest,
-      })),
-    })),
+    exercises: dayExercises(day),
   });
 
   if (!input.success) return null;
@@ -42,21 +46,13 @@ export async function prepareDay(ctx: ToolContext, day: Day) {
 
 type Edit = Extract<Action, { kind: "edit" }>;
 
+/** The card summary of a single-unit edit; null when the unit cannot be edited. */
 export async function replacement(ctx: ToolContext, action: Edit) {
   const old = await findPlan(ctx.db, action.id, ctx.userId, ctx.locale);
+  const today = berlinToday(ctx.clock());
 
-  if (
-    !old ||
-    old.status !== "planned" ||
-    old.program_run_id !== null ||
-    action.day.date < berlinToday(ctx.clock())
-  )
+  if (!old || old.status !== "planned" || old.started_at !== null || action.day.date < today)
     return null;
-
-  for (const exercise of old.exercises) {
-    if (exercise.notes !== null || exercise.superset !== null || exercise.warmup_sets.length > 0)
-      return null;
-  }
 
   const draft = await prepareDay(ctx, action.day);
 
@@ -66,15 +62,6 @@ export async function replacement(ctx: ToolContext, action: Edit) {
     run: old.updated_at,
     summary: `${scopeLabel("unit", ctx.locale)} · ${calendarDate(old.planned_on, ctx.locale)} · ${old.title} →\n${draft.summary}`,
   };
-}
-
-export async function saveEdit(ctx: ToolContext, action: Edit, revision: string) {
-  const draft = await prepareDay(ctx, action.day);
-  const current = await replacement(ctx, action);
-
-  if (!draft || current?.run !== revision) return false;
-
-  return replaceExercises(ctx.db, action.id, revision, draft.plan);
 }
 
 export async function schedule(ctx: ToolContext, action: Schedule) {
@@ -108,40 +95,33 @@ export async function saveSchedule(ctx: ToolContext, action: Schedule): Promise<
 }
 
 /**
- * The preview a confirmation card is built from. Refused when the worker does not honor a
- * requested week: a permanent change must never be confirmed as a week change.
+ * The preview a confirmation card is built from. Refused when the worker does not echo the exact
+ * scope that was proposed: a permanent change must never be confirmed as a week change.
  */
 export async function seriesPreview(
   ctx: ToolContext,
   input: SeriesPreviewAction,
-): Promise<SeriesPreview | null> {
-  // week_start is an optional top-level addition to the documented input; a variable keeps
-  // this call valid against both the base and the week-aware signature.
-  const request = input;
-
+): Promise<SeriesPreviewView | null> {
   const result = await previewSeries(
     ctx.db,
-    request,
+    input,
     ctx.userId,
     berlinToday(ctx.clock()),
     ctx.locale,
   );
 
   if (!result.ok) return null;
-  const { preview } = result;
 
-  return honorsWeek(preview, input.week_start) ? preview : null;
+  return honorsScope(result.preview, input) ? result.preview : null;
 }
 
-/** A week request may only touch that ISO week; entries of a permanent preview leave it. */
-function honorsWeek(preview: SeriesPreview, weekStart: string | undefined): boolean {
-  if (weekStart === undefined) return true;
-  const weekEnd = isoWeekEnd(weekStart);
-  const inside = (date: string) => date >= weekStart && date <= weekEnd;
+/** The preview must echo week_start and every deliberately skipped plan, in order. */
+function honorsScope(preview: SeriesPreviewView, input: SeriesPreviewAction): boolean {
+  if (preview.week_start !== (input.week_start ?? null)) return false;
+  const skip = input.skip_plan_ids ?? [];
 
   return (
-    preview.entries.every((entry) => entry.action === "keep" || inside(entry.to_on)) &&
-    preview.creates.every((entry) => inside(entry.planned_on)) &&
-    preview.conflicts.every((entry) => inside(entry.target_on))
+    preview.skip_plan_ids.length === skip.length &&
+    skip.every((id, index) => preview.skip_plan_ids[index] === id)
   );
 }
