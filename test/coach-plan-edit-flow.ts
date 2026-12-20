@@ -12,9 +12,24 @@ export async function createWorkout(token: string, date: string) {
   return z.object({ id: z.string(), title: z.string() }).parse(await response.json());
 }
 
+export type ProposedExercise = {
+  readonly exercise_id: string;
+  readonly sets: readonly {
+    readonly reps?: number;
+    readonly weight_kg?: number;
+    readonly rest_seconds?: number;
+  }[];
+};
+
 export type SeriesRequest = {
   readonly source: { readonly kind: "program"; readonly program_run_id: string };
-  readonly change: { readonly kind: "weekdays"; readonly weekdays: readonly number[] };
+  readonly change:
+    | { readonly kind: "weekdays"; readonly weekdays: readonly number[] }
+    | {
+        readonly kind: "exercises";
+        readonly plan_id: string;
+        readonly exercises: readonly ProposedExercise[];
+      };
   readonly week_start?: string;
   readonly skip_plan_ids?: readonly string[];
 };
@@ -40,6 +55,8 @@ export async function firstPlanInWeek(token: string, from: string, to: string): 
 const PreviewSchema = z.object({
   revision: z.string(),
   conflicts: z.array(z.json()),
+  source: z.object({ title: z.string() }),
+  summary: z.object({ move: z.number(), edit: z.number(), skip: z.number() }),
   entries: z.array(
     z.object({
       plan_id: z.string(),

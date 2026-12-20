@@ -78,9 +78,22 @@ it("edits exercises and locks a started unit", async () => {
     input: JSON.stringify({ id: plan.id, exercises }),
   });
 
+  expect(edit?.summary).toContain("Barbell Squat");
+  expect(edit?.summary).toContain("5");
+  expect(edit?.summary).toContain("90 s rest");
   expect((await read()).exercises[0]?.sets[0]?.reps).not.toBe(5);
   expect(await confirm(ctx, tokenOf(edit), false)).toBe(true);
   expect((await read()).exercises[0]?.sets[0]?.reps).toBe(5);
+
+  const renamed = await card(ctx, {
+    kind: "tool",
+    name: "patch_plan",
+    input: JSON.stringify({ id: plan.id, title: "Push", notes: "Leicht" }),
+  });
+
+  expect(renamed?.summary).toContain("→ Push");
+  expect(renamed?.summary).toContain("Leicht");
+  expect(await confirm(ctx, tokenOf(renamed), false)).toBe(true);
 
   const start = await card(ctx, {
     kind: "tool",

@@ -70,6 +70,7 @@ it("changes the program permanently only after confirmation", async () => {
   });
 
   expect(permanentCard?.summary.startsWith("Permanent")).toBe(true);
+  expect(permanentCard?.summary).toContain("Tuesday");
   expect(await readDays(token, run.id)).toEqual([1, 3, 5]);
   expect(await confirm(ctx, tokenOf(permanentCard), false)).toBe(true);
   expect(await readDays(token, run.id)).toEqual([2, 4, 6]);
@@ -139,7 +140,48 @@ it("skips only the chosen plans and shows them in the card", async () => {
       .parse(await (await send(token, "GET", "/api/plans/" + target)).json()).status;
 
   expect(skipCard?.summary).toContain("1 skipped");
+  expect(skipCard?.summary).toContain("skipped:");
   expect(await status()).toBe("planned");
   expect(await confirm(ctx, tokenOf(skipCard), false)).toBe(true);
   expect(await status()).toBe("skipped");
+});
+
+it("shows a permanent exercise change with names and targets, even without moves", async () => {
+  const { ctx, token } = await setup("ai-plan-series-exercise");
+  const run = await startRun(token, { weekdays: [1, 3, 5] }, now);
+  const planId = await firstPlanInWeek(token, "2026-12-21", "2026-12-27");
+
+  const change: SeriesRequest = {
+    source: { kind: "program", program_run_id: run.id },
+    change: {
+      kind: "exercises",
+      plan_id: planId,
+      exercises: [
+        {
+          exercise_id: "dumbbell-bench-press",
+          sets: [
+            { reps: 8, weight_kg: 40, rest_seconds: 90 },
+            { reps: 6, weight_kg: 40, rest_seconds: 90 },
+          ],
+        },
+      ],
+    },
+  };
+
+  const previewed = await preview(ctx, change);
+
+  const exerciseCard = await card(ctx, {
+    kind: "tool",
+    name: "apply_plan_series",
+    input: JSON.stringify({ ...change, revision: previewed.revision }),
+  });
+
+  expect(previewed.summary.move).toBe(0);
+  expect(exerciseCard?.summary.startsWith("Permanent")).toBe(true);
+  expect(exerciseCard?.summary).toContain(previewed.source.title);
+  expect(exerciseCard?.summary).toContain("Dumbbell Bench Press");
+  expect(exerciseCard?.summary).toContain("8");
+  expect(exerciseCard?.summary).toContain("6");
+  expect(exerciseCard?.summary).toContain("40 kg");
+  expect(exerciseCard?.summary).toContain("90 s");
 });

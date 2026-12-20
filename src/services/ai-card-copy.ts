@@ -1,12 +1,17 @@
 import { localizedExercise } from "../db/exercise-translations";
 import { findExercise } from "../db/exercises";
-import type { NewPlan, NewPlanSet } from "../db/plans";
+import type { NewPlan } from "../db/plans";
 import type { Locale } from "../domain/locale";
 import { planBody } from "../mcp/plan-tools";
 import type { ToolContext } from "../mcp/tool-kit";
 import type { Session, Weekday } from "../types";
 import type { PlanScope } from "./ai-schema";
+import { plannedSets, targets, warmupLabel, type PlannedSet } from "./ai-set-copy";
 import { preparePlan } from "./plans";
+
+export { plannedSets, warmupLabel };
+
+export { kg } from "./ai-set-copy";
 
 export function calendarDate(date: string, locale: Locale): string {
   return new Intl.DateTimeFormat(locale, {
@@ -80,55 +85,6 @@ export function weekly(count: number, locale: Locale): string {
   return `${count}× ${period[locale]}`;
 }
 
-export function kg(weight: number, locale: Locale): string {
-  return `${weight.toLocaleString(locale, { maximumFractionDigits: 20 })} kg`;
-}
-
-function rest(seconds: number, locale: Locale): string {
-  const label = {
-    en: "rest",
-    de: "Pause",
-    es: "de descanso",
-    pt: "de descanso",
-    uk: "відпочинку",
-    ar: "راحة",
-  };
-
-  return `${seconds} s ${label[locale]}`;
-}
-
-function target(set: NewPlanSet, locale: Locale): string {
-  const amount = set.duration_s === null ? String(set.reps) : `${set.duration_s} s`;
-  const parts = [amount];
-
-  if (set.weight_kg !== null) parts.push(kg(set.weight_kg, locale));
-
-  if (set.distance_m !== null) parts.push(`${set.distance_m} m`);
-
-  if (set.level !== null) {
-    const level = {
-      en: "Level",
-      de: "Stufe",
-      es: "Nivel",
-      pt: "Nível",
-      uk: "Рівень",
-      ar: "المستوى",
-    };
-
-    parts.push(`${level[locale]} ${set.level}`);
-  }
-
-  if (set.rest_seconds !== undefined) parts.push(rest(set.rest_seconds, locale));
-
-  return parts.join(" · ");
-}
-
-function targets(sets: readonly NewPlanSet[], locale: Locale): string {
-  const parts = sets.map((set) => target(set, locale));
-
-  return new Set(parts).size === 1 ? `${parts.length} × ${parts[0]}` : parts.join(" / ");
-}
-
 /** One string per supported language, in the order de, en, es, pt, uk, ar. */
 function words(
   de: string,
@@ -192,6 +148,14 @@ export type SeriesSummaryInput = {
     readonly keep: number;
     readonly create: number;
   };
+  /** The series name from the preview, never its id. */
+  readonly source?: string;
+  /** The requested new weekdays, shown even when no plan is generated yet. */
+  readonly weekdays?: readonly Weekday[];
+  /** Dates of deliberately skipped plans, YYYY-MM-DD. */
+  readonly skipped?: readonly string[];
+  /** Preformatted exercise lines: localized name and targets. */
+  readonly exercises?: readonly string[];
 };
 
 const COUNT_WORDS = {
@@ -232,17 +196,65 @@ export function seriesSummary(
     [preview.entries.filter((entry) => entry.reason === "started").length, startedLabel(locale)],
   ];
 
-  const parts = [scope, ...moved];
+  const lines = [
+    [scope, preview.source].flatMap((part) => (part === undefined ? [] : [part])).join(" · "),
+  ];
+
+  if (preview.weekdays !== undefined) lines.push(trainingDays(preview.weekdays, locale));
+
+  if (preview.skipped !== undefined && preview.skipped.length > 0)
+    lines.push(
+      `${COUNT_WORDS.skip[locale]}: ${preview.skipped.map((date) => calendarDate(date, locale)).join(", ")}`,
+    );
+
+  if (preview.exercises !== undefined) lines.push(...preview.exercises);
+
+  const parts = [...moved];
 
   for (const [count, word] of counts) if (count > 0) parts.push(`${count} ${word}`);
 
-  return parts.join(" · ");
+  if (parts.length > 0) lines.push(parts.join(" · "));
+
+  return lines.join("\n");
 }
 
 export async function cardExercise(ctx: ToolContext, id: string) {
   const row = await findExercise(ctx.db, id, ctx.userId);
 
   return row ? localizedExercise(ctx.db, row, ctx.locale) : null;
+}
+
+export function notesLabel(locale: Locale): string {
+  return words("Notiz", "Note", "Nota", "Nota", "Нотатка", "ملاحظة")[locale];
+}
+
+/** One line per proposed exercise: localized name, optional warm-up, then targets. */
+export async function exerciseLines(
+  ctx: ToolContext,
+  exercises: readonly {
+    readonly exercise_id: string;
+    readonly warmup_sets?: readonly PlannedSet[] | undefined;
+    readonly sets: readonly PlannedSet[];
+  }[],
+): Promise<string[] | null> {
+  const lines = await Promise.all(
+    exercises.map(async (item) => {
+      const exercise = await cardExercise(ctx, item.exercise_id);
+
+      if (!exercise) return null;
+
+      const warmup =
+        item.warmup_sets === undefined || item.warmup_sets.length === 0
+          ? ""
+          : `${warmupLabel(ctx.locale)} ${plannedSets(item.warmup_sets, ctx.locale)} → `;
+
+      return `${exercise.display_name}: ${warmup}${plannedSets(item.sets, ctx.locale)}`;
+    }),
+  );
+
+  if (lines.some((line) => line === null)) return null;
+
+  return lines.flatMap((line) => (line === null ? [] : [line]));
 }
 
 export async function toolPlan(ctx: ToolContext, input: Parameters<typeof planBody>[1]) {
@@ -258,15 +270,6 @@ export async function toolPlan(ctx: ToolContext, input: Parameters<typeof planBo
 export async function planSummary(ctx: ToolContext, plan: NewPlan): Promise<string | null> {
   const { locale } = ctx;
 
-  const warmup = {
-    en: "Warm-up",
-    de: "Aufwärmen",
-    es: "Calentamiento",
-    pt: "Aquecimento",
-    uk: "Розминка",
-    ar: "إحماء",
-  };
-
   const lines = await Promise.all(
     plan.exercises.map(async (item) => {
       const exercise = await cardExercise(ctx, item.exercise_id);
@@ -276,7 +279,7 @@ export async function planSummary(ctx: ToolContext, plan: NewPlan): Promise<stri
       const prep =
         item.warmup_sets.length === 0
           ? ""
-          : `${warmup[locale]} ${targets(item.warmup_sets, locale)} → `;
+          : `${warmupLabel(locale)} ${targets(item.warmup_sets, locale)} → `;
 
       return `${exercise.display_name}: ${prep}${targets(item.sets, locale)}`;
     }),
