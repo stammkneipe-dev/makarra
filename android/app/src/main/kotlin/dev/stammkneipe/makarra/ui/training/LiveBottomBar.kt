@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,8 +49,8 @@ import java.time.Instant
 private const val TICK_MILLIS = 250L
 
 /** From this font scale the timer goes above the action, so neither is cut to its first letters (iOS #313). */
-private const val STACK_FONT_SCALE = 1.5f
-private const val ACTION_WEIGHT = 2f
+private const val STACK_FONT_SCALE = 1.2f
+private const val ACTION_WEIGHT = 1.3f
 
 /**
  * The floating controls under the live list, iOS `BottomBar` in `LiveTrainingView.swift`: the rest countdown or
@@ -86,7 +87,7 @@ internal fun LiveBottomBar(
         }
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
-        val padding = Modifier.padding(horizontal = EDGE, vertical = GAP)
+        val padding = Modifier.navigationBarsPadding().padding(horizontal = EDGE, vertical = GAP)
         if (stacked) {
             Column(padding, verticalArrangement = Arrangement.spacedBy(GAP)) {
                 timer?.invoke(Modifier.fillMaxWidth())
@@ -172,7 +173,7 @@ private fun barLabel(
 
 /** "Pause" over the countdown, with the skip button. Only the start and the end are a live region (PLAN.md 11). */
 @Composable
-private fun RestTile(
+internal fun RestTile(
     rest: RestState.Running,
     onSkip: () -> Unit,
     modifier: Modifier,

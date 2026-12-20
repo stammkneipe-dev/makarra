@@ -69,6 +69,17 @@ class HeatCalendarTest {
     }
 
     @Test
+    fun keepsOnlyWholeMonthLabelsInsideTheVisibleColumns() {
+        val july = 100 until 200
+        assertEquals(100, heatLabelStart(july, 0 until 300, 40))
+        assertEquals(105, heatLabelStart(july, 105 until 300, 40))
+        assertEquals(160, heatLabelStart(july, 160 until 300, 40))
+        assertEquals(null, heatLabelStart(july, 161 until 300, 40))
+        assertEquals(null, heatLabelStart(july, 0 until 139, 40))
+        assertEquals(null, heatLabelStart(july, 0 until 300, 101))
+    }
+
+    @Test
     fun countsTheMonthAndItsLongestStreak() {
         val days =
             listOf(

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButtonColors
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -79,6 +80,13 @@ internal val LocalDashColors = staticCompositionLocalOf { LightDashColors }
 
 @Composable
 internal fun dashColors(): DashColors = LocalDashColors.current
+
+@Composable
+internal fun kraftChipColors() =
+    FilterChipDefaults.filterChipColors(
+        selectedContainerColor = dashColors().kraftFill,
+        selectedLabelColor = Color.White,
+    )
 
 /**
  * The one prominent filled button: kraftFill with white text (the only place the fill color belongs).

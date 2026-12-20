@@ -70,7 +70,7 @@ internal fun heatWeeks(
     return weeks
 }
 
-/** Column index and name where a month first appears; one mark per column, so labels never overlap. */
+/** Column index and name where a month first appears. */
 internal fun heatMonths(
     weeks: List<HeatWeek>,
     locale: Locale,
@@ -84,6 +84,17 @@ internal fun heatMonths(
         marks += HeatMonth(index, first.date.month.getDisplayName(TextStyle.SHORT, locale))
     }
     return marks
+}
+
+/** Pixel ranges run from the logical start in both LTR and RTL. Never draw a partial month name. */
+internal fun heatLabelStart(
+    month: IntRange,
+    viewport: IntRange,
+    labelWidth: Int,
+): Int? {
+    val start = maxOf(month.first, viewport.first)
+    val end = minOf(month.last, viewport.last)
+    return start.takeIf { end - start + 1 >= labelWidth }
 }
 
 /** The month's numbers on the recap card, all from its training days. */

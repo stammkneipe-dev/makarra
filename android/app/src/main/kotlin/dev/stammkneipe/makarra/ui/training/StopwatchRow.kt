@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.DraftSet
 import dev.stammkneipe.makarra.model.Stopwatch
+import dev.stammkneipe.makarra.ui.ProminentButton
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
@@ -78,7 +77,7 @@ internal fun StopwatchRow(
         }
         when (phase) {
             is StopwatchPhase.Ready ->
-                FilledTonalButton(
+                ProminentButton(
                     onClick = onStart,
                     enabled = phase.canStart,
                     modifier = Modifier.heightIn(min = TOUCH_TARGET),
@@ -105,7 +104,7 @@ private fun Running(
     }
     val stop = stringResource(R.string.training_stopwatch_stop_label, label)
     Text(clock(shown.toInt()), style = MaterialTheme.typography.headlineMedium)
-    Button(
+    ProminentButton(
         onClick = onStop,
         modifier = Modifier.heightIn(min = TOUCH_TARGET).semantics { contentDescription = stop },
     ) { Text(stringResource(R.string.training_stopwatch_stop)) }

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import dev.stammkneipe.makarra.model.ApiFailure
+import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.ErrorBody
 import dev.stammkneipe.makarra.model.ErrorCode
 import dev.stammkneipe.makarra.model.Muscle
@@ -14,6 +15,7 @@ import dev.stammkneipe.makarra.model.Progression
 import dev.stammkneipe.makarra.model.RepeatSet
 import dev.stammkneipe.makarra.model.RepeatTarget
 import dev.stammkneipe.makarra.model.TrendResponse
+import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import dev.stammkneipe.makarra.ui.planning.Load
@@ -51,6 +53,27 @@ class KraftStatsTest {
         compose.onNodeWithText("Kraft diese Woche").assertExists()
         compose.onNodeWithText("Ziel: 3 pro Woche").assertExists()
         compose.onNodeWithText("Rad 2 · Schwimmen 1").assertExists()
+    }
+
+    @Test
+    fun aYearOfWeeksLabelsOnlyTheLastEight() {
+        val start = java.time.LocalDate.parse("2025-12-22")
+        val year =
+            (0 until 52).map { i ->
+                val monday = start.plusWeeks(i.toLong())
+                WeekStat(
+                    weekStart = CalendarDate(monday.toString()),
+                    weekEnd = CalendarDate(monday.plusDays(6).toString()),
+                    strengthSessions = 1,
+                    bikeSessions = 0,
+                    metTarget = false,
+                )
+            }
+        compose.setContent { MakarraTheme { WeekChart(WeeksResponse(target = 3, weeks = year)) } }
+
+        compose.onAllNodesWithText("KW", substring = true).assertCountEquals(8)
+        compose.onNodeWithText("KW 51").assertExists()
+        compose.onNodeWithText("KW 1").assertDoesNotExist()
     }
 
     @Test

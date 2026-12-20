@@ -58,6 +58,7 @@ import dev.stammkneipe.makarra.ui.training.kg
 import java.util.Locale
 
 private val CHART_HEIGHT = 120.dp
+private const val CHART_WEEKS = 8
 private const val BAR_FILL = 0.6f
 
 /** The dashed target line's dash/gap lengths in px (iOS dash [4, 3]). */
@@ -190,12 +191,14 @@ fun WeekRing(response: WeeksResponse) {
 /** Bars of strength sessions per week, oldest left, with the dashed target line. Empty weeks: no bars. */
 @Composable
 fun WeekBars(response: WeeksResponse) {
-    val current = response.weeks.lastOrNull()
+    // The stats screen loads a year for the heatmap; the chart is the last 8 like iOS (`suffix(8)`).
+    val weeks = response.weeks.takeLast(CHART_WEEKS)
+    val current = weeks.lastOrNull()
     val accent = dashColors().kraft
     val line = MaterialTheme.colorScheme.onSurfaceVariant
-    val labels = response.weeks.map { stringResource(R.string.stats_week_label, it.isoWeekNumber()) }
+    val labels = weeks.map { stringResource(R.string.stats_week_label, it.isoWeekNumber()) }
     val summary =
-        response.weeks.withIndex().joinToString("; ") { (index, week) ->
+        weeks.withIndex().joinToString("; ") { (index, week) ->
             "${labels[index]}: ${week.strengthSessions}"
         }
     Column(verticalArrangement = Arrangement.spacedBy(Dash.row)) {
@@ -206,7 +209,6 @@ fun WeekBars(response: WeeksResponse) {
                 .height(CHART_HEIGHT)
                 .semantics { contentDescription = summary },
         ) {
-            val weeks = response.weeks
             val top = maxOf(response.target, weeks.maxOfOrNull { it.strengthSessions } ?: 0, 1).toFloat()
             val slot = if (weeks.isEmpty()) size.width else size.width / weeks.size
             weeks.forEachIndexed { i, week ->

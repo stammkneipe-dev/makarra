@@ -36,9 +36,10 @@ internal fun ExerciseCardHeader(
     handlers: ExerciseListHandlers,
 ) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.padding(start = Dash.pad), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(vertical = Dash.row)) {
+    Row(Modifier.padding(start = Dash.pad), verticalAlignment = Alignment.Top) {
+        Column(Modifier.weight(1f).padding(top = Dash.gap)) {
             Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
+                Text(exercise.name, style = MaterialTheme.typography.titleMedium)
                 if (choices.inSuperset) {
                     Text(
                         stringResource(R.string.training_superset, groupIndex + 1),
@@ -46,7 +47,6 @@ internal fun ExerciseCardHeader(
                         color = colors.tertiary,
                     )
                 }
-                Text(exercise.name, style = MaterialTheme.typography.titleMedium)
             }
             // iOS MachineSettingsLine: "Sitz 4 · Polster 2" under the name, a tap opens the editor.
             handlers.settingsLine?.takeIf { !choices.isCardio }?.let { read ->
@@ -57,7 +57,7 @@ internal fun ExerciseCardHeader(
         }
         IconButton(
             onClick = { handlers.info(exercise.exerciseId) },
-            modifier = Modifier.size(Dash.largeTarget),
+            modifier = Modifier.size(Dash.touchTarget),
         ) {
             Icon(
                 painterResource(R.drawable.ic_info),
