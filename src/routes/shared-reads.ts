@@ -22,7 +22,7 @@ export function sharedReadRoutes(clock: Clock): Hono<SharedEnv> {
   const app = new Hono<SharedEnv>();
 
   app.use("/api/users/*", requireUser);
-  app.route("/", coachPlanRoutes());
+  app.route("/", coachPlanRoutes(clock));
   app.use("/api/users/:ownerId/sessions", requireShare("training"));
   app.use("/api/users/:ownerId/sessions/*", requireShare("training"));
   app.use("/api/users/:ownerId/stats/*", requireShare("training"));
