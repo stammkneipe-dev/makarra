@@ -1,9 +1,13 @@
 package dev.stammkneipe.makarra.model
-
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildClassSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 @Serializable
 data class PlanSet(
@@ -58,7 +62,107 @@ data class Plan(
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("created_by_name") val createdByName: String? = null,
+    /** Plan-editing fields: absent from an older server, so every one has a default and is never sent. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val origin: PlanOrigin? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("started_at") val startedAt: String? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("cancelled_at") val cancelledAt: String? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("edited_at") val editedAt: String? = null,
 )
+
+/**
+ * The series slot a plan came from, as the plan-editing contract nests it under `origin`. An unknown
+ * `kind` from a newer server reads as [Manual], the conservative choice: no series action is offered.
+ */
+@Serializable(with = PlanOriginSerializer::class)
+sealed interface PlanOrigin {
+    val originOn: CalendarDate
+    val originWeekday: Weekday
+    val moved: Boolean
+
+    data class Manual(
+        override val originOn: CalendarDate,
+        override val originWeekday: Weekday,
+        override val moved: Boolean,
+    ) : PlanOrigin
+
+    data class Routine(
+        val templateId: String,
+        override val originOn: CalendarDate,
+        override val originWeekday: Weekday,
+        override val moved: Boolean,
+    ) : PlanOrigin
+
+    data class Program(
+        val programRunId: String,
+        override val originOn: CalendarDate,
+        override val originWeekday: Weekday,
+        override val moved: Boolean,
+    ) : PlanOrigin
+}
+
+@Serializable
+private data class PlanOriginFields(
+    @SerialName("origin_on") val originOn: CalendarDate,
+    @SerialName("origin_weekday") val originWeekday: Weekday,
+    val moved: Boolean = false,
+    @SerialName("template_id") val templateId: String? = null,
+    @SerialName("program_run_id") val programRunId: String? = null,
+)
+
+object PlanOriginSerializer : KSerializer<PlanOrigin> {
+    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("dev.stammkneipe.makarra.model.PlanOrigin")
+
+    override fun deserialize(decoder: Decoder): PlanOrigin {
+        val tagged = decodeTagged(decoder, "kind")
+        val fields = tagged.decode(PlanOriginFields.serializer())
+        return when (tagged.tag) {
+            "program" ->
+                fields.programRunId?.let {
+                    PlanOrigin.Program(it, fields.originOn, fields.originWeekday, fields.moved)
+                }
+            "routine" ->
+                fields.templateId?.let {
+                    PlanOrigin.Routine(it, fields.originOn, fields.originWeekday, fields.moved)
+                }
+            else -> null
+        } ?: PlanOrigin.Manual(fields.originOn, fields.originWeekday, fields.moved)
+    }
+
+    override fun serialize(
+        encoder: Encoder,
+        value: PlanOrigin,
+    ) {
+        val (tag, fields) =
+            when (value) {
+                is PlanOrigin.Manual -> "manual" to PlanOriginFields(value.originOn, value.originWeekday, value.moved)
+                is PlanOrigin.Routine ->
+                    "routine" to
+                        PlanOriginFields(
+                            value.originOn,
+                            value.originWeekday,
+                            value.moved,
+                            templateId = value.templateId,
+                        )
+                is PlanOrigin.Program ->
+                    "program" to
+                        PlanOriginFields(
+                            value.originOn,
+                            value.originWeekday,
+                            value.moved,
+                            programRunId = value.programRunId,
+                        )
+            }
+        encodeTagged(encoder, "kind", tag, PlanOriginFields.serializer(), fields)
+    }
+}
 
 @Serializable
 data class TemplateSet(

@@ -7,8 +7,12 @@ import dev.stammkneipe.makarra.model.NewBikeSession
 import dev.stammkneipe.makarra.model.NewSessionExercise
 import dev.stammkneipe.makarra.model.NewSet
 import dev.stammkneipe.makarra.model.NewStrengthSession
+import dev.stammkneipe.makarra.model.PlanSeriesApplyRequest
+import dev.stammkneipe.makarra.model.PlanSeriesPreviewRequest
 import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.ProfilePatch
+import dev.stammkneipe.makarra.model.SeriesChange
+import dev.stammkneipe.makarra.model.SeriesSource
 import dev.stammkneipe.makarra.model.WorkoutType
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -307,6 +311,85 @@ class OkHttpMakarraApiTest {
         assertEquals("/api/plans/p1", done.url.encodedPath)
         assertEquals(Json.parseToJsonElement("""{"status":"done","session_id":"s1"}"""), body(done))
         assertEquals(Json.parseToJsonElement("""{"status":"skipped"}"""), body(server.takeRequest()))
+    }
+
+    @Test
+    fun aMoveSendsTheDateAndRevision() {
+        server.enqueue(json(200, Fixtures.plan))
+        runBlocking { api.movePlan("p1", CalendarDate("2026-12-17"), "2026-12-16T10:00:00.000Z") }
+        val request = server.takeRequest()
+        assertEquals("PATCH", request.method)
+        assertEquals("/api/plans/p1", request.url.encodedPath)
+        assertEquals(
+            Json.parseToJsonElement("""{"planned_on":"2026-12-17","expected_updated_at":"2026-12-16T10:00:00.000Z"}"""),
+            body(request),
+        )
+    }
+
+    @Test
+    fun aSeriesPreviewSendsItsSourceChangeAndWeekStart() {
+        server.enqueue(
+            json(
+                200,
+                """{"preview":{"source":{"kind":"program","id":"r1","title":"GZCLP"},"change":""" +
+                    """{"kind":"weekdays","weekdays":[2,4]},"revision":"rev","today":"2026-12-14"}}""",
+            ),
+        )
+        runBlocking {
+            api.previewPlanSeries(
+                PlanSeriesPreviewRequest(
+                    SeriesSource.Program("r1"),
+                    SeriesChange.Weekdays(listOf(2, 4)),
+                    CalendarDate("2026-12-07"),
+                ),
+            )
+        }
+        val request = server.takeRequest()
+        assertEquals("/api/plan-series/preview", request.url.encodedPath)
+        assertEquals(
+            Json.parseToJsonElement(
+                """{"source":{"kind":"program","program_run_id":"r1"},"change":""" +
+                    """{"kind":"weekdays","weekdays":[2,4]},"week_start":"2026-12-07"}""",
+            ),
+            body(request),
+        )
+    }
+
+    @Test
+    fun aSeriesApplyAddsTheRevision() {
+        server.enqueue(
+            json(
+                200,
+                """{"applied":{"source":{"kind":"routine","template_id":"t1","title":"Beine"},"change":""" +
+                    """{"kind":"weekdays","weekdays":[2]},"revision":"rev"}}""",
+            ),
+        )
+        runBlocking {
+            api.applyPlanSeries(
+                PlanSeriesApplyRequest(
+                    PlanSeriesPreviewRequest(
+                        SeriesSource.Routine("t1"),
+                        SeriesChange.Weekdays(listOf(2)),
+                    ),
+                    "rev",
+                ),
+            )
+        }
+        val request = server.takeRequest()
+        assertEquals("/api/plan-series/apply", request.url.encodedPath)
+        assertEquals(
+            Json.parseToJsonElement(
+                """{"source":{"kind":"routine","template_id":"t1"},"change":""" +
+                    """{"kind":"weekdays","weekdays":[2]},"revision":"rev"}""",
+            ),
+            body(request),
+        )
+    }
+
+    @Test
+    fun planEditingIsNullOnAnOlderServer() {
+        server.enqueue(json(404, Fixtures.error("not_found", "No route.")))
+        runBlocking { assertNull(api.planEditing()) }
     }
 
     @Test
