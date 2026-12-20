@@ -235,6 +235,45 @@ internal class FakeApi : MakarraApi {
         return planStatusReply(id)
     }
 
+    var movePlanReply: (String, CalendarDate) -> Plan = { _, _ -> unexpected("movePlan") }
+
+    override suspend fun movePlan(
+        id: String,
+        plannedOn: CalendarDate,
+        expectedUpdatedAt: String?,
+    ): Plan {
+        write("movePlan $id ${plannedOn.iso}")
+        return movePlanReply(id, plannedOn)
+    }
+
+    override suspend fun editPlanExercises(
+        id: String,
+        exercises: List<dev.stammkneipe.makarra.model.TemplateExercise>,
+        expectedUpdatedAt: String?,
+    ): Plan = unexpected("editPlanExercises")
+
+    override suspend fun planEditing(): dev.stammkneipe.makarra.model.PlanEditing? = unexpected("planEditing")
+
+    override suspend fun startPlan(id: String): Plan = unexpected("startPlan")
+
+    var cancelPlanReply: (String) -> Plan = { unexpected("cancelPlan") }
+
+    override suspend fun cancelPlan(
+        id: String,
+        expectedStartedAt: String?,
+    ): Plan {
+        write("cancelPlan $id")
+        return cancelPlanReply(id)
+    }
+
+    override suspend fun previewPlanSeries(
+        body: dev.stammkneipe.makarra.model.PlanSeriesPreviewRequest,
+    ): dev.stammkneipe.makarra.model.SeriesPreview = unexpected("previewPlanSeries")
+
+    override suspend fun applyPlanSeries(
+        body: dev.stammkneipe.makarra.model.PlanSeriesApplyRequest,
+    ): dev.stammkneipe.makarra.model.SeriesApplied = unexpected("applyPlanSeries")
+
     override suspend fun createBodyweight(body: NewBodyweight): Bodyweight {
         write("createBodyweight ${body.measuredOn.iso}")
         return createBodyweightReply(body)

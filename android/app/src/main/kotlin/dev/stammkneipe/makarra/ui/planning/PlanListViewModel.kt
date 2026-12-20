@@ -66,12 +66,19 @@ data class PlanListState(
 )
 
 /** What the plan list can do, so the screen takes no ViewModel. */
+@Suppress("TooManyFunctions") // One action per card control, like the iOS planning model.
 interface PlanListActions {
     fun start(plan: Plan)
 
     fun skip(plan: Plan)
 
     fun delete(plan: Plan)
+
+    /** Opens the move sheet for one unit; screens without the sheet leave it. */
+    fun move(plan: Plan) = Unit
+
+    /** Opens the editor of a unit before it starts; screens without it leave it. */
+    fun edit(plan: Plan) = Unit
 
     fun newTemplate()
 

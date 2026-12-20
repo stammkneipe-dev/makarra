@@ -22,6 +22,9 @@ enum class OutboxKind {
     CreateSession,
     PatchPlan,
     DeletePlan,
+
+    /** Releases a started plan's server lock after a discarded workout; queued only when offline. */
+    CancelPlan,
     CreateBodyweight,
     PatchBodyweight,
     DeleteBodyweight,
@@ -214,6 +217,41 @@ interface MakarraApi {
         sessionId: String?,
         swappedExerciseIds: List<String> = emptyList(),
     ): Plan
+
+    /** `PATCH /api/plans/{id}` with a new date: one unit moves, its program or routine stays. */
+    suspend fun movePlan(
+        id: String,
+        plannedOn: CalendarDate,
+        expectedUpdatedAt: String? = null,
+    ): Plan
+
+    /** `PATCH /api/plans/{id}` with a replaced exercise list; the plan's revision guards the write. */
+    suspend fun editPlanExercises(
+        id: String,
+        exercises: List<TemplateExercise>,
+        expectedUpdatedAt: String? = null,
+    ): Plan
+
+    /** `GET /api/plan-editing`: null on a server without the plan-editing routes. */
+    suspend fun planEditing(): PlanEditing?
+
+    /** `POST /api/plans/{id}/start`: the server-side lock of a unit that is being trained. */
+    suspend fun startPlan(id: String): Plan
+
+    /**
+     * `POST /api/plans/{id}/cancel`: unlocks a started unit that was given up. [expectedStartedAt]
+     * binds it to the session it was started for; a newer session answers `409 stale` and stays.
+     */
+    suspend fun cancelPlan(
+        id: String,
+        expectedStartedAt: String? = null,
+    ): Plan
+
+    /** `POST /api/plan-series/preview`: read-only, returns the concrete affected units. */
+    suspend fun previewPlanSeries(body: PlanSeriesPreviewRequest): SeriesPreview
+
+    /** `POST /api/plan-series/apply`: writes the previewed change only under its revision. */
+    suspend fun applyPlanSeries(body: PlanSeriesApplyRequest): SeriesApplied
 
     suspend fun deletePlan(id: String)
 

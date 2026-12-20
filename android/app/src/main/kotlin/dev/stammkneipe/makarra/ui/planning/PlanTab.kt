@@ -1,5 +1,5 @@
 package dev.stammkneipe.makarra.ui.planning
-
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,11 +42,15 @@ import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultCalendarRules
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.Plan
+import dev.stammkneipe.makarra.model.ProgramRunStatus
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.dashColors
+import dev.stammkneipe.makarra.ui.programs.ProgramListViewModel
+import dev.stammkneipe.makarra.ui.programs.ProgramRoute
 import dev.stammkneipe.makarra.ui.programs.programRoutes
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -54,9 +60,9 @@ private const val DAYS_PER_WEEK = 7
 private const val LAST_DAY = DAYS_PER_WEEK - 1
 
 /**
- * The Plan tab: the week overview with its dates, then plans chronologically with their status, the
- * templates and routines. Planning and program screens live in this graph, so Today and the profile
- * open them here instead of keeping a second copy.
+ * The Plan tab: "Mein Trainingsplan" with the running program or routines, the week overview with its
+ * dates, plans chronologically with their origin and status, then the templates and routines. Planning
+ * and program screens live in this graph, so Today and the profile open them here.
  */
 fun planTab(
     deps: PlanningDeps,
@@ -65,18 +71,20 @@ fun planTab(
     loadExercise: suspend (String) -> Exercise? = { null },
 ): TabContent =
     TabContent(
-        start = { nav -> PlanRoot(nav, deps, starter, loadExercise) },
+        start = { nav -> PlanRoot(nav, deps, starter, loadExercises, loadExercise) },
         routes = { nav ->
             planningRoutes(nav, deps, starter, loadExercises, loadExercise)
             programRoutes(nav, deps, loadExercise)
         },
     )
 
+@Suppress("LongMethod") // The tab root wires its models, week state, list, editor, and three sheets.
 @Composable
 private fun PlanRoot(
     nav: NavHostController,
     deps: PlanningDeps,
     starter: PlanStarter,
+    loadExercises: suspend () -> List<Exercise>,
     loadExercise: suspend (String) -> Exercise?,
 ) {
     val model =
@@ -84,10 +92,30 @@ private fun PlanRoot(
             PlanListViewModel(deps.api, deps.mirror, deps.queue, deps.clock, deps.onUnauthorized)
         }
     val state by model.state.collectAsStateWithLifecycle()
+    val programsModel =
+        viewModel(key = "plan-tab-programs") {
+            ProgramListViewModel(deps.api, deps.locale, deps.onUnauthorized)
+        }
+    val programs by programsModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(programsModel) { programsModel.load() }
+    val scope = rememberCoroutineScope()
+    val editsModel =
+        viewModel(key = "plan-tab-edits") {
+            PlanEditViewModel(deps) {
+                scope.launch {
+                    model.load()
+                    programsModel.load()
+                }
+            }
+        }
+    val edits by editsModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(editsModel) { editsModel.loadCapabilities() }
     val today = state.today ?: DefaultCalendarRules.berlinToday(deps.clock())
     // Saved as ISO text: CalendarDate is a value class and the Bundle saver does not know it.
     var weekStartIso by rememberSaveable { mutableStateOf(DefaultCalendarRules.isoWeekStart(today).iso) }
     var selectedIso by rememberSaveable { mutableStateOf<String?>(null) }
+    var routinesOpen by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     val weekStart = CalendarDate(weekStartIso)
     val selected = selectedIso?.let(::CalendarDate)
     // Every displayed week, past or future, is loaded; the mirror stays the offline fallback.
@@ -96,6 +124,14 @@ private fun PlanRoot(
     }
     // A coach change or a day change reloads the same week when the tab is shown again.
     ReloadPlansWhenStale(model)
+    val weekPlans = (state.plans as? Load.Ready)?.value.orEmpty()
+    val routines = (state.templates as? Load.Ready)?.value.orEmpty().planningRoutines()
+    val run = programs.run?.takeIf { it.status == ProgramRunStatus.Active }
+    val series =
+        buildList {
+            run?.let { add(SeriesRef.Program(it)) }
+            routines.forEach { add(SeriesRef.Routine(it)) }
+        }
     PlanListScreen(
         state = state,
         actions =
@@ -105,6 +141,10 @@ private fun PlanRoot(
                 override fun skip(plan: Plan) = model.skip(plan.id)
 
                 override fun delete(plan: Plan) = model.delete(plan.id)
+
+                override fun move(plan: Plan) = editsModel.openMove(plan, today)
+
+                override fun edit(plan: Plan) = editsModel.openUnit(plan, today, edits.capabilities)
 
                 override fun newTemplate() = nav.navigate(PlanningRoute.NEW_TEMPLATE)
 
@@ -123,6 +163,31 @@ private fun PlanRoot(
             },
         loadExercise = loadExercise,
         selectedDay = selected,
+        flags =
+            PlanListFlags(
+                selectedDay = selected,
+                unitActions =
+                    UnitActions(
+                        move = edits.capabilities?.move == true,
+                        edit = edits.capabilities?.editExercises == true,
+                    ),
+                autoPlans = run != null || routines.isNotEmpty(),
+            ),
+        header = {
+            item(key = "active-plan") {
+                PlanActiveCard(
+                    program = run,
+                    routines = routines,
+                    actions =
+                        PlanActiveActions(
+                            adjust = { editsModel.openAdjust(series, edits.capabilities) },
+                            routines = { routinesOpen = true },
+                            chooseProgram = { nav.navigate(ProgramRoute.LIST) },
+                            createRoutine = { nav.navigate(PlanningRoute.NEW_TEMPLATE) },
+                        ),
+                )
+            }
+        },
         week = {
             planWeekOverview(
                 weekStart = weekStart,
@@ -147,6 +212,85 @@ private fun PlanRoot(
             )
         },
     )
+    val unit = edits.unit
+    if (unit != null) {
+        BackHandler(enabled = !picking) { editsModel.closeUnit() }
+        if (picking) {
+            PickScreen(
+                load = loadExercises,
+                onPick = {
+                    editsModel.addUnitExercise(it)
+                    picking = false
+                },
+                onBack = { picking = false },
+            )
+        } else {
+            PlanUnitEditorScreen(
+                unit = unit,
+                failure = edits.failure,
+                actions =
+                    UnitEditorActions(
+                        edit = editsModel::editUnit,
+                        addExercise = { picking = true },
+                        chooseScope = editsModel::chooseScope,
+                        save = editsModel::saveUnit,
+                        applyPreview = editsModel::applyUnitSeries,
+                        back = editsModel::closeUnit,
+                    ),
+            )
+        }
+        return
+    }
+    edits.move?.let { move ->
+        PlanMoveSheet(
+            move = move,
+            failure = edits.failure,
+            onPick = { day ->
+                editsModel.chooseMoveDate(day)
+                editsModel.checkMoveTarget(weekPlans)
+            },
+            onConfirm = editsModel::confirmMove,
+            onClose = editsModel::closeMove,
+        )
+    }
+    edits.adjust?.let { adjust ->
+        PlanAdjustSheet(
+            adjust = adjust,
+            failure = edits.failure,
+            actions =
+                PlanAdjustActions(
+                    choose = editsModel::chooseSeries,
+                    toggleDay = editsModel::toggleAdjustDay,
+                    scope = editsModel::setAdjustScope,
+                    skip = editsModel::toggleAdjustSkip,
+                    submit = editsModel::submitAdjust,
+                    close = editsModel::closeAdjust,
+                ),
+        )
+    }
+    edits.notice?.let { notice ->
+        AlertDialog(
+            onDismissRequest = editsModel::dismissNotice,
+            text = { Text(stringResource(notice)) },
+            confirmButton = {
+                TextButton(onClick = editsModel::dismissNotice) { Text(stringResource(R.string.planning_ok)) }
+            },
+        )
+    }
+    if (routinesOpen) {
+        RoutinesDialog(
+            routines = routines,
+            onEdit = {
+                routinesOpen = false
+                nav.navigate(PlanningRoute.template(it.id))
+            },
+            onNew = {
+                routinesOpen = false
+                nav.navigate(PlanningRoute.NEW_TEMPLATE)
+            },
+            onClose = { routinesOpen = false },
+        )
+    }
 }
 
 /** What the week strip can do; the Plan root moves the week and the selection. */

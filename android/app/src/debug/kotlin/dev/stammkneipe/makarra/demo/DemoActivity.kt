@@ -53,14 +53,27 @@ import dev.stammkneipe.makarra.model.Muscle
 import dev.stammkneipe.makarra.model.MuscleSummary
 import dev.stammkneipe.makarra.model.MuscleWeek
 import dev.stammkneipe.makarra.model.MuscleWeekVolume
+import dev.stammkneipe.makarra.model.NextProgramWorkout
 import dev.stammkneipe.makarra.model.PersonalBest
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanExercise
+import dev.stammkneipe.makarra.model.PlanOrigin
+import dev.stammkneipe.makarra.model.PlanSeriesPreviewRequest
 import dev.stammkneipe.makarra.model.PlanSet
 import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.Profile
+import dev.stammkneipe.makarra.model.ProgramRun
+import dev.stammkneipe.makarra.model.ProgramRunStatus
 import dev.stammkneipe.makarra.model.Progression
 import dev.stammkneipe.makarra.model.RestState
+import dev.stammkneipe.makarra.model.SeriesChange
+import dev.stammkneipe.makarra.model.SeriesConflict
+import dev.stammkneipe.makarra.model.SeriesCreate
+import dev.stammkneipe.makarra.model.SeriesEntry
+import dev.stammkneipe.makarra.model.SeriesPreview
+import dev.stammkneipe.makarra.model.SeriesSource
+import dev.stammkneipe.makarra.model.SeriesSourceInfo
+import dev.stammkneipe.makarra.model.SeriesSummary
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.SessionExercise
 import dev.stammkneipe.makarra.model.SetEntry
@@ -83,10 +96,31 @@ import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.exercises.CatalogEntry
 import dev.stammkneipe.makarra.ui.onboarding.OnboardingEntry
+import dev.stammkneipe.makarra.ui.planning.AdjustDraft
+import dev.stammkneipe.makarra.ui.planning.EditScope
 import dev.stammkneipe.makarra.ui.planning.Load
+import dev.stammkneipe.makarra.ui.planning.MoveDraft
+import dev.stammkneipe.makarra.ui.planning.PlanActiveActions
+import dev.stammkneipe.makarra.ui.planning.PlanActiveCard
+import dev.stammkneipe.makarra.ui.planning.PlanAdjustActions
+import dev.stammkneipe.makarra.ui.planning.PlanAdjustSheet
+import dev.stammkneipe.makarra.ui.planning.PlanDraft
 import dev.stammkneipe.makarra.ui.planning.PlanListActions
+import dev.stammkneipe.makarra.ui.planning.PlanListFlags
 import dev.stammkneipe.makarra.ui.planning.PlanListScreen
 import dev.stammkneipe.makarra.ui.planning.PlanListState
+import dev.stammkneipe.makarra.ui.planning.PlanMoveSheet
+import dev.stammkneipe.makarra.ui.planning.PlanSource
+import dev.stammkneipe.makarra.ui.planning.PlanUnitEditorScreen
+import dev.stammkneipe.makarra.ui.planning.SeriesPreviewShown
+import dev.stammkneipe.makarra.ui.planning.SeriesRef
+import dev.stammkneipe.makarra.ui.planning.SeriesScope
+import dev.stammkneipe.makarra.ui.planning.UnitActions
+import dev.stammkneipe.makarra.ui.planning.UnitDraft
+import dev.stammkneipe.makarra.ui.planning.UnitEditorActions
+import dev.stammkneipe.makarra.ui.planning.WeekStripActions
+import dev.stammkneipe.makarra.ui.planning.asEditable
+import dev.stammkneipe.makarra.ui.planning.planWeekOverview
 import dev.stammkneipe.makarra.ui.settings.SettingsActions
 import dev.stammkneipe.makarra.ui.settings.SettingsEntries
 import dev.stammkneipe.makarra.ui.settings.SettingsScreen
@@ -136,6 +170,12 @@ class DemoActivity : ComponentActivity() {
                     SCENE_HEATMAP -> HeatmapScene()
                     SCENE_BUILDER -> BuilderScene()
                     SCENE_PLAN -> PlanScene()
+                    SCENE_ADJUST -> PlanAdjustScene(single = true)
+                    SCENE_MOVE -> PlanMoveScene()
+                    SCENE_WEEK_CHANGE -> PlanAdjustScene(weekOnly = true, withPreview = true, single = true)
+                    SCENE_EDITOR -> PlanEditorScene()
+                    SCENE_PREVIEW -> PlanAdjustScene(withPreview = true, single = true)
+                    SCENE_CONFLICT -> PlanAdjustScene(withPreview = true, conflicts = true, single = true)
                     SCENE_HISTORY -> HistoryScene()
                     SCENE_SETTINGS -> SettingsScene()
                     SCENE_EXERCISE -> ExerciseScene()
@@ -166,6 +206,12 @@ class DemoActivity : ComponentActivity() {
         const val SCENE_HEATMAP = "heatmap"
         const val SCENE_BUILDER = "builder"
         const val SCENE_PLAN = "plan"
+        const val SCENE_ADJUST = "anpassen"
+        const val SCENE_MOVE = "verschieben"
+        const val SCENE_WEEK_CHANGE = "wochenaenderung"
+        const val SCENE_EDITOR = "editor"
+        const val SCENE_PREVIEW = "vorschau"
+        const val SCENE_CONFLICT = "konflikt"
         const val SCENE_HISTORY = "history"
         const val SCENE_SETTINGS = "settings"
         const val SCENE_EXERCISE = "exercise"
@@ -770,6 +816,57 @@ internal object StorePlanActions : PlanListActions {
     override fun dismissFailure() = Unit
 }
 
+private fun demoRun(): ProgramRun =
+    ProgramRun(
+        id = "demo-run",
+        clientRequestId = null,
+        programId = "gzclp",
+        title = upperBodyName(),
+        status = ProgramRunStatus.Active,
+        weekdays = listOf(1, 3, 5),
+        progressive = true,
+        sessionsPerWeek = 3,
+        weeks = 8,
+        deloadWeek = null,
+        sessionsDone = 9,
+        sessionsTotal = 24,
+        startedOn = CalendarDate("2026-11-02"),
+        finishedOn = null,
+        next =
+            NextProgramWorkout(
+                number = 10,
+                week = 4,
+                workoutTitle = "B",
+                deload = false,
+                planId = "demo-plan",
+                plannedOn = CalendarDate("2026-12-16"),
+            ),
+        workouts = emptyList(),
+        exercises = emptyList(),
+        summary = null,
+        createdAt = "2026-11-02T08:00:00Z",
+        updatedAt = "2026-12-14T08:00:00Z",
+    )
+
+private fun demoProgramPlan(): Plan =
+    storePlan().copy(
+        id = "demo-plan",
+        plannedOn = CalendarDate("2026-12-16"),
+        programRunId = "demo-run",
+        programSession = 2,
+        origin = PlanOrigin.Program("demo-run", CalendarDate("2026-12-16"), 3, moved = false),
+    )
+
+private fun demoRoutinePlan(): Plan =
+    storePlan().copy(
+        id = "demo-plan-routine",
+        plannedOn = CalendarDate("2026-12-18"),
+        title = legsName(),
+        origin = PlanOrigin.Routine("demo-template", CalendarDate("2026-12-18"), 5, moved = false),
+    )
+
+internal fun demoWeekPlans(): List<Plan> = listOf(demoProgramPlan(), demoRoutinePlan(), storePlan())
+
 @Composable
 private fun PlanScene() {
     val today = CalendarDate("2026-12-14")
@@ -777,11 +874,180 @@ private fun PlanScene() {
         state =
             PlanListState(
                 today = today,
-                plans = Load.Ready(listOf(storePlan())),
+                plans = Load.Ready(demoWeekPlans()),
                 templates = Load.Ready(listOf(storeTemplate())),
             ),
         actions = StorePlanActions,
         onBack = {},
+        flags = PlanListFlags(unitActions = UnitActions(move = true, edit = true)),
+        header = {
+            item {
+                PlanActiveCard(
+                    program = demoRun(),
+                    routines = listOf(storeTemplate()),
+                    actions = PlanActiveActions(),
+                )
+            }
+        },
+        week = {
+            planWeekOverview(
+                weekStart = CalendarDate("2026-12-14"),
+                selected = null,
+                today = today,
+                actions = WeekStripActions(),
+            )
+        },
+    )
+}
+
+private fun demoPreview(
+    change: SeriesChange,
+    conflicts: Boolean,
+    skips: Boolean = false,
+): SeriesPreview =
+    SeriesPreview(
+        source = SeriesSourceInfo("program", programRunId = "demo-run", title = upperBodyName()),
+        change = change,
+        revision = "demo-revision",
+        today = CalendarDate("2026-12-14"),
+        entries =
+            listOfNotNull(
+                SeriesEntry(
+                    "demo-plan",
+                    "move",
+                    "weekday_changed",
+                    CalendarDate("2026-12-16"),
+                    CalendarDate("2026-12-15"),
+                    3,
+                    2,
+                    upperBodyName(),
+                    programSession = 2,
+                ),
+                if (skips) {
+                    SeriesEntry(
+                        "demo-plan-skip",
+                        "skip",
+                        "explicit",
+                        CalendarDate("2026-12-18"),
+                        CalendarDate("2026-12-18"),
+                        5,
+                        5,
+                        legsName(),
+                        programSession = 3,
+                    )
+                } else {
+                    null
+                },
+                SeriesEntry(
+                    "demo-plan-today",
+                    "keep",
+                    "today",
+                    CalendarDate("2026-12-14"),
+                    CalendarDate("2026-12-14"),
+                    1,
+                    1,
+                    upperBodyName(),
+                ),
+            ),
+        creates = listOf(SeriesCreate(CalendarDate("2026-12-19"), 6, upperBodyName(), 4)),
+        conflicts =
+            if (conflicts) {
+                listOf(SeriesConflict("demo-plan", "target_occupied", CalendarDate("2026-12-15"), "demo-plan-routine"))
+            } else {
+                emptyList()
+            },
+        summary =
+            SeriesSummary(
+                move = 1,
+                skip = if (skips) 1 else 0,
+                keep = 1,
+                create = 1,
+                conflicts = if (conflicts) 1 else 0,
+            ),
+    )
+
+@Composable
+private fun PlanAdjustScene(
+    weekOnly: Boolean = false,
+    withPreview: Boolean = false,
+    conflicts: Boolean = false,
+    single: Boolean = false,
+    weekCapability: Boolean = true,
+) {
+    PlanScene()
+    val change = SeriesChange.Weekdays(listOf(2, 4, 6))
+    val request =
+        PlanSeriesPreviewRequest(
+            source = SeriesSource.Program("demo-run"),
+            change = change,
+            weekStart = CalendarDate("2026-12-14").takeIf { weekOnly },
+        )
+    PlanAdjustSheet(
+        adjust =
+            AdjustDraft(
+                series =
+                    if (single) {
+                        listOf(SeriesRef.Program(demoRun()))
+                    } else {
+                        listOf(SeriesRef.Program(demoRun()), SeriesRef.Routine(storeTemplate()))
+                    },
+                days = setOf(2, 4, 6),
+                scope = if (weekOnly) SeriesScope.Week else SeriesScope.Permanent,
+                canWeekScope = weekCapability,
+                canPreview = true,
+                weekStart = CalendarDate("2026-12-14"),
+                weekEnd = CalendarDate("2026-12-20"),
+                shown =
+                    if (withPreview) {
+                        SeriesPreviewShown(request, demoPreview(change, conflicts, skips = weekOnly))
+                    } else {
+                        null
+                    },
+            ),
+        failure = null,
+        actions = PlanAdjustActions(),
+    )
+}
+
+@Composable
+private fun PlanMoveScene() {
+    PlanScene()
+    PlanMoveSheet(
+        move =
+            MoveDraft(
+                plan = demoProgramPlan(),
+                targets = (14..20).map { CalendarDate("2026-12-$it") },
+                date = CalendarDate("2026-12-15"),
+            ),
+        failure = null,
+        onPick = {},
+        onConfirm = {},
+        onClose = {},
+    )
+}
+
+@Composable
+private fun PlanEditorScene() {
+    val plan = demoProgramPlan()
+    PlanUnitEditorScreen(
+        unit =
+            UnitDraft(
+                plan = plan,
+                draft = PlanDraft.of(PlanSource.FromStarter, plan.title, plan.exercises.map { it.asEditable() }),
+                scopes = listOf(EditScope.Unit, EditScope.Week, EditScope.ProgramPosition),
+                scope = EditScope.Week,
+                dirty = true,
+            ),
+        failure = null,
+        actions =
+            UnitEditorActions(
+                edit = {},
+                addExercise = {},
+                chooseScope = {},
+                save = {},
+                applyPreview = {},
+                back = {},
+            ),
     )
 }
 

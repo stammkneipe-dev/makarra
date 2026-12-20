@@ -26,7 +26,8 @@ import kotlin.test.assertTrue
 
 /** The Plan tab's week strip: the displayed week is loaded, and a selected day narrows the list. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "de-w411dp-h891dp")
+// Tall enough that two plan cards below the new "Mein Trainingsplan" header are composed at once.
+@Config(qualifiers = "de-w411dp-h1600dp")
 class PlanWeekUiTest {
     @get:Rule
     val compose = createComposeRule()

@@ -48,6 +48,7 @@ class RowOutcomeTest {
                 OutboxKind.DeleteSet,
                 OutboxKind.DeleteSessionExercise,
                 OutboxKind.DeleteTemplate,
+                OutboxKind.CancelPlan,
             )
         gone.forEach { assertEquals(RowOutcome.Drop, outcomeOf(it, ApiFailure.NotFound(missing))) }
         val parked = RowOutcome.Park("404 NotFound: Not found.")
@@ -77,6 +78,8 @@ class RowOutcomeTest {
             RowOutcome.Park("409 Conflict: Already done."),
             outcomeOf(OutboxKind.PatchPlan, ApiFailure.Conflict(conflict)),
         )
+        // A stale cancel names an old session; a newer one holds the lock and must stay.
+        assertEquals(RowOutcome.Drop, outcomeOf(OutboxKind.CancelPlan, ApiFailure.Conflict(conflict)))
         assertEquals(
             RowOutcome.Park("403 Forbidden: No."),
             outcomeOf(OutboxKind.PatchTemplate, ApiFailure.Forbidden(forbidden)),

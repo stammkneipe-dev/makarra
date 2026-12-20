@@ -1,5 +1,4 @@
 package dev.stammkneipe.makarra.network
-
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.ApiTokenInfo
 import dev.stammkneipe.makarra.model.BikeSession
@@ -45,6 +44,9 @@ import dev.stammkneipe.makarra.model.OwnExerciseKind
 import dev.stammkneipe.makarra.model.OwnExerciseWrite
 import dev.stammkneipe.makarra.model.PersonalBest
 import dev.stammkneipe.makarra.model.Plan
+import dev.stammkneipe.makarra.model.PlanEditing
+import dev.stammkneipe.makarra.model.PlanSeriesApplyRequest
+import dev.stammkneipe.makarra.model.PlanSeriesPreviewRequest
 import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.ProfilePatch
@@ -57,6 +59,8 @@ import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.model.ReadyWorkout
 import dev.stammkneipe.makarra.model.ReadyWorkoutPlan
 import dev.stammkneipe.makarra.model.RepeatProgramRun
+import dev.stammkneipe.makarra.model.SeriesApplied
+import dev.stammkneipe.makarra.model.SeriesPreview
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.SessionChange
 import dev.stammkneipe.makarra.model.SessionExercise
@@ -67,6 +71,7 @@ import dev.stammkneipe.makarra.model.SetPatch
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.SwimSession
 import dev.stammkneipe.makarra.model.Template
+import dev.stammkneipe.makarra.model.TemplateExercise
 import dev.stammkneipe.makarra.model.TemplateWrite
 import dev.stammkneipe.makarra.model.TrendResponse
 import dev.stammkneipe.makarra.model.WeeksResponse
@@ -83,6 +88,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonElement
@@ -112,7 +119,7 @@ import java.io.IOException
  * `/api` call; null fails with [ApiFailure.Unauthorized] without a request. [locale] (`de`, `en`, `es`)
  * is the `Accept-Language` of every call.
  */
-@Suppress("TooManyFunctions") // One override per MakarraApi route; the port fixes the count, like Ports.kt.
+@Suppress("TooManyFunctions", "LargeClass") // One override per MakarraApi route; the port fixes the count and size.
 class OkHttpMakarraApi(
     private val baseUrl: String,
     private val token: suspend () -> String?,
@@ -378,6 +385,79 @@ class OkHttpMakarraApi(
                 }
             }
         return call(Route("PATCH", path("api", "plans", id), body = patch)) { decode(Plan.serializer(), it) }
+    }
+
+    override suspend fun movePlan(
+        id: String,
+        plannedOn: CalendarDate,
+        expectedUpdatedAt: String?,
+    ): Plan {
+        val patch =
+            buildJsonObject {
+                put("planned_on", plannedOn.iso)
+                if (expectedUpdatedAt != null) put("expected_updated_at", expectedUpdatedAt)
+            }
+        return call(Route("PATCH", path("api", "plans", id), body = patch)) { decode(Plan.serializer(), it) }
+    }
+
+    override suspend fun editPlanExercises(
+        id: String,
+        exercises: List<TemplateExercise>,
+        expectedUpdatedAt: String?,
+    ): Plan {
+        val patch =
+            buildJsonObject {
+                put(
+                    "exercises",
+                    buildJsonArray {
+                        exercises.forEach { add(encode(TemplateExerciseBody.serializer(), it.toBody())) }
+                    },
+                )
+                if (expectedUpdatedAt != null) put("expected_updated_at", expectedUpdatedAt)
+            }
+        return call(Route("PATCH", path("api", "plans", id), body = patch)) { decode(Plan.serializer(), it) }
+    }
+
+    // A 404 is the contract's "older server", not a failure to show: the app keeps its old actions.
+    @Suppress("SwallowedException")
+    override suspend fun planEditing(): PlanEditing? =
+        try {
+            call(Route("GET", path("api", "plan-editing"))) { decode(PlanEditingResponse.serializer(), it).planEditing }
+        } catch (missing: ApiFailure.NotFound) {
+            null
+        }
+
+    override suspend fun startPlan(id: String): Plan =
+        call(Route("POST", path("api", "plans", id, "start"), body = buildJsonObject {})) {
+            decode(Plan.serializer(), it)
+        }
+
+    override suspend fun cancelPlan(
+        id: String,
+        expectedStartedAt: String?,
+    ): Plan {
+        val body =
+            buildJsonObject {
+                if (expectedStartedAt != null) put("expected_started_at", expectedStartedAt)
+            }
+        return call(Route("POST", path("api", "plans", id, "cancel"), body = body)) {
+            decode(Plan.serializer(), it)
+        }
+    }
+
+    override suspend fun previewPlanSeries(body: PlanSeriesPreviewRequest): SeriesPreview {
+        val request = encode(PlanSeriesPreviewRequest.serializer(), body)
+        return call(Route("POST", path("api", "plan-series", "preview"), body = request)) {
+            decode(SeriesPreviewResponse.serializer(), it).preview
+        }
+    }
+
+    override suspend fun applyPlanSeries(body: PlanSeriesApplyRequest): SeriesApplied {
+        val preview = encode(PlanSeriesPreviewRequest.serializer(), body.preview).jsonObject
+        val full = JsonObject(preview + ("revision" to JsonPrimitive(body.revision)))
+        return call(Route("POST", path("api", "plan-series", "apply"), body = full)) {
+            decode(SeriesApplyResponse.serializer(), it).applied
+        }
     }
 
     override suspend fun deletePlan(id: String) = delete("api", "plans", id)
@@ -843,3 +923,18 @@ class OkHttpMakarraApi(
         const val HTTP_UNAVAILABLE = 503
     }
 }
+
+@Serializable
+private data class PlanEditingResponse(
+    @SerialName("plan_editing") val planEditing: PlanEditing,
+)
+
+@Serializable
+private data class SeriesPreviewResponse(
+    val preview: SeriesPreview,
+)
+
+@Serializable
+private data class SeriesApplyResponse(
+    val applied: SeriesApplied,
+)

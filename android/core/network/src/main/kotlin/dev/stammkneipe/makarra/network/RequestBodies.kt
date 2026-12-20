@@ -70,7 +70,7 @@ internal fun TemplateWrite.toBody(withRequestId: Boolean): TemplateBody =
         exercises = exercises.map(TemplateExercise::toBody),
     )
 
-private fun TemplateExercise.toBody(): TemplateExerciseBody =
+internal fun TemplateExercise.toBody(): TemplateExerciseBody =
     TemplateExerciseBody(
         exerciseId = exerciseId,
         notes = notes,

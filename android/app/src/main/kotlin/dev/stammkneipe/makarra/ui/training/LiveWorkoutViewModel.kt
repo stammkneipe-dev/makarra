@@ -37,10 +37,13 @@ import dev.stammkneipe.makarra.model.prefill
 import dev.stammkneipe.makarra.training.EffectHandler
 import dev.stammkneipe.makarra.training.FinishOutcome
 import dev.stammkneipe.makarra.training.Finisher
+import dev.stammkneipe.makarra.training.PlanLock
 import dev.stammkneipe.makarra.training.TrainingPrefs
 import dev.stammkneipe.makarra.wear.WatchTransportException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -135,7 +138,12 @@ class LiveWorkoutViewModel(
     // #125: the progression hint's weight for one catalog id, null offline or without history. The app
     // graph asks `GET /api/exercises/{id}/progression`; tests and previews prefill nothing.
     private val suggestedWeight: suspend (String) -> Double? = { null },
+    // The server lock of a planned unit: start before the workout, cancel after a discard (never on finish).
+    private val planLock: PlanLock = PlanLock.None,
 ) : ViewModel() {
+    // One start or discard at a time, so a discard reads the started_at the start just stored.
+    private val planLockMutex = Mutex()
+
     /** The week of a just-posted session for the share card (#172); the app graph sets it. */
     internal var loadWeek: suspend (CalendarDate) -> WeekStat? = { null }
     private val mutableState = MutableStateFlow<LiveState>(LiveState.Loading)
@@ -173,14 +181,33 @@ class LiveWorkoutViewModel(
     fun startFree(
         title: String,
         today: CalendarDate,
-    ) = begin { reducer.free(today, appRequestId(), title, clock()) }
+    ) {
+        begin { reducer.free(today, appRequestId(), title, clock()) }
+    }
 
     fun startPlan(
         plan: Plan,
         today: CalendarDate,
     ) {
-        begin { reducer.fromPlan(plan, today, appRequestId(), clock()) }
+        // The accepted begin, not a blind load: its save may still be suspended in the recorder.
+        val opened = begin { reducer.fromPlan(plan, today, appRequestId(), clock()) }
         prefillWeights()
+        viewModelScope.launch {
+            // The whole planned chain is serialized: begin, server start and binding, discard, next start.
+            planLockMutex.withLock {
+                val draft = opened.await()?.takeIf { it.planId == plan.id } ?: return@withLock
+                val startedAt = planLock.started(plan.id) ?: return@withLock
+                // Under the workout lock, on the current draft: a set toggled meanwhile is kept.
+                lock.withLock {
+                    val active = mutableState.value
+                    if (active is LiveState.Active && active.draft.clientRequestId == draft.clientRequestId) {
+                        val bound = active.draft.copy(planStartedAt = startedAt)
+                        mutableState.value = active.copy(draft = bound)
+                        drafts.save(bound)
+                    }
+                }
+            }
+        }
     }
 
     /** Starts a free workout pre-filled with a built session (issue #285), the normal live path. */
@@ -407,17 +434,28 @@ class LiveWorkoutViewModel(
     fun discard() {
         val end = finisher ?: return
         viewModelScope.launch {
-            lock.withLock {
-                val current = mutableState.value
-                if (current !is LiveState.Active) return@withLock
-                end.discard()
-                mutableState.value = LiveState.Idle()
-                effects.handle(WorkoutEffect.Discarded, null)
-                if (current.draft.recorder == HealthRecorder.Watch) {
-                    publishEnded(WatchEnding.Discarded(clock()))
-                } else {
-                    publishWatch(null)
-                }
+            // The cancel runs inside this mutex too: a same-plan restart waits until the old session
+            // is released, so it cannot replay the old started_at and lose its lock to a late cancel.
+            planLockMutex.withLock {
+                val released =
+                    lock.withLock {
+                        val current = mutableState.value
+                        if (current !is LiveState.Active) return@launch
+                        val planId = current.draft.planId
+                        val startedAt = current.draft.planStartedAt
+                        end.discard()
+                        mutableState.value = LiveState.Idle()
+                        effects.handle(WorkoutEffect.Discarded, null)
+                        if (current.draft.recorder == HealthRecorder.Watch) {
+                            publishEnded(WatchEnding.Discarded(clock()))
+                        } else {
+                            publishWatch(null)
+                        }
+                        planId to startedAt
+                    }
+                // Outside the workout lock, so the network never holds it. No binding, no cancel.
+                val (planId, startedAt) = released
+                if (planId != null && startedAt != null) planLock.discarded(planId, startedAt)
             }
         }
     }
@@ -485,18 +523,23 @@ class LiveWorkoutViewModel(
 
     private fun command(command: WorkoutCommand) = change { draft -> reducer.reduce(draft, command, clock()) }
 
-    private fun begin(make: () -> WorkoutDraft) {
-        viewModelScope.launch {
+    /**
+     * Starts a workout unless one exists. The deferred completes with the saved draft, or null when
+     * the screen was not idle: a planned start waits for that answer instead of loading the draft
+     * before its save (which suspends in the recorder) has happened.
+     */
+    private fun begin(make: () -> WorkoutDraft): Deferred<WorkoutDraft?> =
+        viewModelScope.async {
             lock.withLock {
-                if (mutableState.value !is LiveState.Idle) return@withLock
+                if (mutableState.value !is LiveState.Idle) return@withLock null
                 val draft = make().copy(recorder = prefs.recorder())
                 drafts.save(draft)
                 mutableState.value = LiveState.Active(draft)
                 effects.handle(WorkoutEffect.None, draft)
                 publishWatch(draft)
+                draft
             }
         }
-    }
 
     /** Runs [step] on the open draft, saves, publishes, then hands the effect on. No draft: no-op. */
     private fun change(step: suspend (WorkoutDraft) -> ReduceResult) {

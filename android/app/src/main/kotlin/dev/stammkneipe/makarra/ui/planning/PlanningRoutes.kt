@@ -258,7 +258,7 @@ private fun PlanSheetRoute(
 /** #154's picker without bike: the server refuses a bike exercise in a template (409 `exercise_kind`). */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
-private fun PickScreen(
+internal fun PickScreen(
     load: suspend () -> List<Exercise>,
     onPick: (Exercise) -> Unit,
     onBack: () -> Unit,

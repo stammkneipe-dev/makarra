@@ -1,10 +1,12 @@
 package dev.stammkneipe.makarra.ui.planning
-
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
 import dev.stammkneipe.makarra.model.NewPlan
+import dev.stammkneipe.makarra.model.REST_MAX_SECONDS
+import dev.stammkneipe.makarra.model.REST_MIN_SECONDS
+import dev.stammkneipe.makarra.model.REST_STEP_SECONDS
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.TemplateExercise
 import dev.stammkneipe.makarra.model.TemplateSet
@@ -21,15 +23,15 @@ enum class PlanTiming {
 }
 
 /** Where the exercise list came from. A weekly save of an existing template updates it. */
-sealed interface PlanOrigin {
-    data object Fresh : PlanOrigin
+sealed interface PlanSource {
+    data object Fresh : PlanSource
 
     data class FromTemplate(
         val id: String,
-    ) : PlanOrigin
+    ) : PlanSource
 
     /** A suggested starter: saved as a template too, so it shows under Vorlagen next time (iOS `.starter`). */
-    data object FromStarter : PlanOrigin
+    data object FromStarter : PlanSource
 }
 
 /** What one save sends: a plan for one day, or a routine (a template with weekdays). */
@@ -55,8 +57,9 @@ sealed interface PlanRequest {
  * `PlanCreate` and `TemplateCreate` share one exercise schema. [requestId] is made once per form, so a
  * retried save replays instead of planning twice. [date] is only read for [PlanTiming.Date].
  */
+@Suppress("TooManyFunctions") // One operation per editable field, all on the same immutable draft.
 data class PlanDraft(
-    val origin: PlanOrigin,
+    val origin: PlanSource,
     val title: String,
     val exercises: List<TemplateExercise>,
     val timing: PlanTiming,
@@ -83,15 +86,15 @@ data class PlanDraft(
     /** The request for [today], or null while the form cannot be saved. */
     fun request(today: CalendarDate): PlanRequest? {
         if (!canSave) return null
-        val starter = templateWrite(emptyList()).takeIf { origin == PlanOrigin.FromStarter }
+        val starter = templateWrite(emptyList()).takeIf { origin == PlanSource.FromStarter }
         return when (timing) {
             PlanTiming.Today -> PlanRequest.Create(plan(today), starter)
             PlanTiming.Date -> date?.let { PlanRequest.Create(plan(it), starter) }
             PlanTiming.Weekly -> {
                 val write = templateWrite(weekdays.sorted())
                 when (val from = origin) {
-                    PlanOrigin.Fresh, PlanOrigin.FromStarter -> PlanRequest.CreateRoutine(write)
-                    is PlanOrigin.FromTemplate -> PlanRequest.UpdateRoutine(from.id, write)
+                    PlanSource.Fresh, PlanSource.FromStarter -> PlanRequest.CreateRoutine(write)
+                    is PlanSource.FromTemplate -> PlanRequest.UpdateRoutine(from.id, write)
                 }
             }
         }
@@ -180,6 +183,24 @@ data class PlanDraft(
             )
         }
 
+    /** Rest of every work set in [REST_STEP_SECONDS] steps, [REST_MIN_SECONDS] to [REST_MAX_SECONDS]. */
+    fun rest(
+        index: Int,
+        delta: Int,
+    ): PlanDraft =
+        change(index) { exercise ->
+            exercise.copy(
+                sets =
+                    exercise.sets.map { set ->
+                        set.copy(
+                            restSeconds =
+                                (set.restSeconds + delta * REST_STEP_SECONDS)
+                                    .coerceIn(REST_MIN_SECONDS, REST_MAX_SECONDS),
+                        )
+                    },
+            )
+        }
+
     private fun change(
         index: Int,
         edit: (TemplateExercise) -> TemplateExercise,
@@ -208,7 +229,7 @@ data class PlanDraft(
             requestId: String = appRequestId(),
         ): PlanDraft =
             PlanDraft(
-                origin = PlanOrigin.Fresh,
+                origin = PlanSource.Fresh,
                 title = title,
                 exercises = emptyList(),
                 timing = PlanTiming.Today,
@@ -220,7 +241,7 @@ data class PlanDraft(
 
         /** A starter or the last workout: its exercises under [title], planned for today. */
         fun of(
-            origin: PlanOrigin,
+            origin: PlanSource,
             title: String,
             exercises: List<TemplateExercise>,
             requestId: String = appRequestId(),
@@ -232,7 +253,7 @@ data class PlanDraft(
             requestId: String = appRequestId(),
         ): PlanDraft =
             PlanDraft(
-                origin = PlanOrigin.FromTemplate(template.id),
+                origin = PlanSource.FromTemplate(template.id),
                 title = template.title,
                 exercises = template.exercises.positioned(),
                 timing = if (template.weekdays.isEmpty()) PlanTiming.Today else PlanTiming.Weekly,
@@ -244,7 +265,7 @@ data class PlanDraft(
     }
 }
 
-/** Default targets of a picked exercise, like iOS `PlanItem(exercise:)`: 3 × 8, 3 × 30 s, or one 5-minute interval. */
+/** Default targets of a picked exercise, like iOS `PlanItem(exercise:)`: 3 × 8, 3 × 30 s, or one 5-min interval. */
 private fun newPlanExercise(exercise: Exercise): TemplateExercise {
     val cardio = exercise.kind == ExerciseKind.Cardio
     val hold = !cardio && exercise.measure == ExerciseMeasure.Time

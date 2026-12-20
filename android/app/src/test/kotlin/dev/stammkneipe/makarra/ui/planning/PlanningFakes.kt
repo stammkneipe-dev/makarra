@@ -1,5 +1,4 @@
 package dev.stammkneipe.makarra.ui.planning
-
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.ErrorBody
@@ -14,6 +13,8 @@ import dev.stammkneipe.makarra.model.NextProgramWorkout
 import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanExercise
+import dev.stammkneipe.makarra.model.PlanSeriesApplyRequest
+import dev.stammkneipe.makarra.model.PlanSeriesPreviewRequest
 import dev.stammkneipe.makarra.model.PlanSet
 import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.Program
@@ -26,8 +27,11 @@ import dev.stammkneipe.makarra.model.ProgramRunStatus
 import dev.stammkneipe.makarra.model.ReadyWorkout
 import dev.stammkneipe.makarra.model.ReadyWorkoutPlan
 import dev.stammkneipe.makarra.model.RepeatProgramRun
+import dev.stammkneipe.makarra.model.SeriesApplied
+import dev.stammkneipe.makarra.model.SeriesPreview
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.Template
+import dev.stammkneipe.makarra.model.TemplateExercise
 import dev.stammkneipe.makarra.model.TemplateWeights
 import dev.stammkneipe.makarra.model.TemplateWrite
 import dev.stammkneipe.makarra.model.WorkoutType
@@ -97,6 +101,77 @@ internal class PlanningFakeApi : MakarraApi by unexpected {
         calls += "updatePlanStatus $id"
         statusPatches += id to status
         return plan(id, "2026-12-09", status)
+    }
+
+    val movedPlans = mutableListOf<Pair<String, CalendarDate>>()
+    var movePlanReply: (String, CalendarDate) -> Plan = { id, day -> plan(id, day.iso) }
+
+    override suspend fun movePlan(
+        id: String,
+        plannedOn: CalendarDate,
+        expectedUpdatedAt: String?,
+    ): Plan {
+        calls += "movePlan $id ${plannedOn.iso}"
+        movedPlans += id to plannedOn
+        return movePlanReply(id, plannedOn)
+    }
+
+    val editedPlans = mutableListOf<Pair<String, List<dev.stammkneipe.makarra.model.TemplateExercise>>>()
+    var editPlanReply: (String, List<TemplateExercise>) -> Plan = { id, _ -> plan(id, "2026-12-09") }
+
+    override suspend fun editPlanExercises(
+        id: String,
+        exercises: List<TemplateExercise>,
+        expectedUpdatedAt: String?,
+    ): Plan {
+        calls += "editPlanExercises $id"
+        editedPlans += id to exercises
+        return editPlanReply(id, exercises)
+    }
+
+    var planEditingReply: () -> dev.stammkneipe.makarra.model.PlanEditing? = { null }
+
+    override suspend fun planEditing(): dev.stammkneipe.makarra.model.PlanEditing? {
+        calls += "planEditing"
+        return planEditingReply()
+    }
+
+    val started = mutableListOf<String>()
+    val cancelled = mutableListOf<String>()
+
+    var planStartReply: (String) -> Plan = { plan(it, "2026-12-09") }
+    var planCancelReply: (String) -> Plan = { plan(it, "2026-12-09") }
+
+    override suspend fun startPlan(id: String): Plan {
+        started += id
+        return planStartReply(id)
+    }
+
+    val cancelBindings = mutableListOf<Pair<String, String?>>()
+
+    override suspend fun cancelPlan(
+        id: String,
+        expectedStartedAt: String?,
+    ): Plan {
+        cancelled += id
+        cancelBindings += id to expectedStartedAt
+        return planCancelReply(id)
+    }
+
+    val previewRequests = mutableListOf<PlanSeriesPreviewRequest>()
+    var previewReply: (PlanSeriesPreviewRequest) -> SeriesPreview = { preview(it) }
+
+    override suspend fun previewPlanSeries(body: PlanSeriesPreviewRequest): SeriesPreview {
+        previewRequests += body
+        return previewReply(body)
+    }
+
+    val applyRequests = mutableListOf<PlanSeriesApplyRequest>()
+    var applyReply: (PlanSeriesApplyRequest) -> SeriesApplied = { applied(it) }
+
+    override suspend fun applyPlanSeries(body: PlanSeriesApplyRequest): SeriesApplied {
+        applyRequests += body
+        return applyReply(body)
     }
 
     override suspend fun deletePlan(id: String) {
@@ -375,3 +450,38 @@ internal fun run(
     createdAt = "2026-11-30T00:00:00Z",
     updatedAt = "2026-12-07T00:00:00Z",
 )
+
+internal fun sourceInfo(
+    source: dev.stammkneipe.makarra.model.SeriesSource,
+    title: String = "GZCLP",
+): dev.stammkneipe.makarra.model.SeriesSourceInfo =
+    when (source) {
+        is dev.stammkneipe.makarra.model.SeriesSource.Routine ->
+            dev.stammkneipe.makarra.model
+                .SeriesSourceInfo("routine", templateId = source.templateId, title = title)
+        is dev.stammkneipe.makarra.model.SeriesSource.Program ->
+            dev.stammkneipe.makarra.model
+                .SeriesSourceInfo("program", programRunId = source.programRunId, title = title)
+    }
+
+internal fun preview(
+    request: dev.stammkneipe.makarra.model.PlanSeriesPreviewRequest,
+    revision: String = "rev-1",
+    entries: List<dev.stammkneipe.makarra.model.SeriesEntry> = emptyList(),
+    conflicts: List<dev.stammkneipe.makarra.model.SeriesConflict> = emptyList(),
+): dev.stammkneipe.makarra.model.SeriesPreview =
+    dev.stammkneipe.makarra.model.SeriesPreview(
+        source = sourceInfo(request.source),
+        change = request.change,
+        revision = revision,
+        today = CalendarDate("2026-12-09"),
+        entries = entries,
+        conflicts = conflicts,
+    )
+
+internal fun applied(request: PlanSeriesApplyRequest): SeriesApplied =
+    dev.stammkneipe.makarra.model.SeriesApplied(
+        source = sourceInfo(request.preview.source),
+        change = request.preview.change,
+        revision = request.revision,
+    )

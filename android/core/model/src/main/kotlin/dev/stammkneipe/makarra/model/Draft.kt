@@ -104,6 +104,10 @@ data class WorkoutDraft(
     @Serializable(with = InstantSerializer::class) val startedAt: Instant?,
     val recorder: HealthRecorder,
     val stopwatch: Stopwatch?,
+    /** The server's `started_at` of this draft's plan session; binds a later cancel to this session. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val planStartedAt: String? = null,
 )
 
 sealed interface WorkoutCommand {

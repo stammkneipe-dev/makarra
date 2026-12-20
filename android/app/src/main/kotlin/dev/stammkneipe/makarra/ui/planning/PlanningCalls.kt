@@ -1,5 +1,4 @@
 package dev.stammkneipe.makarra.ui.planning
-
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +18,7 @@ import dev.stammkneipe.makarra.model.Outbox
 import dev.stammkneipe.makarra.model.OutboxEntry
 import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.model.Plan
+import dev.stammkneipe.makarra.model.PlanEditing
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.Weekday
 import dev.stammkneipe.makarra.network.MakarraJson
@@ -79,6 +79,9 @@ class PlanningDeps(
 ) {
     /** `active` while a gym is active (ADR-038); null leaves the ready workouts unfiltered. */
     var gym: () -> String? = { null }
+
+    /** `GET /api/plan-editing`, cached for the process; null on an older server hides the new actions. */
+    var capabilities: suspend () -> PlanEditing? = { null }
 }
 
 /** Queues [payload] as [kind]; OutboxFlusher sends it once the server answers. */
