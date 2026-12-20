@@ -40,6 +40,8 @@ data class AiCard(
     val summary: String,
     val destructive: Boolean,
     val token: String,
+    /** Action label for `kind: "tool"` cards; absent on plan kinds and on old workers. */
+    val title: String? = null,
 )
 
 @Serializable

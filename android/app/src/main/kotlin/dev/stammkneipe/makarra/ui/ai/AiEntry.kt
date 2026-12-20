@@ -1,5 +1,6 @@
 package dev.stammkneipe.makarra.ui.ai
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -50,6 +52,7 @@ import dev.stammkneipe.makarra.ui.onboarding.label
 
 internal val LocalAiApi = staticCompositionLocalOf<OkHttpMakarraApi?> { null }
 private const val MESSAGE_LIMIT = 1000
+private const val FOLLOW_SLACK = 48
 
 @Composable
 internal fun AiEntry(
@@ -88,7 +91,7 @@ internal fun AiEntry(
 }
 
 @Composable
-private fun AiScreen(
+internal fun AiScreen(
     model: AiModel,
     close: () -> Unit,
     finish: () -> Unit,
@@ -172,21 +175,36 @@ private fun Chat(
     finish: () -> Unit,
 ) {
     val scroll = rememberScrollState()
-    LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+    // Follow the bottom while the reply grows, unless the user scrolled up to read.
+    var follow by remember { mutableStateOf(true) }
+    LaunchedEffect(scroll.isScrollInProgress) {
+        if (scroll.isScrollInProgress) return@LaunchedEffect
+        follow = scroll.value >= scroll.maxValue - FOLLOW_SLACK
+    }
+    LaunchedEffect(scroll.maxValue) { if (follow) scroll.scrollTo(scroll.maxValue) }
+    val view = LocalView.current
+    LaunchedEffect(model.finished) {
+        model.finished?.let {
+            view.announceForAccessibility(it)
+            model.announced()
+        }
+    }
     Column {
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             model.turns.forEach { turn ->
-                Surface(
-                    Modifier.align(Alignment.End),
-                    color = dashColors().kraftFill,
-                    contentColor = Color.White,
-                    shape = MaterialTheme.shapes.medium,
-                ) { Text(turn.message, Modifier.padding(12.dp)) }
-                Text(turn.reply, Modifier.padding(vertical = 12.dp))
+                UserBubble(turn.message)
+                if (turn.reply.isNotEmpty()) CoachBubble { Text(coachMarkdown(turn.reply)) }
+            }
+            model.live?.let { live ->
+                UserBubble(live.message)
+                LiveBubble(live.reply, !model.busy, model::retry)
             }
             model.pending?.let { Confirmation(it, model, finish) }
             if (model.saved) Text(stringResource(R.string.ai_done))
-            if (model.busy) CircularProgressIndicator()
+            if (model.busy && model.live == null) CircularProgressIndicator()
         }
         if (model.pending == null && model.draft.isEmpty() && !model.busy) PlanActions(model)
         Composer(model)
@@ -216,13 +234,15 @@ private fun Composer(model: AiModel) {
             model.draft,
             { if (it.length <= MESSAGE_LIMIT) model.draft = it },
             Modifier.weight(1f),
-            enabled = enabled,
+            enabled = model.pending == null,
             label = { Text(stringResource(R.string.ai_prompt)) },
             maxLines = 4,
         )
-        TextButton(model::send, enabled = enabled && model.draft.isNotBlank()) {
-            Text(stringResource(R.string.ai_send))
-        }
+        Button(
+            model::send,
+            enabled = enabled && model.draft.isNotBlank(),
+            colors = ButtonDefaults.buttonColors(containerColor = dashColors().kraftFill, contentColor = Color.White),
+        ) { Text(stringResource(R.string.ai_send)) }
     }
 }
 
@@ -232,20 +252,19 @@ private fun Confirmation(
     model: AiModel,
     finish: () -> Unit,
 ) {
-    val label = if (card.kind == "start" && card.destructive) R.string.ai_switch else labels[card.kind]
+    val known = if (card.kind == "start" && card.destructive) R.string.ai_switch else labels[card.kind]
+    val label = card.title ?: stringResource(known ?: R.string.ai_confirm)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Dash.edge)) {
             card.summary.split("\n\n").forEach { section ->
                 Text(section, Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyLarge)
             }
             val fill = if (card.destructive) MaterialTheme.colorScheme.error else dashColors().kraftFill
-            if (label != null) {
-                Button(
-                    onClick = { model.decide(true, finish) },
-                    enabled = !model.busy,
-                    colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = Color.White),
-                ) { Text(stringResource(label)) }
-            }
+            Button(
+                onClick = { model.decide(true, finish) },
+                enabled = !model.busy,
+                colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = Color.White),
+            ) { Text(label) }
             TextButton({ model.decide(false, finish) }, enabled = !model.busy) {
                 Text(stringResource(R.string.ai_dismiss))
             }
