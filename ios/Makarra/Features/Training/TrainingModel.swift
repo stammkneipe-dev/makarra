@@ -69,6 +69,13 @@ final class TrainingModel {
     /// The recorder choice of the last start: waits for the watch, falls back to the phone.
     @ObservationIgnored private var choosing: Task<Void, Never>?
     @ObservationIgnored private var choosingAttempt: UUID?
+    /// Per plan: one chain of server start and cancel steps, so a cancel always runs before the
+    /// restart that follows it. Tasks are cheap to keep for the process lifetime.
+    @ObservationIgnored private var planChains: [String: Task<Void, Never>] = [:]
+    /// The started_at a start answer gave, by draft, until its cancel reads it back.
+    @ObservationIgnored private var startedAtByDraft: [String: Date] = [:]
+    /// The persisted cancels were retried once in this process.
+    @ObservationIgnored private var cancelsRetried = false
     @ObservationIgnored private var activitySync: Task<Void, Never>?
     @ObservationIgnored private var prefilling: Task<Void, Never>?
     @ObservationIgnored private var restWatch: (end: Date, task: Task<Void, Never>)?
@@ -193,6 +200,10 @@ final class TrainingModel {
         } catch {
             phase = .failed(error)
         }
+        if !cancelsRetried {
+            cancelsRetried = true
+            await retryPendingPlanCancels()
+        }
     }
 
     /// A successful load older than this is refreshed when the app comes back: the coach or MCP
@@ -214,6 +225,20 @@ final class TrainingModel {
         if warmups() { next.suggestMissingWarmups() }
         begin(next)
         prefillWeights()
+        // Marks the unit started for other devices (plan-editing contract). An older Worker
+        // answers 404; the workout still runs, so the failure is not surfaced here.
+        let draftID = next.clientRequestID
+        appendPlanTask(planID: plan.id) { [weak self] in
+            guard let self else { return }
+            // A queued offline cancel of the same plan would unlock this new start later.
+            self.supersedePendingCancels(planID: plan.id)
+            guard let startedAt = (try? await self.app.send(.startPlan(id: plan.id)))?.startedAt else { return }
+            self.startedAtByDraft[draftID] = startedAt
+            // Kept with the draft, so a relaunch can cancel the exact start it saw.
+            guard self.draft?.clientRequestID == draftID, var current = self.draft else { return }
+            current.planStartedAt = startedAt
+            self.update(current)
+        }
     }
 
     func startFree() {
@@ -657,12 +682,117 @@ final class TrainingModel {
     func discard() async {
         await choosing?.value
         guard !finishing else { return }
-        if let current = draft, current.recorder == .watch {
+        let current = draft
+        if let current, current.recorder == .watch {
             watch.end(WatchEnding(clientRequestID: current.clientRequestID, outcome: .discarded, at: now()))
         }
+        // Queued before the draft is cleared: a restart of the same plan appends its start after
+        // this cancel, so the old lock can never replay over the new one.
+        let cancel = current.flatMap(queueCancel)
         update(nil)
         await notifier.cancel()
         await session.discard()
+        await cancel?.value
+    }
+
+    /// Appends one step to a plan's chain and returns it. Steps of one plan never overlap.
+    @discardableResult
+    private func appendPlanTask(planID: String, _ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+        let previous = planChains[planID]
+        let task = Task { @MainActor in
+            await previous?.value
+            await work()
+        }
+        planChains[planID] = task
+        return task
+    }
+
+    /// Queues the cancel of this draft's start, if one is known. Without a started_at (offline,
+    /// older Worker, or a start whose answer never arrived) nothing is cancelled: no unbound cancel.
+    private func queueCancel(_ current: WorkoutDraft) -> Task<Void, Never>? {
+        guard let planID = current.planID else { return nil }
+        return appendPlanTask(planID: planID) { [weak self] in
+            guard let self else { return }
+            let startedAt = self.startedAtByDraft[current.clientRequestID] ?? current.planStartedAt
+            self.startedAtByDraft[current.clientRequestID] = nil
+            guard let startedAt else { return }
+            self.enqueue(PendingPlanCancel(planID: planID, expectedStartedAt: startedAt))
+            await self.flushPlanCancels(planID: planID)
+        }
+    }
+
+    /// A cancel that waits for the network: kept with its expected started_at so a relaunch can
+    /// retry it, and dropped once the server took it or answered that the lock changed.
+    private struct PendingPlanCancel: Codable, Equatable {
+        let planID: String
+        let expectedStartedAt: Date
+    }
+
+    private static let pendingPlanCancelsKey = "training.pendingPlanCancels"
+
+    private func pendingPlanCancels() -> [PendingPlanCancel] {
+        guard let data = defaults.data(forKey: Self.pendingPlanCancelsKey) else { return [] }
+        return (try? JSONDecoder().decode([PendingPlanCancel].self, from: data)) ?? []
+    }
+
+    private func setPendingPlanCancels(_ list: [PendingPlanCancel]) {
+        if list.isEmpty {
+            defaults.removeObject(forKey: Self.pendingPlanCancelsKey)
+        } else if let data = try? JSONEncoder().encode(list) {
+            defaults.set(data, forKey: Self.pendingPlanCancelsKey)
+        }
+    }
+
+    private func enqueue(_ cancel: PendingPlanCancel) {
+        var list = pendingPlanCancels()
+        guard !list.contains(cancel) else { return }
+        list.append(cancel)
+        setPendingPlanCancels(list)
+    }
+
+    private func remove(_ cancel: PendingPlanCancel) {
+        setPendingPlanCancels(pendingPlanCancels().filter { $0 != cancel })
+    }
+
+    /// Drops the queued cancels of a plan that starts again: the server replays the same
+    /// started_at, so a later retry would unlock the new session.
+    private func supersedePendingCancels(planID: String) {
+        let list = pendingPlanCancels()
+        let kept = list.filter { $0.planID != planID }
+        if kept.count != list.count { setPendingPlanCancels(kept) }
+    }
+
+    /// Retries the bound cancels of one plan. A stale `409` is final: a newer start owns the lock.
+    /// An offline failure keeps the entry for the next launch.
+    private func flushPlanCancels(planID: String) async {
+        for cancel in pendingPlanCancels() where cancel.planID == planID {
+            guard let endpoint = try? Endpoint<Plan>.cancelPlan(id: cancel.planID, expectedStartedAt: cancel.expectedStartedAt) else {
+                remove(cancel)
+                continue
+            }
+            do {
+                _ = try await app.send(endpoint)
+                remove(cancel)
+            } catch {
+                switch error {
+                case .transport, .unauthorized:
+                    return
+                case .planConflict(_, _, let reason) where reason == "stale":
+                    remove(cancel)
+                default:
+                    remove(cancel)
+                }
+            }
+        }
+    }
+
+    /// Retries every plan's bound cancel, in its chain, after a relaunch.
+    func retryPendingPlanCancels() async {
+        for planID in Set(pendingPlanCancels().map(\.planID)) {
+            await appendPlanTask(planID: planID) { [weak self] in
+                await self?.flushPlanCancels(planID: planID)
+            }.value
+        }
     }
 
     /// Exactly one recorder per workout (ADR-014): none without Health, the watch when its app can

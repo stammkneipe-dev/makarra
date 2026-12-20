@@ -54,6 +54,9 @@ enum APIError: Error, Sendable, Equatable {
     case notFound(message: String, id: String?)
     /// 409: bodyweight date taken (`id` is the existing row), exercise in use, global exercise.
     case conflict(message: String, id: String?)
+    /// 409 from a plan-editing route: `reason` is the contract's machine reason (`started`,
+    /// `stale`, `stale_preview`, `series_conflict`, `target_occupied`, `order`, `not_planned`).
+    case planConflict(message: String, id: String?, reason: String?)
     /// 500.
     case server(message: String)
     /// 426: this build is below the platform's minimum (ADR-027). The session and the outbox stay.
@@ -73,15 +76,24 @@ enum APIError: Error, Sendable, Equatable {
     /// The request could not be built: an unencodable body or an unrepresentable URL.
     case invalidRequest(String)
 
-    init(_ body: ErrorBody) {
-        let message = body.error.message
+    /// The machine reasons only the plan-editing routes send (makarra-plan-api.md).
+    private static let planEditReasons: Set<String> = [
+        "started", "stale", "stale_preview", "series_conflict", "target_occupied", "order", "not_planned",
+    ]
+
+    init(_ body: ErrorBody) {        let message = body.error.message
         let details = body.error.details
         switch body.error.code {
         case .unauthorized: self = .unauthorized(message: message)
         case .forbidden: self = .forbidden(message: message)
         case .validation: self = .validation(message: message, issues: details?.issues ?? [])
         case .notFound: self = .notFound(message: message, id: details?.id)
-        case .conflict: self = .conflict(message: message, id: details?.id)
+        case .conflict:
+            if let reason = details?.reason, Self.planEditReasons.contains(reason) {
+                self = .planConflict(message: message, id: details?.id, reason: reason)
+            } else {
+                self = .conflict(message: message, id: details?.id)
+            }
         case .internal: self = .server(message: message)
         case .clientOutdated:
             self = .clientOutdated(

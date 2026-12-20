@@ -27,6 +27,11 @@ enum DemoLaunch: String {
     /// Home programs and ready workouts (ADR-037) next to a gym plan; planning a ready workout
     /// answers with a plan for today.
     case home
+    /// Plan editing: an active Trainingsplan, a routine and next week's units, with the
+    /// plan-editing capability of makarra-plan-api.md.
+    case planEdits = "plan-edits"
+    /// The same data, but the series preview reports a target conflict.
+    case planEditsConflict = "plan-edits-conflict"
 
     static var current: DemoLaunch? {
         ProcessInfo.processInfo.environment["MAKARRA_DEMO"].flatMap(DemoLaunch.init(rawValue:))
@@ -390,6 +395,10 @@ private struct DemoTransport: HTTPTransport {
         if demo == .offline { throw URLError(.notConnectedToInternet) }
         let url = request.url ?? URL(fileURLWithPath: "/")
         if let reply = CoachDemoScene.current?.response(to: request) { return reply }
+        if let reply = DemoPlanEdits.shared.answer(request, demo: demo) {
+            let response = HTTPURLResponse(url: url, statusCode: reply.status, httpVersion: nil, headerFields: nil)
+            return (Data(reply.body.utf8), response ?? URLResponse())
+        }
         if let gym = DemoGyms.shared.answer(request) {
             let response = HTTPURLResponse(url: url, statusCode: gym.status, httpVersion: nil, headerFields: nil)
             return (Data(gym.body.utf8), response ?? URLResponse())
@@ -438,6 +447,7 @@ private struct DemoAPI {
 
     func body(path: String, type: String?) -> String? {
         let segments = path.split(separator: "/").map(String.init)
+        if let body = DemoPlanEdits.shared.body(path: path, demo: demo) { return body }
         switch segments {
         case ["api", "coach", "status"] where demo == .onboarding:
             return #"{"available":true,"consent":false,"provider":{"id":"demo","name":"Demo","region":"US","privacy":"https://example.org","zdr":true}}"#

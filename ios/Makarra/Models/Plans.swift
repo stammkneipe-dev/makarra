@@ -119,6 +119,13 @@ struct Plan: Codable, Sendable, Equatable, Identifiable {
     var programRunID: String? = nil
     var programSession: Int? = nil
     var createdByName: String? = nil
+    /// The series slot that created the plan (plan-editing contract); nil from an older Worker.
+    var origin: PlanSeriesOrigin? = nil
+    /// A unit started on some device; protected from move, edit and delete.
+    var startedAt: Date? = nil
+    var cancelledAt: Date? = nil
+    /// A moved or exercise-edited unit; series keep it.
+    var editedAt: Date? = nil
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -134,6 +141,10 @@ struct Plan: Codable, Sendable, Equatable, Identifiable {
         case programRunID = "program_run_id"
         case programSession = "program_session"
         case createdByName = "created_by_name"
+        case origin
+        case startedAt = "started_at"
+        case cancelledAt = "cancelled_at"
+        case editedAt = "edited_at"
     }
 
     /// The notes to show. A plan a routine created carries the fixed German word "Routine"
@@ -201,6 +212,13 @@ extension CalendarDate {
 
     /// The calendar date in Berlin, the day the backend counts weeks and plans by.
     static func today(now: Date, timeZone: TimeZone = CalendarDate.berlin) -> CalendarDate? {
+        #if DEBUG
+        // The demo and screenshot runs can pin a weekday; a normal Debug or Release launch
+        // never sets this variable and keeps the real day.
+        if let pinned = ProcessInfo.processInfo.environment["MAKARRA_DEMO_TODAY"], let day = CalendarDate(pinned) {
+            return day
+        }
+        #endif
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let parts = calendar.dateComponents([.year, .month, .day], from: now)
