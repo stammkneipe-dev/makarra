@@ -1,14 +1,20 @@
 package dev.stammkneipe.makarra.ui.training
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,6 +53,9 @@ import kotlinx.coroutines.delay
 import java.time.Instant
 
 private const val TICK_MILLIS = 250L
+
+/** The one rest-end highlight fades in over this long; reduced motion shows it at once. */
+private const val REST_END_FADE_MILLIS = 700
 
 /** From this font scale the timer goes above the action, so neither is cut to its first letters (iOS #313). */
 private const val STACK_FONT_SCALE = 1.2f
@@ -87,7 +96,10 @@ internal fun LiveBottomBar(
         }
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
-        val padding = Modifier.navigationBarsPadding().padding(horizontal = EDGE, vertical = GAP)
+        val padding =
+            Modifier
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                .padding(horizontal = EDGE, vertical = GAP)
         if (stacked) {
             Column(padding, verticalArrangement = Arrangement.spacedBy(GAP)) {
                 timer?.invoke(Modifier.fillMaxWidth())
@@ -186,14 +198,29 @@ internal fun RestTile(
             left = secondsLeft(rest, now())
         }
     }
-    val announce = left == 0L || left == rest.totalSeconds.toLong()
-    val time = if (left > 0) clock(left.toInt()) else stringResource(R.string.training_notification_rest_end)
-    Tile(modifier) {
+    val expired = left == 0L
+    // One gentle highlight when the countdown ends, then it stays. The duration scale turns it into a
+    // static cue under reduced motion, and the target changes only once per rest.
+    val highlight by
+        animateColorAsState(
+            targetValue =
+                if (expired) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+            animationSpec = tween(durationMillis = REST_END_FADE_MILLIS),
+            label = "rest-end",
+        )
+    val announce = expired || left == rest.totalSeconds.toLong()
+    val time = if (!expired) clock(left.toInt()) else stringResource(R.string.training_notification_rest_end)
+    Tile(modifier, color = highlight) {
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(R.string.training_rest_label),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color =
+                    if (expired) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
             )
             Text(
                 time,
@@ -248,10 +275,11 @@ private fun StopwatchTile(
 @Composable
 private fun Tile(
     modifier: Modifier,
+    color: Color = MaterialTheme.colorScheme.surface,
     content: @Composable RowScope.() -> Unit,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surface,
+        color = color,
         shape = Dash.controlRadius,
         modifier = modifier.heightIn(min = Dash.largeTarget),
     ) {

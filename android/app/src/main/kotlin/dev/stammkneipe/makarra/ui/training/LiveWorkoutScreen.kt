@@ -12,15 +12,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -35,16 +39,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -405,6 +412,10 @@ fun LiveWorkoutScreen(
     var settingsVersion by remember { mutableIntStateOf(0) }
     val info = rememberExerciseInfoController(sources::exercise)
     val editor = remember { SetEditor() }
+    val listState = rememberLazyListState()
+    val density = LocalDensity.current
+    val imeVisible = WindowInsets.ime.getBottom(density) > 0
+    KeepEditedExerciseInView(editor.current, draft, listState, imeVisible)
     val settings = sources.settings
     val handlers =
         ExerciseListHandlers(
@@ -480,7 +491,7 @@ fun LiveWorkoutScreen(
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (notice != null) NoticeBanner(notice, onDismiss = actions::dismissNotice)
-            ExerciseList(draft, actions, handlers, plates)
+            ExerciseList(draft, actions, handlers, plates, listState)
         }
     }
     if (confirmDiscard) {
@@ -531,6 +542,35 @@ fun LiveWorkoutScreen(
     ExerciseInfoHost(info)
 }
 
+/**
+ * While the keyboard is open, the editing bar and the IME shrink the live list; keep the edited
+ * exercise in view as the viewport changes instead of letting it slide under the bar.
+ */
+@Composable
+private fun KeepEditedExerciseInView(
+    editing: SetSelection?,
+    draft: WorkoutDraft,
+    listState: LazyListState,
+    imeVisible: Boolean,
+) {
+    LaunchedEffect(editing, imeVisible) {
+        val exercise = editing?.exercise ?: return@LaunchedEffect
+        if (!imeVisible) return@LaunchedEffect
+        val index = draft.exercises.indexOfFirst { it.id == exercise }
+        if (index < 0) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.viewportEndOffset - listState.layoutInfo.viewportStartOffset }
+            .collect {
+                val info = listState.layoutInfo
+                val item = info.visibleItemsInfo.firstOrNull { it.index == index }
+                val visible =
+                    item != null &&
+                        item.offset >= info.viewportStartOffset &&
+                        item.offset + item.size <= info.viewportEndOffset
+                if (!visible) listState.scrollToItem(index)
+            }
+    }
+}
+
 /** The swap sheet of the exercise [swapping] names, if any. */
 @Composable
 private fun SwapDialog(
@@ -577,9 +617,11 @@ private fun ExerciseList(
     actions: LiveActions,
     handlers: ExerciseListHandlers,
     plates: PlateSettings = PlateSettings(),
+    state: LazyListState = rememberLazyListState(),
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
+        state = state,
         contentPadding = PaddingValues(EDGE),
         verticalArrangement = Arrangement.spacedBy(Dash.gap),
     ) {
