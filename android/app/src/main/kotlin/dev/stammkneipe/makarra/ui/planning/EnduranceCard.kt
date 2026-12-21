@@ -1,0 +1,169 @@
+package dev.stammkneipe.makarra.ui.planning
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.EnduranceDiscipline
+import dev.stammkneipe.makarra.model.EnduranceFormat
+import dev.stammkneipe.makarra.model.EndurancePlan
+import dev.stammkneipe.makarra.model.EnduranceStep
+import dev.stammkneipe.makarra.model.EnduranceSummary
+import dev.stammkneipe.makarra.model.EnduranceTargetValue
+import dev.stammkneipe.makarra.model.resolve
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.DashSectionTitle
+
+/**
+ * A read-only endurance unit in Plan and Heute: discipline, title, blocks with steps and totals.
+ * Starting and executing stay out until a later contract; strength plans are unaffected.
+ */
+@Composable
+fun EndurancePlanCard(
+    plan: EndurancePlan,
+    modifier: Modifier = Modifier,
+    ftpW: Int? = null,
+    showsDate: Boolean = false,
+) {
+    DashCard(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(disciplineLabel(plan.discipline)),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.weight(1f))
+            if (showsDate) {
+                Text(
+                    dayTitle(plan.plannedOn, currentLocale()),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Text(plan.title, style = MaterialTheme.typography.titleMedium)
+        plan.recipe.blocks.forEach { block ->
+            if (block.repeatCount > 1) {
+                Text(
+                    stringResource(R.string.endurance_repeat, block.repeatCount),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            block.steps.forEach { step -> EnduranceStepLine(step, ftpW) }
+        }
+        plan.summary?.let { summary ->
+            Text(
+                summaryLine(summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        plan.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+            Text(
+                notes,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** The endurance units of the displayed range or day; empty on a Worker without them. */
+internal fun enduranceShown(
+    state: PlanListState,
+    flags: PlanListFlags,
+): List<EndurancePlan> {
+    val all = (state.endurancePlans as? Load.Ready)?.value ?: return emptyList()
+    return flags.selectedDay?.let { day -> all.filter { it.plannedOn == day } } ?: all
+}
+
+/** Read-only endurance units of the displayed range or day, hidden on a Worker without them. */
+internal fun LazyListScope.endurancePlans(
+    state: PlanListState,
+    flags: PlanListFlags,
+) {
+    val shown = enduranceShown(state, flags)
+    if (shown.isEmpty()) return
+    item { DashSectionTitle(stringResource(R.string.endurance_title)) }
+    items(shown, key = { "endurance-${it.id}" }) { plan ->
+        EndurancePlanCard(plan, showsDate = flags.selectedDay == null)
+    }
+}
+
+@Composable
+private fun EnduranceStepLine(
+    step: EnduranceStep,
+    ftpW: Int?,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Dash.unit),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(roleLabel(step.role)),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.weight(1f))
+        Text(
+            listOfNotNull(EnduranceFormat.measure(step), targetText(step.target.resolve(ftpW)))
+                .joinToString(" · "),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+@Composable
+private fun targetText(value: EnduranceTargetValue?): String? =
+    when (value) {
+        is EnduranceTargetValue.Pace ->
+            if (value.per100M) {
+                stringResource(R.string.endurance_pace_100m, EnduranceFormat.pace(value.seconds))
+            } else {
+                stringResource(R.string.endurance_pace_km, EnduranceFormat.pace(value.seconds))
+            }
+        is EnduranceTargetValue.FtpPercent ->
+            value.watts?.let { stringResource(R.string.endurance_ftp_watts, value.percent, it) }
+                ?: stringResource(R.string.endurance_ftp_percent, value.percent)
+        is EnduranceTargetValue.HeartRateZone -> stringResource(R.string.endurance_hr_zone, value.zone)
+        is EnduranceTargetValue.Rpe -> stringResource(R.string.endurance_rpe, value.value)
+        null -> null
+    }
+
+@Composable
+private fun summaryLine(summary: EnduranceSummary): String {
+    val parts = mutableListOf(stringResource(R.string.endurance_total, EnduranceFormat.clock(summary.totalS)))
+    if (summary.workS > 0) parts += stringResource(R.string.endurance_work, EnduranceFormat.clock(summary.workS))
+    if (summary.recoveryS > 0) {
+        parts += stringResource(R.string.endurance_recovery, EnduranceFormat.clock(summary.recoveryS))
+    }
+    val frame = summary.warmupS + summary.cooldownS
+    if (frame > 0) parts += stringResource(R.string.endurance_frame, EnduranceFormat.clock(frame))
+    summary.totalM?.let { parts += EnduranceFormat.meters(it) }
+    return parts.joinToString(" · ")
+}
+
+private fun disciplineLabel(discipline: EnduranceDiscipline): Int =
+    when (discipline) {
+        EnduranceDiscipline.Run -> R.string.endurance_run
+        EnduranceDiscipline.Bike -> R.string.endurance_bike
+        EnduranceDiscipline.Swim -> R.string.endurance_swim
+    }
+
+private fun roleLabel(role: String): Int =
+    when (role) {
+        "warmup" -> R.string.endurance_role_warmup
+        "recovery" -> R.string.endurance_role_recovery
+        "cooldown" -> R.string.endurance_role_cooldown
+        else -> R.string.endurance_role_work
+    }

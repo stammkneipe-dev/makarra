@@ -1016,4 +1016,23 @@
     <string name="settings_joint_elbow">Elbow</string>
     <string name="settings_joint_neck">Neck</string>
     <string name="settings_limitations_hint">For now, new plans and suggestions only avoid exercises that load the knee heavily. Other areas are stored but not filtered yet. This does not replace medical or physiotherapy advice.</string>
+    <string name="endurance_title">Endurance</string>
+    <string name="endurance_run">Running</string>
+    <string name="endurance_bike">Cycling</string>
+    <string name="endurance_swim">Swimming</string>
+    <string name="endurance_role_warmup">Warm-up</string>
+    <string name="endurance_role_work">Work</string>
+    <string name="endurance_role_recovery">Recovery</string>
+    <string name="endurance_role_cooldown">Cool-down</string>
+    <string name="endurance_repeat">%1$d ×</string>
+    <string name="endurance_pace_km">%1$s/km</string>
+    <string name="endurance_pace_100m">%1$s/100 m</string>
+    <string name="endurance_ftp_percent">%1$d %% FTP</string>
+    <string name="endurance_ftp_watts">%1$d %% FTP · %2$d W</string>
+    <string name="endurance_hr_zone">HR Z%1$d</string>
+    <string name="endurance_rpe">RPE %1$d</string>
+    <string name="endurance_total">Total %1$s</string>
+    <string name="endurance_work">Work %1$s</string>
+    <string name="endurance_recovery">Recovery %1$s</string>
+    <string name="endurance_frame">Warm-up &amp; cooldown %1$s</string>
 </resources>

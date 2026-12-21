@@ -5,6 +5,8 @@ import dev.stammkneipe.makarra.model.BikeSession
 import dev.stammkneipe.makarra.model.Bodyweight
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.CodeRedemption
+import dev.stammkneipe.makarra.model.EndurancePlan
+import dev.stammkneipe.makarra.model.EndurancePlanList
 import dev.stammkneipe.makarra.model.Entitlement
 import dev.stammkneipe.makarra.model.ErrorBody
 import dev.stammkneipe.makarra.model.ErrorCode
@@ -365,6 +367,14 @@ class OkHttpMakarraApi(
     ): List<Plan> =
         call(Route("GET", path("api", "plans"), listOf("from" to from.iso, "to" to to.iso))) {
             decode(PlanList.serializer(), it).plans
+        }
+
+    override suspend fun endurancePlans(
+        from: CalendarDate,
+        to: CalendarDate,
+    ): List<EndurancePlan> =
+        call(Route("GET", path("api", "endurance-plans"), listOf("from" to from.iso, "to" to to.iso))) {
+            decode(EndurancePlanList.serializer(), it).endurancePlans
         }
 
     override suspend fun updatePlanStatus(

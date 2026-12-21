@@ -1016,4 +1016,23 @@
     <string name="settings_joint_elbow">Cotovelo</string>
     <string name="settings_joint_neck">Pescoço</string>
     <string name="settings_limitations_hint">Por agora, novos planos e sugestões só evitam exercícios que sobrecarregam o joelho. Outras zonas são guardadas, mas ainda não filtradas. Isto não substitui aconselhamento médico ou de fisioterapia.</string>
+    <string name="endurance_title">Resistência</string>
+    <string name="endurance_run">Corrida</string>
+    <string name="endurance_bike">Ciclismo</string>
+    <string name="endurance_swim">Natação</string>
+    <string name="endurance_role_warmup">Aquecimento</string>
+    <string name="endurance_role_work">Trabalho</string>
+    <string name="endurance_role_recovery">Recuperação</string>
+    <string name="endurance_role_cooldown">Desaquecimento</string>
+    <string name="endurance_repeat">%1$d ×</string>
+    <string name="endurance_pace_km">%1$s/km</string>
+    <string name="endurance_pace_100m">%1$s/100 m</string>
+    <string name="endurance_ftp_percent">%1$d %% FTP</string>
+    <string name="endurance_ftp_watts">%1$d %% FTP · %2$d W</string>
+    <string name="endurance_hr_zone">FC Z%1$d</string>
+    <string name="endurance_rpe">RPE %1$d</string>
+    <string name="endurance_total">Total %1$s</string>
+    <string name="endurance_work">Trabalho %1$s</string>
+    <string name="endurance_recovery">Recuperação %1$s</string>
+    <string name="endurance_frame">Aquecimento e desaquecimento %1$s</string>
 </resources>
