@@ -22,9 +22,12 @@ export function enduranceSheet(today: string): string {
 }
 
 export const ENDURANCE_CSS = `
-.endurance-form .plan-meta{display:flex;gap:12px;flex-wrap:wrap}
-.endurance-form .plan-meta>label{flex:1 1 220px}
-.endurance-form .plan-meta select{width:100%;margin:4px 0 0;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font:inherit;color:var(--ink)}
+.endurance-form .plan-meta{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:14px;margin:18px 0 4px}
+.endurance-form .plan-meta>label{display:block;min-width:0}
+.endurance-form>label{display:block;margin-top:14px}
+.endurance-form :is(input,textarea,select){display:block;width:100%;margin:4px 0 0;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font:inherit;color:var(--ink)}
+.endurance-form textarea{resize:vertical}
+@media(max-width:540px){.endurance-form .plan-meta{grid-template-columns:1fr;gap:0}}
 .endurance-picker{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}
 .endurance-picker summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer;padding:6px 0;color:var(--ink2)}
 .endurance-picker:not([open]) .endurance-list{display:none}
@@ -40,15 +43,15 @@ export const ENDURANCE_CSS = `
 .endurance-block-head,.endurance-step-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .endurance-block-head strong{font-size:14px;color:var(--mark);text-transform:uppercase;letter-spacing:.04em}
 .endurance-block-head label{display:flex;align-items:center;gap:6px;margin:0;font-size:14px}
-.endurance-block-head input{width:64px}
+.endurance-block-head input{width:64px;min-height:38px;padding:4px 8px}
 .endurance-block-head .endurance-grow{flex:1}
 .endurance-steps{list-style:none;padding:0;margin:10px 0;display:grid;gap:10px}
 .endurance-step{border-top:1px dashed var(--line);padding-top:10px}
 .endurance-step:first-child{border-top:0;padding-top:0}
 .endurance-step-fields{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .endurance-step-fields label{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--ink2);min-width:96px}
-.endurance-step-fields input,.endurance-step-fields select{min-height:40px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--paper);font:inherit;color:var(--ink)}
-.endurance-step select,.endurance-block select{min-height:40px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--paper);font:inherit;color:var(--ink)}
+.endurance-step-fields :is(input,select){width:auto;min-height:40px;padding:6px 8px}
+.endurance-step select,.endurance-block select{width:auto;min-width:120px;min-height:40px;padding:6px 8px}
 .endurance-measure{display:flex;gap:6px;align-items:center;font-size:14px}
 .endurance-measure label{display:flex;align-items:center;gap:4px;margin:0}
 .endurance-icon{border:0;background:transparent;color:var(--ink2);font-size:18px;line-height:1;min-width:36px;min-height:36px;border-radius:8px;cursor:pointer}
