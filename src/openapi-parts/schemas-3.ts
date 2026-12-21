@@ -139,6 +139,13 @@ export const schemas3 = {
           $ref: "#/components/schemas/Plan",
         },
       },
+      endurance_plans: {
+        type: "array",
+        description: "Private endurance drafts, recipe parsed; summaries stay computed.",
+        items: {
+          $ref: "#/components/schemas/EndurancePlan",
+        },
+      },
       templates: {
         type: "array",
         items: {

@@ -10,7 +10,8 @@ import {
 import { validationError } from "../http";
 import { zodIssues } from "../schemas";
 import { templateCreateSchema, templatePatchSchema } from "../template-schemas";
-import type { TrainingEnv, Clock } from "./training-support";
+import { templateFromSessionRoutes } from "./template-from-session";
+import { requireUser, type TrainingEnv, type Clock } from "./training-support";
 import { carryOver, prepareTemplateExercises } from "../services/template-support";
 import { isActiveRoutine, newTemplate, planRoutine } from "../services/templates";
 import { notFound } from "./training-support";
@@ -18,6 +19,8 @@ import { notFound } from "./training-support";
 export function templateRoutes(clock: Clock): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
 
+  app.use("/api/sessions/:id/template", requireUser);
+  app.route("/", templateFromSessionRoutes());
   app.route("/", templateListRoutes());
   app.route("/", templateCreateRoutes(clock));
   app.route("/", templateItemRoutes());
