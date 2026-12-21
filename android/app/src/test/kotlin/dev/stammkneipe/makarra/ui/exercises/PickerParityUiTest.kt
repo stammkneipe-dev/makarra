@@ -54,6 +54,17 @@ class PickerParityUiTest {
     }
 
     @Test
+    fun anEnglishNameIsAnExactHitInAGermanApp() {
+        val plank = exercise("plank", "Unterarmstütz").copy(name = "Plank", nameDe = "Unterarmstütz")
+        compose.setContent { MakarraTheme { ExercisePicker(listOf(plank), {}, create = deps) } }
+
+        compose.onNode(hasSetTextAction()).performTextInput("plank")
+
+        compose.onNodeWithText("Unterarmstütz").assertIsDisplayed()
+        compose.onNodeWithText("„plank“ als eigene Übung anlegen").assertDoesNotExist()
+    }
+
+    @Test
     fun aPartialHitOffersCreateAsTheLastRow() {
         showPicker {}
         compose.onNode(hasSetTextAction()).performTextInput("Bank")

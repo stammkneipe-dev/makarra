@@ -157,6 +157,9 @@
     <string name="swap_search">Übung suchen</string>
     <string name="swap_offline">Offline: Übungen mit demselben Hauptmuskel aus dem gespeicherten Katalog.</string>
     <string name="swap_empty">Keine ähnliche Übung. Such im ganzen Katalog.</string>
+    <string name="swap_add_time">Zeitübung – als neue Übung hinzufügen</string>
+    <string name="swap_add_reps">Wiederholungsübung – als neue Übung hinzufügen</string>
+    <string name="swap_add_cardio">Ausdauerübung – als neue Übung hinzufügen</string>
     <string name="training_notice_ok">OK</string>
     <string name="training_finish">Beenden</string>
     <string name="training_discard">Verwerfen</string>
