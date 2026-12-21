@@ -1,13 +1,12 @@
-import { templatesOf } from "../db/trainer-templates";
 import { listSessions } from "../db/sessions";
-import { listExercises } from "../db/exercises";
 import { bodyweightTrendFor } from "./bodyweight";
 import { weekStatsFor } from "./stats";
-import { coachPlans } from "./coach-plans";
 import { ownerAccess } from "../shares";
 import type { IdentityGate } from "../identity-gate";
 import type { ShareResource } from "../share-types";
 import type { Locale } from "../domain/locale";
+
+export { planData } from "./trainer-plans";
 
 interface AthleteEntry {
   readonly user_id: string;
@@ -42,40 +41,4 @@ export async function snapshot(
   ]);
 
   return { entry, sessions, stats, trend };
-}
-
-export async function planData(
-  db: Readonly<D1Database>,
-  gate: IdentityGate,
-  userId: string,
-  owner: string,
-  locale: Locale,
-) {
-  const result = await coachPlans({ db, gate, userId, locale }, owner, {
-    kind: "list",
-    query: {},
-  });
-
-  if (!result.ok) return result;
-
-  const [exercises, saved] = await Promise.all([
-    listExercises(db, "", "active"),
-    templatesOf(db, userId),
-  ]);
-
-  const templates = saved.map((template) => template.definition);
-
-  const choices = [];
-
-  for (const item of exercises) {
-    if (item.kind === "strength")
-      choices.push({ id: item.id, name: item.name, nameDE: item.name_de, measure: item.measure });
-  }
-
-  return {
-    ok: true,
-    plans: "plans" in result.value ? result.value.plans : [],
-    choices,
-    templates,
-  } as const;
 }

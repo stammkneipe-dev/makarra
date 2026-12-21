@@ -2,7 +2,13 @@ export function startSheet(today: string, initial: boolean): string {
   return `<form class="plan-start plan-sheet"${initial ? "" : " hidden"}>
   <div class="plan-head"><div><p class="plan-kicker mono">Trainingsplanung</p><h3>Neue Einheit</h3></div>
   <label>Trainingstag<input name="day" type="date" min="${today}" value="${today}" required></label></div>
-  <fieldset><legend>Wie möchtest du starten?</legend>
+  <fieldset class="start-discipline"><legend>Disziplin</legend>
+  <div><label><input type="radio" name="discipline" value="strength" checked>Kraft</label></div>
+  <div><label><input type="radio" name="discipline" value="run">Laufen</label></div>
+  <div><label><input type="radio" name="discipline" value="bike">Rad</label></div>
+  <div><label><input type="radio" name="discipline" value="swim">Schwimmen</label></div>
+  </fieldset>
+  <fieldset class="start-source"><legend>Wie möchtest du starten?</legend>
   <div><label><input type="radio" name="source" value="blank" checked>Leer beginnen</label>
   <small>Übungen selbst zusammenstellen</small></div>
   <div><label><input type="radio" name="source" value="template">Aus einer Planvorlage</label>
@@ -10,7 +16,7 @@ export function startSheet(today: string, initial: boolean): string {
   <div><label><input type="radio" name="source" value="previous">Eigene Einheit kopieren</label>
   <select name="previous" aria-label="Von dir für diese Person geplante Einheit"></select></div>
   </fieldset><div class="start-actions"><button type="button" class="start-back">Abbrechen</button>
-  <button type="submit" class="primary">Entwurf öffnen →</button></div></form>`;
+  <button type="submit" class="primary plan-open">Entwurf öffnen →</button></div></form>`;
 }
 
 export const START_STYLES = `
@@ -59,6 +65,7 @@ export const START_SCRIPT = `
       return new Option(longDay(plan.planned_on) + " · " + plan.title, plan.id);
     }), "previous", "Keine passende Einheit");
     start.querySelector(".start-back").hidden = !draft || draft.id === null;
+    syncDiscipline();
     root.querySelector(".plan-new").hidden = true;
     form.hidden = true;
     start.hidden = false;
@@ -74,6 +81,10 @@ export const START_SCRIPT = `
   function begin(event) {
     event.preventDefault();
     const fields = start.elements;
+    if (fields.discipline.value !== "strength") {
+      window.openEnduranceEditor(fields.discipline.value, fields.day.value);
+      return;
+    }
     const next = blankDraft();
     next.planned_on = fields.day.value;
     if (fields.source.value === "template") {
@@ -92,7 +103,15 @@ export const START_SCRIPT = `
     renderAll();
     form.elements.title.focus();
   }
+  function syncDiscipline() {
+    const discipline = start.elements.discipline.value;
+    start.querySelector(".start-source").hidden = discipline !== "strength";
+    start.querySelector(".plan-open").textContent = discipline === "strength" ? "Entwurf öffnen →" : "Ausdauer planen →";
+  }
   start.onsubmit = begin;
+  start.elements.discipline.forEach(function (radio) {
+    radio.onchange = syncDiscipline;
+  });
   start.querySelector(".start-back").onclick = function () {
     start.hidden = true;
     form.hidden = false;

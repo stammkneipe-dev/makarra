@@ -84,6 +84,7 @@ function details() {
           plans: data.plans,
           choices: data.choices,
           templates: data.templates,
+          endurance: data.endurance,
         }),
       ),
     );
