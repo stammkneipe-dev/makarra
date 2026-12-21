@@ -67,23 +67,25 @@ export function templatePages() {
 function saveForms() {
   const app = new Hono<TrainingEnv>();
 
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
-  app.post("/trainer/templates/:id?", async (c) => {
-    const form = await c.req.parseBody();
-    const definition = templateColumn.safeParse(form["definition"]);
+  for (const path of [ROOT, ROOT + "/:id"]) {
+    // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
+    app.post(path, async (c) => {
+      const form = await c.req.parseBody();
+      const definition = templateColumn.safeParse(form["definition"]);
 
-    if (!definition.success || !validRotation(definition.data, await trainerCatalog(c.env.DB)))
-      return htmlResponse(
-        decisionPage(
-          "Prüfe deine Eingaben. Jede Übung braucht in allen Einheiten dieselben Zielwerte.",
-        ),
-        400,
-      );
+      if (!definition.success || !validRotation(definition.data, await trainerCatalog(c.env.DB)))
+        return htmlResponse(
+          decisionPage(
+            "Prüfe deine Eingaben. Jede Übung braucht in allen Einheiten dieselben Zielwerte.",
+          ),
+          400,
+        );
 
-    const id = await saveTemplate(c.env.DB, c.get("userId"), definition.data, c.req.param("id"));
+      const id = await saveTemplate(c.env.DB, c.get("userId"), definition.data, c.req.param("id"));
 
-    return id === null ? missing() : c.redirect(ROOT + "/" + id, 303);
-  });
+      return id === null ? missing() : c.redirect(ROOT + "/" + id, 303);
+    });
+  }
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
   app.post("/trainer/templates/:id/duplicate", async (c) => {
