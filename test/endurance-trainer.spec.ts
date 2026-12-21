@@ -9,7 +9,15 @@ import {
   SummarySchema,
   updateBody,
 } from "./endurance-flow";
-import { runIntervals, runIntervalsWithFrame } from "./endurance-recipes";
+import {
+  block,
+  meters,
+  pace100m,
+  runIntervals,
+  runIntervalsWithFrame,
+  swimRecipe,
+  workStep,
+} from "./endurance-recipes";
 import { setGateDown } from "./gate-flow";
 import { browser, linked, person } from "./trainer-plan-editor-flow";
 import { send } from "./training-flow";
@@ -269,6 +277,21 @@ it("saves a draft through the trainer web session route", async () => {
     .parse(await saved.json());
 
   expect(reply.plan.summary).toEqual(expectedSummary(runIntervals));
+  // The editor sends no pool length for run or bike; the server keeps it for swim.
+  expect(reply.plan.recipe.pool_length_m).toBeUndefined();
+
+  const swim = swimRecipe([block([workStep(meters(100), { target: pace100m(120) })])]);
+  const swimSaved = await browser(
+    trainer.cookie,
+    detail + "/endurance-plans",
+    "POST",
+    draftBody(swim, "2026-12-21", "Becken"),
+  );
+  const swimReply = z
+    .object({ ok: z.literal(true), plan: EndurancePlanSchema })
+    .parse(await swimSaved.json());
+
+  expect(swimReply.plan.recipe.pool_length_m).toBe(25);
 });
 
 it("previews the T1 totals without saving", async () => {

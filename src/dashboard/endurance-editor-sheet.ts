@@ -7,17 +7,17 @@ import { escapeHtml } from "../http";
  */
 export function enduranceSheet(today: string): string {
   return `<form class="endurance-form plan-sheet" hidden novalidate>
-  <div class="plan-head"><div><p class="plan-kicker mono">Ausdauer</p><h3>Neue Ausdauereinheit</h3></div><button type="button" class="endurance-delete" hidden>Einheit löschen</button></div>
+  <div class="plan-head"><div><p class="plan-kicker mono">Ausdauer</p><h3>Neue Ausdauereinheit</h3></div><button type="button" class="danger endurance-delete" hidden>Einheit löschen</button></div>
   <div class="plan-meta"><label>Titel<input name="title" placeholder="z. B. 6×400 m" required maxlength="120"></label>
   <label>Trainingstag<input name="planned_on" type="date" min="${escapeHtml(today)}" value="${escapeHtml(today)}" required></label></div>
   <div class="plan-meta"><label>Disziplin<select name="discipline"><option value="run">Laufen</option><option value="bike">Rad</option><option value="swim">Schwimmen</option></select></label>
   <label class="endurance-pool" hidden>Beckenlänge (m)<input name="pool_length_m" type="number" min="10" max="100" value="25"></label></div>
   <label>Notiz (optional)<textarea name="notes" rows="1" maxlength="2000"></textarea></label>
   <p class="endurance-reason"></p>
-  <div class="endurance-bar"><p class="mono"><span class="endurance-total">0:00</span> geplant</p><button type="button" class="endurance-add-block">+ Block</button></div>
+  <div class="endurance-bar"><p class="mono"><span class="endurance-total">0:00</span> geplant</p><button type="button" class="action endurance-add-block">+ Block</button></div>
   <ol class="endurance-blocks"></ol>
   <output class="endurance-summary" role="status"></output>
-  <div class="plan-actions"><output class="endurance-status" role="status"></output><button type="button" class="endurance-reset">Zurücksetzen</button><button type="submit" class="primary endurance-save">Speichern</button></div>
+  <div class="plan-actions"><output class="endurance-status" role="status"></output><button type="button" class="action endurance-reset">Zurücksetzen</button><button type="submit" class="primary endurance-save">Speichern</button></div>
 </form>`;
 }
 
@@ -25,6 +25,7 @@ export const ENDURANCE_CSS = `
 .endurance-form .plan-meta{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:14px;margin:18px 0 4px}
 .endurance-form .plan-meta>label{display:block;min-width:0}
 .endurance-form>label{display:block;margin-top:14px}
+.endurance-form .endurance-pool[hidden]{display:none}
 .endurance-form :is(input,textarea,select){display:block;width:100%;margin:4px 0 0;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font:inherit;color:var(--ink)}
 .endurance-form textarea{resize:vertical}
 @media(max-width:540px){.endurance-form .plan-meta{grid-template-columns:1fr;gap:0}}
@@ -54,9 +55,9 @@ export const ENDURANCE_CSS = `
 .endurance-step select,.endurance-block select{width:auto;min-width:120px;min-height:40px;padding:6px 8px}
 .endurance-measure{display:flex;gap:6px;align-items:center;font-size:14px}
 .endurance-measure label{display:flex;align-items:center;gap:4px;margin:0}
-.endurance-icon{border:0;background:transparent;color:var(--ink2);font-size:18px;line-height:1;min-width:36px;min-height:36px;border-radius:8px;cursor:pointer}
-.endurance-icon:hover{background:var(--soft);color:var(--ink)}
-.endurance-icon:disabled{opacity:.35;cursor:default}
+.endurance-form .endurance-icon{border:0;background:transparent;color:var(--ink2);font-size:18px;line-height:1;min-width:36px;min-height:36px;padding:0 8px;border-radius:8px;cursor:pointer}
+.endurance-form .endurance-icon:hover{background:var(--soft);color:var(--ink)}
+.endurance-form .endurance-icon:disabled{opacity:.35;cursor:default}
 .endurance-summary{display:block;margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-variant-numeric:tabular-nums;font-size:15px}
 .endurance-summary:empty{display:none}
 .endurance-summary.bad{background:var(--warn, #fdecea);color:var(--bad, #8a1c1c)}
