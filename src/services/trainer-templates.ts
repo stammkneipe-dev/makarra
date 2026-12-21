@@ -5,6 +5,7 @@ import {
   templateOffer,
   trainerCatalog,
 } from "../db/trainer-templates";
+import type { NewProgram } from "../db/programs";
 import type { NewProgramExercise } from "../domain/programs";
 import { INVITATION_TTL_MS, SHARE_ACCEPT_PATH } from "../shares";
 import type { CatalogItem, Target, TrainerTemplate } from "../trainer-template-schemas";
@@ -88,7 +89,14 @@ export async function acceptTemplate(db: Readonly<D1Database>, code: string, rec
   if (!preview) return null;
   const definition = preview.offer.snapshot;
 
-  const copied = await importTemplate(db, await sha256Hex(code), {
+  const copy = programCopy(definition, recipient);
+  const copied = await importTemplate(db, await sha256Hex(code), copy);
+
+  return copied ? definition.title : null;
+}
+
+export function programCopy(definition: TrainerTemplate, recipient: string): NewProgram {
+  return {
     ...definition,
     id: crypto.randomUUID(),
     userId: recipient,
@@ -102,7 +110,5 @@ export async function acceptTemplate(db: Readonly<D1Database>, code: string, rec
       title: workout.title,
       exercises: workout.exercises.map(programTarget),
     })),
-  });
-
-  return copied ? definition.title : null;
+  };
 }
