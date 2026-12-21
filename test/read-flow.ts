@@ -147,6 +147,7 @@ export const ExportSchema = z.strictObject({
   measurements: z.array(MeasurementSchema),
   progress_photos: z.array(ProgressPhotoSchema),
   plans: z.array(z.object({ id: z.string(), planned_on: z.string() })),
+  endurance_plans: z.array(z.object({ id: z.string(), planned_on: z.string() })),
   templates: z.array(z.object({ id: z.string(), title: z.string() })),
   programs: z.array(z.object({ id: z.string(), builtin: z.literal(false) })),
   trainer_templates: z.array(
