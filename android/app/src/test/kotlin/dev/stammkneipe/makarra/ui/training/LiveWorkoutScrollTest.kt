@@ -3,12 +3,16 @@ package dev.stammkneipe.makarra.ui.training
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -25,6 +29,7 @@ import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.MakarraNav
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,16 +89,76 @@ class LiveWorkoutScrollTest {
         val weight = compose.onAllNodesWithText("Körper").onLast()
         weight.performScrollTo()
         compose.onNodeWithText(last).assertIsDisplayed()
-        val before = list.firstVisibleItemValue()
-
-        // Open the weight adjuster on the last card, then edit without losing the scroll anchor.
+        // Open the weight adjuster on the last card; revealing the edited row may scroll once.
         weight.performClick()
         compose.waitForIdle()
+        val before = list.firstVisibleItemValue()
+
+        // Then editing must not move the list again.
         compose.onAllNodesWithContentDescription("1 kg mehr").onLast().performClick()
         compose.waitForIdle()
 
         assertEquals(before, list.firstVisibleItemValue(), 0.01f)
         compose.onNodeWithText(last).assertIsDisplayed()
+    }
+
+    /**
+     * A card taller than the space left above the editing bar: the tapped set is a late one, so
+     * aligning the card's top would hide exactly the row being edited.
+     */
+    @Test
+    @Config(qualifiers = "de-w411dp-h640dp")
+    fun aLateSetOfATallCardStaysAboveTheEditingBar() {
+        var draft = reducer.free(today, "app-test", "Test", clock())
+        draft = reducer.addExercise(draft, exercise("Bankdrücken"))
+        val id = draft.exercises[0].id
+        repeat(10) { draft = reducer.addWorkSet(draft, id) }
+        // The later sets are done, so the last open one has content below it and the list is not
+        // pinned to its end when the bar opens.
+        draft =
+            draft.copy(
+                exercises =
+                    draft.exercises.map { exercise ->
+                        if (exercise.id != id) {
+                            exercise
+                        } else {
+                            exercise.copy(
+                                sets =
+                                    exercise.sets.mapIndexed { index, set ->
+                                        if (index >= 9) set.copy(done = true) else set
+                                    },
+                            )
+                        }
+                    },
+            )
+        val model = LiveWorkoutViewModel(MemoryDraftStore(draft), reducer, clock, RecordingEffects())
+        compose.setContent {
+            MakarraTheme { KraftScreen(model, today = { today }, onAddExercise = {}) }
+        }
+        compose.waitForIdle()
+
+        // The weight chip of a set row, not the bar's text field: the field clicks too, but is no
+        // child of the lazy list.
+        val chip = hasText("Körper") and hasClickAction() and hasAnyAncestor(hasScrollToIndexAction())
+        val weight = compose.onAllNodes(chip).onLast()
+        weight.performScrollTo()
+        val fullHeight = weight.fetchSemanticsNode().boundsInRoot.height
+        weight.performClick()
+        compose.waitForIdle()
+
+        // The row that was tapped stays fully inside the list, above the bar. A row pushed under the
+        // bar is clipped, so its bounds are shorter than the whole chip.
+        val listBounds = compose.onNode(hasScrollAction()).fetchSemanticsNode().boundsInRoot
+        val rowBounds =
+            compose
+                .onAllNodes(chip)
+                .onLast()
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val inside = rowBounds.top >= listBounds.top && rowBounds.bottom <= listBounds.bottom
+        assertTrue("row $rowBounds not inside list $listBounds", inside)
+        assertEquals("row $rowBounds clipped", fullHeight, rowBounds.height, 0.01f)
+        compose.onNodeWithContentDescription("Gewicht in kg").assertIsDisplayed()
     }
 
     /** The LazyColumn's first visible item as index plus fraction, from its scroll semantics. */

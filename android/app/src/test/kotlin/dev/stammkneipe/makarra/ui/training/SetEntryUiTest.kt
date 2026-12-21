@@ -1,6 +1,8 @@
 package dev.stammkneipe.makarra.ui.training
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -116,6 +118,69 @@ class SetEntryUiTest {
         compose.waitForIdle()
         assertEquals(1.25, active(model).exercises[0].sets[0].weightKg)
         compose.onNodeWithText("1.25 kg").assertIsDisplayed()
+    }
+
+    @Test
+    fun switchingFromRepsToWeightWithoutDoneKeepsTheKeyboardAndTakesACommaDecimal() {
+        val model = show(draft(bank))
+        compose.onAllNodesWithText("8×").onFirst().performClick()
+        compose.onNodeWithContentDescription("Wiederholungen").assertIsFocused().performTextInput("12")
+        compose.waitForIdle()
+
+        // The kg chip of the same set, the keyboard still open: no Done in between.
+        compose.onAllNodesWithText("Körper").onFirst().performClick()
+        // Two commits, as a keyboard sends them: the comma must land after 62, not before it.
+        compose.onNodeWithContentDescription("Gewicht in kg").assertIsFocused().performTextInput("62")
+        compose.onNodeWithContentDescription("Gewicht in kg").performTextInput(",5")
+        compose.waitForIdle()
+
+        val set = active(model).exercises[0].sets[0]
+        assertEquals(12, set.reps)
+        assertEquals(62.5, set.weightKg)
+    }
+
+    @Test
+    fun switchingFromWeightToRepsWithoutDoneReplacesTheWholeValue() {
+        val model = show(draft(bank))
+        compose.onAllNodesWithText("Körper").onFirst().performClick()
+        compose.onNodeWithContentDescription("Gewicht in kg").performTextInput("62,5")
+        compose.waitForIdle()
+
+        compose.onAllNodesWithText("8×").onFirst().performClick()
+        compose.onNodeWithContentDescription("Wiederholungen").assertIsFocused().performTextInput("5")
+        compose.waitForIdle()
+
+        val set = active(model).exercises[0].sets[0]
+        assertEquals(5, set.reps)
+        assertEquals(62.5, set.weightKg)
+    }
+
+    @Test
+    fun switchingSetsWithoutDoneKeepsEachSetsValue() {
+        val model = show(draft(bank, row))
+        compose.onAllNodesWithText("Körper").onFirst().performClick()
+        compose.onNodeWithContentDescription("Gewicht in kg").performTextInput("62,5")
+        compose.waitForIdle()
+
+        compose.onAllNodesWithText("8×").onLast().performClick()
+        compose.onNodeWithContentDescription("Wiederholungen").assertIsFocused().performTextInput("5")
+        compose.waitForIdle()
+
+        val exercises = active(model).exercises
+        assertEquals(62.5, exercises[0].sets[0].weightKg)
+        assertEquals(5, exercises[1].sets[0].reps)
+        assertEquals(null, exercises[1].sets[0].weightKg)
+    }
+
+    @Test
+    fun tappingTheSameChipAfterDoneOpensTheKeyboardAgain() {
+        show(draft(bank))
+        compose.onAllNodesWithText("8×").onFirst().performClick()
+        compose.onNodeWithContentDescription("Wiederholungen").performImeAction()
+        compose.onNodeWithContentDescription("Wiederholungen").assertIsNotFocused()
+
+        compose.onAllNodesWithText("8×").onFirst().performClick()
+        compose.onNodeWithContentDescription("Wiederholungen").assertIsFocused()
     }
 
     @Test
