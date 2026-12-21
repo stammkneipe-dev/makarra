@@ -13,6 +13,7 @@ import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
 import dev.stammkneipe.makarra.model.DraftExercise
 import dev.stammkneipe.makarra.model.DraftSet
+import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
@@ -24,6 +25,7 @@ import dev.stammkneipe.makarra.training.exercise
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import dev.stammkneipe.makarra.ui.exercises.LocalGymEquipment
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,7 +86,7 @@ class SwapExerciseUiTest {
             MakarraTheme {
                 SwapExerciseContent(
                     exercise = draft.exercises[0],
-                    onPick = { swapped = reducer.swapExercise(draft, draft.exercises[0].id, it) },
+                    actions = SwapActions(pick = { swapped = reducer.swapExercise(draft, draft.exercises[0].id, it) }),
                     loadExercises = { listOf(bank, incline, row) },
                     loadSimilar = { listOf(incline) },
                 )
@@ -136,7 +138,7 @@ class SwapExerciseUiTest {
             MakarraTheme {
                 SwapExerciseContent(
                     exercise = draft.exercises[0],
-                    onPick = {},
+                    actions = SwapActions(pick = {}),
                     loadExercises = { listOf(bank, incline, row, treadmill) },
                     loadSimilar = { listOf(incline) },
                 )
@@ -158,7 +160,7 @@ class SwapExerciseUiTest {
             MakarraTheme {
                 SwapExerciseContent(
                     exercise = draft.exercises[0],
-                    onPick = {},
+                    actions = SwapActions(pick = {}),
                     loadExercises = { listOf(bank, treadmill) },
                     loadSimilar = { emptyList() },
                 )
@@ -170,6 +172,73 @@ class SwapExerciseUiTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("Laufband").assertDoesNotExist()
+    }
+
+    @Test
+    fun searchingATimeExerciseOffersAddAsNewInsteadOfASwap() {
+        val plank =
+            exercise("plank", measure = ExerciseMeasure.Time).copy(
+                displayName = "Unterarmstütz",
+                name = "Plank",
+                nameDe = "Unterarmstütz",
+            )
+        val draft = reducer.addExercise(reducer.free(today, "app-test", "Test", clock()), bank)
+        var picked: Exercise? = null
+        var added: WorkoutDraft? = null
+        compose.setContent {
+            MakarraTheme {
+                SwapExerciseContent(
+                    exercise = draft.exercises[0],
+                    actions =
+                        SwapActions(
+                            pick = { picked = it },
+                            addNew = { added = reducer.addExercise(draft, it) },
+                        ),
+                    loadExercises = { listOf(bank, plank) },
+                    loadSimilar = { emptyList() },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Übung suchen").performTextInput("plank")
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Unterarmstütz").assertIsDisplayed()
+        compose.onNodeWithText("Zeitübung – als neue Übung hinzufügen").assertIsDisplayed()
+        compose.onNode(hasText("Unterarmstütz") and hasClickAction()).performClick()
+        compose.waitForIdle()
+
+        assertNull(picked)
+        assertEquals(listOf("bank", "plank"), added?.exercises?.map { it.exerciseId })
+        assertEquals(draft.exercises[0].sets, added?.exercises?.get(0)?.sets)
+        assertEquals(ExerciseMeasure.Reps, added?.exercises?.get(0)?.measure)
+        assertEquals(ExerciseMeasure.Time, added?.exercises?.get(1)?.measure)
+    }
+
+    @Test
+    fun searchingACompatibleExerciseStillSwaps() {
+        val draft = reducer.addExercise(reducer.free(today, "app-test", "Test", clock()), bank)
+        var picked: Exercise? = null
+        compose.setContent {
+            MakarraTheme {
+                SwapExerciseContent(
+                    exercise = draft.exercises[0],
+                    actions = SwapActions(pick = { picked = it }),
+                    loadExercises = { listOf(bank, row) },
+                    loadSimilar = { emptyList() },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Übung suchen").performTextInput("Rudern")
+        compose.waitForIdle()
+
+        compose.onNode(hasText("Kabelrudern") and hasClickAction()).performClick()
+        compose.waitForIdle()
+
+        assertEquals("row", picked?.id)
     }
 
     @Test
@@ -185,7 +254,7 @@ class SwapExerciseUiTest {
             MakarraTheme {
                 SwapExerciseContent(
                     exercise = draft.exercises[0],
-                    onPick = {},
+                    actions = SwapActions(pick = {}),
                     loadExercises = { listOf(plank, bank) },
                     loadSimilar = { emptyList() },
                 )
@@ -209,7 +278,7 @@ class SwapExerciseUiTest {
                 CompositionLocalProvider(LocalGymEquipment provides listOf(ExerciseEquipment.Barbell)) {
                     SwapExerciseContent(
                         exercise = draft.exercises[0],
-                        onPick = {},
+                        actions = SwapActions(pick = {}),
                         loadExercises = { listOf(bell) },
                         loadSimilar = { emptyList() },
                     )
@@ -232,7 +301,7 @@ class SwapExerciseUiTest {
             MakarraTheme {
                 SwapExerciseContent(
                     exercise = draft.exercises[0],
-                    onPick = {},
+                    actions = SwapActions(pick = {}),
                     loadExercises = { listOf(bank) },
                     loadSimilar = { emptyList() },
                 )
