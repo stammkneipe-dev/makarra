@@ -1008,4 +1008,14 @@
     <string name="plan_reason_explicit">ausgelassen</string>
     <string name="plan_reason_past">vergangen</string>
     <string name="skeleton_loading">Wird geladen</string>
+    <string name="settings_limitations">Einschränkungen</string>
+    <string name="settings_joint_knee">Knie</string>
+    <string name="settings_joint_shoulder">Schulter</string>
+    <string name="settings_joint_lower_back">Unterer Rücken</string>
+    <string name="settings_joint_hip">Hüfte</string>
+    <string name="settings_joint_ankle">Sprunggelenk</string>
+    <string name="settings_joint_wrist">Handgelenk</string>
+    <string name="settings_joint_elbow">Ellbogen</string>
+    <string name="settings_joint_neck">Nacken</string>
+    <string name="settings_limitations_hint">Aktuell meiden neue Pläne und Vorschläge nur Übungen, die das Knie stark belasten. Weitere Bereiche werden gespeichert, aber noch nicht gefiltert. Das ersetzt keine ärztliche oder physiotherapeutische Beratung.</string>
 </resources>

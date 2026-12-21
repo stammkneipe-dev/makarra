@@ -12,6 +12,8 @@ export type { AttachRefusal, Attachable, Clock } from "../services/training";
 export {
   attachable,
   entryKinds,
+  keepForLimitations,
+  limitationsFor,
   notFound,
   sessionRefusal,
   strengthLookup,

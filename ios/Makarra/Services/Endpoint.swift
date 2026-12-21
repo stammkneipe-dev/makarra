@@ -250,6 +250,8 @@ struct ProfileUpdate: Encodable, Sendable, Equatable {
     var barWeightKg: Double? = nil
     var enabledPlatesKg: [Double]? = nil
     var plateColors: [String: String]? = nil
+    /// Nil keeps the key out, so a Worker before issue #438 still accepts an unrelated save.
+    var limitedJoints: [String]? = nil
 
     enum CodingKeys: String, CodingKey {
         case displayName = "display_name"
@@ -258,6 +260,7 @@ struct ProfileUpdate: Encodable, Sendable, Equatable {
         case barWeightKg = "bar_weight_kg"
         case enabledPlatesKg = "enabled_plates_kg"
         case plateColors = "plate_colors"
+        case limitedJoints = "limited_joints"
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -268,6 +271,7 @@ struct ProfileUpdate: Encodable, Sendable, Equatable {
         if let barWeightKg { try container.encode(barWeightKg, forKey: .barWeightKg) }
         if let enabledPlatesKg { try container.encode(enabledPlatesKg, forKey: .enabledPlatesKg) }
         if let plateColors { try container.encode(plateColors, forKey: .plateColors) }
+        if let limitedJoints { try container.encode(limitedJoints, forKey: .limitedJoints) }
     }
 }
 

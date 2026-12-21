@@ -185,6 +185,7 @@ struct SettingsView: View {
                     }
                     issue("weekly_strength_target")
                 }
+                limitationToggles(binding)
                 Button {
                     let current = binding.wrappedValue
                     Task { await settings.saveProfile(current) }
@@ -196,6 +197,31 @@ struct SettingsView: View {
                 Text("Profil").foregroundStyle(Color.ink)
             }
             .listRowBackground(Color.surface)
+        }
+    }
+
+    /// Marked joints (issue #438): new plans, templates and proposals leave out exercises that
+    /// heavily load them. Saved with the profile.
+    @ViewBuilder
+    private func limitationToggles(_ binding: Binding<ProfileDraft>) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.unit) {
+            Text("Einschränkungen")
+                .typeRole(.subhead)
+            ForEach(LimitedJoint.allCases) { joint in
+                Toggle(joint.title, isOn: Binding(
+                    get: { binding.wrappedValue.limitedJoints.contains(joint.rawValue) },
+                    set: { on in
+                        if on {
+                            binding.wrappedValue.limitedJoints.append(joint.rawValue)
+                        } else {
+                            binding.wrappedValue.limitedJoints.removeAll { $0 == joint.rawValue }
+                        }
+                    }
+                ))
+            }
+            Text("Neue Pläne und Vorschläge meiden stark belastende Übungen. Das ersetzt keine ärztliche oder physiotherapeutische Beratung.")
+                .typeRole(.footnote)
+                .foregroundStyle(Color.inkSecondary)
         }
     }
 

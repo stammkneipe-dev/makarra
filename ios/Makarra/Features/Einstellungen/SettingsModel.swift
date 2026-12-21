@@ -149,6 +149,9 @@ struct ProfileDraft: Sendable, Equatable {
     var barKg: Double
     var enabledPlatesKg: [Double]
     var plateColors: [String: String]
+    var limitedJoints: [String]
+    /// Kept to send `limited_joints` only when the user changed it.
+    private let originalLimitedJoints: [String]
 
     init(_ profile: Profile) {
         displayName = profile.displayName
@@ -157,6 +160,8 @@ struct ProfileDraft: Sendable, Equatable {
         barKg = profile.plateSettings.barKg
         enabledPlatesKg = profile.plateSettings.enabledPlatesKg
         plateColors = profile.plateSettings.plateColors
+        limitedJoints = profile.limitedJoints ?? []
+        originalLimitedJoints = profile.limitedJoints ?? []
     }
 
     func colorKey(for plate: Double) -> String {
@@ -221,10 +226,12 @@ struct ProfileDraft: Sendable, Equatable {
             issues["bar_weight_kg"] = String(localized: "0 bis 50 kg in 0,5er-Schritten.")
         }
         guard issues.isEmpty else { return .invalid(issues) }
+        let sortedJoints = limitedJoints.sorted()
         return .valid(ProfileUpdate(
             displayName: name, heightCm: height, weeklyStrengthTarget: weeklyStrengthTarget,
             barWeightKg: barKg, enabledPlatesKg: PlateSettings.allPlates.filter(enabledPlatesKg.contains),
-            plateColors: plateColors.filter { PlateSettings.paletteKeys.contains($0.value) }
+            plateColors: plateColors.filter { PlateSettings.paletteKeys.contains($0.value) },
+            limitedJoints: sortedJoints == originalLimitedJoints.sorted() ? nil : sortedJoints
         ))
     }
 }

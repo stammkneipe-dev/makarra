@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { limitedJointsSchema } from "./joint-schemas";
 import { barWeightSchema, enabledPlatesSchema, plateColorsSchema } from "./plate-schemas";
 import { entryCreateSchema, notesSchema, supersetSchema } from "./set-schemas";
 
@@ -201,6 +202,7 @@ export const profilePatchSchema = z.strictObject({
   bar_weight_kg: barWeightSchema.optional(),
   enabled_plates_kg: enabledPlatesSchema.optional(),
   plate_colors: plateColorsSchema.optional(),
+  limited_joints: limitedJointsSchema.optional(),
 });
 
 export const accountDeleteSchema = z.object({ email: z.string().trim().min(1).max(320) });
@@ -220,6 +222,7 @@ export const profileRowSchema = z.object({
   bar_weight_kg: z.number(),
   enabled_plates_kg: z.string(),
   plate_colors: z.string(),
+  limited_joints: z.string(),
   latest_measured_on: z.string().nullable(),
   latest_weight_kg: z.number().nullable(),
 });

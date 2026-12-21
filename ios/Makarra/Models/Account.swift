@@ -39,6 +39,8 @@ struct Profile: Codable, Sendable, Equatable {
     let barWeightKg: Double?
     let enabledPlatesKg: [Double]?
     let plateColors: [String: String]?
+    /// Marked joints (issue #438); nil from a Worker before the field existed.
+    let limitedJoints: [String]?
     @Nullable var latestBodyweight: LatestBodyweight?
 
     enum CodingKeys: String, CodingKey {
@@ -49,6 +51,7 @@ struct Profile: Codable, Sendable, Equatable {
         case barWeightKg = "bar_weight_kg"
         case enabledPlatesKg = "enabled_plates_kg"
         case plateColors = "plate_colors"
+        case limitedJoints = "limited_joints"
         case latestBodyweight = "latest_bodyweight"
     }
 

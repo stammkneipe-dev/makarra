@@ -1,3 +1,5 @@
+import type { LimitedJoint } from "./joint-types";
+
 /** A calendar date `YYYY-MM-DD`. */
 export type DateString = string;
 
@@ -21,6 +23,8 @@ export type Profile = {
   enabled_plates_kg: readonly number[];
   /** Color overrides by plate kg as string ("25", "2.5"); absent keys use the standard color. */
   plate_colors: Readonly<Partial<Record<string, PlateColorKey>>>;
+  /** Joints or body areas the user marked as limited (issue #438); new plans avoid loading them. */
+  limited_joints: readonly LimitedJoint[];
   latest_bodyweight: { measured_on: DateString; weight_kg: number } | null;
 };
 

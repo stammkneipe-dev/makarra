@@ -55,7 +55,7 @@ async function create(context: Coach, owner: string, body: Readonly<PlanCreate>)
   }
 
   // Only catalog exercises: never probe an athlete's private exercises by id.
-  const prepared = await preparePlan(db, body, "");
+  const prepared = await preparePlan(db, body, "", owner);
 
   if (!prepared.ok)
     return {

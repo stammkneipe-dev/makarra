@@ -32,7 +32,7 @@ export const paths2 = {
     },
     patch: {
       summary:
-        "Update display_name, height_cm, weekly_strength_target, bar_weight_kg, or enabled_plates_kg",
+        "Update display_name, height_cm, weekly_strength_target, bar_weight_kg, enabled_plates_kg, plate_colors, or limited_joints",
       security: [
         {
           bearerAuth: [],
@@ -89,6 +89,25 @@ export const paths2 = {
                   },
                   description:
                     "Color overrides by plate kg as string; absent keys use the standard color. Unknown keys are ignored (ADR-029).",
+                },
+                limited_joints: {
+                  type: "array",
+                  items: {
+                    type: "string",
+                    enum: [
+                      "knee",
+                      "shoulder",
+                      "lower_back",
+                      "hip",
+                      "ankle",
+                      "wrist",
+                      "elbow",
+                      "neck",
+                    ],
+                  },
+                  maxItems: 8,
+                  description:
+                    "Joints or body areas to spare (issue #438). New plans and templates leave out exercises with a reviewed high load; existing plans are untouched.",
                 },
               },
             },

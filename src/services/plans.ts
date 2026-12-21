@@ -5,7 +5,7 @@ import { checkEntries, targetSet } from "../domain/set-kind";
 import { validationError } from "../http";
 import type { planCreateSchema } from "../plan-schemas";
 import type { SetKind, ErrorBody } from "../types";
-import { entryKinds } from "./training";
+import { entryKinds, keepForLimitations, limitationsFor } from "./training";
 
 type PlanCreate = z.infer<typeof planCreateSchema>;
 
@@ -45,14 +45,38 @@ export async function prepareExercises(
   return { ok: true, exercises: checked.value };
 }
 
+/**
+ * A new plan never contains an exercise that heavily loads a marked joint (issue #438). The
+ * limitation profile is the user's own unless a coach acts for an athlete: then the caller
+ * passes the athlete's id, because exercise lookup uses an empty id for catalog-only access.
+ * Existing plans are untouched: this runs on creation only.
+ */
 export async function preparePlan(
   db: Readonly<D1Database>,
   body: Readonly<PlanCreate>,
   userId: string,
+  limitationUserId: string = userId,
 ): Promise<PreparedPlan> {
   const prepared = await prepareExercises(db, body.exercises, userId);
 
   if (!prepared.ok) return prepared;
+
+  const exercises = keepForLimitations(
+    prepared.exercises,
+    await limitationsFor(db, limitationUserId),
+  );
+
+  if (exercises.length === 0)
+    return {
+      ok: false,
+      status: 400,
+      body: validationError("Every exercise loads a limited joint.", [
+        {
+          path: "exercises",
+          message: "Drop the exercises that load a marked joint or unmark it in the profile.",
+        },
+      ]),
+    };
 
   return {
     ok: true,
@@ -63,7 +87,7 @@ export async function preparePlan(
       plannedOn: body.planned_on,
       title: body.title,
       notes: body.notes ?? null,
-      exercises: prepared.exercises,
+      exercises,
       nowIso: new Date().toISOString(),
     },
   };

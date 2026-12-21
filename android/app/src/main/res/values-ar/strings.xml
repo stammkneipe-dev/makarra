@@ -1021,4 +1021,14 @@
     <string name="plan_reason_explicit">متروكة</string>
     <string name="plan_reason_past">مضى</string>
     <string name="skeleton_loading">جارٍ التحميل</string>
+    <string name="settings_limitations">القيود</string>
+    <string name="settings_joint_knee">الركبة</string>
+    <string name="settings_joint_shoulder">الكتف</string>
+    <string name="settings_joint_lower_back">أسفل الظهر</string>
+    <string name="settings_joint_hip">الورك</string>
+    <string name="settings_joint_ankle">الكاحل</string>
+    <string name="settings_joint_wrist">المعصم</string>
+    <string name="settings_joint_elbow">المرفق</string>
+    <string name="settings_joint_neck">الرقبة</string>
+    <string name="settings_limitations_hint">تتجنب الخطط والاقتراحات الجديدة حالياً التمارين التي تحمّل الركبة بشدة فقط. تُحفظ المناطق الأخرى لكن لا تُصفّى بعد. هذا لا يغني عن استشارة الطبيب أو أخصائي العلاج الطبيعي.</string>
 </resources>

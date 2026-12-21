@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -100,7 +102,15 @@ private fun SettingsList(
                 when (val profile = state.profile) {
                     Load.Loading -> DashCard { CircularProgressIndicator() }
                     is Load.Failed -> DashCard { FailureText(profile.failure) }
-                    is Load.Ready -> DashCard { ProfileForm(profile.value, state.profileSaved, actions::saveProfile) }
+                    is Load.Ready ->
+                        DashCard {
+                            ProfileForm(
+                                profile.value,
+                                state.profileSaved,
+                                actions::saveProfile,
+                                actions::saveLimitations,
+                            )
+                        }
                 }
             }
         }
@@ -185,10 +195,12 @@ private fun ProfileForm(
     profile: Profile,
     saved: Boolean,
     onSave: (Profile, String, String, Int) -> Unit,
+    onSaveJoints: (List<String>) -> Unit,
 ) {
     var name by rememberSaveable(profile) { mutableStateOf(profile.displayName) }
     var height by rememberSaveable(profile) { mutableStateOf(profile.heightCm?.toString().orEmpty()) }
     var target by rememberSaveable(profile) { mutableIntStateOf(profile.weeklyStrengthTarget) }
+    var joints by remember(profile) { mutableStateOf(profile.limitedJoints) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             name,
@@ -206,6 +218,27 @@ private fun ProfileForm(
             modifier = Modifier.fillMaxWidth(),
         )
         TargetStepper(target) { target = it }
+        Text(
+            stringResource(R.string.settings_limitations),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LimitedJoint.entries.forEach { joint ->
+                FilterChip(
+                    selected = joint.id in joints,
+                    onClick = {
+                        joints = if (joint.id in joints) joints - joint.id else joints + joint.id
+                        onSaveJoints(joints)
+                    },
+                    label = { Text(stringResource(joint.label)) },
+                )
+            }
+        }
+        Text(
+            stringResource(R.string.settings_limitations_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         ProminentButton(
             onClick = { onSave(profile, name, height, target) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),

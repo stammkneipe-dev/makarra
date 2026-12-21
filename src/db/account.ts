@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { jointsFromColumn } from "../joint-schemas";
+import type { LimitedJoint } from "../joint-types";
 import {
   enabledPlatesSchema,
   identityExportRowSchema,
@@ -16,6 +19,7 @@ export type ProfileSettings = Readonly<
     | "bar_weight_kg"
     | "enabled_plates_kg"
     | "plate_colors"
+    | "limited_joints"
   >
 >;
 
@@ -26,6 +30,7 @@ export type ProfileChanges = Readonly<{
   bar_weight_kg?: number | undefined;
   enabled_plates_kg?: readonly number[] | undefined;
   plate_colors?: Partial<Readonly<Record<string, string>>> | undefined;
+  limited_joints?: readonly LimitedJoint[] | undefined;
 }>;
 
 export async function findUser(
@@ -47,7 +52,7 @@ export async function findProfile(
 ): Promise<Profile | undefined> {
   const raw = await db
     .prepare(
-      "SELECT p.display_name, p.height_cm, p.weekly_strength_target, p.bar_weight_kg, p.enabled_plates_kg, p.plate_colors," +
+      "SELECT p.display_name, p.height_cm, p.weekly_strength_target, p.bar_weight_kg, p.enabled_plates_kg, p.plate_colors, p.limited_joints," +
         " b.measured_on AS latest_measured_on, b.weight_kg AS latest_weight_kg" +
         " FROM profiles p LEFT JOIN bodyweight b ON b.id = (" +
         "SELECT id FROM bodyweight WHERE user_id = ?1 ORDER BY measured_on DESC LIMIT 1)" +
@@ -67,6 +72,7 @@ export async function findProfile(
     bar_weight_kg: row.bar_weight_kg,
     enabled_plates_kg: enabledPlatesSchema.parse(JSON.parse(row.enabled_plates_kg)),
     plate_colors: plateColorsSchema.parse(JSON.parse(row.plate_colors)),
+    limited_joints: jointsFromColumn(row.limited_joints),
     latest_bodyweight:
       row.latest_measured_on === null || row.latest_weight_kg === null
         ? null
@@ -85,7 +91,8 @@ export async function updateProfile(
   await db
     .prepare(
       "UPDATE profiles SET display_name = ?2, height_cm = ?3, weekly_strength_target = ?4," +
-        " bar_weight_kg = ?5, enabled_plates_kg = ?6, plate_colors = ?7, updated_at = ?8 WHERE user_id = ?1",
+        " bar_weight_kg = ?5, enabled_plates_kg = ?6, plate_colors = ?7, limited_joints = ?8," +
+        " updated_at = ?9 WHERE user_id = ?1",
     )
     .bind(
       userId,
@@ -95,9 +102,27 @@ export async function updateProfile(
       changes.bar_weight_kg ?? profile.bar_weight_kg,
       JSON.stringify(changes.enabled_plates_kg ?? profile.enabled_plates_kg),
       JSON.stringify(plateColorsSchema.parse(changes.plate_colors ?? profile.plate_colors)),
+      JSON.stringify(changes.limited_joints ?? profile.limited_joints),
       nowIso,
     )
     .run();
+}
+
+/** The marked joints of a user, or none when there is no profile row. */
+export async function findLimitedJoints(
+  db: Readonly<D1Database>,
+  userId: string,
+): Promise<readonly LimitedJoint[]> {
+  const raw = await db
+    .prepare("SELECT limited_joints FROM profiles WHERE user_id = ?1")
+    .bind(userId)
+    .first();
+
+  if (raw === null) return [];
+
+  const row = z.object({ limited_joints: z.string() }).parse(raw);
+
+  return jointsFromColumn(row.limited_joints);
 }
 
 export async function listIdentities(

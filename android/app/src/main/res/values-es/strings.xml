@@ -1006,4 +1006,14 @@
     <string name="plan_reason_explicit">omitido</string>
     <string name="plan_reason_past">pasado</string>
     <string name="skeleton_loading">Cargando</string>
+    <string name="settings_limitations">Limitaciones</string>
+    <string name="settings_joint_knee">Rodilla</string>
+    <string name="settings_joint_shoulder">Hombro</string>
+    <string name="settings_joint_lower_back">Zona lumbar</string>
+    <string name="settings_joint_hip">Cadera</string>
+    <string name="settings_joint_ankle">Tobillo</string>
+    <string name="settings_joint_wrist">Muñeca</string>
+    <string name="settings_joint_elbow">Codo</string>
+    <string name="settings_joint_neck">Cuello</string>
+    <string name="settings_limitations_hint">Por ahora, los planes y sugerencias nuevos solo evitan ejercicios que cargan mucho la rodilla. Otras zonas se guardan, pero aún no se filtran. Esto no sustituye el consejo médico ni fisioterapéutico.</string>
 </resources>
