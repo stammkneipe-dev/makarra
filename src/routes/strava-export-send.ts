@@ -4,7 +4,6 @@ import { sessionUser } from "../auth";
 import { findSession } from "../db/sessions";
 import { notFoundPage } from "../dashboard/not-found";
 import { stravaExportPage, type StravaFormValues } from "../dashboard/strava-export";
-import { requestLocale, type Locale } from "../domain/locale";
 import {
   createStravaExport,
   stravaConnectionView,
@@ -13,6 +12,10 @@ import {
 } from "../services/strava-export";
 import { stravaDeps, type StravaDeps } from "../services/strava-tokens";
 import { stravaVisibilitySchema, type StravaPreviewRequest } from "../strava-schemas";
+import { localeMiddleware } from "./training-support";
+import type { TrainingEnv } from "./training-support";
+
+type Locale = TrainingEnv["Variables"]["locale"];
 
 const EXPORT_FORM_SCHEMA = z.object({
   action: z.enum(["preview", "send"]),
@@ -51,8 +54,10 @@ function valuesOf(form: ExportForm): StravaFormValues {
 }
 
 /** The POST behind the export page: preview in place, or send once and go to the result. */
-export function stravaExportSendRoutes(): Hono<{ Bindings: Env }> {
-  const app = new Hono<{ Bindings: Env }>();
+export function stravaExportSendRoutes(): Hono<TrainingEnv> {
+  const app = new Hono<TrainingEnv>();
+
+  app.use("/strava/export/:id", localeMiddleware);
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.post("/strava/export/:id", async (c) => {
@@ -64,7 +69,7 @@ export function stravaExportSendRoutes(): Hono<{ Bindings: Env }> {
 
     if (session === undefined) return c.redirect("/login");
 
-    const locale = requestLocale(c.req.query("locale"), c.req.header("Accept-Language"));
+    const locale = c.get("locale");
     const workout = await findSession(c.env.DB, c.req.param("id"), session.userId, locale);
 
     if (workout === undefined) return c.html(notFoundPage(), 404);

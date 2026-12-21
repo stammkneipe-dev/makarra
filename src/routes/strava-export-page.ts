@@ -6,11 +6,12 @@ import { listStravaExports } from "../db/strava";
 import { notFoundPage } from "../dashboard/not-found";
 import { stravaExportListPage } from "../dashboard/strava";
 import { stravaExportPage } from "../dashboard/strava-export";
-import { requestLocale } from "../domain/locale";
 import { stravaConnectionView, stravaExportRecord } from "../services/strava-export";
 import { stravaConfig } from "../strava-config";
+import { localeMiddleware } from "./training-support";
+import type { TrainingEnv } from "./training-support";
 
-type PageContext = Context<{ Bindings: Env }>;
+type PageContext = Context<TrainingEnv>;
 
 /** The Berlin offset at noon of that day: a proposal the user must confirm, never a fact. */
 function berlinOffsetMinutes(performedOn: string): number {
@@ -47,7 +48,7 @@ async function listPage(c: PageContext): Promise<Response> {
 
   c.header("Cache-Control", "no-store");
 
-  const locale = requestLocale(c.req.query("locale"), c.req.header("Accept-Language"));
+  const locale = c.get("locale");
   const view = await stravaConnectionView(c.env.DB, session.userId, true);
 
   const [sessions, exports] = await Promise.all([
@@ -72,7 +73,7 @@ async function detailPage(c: PageContext): Promise<Response> {
 
   if (session === undefined) return c.redirect("/login");
 
-  const locale = requestLocale(c.req.query("locale"), c.req.header("Accept-Language"));
+  const locale = c.get("locale");
   const id = c.req.param("id");
 
   if (id === undefined) return c.html(notFoundPage(), 404);
@@ -103,8 +104,11 @@ async function detailPage(c: PageContext): Promise<Response> {
 }
 
 /** The export entry and one session's page; the POST that runs them is next door. */
-export function stravaExportPageRoutes(): Hono<{ Bindings: Env }> {
-  const app = new Hono<{ Bindings: Env }>();
+export function stravaExportPageRoutes(): Hono<TrainingEnv> {
+  const app = new Hono<TrainingEnv>();
+
+  app.use("/strava/export", localeMiddleware);
+  app.use("/strava/export/:id", localeMiddleware);
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/strava/export", (c) => listPage(c));
