@@ -1,0 +1,1 @@
+Tastatur bleibt über dem Satz. Sätze entfernen, RPE startet bei 1. Übungssuche auch auf Englisch. Einschränkungen im Profil, vorerst nur Knie.
