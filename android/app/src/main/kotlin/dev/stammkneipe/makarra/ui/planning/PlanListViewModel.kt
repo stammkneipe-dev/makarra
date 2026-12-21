@@ -10,6 +10,7 @@ import dev.stammkneipe.makarra.data.encodeOutboxPayload
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultCalendarRules
+import dev.stammkneipe.makarra.model.EndurancePlan
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Outbox
@@ -61,6 +62,8 @@ data class PlanListState(
     val range: PlanRange? = null,
     val plans: Load<List<Plan>> = Load.Loading,
     val templates: Load<List<Template>> = Load.Loading,
+    /** Read-only triathlon units; empty on a Worker without the route. */
+    val endurancePlans: Load<List<EndurancePlan>> = Load.Loading,
     val offline: Boolean = false,
     val failure: ApiFailure? = null,
 )
@@ -164,12 +167,19 @@ class PlanListViewModel(
             templates
                 .orMirror { mirror.templates() }
                 .withQueuedTemplates(if (templates.offline) offlineOverlay else emptyList())
+        val endurance: Load<List<EndurancePlan>> =
+            when (val call = signedIn(onUnauthorized) { api.endurancePlans(shown.from, shown.to) }) {
+                is Call.Ok -> Load.Ready(call.value)
+                is Call.Err ->
+                    if (call.failure is ApiFailure.NotFound) Load.Ready(emptyList()) else Load.Failed(call.failure)
+            }
         mutableState.update {
             it.copy(
                 today = today,
                 range = shown,
                 plans = shownPlans,
                 templates = shownTemplates,
+                endurancePlans = endurance,
                 offline = plans.offline || templates.offline,
             )
         }

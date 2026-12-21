@@ -86,6 +86,7 @@ fun PlanListScreen(
             header?.invoke(this)
             week?.invoke(this)
             plans(state, actions, info::show, flags)
+            endurancePlans(state, flags)
             item {
                 ProminentButton(
                     onClick = { actions.newPlan(selectedDay) },
@@ -114,7 +115,8 @@ private fun LazyListScope.plans(
         is Load.Failed -> item { FailureText(plans.failure) }
         is Load.Ready -> {
             val shown = flags.selectedDay?.let { day -> plans.value.filter { it.plannedOn == day } } ?: plans.value
-            if (shown.isEmpty()) {
+            // An endurance unit on the same days is still a planned day, so the empty text waits.
+            if (shown.isEmpty() && enduranceShown(state, flags).isEmpty()) {
                 item { Muted(if (flags.autoPlans) R.string.plan_auto_window else R.string.planning_no_plans) }
             } else {
                 items(shown, key = { "plan-${it.id}" }) { plan ->

@@ -211,6 +211,15 @@ interface MakarraApi {
         to: CalendarDate,
     ): List<Plan>
 
+    /**
+     * `GET /api/endurance-plans`; empty on a server without the route, so the read-only
+     * endurance section simply stays away on an old Worker.
+     */
+    suspend fun endurancePlans(
+        from: CalendarDate,
+        to: CalendarDate,
+    ): List<EndurancePlan> = emptyList()
+
     suspend fun updatePlanStatus(
         id: String,
         status: PlanStatus,
