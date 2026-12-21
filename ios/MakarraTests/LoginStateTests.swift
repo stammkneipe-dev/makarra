@@ -58,7 +58,8 @@ private struct UnreachableTransport: HTTPTransport {
 private final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
     enum Reply: Sendable {
         case answer(String)
-        case hold
+        case hold(String)
+        case fail(URLError.Code)
     }
 
     private let lock = NSLock()
@@ -66,6 +67,8 @@ private final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
     private let url = URL(string: "https://makarra.example/") ?? URL(fileURLWithPath: "/")
     private var calls = 0
     private var held: [Int: CheckedContinuation<Void, any Error>] = [:]
+    /// Releases that arrived before the request stored its continuation.
+    private var releases: [Int: Result<Void, any Error>] = [:]
     private var startWaiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
 
     init(_ replies: [Reply]) {
@@ -84,21 +87,24 @@ private final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
         switch replies[min(index, replies.count - 1)] {
         case .answer(let body):
             return try answer(body)
-        case .hold:
+        case .fail(let code):
+            throw URLError(code)
+        case .hold(let body):
             try await withTaskCancellationHandler {
                 try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
-                    let stored = lock.withLock { () -> Bool in
-                        guard !Task.isCancelled else { return false }
+                    let early = lock.withLock { () -> Result<Void, any Error>? in
+                        if Task.isCancelled { return .failure(URLError(.cancelled)) }
+                        if let release = releases.removeValue(forKey: index) { return release }
                         held[index] = continuation
-                        return true
+                        return nil
                     }
-                    if !stored { continuation.resume(throwing: URLError(.cancelled)) }
+                    if let early { continuation.resume(with: early) }
                 }
             } onCancel: {
                 let continuation = lock.withLock { held.removeValue(forKey: index) }
                 continuation?.resume(throwing: URLError(.cancelled))
             }
-            throw URLError(.unknown)
+            return try answer(body)
         }
     }
 
@@ -118,8 +124,21 @@ private final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
 
     /// Fails a held request like a real outage, after a newer one already answered.
     func release(_ index: Int, with error: URLError) {
-        let continuation = lock.withLock { held.removeValue(forKey: index) }
-        continuation?.resume(throwing: error)
+        release(index, .failure(error))
+    }
+
+    /// Lets a held request through with its scripted body.
+    func release(_ index: Int) {
+        release(index, .success(()))
+    }
+
+    private func release(_ index: Int, _ outcome: Result<Void, any Error>) {
+        let continuation = lock.withLock { () -> CheckedContinuation<Void, any Error>? in
+            if let continuation = held.removeValue(forKey: index) { return continuation }
+            releases[index] = outcome
+            return nil
+        }
+        continuation?.resume(with: outcome)
     }
 
     private func answer(_ body: String) throws -> (Data, URLResponse) {
@@ -387,7 +406,7 @@ struct SessionTests {
     @Test func aCancelledTabLoadDoesNotShowTheOfflineBanner() async {
         let cache = makeCache()
         defer { cache.removeAll() }
-        let transport = ScriptedTransport([.answer(Fixture.weeks), .hold])
+        let transport = ScriptedTransport([.answer(Fixture.weeks), .hold(Fixture.weeks)])
         let session = LoginState(vault: MemoryVault(validToken), cache: cache) { tokens in
             APIClient(transport: transport, tokens: tokens)
         }
@@ -408,7 +427,7 @@ struct SessionTests {
     @Test func anOlderFailedReadDoesNotMarkStaleAfterANewerSuccess() async {
         let cache = makeCache()
         defer { cache.removeAll() }
-        let transport = ScriptedTransport([.hold, .answer(Fixture.weeks)])
+        let transport = ScriptedTransport([.hold(Fixture.weeks), .answer(Fixture.weeks)])
         let session = LoginState(vault: MemoryVault(validToken), cache: cache) { tokens in
             APIClient(transport: transport, tokens: tokens)
         }
@@ -425,6 +444,82 @@ struct SessionTests {
             return
         }
         #expect(session.cachedAt == nil)
+    }
+
+    /// A slow success settling after a newer success must not overwrite the newer cache entry.
+    @Test func anOlderSuccessDoesNotOverwriteANewerCacheEntry() async {
+        let cache = makeCache()
+        defer { cache.removeAll() }
+        let olderProfile = #"{"display_name":"old","height_cm":null,"weekly_strength_target":1,"latest_bodyweight":null}"#
+        let newerProfile = #"{"display_name":"new","height_cm":null,"weekly_strength_target":2,"latest_bodyweight":null}"#
+        let transport = ScriptedTransport([.hold(olderProfile), .answer(newerProfile)])
+        let session = LoginState(vault: MemoryVault(validToken), cache: cache) { tokens in
+            APIClient(transport: transport, tokens: tokens)
+        }
+
+        let older = Task { try await session.send(.profile) }
+        await transport.waitForStart(1)
+        _ = try? await session.send(.profile)
+        transport.release(0)
+        let olderResult = await older.result
+        #expect((try? olderResult.get())?.displayName == "old")
+
+        let entry = cache.load(for: LoginState.cacheKey(.profile), scope: OfflineCache.scope(for: validToken))
+        #expect(entry.flatMap { try? MakarraJSON.decode(Profile.self, from: $0.data) }?.displayName == "new")
+    }
+
+    /// A slow success settling after a newer outage must not clear that outage's banner or
+    /// overwrite the cache entry the banner was based on.
+    @Test func anOlderSuccessDoesNotClearANewerOutageBanner() async {
+        let cache = makeCache()
+        defer { cache.removeAll() }
+        let baseProfile = #"{"display_name":"base","height_cm":null,"weekly_strength_target":3,"latest_bodyweight":null}"#
+        let oldProfile = #"{"display_name":"old","height_cm":null,"weekly_strength_target":1,"latest_bodyweight":null}"#
+        let transport = ScriptedTransport([.answer(baseProfile), .hold(oldProfile), .fail(.notConnectedToInternet)])
+        let session = LoginState(vault: MemoryVault(validToken), cache: cache) { tokens in
+            APIClient(transport: transport, tokens: tokens)
+        }
+        _ = try? await session.send(.profile)
+        #expect(session.cachedAt == nil)
+
+        let older = Task { try await session.send(.profile) }
+        await transport.waitForStart(2)
+        _ = try? await session.send(.profile)
+        #expect(session.cachedAt != nil)
+
+        transport.release(1)
+        _ = try? await older.value
+        #expect(session.cachedAt != nil)
+        let entry = cache.load(for: LoginState.cacheKey(.profile), scope: OfflineCache.scope(for: validToken))
+        #expect(entry.flatMap { try? MakarraJSON.decode(Profile.self, from: $0.data) }?.displayName == "base")
+    }
+
+    /// Two concurrent reads of the same endpoint during a real outage both answer from the
+    /// cache instead of one failing just because a newer read is in flight.
+    @Test func concurrentReadsDuringARealOutageBothAnswerFromTheCache() async {
+        let cache = makeCache()
+        defer { cache.removeAll() }
+        let transport = ScriptedTransport([
+            .answer(Fixture.weeks),
+            .hold(Fixture.weeks),
+            .hold(Fixture.weeks),
+        ])
+        let session = LoginState(vault: MemoryVault(validToken), cache: cache) { tokens in
+            APIClient(transport: transport, tokens: tokens)
+        }
+        _ = try? await session.send(.weeks(8))
+
+        let first = Task { try await session.send(.weeks(8)) }
+        let second = Task { try await session.send(.weeks(8)) }
+        await transport.waitForStart(3)
+        transport.release(1, with: URLError(.notConnectedToInternet))
+        transport.release(2, with: URLError(.notConnectedToInternet))
+
+        let firstResult = await first.result
+        let secondResult = await second.result
+        #expect((try? firstResult.get())?.weeks.count == 3)
+        #expect((try? secondResult.get())?.weeks.count == 3)
+        #expect(session.cachedAt != nil)
     }
 
     /// A real outage still opens offline with the cached profile, and reconnect clears the banner.
