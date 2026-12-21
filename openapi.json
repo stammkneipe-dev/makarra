@@ -10916,6 +10916,354 @@
         }
       }
     },
+    "/trainer/templates": {
+      "get": {
+        "summary": "Private trainer template library",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      },
+      "parameters": [],
+      "post": {
+        "summary": "Save a private trainer template",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Session cookie and same-origin Origin header required.",
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "303": {
+            "description": "Return to dashboard"
+          },
+          "400": {
+            "description": "Invalid form"
+          },
+          "403": {
+            "description": "Wrong origin"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/trainer/templates/new": {
+      "get": {
+        "summary": "Create a program template",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/trainer/templates/{id}": {
+      "get": {
+        "summary": "Template and open links",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Edit a private trainer template",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Session cookie and same-origin Origin header required.",
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "303": {
+            "description": "Return to dashboard"
+          },
+          "400": {
+            "description": "Invalid form"
+          },
+          "403": {
+            "description": "Wrong origin"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/trainer/templates/{id}/edit": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Template editor",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/trainer/templates/{id}/duplicate": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Copy a template without sharing it",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Session cookie and same-origin Origin header required.",
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "303": {
+            "description": "Return to dashboard"
+          },
+          "400": {
+            "description": "Invalid form"
+          },
+          "403": {
+            "description": "Wrong origin"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/trainer/templates/{id}/share": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Create a single-use link to a snapshot",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Session cookie and same-origin Origin header required.",
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "303": {
+            "description": "Return to dashboard"
+          },
+          "400": {
+            "description": "Invalid form"
+          },
+          "403": {
+            "description": "Wrong origin"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/trainer/templates/links/{id}/revoke": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Withdraw a template link",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Session cookie and same-origin Origin header required.",
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "303": {
+            "description": "Return to dashboard"
+          },
+          "400": {
+            "description": "Invalid form"
+          },
+          "403": {
+            "description": "Wrong origin"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
+    "/trainer/import": {
+      "parameters": [],
+      "post": {
+        "summary": "Save a program copy without starting it or granting access",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "description": "Session cookie and same-origin Origin header required.",
+        "responses": {
+          "200": {
+            "description": "German HTML"
+          },
+          "302": {
+            "description": "Sign in"
+          },
+          "303": {
+            "description": "Return to dashboard"
+          },
+          "400": {
+            "description": "Invalid form"
+          },
+          "403": {
+            "description": "Wrong origin"
+          },
+          "404": {
+            "description": "Missing or not shared"
+          },
+          "503": {
+            "description": "Identity service unavailable"
+          }
+        }
+      }
+    },
     "/trainer/{owner}": {
       "parameters": [
         {

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { sessionUser } from "../auth";
 import { errorBody, unauthorizedBody } from "../http";
+import { templatePages } from "./trainer-templates";
 import { trainerViews } from "./trainer-views";
 import { coachForms } from "./coach-plans";
 import { requestRoutes, ROOT } from "./trainer";
@@ -36,6 +37,7 @@ export function trainerRoutes() {
   }
 
   app.route("/", requestRoutes());
+  app.route("/", templatePages());
   app.route("/", trainerViews());
   app.route("/", coachForms());
 
