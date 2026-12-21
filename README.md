@@ -126,11 +126,23 @@ Trainingslog fürs Studio: eine iPhone-App und ein Cloudflare Worker als Backend
 | `/robots.txt`, `/sitemap.xml` | Crawler-Regeln und Sitemap                                                                 |
 | `/login`                      | Anmeldung per OIDC über das stammkneipe-Konto (Ory, ADR-015), `noindex`                    |
 | `/dashboard`                  | API-Tokens für Coach oder KI-Agent anlegen. Session nötig, `noindex`, `no-store`           |
+| `/trainer`                    | Sportler, Traineranfragen und Freigaben                                                    |
+| `/trainer/templates`          | Private Planvorlagen erstellen, bearbeiten, duplizieren und teilen                         |
 | `/api/health`                 | Einziger öffentlicher API-Endpunkt. Alles andere unter `/api/` braucht einen Bearer-Token. |
 | `/mcp`                        | MCP-Server für KI-Agenten, siehe unten                                                     |
 | `/oauth/*`, `/.well-known/*`  | OAuth für MCP-Clients: Anmeldung, Freigabe, Token, Registrierung, Metadaten                |
 
 Favicon, OG-Bild und Screenshots liegen in `public/` und laufen über Workers Static Assets, ohne den Worker.
+
+## Planvorlagen teilen
+
+1. Öffne im Dashboard **Trainer**, dann **Planvorlagen** und **Neue Vorlage**.
+2. Gib Dauer und Einheiten pro Woche an. Wähle die Übungen aus dem Katalog. Der Editor braucht JavaScript.
+3. Lege Sätze, Wiederholungen und Pausen fest. Das Startgewicht ist optional. Bei Kurzhanteln gilt es pro Hantel.
+4. Speichere die Vorlage. Wähle **Link für eine Person erstellen** und sende den Link direkt an diese Person.
+5. Erstelle für jede weitere Person einen neuen Link. Unter **Offene Links** kannst du einzelne Links zurückziehen.
+
+Jeder Link gilt einmal für sieben Tage. Wer den Link hat, kann den Plan nach der Anmeldung prüfen. Erst **In meine Programme übernehmen** speichert eine eigene Kopie. Das laufende Programm bleibt aktiv. Änderungen an der Vorlage wirken sich auf künftige Links aus. Du erhältst keinen Zugriff auf Trainingsdaten.
 
 ## MCP
 
