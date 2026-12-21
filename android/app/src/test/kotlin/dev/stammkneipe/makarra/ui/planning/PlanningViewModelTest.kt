@@ -6,6 +6,7 @@ import dev.stammkneipe.makarra.data.OutboxFlusher
 import dev.stammkneipe.makarra.data.PatchTemplatePayload
 import dev.stammkneipe.makarra.data.encodeOutboxPayload
 import dev.stammkneipe.makarra.model.ApiFailure
+import dev.stammkneipe.makarra.model.EndurancePlan
 import dev.stammkneipe.makarra.model.ErrorBody
 import dev.stammkneipe.makarra.model.ErrorCode
 import dev.stammkneipe.makarra.model.ExerciseKind
@@ -68,6 +69,19 @@ class PlanningViewModelTest {
                 model.state.value.today
                     ?.iso,
             )
+        }
+
+    @Test
+    fun loadBringsEnduranceDraftsAlongsideStrengthPlans() =
+        runTest {
+            val model = PlanListViewModel(api, PlanningFakeMirror(api), planningQueue(MemoryOutbox()) {}, TestClock())
+            api.enduranceReply = { listOf(endurancePlan("e1", "2026-12-09")) }
+
+            model.load()
+
+            assertEquals(1, api.enduranceCalls)
+            val endurance = assertIs<Load.Ready<List<EndurancePlan>>>(model.state.value.endurancePlans)
+            assertEquals(listOf("e1"), endurance.value.map { it.id })
         }
 
     @Test

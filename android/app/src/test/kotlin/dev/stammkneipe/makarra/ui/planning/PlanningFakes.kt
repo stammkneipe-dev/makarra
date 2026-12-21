@@ -1,6 +1,11 @@
 package dev.stammkneipe.makarra.ui.planning
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.EnduranceBlock
+import dev.stammkneipe.makarra.model.EnduranceDiscipline
+import dev.stammkneipe.makarra.model.EndurancePlan
+import dev.stammkneipe.makarra.model.EnduranceRecipe
+import dev.stammkneipe.makarra.model.EnduranceStep
 import dev.stammkneipe.makarra.model.ErrorBody
 import dev.stammkneipe.makarra.model.ErrorCode
 import dev.stammkneipe.makarra.model.ErrorDetails
@@ -90,6 +95,17 @@ internal class PlanningFakeApi : MakarraApi by unexpected {
     ): List<Plan> {
         calls += "plans ${from.iso} ${to.iso}"
         return plansReply()
+    }
+
+    var enduranceReply: () -> List<EndurancePlan> = { emptyList() }
+    var enduranceCalls = 0
+
+    override suspend fun endurancePlans(
+        from: CalendarDate,
+        to: CalendarDate,
+    ): List<EndurancePlan> {
+        enduranceCalls += 1
+        return enduranceReply()
     }
 
     override suspend fun updatePlanStatus(
@@ -346,6 +362,27 @@ internal fun planningQueue(
     exclusive: suspend (suspend () -> Unit) -> Unit = { it() },
     flush: suspend () -> Unit = {},
 ) = PlanningQueue(outbox, flush, exclusive)
+
+internal fun endurancePlan(
+    id: String,
+    iso: String,
+): EndurancePlan =
+    EndurancePlan(
+        id = id,
+        plannedOn = CalendarDate(iso),
+        title = "Lauf",
+        discipline = EnduranceDiscipline.Run,
+        recipeVersion = 1,
+        recipe =
+            EnduranceRecipe(
+                version = 1,
+                discipline = EnduranceDiscipline.Run,
+                blocks = listOf(EnduranceBlock(1, listOf(EnduranceStep(role = "work", durationS = 600)))),
+            ),
+        revision = 1,
+        createdAt = "2026-12-08T00:00:00Z",
+        updatedAt = "2026-12-08T00:00:00Z",
+    )
 
 internal fun plan(
     id: String,

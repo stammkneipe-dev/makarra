@@ -86,6 +86,7 @@ fun PlanListScreen(
             header?.invoke(this)
             week?.invoke(this)
             plans(state, actions, info::show, flags)
+            endurancePlans(state, flags)
             item {
                 ProminentButton(
                     onClick = { actions.newPlan(selectedDay) },
@@ -123,6 +124,20 @@ private fun LazyListScope.plans(
                 }
             }
         }
+    }
+}
+
+/** Read-only endurance units of the displayed range or day, hidden on a Worker without them. */
+private fun LazyListScope.endurancePlans(
+    state: PlanListState,
+    flags: PlanListFlags,
+) {
+    val all = (state.endurancePlans as? Load.Ready)?.value ?: return
+    val shown = flags.selectedDay?.let { day -> all.filter { it.plannedOn == day } } ?: all
+    if (shown.isEmpty()) return
+    item { DashSectionTitle(stringResource(R.string.endurance_title)) }
+    items(shown, key = { "endurance-${it.id}" }) { plan ->
+        EndurancePlanCard(plan, showsDate = flags.selectedDay == null)
     }
 }
 

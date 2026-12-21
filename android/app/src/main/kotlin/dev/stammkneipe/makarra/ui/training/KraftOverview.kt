@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.EndurancePlan
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanStatus
@@ -35,6 +36,7 @@ import dev.stammkneipe.makarra.ui.LocalTabOpen
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.ExerciseInfoHost
 import dev.stammkneipe.makarra.ui.exercises.rememberExerciseInfoController
+import dev.stammkneipe.makarra.ui.planning.EndurancePlanCard
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.PlanExerciseRows
@@ -81,7 +83,9 @@ fun KraftOverview(
     val todayFirst = KraftLayout.todayFirst(todayPlans, run)
     val openTab = LocalTabOpen.current
     val program = programSection(models.programs, models.programActions(nav, openTab, starter, currentLocale()))
-    val day = TodayView(plansState.plans, todayPlans, run, todayFirst)
+    val endurancePlans = (plansState.endurancePlans as? Load.Ready)?.value.orEmpty()
+    val enduranceToday = endurancePlans.filter { plan -> plansState.today == plan.plannedOn }
+    val day = TodayView(plansState.plans, todayPlans, run, todayFirst, enduranceToday)
 
     // iOS KraftView: the program goes first only when its next session is the way in today.
     LazyColumn(
@@ -113,6 +117,7 @@ private class TodayView(
     val open: List<Plan>,
     val run: ProgramRun?,
     val todayFirst: Boolean,
+    val endurance: List<EndurancePlan>,
 )
 
 private class KraftModels(
@@ -235,6 +240,7 @@ private fun LazyListScope.todaySection(
                         }
                     }
             }
+            day.endurance.forEach { plan -> EndurancePlanCard(plan) }
         }
     }
 }
