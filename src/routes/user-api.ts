@@ -7,8 +7,7 @@ import { profileRoutes } from "./profile";
 import { sessionEntryRoutes } from "./session-entries";
 import { sessionRoutes } from "./sessions";
 import { statsRoutes } from "./stats";
-import type { Clock } from "./training-support";
-import { requireUser } from "./training-support";
+import { requireUser, type Clock } from "./training-support";
 
 /** Every route scoped to the bearer token's user. */
 export function userApiRoutes(clock: Clock): Hono<{ Bindings: Env }> {
@@ -29,6 +28,7 @@ export function userApiRoutes(clock: Clock): Hono<{ Bindings: Env }> {
     "/api/profile/*",
     "/api/export/*",
     "/api/account/*",
+    "/api/strava/*",
   ])
     app.use(path, requireUser);
 
@@ -38,7 +38,7 @@ export function userApiRoutes(clock: Clock): Hono<{ Bindings: Env }> {
   app.route("/", sessionEntryRoutes());
   app.route("/", bodyRoutes(clock));
   app.route("/", statsRoutes(clock));
-  app.route("/", profileRoutes());
+  app.route("/", profileRoutes(clock));
   app.route("/", accountRoutes());
 
   return app;

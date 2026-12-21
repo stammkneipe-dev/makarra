@@ -50,7 +50,7 @@ export function connectionRoutes(): Hono<TrainingEnv> {
     const [grants, tokens, overview] = await Promise.all([
       grantViews(c.env, session.userId),
       userApiTokens(c.env.DB, identityGate(c.env), session.userId),
-      dashboardOverview(c.env.DB, session.userId, now, locale),
+      dashboardOverview(c.env, session.userId, now, locale),
     ]);
 
     return c.html(dashboardPage(grants, { ...tokens, now }, overview));

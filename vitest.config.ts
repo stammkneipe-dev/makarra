@@ -38,6 +38,14 @@ const OIDC_BINDINGS = {
   OAUTH_ISSUER: "http://localhost:8787",
 };
 
+// The Strava integration is on in tests with throwaway values; the provider double in
+// test/strava-provider.ts answers over the outbound router, never the real API.
+const STRAVA_BINDINGS = {
+  STRAVA_CLIENT_ID: "test-client",
+  STRAVA_CLIENT_SECRET: "test-secret",
+  STRAVA_TOKEN_KEY: "test-token-key",
+};
+
 // The identity gate double (test/identity-gate.ts) checks the header secret like Traefik does.
 const IDENTITY_GATE_SECRET = "test-gate-secret";
 
@@ -85,6 +93,7 @@ interface AuxiliaryScripts {
   readonly talos: string;
   readonly keto: string;
   readonly billing: string;
+  readonly strava: string;
 }
 
 /**
@@ -98,7 +107,16 @@ function auxiliaryWorkers(scripts: AuxiliaryScripts) {
       modules: true,
       script: scripts.router,
       compatibilityDate: "2026-11-26",
-      serviceBindings: { OIDC_PROVIDER: { name: "oidc-provider", entrypoint: "OidcProvider" } },
+      serviceBindings: {
+        OIDC_PROVIDER: { name: "oidc-provider", entrypoint: "OidcProvider" },
+        STRAVA_PROVIDER: { name: "strava-provider", entrypoint: "StravaProvider" },
+      },
+    },
+    {
+      name: "strava-provider",
+      modules: true,
+      script: scripts.strava,
+      compatibilityDate: "2026-11-26",
     },
     {
       name: "oidc-provider",
@@ -231,6 +249,7 @@ function testFileBindings(
     TEST_KOTLIN_MAIN_SOURCES: kotlinMainSources("android", "android"),
     TEST_WEEK_DISPLAY_HISTORY: weekDisplayHistory(),
     ...OIDC_BINDINGS,
+    ...STRAVA_BINDINGS,
     IDENTITY_GATE_SECRET,
   };
 }
@@ -248,6 +267,7 @@ export default defineConfig(async () => {
     talos: await auxiliaryScript("test/talos-double.ts"),
     keto: await auxiliaryScript("test/keto-double.ts"),
     billing: await auxiliaryScript("test/billing-double.ts"),
+    strava: await auxiliaryScript("test/strava-provider.ts"),
   };
 
   return {

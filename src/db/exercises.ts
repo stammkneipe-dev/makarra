@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { localizeExercise } from "../domain/exercise-locale";
 import type { ExerciseName } from "../domain/own-exercise";
 import {
@@ -138,6 +139,42 @@ export async function exerciseNames(
   for (const raw of result.results) names.push(exerciseNameRowSchema.parse(raw));
 
   return names;
+}
+
+/** Kind per id for the catalog and the user's own exercises; an unknown id stays absent. */
+export async function exerciseKinds(
+  db: Readonly<D1Database>,
+  userId: string,
+  ids: readonly string[],
+): Promise<Record<string, ExerciseKind>> {
+  const unique = [...new Set(ids)];
+
+  if (unique.length === 0) return {};
+
+  const placeholders = unique.map((_, index) => "?" + (index + 1)).join(", ");
+
+  const result = await db
+    .prepare(
+      "SELECT id, kind FROM exercises WHERE id IN (" +
+        placeholders +
+        ") AND (user_id IS NULL OR user_id = ?" +
+        (unique.length + 1) +
+        ")",
+    )
+    .bind(...unique, userId)
+    .all();
+
+  const kinds: Record<string, ExerciseKind> = {};
+
+  for (const raw of result.results) {
+    const row = z
+      .object({ id: z.string(), kind: z.enum(["strength", "bike", "cardio"]) })
+      .parse(raw);
+
+    kinds[row.id] = row.kind;
+  }
+
+  return kinds;
 }
 
 /** Finds a global or own exercise, archived too; another user's custom exercise reads as missing. */

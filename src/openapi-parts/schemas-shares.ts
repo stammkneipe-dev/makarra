@@ -23,7 +23,10 @@ const pending = {
 
 const shareEntries = { type: "array", items: { $ref: "#/components/schemas/ShareEntry" } };
 
+import { stravaSchemas } from "./strava-schemas";
+
 export const shareSchemas = {
+  ...stravaSchemas,
   RequestSelection: {
     type: "object",
     additionalProperties: false,

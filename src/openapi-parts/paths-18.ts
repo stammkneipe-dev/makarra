@@ -3,7 +3,10 @@ const errorResponse = (description: string) => ({
   content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
 });
 
+import { stravaPaths } from "./strava";
+
 export const paths18 = {
+  ...stravaPaths,
   "/api/stats/muscles": {
     get: {
       summary: "Sets per muscle group and ISO week",

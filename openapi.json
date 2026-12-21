@@ -4066,6 +4066,179 @@
           }
         }
       },
+      "StravaConnection": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "False while the deployment has no Strava client."
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "connected_at": {
+            "type": ["string", "null"]
+          },
+          "scope": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["enabled", "connected", "connected_at", "scope"]
+      },
+      "StravaPreviewRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "type": "string"
+          },
+          "start": {
+            "type": ["object", "null"],
+            "description": "The confirmed wall clock and UTC offset; null until the dialog has both.",
+            "properties": {
+              "local": {
+                "type": "string",
+                "description": "YYYY-MM-DDTHH:MM local wall clock"
+              },
+              "utc_offset_s": {
+                "type": ["integer", "null"],
+                "description": "Seconds east of UTC"
+              }
+            },
+            "required": ["local", "utc_offset_s"]
+          },
+          "elapsed_s": {
+            "type": ["integer", "null"],
+            "description": "Confirmed total seconds including pauses; bike and swim propose their duration."
+          },
+          "include_sets": {
+            "type": "boolean",
+            "description": "Adds the optional local set preview."
+          }
+        },
+        "required": ["session_id", "start", "elapsed_s"]
+      },
+      "StravaExportRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "type": "string"
+          },
+          "start": {
+            "type": ["object", "null"],
+            "description": "The confirmed wall clock and UTC offset; null until the dialog has both.",
+            "properties": {
+              "local": {
+                "type": "string",
+                "description": "YYYY-MM-DDTHH:MM local wall clock"
+              },
+              "utc_offset_s": {
+                "type": ["integer", "null"],
+                "description": "Seconds east of UTC"
+              }
+            },
+            "required": ["local", "utc_offset_s"]
+          },
+          "elapsed_s": {
+            "type": ["integer", "null"]
+          },
+          "visibility": {
+            "type": "string",
+            "enum": ["account_default", "followers_only", "only_me"],
+            "description": "account_default omits the field; the activity can then be public."
+          }
+        },
+        "required": ["session_id", "start", "elapsed_s", "visibility"]
+      },
+      "StravaExportRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "sport_type": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": ["account_default", "followers_only", "only_me"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "sent", "unknown", "failed"]
+          },
+          "strava_activity_id": {
+            "type": ["string", "null"]
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "sport_type",
+          "visibility",
+          "status",
+          "strava_activity_id",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "StravaExportResponse": {
+        "type": "object",
+        "properties": {
+          "export": {
+            "$ref": "#/components/schemas/StravaExportRecord"
+          }
+        },
+        "required": ["export"]
+      },
+      "StravaPreviewResponse": {
+        "type": "object",
+        "description": "The S1 preview: incomplete with missing fields, invalid with issues, or ready with a summary.",
+        "properties": {
+          "preview": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": ["incomplete", "invalid", "ready"]
+              },
+              "missing": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "issues": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "summary": {
+                "type": "object"
+              },
+              "sets": {
+                "type": ["array", "null"],
+                "items": {
+                  "type": "object"
+                }
+              }
+            },
+            "required": ["status"]
+          }
+        },
+        "required": ["preview"]
+      },
       "RequestSelection": {
         "type": "object",
         "additionalProperties": false,
@@ -7692,6 +7865,494 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/strava/connection": {
+      "get": {
+        "summary": "Strava connection state and feature flag",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Connection state; never a token or athlete id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StravaConnection"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Disconnect Strava: revoke and delete the stored tokens",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Disconnected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "disconnected": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown id, or the Strava integration is off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/strava/preview": {
+      "post": {
+        "summary": "Local Strava preview of one own session",
+        "description": "No network. Returns the missing or invalid fields, or the approved summary and optional set preview.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StravaPreviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StravaPreviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown id, or the Strava integration is off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/strava/exports": {
+      "post": {
+        "summary": "Send one session to Strava",
+        "description": "Reserves the session locally first, then POSTs the prepared form with the stored token. A repeated call never sends twice: a sent export replays with X-Idempotent-Replay, any other state is a conflict.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StravaExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Already sent; the same answer, no second POST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StravaExportResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StravaExportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The preview is not ready",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown id, or the Strava integration is off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already exported, pending, or not connected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Strava refused or the result is unclear; do not resend blindly",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/strava/exports/{sessionId}": {
+      "get": {
+        "summary": "The export record of one session",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StravaExportResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown id, or the Strava integration is off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/strava/connect": {
+      "get": {
+        "summary": "Start the Strava authorization (browser session)",
+        "description": "One-time state bound to the session and callback. Asks exactly activity:write. client=ios or android returns to makarra://strava/connected.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "client",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["web", "ios", "android"]
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to Strava, or to /login without a session"
+          },
+          "404": {
+            "description": "The integration is off"
+          }
+        }
+      }
+    },
+    "/strava/callback": {
+      "get": {
+        "summary": "Strava callback: exchange the code in the Worker",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Back to the dashboard or the app, with a status"
+          },
+          "404": {
+            "description": "The integration is off"
+          }
+        }
+      }
+    },
+    "/strava/disconnect": {
+      "post": {
+        "summary": "Disconnect Strava (browser session)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Back to /dashboard"
+          },
+          "404": {
+            "description": "The integration is off"
+          }
+        }
+      }
+    },
+    "/strava/export": {
+      "get": {
+        "summary": "Export entry: recent sessions and their export state (browser session)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTML list"
+          },
+          "302": {
+            "description": "To /login without a session"
+          },
+          "404": {
+            "description": "The integration is off"
+          }
+        }
+      }
+    },
+    "/strava/export/{id}": {
+      "get": {
+        "summary": "Preview and confirm one session (browser session)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTML form with the preview"
+          },
+          "302": {
+            "description": "To /login without a session"
+          },
+          "404": {
+            "description": "Unknown session or the integration is off"
+          }
+        }
+      },
+      "post": {
+        "summary": "Preview or send one session (browser session)",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": ["preview", "send"]
+                  },
+                  "start_local": {
+                    "type": "string"
+                  },
+                  "utc_offset_min": {
+                    "type": "integer"
+                  },
+                  "elapsed_min": {
+                    "type": "string"
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": ["account_default", "followers_only", "only_me"]
+                  }
+                },
+                "required": ["action", "start_local", "utc_offset_min", "elapsed_min", "visibility"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTML with the preview"
+          },
+          "302": {
+            "description": "Back to the session page, or to /login"
+          },
+          "404": {
+            "description": "Unknown session or the integration is off"
           }
         }
       }
