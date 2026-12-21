@@ -179,6 +179,9 @@ struct APIClient: Sendable {
             (data, response) = try await transport.send(request)
         } catch let error as URLError {
             throw .transport(error.code)
+        } catch is CancellationError {
+            // A cancelled task is not a network failure; keep its meaning for the offline cache.
+            throw .transport(.cancelled)
         } catch {
             throw .transport(.unknown)
         }
@@ -201,6 +204,9 @@ struct APIClient: Sendable {
             (lines, response) = try await transport.lines(request)
         } catch let error as URLError {
             throw .transport(error.code)
+        } catch is CancellationError {
+            // A cancelled task is not a network failure; keep its meaning for the offline cache.
+            throw .transport(.cancelled)
         } catch {
             throw .transport(.unknown)
         }
