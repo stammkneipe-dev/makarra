@@ -7,6 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -78,6 +80,7 @@ import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.SessionExercise
 import dev.stammkneipe.makarra.model.SetEntry
 import dev.stammkneipe.makarra.model.SetType
+import dev.stammkneipe.makarra.model.StravaConnection
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.TemplateExercise
@@ -140,6 +143,8 @@ import dev.stammkneipe.makarra.ui.stats.heatmapSections
 import dev.stammkneipe.makarra.ui.tracking.HistoryActions
 import dev.stammkneipe.makarra.ui.tracking.HistoryScreen
 import dev.stammkneipe.makarra.ui.tracking.HistoryState
+import dev.stammkneipe.makarra.ui.tracking.StravaExportDialog
+import dev.stammkneipe.makarra.ui.tracking.StravaExportHandle
 import dev.stammkneipe.makarra.ui.training.BodyMap
 import dev.stammkneipe.makarra.ui.training.LiveActions
 import dev.stammkneipe.makarra.ui.training.LiveState
@@ -189,6 +194,7 @@ class DemoActivity : ComponentActivity() {
                     SCENE_SETTINGS -> SettingsScene()
                     SCENE_EXERCISE -> ExerciseScene()
                     SCENE_SHARE -> ShareScene()
+                    SCENE_STRAVA -> StravaScene()
                     SCENE_ONBOARDING -> OnboardingScene(intent.getStringExtra(EXTRA_STEP))
                     ParityScenes.LIVE, ParityScenes.POSTED, ParityScenes.PICKER, ParityScenes.DETAIL -> ParityScene(scene)
                     in ParityBScenes.all -> ParityBScene(scene)
@@ -228,6 +234,7 @@ class DemoActivity : ComponentActivity() {
         const val SCENE_SETTINGS = "settings"
         const val SCENE_EXERCISE = "exercise"
         const val SCENE_SHARE = "share"
+        const val SCENE_STRAVA = "strava"
         const val SCENE_ONBOARDING = "onboarding"
         const val SCENE_NAV_TODAY = NavScenes.TODAY
         const val SCENE_NAV_PLAN = NavScenes.PLAN
@@ -1181,6 +1188,15 @@ internal object StoreHistoryActions : HistoryActions {
     override fun dismissFailure() = Unit
 }
 
+/** The real export dialog over the demo API: the form, then the preview after "Vorschau". */
+@Composable
+private fun StravaScene() {
+    val session = storeSession("demo-strava", "2026-12-14", "Bankdrücken")
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        StravaExportDialog(session, StravaExportHandle(demoStravaApi), close = {})
+    }
+}
+
 @Composable
 private fun HistoryScene() {
     HistoryScreen(
@@ -1266,6 +1282,7 @@ private fun SettingsScene() {
                 suggestWarmups = true,
                 keepScreenOn = true,
                 reminder = true,
+                strava = StravaConnection(enabled = true, connected = true),
             ),
         actions = NoOpSettingsActions,
         entries =

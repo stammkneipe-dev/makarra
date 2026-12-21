@@ -50,6 +50,8 @@ enum WebPage: Equatable, Sendable {
     case mcpSetup
     /// Starts the OIDC flow; the app opens it in `ASWebAuthenticationSession`, not Safari.
     case oidcStart(String)
+    /// Starts the Strava connection in the browser sheet; the callback returns to the app scheme.
+    case stravaConnect
 
     var path: String {
         switch self {
@@ -57,6 +59,7 @@ enum WebPage: Equatable, Sendable {
         case .dashboard, .apiTokens: "/dashboard"
         case .mcpSetup: "/mcp-setup"
         case .oidcStart(let provider): "/auth/oidc/\(provider)/start"
+        case .stravaConnect: "/strava/connect"
         }
     }
 

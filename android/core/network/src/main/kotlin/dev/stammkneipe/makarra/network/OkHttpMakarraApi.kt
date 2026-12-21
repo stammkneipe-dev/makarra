@@ -68,6 +68,13 @@ import dev.stammkneipe.makarra.model.SessionProposal
 import dev.stammkneipe.makarra.model.SessionProposalEntry
 import dev.stammkneipe.makarra.model.SetEntry
 import dev.stammkneipe.makarra.model.SetPatch
+import dev.stammkneipe.makarra.model.StravaConnection
+import dev.stammkneipe.makarra.model.StravaExportRecord
+import dev.stammkneipe.makarra.model.StravaExportRequest
+import dev.stammkneipe.makarra.model.StravaExportResponse
+import dev.stammkneipe.makarra.model.StravaPreview
+import dev.stammkneipe.makarra.model.StravaPreviewRequest
+import dev.stammkneipe.makarra.model.StravaPreviewResponse
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.SwimSession
 import dev.stammkneipe.makarra.model.Template
@@ -722,6 +729,44 @@ class OkHttpMakarraApi(
             decode(IssuedToken.serializer(), it)
         }
     }
+
+    override suspend fun stravaConnection(): StravaConnection =
+        get(
+            StravaConnection.serializer(),
+            "api",
+            "strava",
+            "connection",
+        )
+
+    override suspend fun stravaPreview(request: StravaPreviewRequest): StravaPreview {
+        val route =
+            Route(
+                "POST",
+                path("api", "strava", "preview"),
+                body = encode(StravaPreviewRequest.serializer(), request),
+            )
+        return call(route) { decode(StravaPreviewResponse.serializer(), it).preview }
+    }
+
+    override suspend fun stravaExport(request: StravaExportRequest): StravaExportRecord {
+        val route =
+            Route(
+                "POST",
+                path("api", "strava", "exports"),
+                body = encode(StravaExportRequest.serializer(), request),
+            )
+        return call(route) { decode(StravaExportResponse.serializer(), it).record }
+    }
+
+    override suspend fun stravaExportRecord(sessionId: String): StravaExportRecord? =
+        try {
+            get(StravaExportResponse.serializer(), "api", "strava", "exports", sessionId).record
+        } catch (notFound: ApiFailure.NotFound) {
+            // A 404 means "no export yet"; anything else stays an error.
+            if (notFound.body.code == ErrorCode.NotFound) null else throw notFound
+        }
+
+    override suspend fun disconnectStrava() = delete("api", "strava", "connection")
 
     private suspend fun <T> get(
         serializer: KSerializer<T>,

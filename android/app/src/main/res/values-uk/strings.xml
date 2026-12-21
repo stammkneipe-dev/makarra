@@ -1022,4 +1022,24 @@
     <string name="settings_joint_elbow">Лікоть</string>
     <string name="settings_joint_neck">Шия</string>
     <string name="settings_limitations_hint">Наразі нові плани й пропозиції оминають лише вправи, що сильно навантажують коліно. Інші ділянки зберігаються, але ще не фільтруються. Це не замінює порад лікаря чи фізіотерапевта.</string>
+    <string name="strava_title">Strava</string>
+    <string name="strava_connect">Підключити Strava</string>
+    <string name="strava_disconnect">Від’єднати</string>
+    <string name="strava_connected">Підключено</string>
+    <string name="strava_hint">Makarra просить лише дозвіл на створення активності. Вона не читає дані Strava.</string>
+    <string name="strava_export_title">Експортувати в Strava</string>
+    <string name="strava_start_time">Час початку (HH:MM)</string>
+    <string name="strava_duration_minutes">Тривалість у хвилинах</string>
+    <string name="strava_visibility">Видимість</string>
+    <string name="strava_visibility_default">Типове налаштування Strava</string>
+    <string name="strava_visibility_followers">Лише підписники</string>
+    <string name="strava_visibility_only_me">Лише я</string>
+    <string name="strava_visibility_hint">Може бути публічним залежно від вашого акаунта Strava.</string>
+    <string name="strava_preview">Попередній перегляд</string>
+    <string name="strava_send_now">Надіслати зараз</string>
+    <string name="strava_preview_duration">Тривалість: %1$d хв.</string>
+    <string name="strava_result_sent">Надіслано.</string>
+    <string name="strava_result_pending">Надсилання триває або перервалося. Перевірте в Strava.</string>
+    <string name="strava_result_unknown">Результат невідомий. Перевірте в Strava; не надсилайте ще раз.</string>
+    <string name="strava_result_failed">Strava відхилив. Повторного надсилання не буде.</string>
 </resources>

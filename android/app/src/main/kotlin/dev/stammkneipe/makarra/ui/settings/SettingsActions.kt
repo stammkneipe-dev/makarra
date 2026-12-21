@@ -39,6 +39,11 @@ interface SettingsActions {
 
     fun redeem(code: String)
 
+    /** Opens Strava's authorization in the browser; the app returns through makarra://. */
+    fun connectStrava() = Unit
+
+    fun disconnectStrava() = Unit
+
     fun delete()
 
     /** "Abmelden": the one sign-out of PLAN.md section 10 (token, draft, mirror, outbox), this device only. */

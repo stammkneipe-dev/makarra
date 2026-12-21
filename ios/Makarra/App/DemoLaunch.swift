@@ -400,6 +400,14 @@ private struct DemoTransport: HTTPTransport {
     func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
         if demo == .offline { throw URLError(.notConnectedToInternet) }
         let url = request.url ?? URL(fileURLWithPath: "/")
+        // The Strava preview and send are writes; the demo answers them with fixed, private data.
+        if request.httpMethod == "POST", url.path == "/api/strava/preview" {
+            let day = yesterday
+            return demoAnswer(url, #"{"preview":{"status":"ready","summary":{"sport":"WeightTraining","title":"Krafttraining","start":{"local":"\#(day)T18:00","utc_offset_s":3600,"utc":"\#(day)T17:00:00.000Z"},"elapsed_s":2520,"distance_m":null}}}"#)
+        }
+        if request.httpMethod == "POST", url.path == "/api/strava/exports" {
+            return demoAnswer(url, #"{"export":{"id":"strava-1","session_id":"s-1","sport_type":"WeightTraining","visibility":"only_me","status":"sent","strava_activity_id":"21234316","created_at":"2026-12-14T18:00:00.000Z","updated_at":"2026-12-14T18:00:01.000Z"}}"#)
+        }
         // The restore stays fast so the tabs appear at once; the screens' own reads are held.
         let restorePath = url.path() == "/api/profile" || url.path() == "/api/export"
         if request.httpMethod == "GET", !restorePath, DemoLaunch.delayMilliseconds > 0 {
@@ -423,6 +431,18 @@ private struct DemoTransport: HTTPTransport {
         let body = plansReady ? api.readyPlan : request.httpMethod == "GET" || writesProfile ? api.body(path: url.path(), type: type) : nil
         let response = HTTPURLResponse(url: url, statusCode: body == nil ? 404 : 200, httpVersion: nil, headerFields: nil)
         return (Data((body ?? DemoAPI.notFound).utf8), response ?? URLResponse())
+    }
+
+    private var yesterday: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: Date().addingTimeInterval(-86_400))
+    }
+
+    private func demoAnswer(_ url: URL, _ body: String, status: Int = 200) -> (Data, URLResponse) {
+        let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)
+        return (Data(body.utf8), response ?? URLResponse())
     }
 }
 
@@ -489,6 +509,8 @@ private struct DemoAPI {
         case ["api", "program-runs", "current"]: return #"{"run":null}"#
         case ["api", "program-runs"]: return #"{"runs":[]}"#
         case ["api", "entitlement"]: return #"{"tier":"none"}"#
+        case ["api", "strava", "connection"]:
+            return #"{"enabled":true,"connected":true,"connected_at":"\#(day(-1))T18:00:00.000Z","scope":"activity:write"}"#
         case ["api", "stats", "progression"]: return #"{"exercises":[]}"#
         case ["api", "stats", "muscles"]: return #"{"weeks":[],"summary":[]}"#
         case ["api", "stats", "weeks"]:

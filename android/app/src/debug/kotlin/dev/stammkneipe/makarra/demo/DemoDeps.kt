@@ -16,6 +16,13 @@ import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.StravaExportRecord
+import dev.stammkneipe.makarra.model.StravaExportStatus
+import dev.stammkneipe.makarra.model.StravaPreview
+import dev.stammkneipe.makarra.model.StravaPreviewStart
+import dev.stammkneipe.makarra.model.StravaPreviewStatus
+import dev.stammkneipe.makarra.model.StravaPreviewSummary
+import dev.stammkneipe.makarra.model.StravaVisibility
 import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.training.EffectHandler
@@ -207,9 +214,45 @@ internal fun demoSettingsDeps(): SettingsDeps {
         }
     return SettingsDeps(
         api = demoApi,
+        baseUrl = "https://makarra.stammkneipe.dev",
         profiles = profiles,
         local = SettingsLocal(TrainingPrefs.Defaults, DemoReminder()),
         onSignedOut = {},
         gyms = GymStore(demoApi) {},
     )
 }
+
+/** Only the Strava methods the export dialog reads; everything else fails like any missing demo answer. */
+val demoStravaApi: MakarraApi =
+    // SAFETY: the proxy is created for exactly the MakarraApi interface, so the cast cannot fail.
+    Proxy.newProxyInstance(MakarraApi::class.java.classLoader, arrayOf(MakarraApi::class.java)) { proxy, method, _ ->
+        when (method.name) {
+            "stravaExportRecord" -> null
+            "stravaPreview" ->
+                StravaPreview(
+                    status = StravaPreviewStatus.Ready,
+                    summary =
+                        StravaPreviewSummary(
+                            sport = "WeightTraining",
+                            title = "Krafttraining",
+                            start = StravaPreviewStart("2026-12-14T18:00", 3600, "2026-12-14T17:00:00.000Z"),
+                            elapsedS = 2520,
+                        ),
+                )
+            "stravaExport" ->
+                StravaExportRecord(
+                    id = "demo-strava-1",
+                    sessionId = "demo-strava",
+                    sportType = "WeightTraining",
+                    visibility = StravaVisibility.OnlyMe,
+                    status = StravaExportStatus.Sent,
+                    stravaActivityId = "21234316",
+                    createdAt = "2026-12-14T18:00:00Z",
+                    updatedAt = "2026-12-14T18:00:01Z",
+                )
+            "toString" -> "DemoStravaApi"
+            "hashCode" -> System.identityHashCode(proxy)
+            "equals" -> false
+            else -> error("demo: " + method.name + " is not available")
+        }
+    } as MakarraApi

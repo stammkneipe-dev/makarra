@@ -129,6 +129,8 @@ data class DetailContext(
     val week: WeekStat?,
     val onAddExercise: () -> Unit,
     val onBack: () -> Unit,
+    /** The Strava export entry; null in previews and tests without the API. */
+    val strava: StravaExportHandle? = null,
 )
 
 /** A read-only exercise: its name, the superset letter, and one line per set. */

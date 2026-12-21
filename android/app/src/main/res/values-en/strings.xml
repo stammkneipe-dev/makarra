@@ -1016,4 +1016,24 @@
     <string name="settings_joint_elbow">Elbow</string>
     <string name="settings_joint_neck">Neck</string>
     <string name="settings_limitations_hint">For now, new plans and suggestions only avoid exercises that load the knee heavily. Other areas are stored but not filtered yet. This does not replace medical or physiotherapy advice.</string>
+    <string name="strava_title">Strava</string>
+    <string name="strava_connect">Connect Strava</string>
+    <string name="strava_disconnect">Disconnect</string>
+    <string name="strava_connected">Connected</string>
+    <string name="strava_hint">Makarra only asks for permission to create an activity. It does not read Strava data.</string>
+    <string name="strava_export_title">Export to Strava</string>
+    <string name="strava_start_time">Start time (HH:MM)</string>
+    <string name="strava_duration_minutes">Duration in minutes</string>
+    <string name="strava_visibility">Visibility</string>
+    <string name="strava_visibility_default">Strava default</string>
+    <string name="strava_visibility_followers">Followers only</string>
+    <string name="strava_visibility_only_me">Only me</string>
+    <string name="strava_visibility_hint">May be public depending on your Strava account.</string>
+    <string name="strava_preview">Preview</string>
+    <string name="strava_send_now">Send now</string>
+    <string name="strava_preview_duration">Duration: %1$d min.</string>
+    <string name="strava_result_sent">Sent.</string>
+    <string name="strava_result_pending">Sending is running or was interrupted. Check Strava.</string>
+    <string name="strava_result_unknown">The result is unclear. Check Strava; do not send again.</string>
+    <string name="strava_result_failed">Rejected by Strava. Not sent again.</string>
 </resources>
