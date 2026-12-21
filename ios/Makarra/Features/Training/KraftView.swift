@@ -8,6 +8,7 @@ struct KraftView: View {
     @State private var stats: KraftStatsModel
     @State private var planning: PlanningModel
     @State private var programs: ProgramModel
+    @State private var endurance: EnduranceModel
     /// One path for every push in the tab. Closure links and value links in the same stack
     /// disagree about the order of the pages, so the program flow pushes values only.
     @State private var path = NavigationPath()
@@ -34,6 +35,7 @@ struct KraftView: View {
         _stats = State(initialValue: KraftStatsModel(app: app))
         _planning = State(initialValue: PlanningModel(app: app))
         _programs = State(initialValue: ProgramModel(app: app))
+        _endurance = State(initialValue: EnduranceModel(app: app))
     }
 
     /// Only the first load without content is cold; a refresh keeps the loaded screen.
@@ -53,6 +55,7 @@ struct KraftView: View {
                         stats: stats,
                         planning: planning,
                         programs: programs,
+                        endurance: endurance,
                         showsSkeleton: skeleton.shown,
                         widgets: WidgetSync(app: app),
                         profile: profile,
@@ -82,6 +85,7 @@ private struct PlanOverview: View {
     let stats: KraftStatsModel
     let planning: PlanningModel
     let programs: ProgramModel
+    let endurance: EnduranceModel
     let showsSkeleton: Bool
     let widgets: WidgetSync
     let profile: ProfileModel
@@ -198,6 +202,9 @@ private struct PlanOverview: View {
         await planning.load()
         await programs.load()
         await widgets.refresh()
+        if let today = CalendarDate.today(now: Date()), let end = today.adding(days: 6) {
+            await endurance.load(from: today, to: end)
+        }
     }
 
     private func reloadIfStale() async {
@@ -245,6 +252,7 @@ private struct PlanOverview: View {
                 }
                 if !todayFirst { programSection }
                 todaySection(today)
+                enduranceSection
                 spontaneousSection
                 KraftWeekSection(stats: stats)
                 if todayFirst { programSection }
@@ -258,6 +266,21 @@ private struct PlanOverview: View {
                 }
             }
             .scrollContentBackground(.hidden)
+        }
+    }
+
+    /// Today's endurance units, read-only. Strength plans keep their own sections above.
+    @ViewBuilder
+    private var enduranceSection: some View {
+        let day = CalendarDate.today(now: Date())
+        let endurancePlans = day.map { endurance.plans(on: $0) } ?? []
+        if !endurancePlans.isEmpty {
+            Section("Ausdauer") {
+                ForEach(endurancePlans) { plan in
+                    EndurancePlanCard(plan: plan)
+                }
+            }
+            .listRowBackground(Color.surface)
         }
     }
 
@@ -281,8 +304,10 @@ private struct PlanOverview: View {
     /// Today's plans, or without one the empty state that sends planning to the Plan tab. The
     /// navigation title already says "Heute", so the section carries no second header (#318).
     private func todaySection(_ today: [Plan]) -> some View {
-        Section {
-            if today.isEmpty {
+        let day = CalendarDate.today(now: Date())
+        let enduranceToday = day.map { endurance.plans(on: $0) } ?? []
+        return Section {
+            if dayIsEmpty(strengthCount: today.count, enduranceCount: enduranceToday.count) {
                 ContentUnavailableView {
                     Label("Nichts geplant", systemImage: "calendar")
                 } description: {
