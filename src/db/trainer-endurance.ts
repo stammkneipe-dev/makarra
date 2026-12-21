@@ -34,7 +34,7 @@ export async function listAuthoredEndurancePlans(
   const result = await db
     .prepare(
       ENDURANCE_PLAN_SELECT +
-        " WHERE user_id = ?1 AND author_user_id = ?2" +
+        " WHERE user_id = ?1 AND author_user_id = ?2 AND started_at IS NULL" +
         " AND (?3 IS NULL OR planned_on >= ?3) AND (?4 IS NULL OR planned_on <= ?4)" +
         " ORDER BY planned_on, created_at, id",
     )

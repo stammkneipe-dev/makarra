@@ -215,7 +215,7 @@ it("deletes only at the revision the trainer read", async () => {
 });
 
 it("locks a started draft for its trainer", async () => {
-  const { trainer, plan, item } = await assigned("endurance-started");
+  const { trainer, athlete, plan, item } = await assigned("endurance-started");
 
   const started = env.DB.prepare(
     "UPDATE endurance_plans SET started_at = '2026-12-21T08:00:00Z' WHERE id = ?1",
@@ -228,6 +228,12 @@ it("locks a started draft for its trainer", async () => {
   expect(edited.status).toBe(409);
   expect(Conflict.parse(await edited.json()).error.details?.reason).toBe("started");
   expect((await send(trainer.token, "DELETE", item + "?revision=1")).status).toBe(409);
+
+  const list = EndurancePlanListSchema.parse(
+    await (await send(trainer.token, "GET", root(athlete.userId))).json(),
+  );
+
+  expect(list.endurance_plans.map((entry) => entry.id)).not.toContain(plan.id);
 });
 
 it("hides another trainer's assignment behind 404", async () => {
