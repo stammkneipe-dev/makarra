@@ -2,7 +2,7 @@ import { escapeHtml } from "../http";
 import type { ShareResource, ShareEntry } from "../share-types";
 import type { Session, SetEntry, WeeksResponse, WeekStat } from "../types";
 import type { TrendResponse } from "../trend-types";
-import { studio, header } from "./trainer-studio";
+import { studio, header, day } from "./trainer-studio";
 
 export type View<T> = { readonly [K in keyof T]: View<T[K]> };
 
@@ -26,23 +26,33 @@ function count(week: Readonly<WeekStat>) {
   return week.strength_sessions + week.bike_sessions + week.swim_sessions;
 }
 
+function kg(value: number) {
+  return value.toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " kg";
+}
+
 function headline(row: Athlete) {
   const week = row.stats?.weeks.at(-1);
+  const items = [];
 
-  const training = week
-    ? `<p>Letztes Training: ${escapeHtml(row.sessions[0]?.performed_on ?? "noch keines")} · Diese Woche: ${count(week)}</p>`
-    : "";
+  if (week) {
+    const date = row.sessions[0]?.performed_on;
+    items.push(
+      `<div><dt>Letztes Training</dt><dd>${date === undefined ? "Noch keines" : day(date)}</dd></div>`,
+      `<div><dt>Diese Woche</dt><dd>${count(week)}</dd></div>`,
+    );
+  }
 
-  const trend = row.trend;
+  if (row.trend) {
+    const delta = row.trend.window_delta_kg;
+    items.push(
+      `<div><dt>Körpergewicht</dt><dd>${row.trend.latest ? kg(row.trend.latest.weight_kg) : "Keine Messung"}</dd></div>`,
+      `<div><dt>In 4 Wochen</dt><dd>${delta === null ? "Kein Trend" : (delta > 0 ? "+" : "") + kg(delta)}</dd></div>`,
+    );
+  }
 
-  if (!trend) return training || "<p>Trainingspläne verwalten</p>";
-  const weight = trend.latest ? `${trend.latest.weight_kg} kg` : "noch keine Messung";
-  const change = trend.window_delta_kg;
-
-  return (
-    training +
-    `<p>Körpergewicht: ${weight} · 4 Wochen: ${change === null ? "kein Trend" : `${change > 0 ? "+" : ""}${change} kg`}</p>`
-  );
+  return items.length === 0
+    ? "<p>Trainingspläne verwalten</p>"
+    : `<dl class="facts">${items.join("")}</dl>`;
 }
 
 export function end(path: string, text: string) {
@@ -85,7 +95,7 @@ function workout(session: View<Session>) {
           .join("")
       : `<p>${session.duration_min} Minuten${session.type === "bike" ? distanceText(session.distance_km, "km") : distanceText(session.distance_m, "m")}${session.kcal === null ? "" : ` · ${session.kcal} kcal`}</p>`;
 
-  return `<details class="panel"><summary>${escapeHtml(session.performed_on)} · ${names[session.type]}</summary>${content}<p>${escapeHtml(session.notes ?? "")}</p></details>`;
+  return `<details class="panel"><summary>${day(session.performed_on)} · ${names[session.type]}</summary>${content}<p>${escapeHtml(session.notes ?? "")}</p></details>`;
 }
 
 function distanceText(distance: number | null, unit: string) {
@@ -95,9 +105,9 @@ function distanceText(distance: number | null, unit: string) {
 function weekRow(week: Readonly<WeekStat>, peak: number) {
   const total = count(week);
 
-  return `<div class="row"><div><strong>Ab ${escapeHtml(week.week_start)}</strong>
+  return `<div class="row"><div style="flex:1"><strong>Ab ${day(week.week_start)}</strong>
     <small>Kraft ${week.strength_sessions} · Rad ${week.bike_sessions} · Schwimmen ${week.swim_sessions}</small>
-    <div style="background:var(--line);border-radius:8px;margin-top:8px"><div style="background:var(--fill);width:${(100 * total) / peak}%;height:6px;border-radius:8px"></div></div></div><div><strong>${total}</strong><small>Einheiten</small></div></div>`;
+    <div style="background:var(--line);border-radius:8px;margin-top:8px"><div style="background:var(--fill);width:${(100 * total) / peak}%;height:6px;border-radius:8px"></div></div></div><div><strong>${total}</strong><small>${total === 1 ? "Einheit" : "Einheiten"}</small></div></div>`;
 }
 
 export function detailPage(row: Athlete, plans = "") {
@@ -112,7 +122,7 @@ export function detailPage(row: Athlete, plans = "") {
 
   const weight =
     row.trend !== undefined && row.trend.points.length > 0
-      ? `<section class="panel"><h2>Gewichtsverlauf</h2>${row.trend.points.map((point) => `<div class="row">${escapeHtml(point.measured_on)}<strong>${point.weight_kg} kg</strong></div>`).join("")}</section>`
+      ? `<section class="panel"><h2>Gewichtsverlauf</h2>${row.trend.points.map((point) => `<div class="row">${day(point.measured_on)}<strong>${kg(point.weight_kg)}</strong></div>`).join("")}</section>`
       : "";
 
   const side = `<aside><section class="panel"><h2>Freigegeben</h2>${badges(row.entry.resources)}

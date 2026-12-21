@@ -1,6 +1,6 @@
 import { escapeHtml } from "../http";
 import type { ShareResource, ShareEntry } from "../share-types";
-import { studio, header } from "./trainer-studio";
+import { studio, header, day } from "./trainer-studio";
 import { accountPage } from "./account";
 import {
   labels,
@@ -79,7 +79,7 @@ export function trainerPage(
   const links = pending
     .map(
       (item) =>
-        `<li class="token-row">${item.resources.map((area) => labels[area]).join(", ")} · bis ${escapeHtml(item.expires_at.slice(0, 10))}${end("withdraw/" + encodeURIComponent(item.id), "Link zurückziehen")}</li>`,
+        `<li class="token-row">${item.resources.map((area) => labels[area]).join(", ")} · bis ${day(item.expires_at)}${end("withdraw/" + encodeURIComponent(item.id), "Link zurückziehen")}</li>`,
     )
     .join("");
 

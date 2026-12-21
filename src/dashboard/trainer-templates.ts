@@ -6,13 +6,13 @@ import type {
   TrainerTemplate,
 } from "../trainer-template-schemas";
 import { linkControls } from "./trainer";
-import { header, studio } from "./trainer-studio";
+import { header, studio, day as calendarDay } from "./trainer-studio";
 
 const ROOT = "/trainer/templates";
 const back = `<a href="${ROOT}">Alle Planvorlagen</a>`;
 
 function frequency(plan: TrainerTemplate) {
-  return `${plan.weeks} ${plan.weeks === 1 ? "Woche" : "Wochen"} · ${plan.sessions_per_week}× pro Woche · ${plan.sessions_per_week * plan.weeks} Termine`;
+  return `${plan.weeks} ${plan.weeks === 1 ? "Woche" : "Wochen"} · ${plan.sessions_per_week}× pro Woche · ${plan.sessions_per_week * plan.weeks} ${plan.sessions_per_week * plan.weeks === 1 ? "Termin" : "Termine"}`;
 }
 
 function card(row: SavedTemplate) {
@@ -24,7 +24,7 @@ function card(row: SavedTemplate) {
     .join("");
 
   return `<article class="panel">
-    <span class="letter">Privat · ${escapeHtml(row.updated_at.slice(0, 10))}</span>
+    <span class="letter">Privat · ${calendarDay(row.updated_at)}</span>
     <h2><a href="${path}">${escapeHtml(plan.title)}</a></h2>
     <p class="muted">${frequency(plan)}</p>
     <div class="rotation" aria-label="Reihenfolge">${rotation}</div>
@@ -78,7 +78,7 @@ function pending(links: readonly Link[]) {
   const items = links.map(
     (
       link,
-    ) => `<li class="token-row"><div><strong>${escapeHtml(link.title)}</strong><small>Link ${link.id.slice(0, 6)} · bis ${escapeHtml(link.expires_at.slice(0, 10))}</small></div>
+    ) => `<li class="token-row"><div><strong>${escapeHtml(link.title)}</strong><small>Link ${link.id.slice(0, 6)} · bis ${calendarDay(link.expires_at)}</small></div>
     <form method="post" action="${ROOT}/links/${link.id}/revoke"><button>Zurückziehen</button></form></li>`,
   );
 
@@ -133,10 +133,10 @@ export function previewPage(offer: Offer, catalog: readonly CatalogItem[], code:
       `<div class="account-layout">${overview(offer.snapshot, catalog)}
     <aside class="panel accent"><h2>Eigene Kopie speichern?</h2>
     <p>Der Plan erscheint in deinen Programmen. Dein laufendes Programm bleibt aktiv. Du entscheidest selbst, wann du startest.</p>
-    <p>Du gibst keine Daten frei. Spätere Änderungen erreichen deine Kopie nicht.</p>
+    <p>Du gibst keine Daten frei. Deine Kopie bleibt unabhängig von der Vorlage.</p>
     <form method="post" action="/trainer/import"><input type="hidden" name="code" value="${escapeHtml(code)}">
     <button class="primary">In meine Programme übernehmen</button></form>
-    <p><a href="/dashboard">Jetzt nicht</a></p><small>Gültig bis ${escapeHtml(offer.expires_at.slice(0, 10))}</small></aside></div>`,
+    <p><a href="/dashboard">Jetzt nicht</a></p><small>Gültig bis ${calendarDay(offer.expires_at)}</small></aside></div>`,
     "preview",
   );
 }

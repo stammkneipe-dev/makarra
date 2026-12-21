@@ -15,5 +15,7 @@ CREATE TABLE trainer_template_links (
 );
 CREATE INDEX trainer_links_template ON trainer_template_links(template_id, expires_at);
 
+CREATE INDEX trainer_links_expiry ON trainer_template_links(expires_at);
+
 ALTER TABLE program_exercises ADD COLUMN suggested_weight_kg REAL
   CHECK (suggested_weight_kg BETWEEN 0 AND 500);

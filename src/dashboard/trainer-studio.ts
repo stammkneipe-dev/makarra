@@ -19,6 +19,11 @@ const styles = `
 .studio .lineup small{display:block;margin-top:4px}
 .studio .stamp{display:inline-grid;place-items:center;min-width:44px;height:44px;background:var(--soft);color:var(--mark);border-radius:14px;font-weight:750;font-size:19px}
 .studio .chip{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:13px;font-weight:600;color:var(--ink2);margin:3px 4px 3px 0}
+.studio .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:14px 8px;margin:14px 0}
+.studio .accent .facts{margin:0}.studio .facts dt{font-size:13px;color:var(--ink2)}
+.studio .facts dd{font-weight:650;font-size:17px;font-variant-numeric:tabular-nums;margin:2px 0 0}
+.studio section[aria-label="Sportler"]{padding:0;border:0}
+.studio .panel>.lineup:first-child{margin-bottom:14px}
 .studio .panel{padding:clamp(16px,3vw,24px);margin-bottom:16px}
 .studio .accent{background:var(--soft);border:0}
 .studio .outline{border:1px dashed var(--line);background:transparent}
@@ -41,8 +46,14 @@ const styles = `
 .studio .rotation{display:flex;gap:5px;margin:12px 0 18px;flex-wrap:wrap}
 .studio .rotation span{padding:5px 10px;border-radius:8px;background:var(--paper);font-size:14px;font-weight:700}
 .studio .rotation span:nth-child(odd){background:var(--soft);color:var(--mark)}
-@media(max-width:759px){.studio .account-layout{gap:4px}.studio .account-layout>aside{position:static}.studio .tabs{gap:18px}.studio .tabs a{font-size:15px}.studio .row{font-size:15px}.studio .row small{font-size:14px}.studio .spread{gap:8px}}
+@media(max-width:759px){header.wrap{padding:12px 20px}header.wrap nav{font-size:14px;gap:12px}.studio .account-layout{gap:4px}.studio .account-layout>aside{position:static}.studio .tabs{gap:18px}.studio .tabs a{font-size:15px}.studio .row{font-size:15px}.studio .row small{font-size:14px}.studio .spread{gap:8px}}
 `;
+
+export function day(iso: string) {
+  const date = iso.slice(0, 10);
+
+  return `<time datetime="${escapeHtml(date)}">${escapeHtml(date.split("-").toReversed().join("."))}</time>`;
+}
 
 export function studio(title: string, content: string, tab: "athletes" | "templates" | "preview") {
   const tabs = `<nav class="tabs" aria-label="Trainerbereich">

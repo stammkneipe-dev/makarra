@@ -14,6 +14,11 @@ export async function sweepExpiredAuthRows(
   await db.batch([
     db
       .prepare(
+        "DELETE FROM trainer_template_links WHERE id IN (SELECT id FROM trainer_template_links WHERE expires_at <= ?1 LIMIT ?2)",
+      )
+      .bind(cutoffs.nowIso, SWEEP_LIMIT),
+    db
+      .prepare(
         "DELETE FROM share_requests WHERE id IN (SELECT id FROM share_requests WHERE expires_at <= ?1 LIMIT ?2)",
       )
       .bind(cutoffs.nowIso, SWEEP_LIMIT),
