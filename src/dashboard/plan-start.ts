@@ -20,7 +20,7 @@ export const START_STYLES = `
 .studio .plan-start fieldset{margin:20px 0;padding:0;border:0;min-width:0}
 .plan-start legend{padding:0 0 10px;font-weight:650}
 .plan-start fieldset>div{border-top:1px solid var(--line);padding:10px 12px 14px;border-left:3px solid transparent}
-.plan-start fieldset>div:has(:checked){background:var(--soft);border-left-color:var(--kraft)}
+.plan-start fieldset>div:has(input:checked){background:var(--soft);border-left-color:var(--kraft)}
 .plan-start fieldset label{display:flex;align-items:center;gap:12px;margin:0;min-height:44px;font-size:17px;cursor:pointer}
 .plan-start input[type=radio]{accent-color:var(--fill);width:18px;height:18px;flex-shrink:0;margin:0}
 .plan-start small{display:block;margin-left:30px}
