@@ -1,3 +1,5 @@
+import { startSheet, START_STYLES } from "./plan-start";
+import type { TrainerTemplate } from "../trainer-template-schemas";
 import { escapeHtml } from "../http";
 import type { ExerciseMeasure } from "../exercise-types";
 import type { PlanStatus } from "../plan-types";
@@ -17,6 +19,7 @@ export interface PlansPanelOptions {
   readonly ownerName: string;
   readonly plans: readonly PanelPlan[];
   readonly choices: readonly SearchExercise[];
+  readonly templates?: readonly TrainerTemplate[];
   readonly today?: string;
 }
 
@@ -192,21 +195,20 @@ function sheet(plan: Readonly<PanelPlan> | null, base: string, today: string): s
   const date = plan === null ? today : escapeHtml(plan.planned_on);
   const notes = plan === null || plan.notes === null ? "" : escapeHtml(plan.notes);
   const heading = plan === null ? "Neue Einheit" : escapeHtml(plan.title);
-  const kicker = plan === null ? "Neue Einheit" : STATUS[plan.status];
+  const kicker = plan === null ? "Entwurf" : STATUS[plan.status];
 
   const sum =
     plan === null ? 0 : plan.exercises.reduce((total, item) => total + item.sets.length, 0);
 
   const disabled = locked === "" ? "" : " disabled";
 
-  return `<form class="plan-form" method="post" action="${action}" novalidate>
+  return `<form class="plan-form plan-sheet"${plan === null ? " hidden" : ""} method="post" action="${action}" novalidate>
   <div class="plan-head"><div><p class="plan-kicker mono">${kicker}</p><h3>${heading}</h3></div><button type="button" class="plan-delete"${plan === null || locked !== "" ? " hidden" : ""}>Einheit löschen</button></div>
-  <label>Titel<input name="title" required maxlength="120" value="${title}"${disabled}></label>
-  <div class="plan-meta"><label>Trainingstag<input type="date" name="planned_on" required value="${date}"${disabled}></label><label>Notiz (optional)<textarea name="notes" rows="2" maxlength="2000"${disabled}>${notes}</textarea></label></div>
+  <div class="plan-meta"><label>Titel<input name="title" placeholder="z. B. Oberkörper A" required maxlength="120" value="${title}"${disabled}></label>
+  <label>Trainingstag<input type="date" name="planned_on" required value="${date}"${disabled}></label></div><label>Notiz (optional)<textarea name="notes" rows="1" maxlength="2000"${disabled}>${notes}</textarea></label>
   <p class="plan-reason">${locked}</p>
-  <div class="exercise-bar"><p class="mono"><span class="set-sum">${sum}</span> Arbeitssätze</p><button type="button" class="plan-add"${disabled}>Übung hinzufügen</button></div>
+  <div class="exercise-bar"><p class="mono"><span class="set-sum">${sum}</span> Arbeitssätze</p><button type="button" class="plan-add"${disabled}>${plan === null ? "Erste Übung hinzufügen" : "Übung hinzufügen"}</button></div>
   <ol class="exercise-rows">${plan === null ? "" : staticRows(plan.exercises)}</ol>
-  <p class="plan-hint">${plan === null ? "Ein leerer Entwurf beginnt mit der ersten Übung." : 'Weiterbauen: <button type="button" class="plan-add"' + disabled + ">+ Übung</button>"}</p>
   <div class="plan-actions"><output class="plan-status" role="status"></output><button type="button" class="plan-reload" hidden>Neu laden</button><button type="button" class="plan-reset">Zurücksetzen</button><button type="submit" class="primary plan-save"${disabled}>Speichern</button></div>
   <div class="plan-actions-spacer" aria-hidden="true"></div>
   </form>`;
@@ -233,18 +235,23 @@ export function plansPanel(options: PlansPanelOptions): string {
     ownerName,
     today,
     plans: plans.map((plan) => editorPlan(plan)),
+    workouts:
+      options.templates?.flatMap(({ title, workouts }) =>
+        workouts.map((workout) => ({ ...workout, template: title })),
+      ) ?? [],
     catalog: choices.map((choice) => searchEntry(choice)),
   }).replaceAll("<", "\\u003c");
 
-  return `<section class="plans" aria-labelledby="plans-title"><style>${PLANS_CSS}${EXERCISE_SEARCH_CSS}</style>
-  <div class="plans-head"><div><p class="eyebrow">Trainingspläne</p><h2 id="plans-title">Von dir geplant</h2></div><button type="button" class="plan-new">+ Neue Einheit</button></div>
+  return `<section class="plans" aria-labelledby="plans-title"><style>${PLANS_CSS}${START_STYLES}${EXERCISE_SEARCH_CSS}</style>
   <div class="plans-layout">
-  <aside class="plans-aside"><details class="plan-picker" open>
+  <aside class="plans-aside">
+  <div class="plans-head"><h2 id="plans-title">Von dir geplant</h2><button type="button" class="plan-new"${plans.length === 0 ? " hidden" : ""}>+ Neue Einheit</button></div>
+  <details class="plan-picker" open>
   <summary><span class="mono">Termine</span><span class="picker-label">${active.length} geplant</span></summary>
-  <ol class="plan-list" aria-label="Geplante Einheiten">${active.map((plan) => row(plan, plan.id === selected?.id)).join("") || '<li class="plan-none">Noch nichts geplant</li>'}</ol>
-  <details class="plan-archive"><summary class="mono"><span>Archiv</span><span>${archived.length}</span></summary><ol>${archived.map((plan) => row(plan, false)).join("") || '<li class="plan-none">Leer</li>'}</ol></details>
-  </details></aside>
-  <div class="plan-main">${plans.length === 0 ? '<div class="plan-empty"><h3>Noch nichts geplant</h3><p>Lege die erste Einheit an. Sie startet mit dem heutigen Datum.</p></div>' : ""}${sheet(selected ?? archived[0] ?? null, base, today)}</div>
+  <ol class="plan-list" aria-label="Geplante Einheiten">${active.map((plan) => row(plan, plan.id === selected?.id)).join("")}</ol>
+  <details class="plan-archive"><summary class="mono"><span>Archiv</span><span>${archived.length}</span></summary><ol>${archived.map((plan) => row(plan, false)).join("")}</ol></details>
+  </details><a class="plan-library" href="/trainer/templates">Planvorlagen →</a></aside>
+  <div class="plan-main">${startSheet(today, plans.length === 0)}${sheet(selected ?? archived[0] ?? null, base, today)}</div>
   </div>
   ${markup()}
   ${exerciseSearchDialog()}

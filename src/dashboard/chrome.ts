@@ -3,16 +3,25 @@
 export type Visitor = "anonymous" | "signed_in";
 
 /** Where the signed-in header marks the current place. */
-export type NavLocation = "overview" | "trainer" | "account";
+export type NavLocation = "overview" | "trainer" | "athletes" | "templates" | "account";
 
 function navItem(href: string, label: string, current: boolean): string {
   return `<a href="${href}"${current ? ' aria-current="page"' : ""}>${label}</a>`;
 }
 
 function placeNav(current: NavLocation): string {
+  const trainer =
+    current === "athletes" || current === "templates"
+      ? `<button type="button" popovertarget="trainer-links">Trainer<span> / ${current === "athletes" ? "Sportler" : "Planvorlagen"}</span> ▾</button>
+       <div id="trainer-links" popover>
+       ${navItem("/trainer", "Sportler", current === "athletes")}
+       ${navItem("/trainer/templates", "Planvorlagen", current === "templates")}
+       ${navItem("/trainer#freigaben", "Freigaben", false)}</div>`
+      : navItem("/trainer", "Trainer", current === "trainer");
+
   return (
     navItem("/dashboard", "Übersicht", current === "overview") +
-    navItem("/trainer", "Trainer", current === "trainer") +
+    trainer +
     navItem("/dashboard#konto", "Konto", current === "account")
   );
 }
@@ -31,7 +40,7 @@ export function siteHeader(visitor: Visitor, current?: NavLocation): string {
   return (
     '<header class="wrap"><a class="brand" href="/">' +
     '<img src="/img/icon-64.png" width="32" height="32" alt="">Makarra</a>' +
-    '<nav aria-label="Hauptnavigation">' +
+    `<nav aria-label="Hauptnavigation"${current === undefined ? "" : ' class="places"'}>` +
     links +
     "</nav></header>"
   );

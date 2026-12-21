@@ -127,7 +127,7 @@ export const PLAN_EDITOR_SAVE = `  function formTitle() { return form.elements.t
         draft.started_at = plan.started_at;
         draft.expected_updated_at = plan.updated_at;
         const index = plans.findIndex(function (item) { return item.id === plan.id; });
-        const stored = { id: plan.id, planned_on: plan.planned_on, title: plan.title, notes: plan.notes, status: plan.status, updated_at: plan.updated_at, started_at: plan.started_at, exercises: draft.exercises };
+        const stored = { id: plan.id, planned_on: plan.planned_on, title: plan.title, notes: plan.notes, status: plan.status, updated_at: plan.updated_at, started_at: plan.started_at, exercises: structuredClone(draft.exercises) };
         if (index >= 0) plans[index] = stored; else plans.push(stored);
         renderList();
         renderEditor();
@@ -173,6 +173,7 @@ export const PLAN_EDITOR_SAVE = `  function formTitle() { return form.elements.t
   }
   function confirmDiscard() { return dirty ? askDiscard() : Promise.resolve(true); }
   async function openPlan(id) {
+    if (saving || lost) return;
     const plan = plans.find(function (item) { return item.id === id; });
     if (!plan) return;
     const proceed = await confirmDiscard();
@@ -185,44 +186,58 @@ export const PLAN_EDITOR_SAVE = `  function formTitle() { return form.elements.t
     if (window.matchMedia("(max-width:739px)").matches) picker.open = false;
   }
   async function newDraft() {
+    if (saving || lost) return;
     const proceed = await confirmDiscard();
     if (!proceed) return;
-    draft = blankDraft();
-    requestId = newRequestId();
-    lost = false;
-    undo = null;
-    renderAll();
-    dirty = false;
-    form.elements.title.focus();
+    if (dirty) {
+      dirty = false;
+      const saved = plans.find(function (item) { return item.id === draft.id; });
+      draft = saved ? draftFrom(saved) : null;
+      if (draft) renderAll();
+    }
+    showStart();
+    start.elements.day.focus();
   }
   async function resetDraft() {
+    if (saving || lost) return;
+    if (draft.id === null) return newDraft();
     if (dirty) {
       const proceed = await askDiscard();
       if (!proceed) return;
     }
-    const plan = draft.id === null ? null : plans.find(function (item) { return item.id === draft.id; });
-    draft = plan ? draftFrom(plan) : blankDraft();
+    const plan = plans.find(function (item) { return item.id === draft.id; });
+    if (!plan) return;
+    draft = draftFrom(plan);
     lost = false;
     undo = null;
     renderAll();
     dirty = false;
   }
   function deletePlan() {
-    if (draft.id === null || readOnly()) return;
+    if (saving || draft.id === null || readOnly()) return;
     if (!window.confirm("Einheit „" + draft.title + "“ vom " + longDay(draft.planned_on) + " löschen?")) return;
     const deleteForm = root.querySelector(".plan-delete-form");
     deleteForm.action = ownerPath + "/" + encodeURIComponent(draft.id) + "/delete";
     deleteForm.submit();
   }
-  function renderAll() { renderList(); renderEditor(); }
+  function renderAll() {
+    start.hidden = true;
+    form.hidden = false;
+    setStatus("");
+    showProblems([]);
+    renderList();
+    renderEditor();
+  }
   function init() {
     const active = plans.filter(function (plan) { return plan.status === "planned" && plan.planned_on >= today; }).sort(function (a, b) { return a.planned_on.localeCompare(b.planned_on); });
     const archived = plans.slice().sort(function (a, b) { return b.planned_on.localeCompare(a.planned_on); });
     const initial = active[0] || archived[0] || null;
-    draft = initial ? draftFrom(initial) : blankDraft();
-    renderAll();
+    if (initial) { draft = draftFrom(initial); renderAll(); }
+    else showStart();
     dirty = false;
-    picker.open = window.matchMedia("(min-width:740px)").matches;
+    const desktop = window.matchMedia("(min-width:740px)");
+    picker.open = desktop.matches;
+    desktop.onchange = function () { picker.open = desktop.matches; };
     form.onsubmit = save;
     form.addEventListener("input", function () { dirty = true; });
     form.addEventListener("click", function (event) {
@@ -242,7 +257,7 @@ export const PLAN_EDITOR_SAVE = `  function formTitle() { return form.elements.t
     deleteButton.onclick = deletePlan;
     reloadButton.onclick = function () { window.location.reload(); };
     document.addEventListener("keydown", function (event) {
-      if (event.key !== "/" || event.defaultPrevented) return;
+      if (form.hidden || event.key !== "/" || event.defaultPrevented) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target === null) return;
       if (target.closest("input, textarea, select, [contenteditable]")) return;

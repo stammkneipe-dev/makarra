@@ -97,7 +97,9 @@ it("renders the multi-exercise editor with the shared search instead of a select
   expect(html).toContain("Übung hinzufügen");
   expect(html).toContain('id="exercise-search"');
   expect(html).toContain('role="combobox"');
-  expect(html).not.toContain("<select");
+  const editor = html.split('<form class="plan-form')[1]?.split("</form>")[0];
+  expect(editor).toContain('class="exercise-rows"');
+  expect(editor).not.toContain("<select");
   expect(html).not.toContain("<datalist");
 });
 
@@ -151,6 +153,9 @@ it("ships neither catalog nor plan area without the plans grant", async () => {
 
   expect(html).toContain("Wochenübersicht");
   expect(html).not.toContain("Von dir geplant");
+  expect(html).not.toContain("Keine Messung");
+  expect(html).not.toContain("Kein Trend");
+  expect(html).not.toContain('class="plan-start');
   expect(html).not.toContain('id="plan-data"');
   expect(html).not.toContain('id="exercise-search"');
 });

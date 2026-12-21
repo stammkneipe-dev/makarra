@@ -83,6 +83,7 @@ function details() {
           ownerName: row.entry.display_name,
           plans: data.plans,
           choices: data.choices,
+          templates: data.templates,
         }),
       ),
     );
