@@ -1,0 +1,1 @@
+Entrenamiento como en iOS: pesos sugeridos, confirmación al terminar, barra inferior, ejercicios propios, guardar como plantilla. Editar historial, ordenar/borrar plantillas, gráficos de estadísticas, compartir fotos, reloj: corona giratoria.

@@ -1,0 +1,1 @@
+Primera versión: entrenamiento en directo con temporizador de descanso, catálogo, planes y programas, historial, bici/natación/peso, sincronización con Health Connect, widgets y tarjeta para compartir.

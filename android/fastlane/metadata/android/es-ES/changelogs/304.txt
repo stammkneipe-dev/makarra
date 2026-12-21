@@ -1,0 +1,1 @@
+Nuevo icono minimalista de disco de peso. Nombres de ejercicios ahora en portugués, ucraniano y árabe. Los detalles del ejercicio solo muestran el idioma de la app y el inglés.
