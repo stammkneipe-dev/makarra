@@ -9,6 +9,7 @@ import dev.stammkneipe.makarra.model.ExerciseMeasure
 import dev.stammkneipe.makarra.model.HealthRecorder
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.RestState
+import dev.stammkneipe.makarra.model.SetBaseline
 import dev.stammkneipe.makarra.model.Stopwatch
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import kotlinx.coroutines.test.runTest
@@ -122,6 +123,7 @@ class DraftStoreTest {
                                     cardio = null,
                                     warmup = false,
                                     holdSeconds = null,
+                                    baseline = SetBaseline(reps = 8, weightKg = 60.0),
                                 ),
                             ),
                         superset = null,

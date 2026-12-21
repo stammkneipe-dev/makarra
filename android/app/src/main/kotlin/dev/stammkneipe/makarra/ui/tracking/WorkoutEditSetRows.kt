@@ -1,7 +1,10 @@
 package dev.stammkneipe.makarra.ui.tracking
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
@@ -203,20 +206,30 @@ private fun EffortRow(
                 )
             }
         }
-        Stepper(
-            effortValue(R.string.training_rpe_value, set.rpe?.let(::rpeText)),
-            "${stringResource(R.string.training_rpe_minus)}, $label" to
-                "${stringResource(R.string.training_rpe_plus)}, $label",
-            canDecrease = !saving && set.rpe != null,
-            canIncrease = !saving,
-        ) { actions.stepRpe(set.id, it) }
-        Stepper(
-            effortValue(R.string.training_rir_value, set.rir?.toString()),
-            "${stringResource(R.string.training_rir_minus)}, $label" to
-                "${stringResource(R.string.training_rir_plus)}, $label",
-            canDecrease = !saving && set.rir != null,
-            canIncrease = !saving,
-        ) { actions.stepRir(set.id, it) }
+    }
+    // Two equal columns keep the row still when RPE takes a half step, as in the live set row.
+    Row(
+        Modifier.fillMaxWidth().padding(top = Dash.unit),
+        horizontalArrangement = Arrangement.spacedBy(Dash.row),
+    ) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Stepper(
+                effortValue(R.string.training_rpe_value, set.rpe?.let(::rpeText)),
+                "${stringResource(R.string.training_rpe_minus)}, $label" to
+                    "${stringResource(R.string.training_rpe_plus)}, $label",
+                canDecrease = !saving && set.rpe != null,
+                canIncrease = !saving,
+            ) { actions.stepRpe(set.id, it) }
+        }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Stepper(
+                effortValue(R.string.training_rir_value, set.rir?.toString()),
+                "${stringResource(R.string.training_rir_minus)}, $label" to
+                    "${stringResource(R.string.training_rir_plus)}, $label",
+                canDecrease = !saving && set.rir != null,
+                canIncrease = !saving,
+            ) { actions.stepRir(set.id, it) }
+        }
     }
 }
 

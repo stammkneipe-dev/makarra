@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -59,6 +60,7 @@ import dev.stammkneipe.makarra.model.MAX_WARMUP_SETS
 import dev.stammkneipe.makarra.model.MAX_WORK_SETS
 import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.Plates
+import dev.stammkneipe.makarra.model.SetEffort
 import dev.stammkneipe.makarra.model.SetPath
 import dev.stammkneipe.makarra.model.SetType
 import dev.stammkneipe.makarra.model.WorkoutDraft
@@ -271,7 +273,7 @@ private fun RepSetRow(
         )
         DoneButton(set.done, label) { actions.toggle(exercise.id, set.id) }
     }
-    if (!set.done && showsEffort) EffortRow(set, actions, exercise, draft)
+    if (!set.done && showsEffort) EffortRow(set, actions, exercise, draft, editor)
 }
 
 private const val WEIGHT_COLUMN_RATIO = 1.5f
@@ -316,6 +318,7 @@ private fun EffortRow(
     actions: LiveActions,
     exercise: DraftExercise,
     draft: WorkoutDraft,
+    editor: SetEditor,
 ) {
     FlowRow(
         Modifier.padding(end = Dash.pad, bottom = Dash.row),
@@ -330,6 +333,13 @@ private fun EffortRow(
         TextButton(onClick = { actions.toggleWarmup(exercise.id, set.id) }) {
             Text(stringResource(if (set.warmup) R.string.training_as_work_set else R.string.training_as_warmup))
         }
+        if (!set.done && exercise.sets.size > 1) {
+            TextButton(onClick = {
+                // The adjuster acts on this set; it closes with the row instead of pointing at nothing.
+                if (editor.current?.set == set.id) editor.close()
+                actions.removeSet(exercise.id, set.id)
+            }) { Text(stringResource(R.string.training_remove_set), color = MaterialTheme.colorScheme.error) }
+        }
     }
     FlowRow(Modifier.padding(end = Dash.pad), horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
         SetType.entries.forEach { type ->
@@ -341,29 +351,30 @@ private fun EffortRow(
             )
         }
     }
-    FlowRow(
-        Modifier.padding(end = Dash.pad, bottom = Dash.row),
+    // Two equal columns: a half step widens only the value, never the other stepper's line.
+    Row(
+        Modifier.fillMaxWidth().padding(end = Dash.pad, bottom = Dash.row),
         horizontalArrangement = Arrangement.spacedBy(Dash.row),
-        verticalArrangement = Arrangement.spacedBy(Dash.unit),
     ) {
-        Stepper(
-            effortValue(R.string.training_rpe_value, set.rpe?.let(::rpeText)),
-            stringResource(R.string.training_rpe_minus) to stringResource(R.string.training_rpe_plus),
-            canDecrease = set.rpe != null,
-        ) { step ->
-            val current = set.rpe
-            val rpe =
-                if (current == null) DEFAULT_RPE else (current + step * RPE_STEP).coerceIn(RPE_MIN, RPE_MAX)
-            actions.editEffort(exercise.id, set.id, set.setType, rpe, set.rir)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Stepper(
+                effortValue(R.string.training_rpe_value, set.rpe?.let(::rpeText)),
+                stringResource(R.string.training_rpe_minus) to stringResource(R.string.training_rpe_plus),
+                canDecrease = set.rpe != null,
+            ) { step ->
+                actions.editEffort(exercise.id, set.id, set.setType, SetEffort.steppedRpe(set.rpe, step), set.rir)
+            }
         }
-        Stepper(
-            effortValue(R.string.training_rir_value, set.rir?.toString()),
-            stringResource(R.string.training_rir_minus) to stringResource(R.string.training_rir_plus),
-            canDecrease = set.rir != null,
-        ) { step ->
-            val current = set.rir
-            val rir = if (current == null) DEFAULT_RIR else (current + step).coerceIn(RIR_MIN, RIR_MAX)
-            actions.editEffort(exercise.id, set.id, set.setType, set.rpe, rir)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Stepper(
+                effortValue(R.string.training_rir_value, set.rir?.toString()),
+                stringResource(R.string.training_rir_minus) to stringResource(R.string.training_rir_plus),
+                canDecrease = set.rir != null,
+            ) { step ->
+                val current = set.rir
+                val rir = if (current == null) DEFAULT_RIR else (current + step).coerceIn(RIR_MIN, RIR_MAX)
+                actions.editEffort(exercise.id, set.id, set.setType, set.rpe, rir)
+            }
         }
     }
 }
@@ -443,10 +454,6 @@ internal fun weightText(weightKg: Double?): String =
         stringResource(R.string.training_kg, kg(weightKg))
     }
 
-private const val RPE_STEP = 0.5
-private const val RPE_MIN = 1.0
-private const val RPE_MAX = 10.0
 private const val RIR_MIN = 0
 private const val RIR_MAX = 10
-private const val DEFAULT_RPE = 8.0
 private const val DEFAULT_RIR = 2

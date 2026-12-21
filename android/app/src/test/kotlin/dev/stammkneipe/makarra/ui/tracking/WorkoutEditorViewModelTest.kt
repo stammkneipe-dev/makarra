@@ -104,7 +104,7 @@ class WorkoutEditorViewModelTest {
             model.toggleWarmup("t1")
 
             assertEquals(
-                listOf("t1" to SetPatch(rpe = Cleared(8.0)), "t1" to SetPatch(warmup = true)),
+                listOf("t1" to SetPatch(rpe = Cleared(1.0)), "t1" to SetPatch(warmup = true)),
                 h.api.setPatches,
             )
             val entry =
@@ -113,6 +113,39 @@ class WorkoutEditorViewModelTest {
                     ?.first()
             assertEquals(listOf("t1"), entry?.warmupSets?.map { it.id })
             assertEquals(listOf("t2"), entry?.sets?.map { it.id })
+        }
+
+    @Test
+    fun rpeRunsInHalfStepsFromOne() =
+        runTest {
+            val model = editor()
+            model.stepRpe("t1", 1)
+            model.stepRpe("t1", 1)
+
+            assertEquals(
+                listOf("t1" to SetPatch(rpe = Cleared(1.0)), "t1" to SetPatch(rpe = Cleared(1.5))),
+                h.api.setPatches,
+            )
+        }
+
+    @Test
+    fun aRpeAtOneStepsDownToUnset() =
+        runTest {
+            val one =
+                workout().let { session ->
+                    session.copy(
+                        exercises =
+                            session.exercises.map { entry ->
+                                entry.copy(
+                                    sets = entry.sets.map { set -> if (set.id == "t1") set.copy(rpe = 1.0) else set },
+                                )
+                            },
+                    )
+                }
+            val model = editor(one)
+            model.stepRpe("t1", -1)
+
+            assertEquals(listOf("t1" to SetPatch(rpe = Cleared<Double?>(null))), h.api.setPatches)
         }
 
     @Test

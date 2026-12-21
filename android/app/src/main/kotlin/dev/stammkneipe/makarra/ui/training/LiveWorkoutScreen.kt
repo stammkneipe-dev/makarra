@@ -211,6 +211,12 @@ interface LiveActions {
 
     fun add(exercise: Exercise)
 
+    /** Removes one open set; a done set or the exercise's last set is kept. */
+    fun removeSet(
+        exercise: LocalId,
+        set: LocalId,
+    )
+
     fun skipRest()
 
     fun startStopwatch(
@@ -291,6 +297,11 @@ class ViewModelLiveActions(
     ) = model.editEffort(exercise, set, setType, rpe, rir)
 
     override fun add(exercise: Exercise) = model.addExercise(exercise)
+
+    override fun removeSet(
+        exercise: LocalId,
+        set: LocalId,
+    ) = model.removeSet(exercise, set)
 
     override fun skipRest() = model.skipRest()
 

@@ -215,6 +215,7 @@ class DefaultWorkoutReducer(
             is WorkoutCommand.ToggleSet -> toggle(draft, command, at)
             is WorkoutCommand.EditSet -> edit(draft, command)
             is WorkoutCommand.EditSetEffort -> editEffort(draft, command)
+            is WorkoutCommand.RemoveSet -> remove(draft, command)
             is WorkoutCommand.CompleteSet -> complete(draft, command, at)
             is WorkoutCommand.StartStopwatch -> startStopwatch(draft, command, at)
             WorkoutCommand.CompleteStopwatch -> completeStopwatch(draft, at)
@@ -362,10 +363,16 @@ class DefaultWorkoutReducer(
             when {
                 set.done -> ReduceResult(draft.withSet(path) { it.copy(done = false) }, WorkoutEffect.None)
                 set.usesStopwatch -> unchanged(draft)
-                else -> afterSet(draft.withSet(path) { it.copy(done = true) }, path, at)
+                else -> {
+                    val performed = SetBaseline(set.reps, set.weightKg)
+                    val done = draft.withSet(path) { it.copy(done = true) }
+                    val carried = SetCarry.carryForward(done, path, set.baseline ?: performed, performed)
+                    afterSet(carried, path, at)
+                }
             }
         }
 
+    /** The first edit keeps the set's old values as its baseline, so a later completion can carry them. */
     private fun edit(
         draft: WorkoutDraft,
         command: WorkoutCommand.EditSet,
@@ -374,10 +381,30 @@ class DefaultWorkoutReducer(
             if (set.done) {
                 unchanged(draft)
             } else {
-                val edited = draft.withSet(path) { it.copy(reps = command.reps, weightKg = command.weightKg) }
+                val edited =
+                    draft.withSet(path) {
+                        if (it.reps == command.reps && it.weightKg == command.weightKg) {
+                            it
+                        } else {
+                            it.copy(
+                                reps = command.reps,
+                                weightKg = command.weightKg,
+                                baseline = it.baseline ?: SetBaseline(it.reps, it.weightKg),
+                            )
+                        }
+                    }
                 ReduceResult(edited, WorkoutEffect.None)
             }
         }
+
+    /** A set gone is an edit, not an ending: rest, supersets and the other sets stay. */
+    private fun remove(
+        draft: WorkoutDraft,
+        command: WorkoutCommand.RemoveSet,
+    ): ReduceResult {
+        val removed = LiveMenuEdits.removeSet(draft, command.exerciseId, command.setId)
+        return ReduceResult(removed, WorkoutEffect.None)
+    }
 
     private fun editEffort(
         draft: WorkoutDraft,
@@ -406,7 +433,9 @@ class DefaultWorkoutReducer(
             } else {
                 val done =
                     draft.withSet(path) { it.copy(reps = command.reps, weightKg = command.weightKg, done = true) }
-                afterSet(done, path, at)
+                val performed = SetBaseline(command.reps, command.weightKg)
+                val target = set.baseline ?: SetBaseline(set.reps, set.weightKg)
+                afterSet(SetCarry.carryForward(done, path, target, performed), path, at)
             }
         }
 

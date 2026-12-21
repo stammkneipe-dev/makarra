@@ -602,6 +602,7 @@
     <string name="training_copy_previous">Same as last set</string>
     <string name="training_as_warmup">As warm-up set</string>
     <string name="training_as_work_set">As working set</string>
+    <string name="training_remove_set">Remove set</string>
     <string name="planning_kg">%1$s kg</string>
     <string name="planning_interval_count">%1$d intervals</string>
     <string name="planning_times">%1$s × %2$s</string>
