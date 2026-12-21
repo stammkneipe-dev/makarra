@@ -77,6 +77,10 @@ final class LoginState {
     /// Cached responses currently behind visible screens, keyed by what was read. An unrelated live
     /// answer clears only its own key, so a stale list keeps its warning (finding #31).
     private var staleSources: [String: Date] = [:]
+    /// Ordering per cache key while reads can overlap. The newest success owns the cache entry,
+    /// the newest outcome owns the banner; entries go away once nothing is in flight.
+    private var readKeys: [String: ReadKeyState] = [:]
+    private var attemptCounter: UInt64 = 0
     /// The cached profile while the server is unreachable, so the weekly target survives a launch.
     private(set) var cachedProfile: Profile?
     /// Bumped after a confirmed write so on-demand lists kept alive across tabs reload (#38).
@@ -197,21 +201,48 @@ final class LoginState {
             throw error
         }
         let client = makeClient(FixedToken(value: scope.token))
+        let key = Self.cacheKey(endpoint)
+        let attempt = beginAttempt(for: key)
         do {
             let (response, data) = try await client.sendWithData(endpoint)
             guard isCurrent(scope) else { return response }
             SyncStamp.record()
             let cacheScope = OfflineCache.scope(for: scope.token)
-            saveToCache(endpoint, data: data, scope: cacheScope)
+            // Only the newest success writes the cache and only the newest outcome changes the
+            // banner: an older success must not overwrite newer data nor clear a newer warning.
+            let outcome = settleAttempt(attempt, for: key, succeeded: true)
+            if outcome.canUseCache {
+                saveToCache(endpoint, data: data, scope: cacheScope)
+            }
+            if visible, outcome.ownsBanner { clearStale(for: key) }
             recordWrite(endpoint, scope: cacheScope)
-            if visible { clearStale(for: Self.cacheKey(endpoint)) }
             if state == .offline { Task { await reconnect() } }
             return response
         } catch {
+            // A tab switched away from cancels its load; URLSession reports URLError.cancelled
+            // and a plain CancellationError arrives as transport too. A cancelled request says
+            // nothing about the server: no cache answer, no offline banner over live screens.
+            if case .transport(.cancelled) = error {
+                abandonAttempt(for: key)
+                throw error
+            }
+            if Task.isCancelled, case .transport = error {
+                abandonAttempt(for: key)
+                throw error
+            }
             guard isCurrent(scope) else { throw error }
-            if case .transport = error, let cached = cachedResponse(endpoint, scope: OfflineCache.scope(for: scope.token)) {
-                if visible { markStale(for: Self.cacheKey(endpoint), savedAt: cached.savedAt) }
-                return cached.value
+            // A failure may answer from the cache while no newer read succeeded, whatever the
+            // order of concurrent failures: during a real outage every read keeps its data.
+            // Only the newest outcome marks the banner, so a newer success is never re-marked.
+            if case .transport = error {
+                let outcome = settleAttempt(attempt, for: key, succeeded: false)
+                if outcome.canUseCache,
+                   let cached = cachedResponse(endpoint, scope: OfflineCache.scope(for: scope.token)) {
+                    if visible, outcome.ownsBanner { markStale(for: key, savedAt: cached.savedAt) }
+                    return cached.value
+                }
+            } else {
+                abandonAttempt(for: key)
             }
             handle(error, scope: scope)
             throw error
@@ -422,6 +453,7 @@ final class LoginState {
         cache.removeAll()
         clearAccountIdentities()
         staleSources.removeAll()
+        readKeys.removeAll()
         cachedAt = nil
         cachedProfile = nil
         state = .signedOut
@@ -504,6 +536,7 @@ final class LoginState {
         cachedProfile = nil
         cachedAt = nil
         staleSources.removeAll()
+        readKeys.removeAll()
         cache.keepOnly(scope: OfflineCache.scope(for: token))
         if let id = profile.id { rememberAccountIdentity(id, token: token) }
     }
@@ -545,6 +578,58 @@ final class LoginState {
         guard scope.generation == generation, !logoutRetryNeeded else { return false }
         guard let stored = try? vault.token(), stored == scope.token else { return false }
         return true
+    }
+
+    /// What one settled read may touch: the cache entry and/or the offline banner.
+    private struct SettledRead {
+        let canUseCache: Bool
+        let ownsBanner: Bool
+    }
+
+    /// Overlapping reads of the same key, newest first: a slow answer must not undo a newer one.
+    private struct ReadKeyState {
+        var inFlight = 0
+        /// Newest attempt that settled, success or failure: it owns the banner.
+        var newestSettled: UInt64 = 0
+        /// Newest successful attempt: it owns the cache entry.
+        var newestSuccess: UInt64 = 0
+    }
+
+    private func beginAttempt(for key: String) -> UInt64 {
+        attemptCounter &+= 1
+        var state = readKeys[key] ?? ReadKeyState()
+        state.inFlight += 1
+        readKeys[key] = state
+        return attemptCounter
+    }
+
+    /// A cancelled attempt says nothing about the server; just stop counting it.
+    private func abandonAttempt(for key: String) {
+        guard var state = readKeys[key] else { return }
+        state.inFlight -= 1
+        if state.inFlight <= 0 {
+            readKeys.removeValue(forKey: key)
+        } else {
+            readKeys[key] = state
+        }
+    }
+
+    /// Settles one attempt. The newest success owns the cache; the newest outcome owns the
+    /// banner. A failure may still read the cache unless a newer read succeeded, so concurrent
+    /// reads during a real outage all get their data.
+    private func settleAttempt(_ attempt: UInt64, for key: String, succeeded: Bool) -> SettledRead {
+        guard var state = readKeys[key] else { return SettledRead(canUseCache: false, ownsBanner: false) }
+        let canUseCache = attempt > state.newestSuccess
+        if succeeded, canUseCache { state.newestSuccess = attempt }
+        let ownsBanner = attempt > state.newestSettled
+        if ownsBanner { state.newestSettled = attempt }
+        state.inFlight -= 1
+        if state.inFlight <= 0 {
+            readKeys.removeValue(forKey: key)
+        } else {
+            readKeys[key] = state
+        }
+        return SettledRead(canUseCache: canUseCache, ownsBanner: ownsBanner)
     }
 
     private func markStale(for key: String, savedAt: Date) {
