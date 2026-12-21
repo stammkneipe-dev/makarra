@@ -10,10 +10,10 @@ import { endurancePlanRowSchema, SUPPORTED_RECIPE_VERSION } from "../endurance-p
 import type { EnduranceRecipe } from "../endurance-recipe-schemas";
 import { enduranceRecipeSchema } from "../endurance-recipe-schemas";
 
-const PLAN_COLUMNS =
+export const PLAN_COLUMNS =
   "id, planned_on, title, notes, recipe_version, recipe, revision, created_at, updated_at";
 
-const ENDURANCE_PLAN_SELECT = "SELECT " + PLAN_COLUMNS + " FROM endurance_plans";
+export const ENDURANCE_PLAN_SELECT = "SELECT " + PLAN_COLUMNS + " FROM endurance_plans";
 
 const guardRowSchema = z.object({ revision: z.number(), recipe_version: z.number() });
 
@@ -40,7 +40,7 @@ function planOf(row: Readonly<EndurancePlanRow>, recipe: Readonly<EnduranceRecip
 }
 
 /** The read boundary: an unknown stored recipe version is a 409 for the route, never a crash. */
-function readStored(row: Readonly<EndurancePlanRow>): EndurancePlanRead {
+export function readStored(row: Readonly<EndurancePlanRow>): EndurancePlanRead {
   if (row.recipe_version !== SUPPORTED_RECIPE_VERSION) {
     return { ok: false, id: row.id, version: row.recipe_version };
   }
@@ -49,13 +49,15 @@ function readStored(row: Readonly<EndurancePlanRow>): EndurancePlanRead {
 }
 
 /** A row this module just wrote, so its recipe version is the one it stored. */
-function written(row: Readonly<EndurancePlanRow>): EndurancePlan {
+export function written(row: Readonly<EndurancePlanRow>): EndurancePlan {
   return planOf(row, enduranceRecipeSchema.parse(JSON.parse(row.recipe)));
 }
 
 export type NewEndurancePlan = Readonly<{
   id: string;
   userId: string;
+  /** The trainer who assigned the draft; null for the athlete's own draft (T2). */
+  authorId: string | null;
   clientRequestId: string | null;
   write: EndurancePlanWrite;
   nowIso: string;
@@ -72,9 +74,9 @@ export async function insertEndurancePlan(
 ): Promise<EndurancePlan | undefined> {
   const result = await db
     .prepare(
-      "INSERT INTO endurance_plans (id, user_id, client_request_id, planned_on, title, notes," +
-        " discipline, recipe_version, recipe, revision, created_at, updated_at)" +
-        " VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1, ?10, ?10)" +
+      "INSERT INTO endurance_plans (id, user_id, author_user_id, client_request_id, planned_on," +
+        " title, notes, discipline, recipe_version, recipe, revision, created_at, updated_at)" +
+        " VALUES (?1, ?2, ?11, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1, ?10, ?10)" +
         " ON CONFLICT (user_id, client_request_id) DO NOTHING RETURNING " +
         PLAN_COLUMNS,
     )
@@ -89,6 +91,7 @@ export async function insertEndurancePlan(
       plan.write.recipe.version,
       JSON.stringify(plan.write.recipe),
       plan.nowIso,
+      plan.authorId,
     )
     .all();
 

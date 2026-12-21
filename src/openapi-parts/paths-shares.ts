@@ -1,4 +1,4 @@
-import { trainerPages } from "./paths-trainer";
+import { enduranceTrainerApiPaths, trainerPages } from "./paths-trainer";
 import { paths7 } from "./paths-7";
 import { paths8 } from "./paths-8";
 import { paths10 } from "./paths-10";
@@ -110,6 +110,7 @@ const planErrors = {
 
 export const pathsShares = {
   ...trainerPages,
+  ...enduranceTrainerApiPaths,
   "/api/shares/requests": {
     get: {
       summary: "Pending requests without codes",

@@ -1,3 +1,9 @@
+import {
+  ENDURANCE_CSS,
+  ENDURANCE_SCRIPT,
+  enduranceSheet,
+  type PanelEndurancePlan,
+} from "./endurance-editor";
 import { startSheet, START_STYLES } from "./plan-start";
 import type { TrainerTemplate } from "../trainer-template-schemas";
 import { escapeHtml } from "../http";
@@ -20,6 +26,7 @@ export interface PlansPanelOptions {
   readonly plans: readonly PanelPlan[];
   readonly choices: readonly SearchExercise[];
   readonly templates?: readonly TrainerTemplate[];
+  readonly endurance?: readonly PanelEndurancePlan[];
   readonly today?: string;
 }
 
@@ -235,6 +242,7 @@ export function plansPanel(options: PlansPanelOptions): string {
     ownerName,
     today,
     plans: plans.map((plan) => editorPlan(plan)),
+    endurance: options.endurance ?? [],
     workouts:
       options.templates?.flatMap(({ title, workouts }) =>
         workouts.map((workout) => ({ ...workout, template: title })),
@@ -242,7 +250,7 @@ export function plansPanel(options: PlansPanelOptions): string {
     catalog: choices.map((choice) => searchEntry(choice)),
   }).replaceAll("<", "\\u003c");
 
-  return `<section class="plans" aria-labelledby="plans-title"><style>${PLANS_CSS}${START_STYLES}${EXERCISE_SEARCH_CSS}</style>
+  return `<section class="plans" aria-labelledby="plans-title"><style>${PLANS_CSS}${START_STYLES}${ENDURANCE_CSS}${EXERCISE_SEARCH_CSS}</style>
   <div class="plans-layout">
   <aside class="plans-aside">
   <div class="plans-head"><h2 id="plans-title">Von dir geplant</h2><button type="button" class="plan-new"${plans.length === 0 ? " hidden" : ""}>+ Neue Einheit</button></div>
@@ -250,13 +258,13 @@ export function plansPanel(options: PlansPanelOptions): string {
   <summary><span class="mono">Termine</span><span class="picker-label">${active.length} geplant</span></summary>
   <ol class="plan-list" aria-label="Geplante Einheiten">${active.map((plan) => row(plan, plan.id === selected?.id)).join("")}</ol>
   <details class="plan-archive"><summary class="mono"><span>Archiv</span><span>${archived.length}</span></summary><ol>${archived.map((plan) => row(plan, false)).join("")}</ol></details>
-  </details><a class="plan-library" href="/trainer/templates">Planvorlagen →</a></aside>
-  <div class="plan-main">${startSheet(today, plans.length === 0)}${sheet(selected ?? archived[0] ?? null, base, today)}</div>
+  </details><details class="endurance-picker" open><summary class="mono"><span>Ausdauer</span><span class="endurance-count">${options.endurance?.length ?? 0}</span></summary><ol class="endurance-list" aria-label="Ausdauerpläne"></ol></details><a class="plan-library" href="/trainer/templates">Planvorlagen →</a></aside>
+  <div class="plan-main">${startSheet(today, plans.length === 0)}${enduranceSheet(today)}${sheet(selected ?? archived[0] ?? null, base, today)}</div>
   </div>
   ${markup()}
   ${exerciseSearchDialog()}
   <noscript><details class="panel"><summary>Plan erstellen</summary><form method="post" action="${base}"><label>Titel<input name="title" required maxlength="120"></label><label>Trainingstag<input type="date" name="planned_on" required></label><p>Übungen bearbeitest du im Browser-Editor.</p><button>Plan erstellen</button></form></details></noscript>
   </section>
   <script id="plan-data" type="application/json">${data}</script>
-  <script>${EXERCISE_SEARCH_SCRIPT}\n${PLAN_EDITOR_SCRIPT}</script>`;
+  <script>${EXERCISE_SEARCH_SCRIPT}\n${PLAN_EDITOR_SCRIPT}\n${ENDURANCE_SCRIPT}</script>`;
 }

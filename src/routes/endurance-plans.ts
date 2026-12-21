@@ -58,7 +58,7 @@ function endurancePlanListRoutes(): Hono<TrainingEnv> {
       query.data.to ?? null,
     );
 
-    return c.json({ endurance_plans: plans });
+    return c.json({ endurance_plans: plans.map((plan) => withSummary(plan)) });
   });
 
   return app;

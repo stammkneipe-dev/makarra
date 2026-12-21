@@ -32,6 +32,7 @@ export async function createEnduranceDraft(
   userId: string,
   body: Readonly<EndurancePlanCreate>,
   nowIso: string,
+  authorId: string | null = null,
 ): Promise<CreateDraftResult> {
   const write: EndurancePlanWrite = {
     planned_on: body.planned_on,
@@ -51,6 +52,7 @@ export async function createEnduranceDraft(
   const created = await insertEndurancePlan(db, {
     id: crypto.randomUUID(),
     userId,
+    authorId,
     clientRequestId: requestId ?? null,
     write,
     nowIso,
@@ -78,13 +80,16 @@ function replayOf(
   return same ? { kind: "replay", plan: existing.plan } : { kind: "reused", id: existing.plan.id };
 }
 
+/** The 400 body for a recipe that the T1 calculation refuses. */
+export function issueRefusal(issue: Readonly<EnduranceIssue>): ErrorBody {
+  return validationError("The recipe cannot be resolved.", [enduranceIssue(issue)]);
+}
+
 /** The T1 summary, or the 400 for a recipe that resolves to an issue. */
 export function recipeRefusal(recipe: Readonly<EnduranceRecipe>): ErrorBody | undefined {
   const result = summarizeEnduranceRecipe(recipe);
 
-  return result.ok
-    ? undefined
-    : validationError("The recipe cannot be resolved.", [enduranceIssue(result.issue)]);
+  return result.ok ? undefined : issueRefusal(result.issue);
 }
 
 function enduranceIssue(issue: Readonly<EnduranceIssue>) {

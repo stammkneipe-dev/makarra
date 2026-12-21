@@ -4,6 +4,7 @@ import { errorBody, unauthorizedBody } from "../http";
 import { templatePages } from "./trainer-templates";
 import { trainerViews } from "./trainer-views";
 import { coachForms } from "./coach-plan-forms";
+import { enduranceTrainerWebRoutes } from "./endurance-trainer";
 import { requestRoutes, ROOT } from "./trainer";
 import { type TrainingEnv, localeMiddleware } from "./training-support";
 
@@ -40,6 +41,7 @@ export function trainerRoutes() {
   app.route("/", templatePages());
   app.route("/", trainerViews());
   app.route("/", coachForms());
+  app.route("/", enduranceTrainerWebRoutes());
 
   return app;
 }
