@@ -5,7 +5,11 @@ import { allBodyweight } from "./bodyweight";
 import { allMeasurements } from "./measurements";
 import { allPhotos } from "./photos";
 
+import { templatesOf } from "./trainer-templates";
+import type { SavedTemplate } from "../trainer-template-schemas";
+
 export type ExportExtras = {
+  trainer_templates: SavedTemplate[];
   bodyweight: Bodyweight[];
   measurements: Measurement[];
   progress_photos: ProgressPhoto[];
@@ -16,11 +20,17 @@ export async function exportExtras(
   db: Readonly<D1Database>,
   userId: string,
 ): Promise<ExportExtras> {
-  const [bodyweight, measurements, progressPhotos] = await Promise.all([
+  const [bodyweight, measurements, progressPhotos, trainerTemplates] = await Promise.all([
     allBodyweight(db, userId),
     allMeasurements(db, userId),
     allPhotos(db, userId),
+    templatesOf(db, userId),
   ]);
 
-  return { bodyweight, measurements, progress_photos: progressPhotos };
+  return {
+    trainer_templates: trainerTemplates,
+    bodyweight,
+    measurements,
+    progress_photos: progressPhotos,
+  };
 }

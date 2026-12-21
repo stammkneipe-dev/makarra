@@ -152,6 +152,18 @@ export const schemas3 = {
           $ref: "#/components/schemas/Program",
         },
       },
+      trainer_templates: {
+        type: "array",
+        description: "Private trainer templates, without invitation codes.",
+        items: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            definition: { type: "object" },
+            updated_at: { type: "string" },
+          },
+        },
+      },
       program_runs: {
         type: "array",
         items: {

@@ -118,6 +118,7 @@ const targetColumns = {
 export const programExerciseRowSchema = z.object({
   id: z.string(),
   exercise_equipment: exerciseEquipmentSchema.nullable(),
+  suggested_weight_kg: z.number().nullable(),
   workout_id: z.string(),
   position: z.number(),
   notes: z.string().nullable(),

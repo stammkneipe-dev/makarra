@@ -1135,6 +1135,24 @@
               "$ref": "#/components/schemas/Program"
             }
           },
+          "trainer_templates": {
+            "type": "array",
+            "description": "Private trainer templates, without invitation codes.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "definition": {
+                  "type": "object"
+                },
+                "updated_at": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "program_runs": {
             "type": "array",
             "items": {
@@ -3010,6 +3028,10 @@
               null
             ],
             "description": "Equipment of the exercise; null when the catalog snapshot has none and absent from older servers."
+          },
+          "suggested_weight_kg": {
+            "type": ["number", "null"],
+            "description": "Suggested starting load from a trainer template. Explicit start weights take precedence."
           },
           "notes": {
             "type": ["string", "null"]
