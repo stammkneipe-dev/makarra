@@ -3,7 +3,7 @@ import { sessionUser } from "../auth";
 import { errorBody, unauthorizedBody } from "../http";
 import { templatePages } from "./trainer-templates";
 import { trainerViews } from "./trainer-views";
-import { coachForms } from "./coach-plans";
+import { coachForms } from "./coach-plan-forms";
 import { requestRoutes, ROOT } from "./trainer";
 import { type TrainingEnv, localeMiddleware } from "./training-support";
 
