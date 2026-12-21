@@ -59,6 +59,15 @@ struct EnduranceTargetTests {
     }
 }
 
+struct DayEmptinessTests {
+    @Test func aDayIsEmptyOnlyWithoutStrengthAndEndurance() {
+        #expect(dayIsEmpty(strengthCount: 0, enduranceCount: 0))
+        #expect(!dayIsEmpty(strengthCount: 1, enduranceCount: 0))
+        #expect(!dayIsEmpty(strengthCount: 0, enduranceCount: 1))
+        #expect(!dayIsEmpty(strengthCount: 2, enduranceCount: 3))
+    }
+}
+
 @MainActor
 struct EnduranceModelTests {
     @Test func loadsAndFiltersByDay() async throws {

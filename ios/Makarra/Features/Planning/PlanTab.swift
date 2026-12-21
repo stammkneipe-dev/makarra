@@ -294,7 +294,7 @@ struct PlanTab: View {
                 case .loaded:
                     let plans = model.plans(on: day)
                     let endurancePlans = endurance.plans(on: day)
-                    if plans.isEmpty, endurancePlans.isEmpty {
+                    if dayIsEmpty(strengthCount: plans.count, enduranceCount: endurancePlans.count) {
                         emptyDay(day)
                     }
                     ForEach(plans) { plan in

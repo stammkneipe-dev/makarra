@@ -304,8 +304,10 @@ private struct PlanOverview: View {
     /// Today's plans, or without one the empty state that sends planning to the Plan tab. The
     /// navigation title already says "Heute", so the section carries no second header (#318).
     private func todaySection(_ today: [Plan]) -> some View {
-        Section {
-            if today.isEmpty {
+        let day = CalendarDate.today(now: Date())
+        let enduranceToday = day.map { endurance.plans(on: $0) } ?? []
+        return Section {
+            if dayIsEmpty(strengthCount: today.count, enduranceCount: enduranceToday.count) {
                 ContentUnavailableView {
                     Label("Nichts geplant", systemImage: "calendar")
                 } description: {

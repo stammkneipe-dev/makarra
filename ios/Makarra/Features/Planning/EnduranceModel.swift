@@ -1,5 +1,11 @@
 import Foundation
 
+/// Whether a day shows nothing at all: no strength plan and no endurance unit. The two lists
+/// render in separate sections, so both must be empty before an empty state speaks.
+func dayIsEmpty(strengthCount: Int, enduranceCount: Int) -> Bool {
+    strengthCount == 0 && enduranceCount == 0
+}
+
 /// Loads one week of endurance plans for Plan and Heute. Read-only: the app never writes them.
 /// Only the latest load may write `plans`, so a slow answer cannot win over a newer week.
 @MainActor
