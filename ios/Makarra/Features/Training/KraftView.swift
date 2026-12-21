@@ -262,12 +262,14 @@ private struct PlanOverview: View {
     }
 
     private var spontaneousSection: some View {
-        Section("Spontan trainieren") {
+        Section {
             SpontaneousTraining(
                 startFree: { training.startFree() },
                 chooseMuscles: { builder = SessionBuilderModel(app: training.app) }
             )
             .padding(.vertical, Theme.Space.unit)
+        } header: {
+            Text("Spontan trainieren").font(.headline).foregroundStyle(Color.ink)
         }
         .listRowBackground(Color.surface)
     }

@@ -130,8 +130,7 @@ final class AccessibilityAuditTests: XCTestCase {
             scroll(app, until: copy)
             XCTAssertTrue(copy.waitForExistence(timeout: 5))
             copy.tap()
-            let copied = app.buttons.matching(NSPredicate(format: "label == 'Kopiert'")).firstMatch
-            XCTAssertTrue(copied.waitForExistence(timeout: 5))
+            XCTAssertTrue(copy.wait(for: \.label, toEqual: "Kopiert", timeout: 5))
             // The copied text itself is asserted secret-free in MakarraTests/DiagnosticsTests:
             // the test process cannot read the app's pasteboard on this iOS/simulator.
             let footer = app.staticTexts["Enthält kein Token, keine E-Mail und keine Nutzer-ID."]

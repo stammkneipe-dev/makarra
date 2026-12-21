@@ -78,8 +78,13 @@ struct SettingsView: View {
         // account sections loading; offline users can always sign out or disconnect Health (#27).
         List {
             if page == .settings {
-                Button("KI-Coach") { coach = true }
-                    .sheet(isPresented: $coach) { AICoach(app: app) }
+                Section {
+                    Button("KI-Coach") { coach = true }
+                        .sheet(isPresented: $coach) { AICoach(app: app) }
+                    NavigationLink("Eigene Übungen") { OwnExercisesView(app: app) }
+                    NavigationLink("Meine Ausstattung") { OwnedEquipmentView() }
+                }
+                .listRowBackground(Color.surface)
             }
             if page == .equipment { gymsSection }
             switch settings.phase {
@@ -155,7 +160,7 @@ struct SettingsView: View {
     @ViewBuilder
     private var profileSection: some View {
         if let binding = Binding($draft) {
-            Section("Profil") {
+            Section {
                 VStack(alignment: .leading, spacing: Theme.Space.unit) {
                     TextField("Anzeigename", text: binding.displayName)
                         .typeRole(.body)
@@ -184,8 +189,11 @@ struct SettingsView: View {
                     let current = binding.wrappedValue
                     Task { await settings.saveProfile(current) }
                 } label: {
-                    Label(settings.profileSaved ? "Gespeichert" : "Speichern", systemImage: settings.profileSaved ? "checkmark" : "square.and.arrow.down")
+                    Text(settings.profileSaved ? "Gespeichert" : "Speichern")
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+            } header: {
+                Text("Profil").foregroundStyle(Color.ink)
             }
             .listRowBackground(Color.surface)
         }
@@ -330,36 +338,35 @@ struct SettingsView: View {
                 }
             }
             .typeRole(.body)
-            Toggle("Gong bei Pausenende", isOn: $restGong)
-                .typeRole(.body)
-            Toggle("Vibration bei Pausenende", isOn: $restHaptic)
-                .typeRole(.body)
-            Toggle("Aufwärmsätze vorschlagen", isOn: $suggestWarmups)
-                .typeRole(.body)
-            NavigationLink(String(localized: "Eigene Übungen")) { OwnExercisesView(app: app) }
-                .typeRole(.body)
-            NavigationLink("Meine Ausstattung") { OwnedEquipmentView() }
-            // The label is drawn once and hidden from VoiceOver, which hears it on the switch:
-            // a Toggle row would otherwise announce it twice and the audit reads the label as
-            // its own node.
-            HStack {
-                Text("Bildschirm im Training an lassen")
-                    .typeRole(.body)
-                    .accessibilityHidden(true)
-                Spacer(minLength: Theme.Space.row)
-                Toggle("Bildschirm im Training an lassen", isOn: $keepScreenOn)
-                    .labelsHidden()
-                    .accessibilityLabel("Bildschirm im Training an lassen")
+            VStack(spacing: Theme.Space.row) {
+                settingToggle("Bildschirm im Training an lassen", isOn: $keepScreenOn)
                     .accessibilityIdentifier("settings.keep-screen-on")
+                Divider()
+                settingToggle("Aufwärmsätze vorschlagen", isOn: $suggestWarmups)
+                Divider()
+                settingToggle("Gong bei Pausenende", isOn: $restGong)
+                Divider()
+                settingToggle("Vibration bei Pausenende", isOn: $restHaptic)
             }
+            .toggleStyle(.switch)
         } header: {
             Text("Training")
+                .foregroundStyle(Color.ink)
         } footer: {
             Text("Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft. Aufwärmsätze vorschlagen setzt vor jede Kraftübung mit Gewicht leere Stange, 50, 70 und 85 % des Arbeitsgewichts. Aufwärmsätze zählen nicht in Bestleistungen und Statistiken. Bildschirm im Training an lassen verhindert, dass der Bildschirm während eines laufenden Trainings dimmt oder sperrt. Das kostet mehr Akku. Im Energiesparmodus oder mit adaptiver Energie kann iOS das Gerät trotzdem schlafen lassen; mit der Seitentaste sperrst du jederzeit.")
                 .typeRole(.caption)
-                .foregroundStyle(Color.inkTertiary)
+                .foregroundStyle(Color.inkSecondary)
         }
         .listRowBackground(Color.surface)
+    }
+
+    /// The label keeps its full multiline height beside the switch instead of being squeezed into
+    /// one line at large Dynamic Type sizes.
+    private func settingToggle(_ title: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Text(title)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var accountSection: some View {
