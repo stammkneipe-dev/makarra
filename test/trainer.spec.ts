@@ -64,6 +64,8 @@ it("keeps the code across login and grants only selected reads after same-origin
   });
   const html = await (await browser(athlete.cookie, link.url)).text();
   expect(html).toContain("Körpergewicht");
+  expect(html).toContain("nur lesen, nicht ändern");
+  expect(html).not.toContain("Einheiten für dich anlegen");
   expect(html).not.toContain('value="plans"');
   const body = `code=${code}&decision=accept&resources=training`;
   expect(
@@ -182,7 +184,10 @@ it("withdraws by id only as creator and hides expired links", async () => {
 });
 
 it("manages only authored plans and fails closed", async () => {
-  const { trainer, athlete, path, detail } = await pair("coach-write", plans);
+  const { trainer, athlete, path, detail, link } = await pair("coach-write", plans);
+  const consentHtml = await (await browser(athlete.cookie, link.url)).text();
+  expect(consentHtml).toContain("Einheiten für dich anlegen");
+  expect(consentHtml).toContain("Gestartete und erledigte Trainings bleiben deine");
   const root = `/api/users/${athlete.userId}/plans`;
   const body = planBody("2026-12-23");
   const own = await createPlan(athlete.token, "2026-12-22");

@@ -1,12 +1,12 @@
 import { Hono } from "hono";
 import { userApiTokens } from "../api-keys";
 import { sessionUser } from "../auth";
-import type { GrantView } from "../dashboard/dashboard";
-import { dashboardPage } from "../dashboard/dashboard";
+import { dashboardPage, type GrantView } from "../dashboard/dashboard";
 import { errorBody } from "../http";
 import { identityGate } from "../identity-gate";
 import { oauthHelpers } from "../oauth";
-import { exportPageRoutes } from "./export-page";
+import { dashboardOverview } from "../services/overview";
+import { localeMiddleware, type TrainingEnv } from "./training-support";
 import { DASHBOARD_PATH } from "./login-finish";
 
 /** The user's OAuth grants with the client name each was registered under. */
@@ -31,11 +31,10 @@ async function grantViews(env: Env, userId: string): Promise<GrantView[]> {
 }
 
 /** The dashboard with API tokens and connected MCP apps, and revoking an app. */
-export function connectionRoutes(): Hono<{ Bindings: Env }> {
-  const app = new Hono<{ Bindings: Env }>();
+export function connectionRoutes(): Hono<TrainingEnv> {
+  const app = new Hono<TrainingEnv>();
 
-  // The other browser page the app opens (Settings, "Daten exportieren").
-  app.route("/", exportPageRoutes());
+  app.use(DASHBOARD_PATH, localeMiddleware);
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get(DASHBOARD_PATH, async (c) => {
@@ -45,12 +44,16 @@ export function connectionRoutes(): Hono<{ Bindings: Env }> {
 
     c.header("Cache-Control", "no-store");
 
-    const [grants, tokens] = await Promise.all([
+    const now = Date.now();
+    const locale = c.get("locale");
+
+    const [grants, tokens, overview] = await Promise.all([
       grantViews(c.env, session.userId),
       userApiTokens(c.env.DB, identityGate(c.env), session.userId),
+      dashboardOverview(c.env.DB, session.userId, now, locale),
     ]);
 
-    return c.html(dashboardPage(grants, { ...tokens, now: Date.now() }));
+    return c.html(dashboardPage(grants, { ...tokens, now }, overview));
   });
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.

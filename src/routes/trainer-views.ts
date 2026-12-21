@@ -75,7 +75,17 @@ function details() {
 
     if (!data.ok) return data.status === 503 ? unavailable() : missing();
 
-    return htmlResponse(detailPage(row, plansPanel(entry.user_id, data.plans, data.choices)));
+    return htmlResponse(
+      detailPage(
+        row,
+        plansPanel({
+          owner: entry.user_id,
+          ownerName: row.entry.display_name,
+          plans: data.plans,
+          choices: data.choices,
+        }),
+      ),
+    );
   });
 
   return app;

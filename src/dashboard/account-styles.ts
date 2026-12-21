@@ -1,10 +1,11 @@
 export const ACCOUNT_CSS = `
 :root{--accent-ink:#B03A17;--muted:#706859;--danger:#B3261E}
 @media(prefers-color-scheme:dark){:root{--accent-ink:#FF6A3D;--muted:#8A847B;--danger:#FF6B60}}
-.account{padding-bottom:48px;max-width:1040px}
-.account h1{font-size:32px;margin:8px 0 12px;letter-spacing:-.025em}
+.account{padding-bottom:48px;max-width:1136px;font-variant-numeric:tabular-nums}
+.account h1{font-size:clamp(30px,4vw,36px);margin:8px 0 12px;letter-spacing:-.025em}
 .account h2{font-size:20px}.account h3{font-size:17px}
 .account a,header a,footer a{color:var(--accent-ink)}
+header nav a[aria-current]{color:var(--accent-ink);box-shadow:inset 0 -3px var(--accent-ink)}
 .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .page-intro{padding:24px 0}.page-intro .lead{font-size:17px;max-width:38em}
 .account-layout{display:grid;gap:24px;align-items:start}
@@ -16,7 +17,7 @@ export const ACCOUNT_CSS = `
 .metric{padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
 .metric dt{font-size:13px;color:var(--ink2)}.metric dd{margin:4px 0 0;font-size:28px;font-weight:600;font-family:ui-rounded,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
 .account label{display:block;font-size:15px;font-weight:600;margin-bottom:8px}
-.account input,.account textarea{width:100%;min-width:0;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px}
+.account input,.account textarea{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px}
 .account input{margin:8px 0}.account button,.account .action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:600 15px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none;cursor:pointer}
 .account .primary{background:var(--fill);color:white;border-color:var(--fill)}
 .account .danger{color:var(--danger)}.account button:hover,.account .action:hover{filter:brightness(.95)}

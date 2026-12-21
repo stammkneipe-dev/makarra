@@ -36,7 +36,13 @@ export type TrainerTemplate = z.infer<typeof trainerTemplate>;
 
 export type Target = z.infer<typeof target>;
 
-export type CatalogItem = { readonly id: string; readonly name: string };
+export type CatalogItem = {
+  readonly id: string;
+  /** German display name, falling back to English. */
+  readonly name: string;
+  readonly name_de: string | null;
+  readonly name_en: string;
+};
 
 export const templateColumn = z
   .string()
