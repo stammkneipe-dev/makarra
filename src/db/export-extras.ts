@@ -1,9 +1,9 @@
-import type { EndurancePlan } from "../endurance-plan-schemas";
+import type { EndurancePlanExport } from "../endurance-plan-schemas";
 import type { Measurement } from "../measurement-types";
 import type { ProgressPhoto } from "../photo-types";
 import type { Bodyweight } from "../types";
 import { allBodyweight } from "./bodyweight";
-import { listEndurancePlans } from "./endurance-plans";
+import { listEndurancePlansForExport } from "./endurance-plans";
 import { allMeasurements } from "./measurements";
 import { allPhotos } from "./photos";
 
@@ -15,7 +15,7 @@ export type ExportExtras = {
   bodyweight: Bodyweight[];
   measurements: Measurement[];
   progress_photos: ProgressPhoto[];
-  endurance_plans: EndurancePlan[];
+  endurance_plans: EndurancePlanExport[];
 };
 
 /** The owned rows that are not part of the original export document. */
@@ -29,7 +29,7 @@ export async function exportExtras(
       allMeasurements(db, userId),
       allPhotos(db, userId),
       templatesOf(db, userId),
-      listEndurancePlans(db, userId, null, null),
+      listEndurancePlansForExport(db, userId),
     ]);
 
   return {

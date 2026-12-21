@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import {
   deleteEndurancePlan,
-  endurancePlanRevision,
+  endurancePlanGuard,
   findEndurancePlan,
   listEndurancePlans,
   updateEndurancePlan,
@@ -15,9 +15,9 @@ import {
 import { errorBody, validationError } from "../http";
 import {
   createEnduranceDraft,
+  guardRefusal,
   recipeRefusal,
   requestReused,
-  staleConflict,
   unsupportedVersion,
   withSummary,
 } from "../services/endurance-plans";
@@ -152,11 +152,9 @@ function endurancePlanUpdateRoutes(clock: Clock): Hono<TrainingEnv> {
 
     if (updated !== undefined) return c.json(withSummary(updated));
 
-    const current = await endurancePlanRevision(c.env.DB, id, userId);
+    const guarded = guardRefusal(id, await endurancePlanGuard(c.env.DB, id, userId));
 
-    if (current === undefined) return c.json(notFound("endurance plan"), 404);
-
-    return c.json(staleConflict(id, current), 409);
+    return c.json(guarded.body, guarded.status);
   });
 
   return app;
@@ -181,11 +179,9 @@ function endurancePlanDeleteRoutes(): Hono<TrainingEnv> {
       return c.json({ deleted: true, id });
     }
 
-    const current = await endurancePlanRevision(c.env.DB, id, userId);
+    const guarded = guardRefusal(id, await endurancePlanGuard(c.env.DB, id, userId));
 
-    if (current === undefined) return c.json(notFound("endurance plan"), 404);
-
-    return c.json(staleConflict(id, current), 409);
+    return c.json(guarded.body, guarded.status);
   });
 
   return app;

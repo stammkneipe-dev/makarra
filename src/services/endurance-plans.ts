@@ -1,4 +1,4 @@
-import type { EndurancePlanRead } from "../db/endurance-plans";
+import type { EndurancePlanGuard, EndurancePlanRead } from "../db/endurance-plans";
 import { findEndurancePlanByRequest, insertEndurancePlan } from "../db/endurance-plans";
 import { endurancePlanContent } from "../domain/endurance-plan";
 import type { EnduranceIssue, EnduranceSummary } from "../domain/endurance-recipe";
@@ -11,6 +11,7 @@ import type {
 import type { EnduranceRecipe } from "../endurance-recipe-schemas";
 import { validationError } from "../http";
 import type { ErrorBody } from "../types";
+import { notFound } from "./training";
 
 export type EndurancePlanResponse = EndurancePlan & Readonly<{ summary?: EnduranceSummary }>;
 
@@ -117,6 +118,20 @@ export function withSummary(plan: Readonly<EndurancePlan>): EndurancePlanRespons
   const result = summarizeEnduranceRecipe(plan.recipe);
 
   return result.ok ? { ...plan, summary: result.summary } : plan;
+}
+
+/** The status and error a guarded write answers when it matched nothing. */
+export type GuardRefusal = Readonly<{ status: 404 | 409; body: ErrorBody }>;
+
+/** Why a guarded write matched nothing, as the route answers it. */
+export function guardRefusal(id: string, guard: Readonly<EndurancePlanGuard>): GuardRefusal {
+  if (guard.kind === "missing") return { status: 404, body: notFound("endurance plan") };
+
+  if (guard.kind === "unsupported") {
+    return { status: 409, body: unsupportedVersion(id, guard.version) };
+  }
+
+  return { status: 409, body: staleConflict(id, guard.revision) };
 }
 
 export function staleConflict(id: string, revision: number): ErrorBody {

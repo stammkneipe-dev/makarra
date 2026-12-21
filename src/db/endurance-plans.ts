@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type {
   EndurancePlan,
+  EndurancePlanExport,
+  EndurancePlanMetadata,
   EndurancePlanRow,
   EndurancePlanWrite,
 } from "../endurance-plan-schemas";
@@ -13,26 +15,28 @@ const PLAN_COLUMNS =
 
 const ENDURANCE_PLAN_SELECT = "SELECT " + PLAN_COLUMNS + " FROM endurance_plans";
 
-const revisionRowSchema = z.object({ revision: z.number() });
+const guardRowSchema = z.object({ revision: z.number(), recipe_version: z.number() });
 
 /** A stored draft, or the recipe version this Worker does not know. */
 export type EndurancePlanRead =
   | Readonly<{ ok: true; plan: EndurancePlan }>
   | Readonly<{ ok: false; id: string; version: number }>;
 
-function planOf(row: Readonly<EndurancePlanRow>, recipe: Readonly<EnduranceRecipe>): EndurancePlan {
+function metadataOf(row: Readonly<EndurancePlanRow>): EndurancePlanMetadata {
   return {
     id: row.id,
     planned_on: row.planned_on,
     title: row.title,
     notes: row.notes,
-    discipline: recipe.discipline,
-    recipe_version: recipe.version,
-    recipe,
+    recipe_version: row.recipe_version,
     revision: row.revision,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
+}
+
+function planOf(row: Readonly<EndurancePlanRow>, recipe: Readonly<EnduranceRecipe>): EndurancePlan {
+  return { ...metadataOf(row), discipline: recipe.discipline, recipe };
 }
 
 /** The read boundary: an unknown stored recipe version is a 409 for the route, never a crash. */
@@ -158,8 +162,8 @@ export type EndurancePlanChange = Readonly<{
 }>;
 
 /**
- * Full replacement guarded by id, owner and revision in one statement. Undefined means no row
- * matched; the route checks whether the draft exists at all to answer 404 or 409.
+ * Full replacement guarded by id, owner, revision and the known recipe version in one statement.
+ * Undefined means no row matched; the route asks endurancePlanGuard why.
  */
 export async function updateEndurancePlan(
   db: Readonly<D1Database>,
@@ -169,7 +173,7 @@ export async function updateEndurancePlan(
     .prepare(
       "UPDATE endurance_plans SET planned_on = ?3, title = ?4, notes = ?5, discipline = ?6," +
         " recipe_version = ?7, recipe = ?8, revision = revision + 1, updated_at = ?9" +
-        " WHERE id = ?1 AND user_id = ?2 AND revision = ?10 RETURNING " +
+        " WHERE id = ?1 AND user_id = ?2 AND revision = ?10 AND recipe_version = ?11 RETURNING " +
         PLAN_COLUMNS,
     )
     .bind(
@@ -183,6 +187,7 @@ export async function updateEndurancePlan(
       JSON.stringify(change.write.recipe),
       change.nowIso,
       change.revision,
+      SUPPORTED_RECIPE_VERSION,
     )
     .all();
 
@@ -191,7 +196,10 @@ export async function updateEndurancePlan(
   return raw === undefined ? undefined : written(endurancePlanRowSchema.parse(raw));
 }
 
-/** Deletes only when owner and revision still match; false is 404 or 409 for the route. */
+/**
+ * Deletes only when owner, revision and the known recipe version still match; false is 404 or 409
+ * for the route.
+ */
 export async function deleteEndurancePlan(
   db: Readonly<D1Database>,
   id: string,
@@ -200,24 +208,71 @@ export async function deleteEndurancePlan(
 ): Promise<boolean> {
   const result = await db
     .prepare(
-      "DELETE FROM endurance_plans WHERE id = ?1 AND user_id = ?2 AND revision = ?3 RETURNING id",
+      "DELETE FROM endurance_plans WHERE id = ?1 AND user_id = ?2 AND revision = ?3" +
+        " AND recipe_version = ?4 RETURNING id",
     )
-    .bind(id, userId, revision)
+    .bind(id, userId, revision, SUPPORTED_RECIPE_VERSION)
     .all();
 
   return result.results.length > 0;
 }
 
-/** The current revision of the user's own draft, undefined for a missing or foreign id. */
-export async function endurancePlanRevision(
+/**
+ * Why a guarded write or delete matched no row, for the user's own draft only: a foreign or
+ * missing id is missing, an unknown stored recipe version stays unsupported, else it is stale.
+ */
+export type EndurancePlanGuard =
+  | Readonly<{ kind: "missing" }>
+  | Readonly<{ kind: "stale"; revision: number }>
+  | Readonly<{ kind: "unsupported"; version: number }>;
+
+export async function endurancePlanGuard(
   db: Readonly<D1Database>,
   id: string,
   userId: string,
-): Promise<number | undefined> {
+): Promise<EndurancePlanGuard> {
   const raw = await db
-    .prepare("SELECT revision FROM endurance_plans WHERE id = ?1 AND user_id = ?2")
+    .prepare("SELECT revision, recipe_version FROM endurance_plans WHERE id = ?1 AND user_id = ?2")
     .bind(id, userId)
     .first();
 
-  return raw === null ? undefined : revisionRowSchema.parse(raw).revision;
+  if (raw === null) return { kind: "missing" };
+
+  const row = guardRowSchema.parse(raw);
+
+  return row.recipe_version === SUPPORTED_RECIPE_VERSION
+    ? { kind: "stale", revision: row.revision }
+    : { kind: "unsupported", version: row.recipe_version };
+}
+
+/**
+ * Every own draft for the account export. A known recipe version is parsed; an unknown one keeps
+ * the exact stored JSON, so the export is lossless and never reads it as version 1.
+ */
+export async function listEndurancePlansForExport(
+  db: Readonly<D1Database>,
+  userId: string,
+): Promise<EndurancePlanExport[]> {
+  const result = await db
+    .prepare(ENDURANCE_PLAN_SELECT + " WHERE user_id = ?1 ORDER BY planned_on, created_at, id")
+    .bind(userId)
+    .all();
+
+  const entries: EndurancePlanExport[] = [];
+
+  for (const raw of result.results) entries.push(exportOf(endurancePlanRowSchema.parse(raw)));
+
+  return entries;
+}
+
+function exportOf(row: Readonly<EndurancePlanRow>): EndurancePlanExport {
+  const metadata = metadataOf(row);
+
+  if (row.recipe_version === SUPPORTED_RECIPE_VERSION) {
+    const parsed = enduranceRecipeSchema.safeParse(JSON.parse(row.recipe));
+
+    if (parsed.success) return { ...metadata, supported: true, recipe: parsed.data };
+  }
+
+  return { ...metadata, supported: false, recipe_json: row.recipe };
 }

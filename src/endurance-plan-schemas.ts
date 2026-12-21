@@ -65,19 +65,34 @@ export const endurancePlanRowSchema = z.object({
 
 export type EndurancePlanRow = z.infer<typeof endurancePlanRowSchema>;
 
-/** One stored draft, recipe parsed back through the T1 schema. */
-export type EndurancePlan = Readonly<{
+/** The stored columns every response and export entry carries. */
+export type EndurancePlanMetadata = Readonly<{
   id: string;
   planned_on: string;
   title: string;
   notes: string | null;
-  discipline: EnduranceRecipe["discipline"];
   recipe_version: number;
-  recipe: EnduranceRecipe;
   revision: number;
   created_at: string;
   updated_at: string;
 }>;
+
+/** One stored draft, recipe parsed back through the T1 schema. */
+export type EndurancePlan = EndurancePlanMetadata &
+  Readonly<{
+    discipline: EnduranceRecipe["discipline"];
+    recipe: EnduranceRecipe;
+  }>;
+
+/**
+ * One draft in the account export. A known recipe version is parsed; an unknown one keeps the
+ * exact stored JSON instead of being dropped or read as version 1.
+ */
+export type EndurancePlanExport = EndurancePlanMetadata &
+  (
+    | Readonly<{ supported: true; recipe: EnduranceRecipe }>
+    | Readonly<{ supported: false; recipe_json: string }>
+  );
 
 /** What a write stores, after the boundary parsed it. */
 export type EndurancePlanWrite = Readonly<{
