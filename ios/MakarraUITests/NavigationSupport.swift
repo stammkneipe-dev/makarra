@@ -37,10 +37,17 @@ func navOpenProgress(_ app: XCUIApplication, _ section: String, file: StaticStri
 /// The profile is a sheet from the top-right corner now; Einstellungen is one of its pages.
 @MainActor
 func navOpenSettings(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    navOpenProfilePage(app, "profile.settings", file: file, line: line)
+}
+
+@MainActor
+func navOpenProfilePage(_ app: XCUIApplication, _ entry: String, file: StaticString = #filePath, line: UInt = #line) {
     let profile = app.buttons["open-profile"]
+    if app.buttons["Trainingsoptionen"].exists { navOpenTab(app, "Plan", file: file, line: line) }
     XCTAssertTrue(profile.waitForExistence(timeout: 10), "profile button missing", file: file, line: line)
     profile.tap()
-    let settings = app.descendants(matching: .any)["profile.settings"]
-    XCTAssertTrue(settings.waitForExistence(timeout: 10), "Einstellungen link missing", file: file, line: line)
+    let settings = app.buttons[entry]
+    for _ in 0..<6 where !settings.exists || !settings.isHittable { app.swipeUp(velocity: .slow) }
+    XCTAssertTrue(settings.isHittable, "\(entry) link missing", file: file, line: line)
     settings.tap()
 }

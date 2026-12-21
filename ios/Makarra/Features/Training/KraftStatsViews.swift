@@ -16,6 +16,8 @@ struct KraftWeekSection: View {
                     WeeksChart(weeks: Array(response.weeks.suffix(8)), target: response.target)
                 } header: {
                     Text("Deine Woche")
+                        .font(.headline)
+                        .foregroundStyle(Color.ink)
                 }
                 .listRowBackground(Color.surface)
             } else {

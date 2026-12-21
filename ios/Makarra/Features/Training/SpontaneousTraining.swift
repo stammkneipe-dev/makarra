@@ -9,7 +9,7 @@ struct SpontaneousTraining: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize
+        let layout = typeSize > .large
             ? AnyLayout(VStackLayout(spacing: Theme.Space.row))
             : AnyLayout(HStackLayout(spacing: Theme.Space.row))
         layout {
@@ -37,22 +37,20 @@ struct SpontaneousTraining: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 56)
                 Text(title)
-                    .typeRole(.sectionHead)
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.ink)
                     .multilineTextAlignment(.center)
-                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                    .minimumScaleFactor(0.7)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, minHeight: 48, alignment: .top)
+                    .frame(maxWidth: .infinity, alignment: .top)
                 Text(detail)
-                    .typeRole(.footnote)
+                    .font(.footnote)
                     .foregroundStyle(Color.inkSecondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 36, alignment: .top)
             }
-            .frame(maxWidth: .infinity, minHeight: 160, alignment: .top)
-            .padding(Theme.Space.cardPad)
+            .frame(maxWidth: .infinity, alignment: .top)
+            .padding(Theme.Space.row)
             .background(Color.surface, in: .rect(cornerRadius: Theme.Radius.control))
             .overlay {
                 RoundedRectangle(cornerRadius: Theme.Radius.control)

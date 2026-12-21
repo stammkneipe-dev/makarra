@@ -7,6 +7,7 @@ struct MainTabs: View {
     @State private var selection: AppTab = .heute
     @State private var progressSection: ProgressSection = .overview
     @State private var profileOpen = false
+    @State private var introAfterProfile = false
     @State private var profilePath: [ProfilePage] = []
     @State private var profile: ProfileModel
     /// The app's one model (`MakarraApp`), so the accessory on the other tabs sees the same workout.
@@ -75,12 +76,19 @@ struct MainTabs: View {
         // #373: the screen stays on only while the live workout is the surface on screen, so a
         // workout left running in another tab cannot hold the phone awake.
         .modifier(KeepScreenOnDuringWorkout(workoutRunning: training.draft != nil, liveScreenVisible: selection == .heute))
-        .sheet(isPresented: $profileOpen) {
+        .sheet(isPresented: $profileOpen, onDismiss: {
+            guard introAfterProfile else { return }
+            introAfterProfile = false
+            Task { await firstRun.open() }
+        }) {
             ProfileView(
                 app: session,
                 model: profile,
                 path: $profilePath,
-                openIntro: { Task { await firstRun.open() } },
+                openIntro: {
+                    introAfterProfile = true
+                    profileOpen = false
+                },
                 openHistory: {
                     profileOpen = false
                     progressSection = .history

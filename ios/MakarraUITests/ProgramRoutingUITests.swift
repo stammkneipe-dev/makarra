@@ -44,12 +44,11 @@ final class ProgramRoutingUITests: XCTestCase {
     }
 
     private func openList(_ app: XCUIApplication) {
+        navOpenTab(app, "Plan")
         let allPlans = app.buttons["Trainingsplan wählen"]
-        for _ in 0..<6 where !allPlans.exists {
-            app.swipeUp()
-        }
         XCTAssertTrue(allPlans.waitForExistence(timeout: 10), "Trainingsplan wählen entry missing")
         allPlans.tap()
+        XCTAssertFalse(app.navigationBars["Training planen"].exists)
         XCTAssertTrue(app.navigationBars["Trainingspläne"].waitForExistence(timeout: 10), "program list did not open")
     }
 

@@ -149,6 +149,8 @@ struct FirstRunPlan: View {
             } else {
                 if available == true {
                     Text("Der KI-Coach berücksichtigt deine Erfahrung, Geräte und Trainingstage. Du entscheidest, ob du den Plan übernimmst.")
+                        .typeRole(.body)
+                        .fixedSize(horizontal: false, vertical: true)
                     TextField("Ziel und Zeit pro Training (optional)", text: $preferences, axis: .vertical)
                         .textFieldStyle(.roundedBorder).lineLimit(1...4)
                     Button("Mit KI-Coach planen") { coach = true }

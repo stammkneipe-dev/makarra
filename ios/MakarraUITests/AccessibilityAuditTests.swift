@@ -93,11 +93,22 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    func testProfileEditor() throws {
+        for size in TextSize.allCases {
+            let app = launch(.empty, size)
+            navOpenProfilePage(app, "Profil und Ziel bearbeiten")
+            XCTAssertTrue(app.staticTexts["Profil"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.textFields["Anzeigename"].waitForExistence(timeout: 10))
+            try audit(app, "Profil und Ziel bearbeiten", size)
+        }
+    }
+
     func testEinstellungen() throws {
         for size in TextSize.allCases {
             let app = launch(.empty, size)
             openTab(app, "Einstellungen")
-            XCTAssertTrue(app.staticTexts["Profil"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["KI-Coach"].isHittable)
             try audit(app, "Einstellungen", size)
 
             // "Über & Diagnose" functionally: every row label scrolls by, "Kopieren" copies.
@@ -119,8 +130,7 @@ final class AccessibilityAuditTests: XCTestCase {
             scroll(app, until: copy)
             XCTAssertTrue(copy.waitForExistence(timeout: 5))
             copy.tap()
-            let copied = app.buttons.matching(NSPredicate(format: "label == 'Kopiert'")).firstMatch
-            XCTAssertTrue(copied.waitForExistence(timeout: 5))
+            XCTAssertTrue(copy.wait(for: \.label, toEqual: "Kopiert", timeout: 5))
             // The copied text itself is asserted secret-free in MakarraTests/DiagnosticsTests:
             // the test process cannot read the app's pasteboard on this iOS/simulator.
             let footer = app.staticTexts["Enthält kein Token, keine E-Mail und keine Nutzer-ID."]

@@ -2,7 +2,17 @@ import SwiftUI
 
 /// Pages the profile pushes. The profile is a sheet over the tabs, so its own stack owns them.
 enum ProfilePage: Hashable {
+    case edit
+    case equipment
     case settings
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .edit: "Profil und Ziel bearbeiten"
+        case .equipment: "Studios und Ausrüstung"
+        case .settings: "Einstellungen"
+        }
+    }
 }
 
 /// The round profile access in the top-right corner of the main pages.
@@ -64,10 +74,7 @@ struct ProfileView: View {
             .refreshable { await model.load() }
             .logErrorAlert(model.error) { model.error = nil }
             .navigationDestination(for: ProfilePage.self) { page in
-                switch page {
-                case .settings:
-                    SettingsView(app: app, openIntro: openIntro, showsNavigationStack: false)
-                }
+                SettingsView(app: app, page: page, openIntro: openIntro)
             }
         }
         .tint(Color.kraftInk)
@@ -118,14 +125,14 @@ struct ProfileView: View {
 
     private var links: some View {
         Section {
-            NavigationLink(value: ProfilePage.settings) {
-                Label("Profil und Ziel bearbeiten", systemImage: "person.crop.circle")
+            NavigationLink(value: ProfilePage.edit) {
+                Label(ProfilePage.edit.title, systemImage: "person.crop.circle")
+            }
+            NavigationLink(value: ProfilePage.equipment) {
+                Label(ProfilePage.equipment.title, systemImage: "building.2")
             }
             NavigationLink(value: ProfilePage.settings) {
-                Label("Studios und Ausrüstung", systemImage: "building.2")
-            }
-            NavigationLink(value: ProfilePage.settings) {
-                Label("Einstellungen", systemImage: "gearshape")
+                Label(ProfilePage.settings.title, systemImage: "gearshape")
             }
             .accessibilityIdentifier("profile.settings")
         }

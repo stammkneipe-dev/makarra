@@ -7,6 +7,7 @@ struct PlanSheet: View {
     /// Starts the workout of a plan saved for today.
     let startNow: (Plan) -> Void
     @State private var draft: PlanDraft?
+    @State private var choosingSource = false
     @State private var startable: Plan?
     @Environment(\.dismiss) private var dismiss
 
@@ -20,26 +21,42 @@ struct PlanSheet: View {
         NavigationStack {
             Group {
                 if let binding = Binding($draft) {
-                    PlanEditor(planning: planning, draft: binding, save: save)
+                    PlanEditor(
+                        planning: planning, draft: binding, save: save,
+                        heading: binding.wrappedValue.timing == .weekly && binding.wrappedValue.origin == .fresh
+                            ? String(localized: "Routine anlegen") : nil,
+                        chooseSource: { choosingSource = true }
+                    )
                 } else {
                     PlanSourceList(planning: planning, choose: { draft = $0 }, startReady: startReady)
                 }
             }
             .background(Color.paper)
+            // The empty-day shortcut starts in the editor. Today's ready workouts and templates
+            // must still be reachable without a second planning action on the Plan tab.
+            .navigationDestination(isPresented: $choosingSource) {
+                PlanSourceList(planning: planning, choose: { source in
+                    var selected = source
+                    selected.timing = .date
+                    selected.date = draft?.date
+                    draft = selected
+                    choosingSource = false
+                }, startReady: startReady)
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() }
                 }
             }
-            .logErrorAlert(planning.error) { planning.clearError() }
-            .alert("Plan für heute gespeichert", item: $startable) { plan in
-                Button("Jetzt starten") {
-                    startNow(plan)
-                    dismiss()
-                }
-                Button("Später", role: .cancel) { dismiss() }
+        }
+        .logErrorAlert(planning.error) { planning.clearError() }
+        .alert("Plan für heute gespeichert", item: $startable) { plan in
+            Button("Jetzt starten") {
+                startNow(plan)
+                dismiss()
             }
+            Button("Später", role: .cancel) { dismiss() }
         }
     }
 

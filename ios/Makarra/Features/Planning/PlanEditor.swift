@@ -9,6 +9,7 @@ struct PlanEditor: View {
     var showsTiming = true
     /// The navigation title; the planning sheet leaves it empty for "Training planen".
     var heading: String?
+    var chooseSource: (() -> Void)?
     @State private var picking = false
     @State private var editing: EditedItem?
 
@@ -40,6 +41,9 @@ struct PlanEditor: View {
                 .onMove { draft.moveItems(from: $0, to: $1) }
                 .onDelete { draft.items.remove(atOffsets: $0) }
                 Button { picking = true } label: { Label("Übung hinzufügen", systemImage: "plus") }
+                if let chooseSource, draft.items.isEmpty, draft.timing == .date, draft.date == planning.today {
+                    Button("Vorlagen", systemImage: "list.bullet.rectangle", action: chooseSource)
+                }
             } header: {
                 Text("Übungen")
             } footer: {

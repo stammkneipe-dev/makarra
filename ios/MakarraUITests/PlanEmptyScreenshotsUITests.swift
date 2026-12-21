@@ -34,11 +34,15 @@ final class PlanEmptyScreenshotsUITests: XCTestCase {
     func testSelectingADayKeepsTheEmptyState() {
         let app = launch()
         openPlan(app)
-        let monday = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Montag")).firstMatch
-        XCTAssertTrue(monday.waitForExistence(timeout: 10))
-        monday.tap()
-        XCTAssertTrue(monday.isSelected)
-        XCTAssertTrue(app.staticTexts["Nichts geplant"].waitForExistence(timeout: 10))
+        // Monday may be "Heute" or "Gestern"; the next week is empty on every launch day.
+        app.buttons["Nächste Woche"].tap()
+        let nextDay = app.buttons.matching(NSPredicate(format: "label ENDSWITH '0 Einheiten'")).element(boundBy: 1)
+        XCTAssertTrue(nextDay.waitForExistence(timeout: 10))
+        nextDay.tap()
+        XCTAssertTrue(nextDay.isSelected)
+        let empty = app.staticTexts["Nichts geplant"]
+        for _ in 0..<4 where !empty.exists { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(empty.waitForExistence(timeout: 10))
     }
 
     private func launch(size: String? = nil) -> XCUIApplication {
