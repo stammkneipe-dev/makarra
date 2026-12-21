@@ -1,0 +1,1 @@
+Registra entrenamiento de fuerza: sesiones, historial, peso.

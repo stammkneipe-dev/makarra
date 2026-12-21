@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -35,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,7 +48,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -416,6 +423,20 @@ fun LiveWorkoutScreen(
     var settingsVersion by remember { mutableIntStateOf(0) }
     val info = rememberExerciseInfoController(sources::exercise)
     val editor = remember { SetEditor() }
+    val listState = rememberLazyListState()
+    val density = LocalDensity.current
+    val window = LocalWindowInfo.current
+    val margin = with(density) { EDGE.toPx() }
+    val row = editor.editedRow
+    // The bar grows with its buttons and the keyboard; keep the edited row above it instead of
+    // aligning the whole exercise, which hides a late set of a card taller than the space left.
+    LaunchedEffect(editor.current, editor.barHeight, row, window.containerSize) {
+        val selected = editor.current ?: return@LaunchedEffect
+        val bounds = row?.takeIf { it.set == selected.set }?.bounds ?: return@LaunchedEffect
+        val barTop = window.containerSize.height - editor.barHeight
+        val overflow = bounds.bottom - (barTop - margin)
+        if (overflow > 0f) listState.scrollBy(overflow)
+    }
     val settings = sources.settings
     val handlers =
         ExerciseListHandlers(
@@ -475,7 +496,12 @@ fun LiveWorkoutScreen(
             )
         },
         bottomBar = {
-            Box(Modifier.animateContentSize(tween(SET_TRANSITION_MS), alignment = Alignment.BottomStart)) {
+            Box(
+                Modifier
+                    // Outside the animation, so every frame of the bar growing reaches the rows.
+                    .onSizeChanged { editor.barHeight = it.height }
+                    .animateContentSize(tween(SET_TRANSITION_MS), alignment = Alignment.BottomStart),
+            ) {
                 SetAdjustmentBar(editor, draft, actions) {
                     LiveBottomBar(
                         draft = draft,
@@ -491,7 +517,7 @@ fun LiveWorkoutScreen(
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (notice != null) NoticeBanner(notice, onDismiss = actions::dismissNotice)
-            ExerciseList(draft, actions, handlers, plates)
+            ExerciseList(draft, actions, handlers, plates, listState)
         }
     }
     if (confirmDiscard) {
@@ -596,9 +622,11 @@ private fun ExerciseList(
     actions: LiveActions,
     handlers: ExerciseListHandlers,
     plates: PlateSettings = PlateSettings(),
+    state: LazyListState = rememberLazyListState(),
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
+        state = state,
         contentPadding = PaddingValues(EDGE),
         verticalArrangement = Arrangement.spacedBy(Dash.gap),
     ) {

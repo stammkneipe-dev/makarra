@@ -1,0 +1,1 @@
+Selector de grupos musculares rediseñado: figuras anatómicas de frente y espalda, músculos que se pueden pulsar y una lista de sugerencias clara. Nuevo en Ajustes → Entrenamiento: «Mantener la pantalla encendida durante el entrenamiento» (desactivado por defecto, consume más batería) y un interruptor rápido en las opciones del entrenamiento.

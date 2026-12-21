@@ -4,9 +4,13 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -18,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -68,13 +74,40 @@ internal data class SetSelection(
     val field: SetValue,
 )
 
+/** Bounds in window pixels of one set row, reported while it is the edited row. */
+internal data class EditedRow(
+    val set: LocalId,
+    val bounds: Rect,
+)
+
 /** One selection for the entire list, by stable IDs so reordering never redirects an edit. */
 internal class SetEditor {
     var current by mutableStateOf<SetSelection?>(null)
         private set
 
+    /**
+     * Bumped on every tap, even of the same chip: the field takes its text again and reopens a
+     * closed keyboard, which an unchanged selection alone would not do.
+     */
+    var revision by mutableIntStateOf(0)
+        private set
+
+    /** The editing bar's height in pixels; the screen keeps the edited row above it. */
+    var barHeight by mutableIntStateOf(0)
+
+    var editedRow by mutableStateOf<EditedRow?>(null)
+        private set
+
+    fun reveal(
+        set: LocalId,
+        bounds: Rect,
+    ) {
+        editedRow = EditedRow(set, bounds)
+    }
+
     fun select(next: SetSelection) {
-        current = next.takeUnless { it == current }
+        current = next
+        revision += 1
     }
 
     fun close() {
@@ -105,8 +138,8 @@ internal fun SetAdjustmentBar(
         Column(
             Modifier
                 .fillMaxWidth()
-                // The manifest's adjustResize keeps the bar above the keyboard, as it did before.
-                .navigationBarsPadding()
+                // Edge to edge: clear the navigation bar and the keyboard once, whichever is taller.
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                 .padding(horizontal = EDGE, vertical = GAP),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -127,7 +160,7 @@ internal fun SetAdjustmentBar(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AdjustValue(selected, set, actions)
+                AdjustValue(selected, set, editor.revision, actions)
                 ProminentButton(onClick = { actions.toggle(exercise.id, set.id) }) {
                     Icon(
                         painterResource(R.drawable.ic_check),
@@ -143,6 +176,7 @@ internal fun SetAdjustmentBar(
 private fun AdjustValue(
     selected: SetSelection,
     set: DraftSet,
+    revision: Int,
     actions: LiveActions,
 ) {
     val focus = LocalFocusManager.current
@@ -167,7 +201,7 @@ private fun AdjustValue(
             }
         },
     ) {
-        SetValueField(set, selected, actions)
+        SetValueField(set, selected, revision, actions)
     }
 }
 
@@ -180,23 +214,28 @@ private fun AdjustValue(
 private fun SetValueField(
     set: DraftSet,
     selected: SetSelection,
+    revision: Int,
     actions: LiveActions,
 ) {
     val field = selected.field
     val focus = LocalFocusManager.current
     val stored = storedText(field, set)
+    // The text belongs to the selection: a switch starts from that set's value, all of it selected.
     var value by rememberSaveable(set.id, field, stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(stored))
+        mutableStateOf(TextFieldValue(stored, TextRange(0, stored.length)))
     }
-    var focused by remember(set.id, field) { mutableStateOf(false) }
-    val requester = remember(set.id, field) { FocusRequester() }
-    // The keyboard opens with the selection, all text selected so typing replaces it, not appends.
-    LaunchedEffect(set.id, field) {
+    // The field is one node for the whole bar, so focus is not keyed to the selection. A switch while
+    // the keyboard is open keeps the node focused and gets no focus event; keyed state would wrongly
+    // read "unfocused" and rewrite every keystroke back to the stored value.
+    var focused by remember { mutableStateOf(false) }
+    val requester = remember { FocusRequester() }
+    // A new selection, or the same chip again, selects its text and opens the keyboard when closed.
+    LaunchedEffect(set.id, field, revision) {
         value = TextFieldValue(stored, TextRange(0, stored.length))
-        requester.requestFocus()
+        if (!focused) requester.requestFocus()
     }
     // A step, bodyweight or another edit changes the draft from outside; typed text is never rewritten.
-    LaunchedEffect(stored, focused) { if (!focused) value = TextFieldValue(stored) }
+    LaunchedEffect(stored) { if (!focused) value = TextFieldValue(stored) }
     val label = stringResource(if (field == SetValue.Reps) R.string.catalog_measure_reps else R.string.weight_field_kg)
     val invalid = value.text.isNotEmpty() && !readable(field, value.text)
     BasicTextField(

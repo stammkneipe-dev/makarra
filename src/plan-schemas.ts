@@ -70,11 +70,30 @@ export const planListQuerySchema = z.object({
   to: dateSchema.optional(),
 });
 
+export type PlanCreate = z.infer<typeof planCreateSchema>;
+
+export type PlanListQuery = z.infer<typeof planListQuerySchema>;
+
 export const coachPatchSchema = planPatchSchema.pick({
   planned_on: true,
   title: true,
   notes: true,
 });
+
+export type CoachPatch = z.infer<typeof coachPatchSchema>;
+
+/** The web trainer editor's full payload: everything a plan can edit before it starts. */
+export const coachPlanEditSchema = planPatchSchema
+  .pick({
+    title: true,
+    planned_on: true,
+    notes: true,
+    exercises: true,
+    expected_updated_at: true,
+  })
+  .required({ title: true, planned_on: true, exercises: true });
+
+export type CoachPlanEdit = z.infer<typeof coachPlanEditSchema>;
 
 const storedWeekdaySchema = z.literal([1, 2, 3, 4, 5, 6, 7]).nullable();
 

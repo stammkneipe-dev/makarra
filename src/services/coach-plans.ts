@@ -1,12 +1,12 @@
-import type { z } from "zod";
 import { sha256Hex } from "../auth";
 import { changeAuthoredPlan } from "../db/coach-plans";
 import { findPlan, findPlanByRequest, insertPlan, listPlans } from "../db/plans";
 import type { Locale } from "../domain/locale";
-import type { coachPatchSchema, planCreateSchema, planListQuerySchema } from "../plan-schemas";
+import type { CoachPatch, CoachPlanEdit, PlanCreate, PlanListQuery } from "../plan-schemas";
 import { ownerAccess } from "../shares";
 import { berlinToday } from "../domain/dates";
 import { moveRefusal } from "./plan-moves";
+import { patchPlan } from "./plan-patch";
 import { preparePlan } from "./plans";
 
 type Plan = NonNullable<Awaited<ReturnType<typeof findPlan>>>;
@@ -18,21 +18,28 @@ interface Coach {
   readonly locale: Locale;
   /** Berlin today; REST passes the request clock, MCP falls back to the real day. */
   readonly today?: string;
+  /** The request clock for revisions; falls back to the real time. */
+  readonly now?: () => number;
 }
 
 type Command =
-  | { readonly kind: "list"; readonly query: Readonly<z.infer<typeof planListQuerySchema>> }
-  | { readonly kind: "create"; readonly body: z.infer<typeof planCreateSchema> }
+  | { readonly kind: "list"; readonly query: Readonly<PlanListQuery> }
+  | { readonly kind: "create"; readonly body: PlanCreate }
   | {
       readonly kind: "patch";
       readonly id: string;
-      readonly patch: Readonly<z.infer<typeof coachPatchSchema>>;
+      readonly patch: Readonly<CoachPatch>;
+    }
+  | {
+      readonly kind: "replace";
+      readonly id: string;
+      readonly patch: Readonly<CoachPlanEdit>;
     }
   | { readonly kind: "delete"; readonly id: string };
 
 const missing = { ok: false, status: 404, code: "not_found", message: "No such plan." } as const;
 
-async function create(context: Coach, owner: string, body: z.infer<typeof planCreateSchema>) {
+async function create(context: Coach, owner: string, body: Readonly<PlanCreate>) {
   const { db, userId, locale } = context;
 
   const key =
@@ -106,10 +113,38 @@ async function refusedMove(
       } as const);
 }
 
+/** Full editor edit: only the trainer's own plan, through the guarded patch service. */
+async function replaceAuthored(
+  context: Readonly<Coach>,
+  owner: string,
+  id: string,
+  patch: Readonly<CoachPlanEdit>,
+) {
+  const { db, userId, locale } = context;
+  const plan = await findPlan(db, id, owner, locale);
+
+  if (plan === undefined || plan.created_by_user_id !== userId) return missing;
+  const now = context.now?.() ?? Date.now();
+
+  const result = await patchPlan(
+    db,
+    id,
+    owner,
+    patch,
+    { now, today: context.today ?? berlinToday(now), locale },
+    { exerciseVisibilityUserId: "" },
+  );
+
+  if (result.ok) return success(result.plan, 200);
+  const { code, message, details } = result.body.error;
+
+  return { ok: false, status: result.status, code, message, details } as const;
+}
+
 async function listAuthored(
   context: Readonly<Coach>,
   owner: string,
-  query: Readonly<z.infer<typeof planListQuerySchema>>,
+  query: Readonly<PlanListQuery>,
 ) {
   const { db, userId, locale } = context;
   const plans = await listPlans(db, owner, query.from ?? null, query.to ?? null, locale, userId);
@@ -138,6 +173,8 @@ export async function coachPlans(
   if (command.kind === "create") return create(context, owner, command.body);
 
   if (command.kind === "list") return listAuthored(context, owner, command.query);
+
+  if (command.kind === "replace") return replaceAuthored(context, owner, command.id, command.patch);
 
   if (command.kind === "patch") {
     const refused = await refusedMove(context, owner, command);

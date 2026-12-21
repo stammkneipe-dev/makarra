@@ -1,0 +1,1 @@
+Fuerza: introduce repeticiones y peso directamente en la serie, también con decimales. Nueva navegación, editor de planes de entrenamiento y esqueletos de carga.

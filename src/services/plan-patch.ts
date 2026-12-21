@@ -108,14 +108,14 @@ async function linkedRefusal(
 async function preparedExercises(
   db: Readonly<D1Database>,
   patch: Readonly<PlanPatch>,
-  userId: string,
+  visibilityUserId: string,
 ): Promise<
   | { readonly ok: true; readonly exercises: readonly NewPlanExercise[] | undefined }
   | { readonly ok: false; readonly status: 400 | 404 | 409; readonly body: ErrorBody }
 > {
   if (patch.exercises === undefined) return { ok: true, exercises: undefined };
 
-  const prepared = await prepareExercises(db, patch.exercises, userId);
+  const prepared = await prepareExercises(db, patch.exercises, visibilityUserId);
 
   return prepared.ok
     ? { ok: true, exercises: prepared.exercises }
@@ -144,6 +144,12 @@ function writePatch(
   return updatePlan(db, plan.id, userId, fields, nowIso, { expectedRevision: expected });
 }
 
+/** Whose exercises a patch may name. The default is the plan owner's whole visible catalog. */
+export type PlanPatchOptions = {
+  /** "" allows only the public catalog, for a trainer editing an athlete's plan. */
+  readonly exerciseVisibilityUserId?: string;
+};
+
 /**
  * The PATCH of one plan, shared by REST and Coach: revision check, started protection, one-off
  * move rules, exercise replacement, session link, and the program hook. Owner-scoped.
@@ -154,6 +160,7 @@ export async function patchPlan(
   userId: string,
   patch: Readonly<PlanPatch>,
   clock: Readonly<PlanClock>,
+  options: Readonly<PlanPatchOptions> = {},
 ): Promise<PlanPatchResult> {
   const plan = await findPlan(db, planId, userId, clock.locale);
 
@@ -164,7 +171,7 @@ export async function patchPlan(
 
   if (linked !== undefined) return { ok: false, ...linked };
 
-  const prepared = await preparedExercises(db, patch, userId);
+  const prepared = await preparedExercises(db, patch, options.exerciseVisibilityUserId ?? userId);
 
   if (!prepared.ok) return { ok: false, status: prepared.status, body: prepared.body };
 
