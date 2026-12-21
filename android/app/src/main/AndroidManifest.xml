@@ -50,6 +50,17 @@
                     android:path="/finish"
                     android:scheme="makarra" />
             </intent-filter>
+            <!-- The Strava callback, makarra://strava/connected (ADR-044); the settings screen
+                 reloads on resume, so the link only has to bring the app back. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="strava"
+                    android:path="/connected"
+                    android:scheme="makarra" />
+            </intent-filter>
         </activity>
         <!-- #166: the Health Connect rationale, copied from
              https://developer.android.com/health-and-fitness/health-connect/get-started (step 3). -->
