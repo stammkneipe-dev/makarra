@@ -1,0 +1,1 @@
+Nuevo diseño del entrenamiento en directo con controles más grandes y un marcado claro de las series. Discos de la barra como gráfico en cada serie, configurable por barra y discos. Cambia de ejercicio durante el entrenamiento. Las imágenes para compartir ahora encajan en Instagram Stories. Icono propio de la app. Inicio de sesión también con código por correo o Codeberg.

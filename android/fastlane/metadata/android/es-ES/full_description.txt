@@ -1,0 +1,13 @@
+Makarra es tu diario de entrenamiento para el entrenamiento de fuerza.
+
+- Entrenamiento en directo: marca las series, temporizador de descanso, cronómetro para series isométricas y de cardio, superseries y series de calentamiento.
+- Entrena sin conexión: los borradores y las entradas terminadas se guardan en el dispositivo y se sincronizan en cuanto el servidor está disponible.
+- Planes, plantillas y programas con reglas de progresión en el servidor.
+- Historial y estadísticas: semanas, mejores marcas, progresión y volumen muscular.
+- Bici, natación y peso corporal con historial y tendencia.
+- Opcional: vincula Health Connect en el teléfono. Se escriben tus propias sesiones y se importan las salidas en bici, las sesiones de natación y los pesajes de otras apps. Sin lectura en segundo plano ni del historial.
+- Widget para la semana y el peso. Tarjeta estática para compartir después del entrenamiento.
+
+Para ello necesitas una cuenta de Makarra (inicio de sesión en el navegador, después la app sigue conectada) y un token de API del panel. El servidor calcula el objetivo semanal, las mejores marcas y la progresión, y la app solo los muestra.
+
+La versión foss funciona sin servicios de Google y también sin Play Store. La app complementaria para Wear OS (frecuencia cardiaca en el reloj) solo está en la versión play.
