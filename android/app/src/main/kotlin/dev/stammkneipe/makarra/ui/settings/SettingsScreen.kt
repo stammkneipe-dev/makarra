@@ -102,14 +102,15 @@ private fun SettingsList(
                 when (val profile = state.profile) {
                     Load.Loading -> DashCard { CircularProgressIndicator() }
                     is Load.Failed -> DashCard { FailureText(profile.failure) }
-                    is Load.Ready -> DashCard {
-                        ProfileForm(
-                            profile.value,
-                            state.profileSaved,
-                            actions::saveProfile,
-                            actions::saveLimitations,
-                        )
-                    }
+                    is Load.Ready ->
+                        DashCard {
+                            ProfileForm(
+                                profile.value,
+                                state.profileSaved,
+                                actions::saveProfile,
+                                actions::saveLimitations,
+                            )
+                        }
                 }
             }
         }
