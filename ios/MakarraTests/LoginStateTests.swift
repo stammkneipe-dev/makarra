@@ -53,6 +53,83 @@ private struct UnreachableTransport: HTTPTransport {
     }
 }
 
+/// Answers a scripted list of requests and holds one until the test releases it, so an in-flight
+/// tab load can be cancelled or overtaken exactly like a rapid tab switch.
+private final class ScriptedTransport: HTTPTransport, @unchecked Sendable {
+    enum Reply: Sendable {
+        case answer(String)
+        case hold
+    }
+
+    private let lock = NSLock()
+    private let replies: [Reply]
+    private let url = URL(string: "https://makarra.example/") ?? URL(fileURLWithPath: "/")
+    private var calls = 0
+    private var held: [Int: CheckedContinuation<Void, any Error>] = [:]
+    private var startWaiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+
+    init(_ replies: [Reply]) {
+        self.replies = replies
+    }
+
+    func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        let (index, ready) = lock.withLock { () -> (Int, [CheckedContinuation<Void, Never>]) in
+            let index = calls
+            calls += 1
+            let ready = startWaiters.filter { $0.count <= calls }.map(\.continuation)
+            startWaiters.removeAll { $0.count <= calls }
+            return (index, ready)
+        }
+        for continuation in ready { continuation.resume() }
+        switch replies[min(index, replies.count - 1)] {
+        case .answer(let body):
+            return try answer(body)
+        case .hold:
+            try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+                    let stored = lock.withLock { () -> Bool in
+                        guard !Task.isCancelled else { return false }
+                        held[index] = continuation
+                        return true
+                    }
+                    if !stored { continuation.resume(throwing: URLError(.cancelled)) }
+                }
+            } onCancel: {
+                let continuation = lock.withLock { held.removeValue(forKey: index) }
+                continuation?.resume(throwing: URLError(.cancelled))
+            }
+            throw URLError(.unknown)
+        }
+    }
+
+    /// Waits until the transport has seen `count` requests.
+    func waitForStart(_ count: Int) async {
+        await withCheckedContinuation { continuation in
+            // Register under the same lock as the counter, or a request finishing in between
+            // would resume nobody and the test would hang.
+            let reached = lock.withLock { () -> Bool in
+                if calls >= count { return true }
+                startWaiters.append((count, continuation))
+                return false
+            }
+            if reached { continuation.resume() }
+        }
+    }
+
+    /// Fails a held request like a real outage, after a newer one already answered.
+    func release(_ index: Int, with error: URLError) {
+        let continuation = lock.withLock { held.removeValue(forKey: index) }
+        continuation?.resume(throwing: error)
+    }
+
+    private func answer(_ body: String) throws -> (Data, URLResponse) {
+        guard let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil) else {
+            throw URLError(.badServerResponse)
+        }
+        return (Data(body.utf8), response)
+    }
+}
+
 private final class Recorder: @unchecked Sendable {
     var authorization: String?
 }
@@ -303,6 +380,77 @@ struct SessionTests {
         server.unreachable = false
         _ = try await session.send(.weeks(8))
         #expect(session.cachedAt == nil)
+    }
+
+    /// A tab switched away from cancels its load; URLSession reports URLError(.cancelled).
+    /// That is not an outage: no cache fallback and no offline banner.
+    @Test func aCancelledTabLoadDoesNotShowTheOfflineBanner() async {
+        let cache = makeCache()
+        defer { cache.removeAll() }
+        let transport = ScriptedTransport([.answer(Fixture.weeks), .hold])
+        let session = LoginState(vault: MemoryVault(validToken), cache: cache) { tokens in
+            APIClient(transport: transport, tokens: tokens)
+        }
+        _ = try? await session.send(.weeks(8))
+        #expect(session.cachedAt == nil)
+
+        let tab = Task { try await session.send(.weeks(8)) }
+        await transport.waitForStart(2)
+        tab.cancel()
+        _ = try? await tab.value
+
+        #expect(session.cachedAt == nil)
+        #expect(session.offlineNotice == nil)
+    }
+
+    /// A slow read that fails after a newer read of the same endpoint succeeded must not bring
+    /// the offline banner back, and must not hand its old cached body to the caller.
+    @Test func anOlderFailedReadDoesNotMarkStaleAfterANewerSuccess() async {
+        let cache = makeCache()
+        defer { cache.removeAll() }
+        let transport = ScriptedTransport([.hold, .answer(Fixture.weeks)])
+        let session = LoginState(vault: MemoryVault(validToken), cache: cache) { tokens in
+            APIClient(transport: transport, tokens: tokens)
+        }
+
+        let older = Task { try await session.send(.weeks(8)) }
+        await transport.waitForStart(1)
+        _ = try? await session.send(.weeks(8))
+        #expect(session.cachedAt == nil)
+
+        transport.release(0, with: URLError(.notConnectedToInternet))
+        let olderResult = await older.result
+        guard case .failure = olderResult else {
+            Issue.record("the superseded read returned stale data")
+            return
+        }
+        #expect(session.cachedAt == nil)
+    }
+
+    /// A real outage still opens offline with the cached profile, and reconnect clears the banner.
+    @Test func aRealOutageShowsTheBannerAndReconnectClearsIt() async {
+        let cache = makeCache()
+        defer { cache.removeAll() }
+        cache.save(Data(profileJSON.utf8), for: LoginState.cacheKey(.profile), scope: OfflineCache.scope(for: validToken))
+        let server = SwitchableServer(status: 200, body: profileJSON)
+        server.unreachable = true
+        let session = LoginState(vault: MemoryVault(validToken), cache: cache) { tokens in
+            APIClient(transport: server, tokens: tokens)
+        }
+
+        await session.restore()
+        #expect(session.state == .offline)
+        #expect(session.cachedAt != nil)
+        #expect(session.profile?.displayName == "henry")
+
+        server.unreachable = false
+        await session.reconnect()
+        guard case .signedIn = session.state else {
+            Issue.record("reconnect did not sign in")
+            return
+        }
+        #expect(session.cachedAt == nil)
+        #expect(session.offlineNotice == nil)
     }
 
     @Test func dropsACachedBodyThatNoLongerDecodes() async {

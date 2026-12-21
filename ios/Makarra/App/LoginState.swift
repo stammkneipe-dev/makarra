@@ -77,6 +77,10 @@ final class LoginState {
     /// Cached responses currently behind visible screens, keyed by what was read. An unrelated live
     /// answer clears only its own key, so a stale list keeps its warning (finding #31).
     private var staleSources: [String: Date] = [:]
+    /// The newest request per cache key. Only its outcome may mark or clear the offline warning:
+    /// an older request failing after a newer success must not bring the banner back.
+    private var latestAttempts: [String: UInt64] = [:]
+    private var attemptCounter: UInt64 = 0
     /// The cached profile while the server is unreachable, so the weekly target survives a launch.
     private(set) var cachedProfile: Profile?
     /// Bumped after a confirmed write so on-demand lists kept alive across tabs reload (#38).
@@ -197,6 +201,8 @@ final class LoginState {
             throw error
         }
         let client = makeClient(FixedToken(value: scope.token))
+        let key = Self.cacheKey(endpoint)
+        let attempt = beginAttempt(for: key)
         do {
             let (response, data) = try await client.sendWithData(endpoint)
             guard isCurrent(scope) else { return response }
@@ -204,13 +210,28 @@ final class LoginState {
             let cacheScope = OfflineCache.scope(for: scope.token)
             saveToCache(endpoint, data: data, scope: cacheScope)
             recordWrite(endpoint, scope: cacheScope)
-            if visible { clearStale(for: Self.cacheKey(endpoint)) }
+            if visible { clearStale(for: key) }
+            _ = settleAttempt(attempt, for: key)
             if state == .offline { Task { await reconnect() } }
             return response
         } catch {
+            // A tab switched away from cancels its load; URLSession reports URLError.cancelled
+            // and a plain CancellationError arrives as transport too. A cancelled request says
+            // nothing about the server: no cache answer, no offline banner over live screens.
+            if case .transport(.cancelled) = error {
+                _ = settleAttempt(attempt, for: key)
+                throw error
+            }
+            if Task.isCancelled, case .transport = error {
+                _ = settleAttempt(attempt, for: key)
+                throw error
+            }
             guard isCurrent(scope) else { throw error }
-            if case .transport = error, let cached = cachedResponse(endpoint, scope: OfflineCache.scope(for: scope.token)) {
-                if visible { markStale(for: Self.cacheKey(endpoint), savedAt: cached.savedAt) }
+            let latest = isLatestAttempt(attempt, for: key)
+            if latest { _ = settleAttempt(attempt, for: key) }
+            if case .transport = error, latest,
+               let cached = cachedResponse(endpoint, scope: OfflineCache.scope(for: scope.token)) {
+                if visible { markStale(for: key, savedAt: cached.savedAt) }
                 return cached.value
             }
             handle(error, scope: scope)
@@ -422,6 +443,7 @@ final class LoginState {
         cache.removeAll()
         clearAccountIdentities()
         staleSources.removeAll()
+        latestAttempts.removeAll()
         cachedAt = nil
         cachedProfile = nil
         state = .signedOut
@@ -504,6 +526,7 @@ final class LoginState {
         cachedProfile = nil
         cachedAt = nil
         staleSources.removeAll()
+        latestAttempts.removeAll()
         cache.keepOnly(scope: OfflineCache.scope(for: token))
         if let id = profile.id { rememberAccountIdentity(id, token: token) }
     }
@@ -544,6 +567,23 @@ final class LoginState {
     private func isCurrent(_ scope: RequestScope) -> Bool {
         guard scope.generation == generation, !logoutRetryNeeded else { return false }
         guard let stored = try? vault.token(), stored == scope.token else { return false }
+        return true
+    }
+
+    private func beginAttempt(for key: String) -> UInt64 {
+        attemptCounter &+= 1
+        latestAttempts[key] = attemptCounter
+        return attemptCounter
+    }
+
+    private func isLatestAttempt(_ attempt: UInt64, for key: String) -> Bool {
+        latestAttempts[key] == attempt
+    }
+
+    /// Marks an attempt settled; true when it was still the newest for its key.
+    private func settleAttempt(_ attempt: UInt64, for key: String) -> Bool {
+        guard isLatestAttempt(attempt, for: key) else { return false }
+        latestAttempts.removeValue(forKey: key)
         return true
     }
 
