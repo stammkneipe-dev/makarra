@@ -1006,4 +1006,14 @@
     <string name="plan_reason_explicit">omitida</string>
     <string name="plan_reason_past">passado</string>
     <string name="skeleton_loading">A carregar</string>
+    <string name="settings_limitations">Limitações</string>
+    <string name="settings_joint_knee">Joelho</string>
+    <string name="settings_joint_shoulder">Ombro</string>
+    <string name="settings_joint_lower_back">Lombar</string>
+    <string name="settings_joint_hip">Quadril</string>
+    <string name="settings_joint_ankle">Tornozelo</string>
+    <string name="settings_joint_wrist">Pulso</string>
+    <string name="settings_joint_elbow">Cotovelo</string>
+    <string name="settings_joint_neck">Pescoço</string>
+    <string name="settings_limitations_hint">Novos planos e sugestões evitam exercícios que sobrecarregam estas zonas. Isto não substitui aconselhamento médico ou de fisioterapia.</string>
 </resources>

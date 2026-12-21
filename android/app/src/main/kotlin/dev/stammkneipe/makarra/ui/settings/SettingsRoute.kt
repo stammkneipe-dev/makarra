@@ -133,6 +133,10 @@ private fun SettingsRoute(
                 scope.launch { model.saveProfile(profilePatch(original, displayName, heightText, target)) }
             }
 
+            override fun saveLimitations(joints: List<String>) {
+                scope.launch { model.saveProfile(ProfilePatch(limitedJoints = joints.sorted())) }
+            }
+
             override fun savePlates(settings: PlateSettings) {
                 scope.launch {
                     model.saveProfile(

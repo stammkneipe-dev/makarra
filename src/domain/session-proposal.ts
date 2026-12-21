@@ -1,8 +1,10 @@
 import type { Exercise } from "../exercise-types";
+import type { LimitedJoint } from "../joint-types";
 import type { Muscle } from "../muscle-types";
+import { isExcludedFor } from "./joint-loads";
 import { isMuscle, MUSCLES } from "./muscles";
 import type { ExerciseUse } from "./similar-exercises";
-import { exerciseMode, primaryMuscles } from "./similar-exercises";
+import { exerciseMode, gentlerAlternative, primaryMuscles } from "./similar-exercises";
 
 /** One suggested exercise of a built session, with the tapped muscles it trains. */
 export type SessionProposalEntry = {
@@ -160,22 +162,50 @@ function fill(
 }
 
 /**
+ * Adds a reviewed gentler option for every excluded exercise, so a limitation can still propose
+ * something for the tapped muscle instead of only removing choices (issue #438).
+ */
+function withAlternatives(
+  catalog: readonly Readonly<Exercise>[],
+  limited: readonly LimitedJoint[],
+): readonly Readonly<Exercise>[] {
+  if (limited.length === 0) return catalog;
+
+  const byId = new Map(catalog.map((exercise) => [exercise.id, exercise]));
+
+  for (const exercise of catalog) {
+    if (!isExcludedFor(limited, exercise.id)) continue;
+
+    const alternative = gentlerAlternative(exercise, catalog, limited);
+
+    if (alternative !== undefined) byId.set(alternative.id, alternative);
+  }
+
+  return [...byId.values()];
+}
+
+/**
  * A session for the tapped muscles (issue #285) from the user's catalog and history.
  *
  * Every tapped muscle gets its best exercise first, so the session covers the whole selection.
  * The remaining places go to the best-ranked exercises with variety per primary muscle. Among
  * equal matches the exercise the user trained most recently comes first: its weight is already
  * known and it prefills from progression. Archived exercises, cardio, and bike are left out;
- * duplicates never appear.
+ * duplicates never appear. With marked joints, exercises that load them heavily are left out and
+ * a reviewed gentler option joins the catalog (issue #438).
  */
 export function proposeSession(
   selected: readonly Muscle[],
   catalog: readonly Readonly<Exercise>[],
   history: readonly Readonly<ExerciseUse>[],
   limit: number,
+  limitedJoints: readonly LimitedJoint[] = [],
 ): SessionProposalEntry[] {
   const chosen = MUSCLES.filter((muscle) => selected.includes(muscle));
-  const ranked = rankCandidates(chosen, catalog, history);
+
+  const ranked = rankCandidates(chosen, withAlternatives(catalog, limitedJoints), history).filter(
+    ({ entry }) => !isExcludedFor(limitedJoints, entry.exercise.id),
+  );
 
   return fill(ranked, cover(ranked, chosen, limit), limit);
 }

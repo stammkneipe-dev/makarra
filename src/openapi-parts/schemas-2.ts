@@ -181,6 +181,7 @@ export const schemas2 = {
       "bar_weight_kg",
       "enabled_plates_kg",
       "plate_colors",
+      "limited_joints",
       "latest_bodyweight",
     ],
     properties: {
@@ -220,6 +221,16 @@ export const schemas2 = {
         },
         description:
           'Color overrides by plate kg as string ("25", "2.5"); absent keys use the standard IWF/IPF color (ADR-029). Unknown keys are ignored.',
+      },
+      limited_joints: {
+        type: "array",
+        items: {
+          type: "string",
+          enum: ["knee", "shoulder", "lower_back", "hip", "ankle", "wrist", "elbow", "neck"],
+        },
+        maxItems: 8,
+        description:
+          "Joints or body areas the user marked as limited, in display order (issue #438). Empty means none.",
       },
       latest_bodyweight: {
         oneOf: [

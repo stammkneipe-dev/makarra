@@ -14,6 +14,9 @@ interface SettingsActions {
         target: Int,
     )
 
+    /** Marked joints (issue #438); saved on their own so a tap is one small patch. */
+    fun saveLimitations(joints: List<String>) = Unit
+
     /** Bar weight, enabled plates, and color overrides (ADR-029). */
     fun savePlates(settings: PlateSettings) = Unit
 

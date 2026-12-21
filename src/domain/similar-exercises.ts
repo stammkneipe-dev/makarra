@@ -1,7 +1,9 @@
 import type { Exercise } from "../exercise-types";
+import type { LimitedJoint } from "../joint-types";
 import type { Muscle } from "../muscle-types";
 import type { GymFilter } from "./gyms";
 import { gymHas, NO_GYM_FILTER } from "./gyms";
+import { isExcludedFor, isReviewedGentleFor } from "./joint-loads";
 import { fallbackMuscle, MUSCLES } from "./muscles";
 
 /**
@@ -95,6 +97,7 @@ export function similarExercises(
   catalog: readonly Readonly<Exercise>[],
   history: readonly Readonly<ExerciseUse>[],
   gym: Readonly<GymFilter> = NO_GYM_FILTER,
+  limited: readonly LimitedJoint[] = [],
 ): SimilarExercise[] {
   const mode = exerciseMode(current);
   const lastUsed = new Map(history.map((entry) => [entry.exercise_id, entry.last_used_on]));
@@ -116,8 +119,53 @@ export function similarExercises(
 
   return ranked.toSorted(
     (left, right) =>
+      Number(isExcludedFor(limited, left.exercise.id)) -
+        Number(isExcludedFor(limited, right.exercise.id)) ||
       Number(right.available) - Number(left.available) ||
       right.shared_secondary - left.shared_secondary ||
       byHistory(left, right),
   );
+}
+
+/**
+ * A reviewed gentler option for an exercise that loads a marked joint (issue #438): same mode,
+ * not archived, no marked joint loaded high, every marked joint reviewed low, and at least one
+ * shared muscle. Same primary muscle first, then more shared muscles, then name and id.
+ */
+export function gentlerAlternative(
+  current: Readonly<Exercise>,
+  catalog: readonly Readonly<Exercise>[],
+  limited: readonly LimitedJoint[],
+): Readonly<Exercise> | undefined {
+  if (limited.length === 0) return undefined;
+
+  const mode = exerciseMode(current);
+
+  const mine = new Set([
+    ...primaryMuscles(current),
+    ...current.muscles.map((entry) => entry.muscle),
+  ]);
+
+  const ranked = catalog.filter((candidate) => {
+    if (
+      candidate.id === current.id ||
+      candidate.archived_at !== null ||
+      exerciseMode(candidate) !== mode ||
+      isExcludedFor(limited, candidate.id) ||
+      !isReviewedGentleFor(limited, candidate.id)
+    )
+      return false;
+
+    return [...primaryMuscles(candidate), ...candidate.muscles.map((entry) => entry.muscle)].some(
+      (muscle) => mine.has(muscle),
+    );
+  });
+
+  return ranked.toSorted(
+    (left, right) =>
+      Number(samePrimary(current, right)) - Number(samePrimary(current, left)) ||
+      sharedSecondary(current, right) - sharedSecondary(current, left) ||
+      left.name.localeCompare(right.name) ||
+      left.id.localeCompare(right.id),
+  )[0];
 }

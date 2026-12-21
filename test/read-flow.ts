@@ -73,6 +73,7 @@ export const ProfileSchema = z.strictObject({
   bar_weight_kg: z.number(),
   enabled_plates_kg: z.array(z.number()),
   plate_colors: z.record(z.string(), z.string()),
+  limited_joints: z.array(z.string()),
   latest_bodyweight: z.strictObject({ measured_on: z.string(), weight_kg: z.number() }).nullable(),
 });
 

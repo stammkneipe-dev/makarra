@@ -27,6 +27,8 @@ data class Profile(
     @SerialName("bar_weight_kg") val barWeightKg: Double = 20.0,
     @SerialName("enabled_plates_kg") val enabledPlatesKg: List<Double> = Plates.ALL_PLATES,
     @SerialName("plate_colors") val plateColors: Map<String, String> = emptyMap(),
+    /** Marked joints (issue #438); defaults keep a Worker before the field decoding. */
+    @SerialName("limited_joints") val limitedJoints: List<String> = emptyList(),
 ) {
     fun plateSettings(): PlateSettings = PlateSettings(barWeightKg, enabledPlatesKg, plateColors)
 }
@@ -45,6 +47,9 @@ data class ProfilePatch(
     @SerialName("enabled_plates_kg")
     val enabledPlatesKg: List<Double>? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("plate_colors") val plateColors: Map<String, String>? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("limited_joints")
+    val limitedJoints: List<String>? = null,
 )
 
 @Serializable

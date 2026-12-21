@@ -1012,4 +1012,14 @@
     <string name="plan_reason_explicit">пропущено</string>
     <string name="plan_reason_past">минуло</string>
     <string name="skeleton_loading">Завантаження</string>
+    <string name="settings_limitations">Обмеження</string>
+    <string name="settings_joint_knee">Коліно</string>
+    <string name="settings_joint_shoulder">Плече</string>
+    <string name="settings_joint_lower_back">Нижня частина спини</string>
+    <string name="settings_joint_hip">Кульшовий суглоб</string>
+    <string name="settings_joint_ankle">Гомілковостопний суглоб</string>
+    <string name="settings_joint_wrist">Зап\'ясток</string>
+    <string name="settings_joint_elbow">Лікоть</string>
+    <string name="settings_joint_neck">Шия</string>
+    <string name="settings_limitations_hint">Нові плани й пропозиції оминають вправи, що сильно навантажують ці ділянки. Це не замінює порад лікаря чи фізіотерапевта.</string>
 </resources>

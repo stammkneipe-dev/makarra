@@ -1,8 +1,11 @@
+import { findLimitedJoints } from "../db/account";
 import { findExercise } from "../db/exercises";
 import { findSession } from "../db/sessions";
+import { isExcludedFor } from "../domain/joint-loads";
 import type { Locale } from "../domain/locale";
 import { setKindOf } from "../domain/set-kind";
 import { errorBody, validationError } from "../http";
+import type { LimitedJoint } from "../joint-types";
 import type { SetKind, ErrorBody, Exercise } from "../types";
 
 export type { Locale } from "../domain/locale";
@@ -128,6 +131,25 @@ export async function sessionRefusal(
   if (session === undefined) return "No such session.";
 
   return session.type === "strength" ? undefined : "A plan can only link a strength session.";
+}
+
+/** The marked joints of a profile; none when the user has no profile row (issue #438). */
+export function limitationsFor(
+  db: Readonly<D1Database>,
+  userId: string,
+): Promise<readonly LimitedJoint[]> {
+  return findLimitedJoints(db, userId);
+}
+
+/**
+ * Drops exercises that heavily load a marked joint. An exercise without a reviewed load stays:
+ * the filter never guesses a load for the whole catalog (issue #438).
+ */
+export function keepForLimitations<T extends Readonly<{ exercise_id: string }>>(
+  exercises: readonly T[],
+  limited: readonly LimitedJoint[],
+): T[] {
+  return exercises.filter((exercise) => !isExcludedFor(limited, exercise.exercise_id));
 }
 
 /** The 400 for a session_id that is not the user's strength session, or undefined when fine. */

@@ -1006,4 +1006,14 @@
     <string name="plan_reason_explicit">left out</string>
     <string name="plan_reason_past">past</string>
     <string name="skeleton_loading">Loading</string>
+    <string name="settings_limitations">Limitations</string>
+    <string name="settings_joint_knee">Knee</string>
+    <string name="settings_joint_shoulder">Shoulder</string>
+    <string name="settings_joint_lower_back">Lower back</string>
+    <string name="settings_joint_hip">Hip</string>
+    <string name="settings_joint_ankle">Ankle</string>
+    <string name="settings_joint_wrist">Wrist</string>
+    <string name="settings_joint_elbow">Elbow</string>
+    <string name="settings_joint_neck">Neck</string>
+    <string name="settings_limitations_hint">New plans and suggestions avoid exercises that load these areas heavily. This does not replace medical or physiotherapy advice.</string>
 </resources>

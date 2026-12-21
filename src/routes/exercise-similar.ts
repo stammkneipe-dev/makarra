@@ -10,7 +10,7 @@ import { validationError } from "../http";
 import { gymExercises, swapCatalog } from "../services/gym-exercises";
 import { listQuerySchema, sessionProposalQuerySchema, zodIssues } from "../schemas";
 import type { TrainingEnv } from "./training-support";
-import { notFound } from "./training-support";
+import { limitationsFor, notFound } from "./training-support";
 
 /** A localized catalog row, read from the helper that returns it: no extra module for one type. */
 type LocalizedRow = Readonly<Awaited<ReturnType<typeof localizedExercises>>[number]>;
@@ -83,6 +83,7 @@ function similarRoutes(): Hono<TrainingEnv> {
       catalog,
       await exerciseLastUsed(c.env.DB, userId),
       filter,
+      await limitationsFor(c.env.DB, userId),
     ).slice(0, query.data.limit);
 
     const localized = await localizedExercises(
@@ -131,6 +132,7 @@ function sessionProposalRoutes(): Hono<TrainingEnv> {
       await gymExercises(c.env.DB, userId, "active", "active"),
       await exerciseLastUsed(c.env.DB, userId),
       query.data.limit,
+      await limitationsFor(c.env.DB, userId),
     );
 
     const localized = await localizedExercises(
