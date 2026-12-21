@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.TextLayoutResult
@@ -141,6 +142,21 @@ class SetEntryEditingUiTest {
         val cut = filtered(SetValue.Reps, overlong)
         assertEquals("123", cut.text)
         assertEquals(TextRange(2, 3), cut.composition)
+    }
+
+    @Test
+    fun correctingAMiddleDigitKeepsTheCursorThere() {
+        val model = show()
+        openWeight()
+        val field = compose.onNodeWithContentDescription("Gewicht in kg")
+        field.performTextInput("12")
+        compose.waitForIdle()
+        field.performSemanticsAction(SemanticsActions.SetSelection) { it(1, 1, false) }
+        field.performTextInput("0")
+        compose.waitForIdle()
+        // The zero lands where the cursor is, not at the end.
+        field.assertTextContains("102", substring = true)
+        assertEquals(102.0, active(model).exercises[0].sets[0].weightKg)
     }
 
     @Test
