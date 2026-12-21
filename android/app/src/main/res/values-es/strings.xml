@@ -155,6 +155,9 @@
     <string name="swap_search">Buscar ejercicio</string>
     <string name="swap_offline">Sin conexión: ejercicios con el mismo músculo principal del catálogo guardado.</string>
     <string name="swap_empty">Ningún ejercicio similar. Busca en todo el catálogo.</string>
+    <string name="swap_add_time">Ejercicio por tiempo – añadir como ejercicio nuevo</string>
+    <string name="swap_add_reps">Ejercicio por repeticiones – añadir como ejercicio nuevo</string>
+    <string name="swap_add_cardio">Ejercicio de cardio – añadir como ejercicio nuevo</string>
     <string name="training_notice_ok">OK</string>
     <string name="training_finish">Terminar</string>
     <string name="training_discard">Descartar</string>
@@ -602,6 +605,7 @@
     <string name="training_copy_previous">Igual que la serie anterior</string>
     <string name="training_as_warmup">Como serie de calentamiento</string>
     <string name="training_as_work_set">Como serie de trabajo</string>
+    <string name="training_remove_set">Eliminar serie</string>
     <string name="planning_kg">%1$s kg</string>
     <string name="planning_interval_count">%1$d intervalos</string>
     <string name="planning_times">%1$s × %2$s</string>

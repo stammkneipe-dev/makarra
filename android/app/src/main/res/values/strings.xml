@@ -157,6 +157,9 @@
     <string name="swap_search">Übung suchen</string>
     <string name="swap_offline">Offline: Übungen mit demselben Hauptmuskel aus dem gespeicherten Katalog.</string>
     <string name="swap_empty">Keine ähnliche Übung. Such im ganzen Katalog.</string>
+    <string name="swap_add_time">Zeitübung – als neue Übung hinzufügen</string>
+    <string name="swap_add_reps">Wiederholungsübung – als neue Übung hinzufügen</string>
+    <string name="swap_add_cardio">Ausdauerübung – als neue Übung hinzufügen</string>
     <string name="training_notice_ok">OK</string>
     <string name="training_finish">Beenden</string>
     <string name="training_discard">Verwerfen</string>
@@ -604,6 +607,7 @@
     <string name="training_copy_previous">Wie Satz davor</string>
     <string name="training_as_warmup">Als Aufwärmsatz</string>
     <string name="training_as_work_set">Als Arbeitssatz</string>
+    <string name="training_remove_set">Satz entfernen</string>
     <string name="planning_kg">%1$s kg</string>
     <string name="planning_interval_count">%1$d Intervalle</string>
     <string name="planning_times">%1$s × %2$s</string>

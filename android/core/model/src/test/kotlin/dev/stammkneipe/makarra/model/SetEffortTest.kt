@@ -94,4 +94,20 @@ class SetEffortTest {
         assertEquals(9.0, set.rpe)
         assertEquals(0, set.rir)
     }
+
+    @Test
+    fun rpeStartsAtOneAndRunsInHalfStepsToTen() {
+        assertEquals(1.0, SetEffort.steppedRpe(null, 1))
+        assertEquals(1.5, SetEffort.steppedRpe(1.0, 1))
+        assertEquals(10.0, SetEffort.steppedRpe(9.5, 1))
+        assertEquals(10.0, SetEffort.steppedRpe(10.0, 1))
+        assertNull(SetEffort.steppedRpe(null, -1))
+    }
+
+    @Test
+    fun oneStepBelowTheMinimumClearsRpe() {
+        assertNull(SetEffort.steppedRpe(1.0, -1))
+        assertEquals(1.0, SetEffort.steppedRpe(1.5, -1))
+        assertEquals(9.5, SetEffort.steppedRpe(10.0, -1))
+    }
 }

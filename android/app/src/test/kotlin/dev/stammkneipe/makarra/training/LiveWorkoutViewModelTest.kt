@@ -223,6 +223,54 @@ class LiveWorkoutViewModelTest {
     }
 
     @Test
+    fun removingAnOpenSetSavesAndPublishesTheShorterDraft() {
+        val published = mutableListOf<WorkoutDraft?>()
+        val model =
+            LiveWorkoutViewModel(store, DefaultWorkoutReducer(), clock, effects, onDraftChanged = { published.add(it) })
+        model.startFree("A", today)
+        model.addExercise(exercise())
+        val starter = model.draft().exercises.single()
+        model.addWorkSet(starter.id)
+        val two = model.draft().exercises.single()
+
+        model.removeSet(two.id, two.sets[0].id)
+
+        val one = model.draft().exercises.single()
+        assertEquals(1, one.sets.size)
+        assertEquals(one, store.draft?.exercises?.single())
+        assertEquals(store.draft, published.last())
+    }
+
+    @Test
+    fun theLastAndADoneSetStayWhileRestGoesOn() {
+        val model = model()
+        model.startFree("A", today)
+        model.addExercise(exercise())
+        val starter = model.draft().exercises.single()
+
+        // The only set of the exercise cannot go.
+        model.removeSet(starter.id, starter.sets[0].id)
+        val kept = model.draft().exercises.single()
+        assertEquals(1, kept.sets.size)
+
+        model.addWorkSet(starter.id)
+        val two = model.draft().exercises.single()
+        model.toggle(two.id, two.sets[0].id)
+        val resting = model.draft()
+        assertIs<RestState.Running>(resting.rest)
+
+        // A done set cannot go, and removing the open one leaves the rest running.
+        model.removeSet(two.id, two.sets[0].id)
+        val stillTwo = model.draft().exercises.single()
+        assertEquals(2, stillTwo.sets.size)
+        model.removeSet(two.id, two.sets[1].id)
+        val shorter = model.draft()
+        val entry = shorter.exercises.single()
+        assertEquals(1, entry.sets.size)
+        assertEquals(resting.rest, shorter.rest)
+    }
+
+    @Test
     fun actionsWithoutADraftDoNothing() {
         val model = model()
         model.addExercise(exercise())

@@ -155,6 +155,9 @@
     <string name="swap_search">Search exercise</string>
     <string name="swap_offline">Offline: exercises with the same primary muscle from the cached catalog.</string>
     <string name="swap_empty">No similar exercise. Search the whole catalog.</string>
+    <string name="swap_add_time">Time exercise – add as new exercise</string>
+    <string name="swap_add_reps">Reps exercise – add as new exercise</string>
+    <string name="swap_add_cardio">Cardio exercise – add as new exercise</string>
     <string name="training_notice_ok">OK</string>
     <string name="training_finish">Finish</string>
     <string name="training_discard">Discard</string>
@@ -602,6 +605,7 @@
     <string name="training_copy_previous">Same as last set</string>
     <string name="training_as_warmup">As warm-up set</string>
     <string name="training_as_work_set">As working set</string>
+    <string name="training_remove_set">Remove set</string>
     <string name="planning_kg">%1$s kg</string>
     <string name="planning_interval_count">%1$d intervals</string>
     <string name="planning_times">%1$s × %2$s</string>

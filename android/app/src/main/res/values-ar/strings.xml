@@ -158,6 +158,9 @@
     <string name="swap_search">بحث عن تمرين</string>
     <string name="swap_offline">دون اتصال: تمارين بنفس العضلة الرئيسية من الكتالوج المحفوظ.</string>
     <string name="swap_empty">لا تمرين مشابه. ابحث في الكتالوج كله.</string>
+    <string name="swap_add_time">تمرين زمني – أضف كتمرين جديد</string>
+    <string name="swap_add_reps">تمرين تكرارات – أضف كتمرين جديد</string>
+    <string name="swap_add_cardio">تمرين كارديو – أضف كتمرين جديد</string>
     <string name="training_notice_ok">حسنًا</string>
     <string name="training_finish">إنهاء</string>
     <string name="training_discard">تجاهل</string>
@@ -605,6 +608,7 @@
     <string name="training_copy_previous">مثل المجموعة السابقة</string>
     <string name="training_as_warmup">كمجموعة إحماء</string>
     <string name="training_as_work_set">كمجموعة عمل</string>
+    <string name="training_remove_set">إزالة المجموعة</string>
     <string name="planning_kg">%1$s كغ</string>
     <string name="planning_interval_count">%1$d مقاطع</string>
     <string name="planning_times">%1$s × %2$s</string>

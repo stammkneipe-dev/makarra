@@ -457,6 +457,11 @@ internal object NoOpLiveActions : LiveActions {
 
     override fun add(exercise: Exercise) = Unit
 
+    override fun removeSet(
+        exercise: LocalId,
+        set: LocalId,
+    ) = Unit
+
     override fun skipRest() = Unit
 
     override fun startStopwatch(
