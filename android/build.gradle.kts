@@ -21,8 +21,8 @@ plugins {
  * A `-suffix` name is pre-release only: it does not change the code, so never upload
  * both `0.2.0-rc1` and `0.2.0` to a store.
  */
-val makarraVersionName = "0.3.9"
-val makarraVersionCode = 309
+val makarraVersionName = "0.3.10"
+val makarraVersionCode = 310
 
 val versionNameParts =
     Regex("""^(\d+)\.(\d+)\.(\d+)(?:-.*)?$""").matchEntire(makarraVersionName)

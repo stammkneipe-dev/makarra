@@ -1,0 +1,1 @@
+El teclado queda sobre la serie. Se pueden quitar series y el RPE empieza en 1. La búsqueda también acepta inglés. Limitaciones en el perfil, por ahora solo la rodilla.
