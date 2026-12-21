@@ -77,9 +77,9 @@ final class LoginState {
     /// Cached responses currently behind visible screens, keyed by what was read. An unrelated live
     /// answer clears only its own key, so a stale list keeps its warning (finding #31).
     private var staleSources: [String: Date] = [:]
-    /// The newest settled request per cache key. An older read must not overwrite a newer
-    /// cache entry, clear a newer outage warning, or hide behind the cache after a newer success.
-    private var settledAttempts: [String: UInt64] = [:]
+    /// Ordering per cache key while reads can overlap. The newest success owns the cache entry,
+    /// the newest outcome owns the banner; entries go away once nothing is in flight.
+    private var readKeys: [String: ReadKeyState] = [:]
     private var attemptCounter: UInt64 = 0
     /// The cached profile while the server is unreachable, so the weekly target survives a launch.
     private(set) var cachedProfile: Profile?
@@ -202,18 +202,19 @@ final class LoginState {
         }
         let client = makeClient(FixedToken(value: scope.token))
         let key = Self.cacheKey(endpoint)
-        let attempt = beginAttempt()
+        let attempt = beginAttempt(for: key)
         do {
             let (response, data) = try await client.sendWithData(endpoint)
             guard isCurrent(scope) else { return response }
             SyncStamp.record()
             let cacheScope = OfflineCache.scope(for: scope.token)
-            // Only the newest settled read may write the cache or change the banner: an older
-            // success must not overwrite newer data nor clear a newer outage warning.
-            if claimsOutcome(attempt, for: key) {
+            // Only the newest success writes the cache and only the newest outcome changes the
+            // banner: an older success must not overwrite newer data nor clear a newer warning.
+            let outcome = settleAttempt(attempt, for: key, succeeded: true)
+            if outcome.canUseCache {
                 saveToCache(endpoint, data: data, scope: cacheScope)
-                if visible { clearStale(for: key) }
             }
+            if visible, outcome.ownsBanner { clearStale(for: key) }
             recordWrite(endpoint, scope: cacheScope)
             if state == .offline { Task { await reconnect() } }
             return response
@@ -221,16 +222,27 @@ final class LoginState {
             // A tab switched away from cancels its load; URLSession reports URLError.cancelled
             // and a plain CancellationError arrives as transport too. A cancelled request says
             // nothing about the server: no cache answer, no offline banner over live screens.
-            if case .transport(.cancelled) = error { throw error }
-            if Task.isCancelled, case .transport = error { throw error }
+            if case .transport(.cancelled) = error {
+                abandonAttempt(for: key)
+                throw error
+            }
+            if Task.isCancelled, case .transport = error {
+                abandonAttempt(for: key)
+                throw error
+            }
             guard isCurrent(scope) else { throw error }
-            // A read settling before a newer one may still answer from the cache, so two
-            // concurrent reads during a real outage both get their data. Once a newer read has
-            // settled, this one stays silent: no stale mark and no old cached body.
-            if case .transport = error, claimsOutcome(attempt, for: key),
-               let cached = cachedResponse(endpoint, scope: OfflineCache.scope(for: scope.token)) {
-                if visible { markStale(for: key, savedAt: cached.savedAt) }
-                return cached.value
+            // A failure may answer from the cache while no newer read succeeded, whatever the
+            // order of concurrent failures: during a real outage every read keeps its data.
+            // Only the newest outcome marks the banner, so a newer success is never re-marked.
+            if case .transport = error {
+                let outcome = settleAttempt(attempt, for: key, succeeded: false)
+                if outcome.canUseCache,
+                   let cached = cachedResponse(endpoint, scope: OfflineCache.scope(for: scope.token)) {
+                    if visible, outcome.ownsBanner { markStale(for: key, savedAt: cached.savedAt) }
+                    return cached.value
+                }
+            } else {
+                abandonAttempt(for: key)
             }
             handle(error, scope: scope)
             throw error
@@ -441,7 +453,7 @@ final class LoginState {
         cache.removeAll()
         clearAccountIdentities()
         staleSources.removeAll()
-        settledAttempts.removeAll()
+        readKeys.removeAll()
         cachedAt = nil
         cachedProfile = nil
         state = .signedOut
@@ -524,7 +536,7 @@ final class LoginState {
         cachedProfile = nil
         cachedAt = nil
         staleSources.removeAll()
-        settledAttempts.removeAll()
+        readKeys.removeAll()
         cache.keepOnly(scope: OfflineCache.scope(for: token))
         if let id = profile.id { rememberAccountIdentity(id, token: token) }
     }
@@ -568,17 +580,56 @@ final class LoginState {
         return true
     }
 
-    private func beginAttempt() -> UInt64 {
+    /// What one settled read may touch: the cache entry and/or the offline banner.
+    private struct SettledRead {
+        let canUseCache: Bool
+        let ownsBanner: Bool
+    }
+
+    /// Overlapping reads of the same key, newest first: a slow answer must not undo a newer one.
+    private struct ReadKeyState {
+        var inFlight = 0
+        /// Newest attempt that settled, success or failure: it owns the banner.
+        var newestSettled: UInt64 = 0
+        /// Newest successful attempt: it owns the cache entry.
+        var newestSuccess: UInt64 = 0
+    }
+
+    private func beginAttempt(for key: String) -> UInt64 {
         attemptCounter &+= 1
+        var state = readKeys[key] ?? ReadKeyState()
+        state.inFlight += 1
+        readKeys[key] = state
         return attemptCounter
     }
 
-    /// True when no newer request for this key has settled yet. Only then may the read write the
-    /// cache or change the offline warning; the newest settled outcome owns the key.
-    private func claimsOutcome(_ attempt: UInt64, for key: String) -> Bool {
-        guard attempt > (settledAttempts[key] ?? 0) else { return false }
-        settledAttempts[key] = attempt
-        return true
+    /// A cancelled attempt says nothing about the server; just stop counting it.
+    private func abandonAttempt(for key: String) {
+        guard var state = readKeys[key] else { return }
+        state.inFlight -= 1
+        if state.inFlight <= 0 {
+            readKeys.removeValue(forKey: key)
+        } else {
+            readKeys[key] = state
+        }
+    }
+
+    /// Settles one attempt. The newest success owns the cache; the newest outcome owns the
+    /// banner. A failure may still read the cache unless a newer read succeeded, so concurrent
+    /// reads during a real outage all get their data.
+    private func settleAttempt(_ attempt: UInt64, for key: String, succeeded: Bool) -> SettledRead {
+        guard var state = readKeys[key] else { return SettledRead(canUseCache: false, ownsBanner: false) }
+        let canUseCache = attempt > state.newestSuccess
+        if succeeded, canUseCache { state.newestSuccess = attempt }
+        let ownsBanner = attempt > state.newestSettled
+        if ownsBanner { state.newestSettled = attempt }
+        state.inFlight -= 1
+        if state.inFlight <= 0 {
+            readKeys.removeValue(forKey: key)
+        } else {
+            readKeys[key] = state
+        }
+        return SettledRead(canUseCache: canUseCache, ownsBanner: ownsBanner)
     }
 
     private func markStale(for key: String, savedAt: Date) {

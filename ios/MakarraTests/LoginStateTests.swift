@@ -468,8 +468,7 @@ struct SessionTests {
         #expect(entry.flatMap { try? MakarraJSON.decode(Profile.self, from: $0.data) }?.displayName == "new")
     }
 
-    /// A slow success settling after a newer outage must not clear that outage's banner or
-    /// overwrite the cache entry the banner was based on.
+    /// A slow success settling after a newer outage must not clear that outage's banner.
     @Test func anOlderSuccessDoesNotClearANewerOutageBanner() async {
         let cache = makeCache()
         defer { cache.removeAll() }
@@ -490,13 +489,12 @@ struct SessionTests {
         transport.release(1)
         _ = try? await older.value
         #expect(session.cachedAt != nil)
-        let entry = cache.load(for: LoginState.cacheKey(.profile), scope: OfflineCache.scope(for: validToken))
-        #expect(entry.flatMap { try? MakarraJSON.decode(Profile.self, from: $0.data) }?.displayName == "base")
     }
 
     /// Two concurrent reads of the same endpoint during a real outage both answer from the
-    /// cache instead of one failing just because a newer read is in flight.
-    @Test func concurrentReadsDuringARealOutageBothAnswerFromTheCache() async {
+    /// cache. The newer read fails and settles first, then the older one: the older read must
+    /// still get its cached data even though a newer attempt already settled.
+    @Test func concurrentReadsDuringARealOutageNewestFailsFirst() async {
         let cache = makeCache()
         defer { cache.removeAll() }
         let transport = ScriptedTransport([
@@ -510,14 +508,41 @@ struct SessionTests {
         _ = try? await session.send(.weeks(8))
 
         let first = Task { try await session.send(.weeks(8)) }
+        await transport.waitForStart(2)
+        let second = Task { try await session.send(.weeks(8)) }
+        await transport.waitForStart(3)
+        transport.release(2, with: URLError(.notConnectedToInternet))
+        let secondResult = await second.result
+        #expect((try? secondResult.get())?.weeks.count == 3)
+        transport.release(1, with: URLError(.notConnectedToInternet))
+        let firstResult = await first.result
+        #expect((try? firstResult.get())?.weeks.count == 3)
+        #expect(session.cachedAt != nil)
+    }
+
+    /// The other failure order: the older read fails and settles first, the newer one after.
+    @Test func concurrentReadsDuringARealOutageOldestFailsFirst() async {
+        let cache = makeCache()
+        defer { cache.removeAll() }
+        let transport = ScriptedTransport([
+            .answer(Fixture.weeks),
+            .hold(Fixture.weeks),
+            .hold(Fixture.weeks),
+        ])
+        let session = LoginState(vault: MemoryVault(validToken), cache: cache) { tokens in
+            APIClient(transport: transport, tokens: tokens)
+        }
+        _ = try? await session.send(.weeks(8))
+
+        let first = Task { try await session.send(.weeks(8)) }
+        await transport.waitForStart(2)
         let second = Task { try await session.send(.weeks(8)) }
         await transport.waitForStart(3)
         transport.release(1, with: URLError(.notConnectedToInternet))
-        transport.release(2, with: URLError(.notConnectedToInternet))
-
         let firstResult = await first.result
-        let secondResult = await second.result
         #expect((try? firstResult.get())?.weeks.count == 3)
+        transport.release(2, with: URLError(.notConnectedToInternet))
+        let secondResult = await second.result
         #expect((try? secondResult.get())?.weeks.count == 3)
         #expect(session.cachedAt != nil)
     }
