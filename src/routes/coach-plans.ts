@@ -1,5 +1,4 @@
 import { Hono, type Context } from "hono";
-import { z } from "zod";
 import { errorBody, htmlResponse, unavailableBody, validationError } from "../http";
 import { identityGate } from "../identity-gate";
 import { coachPatchSchema, planCreateSchema, planListQuerySchema } from "../plan-schemas";
@@ -11,22 +10,59 @@ import { berlinToday } from "../domain/dates";
 
 const ROOT = "/api/users/:ownerId/plans";
 
-const formSchema = z.object({
-  title: z.string(),
-  planned_on: z.string(),
-  exercise_id: z.string(),
-  reps: z.coerce.number(),
-  weight: z.coerce.number(),
-  sets: z.coerce.number().int().min(1).max(20),
-});
-
 const invalid = validationError("Invalid plan.", []);
 
-async function run(
+/** What the web editor asked for: a JSON reply and the raw inputs it may need back. */
+export type WebReply = {
+  readonly json?: boolean;
+  readonly submitted?: Readonly<Record<string, string>>;
+};
+
+type CoachResult = Awaited<ReturnType<typeof coachPlans>>;
+
+type CoachFailure = Extract<CoachResult, { readonly ok: false }>;
+
+function webFailure(
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
+  c: Context<TrainingEnv>,
+  result: Readonly<CoachFailure>,
+  reply: Readonly<WebReply>,
+) {
+  if (reply.json !== true)
+    return htmlResponse(
+      decisionPage(result.status === 503 ? "Dienst nicht erreichbar." : "Plan nicht verfügbar."),
+      result.status,
+    );
+
+  const error =
+    "details" in result && result.details !== undefined
+      ? { code: result.code, message: result.message, details: result.details }
+      : { code: result.code, message: result.message };
+
+  return c.json({ ok: false, error, submitted: reply.submitted ?? {} }, result.status);
+}
+
+function failure(
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
+  c: Context<TrainingEnv>,
+  result: Readonly<CoachFailure>,
+  web: boolean,
+  reply: Readonly<WebReply>,
+) {
+  if (web) return webFailure(c, result, reply);
+
+  return c.json(
+    result.code === "unavailable" ? unavailableBody() : errorBody(result.code, result.message),
+    result.status,
+  );
+}
+
+export async function run(
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
   c: Context<TrainingEnv>,
   command: Parameters<typeof coachPlans>[2],
-  today: string,
+  clock: Clock,
+  reply: Readonly<WebReply> = {},
 ) {
   const owner = c.req.param("ownerId") ?? "";
   const web = c.req.path.startsWith("/trainer/");
@@ -37,28 +73,20 @@ async function run(
       userId: c.get("userId"),
       gate: identityGate(c.env),
       locale: c.get("locale"),
-      today,
+      today: berlinToday(clock()),
+      now: clock,
     },
     owner,
     command,
   );
 
-  if (!result.ok) {
-    if (web)
-      return htmlResponse(
-        decisionPage(result.status === 503 ? "Dienst nicht erreichbar." : "Plan nicht verfügbar."),
-        result.status,
-      );
+  if (!result.ok) return failure(c, result, web, reply);
+  const redirect = "/trainer/" + encodeURIComponent(owner);
 
-    return c.json(
-      result.code === "unavailable" ? unavailableBody() : errorBody(result.code, result.message),
-      result.status,
-    );
-  }
+  if (web && reply.json === true)
+    return c.json({ ok: true, plan: result.value, redirect }, result.status);
 
-  return web
-    ? c.redirect("/trainer/" + encodeURIComponent(owner), 303)
-    : c.json(result.value, result.status);
+  return web ? c.redirect(redirect, 303) : c.json(result.value, result.status);
 }
 
 export function coachPlanRoutes(clock: Clock) {
@@ -68,7 +96,7 @@ export function coachPlanRoutes(clock: Clock) {
     const query = planListQuerySchema.safeParse(c.req.query());
 
     return query.success
-      ? run(c, { kind: "list", query: query.data }, berlinToday(clock()))
+      ? run(c, { kind: "list", query: query.data }, clock)
       : c.json(invalid, 400);
   });
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
@@ -76,7 +104,7 @@ export function coachPlanRoutes(clock: Clock) {
     const body = planCreateSchema.safeParse(await c.req.json().catch(() => {}));
 
     return body.success
-      ? run(c, { kind: "create", body: body.data }, berlinToday(clock()))
+      ? run(c, { kind: "create", body: body.data }, clock)
       : c.json(validationError("Invalid plan.", zodIssues(body.error.issues)), 400);
   });
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
@@ -84,59 +112,11 @@ export function coachPlanRoutes(clock: Clock) {
     const patch = coachPatchSchema.safeParse(await c.req.json().catch(() => {}));
 
     return patch.success
-      ? run(
-          c,
-          { kind: "patch", id: c.req.param("id") ?? "", patch: patch.data },
-          berlinToday(clock()),
-        )
+      ? run(c, { kind: "patch", id: c.req.param("id") ?? "", patch: patch.data }, clock)
       : c.json(invalid, 400);
   });
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
-  app.delete(`${ROOT}/:id`, (c) =>
-    run(c, { kind: "delete", id: c.req.param("id") }, berlinToday(clock())),
-  );
-
-  return app;
-}
-
-export function coachForms(clock: Clock = Date.now) {
-  const app = new Hono<TrainingEnv>();
-  const path = "/trainer/:ownerId/plans";
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
-  app.post(path, async (c) => {
-    const form = formSchema.safeParse(await c.req.parseBody());
-
-    if (!form.success) return htmlResponse(decisionPage("Bitte prüfe deine Eingaben."), 400);
-    const { title, planned_on, exercise_id, sets, reps, weight } = form.data;
-
-    const body = planCreateSchema.safeParse({
-      title,
-      planned_on,
-      exercises: [
-        { exercise_id, sets: Array.from({ length: sets }, () => ({ reps, weight_kg: weight })) },
-      ],
-    });
-
-    return body.success
-      ? run(c, { kind: "create", body: body.data }, berlinToday(clock()))
-      : htmlResponse(decisionPage("Bitte prüfe deine Eingaben."), 400);
-  });
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
-  app.post(path + "/:id", async (c) => {
-    const patch = coachPatchSchema.safeParse(await c.req.parseBody());
-
-    return patch.success
-      ? run(
-          c,
-          { kind: "patch", id: c.req.param("id") ?? "", patch: patch.data },
-          berlinToday(clock()),
-        )
-      : htmlResponse(decisionPage("Bitte prüfe deine Eingaben."), 400);
-  });
-  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono provides a mutable request context.
-  app.post(`${path}/:id/delete`, (c) =>
-    run(c, { kind: "delete", id: c.req.param("id") }, berlinToday(clock())),
-  );
+  app.delete(`${ROOT}/:id`, (c) => run(c, { kind: "delete", id: c.req.param("id") }, clock));
 
   return app;
 }
