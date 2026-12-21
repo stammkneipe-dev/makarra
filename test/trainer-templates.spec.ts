@@ -1,3 +1,4 @@
+import { linked } from "./trainer-plan-editor-flow";
 import { env } from "cloudflare:workers";
 import { expect, it } from "vitest";
 import { z } from "zod";
@@ -237,4 +238,28 @@ it("consumes a link once under competing imports", async () => {
     results.map((result: { readonly status: number }) => result.status).toSorted((x, y) => x - y),
   ).toEqual([200, 404]);
   expect([...(await own(a.token)), ...(await own(b.token))]).toHaveLength(1);
+});
+
+it("starts with one picker scoped to the signed-in trainer's workouts", async () => {
+  const { trainer, athlete, detail } = await linked("picker");
+
+  await create(trainer.cookie);
+  expect((await post(athlete.cookie, root, form("Private Vorlage"))).status).toBe(303);
+  const html = await (await get(trainer.cookie, detail)).text();
+
+  expect(html).toContain('<form class="plan-start plan-sheet">');
+  expect(html).toContain('<form class="plan-form plan-sheet" hidden');
+  expect(html).not.toContain("Noch nichts geplant");
+  expect(html).toContain('"template":"Kraft A/B"');
+
+  const embedded = html
+    .split('<script id="plan-data" type="application/json">')[1]
+    ?.split("</script>")[0];
+
+  expect(JSON.parse(z.string().parse(embedded))).toMatchObject({
+    workouts: plan.workouts,
+  });
+  expect(html).not.toContain("Private Vorlage");
+  expect(html).not.toContain("Wochenübersicht");
+  expect(html).toContain('href="/trainer" aria-current="page"');
 });

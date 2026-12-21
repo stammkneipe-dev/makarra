@@ -1,8 +1,9 @@
 /** Renders the sheet: fields, exercise rows and per-set rows. */
 export const PLAN_EDITOR_RENDER = `  function renderEditor() {
     const locked = readOnly();
+    form.querySelector(".plan-reset").textContent = draft.id === null ? "Zurück" : "Zurücksetzen";
     form.action = draft.id ? ownerPath + "/" + encodeURIComponent(draft.id) : ownerPath;
-    form.querySelector(".plan-kicker").textContent = draft.id === null ? "Neue Einheit" : statusLabel(draft.status);
+    form.querySelector(".plan-kicker").textContent = draft.id === null ? "Entwurf" : statusLabel(draft.status);
     form.querySelector(".plan-head h3").textContent = draft.title || "Neue Einheit";
     form.elements.title.value = draft.title;
     form.elements.planned_on.value = draft.planned_on;
@@ -26,11 +27,7 @@ export const PLAN_EDITOR_RENDER = `  function renderEditor() {
     rows.innerHTML = "";
     draft.exercises.forEach(function (exercise, index) { rows.appendChild(exerciseNode(exercise, index)); });
     sumLine.textContent = String(sum());
-    const hint = form.querySelector(".plan-hint");
-    hint.innerHTML = draft.exercises.length === 0
-      ? '<button type="button" class="plan-add">Erste Übung hinzufügen</button>'
-      : 'Weiterbauen: <button type="button" class="plan-add">+ Übung</button>';
-    if (readOnly()) hint.querySelectorAll(".plan-add").forEach(function (button) { button.disabled = true; });
+    form.querySelector(".plan-add").textContent = draft.exercises.length === 0 ? "Erste Übung hinzufügen" : "+ Übung hinzufügen";
   }
   function exerciseNode(exercise, index) {
     const locked = exercise.locked || readOnly();

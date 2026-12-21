@@ -2,6 +2,12 @@ import { escapeHtml } from "../http";
 import { accountPage } from "./account";
 
 const styles = `
+.studio .profile{display:flex;align-items:center;justify-content:space-between;gap:8px 28px;flex-wrap:wrap;margin:8px 0 16px}
+.studio .profile h1{font-size:clamp(30px,4vw,36px);margin:0}
+.studio .profile .facts{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0}
+.profile time{font-family:ui-monospace,monospace}
+.studio .sharing{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.studio .sharing h2{font-size:17px}
 .studio{--mark:var(--kraft);overflow-wrap:anywhere;padding-top:16px}
 .studio h1{font-size:clamp(32px,5vw,48px);letter-spacing:-.045em;line-height:1.04;margin:10px 0 16px}
 .studio h2,.studio h3{line-height:1.22;letter-spacing:-.025em}
@@ -9,9 +15,6 @@ const styles = `
 .studio>h2,.studio section+h2,.studio .panel+h2{margin:26px 0 16px}
 .studio p{margin:6px 0 12px}.studio a{text-underline-offset:4px}
 .studio .eyebrow{color:var(--mark);letter-spacing:.13em;font-size:12px}
-.studio .tabs{display:flex;gap:24px;border-bottom:1px solid var(--line);margin:0 0 28px}
-.studio .tabs a{padding:10px 0 12px;text-decoration:none;color:var(--ink2);font-weight:600;font-size:16px}
-.studio .tabs [aria-current]{color:var(--mark);box-shadow:0 3px var(--mark)}
 .studio .spread,.studio .lineup{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .studio .spread{justify-content:space-between;margin-bottom:16px}
 .studio .spread>*{min-width:0}.studio .spread h2,.studio .lineup *{margin:0}
@@ -46,7 +49,7 @@ const styles = `
 .studio .rotation{display:flex;gap:5px;margin:12px 0 18px;flex-wrap:wrap}
 .studio .rotation span{padding:5px 10px;border-radius:8px;background:var(--paper);font-size:14px;font-weight:700}
 .studio .rotation span:nth-child(odd){background:var(--soft);color:var(--mark)}
-@media(max-width:759px){header.wrap{padding:12px 20px}header.wrap nav{font-size:14px;gap:12px}.studio .account-layout{gap:4px}.studio .account-layout>aside{position:static}.studio .tabs{gap:18px}.studio .tabs a{font-size:15px}.studio .row{font-size:15px}.studio .row small{font-size:14px}.studio .spread{gap:8px}}
+@media(max-width:759px){.studio .account-layout{gap:4px}.studio .account-layout>aside{position:static}.studio .row{font-size:15px}.studio .row small{font-size:14px}.studio .spread{gap:8px}}
 `;
 
 export function day(iso: string) {
@@ -56,16 +59,10 @@ export function day(iso: string) {
 }
 
 export function studio(title: string, content: string, tab: "athletes" | "templates" | "preview") {
-  const tabs = `<nav class="tabs" aria-label="Trainerbereich">
-    <a href="/trainer"${tab === "athletes" ? ' aria-current="page"' : ""}>Sportler</a>
-    <a href="/trainer/templates"${tab === "templates" ? ' aria-current="page"' : ""}>Planvorlagen</a>
-    <a href="/trainer#freigaben">Freigaben</a>
-  </nav>`;
-
   return accountPage(
     title + " – Makarra",
-    `<div class="studio">${tab === "preview" ? "" : tabs}${content}</div>`,
-    "trainer",
+    `<div class="studio">${content}</div>`,
+    tab === "preview" ? "trainer" : tab,
   ).replace("</head>", `<style>${styles}</style></head>`);
 }
 

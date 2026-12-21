@@ -1,3 +1,4 @@
+import { START_SCRIPT } from "./plan-start";
 import { PLAN_EDITOR_ACTIONS } from "./plan-editor-actions";
 import { PLAN_EDITOR_RENDER } from "./plan-editor-render";
 import { PLAN_EDITOR_SAVE } from "./plan-editor-save";
@@ -123,12 +124,14 @@ const PLAN_EDITOR_CORE = `
     const active = plans.filter(function (plan) { return plan.status === "planned" && plan.planned_on >= today; }).sort(function (a, b) { return a.planned_on.localeCompare(b.planned_on); });
     const rest = plans.filter(function (plan) { return plan.status !== "planned" || plan.planned_on < today; }).sort(function (a, b) { return b.planned_on.localeCompare(a.planned_on); });
     const selectedId = draft ? draft.id : null;
-    list.innerHTML = active.map(function (plan) { return planRow(plan, plan.id === selectedId); }).join("") || '<li class="plan-none">Noch nichts geplant</li>';
-    archive.innerHTML = rest.map(function (plan) { return planRow(plan, plan.id === selectedId); }).join("") || '<li class="plan-none">Leer</li>';
+    list.innerHTML = active.map(function (plan) { return planRow(plan, plan.id === selectedId); }).join("");
+    archive.innerHTML = rest.map(function (plan) { return planRow(plan, plan.id === selectedId); }).join("");
+    root.querySelector(".plan-new").hidden = selectedId === null;
+    root.querySelector(".plan-archive summary span:last-child").textContent = rest.length;
     root.querySelector(".picker-label").textContent = active.length + " geplant";
   }
 `;
 
 /** The athlete plan editor's browser code: one program, assembled from its parts. */
 export const PLAN_EDITOR_SCRIPT =
-  PLAN_EDITOR_CORE + PLAN_EDITOR_RENDER + PLAN_EDITOR_ACTIONS + PLAN_EDITOR_SAVE;
+  PLAN_EDITOR_CORE + START_SCRIPT + PLAN_EDITOR_RENDER + PLAN_EDITOR_ACTIONS + PLAN_EDITOR_SAVE;

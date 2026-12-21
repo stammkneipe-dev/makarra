@@ -5,7 +5,20 @@ export const ACCOUNT_CSS = `
 .account h1{font-size:clamp(30px,4vw,36px);margin:8px 0 12px;letter-spacing:-.025em}
 .account h2{font-size:20px}.account h3{font-size:17px}
 .account a,header a,footer a{color:var(--accent-ink)}
-header nav a[aria-current]{color:var(--accent-ink);box-shadow:inset 0 -3px var(--accent-ink)}
+header.wrap:has(.places){max-width:1136px;flex-wrap:nowrap;border-bottom:1px solid var(--line);gap:8px}
+.places{gap:24px;font-weight:600}
+.places a,.places button{display:flex;align-items:center;min-height:60px;text-decoration:none;color:var(--ink2);background:none;border:0;padding:0;font:inherit;cursor:pointer;white-space:pre}
+.places a:hover,.places button:hover{color:var(--ink)}
+.places a[aria-current],.places button{color:var(--accent-ink);box-shadow:inset 0 -3px var(--accent-ink)}
+#trainer-links{position:fixed;inset:64px max(16px,50vw - 460px) auto auto;margin:0;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 12px 32px #120f0a26}
+#trainer-links a{min-height:44px;padding:0 18px;border-radius:8px}
+#trainer-links a[aria-current]{background:var(--soft);box-shadow:none}
+@media(max-width:680px){
+header.wrap:has(.places){padding:0 12px}
+header:has(.places) .brand{font-size:0;gap:0}
+.places{font-size:14px;gap:14px}
+.places button span{display:none}
+}
 .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .page-intro{padding:24px 0}.page-intro .lead{font-size:17px;max-width:38em}
 .account-layout{display:grid;gap:24px;align-items:start}

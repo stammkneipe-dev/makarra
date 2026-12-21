@@ -1,3 +1,4 @@
+import { templatesOf } from "../db/trainer-templates";
 import { listSessions } from "../db/sessions";
 import { listExercises } from "../db/exercises";
 import { bodyweightTrendFor } from "./bodyweight";
@@ -56,7 +57,13 @@ export async function planData(
   });
 
   if (!result.ok) return result;
-  const exercises = await listExercises(db, "", "active");
+
+  const [exercises, saved] = await Promise.all([
+    listExercises(db, "", "active"),
+    templatesOf(db, userId),
+  ]);
+
+  const templates = saved.map((template) => template.definition);
 
   const choices = [];
 
@@ -65,5 +72,10 @@ export async function planData(
       choices.push({ id: item.id, name: item.name, nameDE: item.name_de, measure: item.measure });
   }
 
-  return { ok: true, plans: "plans" in result.value ? result.value.plans : [], choices } as const;
+  return {
+    ok: true,
+    plans: "plans" in result.value ? result.value.plans : [],
+    choices,
+    templates,
+  } as const;
 }
