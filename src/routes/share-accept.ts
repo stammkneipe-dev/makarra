@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import { isSecure, sessionUser } from "../auth";
-import { previewRequest } from "../share-requests";
-import { consentPage } from "../dashboard/trainer";
+import { trainerPreview } from "./trainer-preview";
 import {
   shareAcceptedPage,
   shareGonePage,
@@ -18,6 +17,8 @@ import { acceptInvitation, invitationState, SHARE_ACCEPT_PATH } from "../shares"
 function page(html: string, status = 200): Response {
   const response = htmlResponse(html, status);
   response.headers.set("Cache-Control", "no-store");
+  response.headers.set("Referrer-Policy", "same-origin");
+  response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
 
   return response;
 }
@@ -53,16 +54,11 @@ export function shareAcceptRoutes(): Hono<{ Bindings: Env }> {
     const session = await sessionUser(c.env.DB, c.req.raw.headers.get("Cookie"));
 
     if (state.kind === "gone") {
-      const request = await previewRequest(c.env.DB, code.data, session?.userId ?? "");
+      const preview = await trainerPreview(c.env.DB, code.data, session?.userId);
 
-      if (request === null) return page(shareGonePage(), 404);
+      if (preview === null) return page(shareGonePage(), 404);
 
-      if (session === undefined) return loginFirst(code.data, c.req.url);
-      const response = page(consentPage(request, code.data));
-      response.headers.set("Referrer-Policy", "same-origin");
-      response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
-
-      return response;
+      return preview === "login" ? loginFirst(code.data, c.req.url) : page(preview);
     }
 
     if (session === undefined) return loginFirst(code.data, c.req.url);

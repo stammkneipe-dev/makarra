@@ -172,7 +172,7 @@ function workoutStatements(
           .prepare(
             "INSERT INTO program_exercises (id, workout_id, exercise_id, position, sets, reps," +
               " rest_seconds, duration_s, distance_m, level, main, progression, warmup_sets, notes," +
-              " superset) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+              " superset, suggested_weight_kg) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
           )
           .bind(
             crypto.randomUUID(),
@@ -190,6 +190,7 @@ function workoutStatements(
             JSON.stringify(exercise.warmup_sets),
             exercise.notes,
             exercise.superset,
+            exercise.suggested_weight_kg ?? null,
           ),
       ),
     ];
@@ -201,7 +202,11 @@ export async function insertProgram(
   db: Readonly<D1Database>,
   program: Readonly<NewProgram>,
 ): Promise<void> {
-  await db.batch([
+  await db.batch(programStatements(db, program));
+}
+
+export function programStatements(db: Readonly<D1Database>, program: Readonly<NewProgram>) {
+  return [
     db
       .prepare(
         "INSERT INTO programs (id, user_id, client_request_id, title, description, experience," +
@@ -223,7 +228,7 @@ export async function insertProgram(
         program.nowIso,
       ),
     ...workoutStatements(db, program.id, program.workouts),
-  ]);
+  ];
 }
 
 /** Updates an own program; a given workout list replaces the old one in the same batch. */

@@ -10,6 +10,7 @@ export type NormalizedExercise = Interval & {
   readonly sets: number;
   readonly reps: number;
   readonly rest_seconds: number;
+  readonly suggested_weight_kg?: number | null;
   readonly main: boolean;
   readonly progression: Readonly<ProgressionRule>;
   readonly warmup_sets: readonly Readonly<ProgramWarmupSet>[];
@@ -202,7 +203,12 @@ export function startState(
   return exercises.map((exercise) => {
     const given = explicit.find((entry) => entry.exercise_id === exercise.exercise_id);
     const last = lastWeights.find((entry) => entry.exercise_id === exercise.exercise_id);
-    const chosen = given === undefined ? (last?.weight_kg ?? null) : given.weight_kg;
+
+    const chosen =
+      given === undefined
+        ? (exercise.suggested_weight_kg ?? last?.weight_kg ?? null)
+        : given.weight_kg;
+
     const weight = exercise.duration_s === null ? chosen : null;
     const rule = exercise.progression;
 

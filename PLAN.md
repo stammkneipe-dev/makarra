@@ -337,6 +337,7 @@ Checklist:
 - [x] Hydra live, deploy with `OIDC_PROVIDERS="ory,access"`, three users migrated
 - [x] Access removed
 - [x] Trainer requests (ADR-033): session-only consent, trainer dashboard, scoped athlete plans via Keto editors, REST and MCP.
+- [x] Trainer templates (ADR-043): private multi-workout library, one revocable link per copy, authenticated acceptance without changing runs or permissions.
 
 ## Training plans
 
@@ -372,6 +373,8 @@ ADR-006. Migration `0009_templates.sql` adds `templates` (per user, `client_requ
 `GET/POST /api/templates`, `GET/PATCH/DELETE /api/templates/:id`, and `POST /api/sessions/:id/template {title}`. Bike exercises are `409`, like plans. A template with weekdays and not paused is a routine: the daily cron (`0 3 * * *`) and every create or patch plan today and the next six Berlin days through the pure `routinePlans` in `src/domain/routines.ts`. Each plan has `client_request_id = routine:{template_id}:{date}`, the template title, and notes `Routine`; it is inserted in one batch with its `routine_runs` row, so a deleted plan does not come back. `progressive` takes the heaviest weight of the last strength session with the exercise; `fixed` keeps the template's. Template sets follow the plan rules of ADR-005 (`src/domain/set-kind.ts`): cardio sets carry `duration_s`, `distance_m`, `level`, keep them in routine plans, and never get a progressive weight. Export includes templates.
 
 ## Programs
+
+Migration `0047` adds owner-scoped trainer templates and seven-day snapshot links. The German editor at `/trainer/templates` supports up to seven alternating workouts with up to 20 public strength exercises each. Each exercise uses consistent targets across the rotation. `GET /share/accept` previews a link. Same-origin session `POST /trainer/import` consumes it and copies the program in one D1 batch. Explicit starting loads override the optional `suggested_weight_kg`, then the user's history supplies any missing weights. Starting the program remains a separate action. The account export includes owned `trainer_templates`.
 
 ADR Trainingspläne (`docs/decisions/ADR-010-programs.md`, number assigned at merge), issue #68. Migration `NNNN_programs.sql` adds `programs` (built-in rows have `user_id NULL` and a slug id), `program_workouts`, `program_exercises` (uniform sets, a JSON progression rule `none | linear | double`), `program_runs` (one active per user via a partial unique index), `program_run_exercises` (targets and state per exercise), `program_run_sessions` (unique `plan_id`, so a session counts once), `program_run_days` (handled weekday slots, like `routine_runs`), and `plans.program_run_id`, `plans.program_session`. Five built-in programs are seeded; migration 0023 adds seven more and their English and Spanish texts (`display_title`, `display_description`, ADR-019).
 

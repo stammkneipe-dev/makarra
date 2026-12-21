@@ -42,6 +42,7 @@ export type ProgramExercise = {
   main: boolean;
   progression: ProgressionRule;
   warmup_sets: ProgramWarmupSet[];
+  suggested_weight_kg?: number | null;
   notes: string | null;
   /** Same number on adjacent entries of the workout: one superset (ADR-012). */
   superset: number | null;

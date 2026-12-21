@@ -99,6 +99,11 @@ const ProgramExercise = {
     position: { type: "integer" },
     ...targetFields,
     ...exerciseEquipmentProperty,
+    suggested_weight_kg: {
+      type: ["number", "null"],
+      description:
+        "Suggested starting load from a trainer template. Explicit start weights take precedence.",
+    },
     notes: nullableString,
     superset: {
       type: ["integer", "null"],

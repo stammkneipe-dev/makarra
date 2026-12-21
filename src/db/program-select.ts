@@ -24,7 +24,7 @@ export const WORKOUT_SELECT =
 /** ?1 the program ids as JSON, ?2 the locale. */
 export const PROGRAM_EXERCISE_SELECT =
   "SELECT pe.id, pe.workout_id, pe.exercise_id, pe.position, pe.sets, pe.reps, pe.rest_seconds," +
-  " pe.duration_s, pe.distance_m, pe.level, pe.main, pe.progression, pe.warmup_sets, pe.notes, pe.superset," +
+  " pe.duration_s, pe.distance_m, pe.level, pe.main, pe.progression, pe.warmup_sets, pe.notes, pe.superset, pe.suggested_weight_kg," +
   " e.name AS exercise_name, e.name_de AS exercise_name_de, e.equipment AS exercise_equipment," +
   displayNameColumn(2) +
   " FROM program_exercises pe" +

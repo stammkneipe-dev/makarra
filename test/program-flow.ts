@@ -70,6 +70,7 @@ export const ProgramSchema = z.strictObject({
         z.strictObject({
           id: z.string(),
           position: z.number(),
+          suggested_weight_kg: z.number().nullable(),
           exercise_equipment: z.string().nullable(),
           notes: z.string().nullable(),
           superset: z.number().nullable(),
