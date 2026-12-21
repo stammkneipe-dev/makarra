@@ -65,6 +65,7 @@ export function studio(title: string, content: string, tab: "athletes" | "templa
   return accountPage(
     title + " – Makarra",
     `<div class="studio">${tab === "preview" ? "" : tabs}${content}</div>`,
+    "trainer",
   ).replace("</head>", `<style>${styles}</style></head>`);
 }
 

@@ -2,16 +2,38 @@
 
 export type Visitor = "anonymous" | "signed_in";
 
-export function siteHeader(visitor: Visitor): string {
-  const dashboardLink = visitor === "signed_in" ? '<a href="/dashboard">Zum Dashboard</a>' : "";
+/** Where the signed-in header marks the current place. */
+export type NavLocation = "overview" | "trainer" | "account";
+
+function navItem(href: string, label: string, current: boolean): string {
+  return `<a href="${href}"${current ? ' aria-current="page"' : ""}>${label}</a>`;
+}
+
+function placeNav(current: NavLocation): string {
+  return (
+    navItem("/dashboard", "Übersicht", current === "overview") +
+    navItem("/trainer", "Trainer", current === "trainer") +
+    navItem("/dashboard#konto", "Konto", current === "account")
+  );
+}
+
+function headerLinks(visitor: Visitor, current: NavLocation | undefined): string {
+  if (visitor === "anonymous") return '<a href="/mcp-setup">MCP einrichten</a>';
+
+  if (current === undefined) return '<a href="/dashboard">Zum Dashboard</a>';
+
+  return placeNav(current);
+}
+
+export function siteHeader(visitor: Visitor, current?: NavLocation): string {
+  const links = headerLinks(visitor, current);
 
   return (
     '<header class="wrap"><a class="brand" href="/">' +
     '<img src="/img/icon-64.png" width="32" height="32" alt="">Makarra</a>' +
-    '<nav aria-label="Hauptnavigation"><a href="/mcp-setup">MCP einrichten</a>' +
-    dashboardLink +
-    "</nav>" +
-    "</header>"
+    '<nav aria-label="Hauptnavigation">' +
+    links +
+    "</nav></header>"
   );
 }
 

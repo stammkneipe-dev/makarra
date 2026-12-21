@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { bodyLimited, clientVersionGate, securityHeaders, unexpectedFailure } from "./app-boundary";
 import { apiRoutes } from "./routes/api";
 import { appLoginRoutes } from "./routes/app-login";
-import { connectionRoutes } from "./routes/connections";
+import { dashboardPageRoutes } from "./routes/dashboard-pages";
 import { entitlementRoutes } from "./routes/entitlement";
 import { oauthAuthorizeRoutes } from "./routes/oauth-authorize";
 import { pageRoutes } from "./routes/pages";
@@ -20,7 +20,7 @@ export function createApp(clock: Clock = Date.now): Hono<{ Bindings: Env }> {
   app.route("/", siteRoutes());
   app.route("/", pageRoutes());
   app.route("/", appLoginRoutes());
-  app.route("/", connectionRoutes());
+  app.route("/", dashboardPageRoutes());
   app.route("/", oauthAuthorizeRoutes());
   app.route("/", apiRoutes(clock));
   app.route("/", entitlementRoutes());

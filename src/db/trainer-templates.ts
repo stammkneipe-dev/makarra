@@ -3,12 +3,14 @@ import { savedTemplate, templateColumn, type TrainerTemplate } from "../trainer-
 import { guardStatements } from "./plan-edits";
 import { programStatements, type NewProgram } from "./programs";
 
-const item = z.object({ id: z.string(), name: z.string() }).readonly();
+const item = z
+  .object({ id: z.string(), name: z.string(), name_de: z.string().nullable(), name_en: z.string() })
+  .readonly();
 
 export async function trainerCatalog(db: Readonly<D1Database>) {
   const rows = await db
     .prepare(
-      "SELECT id,coalesce(name_de,name) AS name FROM exercises WHERE user_id IS NULL" +
+      "SELECT id,coalesce(name_de,name) AS name,name_de,name AS name_en FROM exercises WHERE user_id IS NULL" +
         " AND archived_at IS NULL AND kind='strength' AND measure='reps' ORDER BY name COLLATE NOCASE,id",
     )
     .all();

@@ -58,10 +58,12 @@ export async function planData(
   if (!result.ok) return result;
   const exercises = await listExercises(db, "", "active");
 
-  const choices = exercises.filter(
-    (item: Readonly<{ kind: string; measure: string }>) =>
-      item.kind === "strength" && item.measure === "reps",
-  );
+  const choices = [];
+
+  for (const item of exercises) {
+    if (item.kind === "strength")
+      choices.push({ id: item.id, name: item.name, nameDE: item.name_de, measure: item.measure });
+  }
 
   return { ok: true, plans: "plans" in result.value ? result.value.plans : [], choices } as const;
 }
