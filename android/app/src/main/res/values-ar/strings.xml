@@ -1030,5 +1030,5 @@
     <string name="settings_joint_wrist">المعصم</string>
     <string name="settings_joint_elbow">المرفق</string>
     <string name="settings_joint_neck">الرقبة</string>
-    <string name="settings_limitations_hint">تتجنب الخطط والاقتراحات الجديدة التمارين التي تحمّل هذه المناطق بشدة. هذا لا يغني عن استشارة الطبيب أو أخصائي العلاج الطبيعي.</string>
+    <string name="settings_limitations_hint">تتجنب الخطط والاقتراحات الجديدة حالياً التمارين التي تحمّل الركبة بشدة فقط. تُحفظ المناطق الأخرى لكن لا تُصفّى بعد. هذا لا يغني عن استشارة الطبيب أو أخصائي العلاج الطبيعي.</string>
 </resources>

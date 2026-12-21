@@ -1015,5 +1015,5 @@
     <string name="settings_joint_wrist">Wrist</string>
     <string name="settings_joint_elbow">Elbow</string>
     <string name="settings_joint_neck">Neck</string>
-    <string name="settings_limitations_hint">New plans and suggestions avoid exercises that load these areas heavily. This does not replace medical or physiotherapy advice.</string>
+    <string name="settings_limitations_hint">For now, new plans and suggestions only avoid exercises that load the knee heavily. Other areas are stored but not filtered yet. This does not replace medical or physiotherapy advice.</string>
 </resources>

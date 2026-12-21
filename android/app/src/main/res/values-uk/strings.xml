@@ -1021,5 +1021,5 @@
     <string name="settings_joint_wrist">Зап\'ясток</string>
     <string name="settings_joint_elbow">Лікоть</string>
     <string name="settings_joint_neck">Шия</string>
-    <string name="settings_limitations_hint">Нові плани й пропозиції оминають вправи, що сильно навантажують ці ділянки. Це не замінює порад лікаря чи фізіотерапевта.</string>
+    <string name="settings_limitations_hint">Наразі нові плани й пропозиції оминають лише вправи, що сильно навантажують коліно. Інші ділянки зберігаються, але ще не фільтруються. Це не замінює порад лікаря чи фізіотерапевта.</string>
 </resources>

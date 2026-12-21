@@ -42239,36 +42239,36 @@
         }
       }
     },
-    "Neue Pläne und Vorschläge meiden stark belastende Übungen. Das ersetzt keine ärztliche oder physiotherapeutische Beratung.": {
+    "Aktuell meiden neue Pläne und Vorschläge nur Übungen, die das Knie stark belasten. Weitere Bereiche werden gespeichert, aber noch nicht gefiltert. Das ersetzt keine ärztliche oder physiotherapeutische Beratung.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New plans and suggestions avoid exercises that load these areas heavily. This does not replace medical or physiotherapy advice."
+            "value": "For now, new plans and suggestions only avoid exercises that load the knee heavily. Other areas are stored but not filtered yet. This does not replace medical or physiotherapy advice."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los planes y sugerencias nuevos evitan ejercicios que cargan mucho estas zonas. Esto no sustituye el consejo médico ni fisioterapéutico."
+            "value": "Por ahora, los planes y sugerencias nuevos solo evitan ejercicios que cargan mucho la rodilla. Otras zonas se guardan, pero aún no se filtran. Esto no sustituye el consejo médico ni fisioterapéutico."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Novos planos e sugestões evitam exercícios que sobrecarregam estas zonas. Isto não substitui aconselhamento médico ou de fisioterapia."
+            "value": "Por agora, novos planos e sugestões só evitam exercícios que sobrecarregam o joelho. Outras zonas são guardadas, mas ainda não filtradas. Isto não substitui aconselhamento médico ou de fisioterapia."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нові плани й пропозиції оминають вправи, що сильно навантажують ці ділянки. Це не замінює порад лікаря чи фізіотерапевта."
+            "value": "Наразі нові плани й пропозиції оминають лише вправи, що сильно навантажують коліно. Інші ділянки зберігаються, але ще не фільтруються. Це не замінює порад лікаря чи фізіотерапевта."
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تتجنب الخطط والاقتراحات الجديدة التمارين التي تحمّل هذه المناطق بشدة. هذا لا يغني عن استشارة الطبيب أو أخصائي العلاج الطبيعي."
+            "value": "تتجنب الخطط والاقتراحات الجديدة حالياً التمارين التي تحمّل الركبة بشدة فقط. تُحفظ المناطق الأخرى لكن لا تُصفّى بعد. هذا لا يغني عن استشارة الطبيب أو أخصائي العلاج الطبيعي."
           }
         }
       }

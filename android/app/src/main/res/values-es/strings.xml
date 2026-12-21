@@ -1015,5 +1015,5 @@
     <string name="settings_joint_wrist">Muñeca</string>
     <string name="settings_joint_elbow">Codo</string>
     <string name="settings_joint_neck">Cuello</string>
-    <string name="settings_limitations_hint">Los planes y sugerencias nuevos evitan ejercicios que cargan mucho estas zonas. Esto no sustituye el consejo médico ni fisioterapéutico.</string>
+    <string name="settings_limitations_hint">Por ahora, los planes y sugerencias nuevos solo evitan ejercicios que cargan mucho la rodilla. Otras zonas se guardan, pero aún no se filtran. Esto no sustituye el consejo médico ni fisioterapéutico.</string>
 </resources>

@@ -1015,5 +1015,5 @@
     <string name="settings_joint_wrist">Pulso</string>
     <string name="settings_joint_elbow">Cotovelo</string>
     <string name="settings_joint_neck">Pescoço</string>
-    <string name="settings_limitations_hint">Novos planos e sugestões evitam exercícios que sobrecarregam estas zonas. Isto não substitui aconselhamento médico ou de fisioterapia.</string>
+    <string name="settings_limitations_hint">Por agora, novos planos e sugestões só evitam exercícios que sobrecarregam o joelho. Outras zonas são guardadas, mas ainda não filtradas. Isto não substitui aconselhamento médico ou de fisioterapia.</string>
 </resources>
