@@ -24,6 +24,7 @@ import dev.stammkneipe.makarra.model.OutboxKind
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.SessionChange
 import dev.stammkneipe.makarra.model.SessionExercise
+import dev.stammkneipe.makarra.model.SetEffort
 import dev.stammkneipe.makarra.model.SetEntry
 import dev.stammkneipe.makarra.model.SetPatch
 import dev.stammkneipe.makarra.model.SetType
@@ -250,12 +251,12 @@ class WorkoutEditorViewModel(
         type: SetType,
     ) = editSet(setId) { set -> SetPatch(setType = type).takeIf { type != set.setType } }
 
-    /** RPE in half steps, 1…10; the first tap sets 8. */
+    /** RPE in half steps, 1…10; unset starts at 1 and one step below 1 clears it. */
     override fun stepRpe(
         setId: String,
         delta: Int,
     ) = editSet(setId) { set ->
-        val rpe = set.rpe?.let { (it + delta * RPE_STEP).coerceIn(RPE_MIN, RPE_MAX) } ?: DEFAULT_RPE
+        val rpe = SetEffort.steppedRpe(set.rpe, delta)
         SetPatch(rpe = Cleared(rpe)).takeIf { rpe != set.rpe }
     }
 
@@ -556,10 +557,6 @@ class WorkoutEditorViewModel(
         val CARDIO = 30..36_000
         val LEVEL = 0..50
         val RIR = 0..10
-        const val RPE_STEP = 0.5
-        const val RPE_MIN = 1.0
-        const val RPE_MAX = 10.0
-        const val DEFAULT_RPE = 8.0
         const val DEFAULT_RIR = 2
         const val CARDIO_STEP = 30
         const val HOLD_STEP = 5

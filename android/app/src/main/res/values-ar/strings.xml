@@ -608,6 +608,7 @@
     <string name="training_copy_previous">مثل المجموعة السابقة</string>
     <string name="training_as_warmup">كمجموعة إحماء</string>
     <string name="training_as_work_set">كمجموعة عمل</string>
+    <string name="training_remove_set">إزالة المجموعة</string>
     <string name="planning_kg">%1$s كغ</string>
     <string name="planning_interval_count">%1$d مقاطع</string>
     <string name="planning_times">%1$s × %2$s</string>

@@ -259,6 +259,12 @@ class LiveWorkoutViewModel(
         )
     }
 
+    /** Removes one open set; a done set or the exercise's last set is kept. */
+    fun removeSet(
+        exerciseId: LocalId,
+        setId: LocalId,
+    ) = command(WorkoutCommand.RemoveSet(exerciseId, setId))
+
     fun skipRest() = command(WorkoutCommand.SkipRest)
 
     /** Ignored by the reducer while another stopwatch runs (issue #157). */

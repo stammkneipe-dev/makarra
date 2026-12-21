@@ -605,6 +605,7 @@
     <string name="training_copy_previous">Igual à série anterior</string>
     <string name="training_as_warmup">Como série de aquecimento</string>
     <string name="training_as_work_set">Como série de trabalho</string>
+    <string name="training_remove_set">Remover série</string>
     <string name="planning_kg">%1$s kg</string>
     <string name="planning_interval_count">%1$d intervalos</string>
     <string name="planning_times">%1$s × %2$s</string>

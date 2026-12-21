@@ -137,6 +137,36 @@ internal object LiveMenuEdits {
             }
         }
 
+    /**
+     * Removes one open set. The exercise keeps at least one set and done sets stay, so the last set
+     * and every completed one are protected. A stopwatch on the removed set is cleared; rest, the
+     * set order, supersets and the other exercises are untouched.
+     */
+    fun removeSet(
+        draft: WorkoutDraft,
+        exerciseId: LocalId,
+        setId: LocalId,
+    ): WorkoutDraft {
+        val exercise = draft.exercises.firstOrNull { it.id == exerciseId }
+        val set = exercise?.sets?.firstOrNull { it.id == setId }
+        return when {
+            exercise == null || set == null -> draft
+            set.done || exercise.sets.size <= 1 -> draft
+            else ->
+                draft.copy(
+                    exercises =
+                        draft.exercises.map { entry ->
+                            if (entry.id == exerciseId) {
+                                entry.copy(sets = entry.sets.filterNot { kept -> kept.id == setId })
+                            } else {
+                                entry
+                            }
+                        },
+                    stopwatch = draft.stopwatch?.takeUnless { it.setId == setId },
+                )
+        }
+    }
+
     /** Moves the exercise (or its superset as one block); a running rest and stopwatch go on. */
     fun moveExercise(
         draft: WorkoutDraft,

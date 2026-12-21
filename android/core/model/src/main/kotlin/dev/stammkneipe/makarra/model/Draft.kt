@@ -13,6 +13,13 @@ data class CardioInterval(
     val distanceM: Int?,
 )
 
+/** One set's reps and weight, kept as the comparison target of [DraftSet.baseline]. */
+@Serializable
+data class SetBaseline(
+    val reps: Int,
+    val weightKg: Double?,
+)
+
 @Serializable
 data class DraftSet(
     val id: LocalId,
@@ -27,6 +34,12 @@ data class DraftSet(
     val setType: SetType = SetType.Normal,
     val rpe: Double? = null,
     val rir: Int? = null,
+    /**
+     * The reps and weight this set had before its first edit in this workout. A completed set
+     * carries its result to untouched sets that still have this target. Null on unedited sets
+     * and in drafts saved before it.
+     */
+    val baseline: SetBaseline? = null,
 ) {
     val usesStopwatch: Boolean
         get() = holdSeconds != null || cardio != null
@@ -137,6 +150,12 @@ sealed interface WorkoutCommand {
         val setType: SetType,
         val rpe: Double?,
         val rir: Int?,
+    ) : WorkoutCommand
+
+    /** Removes one open set; a done set or the exercise's last set is kept. */
+    data class RemoveSet(
+        val exerciseId: LocalId,
+        val setId: LocalId,
     ) : WorkoutCommand
 
     data class StartStopwatch(
