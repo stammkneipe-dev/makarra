@@ -476,6 +476,11 @@ private struct DemoAPI {
         return #"{"target":3,"weeks":[\#(weeks.joined(separator: ","))],"days":[\#(days.joined(separator: ","))]}"#
     }
 
+    /// Two endurance drafts, today and tomorrow, with the T1 totals a real Worker computes.
+    private var endurancePlans: String {
+        #"{"endurance_plans":[{"id":"e-run","planned_on":"\#(day(0))","title":"6×400 m mit Trabpause","notes":null,"discipline":"run","recipe_version":1,"recipe":{"version":1,"discipline":"run","blocks":[{"repeat":6,"steps":[{"role":"work","distance_m":400,"target":{"kind":"pace_km","seconds":270}},{"role":"recovery","distance_m":200,"target":{"kind":"pace_km","seconds":390}}]}]},"revision":1,"created_at":"\#(day(-1))T10:00:00.000Z","updated_at":"\#(day(-1))T10:00:00.000Z","summary":{"warmup_s":0,"work_s":648,"recovery_s":468,"cooldown_s":0,"total_s":1116,"work_m":2400,"total_m":3600}},{"id":"e-bike","planned_on":"\#(day(1))","title":"3×10 min bei 90 % FTP","notes":null,"discipline":"bike","recipe_version":1,"recipe":{"version":1,"discipline":"bike","blocks":[{"repeat":3,"steps":[{"role":"work","duration_s":600,"target":{"kind":"ftp_pct","value":90}},{"role":"recovery","duration_s":300,"recovery_kind":"active","target":{"kind":"ftp_pct","value":50}}]}]},"revision":1,"created_at":"\#(day(-1))T10:00:00.000Z","updated_at":"\#(day(-1))T10:00:00.000Z","summary":{"warmup_s":0,"work_s":1800,"recovery_s":900,"cooldown_s":0,"total_s":2700,"work_m":null,"total_m":null}}]}"#
+    }
+
     func body(path: String, type: String?) -> String? {
         let segments = path.split(separator: "/").map(String.init)
         if let body = DemoPlanEdits.shared.body(path: path, demo: demo) { return body }
@@ -493,6 +498,7 @@ private struct DemoAPI {
         case ["api", "tokens"]:
             return #"{"tokens":[{"id":"t-1","name":"iPhone","created_at":"2026-11-30T20:00:00.000Z","last_used_at":"2026-12-08T07:00:00.000Z","revoked_at":null}]}"#
         case ["api", "plans"]: return #"{"plans":[\#(plan)]}"#
+        case ["api", "endurance-plans"]: return endurancePlans
         case ["api", "templates"]: return #"{"templates":[]}"#
         case ["api", "programs"]:
             switch demo {

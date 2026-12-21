@@ -181,6 +181,7 @@ class DemoActivity : ComponentActivity() {
                     SCENE_HEATMAP -> HeatmapScene()
                     SCENE_BUILDER -> BuilderScene()
                     SCENE_PLAN -> PlanScene()
+                    SCENE_ENDURANCE -> EnduranceScene()
                     SCENE_ADJUST -> PlanAdjustScene(single = true)
                     SCENE_MOVE -> PlanMoveScene()
                     SCENE_WEEK_CHANGE -> PlanAdjustScene(weekOnly = true, withPreview = true, single = true)
@@ -221,6 +222,7 @@ class DemoActivity : ComponentActivity() {
         const val SCENE_HEATMAP = "heatmap"
         const val SCENE_BUILDER = "builder"
         const val SCENE_PLAN = "plan"
+        const val SCENE_ENDURANCE = "endurance"
         const val SCENE_ADJUST = "anpassen"
         const val SCENE_MOVE = "verschieben"
         const val SCENE_WEEK_CHANGE = "wochenaenderung"
@@ -958,6 +960,24 @@ private fun SkeletonProgressScene() {
     }
 }
 
+/** Read-only endurance cards alone, so the screenshot needs no scrolling. */
+@Composable
+private fun EnduranceScene() {
+    val today = CalendarDate("2026-12-14")
+    PlanListScreen(
+        state =
+            PlanListState(
+                today = today,
+                plans = Load.Ready(emptyList()),
+                templates = Load.Ready(emptyList()),
+                endurancePlans = Load.Ready(demoEndurancePlans),
+            ),
+        actions = StorePlanActions,
+        onBack = {},
+        flags = PlanListFlags(selectedDay = today),
+    )
+}
+
 @Composable
 private fun PlanScene() {
     val today = CalendarDate("2026-12-14")
@@ -967,6 +987,7 @@ private fun PlanScene() {
                 today = today,
                 plans = Load.Ready(demoWeekPlans()),
                 templates = Load.Ready(listOf(storeTemplate())),
+                endurancePlans = Load.Ready(demoEndurancePlans),
             ),
         actions = StorePlanActions,
         onBack = {},

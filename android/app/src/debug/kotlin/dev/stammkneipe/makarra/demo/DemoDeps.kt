@@ -4,6 +4,13 @@ import dev.stammkneipe.makarra.model.Bodyweight
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
 import dev.stammkneipe.makarra.model.DraftStore
+import dev.stammkneipe.makarra.model.EnduranceBlock
+import dev.stammkneipe.makarra.model.EnduranceDiscipline
+import dev.stammkneipe.makarra.model.EndurancePlan
+import dev.stammkneipe.makarra.model.EnduranceRecipe
+import dev.stammkneipe.makarra.model.EnduranceStep
+import dev.stammkneipe.makarra.model.EnduranceSummary
+import dev.stammkneipe.makarra.model.EnduranceTarget
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Measurement
@@ -47,6 +54,80 @@ val demoToday = CalendarDate("2026-12-14")
 
 private val demoClock: () -> Instant = { Instant.parse("2026-12-14T08:00:00Z") }
 
+/** Two endurance drafts on the demo day, with the T1 totals a real Worker computes. */
+val demoEndurancePlans: List<EndurancePlan> =
+    listOf(
+        EndurancePlan(
+            id = "demo-endurance-run",
+            plannedOn = demoToday,
+            title = "6×400 m mit Trabpause",
+            discipline = EnduranceDiscipline.Run,
+            recipeVersion = 1,
+            recipe =
+                EnduranceRecipe(
+                    version = 1,
+                    discipline = EnduranceDiscipline.Run,
+                    blocks =
+                        listOf(
+                            EnduranceBlock(
+                                6,
+                                listOf(
+                                    EnduranceStep(
+                                        role = "work",
+                                        distanceM = 400,
+                                        target = EnduranceTarget(kind = "pace_km", seconds = 270),
+                                    ),
+                                    EnduranceStep(
+                                        role = "recovery",
+                                        distanceM = 200,
+                                        target = EnduranceTarget(kind = "pace_km", seconds = 390),
+                                    ),
+                                ),
+                            ),
+                        ),
+                ),
+            revision = 1,
+            createdAt = "2026-12-13T10:00:00.000Z",
+            updatedAt = "2026-12-13T10:00:00.000Z",
+            summary = EnduranceSummary(0, 648, 468, 0, 1_116, 2_400, 3_600),
+        ),
+        EndurancePlan(
+            id = "demo-endurance-bike",
+            plannedOn = CalendarDate("2026-12-17"),
+            title = "3×10 min bei 90 % FTP",
+            discipline = EnduranceDiscipline.Bike,
+            recipeVersion = 1,
+            recipe =
+                EnduranceRecipe(
+                    version = 1,
+                    discipline = EnduranceDiscipline.Bike,
+                    blocks =
+                        listOf(
+                            EnduranceBlock(
+                                3,
+                                listOf(
+                                    EnduranceStep(
+                                        role = "work",
+                                        durationS = 600,
+                                        target = EnduranceTarget(kind = "ftp_pct", value = 90),
+                                    ),
+                                    EnduranceStep(
+                                        role = "recovery",
+                                        durationS = 300,
+                                        recoveryKind = "active",
+                                        target = EnduranceTarget(kind = "ftp_pct", value = 50),
+                                    ),
+                                ),
+                            ),
+                        ),
+                ),
+            revision = 1,
+            createdAt = "2026-12-13T10:00:00.000Z",
+            updatedAt = "2026-12-13T10:00:00.000Z",
+            summary = EnduranceSummary(0, 1_800, 900, 0, 2_700, null, null),
+        ),
+    )
+
 private val demoPlans: List<Plan> =
     listOf(
         storePlan(),
@@ -70,6 +151,7 @@ private val demoTarget: Any =
                     demoPlans.filter { it.plannedOn.iso in from.iso..to.iso }
                 }
             }
+            "endurancePlans" -> demoEndurancePlans
             "templates" -> listOf(storeTemplate())
             "weeks" -> storeWeeks()
             "progression" -> ProgressionOverview(emptyList())
