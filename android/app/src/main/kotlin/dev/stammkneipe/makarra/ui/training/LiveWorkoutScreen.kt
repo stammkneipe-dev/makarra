@@ -554,12 +554,20 @@ private fun SwapDialog(
     val swap = swapping?.let { id -> draft.exercises.firstOrNull { it.id == id } }
 
     if (swap != null) {
+        val swapActions =
+            SwapActions(
+                pick = { replacement ->
+                    onClose()
+                    actions.swap(swap.id, replacement)
+                },
+                addNew = { replacement ->
+                    onClose()
+                    actions.add(replacement)
+                },
+            )
         SwapExerciseDialog(
             exercise = swap,
-            onPick = { replacement ->
-                onClose()
-                actions.swap(swap.id, replacement)
-            },
+            actions = swapActions,
             onDismiss = onClose,
             loadExercises = sources.load,
             loadSimilar = sources.similar,

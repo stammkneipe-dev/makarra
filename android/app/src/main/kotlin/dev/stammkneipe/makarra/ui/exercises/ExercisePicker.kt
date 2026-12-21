@@ -77,8 +77,8 @@ fun GymFilterChip() {
 }
 
 /**
- * The reusable exercise picker: a search field over [Exercise.displayName] and the matching rows. Archived own
- * exercises are left out; nothing else is. A caller that must not offer bike filters [exercises] itself.
+ * The reusable exercise picker: a search field over the shown, English and German names and the matching rows.
+ * Archived own exercises are left out; nothing else is. A caller that must not offer bike filters [exercises] itself.
  * Exercises the active gym has no equipment for stay listed, marked, and after the available ones.
  *
  * With [create], a search without an exact hit offers "„x“ als eigene Übung anlegen" as the last row, like iOS
@@ -97,7 +97,7 @@ fun ExercisePicker(
     val equipment = LocalGymEquipment.current
     val offered = remember(exercises, equipment) { pickable(exercises).rankedAt(equipment) }
     val name = query.trim()
-    val exactHit = exercises.any { it.displayName.equals(name, ignoreCase = true) }
+    val exactHit = exercises.any { it.hasName(name) }
     val offer = if (create != null && name.isNotEmpty() && !exactHit) CreateOffer(name) { creating = name } else null
     Column(modifier) {
         GymFilterChip()

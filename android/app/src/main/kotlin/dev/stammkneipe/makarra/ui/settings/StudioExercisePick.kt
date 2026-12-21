@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.ui.exercises.filterExercises
 
 /** Unfiltered exercise search. The rules picker must see exercises the gym would otherwise hide. */
 @Composable
@@ -29,10 +30,7 @@ internal fun ExercisePickDialog(
     onDismiss: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
-    val shown =
-        exercises.filter { exercise ->
-            query.isBlank() || exercise.displayName.contains(query.trim(), ignoreCase = true)
-        }
+    val shown = filterExercises(exercises, query)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.gym_add_exercise)) },
