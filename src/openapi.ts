@@ -8,7 +8,13 @@ import {
   gymPaths,
   gymSchemas,
 } from "./openapi-parts/exercise-settings";
-import { meta, planEditingPaths, planEditingSchemas } from "./openapi-parts/plan-editing";
+import {
+  endurancePlanPaths,
+  endurancePlanSchemas,
+  meta,
+  planEditingPaths,
+  planEditingSchemas,
+} from "./openapi-parts/plan-editing";
 import { pathsa } from "./openapi-parts/paths-a";
 import { pathsb } from "./openapi-parts/paths-b";
 import { programPaths, programSchemas } from "./openapi-parts/programs";
@@ -31,6 +37,7 @@ export const openApiDocument = {
       ...entitlementSchemas,
       ...codeSchemas,
       ...planEditingSchemas,
+      ...endurancePlanSchemas,
     },
   },
   paths: {
@@ -43,6 +50,7 @@ export const openApiDocument = {
     ...entitlementPaths,
     ...codePaths,
     ...planEditingPaths,
+    ...endurancePlanPaths,
   },
 };
 

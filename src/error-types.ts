@@ -23,6 +23,10 @@ export type ErrorDetails = {
   readonly minimum?: string;
   /** client_outdated: where to update, when the deployment configures a link. */
   readonly store_url?: string;
+  /** The current revision of an endurance draft after a stale write or delete. */
+  readonly revision?: number;
+  /** The stored recipe version this Worker does not know. */
+  readonly version?: number;
 };
 
 export type ErrorBody = {

@@ -1,3 +1,4 @@
+import type { EndurancePlan } from "./endurance-plan-schemas";
 import type { SavedTemplate } from "./trainer-template-schemas";
 import type { Measurement } from "./measurement-types";
 import type { ProgressPhoto } from "./photo-types";
@@ -9,4 +10,6 @@ export type AccountExportDocument = ProgramAccountExport & {
   measurements: Measurement[];
   /** Metadata only: the image bytes stay in the private bucket. */
   progress_photos: ProgressPhoto[];
+  /** Private endurance drafts, recipe parsed; summaries stay computed. */
+  endurance_plans: EndurancePlan[];
 };

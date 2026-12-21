@@ -1132,6 +1132,13 @@
               "$ref": "#/components/schemas/Plan"
             }
           },
+          "endurance_plans": {
+            "type": "array",
+            "description": "Private endurance drafts, recipe parsed; summaries stay computed.",
+            "items": {
+              "$ref": "#/components/schemas/EndurancePlan"
+            }
+          },
           "templates": {
             "type": "array",
             "items": {
@@ -5136,6 +5143,322 @@
           },
           "title": {
             "type": "string"
+          }
+        }
+      },
+      "EnduranceRecipe": {
+        "type": "object",
+        "description": "A version 1 endurance recipe. The T1 schema enforces the ordering and pace rules; this contract describes the structure.",
+        "required": ["version", "discipline", "blocks"],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "enum": [1]
+          },
+          "discipline": {
+            "type": "string",
+            "enum": ["run", "bike", "swim"]
+          },
+          "pool_length_m": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 100,
+            "description": "Swim only."
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["repeat", "steps"],
+              "properties": {
+                "repeat": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 30
+                },
+                "steps": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["role"],
+                    "properties": {
+                      "role": {
+                        "type": "string",
+                        "enum": ["warmup", "work", "recovery", "cooldown"]
+                      },
+                      "duration_s": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 36000
+                      },
+                      "distance_m": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000
+                      },
+                      "recovery_kind": {
+                        "type": "string",
+                        "enum": ["stationary", "active"]
+                      },
+                      "send_off_s": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 36000
+                      },
+                      "target": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["kind", "seconds"],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["pace_km"]
+                              },
+                              "seconds": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 3600
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["kind", "seconds"],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["pace_100m"]
+                              },
+                              "seconds": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 3600
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["kind", "value"],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["ftp_pct"]
+                              },
+                              "value": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 300
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["kind", "value"],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["hr_zone"]
+                              },
+                              "value": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 5
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["kind", "value"],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["rpe"]
+                              },
+                              "value": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 10
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "EnduranceSummary": {
+        "type": "object",
+        "description": "Computed by the T1 summarizer; never stored.",
+        "required": [
+          "warmup_s",
+          "work_s",
+          "recovery_s",
+          "cooldown_s",
+          "total_s",
+          "work_m",
+          "total_m"
+        ],
+        "properties": {
+          "warmup_s": {
+            "type": "integer"
+          },
+          "work_s": {
+            "type": "integer"
+          },
+          "recovery_s": {
+            "type": "integer"
+          },
+          "cooldown_s": {
+            "type": "integer"
+          },
+          "total_s": {
+            "type": "integer"
+          },
+          "work_m": {
+            "type": ["integer", "null"]
+          },
+          "total_m": {
+            "type": ["integer", "null"]
+          }
+        }
+      },
+      "EndurancePlan": {
+        "type": "object",
+        "required": [
+          "id",
+          "planned_on",
+          "title",
+          "notes",
+          "discipline",
+          "recipe_version",
+          "recipe",
+          "revision",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "planned_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "title": {
+            "type": "string"
+          },
+          "notes": {
+            "type": ["string", "null"]
+          },
+          "discipline": {
+            "type": "string",
+            "enum": ["run", "bike", "swim"],
+            "description": "Derived from recipe, never stored from the request."
+          },
+          "recipe_version": {
+            "type": "integer",
+            "description": "Derived from recipe."
+          },
+          "recipe": {
+            "$ref": "#/components/schemas/EnduranceRecipe"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EndurancePlanWithSummary": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/EndurancePlan"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "summary": {
+                "$ref": "#/components/schemas/EnduranceSummary"
+              }
+            }
+          }
+        ]
+      },
+      "EndurancePlanCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["planned_on", "title", "recipe"],
+        "properties": {
+          "client_request_id": {
+            "type": "string",
+            "description": "Replay key per account; the same content answers 200, other content 409."
+          },
+          "planned_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "notes": {
+            "type": ["string", "null"],
+            "maxLength": 2000
+          },
+          "recipe": {
+            "$ref": "#/components/schemas/EnduranceRecipe"
+          }
+        }
+      },
+      "EndurancePlanUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["planned_on", "title", "recipe", "revision"],
+        "properties": {
+          "planned_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "notes": {
+            "type": ["string", "null"],
+            "maxLength": 2000
+          },
+          "recipe": {
+            "$ref": "#/components/schemas/EnduranceRecipe"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       }
@@ -14186,6 +14509,372 @@
           },
           "409": {
             "description": "Stale preview, conflicts, or a started unit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/endurance-plans": {
+      "get": {
+        "summary": "List the user's endurance drafts",
+        "description": "Private drafts only; another user's rows never appear.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Drafts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["endurance_plans"],
+                  "properties": {
+                    "endurance_plans": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EndurancePlan"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid date query (validation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create an endurance draft",
+        "description": "Discipline and recipe_version come from recipe. With client_request_id the call is idempotent: the same content answers 200 with X-Idempotent-Replay, other content 409.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndurancePlanCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replay of the stored draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndurancePlanWithSummary"
+                }
+              }
+            },
+            "headers": {
+              "X-Idempotent-Replay": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "true"
+              }
+            }
+          },
+          "201": {
+            "description": "Created, with computed summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndurancePlanWithSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid envelope, recipe, or resolvable steps (validation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision or recipe version conflict (stale, unsupported_recipe_version, request_id_reused)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/endurance-plans/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read one endurance draft",
+        "description": "404 for a missing or foreign id; 409 for a stored recipe version this Worker does not know.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Draft, with computed summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndurancePlanWithSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or foreign",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Unsupported stored recipe version (unsupported_recipe_version)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Replace an endurance draft",
+        "description": "Full replacement, guarded atomically by id, owner and revision. A stale revision answers 409 with the current one in details.revision.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndurancePlanUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced, with computed summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndurancePlanWithSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid envelope, recipe, or resolvable steps (validation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or foreign",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision or recipe version conflict (stale, unsupported_recipe_version, request_id_reused)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete an endurance draft",
+        "description": "The positive revision is checked in the same statement as owner and id.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "description": "The revision the client read; a stale value answers 409 with the current one.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["deleted", "id"],
+                  "properties": {
+                    "deleted": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid revision (validation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or foreign",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision or recipe version conflict (stale, unsupported_recipe_version, request_id_reused)",
             "content": {
               "application/json": {
                 "schema": {
