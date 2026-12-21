@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -256,7 +258,14 @@ private fun RepSetRow(
     val reps = stringResource(R.string.training_reps_value, set.reps)
     val weight = weightText(set.weightKg)
     val selected = editor.current?.takeIf { it.exercise == exercise.id && it.set == set.id }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            // The editing bar above the list grows with its content and the keyboard; report this
+            // row's place so the screen can keep it above the bar.
+            .onGloballyPositioned { if (selected != null) editor.reveal(set.id, it.boundsInWindow()) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         SetHeading(label, set, showsEffort, Modifier.weight(1f)) { showsEffort = !showsEffort }
         SetValues(
             reps,

@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -73,6 +74,12 @@ internal data class SetSelection(
     val field: SetValue,
 )
 
+/** Bounds in window pixels of one set row, reported while it is the edited row. */
+internal data class EditedRow(
+    val set: LocalId,
+    val bounds: Rect,
+)
+
 /** One selection for the entire list, by stable IDs so reordering never redirects an edit. */
 internal class SetEditor {
     var current by mutableStateOf<SetSelection?>(null)
@@ -84,6 +91,19 @@ internal class SetEditor {
      */
     var revision by mutableIntStateOf(0)
         private set
+
+    /** The editing bar's height in pixels; the screen keeps the edited row above it. */
+    var barHeight by mutableIntStateOf(0)
+
+    var editedRow by mutableStateOf<EditedRow?>(null)
+        private set
+
+    fun reveal(
+        set: LocalId,
+        bounds: Rect,
+    ) {
+        editedRow = EditedRow(set, bounds)
+    }
 
     fun select(next: SetSelection) {
         current = next

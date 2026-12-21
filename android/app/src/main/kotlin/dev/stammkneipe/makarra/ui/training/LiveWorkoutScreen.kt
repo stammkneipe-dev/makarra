@@ -6,18 +6,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.foundation.layout.size
@@ -46,12 +45,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -414,8 +414,18 @@ fun LiveWorkoutScreen(
     val editor = remember { SetEditor() }
     val listState = rememberLazyListState()
     val density = LocalDensity.current
-    val imeVisible = WindowInsets.ime.getBottom(density) > 0
-    KeepEditedExerciseInView(editor.current, draft, listState, imeVisible)
+    val window = LocalWindowInfo.current
+    val margin = with(density) { EDGE.toPx() }
+    val row = editor.editedRow
+    // The bar grows with its buttons and the keyboard; keep the edited row above it instead of
+    // aligning the whole exercise, which hides a late set of a card taller than the space left.
+    LaunchedEffect(editor.current, editor.barHeight, row, window.containerSize) {
+        val selected = editor.current ?: return@LaunchedEffect
+        val bounds = row?.takeIf { it.set == selected.set }?.bounds ?: return@LaunchedEffect
+        val barTop = window.containerSize.height - editor.barHeight
+        val overflow = bounds.bottom - (barTop - margin)
+        if (overflow > 0f) listState.scrollBy(overflow)
+    }
     val settings = sources.settings
     val handlers =
         ExerciseListHandlers(
@@ -475,7 +485,12 @@ fun LiveWorkoutScreen(
             )
         },
         bottomBar = {
-            Box(Modifier.animateContentSize(tween(SET_TRANSITION_MS), alignment = Alignment.BottomStart)) {
+            Box(
+                Modifier
+                    // Outside the animation, so every frame of the bar growing reaches the rows.
+                    .onSizeChanged { editor.barHeight = it.height }
+                    .animateContentSize(tween(SET_TRANSITION_MS), alignment = Alignment.BottomStart),
+            ) {
                 SetAdjustmentBar(editor, draft, actions) {
                     LiveBottomBar(
                         draft = draft,
@@ -540,35 +555,6 @@ fun LiveWorkoutScreen(
         )
     }
     ExerciseInfoHost(info)
-}
-
-/**
- * While the keyboard is open, the editing bar and the IME shrink the live list; keep the edited
- * exercise in view as the viewport changes instead of letting it slide under the bar.
- */
-@Composable
-private fun KeepEditedExerciseInView(
-    editing: SetSelection?,
-    draft: WorkoutDraft,
-    listState: LazyListState,
-    imeVisible: Boolean,
-) {
-    LaunchedEffect(editing, imeVisible) {
-        val exercise = editing?.exercise ?: return@LaunchedEffect
-        if (!imeVisible) return@LaunchedEffect
-        val index = draft.exercises.indexOfFirst { it.id == exercise }
-        if (index < 0) return@LaunchedEffect
-        snapshotFlow { listState.layoutInfo.viewportEndOffset - listState.layoutInfo.viewportStartOffset }
-            .collect {
-                val info = listState.layoutInfo
-                val item = info.visibleItemsInfo.firstOrNull { it.index == index }
-                val visible =
-                    item != null &&
-                        item.offset >= info.viewportStartOffset &&
-                        item.offset + item.size <= info.viewportEndOffset
-                if (!visible) listState.scrollToItem(index)
-            }
-    }
 }
 
 /** The swap sheet of the exercise [swapping] names, if any. */
