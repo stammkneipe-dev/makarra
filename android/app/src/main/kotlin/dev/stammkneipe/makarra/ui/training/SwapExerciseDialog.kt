@@ -33,6 +33,7 @@ import dev.stammkneipe.makarra.model.rankedAt
 import dev.stammkneipe.makarra.ui.exercises.GymFilterChip
 import dev.stammkneipe.makarra.ui.exercises.LocalGymEquipment
 import dev.stammkneipe.makarra.ui.exercises.LocalGymScope
+import dev.stammkneipe.makarra.ui.exercises.filterExercises
 import dev.stammkneipe.makarra.ui.exercises.label
 
 /**
@@ -96,7 +97,7 @@ internal fun SwapExerciseContent(
             if (query.isBlank()) {
                 (suggestions ?: fallback).filter { it.canSwapWith(exercise) }
             } else {
-                compatible.filter { it.displayName.contains(query.trim(), ignoreCase = true) }
+                filterExercises(compatible, query)
             }
         ).rankedAt(equipment)
     Column {
@@ -114,7 +115,10 @@ internal fun SwapExerciseContent(
             )
         }
         if (shown.isEmpty()) {
-            Text(stringResource(R.string.swap_empty), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(if (query.isBlank()) R.string.swap_empty else R.string.catalog_empty),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
         LazyColumn(Modifier.heightIn(max = 360.dp)) {
             items(shown, key = { it.id }) { candidate -> CandidateRow(candidate, equipment, onPick) }

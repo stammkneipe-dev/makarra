@@ -47,6 +47,7 @@ fun ExerciseListScreen(
             modifier = Modifier.padding(padding).fillMaxSize(),
         ) {
             Column(Modifier.fillMaxSize()) {
+                GymFilterChip()
                 ExerciseSearchField(state.query, actions.onQuery)
                 state.failure?.let { failure ->
                     Text(
@@ -56,7 +57,12 @@ fun ExerciseListScreen(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                ExerciseRows(state.visible, actions.onOpen, Modifier.weight(1f))
+                ExerciseRows(
+                    state.visible,
+                    actions.onOpen,
+                    Modifier.weight(1f),
+                    equipment = LocalGymEquipment.current,
+                )
             }
         }
     }

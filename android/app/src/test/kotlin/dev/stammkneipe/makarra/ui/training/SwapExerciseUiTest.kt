@@ -1,5 +1,6 @@
 package dev.stammkneipe.makarra.ui.training
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -12,6 +13,7 @@ import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.DefaultWorkoutReducer
 import dev.stammkneipe.makarra.model.DraftExercise
 import dev.stammkneipe.makarra.model.DraftSet
+import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
 import dev.stammkneipe.makarra.model.HealthRecorder
@@ -20,6 +22,7 @@ import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.training.exercise
 import dev.stammkneipe.makarra.ui.MakarraTheme
+import dev.stammkneipe.makarra.ui.exercises.LocalGymEquipment
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -167,5 +170,80 @@ class SwapExerciseUiTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("Laufband").assertDoesNotExist()
+    }
+
+    @Test
+    fun searchingTheEnglishNameFindsTheGermanRow() {
+        val plank =
+            exercise("plank", measure = ExerciseMeasure.Time).copy(
+                displayName = "Unterarmstütz",
+                name = "Plank",
+                nameDe = "Unterarmstütz",
+            )
+        val draft = reducer.addExercise(reducer.free(today, "app-test", "Test", clock()), plank)
+        compose.setContent {
+            MakarraTheme {
+                SwapExerciseContent(
+                    exercise = draft.exercises[0],
+                    onPick = {},
+                    loadExercises = { listOf(plank, bank) },
+                    loadSimilar = { emptyList() },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Übung suchen").performTextInput("plank")
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Unterarmstütz").assertIsDisplayed()
+        compose.onNodeWithText("Bankdrücken").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSearchKeepsExercisesTheGymLacksButMarksThem() {
+        val bell = exercise("bell").copy(displayName = "Kurzhantel-Rudern", equipment = ExerciseEquipment.Dumbbell)
+        val draft = reducer.addExercise(reducer.free(today, "app-test", "Test", clock()), bank)
+        compose.setContent {
+            MakarraTheme {
+                CompositionLocalProvider(LocalGymEquipment provides listOf(ExerciseEquipment.Barbell)) {
+                    SwapExerciseContent(
+                        exercise = draft.exercises[0],
+                        onPick = {},
+                        loadExercises = { listOf(bell) },
+                        loadSimilar = { emptyList() },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Übung suchen").performTextInput("Rudern")
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Kurzhantel-Rudern").assertIsDisplayed()
+        compose.onNodeWithText("Gerät nicht im Gym", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun aSearchWithoutHitsSaysNoExerciseFound() {
+        val draft = reducer.addExercise(reducer.free(today, "app-test", "Test", clock()), bank)
+        compose.setContent {
+            MakarraTheme {
+                SwapExerciseContent(
+                    exercise = draft.exercises[0],
+                    onPick = {},
+                    loadExercises = { listOf(bank) },
+                    loadSimilar = { emptyList() },
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Übung suchen").performTextInput("Rudern")
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Keine Übung gefunden").assertIsDisplayed()
+        compose.onNodeWithText("Keine ähnliche Übung. Such im ganzen Katalog.").assertDoesNotExist()
     }
 }
