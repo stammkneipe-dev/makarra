@@ -3,6 +3,8 @@ package dev.stammkneipe.makarra.ui.planning
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +21,7 @@ import dev.stammkneipe.makarra.model.EnduranceTargetValue
 import dev.stammkneipe.makarra.model.resolve
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.DashSectionTitle
 
 /**
  * A read-only endurance unit in Plan and Heute: discipline, title, blocks with steps and totals.
@@ -72,6 +75,28 @@ fun EndurancePlanCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/** The endurance units of the displayed range or day; empty on a Worker without them. */
+internal fun enduranceShown(
+    state: PlanListState,
+    flags: PlanListFlags,
+): List<EndurancePlan> {
+    val all = (state.endurancePlans as? Load.Ready)?.value ?: return emptyList()
+    return flags.selectedDay?.let { day -> all.filter { it.plannedOn == day } } ?: all
+}
+
+/** Read-only endurance units of the displayed range or day, hidden on a Worker without them. */
+internal fun LazyListScope.endurancePlans(
+    state: PlanListState,
+    flags: PlanListFlags,
+) {
+    val shown = enduranceShown(state, flags)
+    if (shown.isEmpty()) return
+    item { DashSectionTitle(stringResource(R.string.endurance_title)) }
+    items(shown, key = { "endurance-${it.id}" }) { plan ->
+        EndurancePlanCard(plan, showsDate = flags.selectedDay == null)
     }
 }
 

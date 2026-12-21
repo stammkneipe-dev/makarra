@@ -115,7 +115,8 @@ private fun LazyListScope.plans(
         is Load.Failed -> item { FailureText(plans.failure) }
         is Load.Ready -> {
             val shown = flags.selectedDay?.let { day -> plans.value.filter { it.plannedOn == day } } ?: plans.value
-            if (shown.isEmpty()) {
+            // An endurance unit on the same days is still a planned day, so the empty text waits.
+            if (shown.isEmpty() && enduranceShown(state, flags).isEmpty()) {
                 item { Muted(if (flags.autoPlans) R.string.plan_auto_window else R.string.planning_no_plans) }
             } else {
                 items(shown, key = { "plan-${it.id}" }) { plan ->
@@ -124,20 +125,6 @@ private fun LazyListScope.plans(
                 }
             }
         }
-    }
-}
-
-/** Read-only endurance units of the displayed range or day, hidden on a Worker without them. */
-private fun LazyListScope.endurancePlans(
-    state: PlanListState,
-    flags: PlanListFlags,
-) {
-    val all = (state.endurancePlans as? Load.Ready)?.value ?: return
-    val shown = flags.selectedDay?.let { day -> all.filter { it.plannedOn == day } } ?: all
-    if (shown.isEmpty()) return
-    item { DashSectionTitle(stringResource(R.string.endurance_title)) }
-    items(shown, key = { "endurance-${it.id}" }) { plan ->
-        EndurancePlanCard(plan, showsDate = flags.selectedDay == null)
     }
 }
 

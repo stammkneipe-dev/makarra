@@ -35,6 +35,7 @@ import dev.stammkneipe.makarra.ui.planning.PlanStarter
 import dev.stammkneipe.makarra.ui.planning.PlanningDeps
 import dev.stammkneipe.makarra.ui.planning.PlanningFakeApi
 import dev.stammkneipe.makarra.ui.planning.PlanningFakeMirror
+import dev.stammkneipe.makarra.ui.planning.endurancePlan
 import dev.stammkneipe.makarra.ui.planning.plan
 import dev.stammkneipe.makarra.ui.planning.planTab
 import dev.stammkneipe.makarra.ui.planning.planningQueue
@@ -124,6 +125,16 @@ class KraftOverviewTest {
         compose.onNodeWithText("Freies Training").performClick()
         compose.waitForIdle()
         assertTrue(model.state.value is LiveState.Active, model.state.value.toString())
+    }
+
+    @Test
+    fun enduranceAloneHidesTheEmptyTodayCard() {
+        planning.plansReply = { emptyList() }
+        planning.enduranceReply = { listOf(endurancePlan("e1", "2026-12-08")) }
+        setOverview()
+
+        compose.onNodeWithText("Heute ist nichts geplant").assertDoesNotExist()
+        compose.onNodeWithText("Lauf").assertExists()
     }
 
     @Test

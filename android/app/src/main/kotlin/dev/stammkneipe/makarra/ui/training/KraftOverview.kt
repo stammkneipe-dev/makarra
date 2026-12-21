@@ -213,7 +213,7 @@ private fun LazyListScope.todaySection(
                 Load.Loading -> TodayPlanSkeleton()
                 is Load.Failed -> DashCard { FailureText(plans.failure) }
                 is Load.Ready ->
-                    if (day.open.isEmpty()) {
+                    if (day.open.isEmpty() && day.endurance.isEmpty()) {
                         DashCard {
                             Text(
                                 stringResource(R.string.kraft_today_empty_title),
