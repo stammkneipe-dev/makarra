@@ -109,6 +109,8 @@ export const PLAN_EDITOR_ACTIONS = `  function setNode(exercise, setIndex, locke
         if (mode === "replace") { exchange(exercise, item); return ""; }
         draft.exercises.push(makeExercise(item));
         renderExercises();
+        const added = rows.lastElementChild;
+        if (added) added.scrollIntoView({ block: "nearest" });
         return item.name + " hinzugefügt · " + draft.exercises.length + " Übungen";
       },
     });

@@ -39,7 +39,7 @@ export function consentPage(
  <div class="panel"><h2>${escapeHtml(request.display_name)}</h2><p>${escapeHtml(request.email)}</p>
  ${request.resources.some((area) => area !== "plans") ? "<p>Mit „Training“ oder „Körpergewicht“ kann diese Person deine bisherigen und künftigen Daten nur lesen, nicht ändern.</p>" : ""}
  ${request.resources.includes("plans") ? "<p>Mit „Pläne“ darf diese Person Einheiten für dich anlegen und sehen, ob du sie erledigt hast. Sie darf nur ihre eigenen, noch offenen Einheiten ändern oder löschen. Gestartete und erledigte Trainings bleiben deine. Die Pläne bleiben bei dir.</p>" : ""}
- <p>Du kannst die Freigabe jederzeit unter <a href="/trainer#freigaben">Konto → Freigaben</a> widerrufen.</p>
+ <p>Du kannst die Freigabe jederzeit unter <a href="/trainer#freigaben">Trainer → Freigaben</a> widerrufen.</p>
  <form method="post" action="/share/request"><input type="hidden" name="code" value="${escapeHtml(code)}">${areas(request.resources)}
  <button class="primary" name="decision" value="accept">Auswahl freigeben</button> <button name="decision" value="decline">Ablehnen</button></form></div>`,
   );

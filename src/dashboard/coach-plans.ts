@@ -208,6 +208,7 @@ function sheet(plan: Readonly<PanelPlan> | null, base: string, today: string): s
   <ol class="exercise-rows">${plan === null ? "" : staticRows(plan.exercises)}</ol>
   <p class="plan-hint">${plan === null ? "Ein leerer Entwurf beginnt mit der ersten Übung." : 'Weiterbauen: <button type="button" class="plan-add"' + disabled + ">+ Übung</button>"}</p>
   <div class="plan-actions"><output class="plan-status" role="status"></output><button type="button" class="plan-reload" hidden>Neu laden</button><button type="button" class="plan-reset">Zurücksetzen</button><button type="submit" class="primary plan-save"${disabled}>Speichern</button></div>
+  <div class="plan-actions-spacer" aria-hidden="true"></div>
   </form>`;
 }
 

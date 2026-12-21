@@ -101,6 +101,16 @@ it("renders the multi-exercise editor with the shared search instead of a select
   expect(html).not.toContain("<datalist");
 });
 
+it("reserves the sticky action bar's height so rows scroll above it", () => {
+  const html = render(session);
+
+  expect(html).toContain('<div class="plan-actions-spacer" aria-hidden="true"></div>');
+  expect(html).toContain("--plan-bar:72px");
+  expect(html).toContain("height:calc(var(--plan-bar) + env(safe-area-inset-bottom) + 8px)");
+  expect(html).toContain("scroll-margin-bottom:calc(var(--plan-bar) + 16px)");
+  expect(html).toContain("scroll-padding-bottom:calc(var(--plan-bar) + 16px)");
+});
+
 it("embeds the plan revision and a German plus English catalog", () => {
   const html = render(session);
   const payload = html.split('<script id="plan-data" type="application/json">').at(1);

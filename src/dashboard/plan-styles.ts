@@ -1,6 +1,7 @@
 /** The athlete plan workspace: paper and ink, one-pixel rules, rust for the chosen row. */
 export const PLANS_CSS = `
 .plans{--mark:var(--kraft);margin:26px 0 8px}
+.plan-actions-spacer{display:none}
 .plans .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .plans-head{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
 .plans-head h2{margin:2px 0 0;font-size:26px;letter-spacing:-.03em}
@@ -76,6 +77,8 @@ export const PLANS_CSS = `
 .plan-discard-confirm div{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 @media(min-width:740px){.plans-layout{grid-template-columns:260px minmax(0,1fr)}}
 @media(max-width:739px){
+.plans{--plan-bar:72px}
+html{scroll-padding-bottom:calc(var(--plan-bar) + 16px)}
 .plans-aside{position:sticky;top:0;z-index:2;background:var(--paper);padding:4px 0}
 .plan-picker>summary{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--surface)}
 .plan-picker>summary span:last-child{color:var(--ink2);font-size:13px}
@@ -86,7 +89,9 @@ export const PLANS_CSS = `
 .exercise-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
 .exercise-head{grid-template-columns:auto minmax(0,1fr) auto}
 .exercise-menu{grid-column:3;grid-row:1}
-.plan-actions{position:sticky;bottom:0;background:var(--surface);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin:18px -14px -14px;padding-left:14px;padding-right:14px;z-index:2}
+.plan-actions{position:sticky;bottom:0;background:var(--surface);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin:18px -14px -14px;padding-left:14px;padding-right:14px;z-index:2;min-height:var(--plan-bar)}
+.plan-actions-spacer{height:calc(var(--plan-bar) + env(safe-area-inset-bottom) + 8px)}
+.plan-form .exercise-row,.plan-form .set-row,.plan-form input,.plan-form textarea,.plan-form button{scroll-margin-bottom:calc(var(--plan-bar) + 16px)}
 }
 .plan-none{padding:10px 4px;color:var(--ink2);font-size:14px}
 .static-row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
