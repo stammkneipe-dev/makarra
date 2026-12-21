@@ -1016,4 +1016,23 @@
     <string name="settings_joint_elbow">Codo</string>
     <string name="settings_joint_neck">Cuello</string>
     <string name="settings_limitations_hint">Por ahora, los planes y sugerencias nuevos solo evitan ejercicios que cargan mucho la rodilla. Otras zonas se guardan, pero aún no se filtran. Esto no sustituye el consejo médico ni fisioterapéutico.</string>
+    <string name="endurance_title">Resistencia</string>
+    <string name="endurance_run">Carrera</string>
+    <string name="endurance_bike">Ciclismo</string>
+    <string name="endurance_swim">Natación</string>
+    <string name="endurance_role_warmup">Calentamiento</string>
+    <string name="endurance_role_work">Trabajo</string>
+    <string name="endurance_role_recovery">Recuperación</string>
+    <string name="endurance_role_cooldown">Vuelta a la calma</string>
+    <string name="endurance_repeat">%1$d ×</string>
+    <string name="endurance_pace_km">%1$s/km</string>
+    <string name="endurance_pace_100m">%1$s/100 m</string>
+    <string name="endurance_ftp_percent">%1$d %% FTP</string>
+    <string name="endurance_ftp_watts">%1$d %% FTP · %2$d W</string>
+    <string name="endurance_hr_zone">FC Z%1$d</string>
+    <string name="endurance_rpe">RPE %1$d</string>
+    <string name="endurance_total">Total %1$s</string>
+    <string name="endurance_work">Trabajo %1$s</string>
+    <string name="endurance_recovery">Recuperación %1$s</string>
+    <string name="endurance_frame">Calentamiento y vuelta %1$s</string>
 </resources>

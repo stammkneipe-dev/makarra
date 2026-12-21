@@ -14,6 +14,7 @@ struct PlanTab: View {
     @State private var planning: PlanningModel
     @State private var programs: ProgramModel
     @State private var edits: PlanEditsModel
+    @State private var endurance: EnduranceModel
     @State private var path = NavigationPath()
     @State private var planSheet: PlanSheetRequest?
     @State private var howTo: ExerciseRef?
@@ -43,6 +44,7 @@ struct PlanTab: View {
         _planning = State(initialValue: PlanningModel(app: app))
         _programs = State(initialValue: ProgramModel(app: app))
         _edits = State(initialValue: PlanEditsModel(app: app))
+        _endurance = State(initialValue: EnduranceModel(app: app))
     }
 
     private var today: CalendarDate? { CalendarDate.today(now: Date()) }
@@ -248,7 +250,7 @@ struct PlanTab: View {
         let isToday = day == today
         let chosen = day == model.selected
         let weekday = week.weekday(of: day)
-        let count = model.plans(on: day).count
+        let count = model.plans(on: day).count + endurance.count(on: day)
         return Button {
             model.select(day)
         } label: {
@@ -291,11 +293,15 @@ struct PlanTab: View {
                     LoadFailedView(error: error) { await model.load() }
                 case .loaded:
                     let plans = model.plans(on: day)
-                    if plans.isEmpty {
+                    let endurancePlans = endurance.plans(on: day)
+                    if dayIsEmpty(strengthCount: plans.count, enduranceCount: endurancePlans.count) {
                         emptyDay(day)
                     }
                     ForEach(plans) { plan in
                         card(plan)
+                    }
+                    ForEach(endurancePlans) { plan in
+                        EndurancePlanCard(plan: plan)
                     }
                 }
             } header: {
@@ -458,6 +464,9 @@ struct PlanTab: View {
 
     private func reload() async {
         await model.load()
+        if let week = model.week {
+            await endurance.load(from: week.start, to: week.end)
+        }
         await training.load()
         await planning.load()
         await programs.load()
