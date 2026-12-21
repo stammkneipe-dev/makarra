@@ -49,14 +49,14 @@ struct PlanSheet: View {
                     Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() }
                 }
             }
-            .logErrorAlert(planning.error) { planning.clearError() }
-            .alert("Plan für heute gespeichert", item: $startable) { plan in
-                Button("Jetzt starten") {
-                    startNow(plan)
-                    dismiss()
-                }
-                Button("Später", role: .cancel) { dismiss() }
+        }
+        .logErrorAlert(planning.error) { planning.clearError() }
+        .alert("Plan für heute gespeichert", item: $startable) { plan in
+            Button("Jetzt starten") {
+                startNow(plan)
+                dismiss()
             }
+            Button("Später", role: .cancel) { dismiss() }
         }
     }
 

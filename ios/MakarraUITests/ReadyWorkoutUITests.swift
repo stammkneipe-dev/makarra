@@ -15,8 +15,11 @@ final class ReadyWorkoutUITests: XCTestCase {
         app.launch()
         openSources(app)
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Zuhause Ganzkörper 15 min")).firstMatch
-        for _ in 0..<4 where !row.exists { app.swipeUp() }
+        for _ in 0..<4 where !row.exists || row.frame.maxY > app.frame.maxY {
+            app.swipeUp(velocity: .slow)
+        }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "ready workout row missing")
+        XCTAssertTrue(row.isHittable)
         XCTAssertTrue(row.label.contains("15 min"), "minutes missing: \(row.label)")
         row.tap()
         let start = app.buttons["Jetzt starten"]

@@ -40,7 +40,9 @@ final class PlanEmptyScreenshotsUITests: XCTestCase {
         XCTAssertTrue(nextDay.waitForExistence(timeout: 10))
         nextDay.tap()
         XCTAssertTrue(nextDay.isSelected)
-        XCTAssertTrue(app.staticTexts["Nichts geplant"].waitForExistence(timeout: 10))
+        let empty = app.staticTexts["Nichts geplant"]
+        for _ in 0..<4 where !empty.exists { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(empty.waitForExistence(timeout: 10))
     }
 
     private func launch(size: String? = nil) -> XCUIApplication {
