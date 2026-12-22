@@ -60,19 +60,16 @@ appId: dev.stammkneipe.makarra.maestro
 - tapOn: "OK"
 - assertVisible: "06.12.2026"
 
-# Time picker: switch to text input, set 19:30.
+# Time picker (dial only, no text-input toggle): hour 19, then minute 30.
 - tapOn: "18:00"
 - extendedWaitUntil:
-    visible: "In den Texteingabemodus wechseln"
+    visible: "^23$"
     timeout: 10000
-- tapOn: "In den Texteingabemodus wechseln"
-- tapOn: "18"
-- eraseText: 2
-- inputText: "19"
-- tapOn: "00"
-- eraseText: 2
-- inputText: "30"
-- hideKeyboard
+- tapOn: "^19$"
+- extendedWaitUntil:
+    visible: "^55$"
+    timeout: 10000
+- tapOn: "^30$"
 - tapOn: "OK"
 - assertVisible: "19:30"
 
