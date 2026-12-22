@@ -66,6 +66,9 @@ final class WatchHealth {
     @ObservationIgnored private var closedOrder: [String] = []
     @ObservationIgnored private var acknowledged: [String] = []
     @ObservationIgnored private var context: WatchContext = .idle
+    /// True once the phone sent any context, so a recovered bound session is not mistaken for a
+    /// phone fallback before the first snapshot arrives.
+    @ObservationIgnored private var receivedContext = false
     /// Serialises the HealthKit calls, so a save never races a bind.
     @ObservationIgnored private var queue: Task<Void, Never>?
     @ObservationIgnored private var bindDeadline: Task<Void, Never>?
@@ -120,6 +123,7 @@ final class WatchHealth {
 
     func apply(_ next: WatchContext) {
         context = next
+        receivedContext = true
         enqueue { [self] in await follow() }
     }
 
@@ -157,9 +161,19 @@ final class WatchHealth {
                 // The phone records, or the session belongs to another draft.
                 await drop()
             }
-        case .ended, .idle:
+        case .ended:
             // A bound session waits for its ending: the phone sends it with every later context.
             // An unbound one gets a minute for the phone's snapshot.
+            guard case .unbound(let since) = state, now().timeIntervalSince(since) >= Self.bindTimeout else { return }
+            await drop()
+        case .idle:
+            // No running workout and no ending from the phone: a session still bound on the watch
+            // belongs to a phone fallback or stale link and must not keep recording or save a
+            // duplicate. Before the first context, a recovered session keeps waiting for the phone.
+            if receivedContext, case .bound = state {
+                await drop()
+                return
+            }
             guard case .unbound(let since) = state, now().timeIntervalSince(since) >= Self.bindTimeout else { return }
             await drop()
         }

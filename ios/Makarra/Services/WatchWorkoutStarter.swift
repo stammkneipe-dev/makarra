@@ -15,12 +15,17 @@ protocol WatchWorkoutStarter {
     func start(workout: String) async -> Bool
     /// The watch bound its Health session to this draft.
     func acknowledge(workout: String)
+    /// Wakes the paired watch app so it can show and control an ongoing phone-recorded workout.
+    /// This never transfers Health recording: the phone's active session and samples stay the
+    /// only saved workout (ADR-014, #69).
+    func reconnect(workout: String) async -> Bool
 }
 
 extension WatchWorkoutStarter {
     /// Older fakes and call sites that have no draft id keep their old behavior.
     func start(workout: String) async -> Bool { await start() }
     func acknowledge(workout: String) {}
+    func reconnect(workout: String) async -> Bool { await start(workout: workout) }
 }
 
 /// `HKHealthStore.startWatchApp(with:)` wakes the watch app with the configuration, the watch
@@ -46,6 +51,10 @@ final class SystemWatchStarter: WatchWorkoutStarter {
     private var mirrored: HKWorkoutSession?
     private var attempt: Attempt?
     private var deadline: Task<Void, Never>?
+    /// Separate from the recording start attempt: a late `.recording` ack must never resolve a
+    /// reconnect, and a reconnect must never make the phone pick the watch as Health recorder.
+    private var reconnectAttempt: Attempt?
+    private var reconnectDeadline: Task<Void, Never>?
 
     private init() {
         store.workoutSessionMirroringStartHandler = { session in
@@ -64,7 +73,7 @@ final class SystemWatchStarter: WatchWorkoutStarter {
     }
 
     func start(workout: String) async -> Bool {
-        guard isAvailable, attempt == nil else { return false }
+        guard isAvailable, attempt == nil, reconnectAttempt == nil else { return false }
         let id = UUID()
         return await withCheckedContinuation { continuation in
             attempt = Attempt(id: id, workout: workout, continuation: continuation)
@@ -84,6 +93,38 @@ final class SystemWatchStarter: WatchWorkoutStarter {
         }
     }
 
+    /// Wakes the watch app for an ongoing workout whose Health recorder is this phone. Only a
+    /// successful launch resolves true and that only proves the app opened, not that controls
+    /// connected; a late `.recording` ack, timeout or cancellation never resolves it. The phone
+    /// keeps its active session and the watch discards any transient session.
+    func reconnect(workout: String) async -> Bool {
+        guard isAvailable, attempt == nil, reconnectAttempt == nil else { return false }
+        let id = UUID()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                guard !Task.isCancelled else {
+                    continuation.resume(returning: false)
+                    return
+                }
+                reconnectAttempt = Attempt(id: id, workout: workout, continuation: continuation)
+                reconnectDeadline?.cancel()
+                reconnectDeadline = Task { [weak self] in
+                    try? await Task.sleep(for: Self.timeout)
+                    guard !Task.isCancelled, let self else { return }
+                    self.resolveReconnect(false, attempt: id)
+                }
+                let configuration = HKWorkoutConfiguration()
+                configuration.activityType = .traditionalStrengthTraining
+                configuration.locationType = .indoor
+                store.startWatchApp(with: configuration) { [weak self] launched, _ in
+                    Task { @MainActor in self?.resolveReconnect(launched, attempt: id) }
+                }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in self?.resolveReconnect(false, attempt: id) }
+        }
+    }
+
     /// The watch bound its running session to `workout`; the waiting attempt with that exact id
     /// succeeds. A late mirror or callback from an older attempt cannot resolve the next one.
     func acknowledge(workout: String) {
@@ -93,6 +134,14 @@ final class SystemWatchStarter: WatchWorkoutStarter {
 
     private func arrived(_ session: HKWorkoutSession) {
         mirrored = session
+    }
+
+    private func resolveReconnect(_ started: Bool, attempt id: UUID) {
+        guard let current = reconnectAttempt, current.id == id else { return }
+        reconnectAttempt = nil
+        reconnectDeadline?.cancel()
+        reconnectDeadline = nil
+        current.continuation.resume(returning: started)
     }
 
     private func resolve(_ started: Bool, attempt id: UUID) {

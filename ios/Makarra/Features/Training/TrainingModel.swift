@@ -49,6 +49,23 @@ final class TrainingModel {
     /// removal after finish or discard also sets this flag (#15); the Kraft root shows the warning
     /// and retry then, while `pendingRemovalID` stops the stale file resurrecting on relaunch.
     private(set) var draftSaveFailed = false
+    /// The inline late-Watch warning in the active workout (#69). It only appears when the
+    /// phone records Health for a paired Makarra Watch that missed the start, and the button
+    /// reconnects the watch for controls without transferring Health recording.
+    enum WatchReconnectState: Equatable {
+        case none
+        /// The watch missed the start; the phone records and a retry is offered.
+        case available
+        /// A reconnect attempt is running; repeated taps are ignored.
+        case retrying
+        /// The last attempt did not launch the watch app; the copy stays neutral about Health.
+        case failed
+        /// The launch callback reported the watch app opened and the current snapshot was sent;
+        /// this does not prove controls connected. The phone still records, and manual retry stays available.
+        case opened
+    }
+
+    private(set) var watchReconnectState: WatchReconnectState = .none
 
     @ObservationIgnored let app: LoginState
     @ObservationIgnored private let store: any DraftStore
@@ -86,6 +103,13 @@ final class TrainingModel {
     @ObservationIgnored private var quarantinedDraft: WorkoutDraft?
     /// The request ID of a draft whose file removal failed (#15), hidden across relaunch.
     @ObservationIgnored private var pendingRemovalID: String?
+    /// One reconnect at a time; the token makes a late result inert after finish/discard/cancel.
+    @ObservationIgnored private var watchReconnectTask: Task<Void, Never>?
+    @ObservationIgnored private var watchReconnectToken = UUID()
+    @ObservationIgnored private var watchReconnectWorkoutID: String?
+    /// Reconnect attempts started automatically by WatchConnectivity reconnects, bounded per workout.
+    @ObservationIgnored private var autoWatchReconnects = 0
+    static let maxAutoWatchReconnects = 2
 
     private static let pendingRemovalKey = "training.pendingDraftRemoval"
 
@@ -154,6 +178,7 @@ final class TrainingModel {
         watchRest(draft?.rest.endsAt)
         watchStopwatch(draft?.stopwatch)
         self.watch.sync(draft)
+        refreshWatchReconnectState()
     }
 
     /// Waits until the recorder is chosen and a Health session start or recovery has settled.
@@ -185,6 +210,7 @@ final class TrainingModel {
         // profile yet, the export resolves it once.
         _ = await app.resolveAccountIdentity()
         reconcileAccount()
+        refreshWatchReconnectState()
         guard let today = CalendarDate.today(now: now()), let end = today.adding(days: 6) else {
             phase = .failed(.invalidRequest("no calendar date"))
             return
@@ -509,6 +535,9 @@ final class TrainingModel {
             return
         }
         finishError = nil
+        // A retry still in flight must not hold up saving or discard, and a late result must not
+        // resurrect the warning after the workout became submitted (#69).
+        cancelWatchReconnect(restoreOffer: true)
         var current = existing
         if current.endedAt == nil {
             current.endedAt = now()
@@ -680,8 +709,13 @@ final class TrainingModel {
     }
 
     func discard() async {
-        await choosing?.value
         guard !finishing else { return }
+        // Do not hold discard behind the 8 s recorder handshake: the cancelled task cannot write
+        // the draft or start a session after the draft is gone.
+        choosing?.cancel()
+        choosing = nil
+        choosingAttempt = nil
+        cancelWatchReconnect(restoreOffer: false)
         let current = draft
         if let current, current.recorder == .watch {
             watch.end(WatchEnding(clientRequestID: current.clientRequestID, outcome: .discarded, at: now()))
@@ -925,6 +959,7 @@ final class TrainingModel {
         watchRest(next?.rest.endsAt)
         watchStopwatch(next?.stopwatch)
         watch.sync(next)
+        refreshWatchReconnectState()
         syncActivity(next)
     }
 
@@ -966,6 +1001,7 @@ extension TrainingModel {
             if saved.repairWatchValues() { try? store.save(saved) }
             return update(saved)
         }
+        refreshWatchReconnectState()
         syncActivity(draft)
     }
 
@@ -1001,6 +1037,10 @@ extension TrainingModel {
     private func detachTimersAndSurfaces() {
         choosing?.cancel()
         choosing = nil
+        cancelWatchReconnect(restoreOffer: false)
+        watchReconnectWorkoutID = nil
+        autoWatchReconnects = 0
+        watchReconnectState = .none
         prefilling?.cancel()
         prefilling = nil
         watchRest(nil)
@@ -1072,7 +1112,128 @@ extension TrainingModel {
         watchRest(adopted.rest.endsAt)
         watchStopwatch(adopted.stopwatch)
         watch.sync(adopted)
+        refreshWatchReconnectState()
         syncActivity(adopted)
+    }
+}
+
+// MARK: - Late Watch connection (#69)
+
+extension TrainingModel {
+    /// The instruction only applies while this phone is the sole Health recorder and a paired
+    /// Makarra Watch app exists. A watch that already records (recorder == .watch) shows no
+    /// warning even when pulse or reachability is missing; neither WatchConnectivity reachability
+    /// nor pulse is used to infer a link failure.
+    private var canReconnectWatch: Bool {
+        guard let current = draft, current.recorder == .phone, health.isConnected(.workouts) else { return false }
+        return watchStarter.isAvailable
+    }
+
+    /// Keeps the warning in step with the draft without claiming anything from reachability.
+    func refreshWatchReconnectState() {
+        guard let current = draft else {
+            cancelWatchReconnect(restoreOffer: false)
+            watchReconnectWorkoutID = nil
+            autoWatchReconnects = 0
+            watchReconnectState = .none
+            return
+        }
+        if watchReconnectWorkoutID != current.clientRequestID {
+            cancelWatchReconnect(restoreOffer: false)
+            watchReconnectWorkoutID = current.clientRequestID
+            autoWatchReconnects = 0
+            watchReconnectState = canReconnectWatch ? .available : .none
+            return
+        }
+        guard canReconnectWatch else {
+            cancelWatchReconnect(restoreOffer: false)
+            watchReconnectState = .none
+            return
+        }
+        guard watchReconnectTask == nil else { return }
+        switch watchReconnectState {
+        case .failed, .opened:
+            break
+        case .none, .available, .retrying:
+            watchReconnectState = .available
+        }
+    }
+
+    /// The native "Watch erneut verbinden" action. It wakes the watch app and sends the current
+    /// snapshot while the phone remains the Health recorder; repeated taps while one attempt runs
+    /// are ignored. A later manual retry stays available after a launch-only result.
+    func reconnectWatch() {
+        guard canReconnectWatch, watchReconnectTask == nil else { return }
+        switch watchReconnectState {
+        case .available, .failed, .opened:
+            startWatchReconnect()
+        case .none, .retrying:
+            break
+        }
+    }
+
+    /// WatchConnectivity connected again. A bounded auto retry wakes the watch app for the active
+    /// workout; it never runs repeatedly without bound and never switches the Health recorder.
+    func watchConnectionBecameAvailable() {
+        refreshWatchReconnectState()
+        guard canReconnectWatch, !finishing, watchReconnectTask == nil,
+              autoWatchReconnects < Self.maxAutoWatchReconnects
+        else { return }
+        switch watchReconnectState {
+        case .available, .failed:
+            autoWatchReconnects += 1
+            startWatchReconnect()
+        case .none, .retrying, .opened:
+            break
+        }
+    }
+
+    /// Waits until an in-flight reconnect attempt finishes, for tests and lifecycle settlement.
+    func settleWatchReconnect() async {
+        await watchReconnectTask?.value
+    }
+
+    /// Cancels an in-flight retry without waiting for the system callback. Changing the token makes
+    /// every later launch result inert; the card state is restored only when asked (failed finish).
+    func cancelWatchReconnect(restoreOffer: Bool) {
+        watchReconnectToken = UUID()
+        watchReconnectTask?.cancel()
+        watchReconnectTask = nil
+        if watchReconnectState == .retrying {
+            watchReconnectState = restoreOffer && canReconnectWatch ? .available : .none
+        }
+    }
+
+    private func startWatchReconnect() {
+        guard let current = draft, current.clientRequestID == watchReconnectWorkoutID,
+              current.recorder == .phone, canReconnectWatch
+        else { return }
+        let workout = current.clientRequestID
+        let token = UUID()
+        watchReconnectToken = token
+        watchReconnectState = .retrying
+        let starter = watchStarter
+        watchReconnectTask = Task { [weak self] in
+            let launched = await starter.reconnect(workout: workout)
+            guard let self, self.watchReconnectToken == token else { return }
+            self.watchReconnectTask = nil
+            guard let latest = self.draft, latest.clientRequestID == workout,
+                  latest.recorder == .phone, self.canReconnectWatch
+            else {
+                self.refreshWatchReconnectState()
+                return
+            }
+            if launched {
+                // Launched means only that the watch app opened; it does not prove controls
+                // connected. The phone still records Health and sends the current snapshot so the
+                // watch can show controls and discard any transient Health session. Manual retry
+                // remains available.
+                self.watch.sync(latest)
+                self.watchReconnectState = .opened
+            } else {
+                self.watchReconnectState = .failed
+            }
+        }
     }
 }
 
