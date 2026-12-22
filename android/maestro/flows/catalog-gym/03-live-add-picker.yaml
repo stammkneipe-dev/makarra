@@ -1,0 +1,89 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Live add picker: start today's plan, open Übung hinzufügen, search German + English,
+# filter and reset, gym switch keeps state, then pick a row and see it added to the live workout.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: catalog-gym
+- extendedWaitUntil:
+    visible: "Oberkörper A"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Starten"
+    direction: DOWN
+- tapOn: "Starten"
+- extendedWaitUntil:
+    visible: "Bankdrücken"
+    timeout: 10000
+- assertVisible: "8×"
+- assertVisible: "60 kg"
+- tapOn: "Übung hinzufügen"
+- extendedWaitUntil:
+    visible: "Suchen"
+    timeout: 10000
+- assertVisible: "Gym: Studio Nord"
+
+# German and English search in the live picker.
+- tapOn: "Suchen"
+- inputText: "Kniebeuge"
+- hideKeyboard
+- assertVisible: "Kniebeuge"
+- assertNotVisible: "Bankdrücken"
+- eraseText: 50
+- assertNotVisible:
+    text: "Kniebeuge"
+    above: "Gerät"
+- tapOn: "Suchen"
+- inputText: "Curl"
+- hideKeyboard
+- assertVisible: "Kurzhantel-Curl"
+- assertNotVisible: "Bankdrücken"
+- eraseText: 50
+- assertNotVisible:
+    text: "Curl"
+    above: "Gerät"
+
+# Filters in the live picker: muscle Rücken leaves the dumbbell row; reset restores.
+- tapOn: "Muskelgruppe"
+- tapOn: "Rücken"
+- assertVisible: "Muskelgruppe: Rücken"
+- assertVisible: "Kurzhantelrudern"
+- assertNotVisible: "Bankdrücken"
+- assertNotVisible: "Kurzhantel-Curl"
+- tapOn: "Filter zurücksetzen"
+- assertVisible: "Muskelgruppe"
+- assertVisible: "Bankdrücken"
+- assertVisible: "Wandsitz"
+
+# Gym switch in the live picker keeps working, then Keine Präferenz clears the marker.
+- tapOn: "Gym: Studio Nord"
+- tapOn: "Hotel Gym"
+- extendedWaitUntil:
+    visible: "Gym: Hotel Gym"
+    timeout: 10000
+- assertVisible: "Gym: Hotel Gym"
+- tapOn: "Gym: Hotel Gym"
+- tapOn: "Keine Präferenz"
+- extendedWaitUntil:
+    visible: "Gym: Keine Präferenz"
+    timeout: 10000
+- assertVisible: "Bankdrücken"
+
+# Pick Kurzhantel-Curl; it must appear as the second exercise in the running workout.
+- tapOn: "Suchen"
+- inputText: "Curl"
+- hideKeyboard
+- assertVisible: "Kurzhantel-Curl"
+- tapOn: "Kurzhantel-Curl"
+- extendedWaitUntil:
+    visible: "Oberkörper A"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Kurzhantel-Curl"
+    direction: DOWN
+- assertVisible: "Kurzhantel-Curl"
+- assertVisible: "8×"
+- assertVisible: "Körper"
