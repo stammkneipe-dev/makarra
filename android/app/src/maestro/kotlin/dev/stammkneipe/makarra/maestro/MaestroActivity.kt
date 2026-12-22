@@ -53,7 +53,12 @@ class MaestroActivity : MakarraActivity() {
                 db = db,
                 http = OkHttpClient.Builder().addInterceptor(DenyNetworkInterceptor).build(),
                 apiOverride = api,
-                draftsOverride = MemoryDraftStore(fixture.draft),
+                draftsOverride =
+                    MaestroPersistentDraftStore(
+                        applicationContext,
+                        fixture.draft,
+                        reset = !scene.isNullOrBlank(),
+                    ),
                 clockOverride = { FIXED_INSTANT },
                 prefsOverride = MemoryTrainingPrefs(),
                 reminderOverride = MemoryReminder(),

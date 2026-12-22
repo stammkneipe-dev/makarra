@@ -419,7 +419,7 @@ class MaestroApi(
 
     override suspend fun planEditing(): PlanEditing? {
         checkOnline()
-        return null
+        return PlanEditing(editExercises = true)
     }
 
     override suspend fun startPlan(id: String): Plan {
@@ -727,5 +727,50 @@ class MaestroApi(
     ): AiReceipt {
         checkOnline()
         return AiReceipt(ok = false)
+    }
+
+    override suspend fun createPlan(body: dev.stammkneipe.makarra.model.NewPlan): Idempotent<Plan> {
+        checkOnline()
+        fixture.plans.firstOrNull { it.clientRequestId == body.clientRequestId }?.let {
+            return Idempotent(it, replayed = true)
+        }
+        val plan = newPlanFrom(body, nextId("plan"))
+        fixture.plans += plan
+        return Idempotent(plan, replayed = false)
+    }
+
+    override suspend fun createTemplate(body: TemplateWrite): Idempotent<Template> {
+        checkOnline()
+        fixture.templates.firstOrNull { it.clientRequestId == body.clientRequestId }?.let {
+            return Idempotent(it, replayed = true)
+        }
+        val template = newTemplateFrom(body, nextId("tpl"))
+        fixture.templates += template
+        return Idempotent(template, replayed = false)
+    }
+
+    override suspend fun editPlanExercises(
+        id: String,
+        exercises: List<dev.stammkneipe.makarra.model.TemplateExercise>,
+        expectedUpdatedAt: String?,
+    ): Plan {
+        checkOnline()
+        val current = fixture.plans.firstOrNull { it.id == id } ?: notFound()
+        val updated =
+            current.copy(
+                exercises = exercises.mapToPlanExercises("$id-edit"),
+                updatedAt = "2026-12-08T18:00:01Z",
+                editedAt = "2026-12-08T18:00:01Z",
+            )
+        fixture.plans = fixture.plans.map { if (it.id == id) updated else it }.toMutableList()
+        return updated
+    }
+
+    override suspend fun readyWorkouts(
+        locale: String,
+        gym: String?,
+    ): List<dev.stammkneipe.makarra.model.ReadyWorkout> {
+        checkOnline()
+        return emptyList()
     }
 }
