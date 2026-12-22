@@ -19,7 +19,7 @@ Build-Typ `maestro` (nur opt-in, Quellen in `app/src/maestro`), Variante `fossMa
 
 - `MaestroActivity` erbt von `MakarraActivity` und überschreibt nur die neue minimale Graph-Fabrik `createGraph()`. Dadurch laufen echte Shell, Navigation (Heute/Plan/Coach/Fortschritt/Profil), Einstellungen, Katalog, Verlauf und alle echten Composables.
 - Der injizierte `AppGraph` nutzt `MaestroApi` (in-process `AppApi`: REST + Messungen + Coach), Room nur im Speicher, `MemoryTokenStore` mit Fixture-Token, `MemoryTrainingPrefs`, `MemoryReminder`, `MemoryEquipmentStore`, `EffectHandler.None`, `NoHealthSink`, `HealthAccess.Unavailable` und `TrackingImport.None`. OkHttp hat zusätzlich einen `DenyNetworkInterceptor`; die APK hat weiterhin keine `INTERNET`-, Health-, Alarm-, Foreground-Service- oder Boot-Berechtigung. `MaestroActivity` ist einzige Activity/Launcher; einziger Provider ist der `FileProvider` mit Authority `dev.stammkneipe.makarra.maestro.files`.
-- `AppApi`/`CoachApi` in `:core:network` sind der schmale injizierbare Port; `OkHttpMakarraApi` und `MaestroApi` implementieren ihn. `AppGraph` hat optionale Overrides für API, Prefs, Reminder, Ausstattung, Workout-Effekte, Health-Sink/-Access/-Import (Test `AppGraphInjectionTest`).
+- `AppApi`/`CoachApi` in `:core:network` sind der schmale injizierbare Port; `OkHttpMakarraApi` und `MaestroApi` implementieren ihn. `AppGraph` hat optionale Overrides für API, Draft-Store, feste Uhr, Prefs, Reminder, Ausstattung, Workout-Effekte, Health-Sink/-Access/-Import (Test `AppGraphInjectionTest`).
 
 ## Szenen und Bereiche
 

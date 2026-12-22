@@ -142,6 +142,7 @@ class AppGraphInjectionTest {
                     http = OkHttpClient(),
                     apiOverride = api,
                     draftsOverride = drafts,
+                    clockOverride = { Instant.parse("2026-12-08T18:00:00Z") },
                     prefsOverride = prefs,
                     reminderOverride = reminder,
                     equipmentOverride = equipment,
@@ -153,6 +154,7 @@ class AppGraphInjectionTest {
             try {
                 assertSame(api, graph.api)
                 assertSame(drafts, graph.drafts)
+                assertEquals(Instant.parse("2026-12-08T18:00:00Z"), graph.clock())
                 assertSame(prefs, graph.trainingPrefs)
                 assertSame(reminder, graph.reminder)
                 assertSame(equipment, graph.equipment)

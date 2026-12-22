@@ -122,6 +122,7 @@ class AppGraph(
     private val http: OkHttpClient = OkHttpClient(),
     apiOverride: AppApi? = null,
     draftsOverride: DraftStore? = null,
+    clockOverride: (() -> Instant)? = null,
     prefsOverride: TrainingPrefs? = null,
     reminderOverride: WeeklyReminder? = null,
     equipmentOverride: EquipmentStore? = null,
@@ -204,7 +205,7 @@ class AppGraph(
         }
 
     /** The wall clock of the live workout; tests build the ViewModel with their own. */
-    val clock: () -> Instant = Instant::now
+    val clock: () -> Instant = clockOverride ?: Instant::now
 
     private val appContext = context.applicationContext
 

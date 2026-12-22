@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
+import java.time.Instant
 import java.util.Locale
 
 /**
@@ -53,6 +54,7 @@ class MaestroActivity : MakarraActivity() {
                 http = OkHttpClient.Builder().addInterceptor(DenyNetworkInterceptor).build(),
                 apiOverride = api,
                 draftsOverride = MemoryDraftStore(fixture.draft),
+                clockOverride = { FIXED_INSTANT },
                 prefsOverride = MemoryTrainingPrefs(),
                 reminderOverride = MemoryReminder(),
                 equipmentOverride = MemoryEquipmentStore(fixture.equipment),
@@ -82,6 +84,8 @@ class MaestroActivity : MakarraActivity() {
     }
 
     companion object {
+        private val FIXED_INSTANT: Instant = Instant.parse("2026-12-08T18:00:00Z")
+
         const val EXTRA_SCENE = "scene"
         const val EXTRA_SCENE_LEGACY = "dev.stammkneipe.makarra.maestro.SCENE"
     }
