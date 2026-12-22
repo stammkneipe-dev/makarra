@@ -30,26 +30,26 @@ appId: dev.stammkneipe.makarra.maestro
     visible: "Dauer in Minuten"
     timeout: 10000
 - assertVisible: "Zu Strava exportieren"
-- assertVisible: '06.12.2026'
+- assertVisible: "06.12.2026"
 - assertVisible: "18:00"
 - assertVisible: "45"
-- assertVisible: 'Kann je nach deinem Strava-Konto öffentlich sein.'
+- assertVisible: "Kann je nach deinem Strava-Konto öffentlich sein."
 
 # Date picker: pick 07.12.2026, then return to the session day 06.12.2026.
-- tapOn: '06.12.2026'
+- tapOn: "06.12.2026"
 - extendedWaitUntil:
     visible: "Datum auswählen"
     timeout: 10000
 - tapOn: "7"
 - tapOn: "OK"
-- assertVisible: '07.12.2026'
-- tapOn: '07.12.2026'
+- assertVisible: "07.12.2026"
+- tapOn: "07.12.2026"
 - extendedWaitUntil:
     visible: "Datum auswählen"
     timeout: 10000
 - tapOn: "6"
 - tapOn: "OK"
-- assertVisible: '06.12.2026'
+- assertVisible: "06.12.2026"
 
 # Time picker: switch to text input, set 19:30.
 - tapOn: "18:00"
@@ -72,24 +72,24 @@ appId: dev.stammkneipe.makarra.maestro
 - eraseText: 2
 - inputText: "50"
 - assertVisible: "50"
-- assertVisible: 'Kann je nach deinem Strava-Konto öffentlich sein.'
+- assertVisible: "Kann je nach deinem Strava-Konto öffentlich sein."
 - tapOn: "Nur ich"
-- assertNotVisible: 'Kann je nach deinem Strava-Konto öffentlich sein.'
+- assertNotVisible: "Kann je nach deinem Strava-Konto öffentlich sein."
 - assertVisible: "Nur ich"
 
 # Preview echoes the confirmed start and duration from the fake API.
 - tapOn: "Vorschau"
 - extendedWaitUntil:
-    visible: 'Dauer: 50 Min.'
+    visible: "Dauer: 50 Min."
     timeout: 10000
-- assertVisible: 'Rad · 06.12.2026, 19:30'
+- assertVisible: "Rad · 06.12.2026, 19:30"
 - assertVisible: "Jetzt senden"
 - assertNotVisible: "Vorschau"
 
 # Send once; the dialog shows the sent result and no further send action.
 - tapOn: "Jetzt senden"
 - extendedWaitUntil:
-    visible: 'Gesendet.'
+    visible: "Gesendet."
     timeout: 10000
 - assertNotVisible: "Jetzt senden"
 - assertNotVisible: "Dauer in Minuten"
@@ -103,7 +103,7 @@ appId: dev.stammkneipe.makarra.maestro
 - tapOn: "Mehr"
 - tapOn: "Zu Strava exportieren"
 - extendedWaitUntil:
-    visible: 'Gesendet.'
+    visible: "Gesendet."
     timeout: 10000
 - assertNotVisible: "Jetzt senden"
 - assertNotVisible: "Dauer in Minuten"

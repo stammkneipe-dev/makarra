@@ -27,7 +27,7 @@ appId: dev.stammkneipe.makarra.maestro
     element:
       text: "Gesamt 18:36 · Arbeit 10:48 · Erholung 7:48 · 2,4 km"
     direction: DOWN
-- assertVisible: 'Dienstag, 8. Dez.'
+- assertVisible: "Dienstag, 8. Dez."
 - assertVisible: "Ausdauer"
 - assertVisible: "Laufen"
 - assertVisible: "6×400 m mit Trabpause"
