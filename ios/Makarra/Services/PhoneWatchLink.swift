@@ -334,6 +334,11 @@ final class PhoneWatchLink: WatchMirror {
         } else {
             push()
         }
+        // Only a link that already mirrors this workout may wake the watch automatically; a
+        // render/test fixture with a separate mirror must keep its warning until the button.
+        if state != nil {
+            model()?.watchConnectionBecameAvailable()
+        }
         if !fallbacks.isEmpty {
             Task { [weak self] in await self?.retryFallbacks() }
         }

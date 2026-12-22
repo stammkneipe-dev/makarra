@@ -198,6 +198,24 @@ struct WatchHealthTests {
         #expect(rig.health.state == .none)
     }
 
+    @Test func aBoundSessionIsDiscardedWhenThePhoneReportsIdle() async {
+        let rig = Rig()
+        await rig.started()
+        await rig.send(.idle)
+        #expect(rig.recorder.discards == 1)
+        #expect(rig.recorder.saved.isEmpty)
+        #expect(rig.health.state == .none)
+    }
+
+    @Test func aBoundSessionIsDiscardedWhenThePhoneRecords() async {
+        let rig = Rig()
+        await rig.started()
+        await rig.send(workout("app-a", recorder: .phone))
+        #expect(rig.recorder.discards == 1)
+        #expect(rig.recorder.saved.isEmpty)
+        #expect(rig.health.state == .none)
+    }
+
     @Test func heartRateText() {
         #expect(HeartRateText.format(128.4) == "128 SPM")
         #expect(HeartRateText.format(127.5) == "128 SPM")

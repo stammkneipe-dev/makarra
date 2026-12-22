@@ -29,6 +29,11 @@ struct LiveTrainingView: View {
                     if training.draftSaveFailed {
                         DraftSaveWarning { training.retryDraftSave() }
                     }
+                    if training.watchReconnectState != .none {
+                        WatchReconnectWarning(state: training.watchReconnectState) {
+                            training.reconnectWatch()
+                        }
+                    }
                     if let problem = draft.validationProblem {
                         DraftValidationWarning(problem: problem)
                     }
@@ -228,6 +233,63 @@ struct DraftSaveWarning: View {
             Spacer(minLength: 0)
             Button("Erneut versuchen", action: retry)
                 .typeRole(.footnote)
+        }
+        .listRowBackground(Color.surface)
+    }
+}
+
+/// Inline, non-blocking late Watch connection (#69). The text always names the real Health
+/// recorder; availability is never inferred from missing pulse or WatchConnectivity reachability.
+struct WatchReconnectWarning: View {
+    let state: TrainingModel.WatchReconnectState
+    let retry: () -> Void
+
+    var body: some View {
+        switch state {
+        case .none:
+            EmptyView()
+        case .available:
+            row(String(localized: "Die Watch hat den Start verpasst. Dieses iPhone zeichnet das Training in Apple Health auf."), icon: "applewatch") {
+                Button("Watch erneut verbinden", action: retry)
+                    .typeRole(.footnote)
+            }
+        case .retrying:
+            row(String(localized: "Die Watch hat den Start verpasst. Dieses iPhone zeichnet das Training in Apple Health auf."), icon: "applewatch") {
+                HStack(spacing: Theme.Space.unit) {
+                    ProgressView()
+                    Text(String(localized: "Verbinde mit der Watch …"))
+                        .typeRole(.footnote)
+                        .foregroundStyle(Color.inkSecondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        case .failed:
+            row(
+                String(localized: "Die Watch hat nicht geantwortet. Dieses iPhone zeichnet das Training weiter in Apple Health auf. Öffne die Makarra-App auf der Watch und prüfe die Health-Freigabe."),
+                icon: "exclamationmark.triangle.fill"
+            ) {
+                Button("Watch erneut verbinden", action: retry)
+                    .typeRole(.footnote)
+            }
+        case .connected:
+            row(String(localized: "Watch verbunden. Dieses iPhone zeichnet das Training weiter in Apple Health auf."), icon: "checkmark.circle") {
+                EmptyView()
+            }
+        }
+    }
+
+    private func row<Accessory: View>(_ text: String, icon: String, @ViewBuilder accessory: () -> Accessory) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.cardGap) {
+            Label {
+                Text(text)
+                    .typeRole(.footnote)
+                    .foregroundStyle(Color.ink)
+            } icon: {
+                Image(systemName: icon)
+                    .accessibilityHidden(true)
+            }
+            Spacer(minLength: 0)
+            accessory()
         }
         .listRowBackground(Color.surface)
     }

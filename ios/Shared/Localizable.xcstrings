@@ -42682,7 +42682,40 @@
         }
       }
     },
-    "Strava": {},
+    "Strava": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strava"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strava"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strava"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strava"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strava"
+          }
+        }
+      }
+    },
     "Verbindung trennen": {
       "localizations": {
         "en": {
@@ -42885,7 +42918,8 @@
             "value": "إزاحة UTC"
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "Bitte die tatsächliche Startzeit prüfen; sie wird nicht aus anderen Feldern abgeleitet.": {
       "localizations": {
@@ -43225,7 +43259,8 @@
             "value": "لا يزال مطلوبًا: "
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "Nur eine geplante Einheit, kein Training.": {
       "localizations": {
@@ -43597,6 +43632,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "المنطقة الزمنية"
+          }
+        }
+      }
+    },
+    "Die Watch hat den Start verpasst. Dieses iPhone zeichnet das Training in Apple Health auf.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Watch missed the start. This iPhone is recording the workout in Apple Health."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El reloj no alcanzó a iniciar. Este iPhone está registrando el entrenamiento en Apple Health."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O relógio perdeu o início. Este iPhone está registrando o treino no Apple Health."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Годинник пропустив початок. Цей iPhone записує тренування в Apple Health."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فات الساعة بدء التمرين. هذا الـ iPhone يسجّل التمرين في Apple Health."
+          }
+        }
+      }
+    },
+    "Verbinde mit der Watch …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting to the Watch…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectando con el reloj…"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectando ao Watch…"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Підключення до годинника…"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ الاتصال بـ Watch…"
+          }
+        }
+      }
+    },
+    "Die Watch hat nicht geantwortet. Dieses iPhone zeichnet das Training weiter in Apple Health auf. Öffne die Makarra-App auf der Watch und prüfe die Health-Freigabe.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Watch did not respond. This iPhone continues recording the workout in Apple Health. Open the Makarra app on the Watch and check Health access."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El reloj no respondió. Este iPhone sigue registrando el entrenamiento en Apple Health. Abre la app Makarra en el reloj y comprueba el permiso de Health."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Watch não respondeu. Este iPhone continua registrando o treino no Apple Health. Abra o app Makarra no Watch e verifique a permissão do Health."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Годинник не відповів. Цей iPhone продовжує записувати тренування в Apple Health. Відкрий застосунок Makarra на годиннику й перевір дозвіл для Health."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يستجب Watch. هذا الـ iPhone يواصل تسجيل التمرين في Apple Health. افتح تطبيق Makarra على Watch وتحقق من إذن Health."
+          }
+        }
+      }
+    },
+    "Watch verbunden. Dieses iPhone zeichnet das Training weiter in Apple Health auf.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch connected. This iPhone continues recording the workout in Apple Health."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reloj conectado. Este iPhone sigue registrando el entrenamiento en Apple Health."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch conectado. Este iPhone continua registrando o treino no Apple Health."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Годинник підключено. Цей iPhone продовжує записувати тренування в Apple Health."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch متصلة. هذا الـ iPhone يواصل تسجيل التمرين في Apple Health."
+          }
+        }
+      }
+    },
+    "Watch erneut verbinden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnect Watch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconectar reloj"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconectar Watch"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Підключити годинник знову"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة توصيل Watch"
           }
         }
       }

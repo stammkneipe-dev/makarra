@@ -45,6 +45,13 @@ enum DemoLaunch: String {
 
     /// `MAKARRA_DEMO_EXERCISES` appends that many more exercises to `live`, so a UI test can scroll
     /// the workout far past the first screen (#274). Zero keeps the two-exercise fixture.
+    /// `MAKARRA_DEMO_WATCH_MISSED=1` makes the live demo show the late-Watch warning with a
+    /// phone recorder and an eligible watch stand-in. Render-only fixture: it proves the warning
+    /// layout and action wiring, never WatchConnectivity or Health recording.
+    static var watchMissed: Bool {
+        ProcessInfo.processInfo.environment["MAKARRA_DEMO_WATCH_MISSED"] == "1"
+    }
+
     /// `MAKARRA_DEMO_HEALTH_HANG=1` makes the onboarding Health request never answer, like a lost
     /// HealthKit callback, so a UI test can reach the waiting state and its skip button.
     static var healthHangs: Bool {
@@ -81,15 +88,35 @@ enum DemoLaunch: String {
 
     @MainActor
     func training(app: LoginState) -> TrainingModel {
-        TrainingModel(
+        let missedWatch = self == .live && Self.watchMissed
+        let health: HealthSync?
+        if missedWatch {
+            let suite = "dev.stammkneipe.makarra.demo.watchReconnect"
+            let defaults = UserDefaults(suiteName: suite) ?? .standard
+            defaults.removePersistentDomain(forName: suite)
+            let demoHealth = HealthSync(app: app, store: DemoHealthStore(), defaults: defaults)
+            _ = demoHealth.connectAllowed([.workouts])
+            health = demoHealth
+        } else {
+            health = nil
+        }
+        return TrainingModel(
             app: app,
-            store: DemoDraftStore(self == .live ? Self.liveDraft(now: Date(), restSeconds: Self.restSeconds, extraExercises: Self.extraExercises) : nil),
+            store: DemoDraftStore(
+                self == .live
+                    ? Self.liveDraft(
+                        now: Date(), restSeconds: Self.restSeconds, extraExercises: Self.extraExercises,
+                        recorder: missedWatch ? .phone : .off
+                    )
+                    : nil
+            ),
             notifier: SilentNotifier(),
             activity: SilentActivity(),
+            health: health,
             session: NoWorkoutSession(),
             feedback: LoggedFeedback(),
             watch: NoWatch(),
-            watchStarter: NoWatch()
+            watchStarter: missedWatch ? DemoWatchStarter() : NoWatch()
         )
     }
 
@@ -104,7 +131,7 @@ enum DemoLaunch: String {
 
     /// Bankdrücken with its first set done and its rest running, then Rudern untouched, then
     /// `extraExercises` more Rudern-style exercises for a list that scrolls.
-    static func liveDraft(now: Date, restSeconds: Int = 600, extraExercises: Int = 0) -> WorkoutDraft? {
+    static func liveDraft(now: Date, restSeconds: Int = 600, extraExercises: Int = 0, recorder: HealthRecorder = .off) -> WorkoutDraft? {
         guard let today = CalendarDate.today(now: now) else { return nil }
         let bench = WorkoutDraft.DraftExercise(id: UUID(), exerciseID: "barbell-bench-press-medium-grip", name: "Bankdrücken", notes: nil, sets: [
             .init(id: UUID(), reps: 8, weightKg: 60, restSeconds: 120, done: true),
@@ -123,7 +150,7 @@ enum DemoLaunch: String {
         }
         var draft = WorkoutDraft(clientRequestID: "demo-live", planID: nil, title: "Oberkörper A", performedOn: today, exercises: [bench, row] + extra)
         draft.startedAt = now.addingTimeInterval(-300)
-        draft.recorder = .off
+        draft.recorder = recorder
         draft.rest.start(seconds: restSeconds, now: now)
         return draft
     }
@@ -199,6 +226,16 @@ private struct NoWatch: WatchMirror, WatchWorkoutStarter {
     func sync(_ draft: WorkoutDraft?) {}
     func end(_ ending: WatchEnding) {}
     func start() async -> Bool { false }
+}
+
+/// Debug render fixture for the late-Watch warning screenshot. It never touches HealthKit or
+/// WatchConnectivity; unit tests prove the real retry and recording rules.
+private struct DemoWatchStarter: WatchWorkoutStarter {
+    var isAvailable: Bool { true }
+    func start() async -> Bool { false }
+    func start(workout: String) async -> Bool { false }
+    func acknowledge(workout: String) {}
+    func reconnect(workout: String) async -> Bool { true }
 }
 
 /// In-memory studios for the demo, so the equipment screen can save without a Worker.
