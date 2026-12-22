@@ -1,10 +1,10 @@
 import { z } from "zod";
 
 /**
- * The Strava integration is off unless both the client id and secret are set. They are not part of
- * wrangler.jsonc: the deployment that wants it adds them as vars and secrets, every other
- * deployment keeps the routes hidden. The token key is optional; without it the client secret
- * derives the encryption key, so rotating the secret asks every user to reconnect once.
+ * The Strava integration is off unless the client id, the client secret and the token key are all
+ * set. They are not part of wrangler.jsonc: the deployment that wants it adds them as vars and
+ * secrets, every other deployment keeps the routes hidden. Tokens are always encrypted with the
+ * dedicated token key; there is no fallback and no plaintext path.
  */
 declare global {
   interface Env {
@@ -43,7 +43,8 @@ const optionalText = z
 const configSchema = z.object({
   clientId: z.string().trim().min(1),
   clientSecret: z.string().min(1),
-  tokenKey: optionalText,
+  // Required: a missing key turns the feature off instead of storing weakly encrypted tokens.
+  tokenKey: z.string().min(1),
   redirectUri: optionalText,
 });
 
@@ -55,7 +56,7 @@ export function stravaConfig(env: StravaEnv): StravaConfig | undefined {
   const parsed = configSchema.safeParse({
     clientId: env.STRAVA_CLIENT_ID ?? "",
     clientSecret: env.STRAVA_CLIENT_SECRET ?? "",
-    tokenKey: env.STRAVA_TOKEN_KEY,
+    tokenKey: env.STRAVA_TOKEN_KEY ?? "",
     redirectUri: env.STRAVA_REDIRECT_URI,
   });
 

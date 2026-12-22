@@ -48,37 +48,50 @@ describe("strava token storage", () => {
     expect(await decryptStravaToken(CONFIG, "plain")).toBeUndefined();
   });
 
-  it("falls back to the client secret when no token key is set", async () => {
-    const withoutKey: StravaConfig = { ...CONFIG, tokenKey: null };
-    const stored = await encryptStravaToken(withoutKey, "secret");
+  it("needs the token key, so a token is never stored under a weaker key", async () => {
+    const stored = await encryptStravaToken(CONFIG, "secret");
 
-    expect(await decryptStravaToken(withoutKey, stored)).toBe("secret");
-    expect(await decryptStravaToken(CONFIG, stored)).toBeUndefined();
+    expect(await decryptStravaToken(OTHER_KEY, stored)).toBeUndefined();
   });
 });
 
 describe("strava feature flag", () => {
-  it("is off until both client values are set", () => {
+  it("is off until client id, secret and token key are all set", () => {
+    const full = {
+      STRAVA_CLIENT_ID: "id",
+      STRAVA_CLIENT_SECRET: "secret",
+      STRAVA_TOKEN_KEY: "key",
+    };
+
     expect(stravaConfig({})).toBeUndefined();
     expect(stravaConfig({ STRAVA_CLIENT_ID: "id" })).toBeUndefined();
-    expect(stravaConfig({ STRAVA_CLIENT_SECRET: "secret" })).toBeUndefined();
-    expect(stravaConfig({ STRAVA_CLIENT_ID: "", STRAVA_CLIENT_SECRET: "secret" })).toBeUndefined();
-    expect(stravaConfig({ STRAVA_CLIENT_ID: "id", STRAVA_CLIENT_SECRET: "secret" })).toMatchObject({
-      clientId: "id",
-      clientSecret: "secret",
-      tokenKey: null,
-      redirectUri: null,
-    });
-  });
-
-  it("keeps empty optional values as absent", () => {
+    expect(
+      stravaConfig({ STRAVA_CLIENT_ID: "id", STRAVA_CLIENT_SECRET: "secret" }),
+    ).toBeUndefined();
     expect(
       stravaConfig({
         STRAVA_CLIENT_ID: "id",
         STRAVA_CLIENT_SECRET: "secret",
         STRAVA_TOKEN_KEY: "",
+      }),
+    ).toBeUndefined();
+    expect(stravaConfig({ STRAVA_CLIENT_ID: "", ...full })).toBeUndefined();
+    expect(stravaConfig(full)).toMatchObject({
+      clientId: "id",
+      clientSecret: "secret",
+      tokenKey: "key",
+      redirectUri: null,
+    });
+  });
+
+  it("keeps an empty optional redirect as absent", () => {
+    expect(
+      stravaConfig({
+        STRAVA_CLIENT_ID: "id",
+        STRAVA_CLIENT_SECRET: "secret",
+        STRAVA_TOKEN_KEY: "key",
         STRAVA_REDIRECT_URI: "",
       }),
-    ).toMatchObject({ tokenKey: null, redirectUri: null });
+    ).toMatchObject({ redirectUri: null });
   });
 });
