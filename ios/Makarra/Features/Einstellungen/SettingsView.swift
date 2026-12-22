@@ -186,12 +186,10 @@ struct SettingsView: View {
                     issue("weekly_strength_target")
                 }
                 limitationToggles(binding)
-                Button {
+                let title: LocalizedStringKey = settings.profileSaved ? "Gespeichert" : "Speichern"
+                Button(title) {
                     let current = binding.wrappedValue
                     Task { await settings.saveProfile(current) }
-                } label: {
-                    Text(settings.profileSaved ? "Gespeichert" : "Speichern")
-                        .fixedSize(horizontal: false, vertical: true)
                 }
             } header: {
                 Text("Profil").foregroundStyle(Color.ink)
@@ -386,17 +384,18 @@ struct SettingsView: View {
                 .foregroundStyle(Color.ink)
         } footer: {
             Text("Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft. Aufwärmsätze vorschlagen setzt vor jede Kraftübung mit Gewicht leere Stange, 50, 70 und 85 % des Arbeitsgewichts. Aufwärmsätze zählen nicht in Bestleistungen und Statistiken. Bildschirm im Training an lassen verhindert, dass der Bildschirm während eines laufenden Trainings dimmt oder sperrt. Das kostet mehr Akku. Im Energiesparmodus oder mit adaptiver Energie kann iOS das Gerät trotzdem schlafen lassen; mit der Seitentaste sperrst du jederzeit.")
-                .typeRole(.caption)
+                .font(.caption)
                 .foregroundStyle(Color.inkSecondary)
         }
         .listRowBackground(Color.surface)
     }
 
-    /// The label keeps its full multiline height beside the switch instead of being squeezed into
-    /// one line at large Dynamic Type sizes.
+    /// The body text style wraps beside the switch at large sizes instead of clipping to one line.
     private func settingToggle(_ title: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             Text(title)
+                .font(.body)
+                .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

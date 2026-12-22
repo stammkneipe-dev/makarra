@@ -169,11 +169,6 @@ private struct PlanOverview: View {
             }
             .onChange(of: IntentRouter.shared.programsChanged) { Task { await programs.load() } }
             .onChange(of: IntentRouter.shared.plansChanged) { Task { await reload() } }
-            .onChange(of: IntentRouter.shared.pending, initial: true) { _, request in
-                guard case .showProgram(let id) = request else { return }
-                IntentRouter.shared.pending = nil
-                path.append(ProgramRoute(id: id))
-            }
     }
 
     private func openProgram(_ id: String) {
@@ -275,10 +270,12 @@ private struct PlanOverview: View {
         let day = CalendarDate.today(now: Date())
         let endurancePlans = day.map { endurance.plans(on: $0) } ?? []
         if !endurancePlans.isEmpty {
-            Section("Ausdauer") {
+            Section {
                 ForEach(endurancePlans) { plan in
                     EndurancePlanCard(plan: plan)
                 }
+            } header: {
+                Text("Ausdauer").font(.headline).foregroundStyle(Color.ink)
             }
             .listRowBackground(Color.surface)
         }

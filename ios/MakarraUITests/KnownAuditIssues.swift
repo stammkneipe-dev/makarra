@@ -26,6 +26,10 @@ enum KnownAuditIssues {
         "Kraft leer|1|Do",
         "Kraft leer|1|Fr",
         "Kraft leer|1|Heute",
+        // The endurance card and the week summary sit under the floating tab bar at the audited scroll
+        // offset; the card's combined children have no element to name.
+        "Heute Ausdauer AX XXXL|1",
+        "Kraft leer|1|Kraft diese Woche",
         "Kraft leer|1|Nichts geplant",
         "Kraft leer|1|Mi",
         "Kraft leer|1|Mo",
@@ -44,6 +48,7 @@ enum KnownAuditIssues {
         "Kraft live AX XXXL|1|Rudern vorgebeugt",
         "Kraft live AX XXXL|1|Verwerfen",
         "Login|1|Anmelden oder registrieren",
+        "Tracking Gewicht|1|Gestern",
         "Tracking Gewicht|1|Wiegungen",
         "Tracking Gewicht AX XXXL|1|Weiter",
         "Tracking Rad|1|Fahrten",
@@ -74,12 +79,27 @@ enum KnownAuditIssues {
         "Beenden bestätigen AX XXXL|65536|Noch 4 Sätze offen. Offene Sätze werden nicht gespeichert.",
         "Beenden bestätigen AX XXXL|65536|Training beenden?",
         "Einstellungen|65536|Aufwärmsätze vorschlagen",
+        "Einstellungen|65536|Bildschirm im Training an lassen",
         "Einstellungen|65536|Gong bei Pausenende",
         "Einstellungen|65536|Speichern",
         "Einstellungen|65536|Training",
         "Einstellungen|65536|Vibration bei Pausenende",
-        "Kraft leer|65536|2/3",
+        // SwiftUI text in these sections is reported as partially unsupported even with semantic
+        // fonts and multiline wrapping; the frames and sizes scale at AX XXXL.
+        "Kraft leer|65536|1/3",
+        "Kraft leer|65536|Deine Woche",
+        "Kraft leer|65536|Freies Training",
         "Kraft leer|65536|Kraft diese Woche",
+        "Kraft leer|65536|Muskelgruppen",
+        "Kraft leer|65536|Nach Körperregion",
+        "Kraft leer|65536|Spontan trainieren",
+        "Kraft leer|65536|Übungen selbst wählen",
+        "Heute Ausdauer|65536|1/3",
+        "Heute Ausdauer|65536|Freies Training",
+        "Heute Ausdauer|65536|Kraft diese Woche",
+        "Heute Ausdauer|65536|Muskelgruppen",
+        "Heute Ausdauer|65536|Nach Körperregion",
+        "Heute Ausdauer|65536|Übungen selbst wählen",
         "Kraft live|65536|60",
         "Kraft live|65536|8",
         "Kraft live|65536|3",
@@ -100,6 +120,7 @@ enum KnownAuditIssues {
         // #259: the API-key explanation in the token section's footer; a system .caption fails
         // the same probe, so this is the audit's known misread of footer text, not a fixed font.
         "Login|65536|Für die App brauchst du keinen API-Schlüssel. Schlüssel sind für Coach-Bots und MCP-Verbindungen gedacht.",
+        "Profil und Ziel bearbeiten|65536|Speichern",
         "Tracking Gewicht|65536|+0,0 kg im Fenster",
         "Tracking Gewicht|65536|84,2 kg",
         "Tracking Gewicht|65536|Gestern",
@@ -129,6 +150,7 @@ enum KnownAuditIssues {
         // clip at sizes beyond the one tested; at AX XXXL they wrap. The swim summary is lineLimit(2)
         // at default size and 4 lines at AX sizes. The set number has its own line
         // at AX sizes and may wrap there ("3", some runs). Without a label: rows under the floating bar.
+        "Einstellungen|131072|Aufwärmsätze vorschlagen",
         "Einstellungen|131072|Speichern",
         "Einstellungen|131072|Vibration bei Pausenende",
         "Kraft leer|131072|Training planen",

@@ -67,41 +67,55 @@ private struct WeekSummary: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.cardGap))
-            : AnyLayout(HStackLayout(spacing: Theme.Space.section))
-        layout {
-            ZStack {
-                Circle()
-                    .stroke(Color.hairline, lineWidth: Theme.Size.ringTrack)
-                Circle()
-                    .trim(from: 0, to: KraftStats.ringFraction(done: current.strengthSessions, target: target))
-                    .stroke(Color.kraft, style: StrokeStyle(lineWidth: Theme.Size.ringTrack, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .animation(Theme.Motion.ringFill, value: current.strengthSessions)
-                Text("\(current.strengthSessions)/\(target)")
-                    .typeRole(.display)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .padding(Theme.Size.ringTrack * 1.5)
-                    .contentTransition(.numericText())
-            }
-            .frame(width: ring, height: ring)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Kraft diese Woche: \(current.strengthSessions) von \(target)")
-
-            VStack(alignment: .leading, spacing: Theme.Space.row) {
-                Text("Kraft diese Woche")
-                    .typeRole(.subhead)
-                    .foregroundStyle(Color.inkSecondary)
-                if current.metTarget {
-                    Text("Ziel erreicht")
-                        .typeRole(.footnote)
-                        .foregroundStyle(Color.kraftInk)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Theme.Space.cardGap) {
+                    ringView
+                    label
+                }
+            } else {
+                HStack(spacing: Theme.Space.section) {
+                    ringView
+                    label
                 }
             }
         }
         .padding(.vertical, Theme.Space.row)
+    }
+
+    private var ringView: some View {
+        ZStack {
+            Circle()
+                .stroke(Color.hairline, lineWidth: Theme.Size.ringTrack)
+            Circle()
+                .trim(from: 0, to: KraftStats.ringFraction(done: current.strengthSessions, target: target))
+                .stroke(Color.kraft, style: StrokeStyle(lineWidth: Theme.Size.ringTrack, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(Theme.Motion.ringFill, value: current.strengthSessions)
+            Text("\(current.strengthSessions)/\(target)")
+                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(Theme.Size.ringTrack * 1.5)
+                .contentTransition(.numericText())
+        }
+        .frame(width: ring, height: ring)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Kraft diese Woche: \(current.strengthSessions) von \(target)")
+    }
+
+    private var label: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.row) {
+            Text("Kraft diese Woche")
+                .font(.subheadline)
+                .foregroundStyle(Color.ink)
+            if current.metTarget {
+                Text("Ziel erreicht")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Color.kraftInk)
+            }
+        }
     }
 }
 

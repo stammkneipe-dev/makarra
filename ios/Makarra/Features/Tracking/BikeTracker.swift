@@ -127,7 +127,7 @@ private struct Metric: View {
         VStack(alignment: .leading, spacing: Theme.Space.unit) {
             Text(value)
                 .typeRole(.metric)
-                .foregroundStyle(Color.rad)
+                .foregroundStyle(Color.radInk)
                 .contentTransition(.numericText())
             Text(label)
                 .typeRole(.caption)
