@@ -15,6 +15,8 @@ const RowSchema = z.object({
   muscles: z.string(),
 });
 
+const ExerciseMuscleRowsSchema = z.array(z.object({ id: z.string(), muscles: z.string() }));
+
 const VolumeSchema = z.object({
   weeks: z.array(
     z.object({
@@ -47,10 +49,12 @@ async function row(id: string): Promise<z.infer<typeof RowSchema>> {
   );
 }
 
-async function exercisesWhere(where: string): Promise<unknown> {
-  return (
-    await env.DB.prepare("SELECT id, muscles FROM exercises WHERE " + where + " ORDER BY id").all()
-  ).results;
+async function exercisesWhere(where: string): Promise<z.infer<typeof ExerciseMuscleRowsSchema>> {
+  const result = await env.DB.prepare(
+    "SELECT id, muscles FROM exercises WHERE " + where + " ORDER BY id",
+  ).all();
+
+  return ExerciseMuscleRowsSchema.parse(result.results);
 }
 
 function correctionQueries(): readonly string[] {
