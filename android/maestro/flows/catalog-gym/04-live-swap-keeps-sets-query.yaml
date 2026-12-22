@@ -17,8 +17,13 @@ appId: dev.stammkneipe.makarra.maestro
 - extendedWaitUntil:
     visible: "Bankdrücken"
     timeout: 10000
-- assertVisible: "8×"
-- assertVisible: "60 kg"
+- assertVisible: "Als Nächstes"
+- assertVisible:
+    text: "8×"
+    below: "Als Nächstes"
+- assertVisible:
+    text: "60 kg"
+    below: "Als Nächstes"
 - tapOn: "Aktionen für Bankdrücken"
 - tapOn: "Übung tauschen"
 - extendedWaitUntil:
@@ -36,7 +41,9 @@ appId: dev.stammkneipe.makarra.maestro
 - assertVisible: "Kurzhantelrudern"
 - tapOn: "Filter zurücksetzen"
 - assertVisible: "Muskelgruppe"
-- assertVisible: "Row"
+- assertVisible:
+    text: "Row"
+    above: "Gerät"
 - assertVisible: "Kurzhantelrudern"
 
 # Gym switch refreshes suggestions but keeps the query and the row.
@@ -45,7 +52,9 @@ appId: dev.stammkneipe.makarra.maestro
 - extendedWaitUntil:
     visible: "Gym: Hotel Gym"
     timeout: 10000
-- assertVisible: "Row"
+- assertVisible:
+    text: "Row"
+    above: "Gerät"
 - assertVisible: "Kurzhantelrudern"
 
 # Picking the compatible hit replaces the exercise in place and keeps the set values.
@@ -56,13 +65,10 @@ appId: dev.stammkneipe.makarra.maestro
 - assertVisible: "Oberkörper A"
 - assertVisible: "Kurzhantelrudern"
 - assertNotVisible: "Bankdrücken"
-- assertVisible: "8×"
-- assertVisible: "60 kg"
-- tapOn: "8×"
-- assertVisible: "Wiederholungen"
+- assertVisible: "Als Nächstes"
 - assertVisible:
     text: "8×"
-    below: "Kurzhantelrudern · Satz 1"
+    below: "Als Nächstes"
 - assertVisible:
     text: "60 kg"
-    below: "Kurzhantelrudern · Satz 1"
+    below: "Als Nächstes"

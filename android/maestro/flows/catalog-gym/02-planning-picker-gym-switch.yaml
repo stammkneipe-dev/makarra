@@ -15,10 +15,13 @@ appId: dev.stammkneipe.makarra.maestro
       text: "Training planen"
     direction: DOWN
 - tapOn: "Training planen"
-- scrollUntilVisible:
-    element:
-      text: "Übung hinzufügen"
-    direction: DOWN
+- extendedWaitUntil:
+    visible: "Leer"
+    timeout: 10000
+- tapOn: "Leer"
+- extendedWaitUntil:
+    visible: "Füge mindestens eine Übung hinzu."
+    timeout: 10000
 - tapOn: "Übung hinzufügen"
 - extendedWaitUntil:
     visible: "Gym: Studio Nord"
@@ -49,7 +52,9 @@ appId: dev.stammkneipe.makarra.maestro
 - assertVisible:
     text: "Bankdrücken"
     below: "Liegestütz"
-- assertVisible: "u"
+- assertVisible:
+    text: "u"
+    above: "Gerät"
 - assertVisible: "Muskelgruppe: Brust"
 
 # Back to Studio Nord: marker disappears and Bankdrücken is available again first.
@@ -64,7 +69,9 @@ appId: dev.stammkneipe.makarra.maestro
 - assertVisible:
     text: "Liegestütz"
     below: "Bankdrücken"
-- assertVisible: "u"
+- assertVisible:
+    text: "u"
+    above: "Gerät"
 - assertVisible: "Muskelgruppe: Brust"
 
 # Keine Präferenz clears gym equipment: nothing is marked unavailable, query/filter remain.
@@ -76,7 +83,9 @@ appId: dev.stammkneipe.makarra.maestro
 - assertVisible: "Bankdrücken"
 - assertVisible: "Liegestütz"
 - assertNotVisible: "Gerät nicht im Gym"
-- assertVisible: "u"
+- assertVisible:
+    text: "u"
+    above: "Gerät"
 - assertVisible: "Muskelgruppe: Brust"
 
 # A gym can be chosen again after clearing the preference.

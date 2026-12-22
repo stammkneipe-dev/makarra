@@ -15,10 +15,13 @@ appId: dev.stammkneipe.makarra.maestro
       text: "Training planen"
     direction: DOWN
 - tapOn: "Training planen"
-- scrollUntilVisible:
-    element:
-      text: "Übung hinzufügen"
-    direction: DOWN
+- extendedWaitUntil:
+    visible: "Leer"
+    timeout: 10000
+- tapOn: "Leer"
+- extendedWaitUntil:
+    visible: "Füge mindestens eine Übung hinzu."
+    timeout: 10000
 - tapOn: "Übung hinzufügen"
 - extendedWaitUntil:
     visible: "Suchen"
@@ -30,20 +33,38 @@ appId: dev.stammkneipe.makarra.maestro
 - hideKeyboard
 - assertVisible: "Kniebeuge"
 - assertNotVisible: "Bankdrücken"
+- eraseText: 50
+- assertNotVisible:
+    text: "Kniebeuge"
+    above: "Gerät"
 - tapOn: "Suchen"
-- eraseText: 30
 - inputText: "Squat"
 - hideKeyboard
 - assertVisible: "Kniebeuge"
+- eraseText: 50
+- assertNotVisible:
+    text: "Squat"
+    above: "Gerät"
 - tapOn: "Suchen"
-- eraseText: 30
 - inputText: "Row"
 - hideKeyboard
 - assertVisible: "Kurzhantelrudern"
 - assertNotVisible: "Bankdrücken"
+- eraseText: 50
+- assertNotVisible:
+    text: "Row"
+    above: "Gerät"
+
+# Empty search state; clear back to the full list.
 - tapOn: "Suchen"
-- eraseText: 30
+- inputText: "xyz"
 - hideKeyboard
+- assertVisible: "Keine Übung gefunden"
+- assertNotVisible: "Bankdrücken"
+- eraseText: 50
+- assertNotVisible:
+    text: "xyz"
+    above: "Gerät"
 
 # Equipment OR: Kurzhantel + Langhantel shows both dumbbell and barbell rows.
 - tapOn: "Gerät"
@@ -118,25 +139,16 @@ appId: dev.stammkneipe.makarra.maestro
 - assertNotVisible: "Wandsitz"
 - assertNotVisible: "Liegestütz"
 - assertNotVisible: "Filter zurücksetzen"
-- assertVisible: "bank"
+- assertVisible:
+    text: "bank"
+    above: "Gerät"
 - assertVisible: "Gerät"
 - assertVisible: "Muskelgruppe"
 
-# Empty search state, then pick an English search hit into the plan draft.
-- tapOn: "Suchen"
-- eraseText: 30
-- inputText: "xyz"
-- hideKeyboard
-- assertVisible: "Keine Übung gefunden"
-- assertNotVisible: "Bankdrücken"
-- tapOn: "Suchen"
-- eraseText: 30
-- inputText: "Curl"
-- hideKeyboard
-- assertVisible: "Kurzhantel-Curl"
-- tapOn: "Kurzhantel-Curl"
+# Pick the remaining hit and see it added to the plan draft with its default sets.
+- tapOn: "Bankdrücken"
 - extendedWaitUntil:
     visible: "Training planen"
     timeout: 10000
-- assertVisible: "Kurzhantel-Curl"
-- assertVisible: "1 Satz"
+- assertVisible: "Bankdrücken"
+- assertVisible: "3 Sätze"

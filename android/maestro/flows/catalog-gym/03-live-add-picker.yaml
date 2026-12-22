@@ -31,17 +31,21 @@ appId: dev.stammkneipe.makarra.maestro
 - hideKeyboard
 - assertVisible: "Kniebeuge"
 - assertNotVisible: "Bankdrücken"
+- eraseText: 50
+- assertNotVisible:
+    text: "Kniebeuge"
+    above: "Gerät"
 - tapOn: "Suchen"
-- eraseText: 30
 - inputText: "Curl"
 - hideKeyboard
 - assertVisible: "Kurzhantel-Curl"
 - assertNotVisible: "Bankdrücken"
+- eraseText: 50
+- assertNotVisible:
+    text: "Curl"
+    above: "Gerät"
 
 # Filters in the live picker: muscle Rücken leaves the dumbbell row; reset restores.
-- tapOn: "Suchen"
-- eraseText: 30
-- hideKeyboard
 - tapOn: "Muskelgruppe"
 - tapOn: "Rücken"
 - assertVisible: "Muskelgruppe: Rücken"
