@@ -6,7 +6,13 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { berlinToday, LIVE_INTRO_TOKEN, LIVE_TOKEN, seedIntroSql, seedSql } from "./maestro-live-fixture.mjs";
+import {
+  berlinToday,
+  LIVE_INTRO_TOKEN,
+  LIVE_TOKEN,
+  seedIntroSql,
+  seedSql,
+} from "./maestro-live-fixture.mjs";
 import { assertLocalWrangler } from "./maestro-live-guard.mjs";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
