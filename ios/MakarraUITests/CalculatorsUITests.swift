@@ -16,10 +16,11 @@ final class CalculatorsUITests: XCTestCase {
         }
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Heute"].waitForExistence(timeout: 10))
+        navOpenProgress(app, "Übersicht")
 
         let header = app.staticTexts["Rechner"]
         let open = app.buttons["calculator.open"]
-        for _ in 0..<16 {
+        for _ in 0..<24 {
             if open.exists && open.isHittable { break }
             app.swipeUp()
         }

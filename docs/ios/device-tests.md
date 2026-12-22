@@ -24,9 +24,12 @@ The device-test build uses its own app target, scheme, and Xcode configuration:
 All UI tests set `MAKARRA_DEMO` and use the in-memory demo vault, demo API
 transport, `DemoHealthStore`, and `NoWorkoutSession`; there is no real sign-in,
 no keychain token, and no HealthKit read or write. In addition, the device-test
-build compiles `SystemHealthStore` as a deny/no-op stub and makes `WidgetSync`
-and `SystemWeeklyReminder` no-ops, so screens and App Intents that construct
-`HealthSync` themselves still cannot reach HealthKit or the notification center.
+build compiles `SystemHealthStore` as a stub that reports available (so the
+settings Health section renders) but denies/no-ops every access, and makes
+`WidgetSync` and `SystemWeeklyReminder` no-ops, so screens and App Intents that
+construct `HealthSync` themselves still cannot reach HealthKit or the notification
+center. The three `TokenEntryTests` pasteboard-seeding tests skip on physical
+devices with `XCTSkip` because `UIPasteboard` seeding works only in the simulator.
 The test host's Info.plist has no custom URL scheme, background-refresh task id,
 or Live Activities. A separate
 bundle id also gives it a separate app container and keychain access group, so it

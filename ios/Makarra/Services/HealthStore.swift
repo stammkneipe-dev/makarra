@@ -167,10 +167,10 @@ extension HealthStore {
 }
 
 #if MAKARRA_DEVICE_TEST_HOST
-/// Device test host: demo/in-memory only. Every HealthKit operation is denied or a no-op, so
-/// neither demo screens nor App Intents can touch the device Health store.
+/// Device test host: demo/in-memory only. Reports HealthKit as available so the settings UI
+/// renders its rows, but every HealthKit read, write, and authorization call is denied or a no-op.
 struct SystemHealthStore: HealthStore {
-    var isAvailable: Bool { false }
+    var isAvailable: Bool { true }
 
     func requestAccess(_ scope: HealthScope) async -> Bool { false }
 

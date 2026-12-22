@@ -15,7 +15,11 @@ final class BodyMapUITests: XCTestCase {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
         app.launch()
-        let open = app.buttons["open-session-builder"]
+        let open = app.buttons["open-muscle-builder"]
+        // At accessibility text sizes the spontaneous tiles sit below the empty-day section.
+        if large {
+            for _ in 0..<8 where !open.exists { app.swipeUp() }
+        }
         XCTAssertTrue(open.waitForExistence(timeout: 15))
         open.tap()
         XCTAssertTrue(app.buttons["session-proposal-load"].waitForExistence(timeout: 5))
