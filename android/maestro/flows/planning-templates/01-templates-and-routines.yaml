@@ -42,7 +42,6 @@ appId: dev.stammkneipe.makarra.maestro
       text: "Noch kein Trainingsplan."
     direction: UP
     timeout: 30000
-    centerElement: true
 - extendedWaitUntil:
     visible: "Noch kein Trainingsplan."
     timeout: 10000
