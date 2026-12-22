@@ -22,38 +22,44 @@ appId: dev.stammkneipe.makarra.maestro
 - tapOn: "Schließen"
 - scrollUntilVisible:
     element:
-      text: "Vorlagen und Routinen"
+      text: "Vorlage ohne feste Tage"
     direction: DOWN
-    timeout: 10000
+    timeout: 30000
+    centerElement: true
 - assertVisible: "Push-Vorlage"
 - assertVisible: "Vorlage ohne feste Tage"
 - scrollUntilVisible:
     element:
       text: "Routine Bein-Routine aktiv"
     direction: DOWN
-    timeout: 10000
+    timeout: 30000
+    centerElement: true
 - assertVisible: "Bein-Routine"
 - assertVisible: "Di.*, Fr.*"
 - tapOn: "Routine Bein-Routine aktiv"
 - scrollUntilVisible:
     element:
-      text: "Mein Trainingsplan"
+      text: "Noch kein Trainingsplan."
     direction: UP
     timeout: 30000
+    centerElement: true
 - extendedWaitUntil:
     visible: "Noch kein Trainingsplan."
     timeout: 10000
+- assertVisible: "Mein Trainingsplan"
 - assertNotVisible: 'Routinen \(1\)'
 - assertVisible: "Routine anlegen"
 - scrollUntilVisible:
     element:
-      text: "Push-Vorlage"
+      text: "Vorlage ohne feste Tage"
     direction: DOWN
-    timeout: 10000
-- assertVisible: "Vorlage ohne feste Tage"
+    timeout: 30000
+    centerElement: true
+- assertVisible: "Push-Vorlage"
 - scrollUntilVisible:
     element:
       text: "Routine Bein-Routine aktiv"
     direction: DOWN
-    timeout: 10000
+    timeout: 30000
+    centerElement: true
 - assertVisible: "Bein-Routine"

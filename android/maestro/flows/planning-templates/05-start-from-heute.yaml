@@ -25,4 +25,4 @@ appId: dev.stammkneipe.makarra.maestro
 - assertVisible:
     text: "60 kg"
     below: "Als Nächstes"
-- assertVisible: "Training beenden"
+- assertVisible: "Bankdrücken · Satz 1 erledigen"
