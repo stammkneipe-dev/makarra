@@ -105,7 +105,19 @@ android {
             vcsInfo.include = false
             ndk { debugSymbolLevel = "SYMBOL_TABLE" }
         }
+        // Local-only Maestro harness (docs/android/maestro.md): an isolated app id, its own
+        // manifest in src/maestro, and no prod components, network/health permissions or data.
+        // Normal debug and release variants stay untouched.
+        create("maestro") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".maestro"
+            versionNameSuffix = "-maestro"
+            matchingFallbacks += listOf("debug")
+        }
     }
+
+    // The Maestro scene files live beside their flow under android/maestro/flows/<area>/.
+    sourceSets.getByName("maestro").assets.srcDir("../maestro/flows")
 
     buildFeatures {
         compose = true

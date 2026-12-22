@@ -16,6 +16,7 @@ import dev.stammkneipe.makarra.data.RoomOutbox
 import dev.stammkneipe.makarra.data.encodeOutboxPayload
 import dev.stammkneipe.makarra.data.wipe
 import dev.stammkneipe.makarra.health.ChangesTokenStore
+import dev.stammkneipe.makarra.health.HealthAccess
 import dev.stammkneipe.makarra.health.HealthConnect
 import dev.stammkneipe.makarra.health.HealthConnectSource
 import dev.stammkneipe.makarra.health.HealthImporter
@@ -39,6 +40,7 @@ import dev.stammkneipe.makarra.model.TokenStore
 import dev.stammkneipe.makarra.model.WatchEnding
 import dev.stammkneipe.makarra.model.WorkoutReducer
 import dev.stammkneipe.makarra.model.suggestedWeightKg
+import dev.stammkneipe.makarra.network.AppApi
 import dev.stammkneipe.makarra.network.ClientVersion
 import dev.stammkneipe.makarra.network.OkHttpMakarraApi
 import dev.stammkneipe.makarra.training.EffectHandler
@@ -111,12 +113,23 @@ fun appLocale(system: Locale): String = system.language.takeIf { it in SHIPPED_L
  * [http] client. Only this file sees OkHttp and Room;
  * everything it hands out is an interface from `:core:model` or a `:core:data` repository.
  */
+@Suppress("LongParameterList") // Optional seams replace each platform side effect for the Maestro harness.
 class AppGraph(
     context: Context,
     val tokenStore: TokenStore,
     val baseUrl: String = BuildConfig.MAKARRA_BASE_URL,
     db: MakarraDatabase = MakarraDatabase.open(context.applicationContext),
     private val http: OkHttpClient = OkHttpClient(),
+    apiOverride: AppApi? = null,
+    draftsOverride: DraftStore? = null,
+    clockOverride: (() -> Instant)? = null,
+    prefsOverride: TrainingPrefs? = null,
+    reminderOverride: WeeklyReminder? = null,
+    equipmentOverride: EquipmentStore? = null,
+    effectsOverride: EffectHandler? = null,
+    healthOverride: HealthSink? = null,
+    healthAccessOverride: (suspend () -> HealthAccess)? = null,
+    healthImportOverride: TrackingImport? = null,
 ) {
     val locale: String
         get() = appLocale(Locale.getDefault())
@@ -134,11 +147,12 @@ class AppGraph(
     val lastSyncStore = LastSyncStore(context.applicationContext)
 
     /** The API with the stored token, read before every call. */
-    val api: OkHttpMakarraApi = OkHttpMakarraApi(baseUrl, tokenStore::load, language, clientVersion, onOutdated, http)
+    val api: AppApi =
+        apiOverride ?: OkHttpMakarraApi(baseUrl, tokenStore::load, language, clientVersion, onOutdated, http)
 
     /** One capability probe per process, shared by the Plan tab and the live workout's start/cancel lock. */
     private val planEditing = PlanEditingCache(api)
-    val drafts: DraftStore = RoomDraftStore(database)
+    val drafts: DraftStore = draftsOverride ?: RoomDraftStore(database)
     val outbox: Outbox = RoomOutbox(database)
     val mirror = MirrorRepository(database, api, onSynced = { lastSyncStore.record() }, locale = language)
     val reducer: WorkoutReducer = DefaultWorkoutReducer()
@@ -191,7 +205,7 @@ class AppGraph(
         }
 
     /** The wall clock of the live workout; tests build the ViewModel with their own. */
-    val clock: () -> Instant = Instant::now
+    val clock: () -> Instant = clockOverride ?: Instant::now
 
     private val appContext = context.applicationContext
 
@@ -204,14 +218,17 @@ class AppGraph(
 
     /** #166 and #167: Health Connect; on a device without it every call is a no-op. */
     val healthConnect = HealthConnect(appContext)
-    val health: HealthSink = healthConnect.sink { clock() }
+    val health: HealthSink = healthOverride ?: healthConnect.sink { clock() }
+
+    /** Health access for Settings and onboarding; an injected graph can keep it unavailable without binding. */
+    val healthAccess: suspend () -> HealthAccess = healthAccessOverride ?: healthConnect::access
 
     /** #167: other apps' rides, swims, and weigh-ins, posted through the plain API (never written back). */
     private val importer = HealthImporter(HealthConnectSource(healthConnect) { clock() }, api, changesTokens)
 
     /** The import of one Tracking page, after its read permission is granted; a 401 signs out via the screen. */
-    val healthImport =
-        TrackingImport { page ->
+    val healthImport: TrackingImport =
+        healthImportOverride ?: TrackingImport { page ->
             val access = healthConnect.access()
             when (page) {
                 TrackerPage.Weight -> if (access.canRead(WeightRecord::class)) importer.importWeights()
@@ -233,15 +250,16 @@ class AppGraph(
 
     /** Rest alarm and foreground service, the side effects of the live workout (PLAN.md section 7). */
     val workoutEffects: EffectHandler =
-        WorkoutEffects(RestAlarm(appContext), WorkoutService.Control(appContext), clock)
+        effectsOverride ?: WorkoutEffects(RestAlarm(appContext), WorkoutService.Control(appContext), clock)
 
     /** ADR-037 "Meine Ausstattung": device only; the onboarding seeds it, Einstellungen edits it. */
-    val equipment: EquipmentStore = DataStoreEquipmentStore(appContext)
+    val equipment: EquipmentStore = equipmentOverride ?: DataStoreEquipmentStore(appContext)
 
-    val trainingPrefs: TrainingPrefs = SharedTrainingPrefs(appContext) { healthConnect.access().recorder }
+    val trainingPrefs: TrainingPrefs =
+        prefsOverride ?: SharedTrainingPrefs(appContext) { healthConnect.access().recorder }
 
     /** #164 and #165: stats and settings; a 401 or a deleted account signs out through [session]. */
-    val reminder: WeeklyReminder = SystemWeeklyReminder(appContext)
+    val reminder: WeeklyReminder = reminderOverride ?: SystemWeeklyReminder(appContext)
 
     /** #164/#165 stats, plus #170: a fresh week also lands on the watch tile (the week publisher never throws). */
     val stats =
@@ -270,7 +288,7 @@ class AppGraph(
             extras =
                 SettingsExtras(
                     equipment = equipment,
-                    health = healthConnect::access,
+                    health = healthAccess,
                     diagnostics = {
                         val presence = watchLink.transport.presence()
                         DiagnosticsSnapshot(

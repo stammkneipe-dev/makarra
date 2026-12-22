@@ -1,0 +1,133 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Shape, backspace and hidden-buffer regression for #491/#492 on the isolated test APK.
+# ASCII input/backspace are hardware key events, not Gboard composition; see docs/android/maestro.md.
+# Field assertions use the editor caption as anchor and the rendered unit, because the
+# accessibility tree exposes "12×"/"1234 kg" and contains AOSP keyboard keys as nodes.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: live-set-entry
+- assertVisible: "8×"
+- assertVisible: "60 kg"
+
+# Reps keep at most three digits; an over-shape keystroke is ignored whole.
+- tapOn: "8×"
+- assertVisible: "Wiederholungen"
+- eraseText: 1
+- inputText: "1"
+- assertVisible:
+    text: "1×"
+    below: "Bankdrücken · Satz 1"
+- inputText: "2"
+- assertVisible:
+    text: "12×"
+    below: "Bankdrücken · Satz 1"
+- inputText: "3"
+- assertVisible:
+    text: "123×"
+    below: "Bankdrücken · Satz 1"
+- inputText: "4"
+- assertVisible:
+    text: "123×"
+    below: "Bankdrücken · Satz 1"
+- assertNotVisible: "1234×"
+# Backspaces delete exactly one character each.
+- pressKey: backspace
+- assertVisible:
+    text: "12×"
+    below: "Bankdrücken · Satz 1"
+- pressKey: backspace
+- assertVisible:
+    text: "1×"
+    below: "Bankdrücken · Satz 1"
+- pressKey: backspace
+- assertNotVisible:
+    text: "1×"
+    below: "Bankdrücken · Satz 1"
+
+# Weight: clear 60, type six digits; only four whole digits stay, nothing hidden.
+- tapOn: "60 kg"
+- assertVisible: "Gewicht in kg"
+- eraseText: 2
+- assertVisible:
+    text: "Körper"
+    below: "Bankdrücken · Satz 1"
+- inputText: "1"
+- assertVisible:
+    text: "1 kg"
+    below: "Bankdrücken · Satz 1"
+- inputText: "2"
+- assertVisible:
+    text: "12 kg"
+    below: "Bankdrücken · Satz 1"
+- inputText: "3"
+- assertVisible:
+    text: "123 kg"
+    below: "Bankdrücken · Satz 1"
+- inputText: "4"
+- assertVisible:
+    text: "1234 kg"
+    below: "Bankdrücken · Satz 1"
+- inputText: "5"
+- inputText: "6"
+- assertVisible:
+    text: "1234 kg"
+    below: "Bankdrücken · Satz 1"
+- assertNotVisible: "12345 kg"
+- assertNotVisible: "123456 kg"
+# Four backspaces clear four characters; extra backspaces reveal no hidden digits or 0.
+- pressKey: backspace
+- assertVisible:
+    text: "123 kg"
+    below: "Bankdrücken · Satz 1"
+- pressKey: backspace
+- assertVisible:
+    text: "12 kg"
+    below: "Bankdrücken · Satz 1"
+- pressKey: backspace
+- assertVisible:
+    text: "1 kg"
+    below: "Bankdrücken · Satz 1"
+- pressKey: backspace
+- assertVisible:
+    text: "Körper"
+    below: "Bankdrücken · Satz 1"
+- assertNotVisible: "1234 kg"
+- pressKey: backspace
+- pressKey: backspace
+- assertVisible:
+    text: "Körper"
+    below: "Bankdrücken · Satz 1"
+- assertNotVisible: "0 kg"
+
+# Comma decimals: at most two fractional digits, extra digits ignored whole.
+- inputText: "6"
+- assertVisible:
+    text: "6 kg"
+    below: "Bankdrücken · Satz 1"
+- inputText: "2"
+- assertVisible:
+    text: "62 kg"
+    below: "Bankdrücken · Satz 1"
+- inputText: ","
+- assertVisible:
+    text: "62,"
+    below: "Bankdrücken · Satz 1"
+- inputText: "5"
+- assertVisible:
+    text: "62,5 kg"
+    below: "Bankdrücken · Satz 1"
+- inputText: "9"
+- assertVisible:
+    text: "62,59 kg"
+    below: "Bankdrücken · Satz 1"
+- inputText: "8"
+- assertVisible:
+    text: "62,59 kg"
+    below: "Bankdrücken · Satz 1"
+- assertNotVisible: "62,598 kg"
+- pressKey: backspace
+- assertVisible:
+    text: "62,5 kg"
+    below: "Bankdrücken · Satz 1"

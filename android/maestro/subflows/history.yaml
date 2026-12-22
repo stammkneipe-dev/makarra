@@ -1,0 +1,11 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# From anywhere in the shell: open Fortschritt -> Verlauf -> the saved strength session.
+# The row summary is unique; "Kraft" also labels the history filter chip.
+- runFlow:
+    file: tab.yaml
+    env:
+      TAB: Fortschritt
+- tapOn: Verlauf
+- assertVisible: "1 Übungen"
+- tapOn: "1 Übungen"

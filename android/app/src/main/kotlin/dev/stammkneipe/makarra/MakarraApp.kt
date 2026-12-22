@@ -151,7 +151,7 @@ private fun rememberGymState(store: GymStore): Pair<List<ExerciseEquipment>?, Gy
     return equipment to scope
 }
 
-class MakarraActivity : ComponentActivity() {
+open class MakarraActivity : ComponentActivity() {
     /** A widget tap waiting for the shell; [widgetTaps] makes tapping the same tab again a new event. */
     private var widgetOpen by mutableStateOf<WidgetOpen?>(null)
     private var widgetTaps = 0L
@@ -163,9 +163,12 @@ class MakarraActivity : ComponentActivity() {
 
     private val holder: GraphHolder by viewModels {
         viewModelFactory {
-            initializer { GraphHolder(AppGraph(applicationContext, KeystoreTokenStore(applicationContext))) }
+            initializer { GraphHolder(createGraph()) }
         }
     }
+
+    /** The production graph; the isolated Maestro harness subclasses the activity and overrides this. */
+    protected open fun createGraph(): AppGraph = AppGraph(applicationContext, KeystoreTokenStore(applicationContext))
 
     private val session: SessionViewModel by viewModels {
         viewModelFactory { initializer { SessionViewModel(holder.graph.session) } }
@@ -290,7 +293,7 @@ class MakarraActivity : ComponentActivity() {
             null
         } else {
             {
-                OnboardingRoute(holder.graph.onboarding, holder.graph.healthConnect::access) { id ->
+                OnboardingRoute(holder.graph.onboarding, holder.graph.healthAccess) { id ->
                     routeTaps += 1
                     routeOpen = RouteOpen(AppDestination.Today, ProgramRoute.detail(id), routeTaps)
                 }

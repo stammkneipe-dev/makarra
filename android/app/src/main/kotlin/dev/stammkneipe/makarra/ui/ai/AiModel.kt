@@ -7,9 +7,9 @@ import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.network.AiAnswers
 import dev.stammkneipe.makarra.network.AiCard
 import dev.stammkneipe.makarra.network.AiProvider
+import dev.stammkneipe.makarra.network.CoachApi
 import dev.stammkneipe.makarra.network.CoachEvent
 import dev.stammkneipe.makarra.network.CoachOffline
-import dev.stammkneipe.makarra.network.OkHttpMakarraApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
@@ -58,7 +58,7 @@ internal interface CoachUi {
 }
 
 internal class AiModel(
-    private val api: OkHttpMakarraApi,
+    private val api: CoachApi,
     private val scope: CoroutineScope,
     private val suggestion: String,
     private var answers: AiAnswers?,
