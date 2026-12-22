@@ -84,10 +84,7 @@
       "client_request_id": null,
       "title": "Bein-Routine",
       "notes": null,
-      "weekdays": [
-        2,
-        5
-      ],
+      "weekdays": [2, 5],
       "weights": "progressive",
       "paused": false,
       "exercises": [
