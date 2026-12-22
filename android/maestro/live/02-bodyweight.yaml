@@ -12,6 +12,12 @@ appId: dev.stammkneipe.makarra.maestro.live
 - assertVisible: "Gewicht in kg"
 - tapOn: "Gewicht in kg"
 - inputText: "82,3"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Sichern"
+    direction: DOWN
+    timeout: 10000
 - tapOn: "Sichern"
 - extendedWaitUntil:
     visible: "82.3 kg"

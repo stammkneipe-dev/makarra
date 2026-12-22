@@ -24,9 +24,10 @@ appId: dev.stammkneipe.makarra.maestro.live
     visible: "3/4-Sit-up"
     timeout: 20000
 - tapOn: "Ohne Geräte"
-- scrollUntilVisible:
-    element:
-      text: "Liegestütz"
-    direction: DOWN
-    timeout: 30000
+- assertVisible: "Ohne Geräte"
+- tapOn: "Suchen"
+- inputText: "Liegestütz"
+- extendedWaitUntil:
+    visible: "Liegestütz"
+    timeout: 20000
 - assertVisible: "Liegestütz"

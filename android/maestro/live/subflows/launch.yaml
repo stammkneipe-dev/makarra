@@ -1,9 +1,14 @@
 appId: dev.stammkneipe.makarra.maestro.live
 ---
-# Clears app state and passes the local Worker port. POST_NOTIFICATIONS is not declared in the
-# live manifest, so no notification dialog can appear; the defensive Allow/Zulassen taps stay
-# in 01-strength-workout as harmless no-ops.
-- launchApp:
-    clearState: true
-    arguments:
-      port: "${PORT}"
+# Clears app state and passes the local Worker port. Retry once if Android brings a stale task
+# (for example the launcher) to the front instead of MaestroLiveActivity.
+- retry:
+    maxRetries: 1
+    commands:
+      - launchApp:
+          clearState: true
+          arguments:
+            port: "${PORT}"
+      - extendedWaitUntil:
+          visible: "Mit API-Token anmelden"
+          timeout: 30000
