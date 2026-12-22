@@ -29,7 +29,7 @@ appId: dev.stammkneipe.makarra.maestro.live
     visible: "Kniebeuge mit Langhantel"
     timeout: 15000
 - tapOn: "Kniebeuge mit Langhantel"
-- assertVisible: "Kniebeuge mit Langhantel · Satz 1"
+- assertVisible: "Kniebeuge mit Langhantel · Satz 1 erledigen"
 - assertVisible: "8×"
 - assertVisible: "Körper"
 - tapOn: "Körper"
