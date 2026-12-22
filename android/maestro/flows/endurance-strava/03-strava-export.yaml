@@ -1,0 +1,117 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Configured Strava scene: finished ride export dialog prefills duration, pickers, visibility,
+# preview -> Jetzt senden against the fake API, and reopening the session stays on the sent result.
+# A leftover system crash dialog from an earlier failed run must not cover the app.
+- runFlow:
+    when:
+      visible: ".*(stopping|has stopped|funktioniert nicht mehr|wurde beendet).*"
+    commands:
+      - tapOn:
+          text: "Close app|App schließen|Schließen|OK"
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: endurance-strava
+- extendedWaitUntil:
+    visible: "Heute"
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Fortschritt
+- extendedWaitUntil:
+    visible: "Verlauf"
+    timeout: 10000
+- tapOn: "Verlauf"
+- extendedWaitUntil:
+    visible: "45 min · 21[.,]5 km · 420 kcal"
+    timeout: 10000
+- tapOn: "45 min · 21[.,]5 km · 420 kcal"
+- extendedWaitUntil:
+    visible: "Energie"
+    timeout: 10000
+- tapOn: "Mehr"
+- tapOn: "Zu Strava exportieren"
+- extendedWaitUntil:
+    visible: "Dauer in Minuten"
+    timeout: 10000
+- assertVisible: "Zu Strava exportieren"
+- assertVisible: "06.12.2026"
+- assertVisible: "18:00"
+- assertVisible: "45"
+- assertVisible: "Kann je nach deinem Strava-Konto öffentlich sein."
+
+# Date picker: pick 07.12.2026, then return to the session day 06.12.2026.
+- tapOn: "06.12.2026"
+- extendedWaitUntil:
+    visible: "Datum auswählen"
+    timeout: 10000
+- tapOn:
+    text: "(^|.*\\D)7\\. Dezember 2026.*|^7$"
+- tapOn: "OK"
+- assertVisible: "07.12.2026"
+- tapOn: "07.12.2026"
+- extendedWaitUntil:
+    visible: "Datum auswählen"
+    timeout: 10000
+- tapOn:
+    text: "(^|.*\\D)6\\. Dezember 2026.*|^6$"
+- tapOn: "OK"
+- assertVisible: "06.12.2026"
+
+# Time picker (dial only, no text-input toggle): hour 19, then minute 30.
+# Dial labels are content descriptions with a no-break space ("19\u00a0Std."), hence "." (Java \s does not match it).
+- tapOn: "18:00"
+- extendedWaitUntil:
+    visible: "23.Std\\."
+    timeout: 10000
+- tapOn: "19.Std\\."
+- extendedWaitUntil:
+    visible: "30.Minuten"
+    timeout: 10000
+- tapOn: "30.Minuten"
+- tapOn: "OK"
+- assertVisible: "19:30"
+
+# Duration prefilled from the ride (45) and editable to 50; visibility OnlyMe hides the public hint.
+- tapOn: "45"
+- eraseText: 2
+- inputText: "50"
+- assertVisible: "50"
+- assertVisible: "Kann je nach deinem Strava-Konto öffentlich sein."
+- tapOn: "Nur ich"
+- assertNotVisible: "Kann je nach deinem Strava-Konto öffentlich sein."
+- assertVisible: "Nur ich"
+
+# Preview echoes the confirmed start and duration from the fake API.
+- tapOn: "Vorschau"
+- extendedWaitUntil:
+    visible: "Dauer: 50 Min."
+    timeout: 10000
+- assertVisible: "Rad · 06.12.2026, 19:30"
+- assertVisible: "Jetzt senden"
+- assertNotVisible: "Vorschau"
+
+# Send once; the dialog shows the sent result and no further send action.
+- tapOn: "Jetzt senden"
+- extendedWaitUntil:
+    visible: "Gesendet."
+    timeout: 10000
+- assertNotVisible: "Jetzt senden"
+- assertNotVisible: "Dauer in Minuten"
+- assertNotVisible: "Vorschau"
+- tapOn: "Abbrechen"
+- extendedWaitUntil:
+    visible: "Energie"
+    timeout: 10000
+
+# Reopen the same session: the stored export is shown, no form or second send (duplicate prevented).
+- tapOn: "Mehr"
+- tapOn: "Zu Strava exportieren"
+- extendedWaitUntil:
+    visible: "Gesendet."
+    timeout: 10000
+- assertNotVisible: "Jetzt senden"
+- assertNotVisible: "Dauer in Minuten"
+- assertNotVisible: "Vorschau"

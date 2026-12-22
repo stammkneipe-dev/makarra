@@ -37,6 +37,15 @@ import dev.stammkneipe.makarra.model.SessionProposalEntry
 import dev.stammkneipe.makarra.model.SetEntry
 import dev.stammkneipe.makarra.model.StravaConnection
 import dev.stammkneipe.makarra.model.StravaExportRecord
+import dev.stammkneipe.makarra.model.StravaExportRequest
+import dev.stammkneipe.makarra.model.StravaExportStatus
+import dev.stammkneipe.makarra.model.StravaPreview
+import dev.stammkneipe.makarra.model.StravaPreviewIssue
+import dev.stammkneipe.makarra.model.StravaPreviewRequest
+import dev.stammkneipe.makarra.model.StravaPreviewStart
+import dev.stammkneipe.makarra.model.StravaPreviewStatus
+import dev.stammkneipe.makarra.model.StravaPreviewSummary
+import dev.stammkneipe.makarra.model.StravaStartInput
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.TemplateWrite
@@ -54,6 +63,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.lang.reflect.Proxy
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+
+private const val MAX_UTC_OFFSET_SECONDS = 18 * 3600
 
 private val unsupported: AppApi =
     // SAFETY: the proxy is created for exactly AppApi, so the cast cannot fail.
@@ -618,12 +631,102 @@ class MaestroApi(
 
     override suspend fun stravaConnection(): StravaConnection {
         checkOnline()
-        return StravaConnection(enabled = false, connected = false)
+        return fixture.strava
+    }
+
+    override suspend fun stravaPreview(request: StravaPreviewRequest): StravaPreview {
+        checkOnline()
+        requireStrava()
+        return stravaPreviewFor(request.sessionId, request.start, request.elapsedS)
+    }
+
+    override suspend fun stravaExport(request: StravaExportRequest): StravaExportRecord {
+        checkOnline()
+        requireStrava()
+        if (!fixture.strava.connected) {
+            throw ApiFailure.Conflict(ErrorBody(ErrorCode.Conflict, "Connect Strava first.", null))
+        }
+        val existing = fixture.stravaExports.firstOrNull { it.sessionId == request.sessionId }
+        if (existing != null) {
+            if (existing.status == StravaExportStatus.Sent) return existing
+            throw ApiFailure.Conflict(
+                ErrorBody(ErrorCode.Conflict, "This session already has an export. Check Strava before sending again.", null),
+            )
+        }
+        val preview = stravaPreviewFor(request.sessionId, request.start, request.elapsedS)
+        val summary = preview.summary
+        if (preview.status != StravaPreviewStatus.Ready || summary == null) {
+            throw ApiFailure.Validation(ErrorBody(ErrorCode.Validation, "The export is not ready.", null))
+        }
+        val record =
+            StravaExportRecord(
+                id = "strava-export-${request.sessionId}",
+                sessionId = request.sessionId,
+                sportType = summary.sport,
+                visibility = request.visibility,
+                status = StravaExportStatus.Sent,
+                stravaActivityId = "maestro-activity-${request.sessionId}",
+                createdAt = "2026-12-08T10:00:00Z",
+                updatedAt = "2026-12-08T10:00:00Z",
+            )
+        fixture.stravaExports += record
+        return record
     }
 
     override suspend fun stravaExportRecord(sessionId: String): StravaExportRecord? {
         checkOnline()
-        return null
+        requireStrava()
+        return fixture.stravaExports.firstOrNull { it.sessionId == sessionId }
+    }
+
+    override suspend fun disconnectStrava() {
+        checkOnline()
+        requireStrava()
+        fixture.strava = fixture.strava.copy(connected = false)
+    }
+
+    private fun requireStrava() {
+        if (!fixture.strava.enabled) {
+            throw ApiFailure.NotFound(ErrorBody(ErrorCode.NotFound, "No such route.", null))
+        }
+    }
+
+    private fun stravaPreviewFor(
+        sessionId: String,
+        start: StravaStartInput?,
+        elapsedS: Int?,
+    ): StravaPreview {
+        val session = fixture.sessions.firstOrNull { it.id == sessionId } ?: notFound()
+        if (start == null || elapsedS == null) {
+            val missing = listOfNotNull("start".takeIf { start == null }, "elapsed_s".takeIf { elapsedS == null })
+            return StravaPreview(status = StravaPreviewStatus.Incomplete, missing = missing)
+        }
+        val issues = mutableListOf<StravaPreviewIssue>()
+        val parsed = runCatching { LocalDateTime.parse(start.local) }.getOrNull()
+        if (parsed == null) issues += StravaPreviewIssue("start", "invalid_local")
+        val offsetS = start.utcOffsetS
+        if (offsetS == null || offsetS !in -MAX_UTC_OFFSET_SECONDS..MAX_UTC_OFFSET_SECONDS) {
+            issues += StravaPreviewIssue("start", "invalid_offset")
+        }
+        if (parsed != null && start.local.take(10) != session.performedOn.iso) {
+            issues += StravaPreviewIssue("start", "not_performed_on")
+        }
+        if (elapsedS <= 0) issues += StravaPreviewIssue("elapsed_s", "not_positive")
+        if (issues.isNotEmpty() || parsed == null || offsetS == null) {
+            return StravaPreview(status = StravaPreviewStatus.Invalid, issues = issues)
+        }
+        val offset = ZoneOffset.ofTotalSeconds(offsetS)
+        val startView = StravaPreviewStart(start.local, offsetS, parsed.toInstant(offset).toString())
+        val summary =
+            when (session) {
+                is Session.Strength ->
+                    StravaPreviewSummary("WeightTraining", "Krafttraining", startView, elapsedS)
+                is Session.Bike ->
+                    StravaPreviewSummary("Ride", "Rad", startView, elapsedS, session.session.distanceKm?.let { it * 1000.0 })
+                is Session.Swim ->
+                    StravaPreviewSummary("Swim", "Schwimmen", startView, elapsedS, session.session.distanceM?.toDouble())
+            }
+        return StravaPreview(status = StravaPreviewStatus.Ready, summary = summary)
     }
 
     override suspend fun measurements(
