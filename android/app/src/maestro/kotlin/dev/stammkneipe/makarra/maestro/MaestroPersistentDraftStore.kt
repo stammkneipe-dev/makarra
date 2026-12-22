@@ -8,18 +8,20 @@ import kotlinx.serialization.SerializationException
 
 /**
  * [DraftStore] in the test app's private SharedPreferences, so stopping and relaunching
- * [MaestroActivity] restores the saved draft. `clearState: true` wipes it with the scene;
- * a cleared draft is stored as an empty marker so the scene's initial draft does not return.
+ * [MaestroActivity] restores the saved draft. A launch that passes a scene resets the store
+ * to that scene's draft (or the cleared marker), so flows stay order-independent without
+ * relying on `clearState`; a plain relaunch keeps what the running draft saved last.
  */
 class MaestroPersistentDraftStore(
     context: Context,
     initial: WorkoutDraft? = null,
+    reset: Boolean = false,
 ) : DraftStore {
     private val prefs = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
 
     init {
-        if (!prefs.contains(KEY_DRAFT) && initial != null) {
-            prefs.edit().putString(KEY_DRAFT, encode(initial)).commit()
+        if (reset || !prefs.contains(KEY_DRAFT)) {
+            prefs.edit().putString(KEY_DRAFT, initial?.let(::encode).orEmpty()).commit()
         }
     }
 
