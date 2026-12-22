@@ -75,7 +75,7 @@ describe("strava feature flag", () => {
         STRAVA_TOKEN_KEY: "",
       }),
     ).toBeUndefined();
-    expect(stravaConfig({ STRAVA_CLIENT_ID: "", ...full })).toBeUndefined();
+    expect(stravaConfig({ ...full, STRAVA_CLIENT_ID: "" })).toBeUndefined();
     expect(stravaConfig(full)).toMatchObject({
       clientId: "id",
       clientSecret: "secret",
