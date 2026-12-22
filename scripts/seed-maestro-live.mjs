@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { berlinToday, LIVE_TOKEN, seedSql } from "./maestro-live-fixture.mjs";
+import { berlinToday, LIVE_INTRO_TOKEN, LIVE_TOKEN, seedIntroSql, seedSql } from "./maestro-live-fixture.mjs";
 import { assertLocalWrangler } from "./maestro-live-guard.mjs";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -25,7 +25,8 @@ if (persistTo === undefined && sqlFile === undefined) {
 }
 
 const tokenHash = createHash("sha256").update(LIVE_TOKEN).digest("hex");
-const sql = seedSql(tokenHash, berlinToday());
+const introTokenHash = createHash("sha256").update(LIVE_INTRO_TOKEN).digest("hex");
+const sql = seedSql(tokenHash, berlinToday()) + seedIntroSql(introTokenHash);
 const scratch = mkdtempSync(join(tmpdir(), "maestro-live-seed-"));
 const targetSql = sqlFile === undefined ? join(scratch, "seed.sql") : resolve(sqlFile);
 

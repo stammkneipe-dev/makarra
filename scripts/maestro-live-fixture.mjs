@@ -8,6 +8,11 @@ export const LIVE_PLAN_ID = "maestro-live-plan";
 export const LIVE_PLAN_TITLE = "Maestro Live Plan";
 export const LIVE_TOKEN = "ft_MaestroLiveToken0123456789abcdefghijklmnopq";
 
+/** A second, fresh account (no sessions, no program run) so the intro shows in live mode. */
+export const LIVE_INTRO_USER_ID = "maestro-live-intro";
+export const LIVE_INTRO_EMAIL = "maestro-live-intro@example.invalid";
+export const LIVE_INTRO_TOKEN = "ft_MaestroLiveIntroToken0123456789abcdefghijklmn";
+
 /** Today's date in Europe/Berlin, matching the Worker's berlinToday(). */
 export function berlinToday(now = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
@@ -48,5 +53,28 @@ INSERT INTO plan_exercises (id, plan_id, exercise_id, position, notes) VALUES
 
 INSERT INTO plan_sets (id, plan_exercise_id, set_number, reps, weight_kg, rest_seconds, warmup) VALUES
   ('${LIVE_PLAN_ID}-set-1', '${LIVE_PLAN_ID}-ex-1', 1, 8, NULL, 120, 0);
+`;
+}
+
+/** The fresh intro account: a user and a token, no sessions, no plans, no program run. */
+export function seedIntroSql(tokenHash) {
+  const createdAt = "2026-12-01T08:00:00.000Z";
+  return `PRAGMA foreign_keys = ON;
+
+DELETE FROM plans WHERE user_id = '${LIVE_INTRO_USER_ID}';
+DELETE FROM sessions_data WHERE user_id = '${LIVE_INTRO_USER_ID}';
+DELETE FROM bodyweight WHERE user_id = '${LIVE_INTRO_USER_ID}';
+DELETE FROM profiles WHERE user_id = '${LIVE_INTRO_USER_ID}';
+DELETE FROM api_tokens WHERE user_id = '${LIVE_INTRO_USER_ID}';
+DELETE FROM users WHERE id = '${LIVE_INTRO_USER_ID}';
+
+INSERT INTO users (id, email, created_at) VALUES
+  ('${LIVE_INTRO_USER_ID}', '${LIVE_INTRO_EMAIL}', '${createdAt}');
+
+INSERT INTO profiles (user_id, display_name, weekly_strength_target, updated_at) VALUES
+  ('${LIVE_INTRO_USER_ID}', 'Maestro Intro', 2, '${createdAt}');
+
+INSERT INTO api_tokens (token_hash, user_id, name, created_at) VALUES
+  ('${tokenHash}', '${LIVE_INTRO_USER_ID}', 'Maestro Intro', '${createdAt}');
 `;
 }
