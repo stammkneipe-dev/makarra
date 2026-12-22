@@ -54,6 +54,24 @@ export async function activeGym(
   return raw === null ? undefined : gymRowSchema.parse(raw);
 }
 
+/** Whether the user has any gym profile, active or not; drives the first-gym default. */
+export async function hasGym(db: Readonly<D1Database>, userId: string): Promise<boolean> {
+  const row = await db
+    .prepare("SELECT 1 FROM gyms WHERE user_id = ?1 LIMIT 1")
+    .bind(userId)
+    .first();
+
+  return row !== null;
+}
+
+/** Clears the active choice without deleting profiles; idempotent for the owning user. */
+export async function clearActiveGym(db: Readonly<D1Database>, userId: string): Promise<void> {
+  await db
+    .prepare("UPDATE gyms SET is_active = 0 WHERE user_id = ?1 AND is_active = 1")
+    .bind(userId)
+    .run();
+}
+
 /** Returns false when the user already has a gym with that name. */
 export async function insertGym(
   db: Readonly<D1Database>,

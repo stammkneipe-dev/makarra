@@ -15068,6 +15068,32 @@
         }
       }
     },
+    "/api/gyms/active": {
+      "delete": {
+        "summary": "Clear the active gym choice",
+        "description": "Idempotently clears the active flag for the current user without deleting any gym profiles. The next newly created gym stays inactive while profiles already exist.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No active gym"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/entitlement": {
       "get": {
         "summary": "The caller's tier with a signed proof from stammkneipe-billing",
