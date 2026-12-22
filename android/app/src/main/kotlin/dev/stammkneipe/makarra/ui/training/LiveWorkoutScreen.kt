@@ -386,8 +386,8 @@ private fun StartScreen(
                         context.packageName,
                         PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()),
                     ).requestedPermissions
-                    ?.contains(Manifest.permission.POST_NOTIFICATIONS) == true
-            }.getOrDefault(false)
+                    ?.contains(Manifest.permission.POST_NOTIFICATIONS) != false
+            }.getOrDefault(true)
         }
     val start = {
         val granted =
