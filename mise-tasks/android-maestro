@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+#MISE description="Lokale Android-Maestro-Regression auf genau einem verbundenen Gerät (baut isolierte Test-APK)"
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+android_dir="$repo_root/android"
+
+if [ -z "${ANDROID_HOME:-}" ] && [ -d "$HOME/Library/Android/sdk" ]; then
+    export ANDROID_HOME="$HOME/Library/Android/sdk"
+fi
+
+case "${1:-}" in
+    -h|--help)
+        exec "$android_dir/scripts/maestro_local.sh" "$@"
+        ;;
+esac
+
+java_is_21() {
+    [ -n "${1:-}" ] && [ -x "$1/bin/java" ] && "$1/bin/java" -version 2>&1 | head -n 1 | grep -q '"21\.'
+}
+if ! java_is_21 "${JAVA_HOME:-}"; then
+    for candidate in "$HOME/.local/share/mise/installs/java"/temurin-21* "$HOME/.local/share/mise/installs/java"/*21* "/Applications/Android Studio.app/Contents/jbr/Contents/Home"; do
+        if java_is_21 "$candidate"; then
+            export JAVA_HOME="$candidate"
+            break
+        fi
+    done
+fi
+if ! java_is_21 "${JAVA_HOME:-}"; then
+    printf 'maestro: Fehler: JDK 21 nicht gefunden. JAVA_HOME auf JDK 21 setzen (z. B. mise where java@temurin-21).\n' >&2
+    exit 1
+fi
+
+if [ "${MAKARRA_MAESTRO_SKIP_BUILD:-0}" != "1" ]; then
+    (cd "$android_dir" && ./gradlew --console=plain -q :app:assembleFossMaestro)
+fi
+exec "$android_dir/scripts/maestro_local.sh" "$@"

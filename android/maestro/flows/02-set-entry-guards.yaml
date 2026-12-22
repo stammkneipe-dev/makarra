@@ -1,0 +1,70 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Shape, backspace and hidden-buffer regression for #491/#492 on the isolated test APK.
+# ASCII input/backspace are hardware key events, not Gboard composition; see docs/android/maestro.md.
+- launchApp:
+    clearState: true
+- assertVisible: "8×"
+- assertVisible: "60 kg"
+
+# Reps keep at most three digits; an over-shape keystroke is ignored whole.
+- tapOn: "8×"
+- assertVisible: "Wiederholungen"
+- eraseText: 1
+- inputText: "1"
+- inputText: "2"
+- inputText: "3"
+- assertVisible: "123"
+- inputText: "4"
+- assertVisible: "123"
+- assertNotVisible: "1234"
+# Backspaces delete exactly one character each.
+- pressKey: backspace
+- assertVisible: "12"
+- pressKey: backspace
+- assertVisible: "1"
+- pressKey: backspace
+- assertNotVisible: "1"
+- assertNotVisible: "0"
+
+# Weight: clear 60, type six digits; only four whole digits stay, nothing hidden.
+- tapOn: "60 kg"
+- assertVisible: "Gewicht in kg"
+- assertVisible: "60"
+- eraseText: 2
+- assertVisible: "Körper"
+- inputText: "1"
+- inputText: "2"
+- inputText: "3"
+- inputText: "4"
+- assertVisible: "1234"
+- inputText: "5"
+- inputText: "6"
+- assertVisible: "1234"
+- assertNotVisible: "12345"
+- assertNotVisible: "123456"
+# Four backspaces clear four characters; extra backspaces reveal no hidden digits or 0.
+- pressKey: backspace
+- pressKey: backspace
+- pressKey: backspace
+- pressKey: backspace
+- assertVisible: "Körper"
+- assertNotVisible: "1234"
+- pressKey: backspace
+- pressKey: backspace
+- assertVisible: "Körper"
+- assertNotVisible: "0"
+
+# Comma decimals: at most two fractional digits, extra digits ignored whole.
+- inputText: "6"
+- inputText: "2"
+- inputText: ","
+- inputText: "5"
+- assertVisible: "62,5"
+- inputText: "9"
+- assertVisible: "62,59"
+- inputText: "8"
+- assertVisible: "62,59"
+- assertNotVisible: "62,598"
+- pressKey: backspace
+- assertVisible: "62,5"

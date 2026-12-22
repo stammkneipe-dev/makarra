@@ -1,0 +1,65 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Local-only Maestro regression for #491/#492 on the isolated test APK.
+# Maestro injects ASCII digits, comma and backspace as per-character hardware key events
+# (InputInjector.pressKeyCode, 75 ms each). It never drives Gboard or its composing IME.
+- launchApp:
+    clearState: true
+- assertVisible: "Maestro-Training"
+- assertVisible: "Bankdrücken"
+- assertVisible: "8×"
+- assertVisible: "60 kg"
+
+# Reps: type 12, delete one character to 1; no stale digit returns.
+- tapOn: "8×"
+- assertVisible: "Wiederholungen"
+- eraseText: 1
+- inputText: "1"
+- assertVisible: "1"
+- inputText: "2"
+- assertVisible: "12"
+- pressKey: backspace
+- assertVisible: "1"
+- assertNotVisible: "12"
+- assertVisible: "1×"
+
+# Direct switch to weight: clear 60, extra backspace stays empty without a revived 0.
+- tapOn: "60 kg"
+- assertVisible: "Gewicht in kg"
+- assertVisible: "60"
+- eraseText: 2
+- assertVisible: "Körper"
+- assertNotVisible: "0"
+- pressKey: backspace
+- assertVisible: "Körper"
+- assertNotVisible: "0"
+
+# Comma decimal entered per keystroke, then direct switches both ways keep the value.
+- inputText: "6"
+- inputText: "2"
+- inputText: ","
+- assertVisible: "62,"
+- inputText: "5"
+- assertVisible: "62,5"
+- tapOn: "1×"
+- assertVisible: "Wiederholungen"
+- assertVisible: "1"
+- tapOn: "62,5 kg"
+- assertVisible: "Gewicht in kg"
+- assertVisible: "62,5"
+
+# Confirm the set and check the done row (draft values, read-only).
+- tapOn: "Bankdrücken · Satz 1 erledigen"
+- assertVisible: "1×"
+- assertVisible: "62,5 kg"
+- assertNotVisible: "Wiederholungen"
+
+# Finish locally and check the NewStrengthSession body the finisher would have POSTed.
+- tapOn: "Training beenden"
+- assertVisible: "Training beenden?"
+- assertVisible: "Alle Sätze erledigt."
+- tapOn: "Beenden"
+- assertVisible: "Maestro-Beleg"
+- assertVisible: "MAESTRO-SAVED exercises=1"
+- assertVisible: "MAESTRO-SAVED exercise=bench-press sets=1"
+- assertVisible: "MAESTRO-SAVED set=1 reps=1 kg=62.5"
