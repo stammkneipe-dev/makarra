@@ -1,6 +1,13 @@
 appId: dev.stammkneipe.makarra.maestro
 ---
 # Baseline scene without Strava config: the Einstellungen account section hides Strava.
+# A leftover system crash dialog from an earlier failed run must not cover the app.
+- runFlow:
+    when:
+      visible: ".*(stopping|has stopped|funktioniert nicht mehr|wurde beendet).*"
+    commands:
+      - tapOn:
+          text: "Close app|App schließen|Schließen|OK"
 - launchApp:
     clearState: true
 - extendedWaitUntil:

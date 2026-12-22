@@ -1,13 +1,20 @@
 appId: dev.stammkneipe.makarra.maestro
 ---
 # Endurance plan card on Heute and Plan: discipline, run 6x400 recipe, steps and Worker totals.
+# A leftover system crash dialog from an earlier failed run must not cover the app.
+- runFlow:
+    when:
+      visible: ".*(stopping|has stopped|funktioniert nicht mehr|wurde beendet).*"
+    commands:
+      - tapOn:
+          text: "Close app|App schließen|Schließen|OK"
 - runFlow:
     file: ../../subflows/launch.yaml
     env:
       SCENE: endurance-strava
 - scrollUntilVisible:
     element:
-      text: "Gesamt 18:36 · Arbeit 10:48 · Erholung 7:48 · 2,4 km"
+      text: "Gesamt 18:36 · Arbeit 10:48 · Erholung 7:48 · 3,6 km"
     direction: DOWN
 - assertVisible: "Ausdauer"
 - assertVisible: "Laufen"

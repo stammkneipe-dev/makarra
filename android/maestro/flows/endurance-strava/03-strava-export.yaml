@@ -2,6 +2,13 @@ appId: dev.stammkneipe.makarra.maestro
 ---
 # Configured Strava scene: finished ride export dialog prefills duration, pickers, visibility,
 # preview -> Jetzt senden against the fake API, and reopening the session stays on the sent result.
+# A leftover system crash dialog from an earlier failed run must not cover the app.
+- runFlow:
+    when:
+      visible: ".*(stopping|has stopped|funktioniert nicht mehr|wurde beendet).*"
+    commands:
+      - tapOn:
+          text: "Close app|App schließen|Schließen|OK"
 - runFlow:
     file: ../../subflows/launch.yaml
     env:
