@@ -1,0 +1,39 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Endurance plan card on Heute and Plan: discipline, run 6x400 recipe, steps and Worker totals.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: endurance-strava
+- scrollUntilVisible:
+    element:
+      text: "Gesamt 18:36 · Arbeit 10:48 · Erholung 7:48 · 2,4 km"
+    direction: DOWN
+- assertVisible: "Ausdauer"
+- assertVisible: "Laufen"
+- assertVisible: "6×400 m mit Trabpause"
+- assertVisible: "6 ×"
+- assertVisible: "Arbeit"
+- assertVisible: "400 m · 4:30/km"
+- assertVisible: "Erholung"
+- assertVisible: "200 m · 6:30/km"
+- assertVisible: "Gesamt 18:36 · Arbeit 10:48 · Erholung 7:48 · 2,4 km"
+
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Plan
+- scrollUntilVisible:
+    element:
+      text: "Gesamt 18:36 · Arbeit 10:48 · Erholung 7:48 · 2,4 km"
+    direction: DOWN
+- assertVisible: 'Dienstag, 8. Dez.'
+- assertVisible: "Ausdauer"
+- assertVisible: "Laufen"
+- assertVisible: "6×400 m mit Trabpause"
+- assertVisible: "6 ×"
+- assertVisible: "Arbeit"
+- assertVisible: "400 m · 4:30/km"
+- assertVisible: "Erholung"
+- assertVisible: "200 m · 6:30/km"
+- assertVisible: "Gesamt 18:36 · Arbeit 10:48 · Erholung 7:48 · 2,4 km"

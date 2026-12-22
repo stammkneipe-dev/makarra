@@ -1,0 +1,33 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Baseline scene without Strava config: the Einstellungen account section hides Strava.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Heute"
+    timeout: 10000
+- tapOn: "Profil öffnen"
+- extendedWaitUntil:
+    visible: "Henry Maestro"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Einstellungen"
+    direction: DOWN
+- tapOn: "Einstellungen"
+- scrollUntilVisible:
+    element:
+      text: "Konto"
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      text: "Stufe"
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      text: "Daten exportieren"
+    direction: DOWN
+- assertVisible: "Daten exportieren"
+- assertNotVisible: "Strava"
+- assertNotVisible: "Mit Strava verbinden"
+- assertNotVisible: "Verbunden"
