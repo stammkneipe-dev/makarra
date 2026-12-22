@@ -166,6 +166,35 @@ extension HealthStore {
     }
 }
 
+#if MAKARRA_DEVICE_TEST_HOST
+/// Device test host: demo/in-memory only. Every HealthKit operation is denied or a no-op, so
+/// neither demo screens nor App Intents can touch the device Health store.
+struct SystemHealthStore: HealthStore {
+    var isAvailable: Bool { false }
+
+    func requestAccess(_ scope: HealthScope) async -> Bool { false }
+
+    func requestAccess(_ scopes: Set<HealthScope>) async -> Bool { false }
+
+    func writeStatus(_ scope: HealthScope) -> HealthWriteStatus { .notAsked }
+
+    func rides(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthRide> {
+        HealthBatch(items: [], anchor: Data())
+    }
+
+    func swims(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthSwim> {
+        HealthBatch(items: [], anchor: Data())
+    }
+
+    func weights(since: Date, after anchor: Data?) async throws -> HealthBatch<HealthWeight> {
+        HealthBatch(items: [], anchor: Data())
+    }
+
+    func saveStrength(start: Date, end: Date, syncIdentifier: String) async throws {}
+
+    func saveWeight(kg: Double, at date: Date) async throws {}
+}
+#else
 struct SystemHealthStore: HealthStore {
     private let store = HKHealthStore()
 
@@ -327,3 +356,4 @@ struct SystemHealthStore: HealthStore {
         try NSKeyedArchiver.archivedData(withRootObject: anchor, requiringSecureCoding: true)
     }
 }
+#endif

@@ -1,5 +1,11 @@
 # XcodeGen spec. `xcodegen generate --spec project.yml` writes Makarra.xcodeproj, which is not committed.
 name: Makarra
+# DeviceTest signs and builds the isolated test host for a physical iPhone; Debug and Release
+# (App Store/TestFlight) stay untouched.
+configs:
+  Debug: debug
+  Release: release
+  DeviceTest: debug
 options:
   deploymentTarget:
     iOS: "26.0"
@@ -71,6 +77,45 @@ targets:
         Debug:
           # Turns on the loopback-only ATS exception in Makarra/Support/Info.plist.
           INFOPLIST_PREPROCESSOR_DEFINITIONS: MAKARRA_LOOPBACK_HTTP=1
+  # Isolated physical-device test host: own bundle id, own display name, no widgets/watch
+  # extensions, no App Group, no HealthKit entitlement, and only the forced demo/in-memory path.
+  MakarraDeviceTest:
+    type: application
+    platform: iOS
+    sources:
+      - path: Makarra
+        excludes:
+          - Support/Info.plist
+          - Support/Makarra.entitlements
+      - path: Shared
+      - path: ../brand/body-map/body-map.svg
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra.uitest-host
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_KEY_CFBundleDisplayName: Makarra Test
+        GENERATE_INFOPLIST_FILE: true
+        INFOPLIST_FILE: MakarraDeviceTest/Support/Info.plist
+        INFOPLIST_PREPROCESS: true
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UIRequiresFullScreen: true
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Makarra sichert dein Trainingsbild in Fotos. Makarra liest deine Mediathek nicht."
+        INFOPLIST_KEY_NSCameraUsageDescription: "Makarra nutzt die Kamera für ein Foto nach dem Training. Das Foto bleibt auf deinem iPhone."
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: true
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIconPaper AppIconGraphite AppIconOrange"
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: false
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.healthcare-fitness
+        CODE_SIGN_ENTITLEMENTS: MakarraDeviceTest/Support/MakarraDeviceTest.entitlements
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: NFA76YYT27
+        CODE_SIGN_IDENTITY: "Apple Development"
+      configs:
+        DeviceTest:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG MAKARRA_DEVICE_TEST_HOST"
+          INFOPLIST_PREPROCESSOR_DEFINITIONS: MAKARRA_DEVICE_TEST_HOST=1
   MakarraWidgets:
     type: app-extension
     platform: iOS
@@ -170,6 +215,23 @@ targets:
         SWIFT_EMIT_LOC_STRINGS: false
         GENERATE_INFOPLIST_FILE: true
         TEST_TARGET_NAME: Makarra
+  MakarraDeviceUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: MakarraUITests
+    dependencies:
+      - target: MakarraDeviceTest
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra.uitest-host.uitests
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_EMIT_LOC_STRINGS: false
+        GENERATE_INFOPLIST_FILE: true
+        TEST_TARGET_NAME: MakarraDeviceTest
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: NFA76YYT27
+        CODE_SIGN_IDENTITY: "Apple Development"
 schemes:
   Makarra:
     build:
@@ -194,6 +256,17 @@ schemes:
       region: DE
       targets:
         - MakarraUITests
+  MakarraDeviceUITests:
+    build:
+      targets:
+        MakarraDeviceTest: all
+        MakarraDeviceUITests: [test]
+    test:
+      config: DeviceTest
+      language: de
+      region: DE
+      targets:
+        - MakarraDeviceUITests
   MakarraWatch:
     build:
       targets:
