@@ -54,6 +54,8 @@ appId: dev.stammkneipe.makarra.maestro
     text: "72,6"
     below: "Wiegen"
 
+# The IME covers the lower half of the nested form; close it before saving.
+- hideKeyboard
 - tapOn: "Sichern"
 - extendedWaitUntil:
     visible: "72,6 kg"
