@@ -1,16 +1,17 @@
 appId: dev.stammkneipe.makarra.maestro
 ---
-# Offline finish must queue the finished workout in the outbox; returning online must post it once.
-# The offline launch seeds the mirror, then every live API call fails with ApiFailure.Network.
+# Offline finish keeps the draft and its clientRequestId (PLAN.md section 7; FinishWorkout.kt:91).
+# Going online and retrying the finish posts the same draft once and stores the set in Verlauf.
 - runFlow:
     file: ../../subflows/launch.yaml
     env:
       SCENE: offline-sync
 - extendedWaitUntil:
-    visible: "Offline. Die App zeigt den letzten Stand."
-    timeout: 10000
-- extendedWaitUntil:
     visible: "Oberkörper A"
+    timeout: 10000
+- openLink: "makarra-maestro://connectivity/offline"
+- extendedWaitUntil:
+    visible: "Offline. Die App zeigt den letzten Stand."
     timeout: 10000
 # Start today's cached plan, complete its single set and finish the workout offline.
 - tapOn: "Starten"
@@ -25,12 +26,28 @@ appId: dev.stammkneipe.makarra.maestro
 - assertVisible: "Training beenden?"
 - assertVisible: "Alle Sätze erledigt."
 - tapOn: "Beenden"
-# Going online re-runs the session launch check. Opening Verlauf flushes the outbox and reads the
-# server list: the queued strength session must appear once with its persisted set.
+# Offline finish shows the retry notice and keeps the draft and its set.
+- extendedWaitUntil:
+    visible: "Der Server ist nicht erreichbar. Das Training bleibt gespeichert, versuche es gleich noch einmal."
+    timeout: 10000
+- assertVisible: "Oberkörper A"
+- assertVisible: "Bankdrücken"
+- assertVisible: "8×"
+- assertVisible: "60 kg"
+# Returning online and retrying posts the saved draft once; the session is in Verlauf with its set.
 - openLink: "makarra-maestro://connectivity/online"
 - extendedWaitUntil:
     notVisible: "Offline. Die App zeigt den letzten Stand."
     timeout: 10000
+- tapOn: "Training beenden"
+- assertVisible: "Training beenden?"
+- assertVisible: "Alle Sätze erledigt."
+- tapOn: "Beenden"
+- extendedWaitUntil:
+    visible: "Teilen"
+    timeout: 10000
+- tapOn: "Teilen"
+- tapOn: "OK"
 - runFlow:
     file: ../../subflows/tab.yaml
     env:

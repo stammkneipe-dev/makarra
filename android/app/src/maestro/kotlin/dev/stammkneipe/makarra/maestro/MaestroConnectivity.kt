@@ -9,8 +9,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Maestro-only content link `makarra-maestro://connectivity/online` (and `offline`) that flips the
- * scene's fake API [MaestroFixture.offline] flag without restarting the in-memory graph. Going online
- * re-runs the launch check like the app's reconnect on resume; the caller still drives any UI action.
+ * scene's fake API [MaestroFixture.offline] flag without restarting the in-memory graph. Each switch
+ * re-runs the launch check like reconnect on resume, so the offline banner follows the flag; flows can
+ * cache Heute/Plan online first and then switch offline.
  */
 object MaestroConnectivity {
     private const val SCHEME = "makarra-maestro"
@@ -37,6 +38,6 @@ object MaestroConnectivity {
                 else -> return
             }
         fixture?.offline = !online
-        if (online) graph?.let { target -> CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { target.session.restore() } }
+        graph?.let { target -> CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { target.session.restore() } }
     }
 }

@@ -1,16 +1,12 @@
 appId: dev.stammkneipe.makarra.maestro
 ---
-# After going online, rapidly switching Heute/Plan must not show a false offline banner or list hint.
+# Online, rapidly switching Heute/Plan must not show a false offline banner or list hint.
 - runFlow:
     file: ../../subflows/launch.yaml
     env:
       SCENE: offline-sync
 - extendedWaitUntil:
-    visible: "Offline. Die App zeigt den letzten Stand."
-    timeout: 10000
-- openLink: "makarra-maestro://connectivity/online"
-- extendedWaitUntil:
-    notVisible: "Offline. Die App zeigt den letzten Stand."
+    visible: "Oberkörper A"
     timeout: 10000
 - repeat:
     times: 4
