@@ -10,18 +10,20 @@ OpenRouter oder OpenCode Go: URL, Schlüssel und Modell wechseln. Die HTTPS-Basi
 
 ## Ablauf
 
-Kraft und Einstellungen öffnen denselben Chat. Beim ersten Start kann der Nutzer auf der Planseite den KI-Coach wählen. Häufigkeit, Geräte und Wochenziel gehen erst nach Zustimmung mit der Bitte um einen Plan an den Worker. Die lokale Empfehlung bleibt verfügbar. Die Karte „Diesen Plan starten“ startet ein Programm. Ein Wechsel beendet den angezeigten Lauf und ist wie Beenden und Löschen rot. Ein fertiges Einzeltraining ergibt einen Plan für ein Datum. Offline führt eine Schaltfläche zu `/mcp-setup`.
+Kraft und Einstellungen öffnen denselben Chat. Die lokale Empfehlung bleibt verfügbar. Die Karte „Diesen Plan starten“ startet ein Programm. Ein Wechsel beendet den angezeigten Lauf und ist wie Beenden und Löschen rot. Ein fertiges Einzeltraining ergibt einen Plan für ein Datum. Offline führt eine Schaltfläche zu `/mcp-setup`.
+
+Der KI-Coach wird seit der Einführung direkt nach dem Health-Schritt angeboten („Wie willst du planen?“). Wer den Coach wählt, stimmt zu und die App sendet einen Kickoff statt einer eigenen Nachricht: `POST /messages` mit `{"id":"<UUID>","message":"","kickoff":"onboarding"}`. Der Worker ersetzt die leere Nachricht durch eine feste Anweisung (der Client schickt nie Prompttext), die die Themenprüfung besteht und das Modell einen Auftakt erzeugen lässt: Es fragt nach Trainingshäufigkeit, Ziel und Ort/Geräten. Der Auftakt zählt normal gegen die Limits und wird mit leerer Nutzernachricht im Verlauf gespeichert. Danach läuft der Chat wie gewohnt bis zur Karte „Diesen Plan starten“. Ohne Zustimmung, offline oder bei erschöpften Limits zeigt die App die Selbst-Planung an.
 
 Alle Pfade unter `/api/coach` verwenden Bearer-Auth oder die Sitzung (Schreibzugriffe mit gleicher Origin). Antworten sind privat und werden nicht gecacht. Keine Änderungen an bestehenden Routen.
 
-| Methode und Pfad                  | Inhalt                                                                                                           |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `GET /status`                     | `available`, `remaining`, `consent`, `provider` mit `id`, `name`, `region`, `privacy`, `zdr`                     |
-| `PUT /consent`                    | `{"provider":"https://ai-gateway.vercel.sh/v1"}` nach ausdrücklicher Zustimmung                                  |
-| `DELETE /consent`                 | Einwilligung, Verlauf und Karten entfernen                                                                       |
-| `GET /history`, `DELETE /history` | Letzte 20 Nachrichtenpaare bzw. gesamten Verlauf und Karten löschen                                              |
-| `POST /messages`                  | `{"id":"<UUID>","message":"…","onboarding":{"frequency":2,"equipment":"Gym","target":2}}`; `onboarding` optional |
-| `POST /confirm`, `POST /dismiss`  | `{"token":"<UUID>"}`; nie Aktionsparameter vom Client                                                            |
+| Methode und Pfad                  | Inhalt                                                                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /status`                     | `available`, `remaining`, `consent`, `provider` mit `id`, `name`, `region`, `privacy`, `zdr`                                                      |
+| `PUT /consent`                    | `{"provider":"https://ai-gateway.vercel.sh/v1"}` nach ausdrücklicher Zustimmung                                                                   |
+| `DELETE /consent`                 | Einwilligung, Verlauf und Karten entfernen                                                                                                        |
+| `GET /history`, `DELETE /history` | Letzte 20 Nachrichtenpaare bzw. gesamten Verlauf und Karten löschen                                                                               |
+| `POST /messages`                  | `{"id":"<UUID>","message":"…","onboarding":{"frequency":2,"equipment":"Gym","target":2}}`; `onboarding` optional; `kickoff:"onboarding"` optional |
+| `POST /confirm`, `POST /dismiss`  | `{"token":"<UUID>"}`; nie Aktionsparameter vom Client                                                                                             |
 
 Die Nachrichten-ID verhindert eine zweite Reservierung. D1 prüft in einem bedingten INSERT das rollende Minutenlimit (5), das Tageslimit (50) und die globale Grenze (1.000, jeweils Europe/Berlin). Maximal 1.000 Zeichen. Auch abgelehnte und fehlgeschlagene Anfragen verbrauchen einen Platz. Der tägliche Cron entfernt Nutzungsdaten nach zwei Tagen und abgelaufene Karten. Die Kontolöschung greift über Fremdschlüssel.
 

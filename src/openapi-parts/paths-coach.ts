@@ -29,8 +29,10 @@ const message = {
   required: ["id", "message"],
   properties: {
     id: uuid,
-    message: { type: "string", maxLength: 1000, minLength: 1 },
+    // Empty only for a kickoff, where the server supplies the instruction.
+    message: { type: "string", maxLength: 1000 },
     onboarding,
+    kickoff: { type: "string", enum: ["onboarding"] },
   },
 };
 

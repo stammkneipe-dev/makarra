@@ -6017,8 +6017,7 @@
                   },
                   "message": {
                     "type": "string",
-                    "maxLength": 1000,
-                    "minLength": 1
+                    "maxLength": 1000
                   },
                   "onboarding": {
                     "type": "object",
@@ -6040,6 +6039,10 @@
                         "maxLength": 50
                       }
                     }
+                  },
+                  "kickoff": {
+                    "type": "string",
+                    "enum": ["onboarding"]
                   }
                 }
               }
