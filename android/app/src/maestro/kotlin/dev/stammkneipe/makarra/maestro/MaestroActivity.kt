@@ -40,8 +40,12 @@ class MaestroActivity : MakarraActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Mark the fake account as seen so first-run onboarding never covers a scene.
-        getSharedPreferences("onboarding", MODE_PRIVATE).edit().putBoolean("seen.maestro", true).commit()
+        val scene = intent?.getStringExtra(EXTRA_SCENE) ?: intent?.getStringExtra(EXTRA_SCENE_LEGACY)
+        // Every scene keeps the fake account seen, so first-run onboarding never covers it — except
+        // the onboarding scene itself, which drives the intro end to end.
+        if (scene != ONBOARDING_SCENE) {
+            getSharedPreferences("onboarding", MODE_PRIVATE).edit().putBoolean("seen.maestro", true).commit()
+        }
         super.onCreate(savedInstanceState)
     }
 
@@ -104,5 +108,6 @@ class MaestroActivity : MakarraActivity() {
 
         const val EXTRA_SCENE = "scene"
         const val EXTRA_SCENE_LEGACY = "dev.stammkneipe.makarra.maestro.SCENE"
+        const val ONBOARDING_SCENE = "onboarding"
     }
 }

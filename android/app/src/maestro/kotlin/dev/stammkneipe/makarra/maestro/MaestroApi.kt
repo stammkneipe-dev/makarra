@@ -3,6 +3,7 @@ package dev.stammkneipe.makarra.maestro
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.ApiTokenInfo
 import dev.stammkneipe.makarra.model.Bodyweight
+import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.CodeRedemption
 import dev.stammkneipe.makarra.model.Entitlement
 import dev.stammkneipe.makarra.model.ErrorBody
@@ -23,6 +24,7 @@ import dev.stammkneipe.makarra.model.NewBikeSession
 import dev.stammkneipe.makarra.model.NewBodyweight
 import dev.stammkneipe.makarra.model.NewMeasurement
 import dev.stammkneipe.makarra.model.NewStrengthSession
+import dev.stammkneipe.makarra.model.NextProgramWorkout
 import dev.stammkneipe.makarra.model.PersonalBest
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanEditing
@@ -30,7 +32,10 @@ import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.ProfilePatch
 import dev.stammkneipe.makarra.model.Program
+import dev.stammkneipe.makarra.model.ProgramEquipment
+import dev.stammkneipe.makarra.model.ProgramExperience
 import dev.stammkneipe.makarra.model.ProgramRun
+import dev.stammkneipe.makarra.model.ProgramRunStatus
 import dev.stammkneipe.makarra.model.Progression
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.SessionExercise
@@ -59,6 +64,8 @@ import dev.stammkneipe.makarra.network.AiReceipt
 import dev.stammkneipe.makarra.network.AiReply
 import dev.stammkneipe.makarra.network.AiStatus
 import dev.stammkneipe.makarra.network.AppApi
+import dev.stammkneipe.makarra.network.CoachEvent
+import dev.stammkneipe.makarra.network.CoachStep
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -511,12 +518,13 @@ class MaestroApi(
 
     override suspend fun programs(locale: String): List<Program> {
         checkOnline()
-        return emptyList()
+        if (fixture.programs.isNotEmpty()) return fixture.programs
+        return builtinPrograms()
     }
 
     override suspend fun currentProgramRun(): ProgramRun? {
         checkOnline()
-        return null
+        return fixture.programRun
     }
 
     override suspend fun bodyweight(): List<Bodyweight> {
@@ -852,7 +860,8 @@ class MaestroApi(
 
     override suspend fun aiStatus(): AiStatus {
         checkOnline()
-        return AiStatus(available = false, consent = false, provider = null)
+        if (!fixture.coachAvailable) return AiStatus(available = false, consent = false, provider = null)
+        return AiStatus(available = true, consent = fixture.coachConsented, provider = COACH_PROVIDER)
     }
 
     override suspend fun aiHistory(): AiHistory {
@@ -862,11 +871,15 @@ class MaestroApi(
 
     override suspend fun aiClear(revoke: Boolean) {
         checkOnline()
+        fixture.coachConsented = false
+        fixture.kickoffCount = 0
+        fixture.programRun = null
     }
 
     override suspend fun aiConsent(provider: dev.stammkneipe.makarra.network.AiProvider): AiReceipt {
         checkOnline()
-        return AiReceipt(ok = false)
+        fixture.coachConsented = true
+        return AiReceipt(ok = true)
     }
 
     override suspend fun aiSend(
@@ -875,7 +888,7 @@ class MaestroApi(
         kickoff: Boolean,
     ): AiReply {
         checkOnline()
-        throw ApiFailure.Http(503, ErrorBody(ErrorCode.Internal, "maestro: coach offline", null))
+        return answer(kickoff)
     }
 
     override fun aiStream(
@@ -884,9 +897,16 @@ class MaestroApi(
         kickoff: Boolean,
     ): Flow<dev.stammkneipe.makarra.network.CoachEvent> {
         if (fixture.offline) throw ApiFailure.Network(IOException("maestro offline"))
+        if (kickoff) {
+            // The intro sends the kickoff only after consent; a kickoff before consent is a client bug.
+            check(fixture.coachConsented) { "maestro: kickoff before consent" }
+            fixture.kickoffCount += 1
+        }
+        val reply = answer(kickoff)
         return flowOf(
-            dev.stammkneipe.makarra.network.CoachEvent
-                .Failed(dev.stammkneipe.makarra.network.CoachOffline.ProviderError),
+            CoachEvent.Status(CoachStep.Thinking),
+            CoachEvent.Delta(reply.text),
+            CoachEvent.Done(reply),
         )
     }
 
@@ -895,7 +915,94 @@ class MaestroApi(
         accept: Boolean,
     ): AiReceipt {
         checkOnline()
-        return AiReceipt(ok = false)
+        if (accept && card.kind == "start") fixture.programRun = startedRun()
+        return AiReceipt(ok = true)
+    }
+
+    /** The kickoff opener asks for frequency, goal and equipment; a follow-up proposes the start card. */
+    private fun answer(kickoff: Boolean): AiReply =
+        if (kickoff) {
+            AiReply("Wie oft willst du pro Woche trainieren, was ist dein Ziel und wo trainierst du?", null)
+        } else {
+            val card =
+                dev.stammkneipe.makarra.network.AiCard(
+                    kind = "start",
+                    summary = "Ganzkörper Einsteiger · 2× pro Woche",
+                    destructive = false,
+                    token = "coach-start",
+                    title = null,
+                )
+            AiReply("Passend dazu schlage ich Ganzkörper Einsteiger vor.", card)
+        }
+
+    /** The built-in programs the self path can suggest; the default picks the full-body beginner 2×. */
+    private fun builtinPrograms(): List<Program> =
+        listOf(
+            builtinProgram("ganzkoerper-einsteiger-2", "Ganzkörper Einsteiger", 2, ProgramEquipment.Gym),
+            builtinProgram("ganzkoerper-einsteiger-3", "Ganzkörper Einsteiger", 3, ProgramEquipment.Gym),
+            builtinProgram("zuhause-ganzkoerper-2", "Zuhause Ganzkörper 2×", 2, ProgramEquipment.Home),
+        )
+
+    private fun builtinProgram(
+        id: String,
+        title: String,
+        sessionsPerWeek: Int,
+        equipment: ProgramEquipment,
+    ): Program =
+        Program(
+            id = id,
+            builtin = true,
+            clientRequestId = null,
+            title = title,
+            description = null,
+            experience = ProgramExperience.Beginner,
+            equipment = equipment,
+            sessionsPerWeek = sessionsPerWeek,
+            weeks = 8,
+            deloadWeek = null,
+            deloadLoadPercent = 70.0,
+            displayTitle = title,
+            displayDescription = "Zwei Ganzkörper-Einheiten pro Woche für den Einstieg.",
+            nextProgramId = null,
+            workouts = emptyList(),
+            createdAt = "2026-12-01T00:00:00Z",
+            updatedAt = "2026-12-01T00:00:00Z",
+        )
+
+    /** The active run the Heute/Plan tab shows after a coach "Diesen Plan starten". */
+    private fun startedRun(): ProgramRun =
+        ProgramRun(
+            id = "run-coach",
+            clientRequestId = null,
+            programId = "ganzkoerper-einsteiger-2",
+            title = "Ganzkörper Einsteiger",
+            status = ProgramRunStatus.Active,
+            weekdays = listOf(1, 4),
+            progressive = true,
+            sessionsPerWeek = 2,
+            weeks = 8,
+            deloadWeek = null,
+            sessionsDone = 0,
+            sessionsTotal = 16,
+            startedOn = CalendarDate("2026-12-08"),
+            finishedOn = null,
+            next = NextProgramWorkout(1, 1, "A1", false, null, null),
+            workouts = emptyList(),
+            exercises = emptyList(),
+            summary = null,
+            createdAt = "2026-12-08T00:00:00Z",
+            updatedAt = "2026-12-08T00:00:00Z",
+        )
+
+    private companion object {
+        val COACH_PROVIDER =
+            dev.stammkneipe.makarra.network.AiProvider(
+                id = "https://ai-gateway.vercel.sh/v1",
+                name = "Vercel",
+                region = "US",
+                privacy = "https://example.invalid",
+                zdr = true,
+            )
     }
 
     override suspend fun createPlan(body: dev.stammkneipe.makarra.model.NewPlan): Idempotent<Plan> {

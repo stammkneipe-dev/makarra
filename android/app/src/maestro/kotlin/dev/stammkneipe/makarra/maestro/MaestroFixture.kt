@@ -35,6 +35,8 @@ import dev.stammkneipe.makarra.model.PlanExercise
 import dev.stammkneipe.makarra.model.PlanSet
 import dev.stammkneipe.makarra.model.PlanStatus
 import dev.stammkneipe.makarra.model.Profile
+import dev.stammkneipe.makarra.model.Program
+import dev.stammkneipe.makarra.model.ProgramRun
 import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.Session
@@ -132,6 +134,17 @@ class MaestroFixture(
 
     /** In-memory Strava export rows, one per session at most. */
     var stravaExports: MutableList<StravaExportRecord> = mutableListOf()
+
+    /** Coach fixture for the intro: whether the coach is reachable and what the fake answered. */
+    var coachAvailable: Boolean = false
+    var coachConsented: Boolean = false
+    var kickoffCount: Int = 0
+
+    /** Built-in programs the intro's self path can suggest; empty unless a scene seeds them. */
+    var programs: MutableList<Program> = mutableListOf()
+
+    /** The active program run after a coach "Diesen Plan starten"; null means none. */
+    var programRun: ProgramRun? = null
 }
 
 /** Loads one scene by asset folder name; absent means the deterministic baseline without a running draft. */
@@ -173,6 +186,7 @@ object MaestroScenes {
                     .decodeFromJsonElement(kotlinx.serialization.builtins.ListSerializer(serializer), it)
             }
         root["offline"]?.jsonPrimitive?.booleanOrNull?.let { fixture.offline = it }
+        root["coachAvailable"]?.jsonPrimitive?.booleanOrNull?.let { fixture.coachAvailable = it }
         decode("profile", Profile.serializer())?.let { fixture.profile = it }
         decodeList("exercises", Exercise.serializer())?.let { fixture.exercises = it.toMutableList() }
         decodeList("gyms", Gym.serializer())?.let { fixture.gyms = it.toMutableList() }

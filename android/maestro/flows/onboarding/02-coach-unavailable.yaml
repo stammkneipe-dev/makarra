@@ -1,0 +1,24 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Coach unavailable: the choice falls back to "Selbst planen", never stranding the user.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: onboarding-no-coach
+- extendedWaitUntil:
+    visible: "Willkommen bei Makarra"
+    timeout: 10000
+- tapOn: "Weiter"
+- extendedWaitUntil:
+    visible: "Health Connect"
+    timeout: 10000
+- tapOn: "Weiter"
+- extendedWaitUntil:
+    visible: "Wie willst du planen?"
+    timeout: 10000
+- assertVisible: "nicht erreichbar"
+- assertNotVisible: "Mit KI-Coach planen"
+- tapOn: "Selbst planen"
+- extendedWaitUntil:
+    visible: "Wie oft pro Woche?"
+    timeout: 10000

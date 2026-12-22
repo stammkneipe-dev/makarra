@@ -1,0 +1,26 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Skip closes the intro; "Einführung erneut ansehen" in Einstellungen reopens it.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: onboarding
+- extendedWaitUntil:
+    visible: "Willkommen bei Makarra"
+    timeout: 10000
+- tapOn: "Überspringen"
+- extendedWaitUntil:
+    visible: "Heute"
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Fortschritt
+- tapOn: "Profil"
+- extendedWaitUntil:
+    visible: "Einführung erneut ansehen"
+    timeout: 10000
+- tapOn: "Einführung erneut ansehen"
+- extendedWaitUntil:
+    visible: "Willkommen bei Makarra"
+    timeout: 10000

@@ -1,0 +1,37 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Self path: "Selbst planen" → frequency → experience/equipment → the suggested plan → start.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: onboarding
+- extendedWaitUntil:
+    visible: "Willkommen bei Makarra"
+    timeout: 10000
+- tapOn: "Weiter"
+- extendedWaitUntil:
+    visible: "Health Connect"
+    timeout: 10000
+- tapOn: "Weiter"
+- extendedWaitUntil:
+    visible: "Wie willst du planen?"
+    timeout: 10000
+- tapOn: "Selbst planen"
+- extendedWaitUntil:
+    visible: "Wie oft pro Woche?"
+    timeout: 10000
+- tapOn: "Weiter"
+- extendedWaitUntil:
+    visible: "Erfahrung und Geräte"
+    timeout: 10000
+- tapOn: "Weiter"
+- extendedWaitUntil:
+    visible: "Dein Plan"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Ganzkörper Einsteiger"
+    timeout: 10000
+- tapOn: "Plan ansehen"
+- extendedWaitUntil:
+    visible: "Heute"
+    timeout: 10000
