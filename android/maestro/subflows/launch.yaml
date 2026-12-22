@@ -1,6 +1,13 @@
 appId: dev.stammkneipe.makarra.maestro
 ---
-# Shared launch: clears app state and passes the scene folder name as a launch intent extra.
+# Shared launch: recovers from a leftover crash dialog, stops the app, clears its state
+# and passes the scene folder name as a launch intent extra.
+- runFlow:
+    when:
+      visible: "Close app"
+    commands:
+      - tapOn: "Close app"
+- stopApp
 - launchApp:
     clearState: true
     arguments:
