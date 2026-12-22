@@ -188,6 +188,13 @@ private class DemoPlanningMirror : PlanningMirror {
     override suspend fun refreshTemplates() = Unit
 
     override suspend fun templates() = listOf(storeTemplate())
+
+    override suspend fun refreshEndurance(
+        from: CalendarDate,
+        to: CalendarDate,
+    ) = Unit
+
+    override suspend fun endurancePlans(): List<EndurancePlan> = demoEndurancePlans
 }
 
 private class DemoTrackingMirror : TrackingMirror {

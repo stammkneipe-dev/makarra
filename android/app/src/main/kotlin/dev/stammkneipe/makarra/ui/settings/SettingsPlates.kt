@@ -41,6 +41,7 @@ import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.planning.Load
+import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.training.PlateBar
 import dev.stammkneipe.makarra.ui.training.kg
 import dev.stammkneipe.makarra.ui.training.plateCanvasColor
@@ -68,7 +69,8 @@ private fun PlatesForm(
     onSave: (PlateSettings) -> Unit,
 ) {
     var current by androidx.compose.runtime.remember(profile) { mutableStateOf(profile.plateSettings()) }
-    val barValue = stringResource(R.string.training_kg, kg(current.barKg))
+    val locale = currentLocale()
+    val barValue = stringResource(R.string.training_kg, kg(current.barKg, locale))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PlateBar(current.enabledPlatesKg, current, height = 36.dp, maxWidth = 220.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -82,7 +84,7 @@ private fun PlatesForm(
                 enabled = current.barKg > PlateBarWeight.RANGE.start,
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.settings_target_less)) }
-            Text(kg(current.barKg), style = MaterialTheme.typography.titleMedium)
+            Text(kg(current.barKg, locale), style = MaterialTheme.typography.titleMedium)
             TextButton(
                 onClick = { current = current.copy(barKg = PlateBarWeight.step(current.barKg, 1)) },
                 enabled = current.barKg < PlateBarWeight.RANGE.endInclusive,
@@ -116,9 +118,9 @@ private fun PlateRow(
     onChange: (PlateSettings) -> Unit,
 ) {
     val key = settings.colorKeyFor(plate)
-    val colorLabel = stringResource(R.string.settings_plate_color_for, kg(plate), plateColorName(key))
+    val colorLabel = stringResource(R.string.settings_plate_color_for, kg(plate, currentLocale()), plateColorName(key))
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text("${kg(plate)} kg", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text("${kg(plate, currentLocale())} kg", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         PlateColorChoice(key, colorLabel) { choice ->
             onChange(settings.withColor(plate, choice))
         }

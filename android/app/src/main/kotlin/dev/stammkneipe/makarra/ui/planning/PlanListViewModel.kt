@@ -167,11 +167,16 @@ class PlanListViewModel(
             templates
                 .orMirror { mirror.templates() }
                 .withQueuedTemplates(if (templates.offline) offlineOverlay else emptyList())
+        val enduranceCall = signedIn(onUnauthorized) { mirror.refreshEndurance(shown.from, shown.to) }
         val endurance: Load<List<EndurancePlan>> =
-            when (val call = signedIn(onUnauthorized) { api.endurancePlans(shown.from, shown.to) }) {
-                is Call.Ok -> Load.Ready(call.value)
+            when (enduranceCall) {
+                is Call.Ok -> Load.Ready(mirroredEndurance(shown))
                 is Call.Err ->
-                    if (call.failure is ApiFailure.NotFound) Load.Ready(emptyList()) else Load.Failed(call.failure)
+                    when {
+                        enduranceCall.failure is ApiFailure.NotFound -> Load.Ready(emptyList())
+                        enduranceCall.failure.isOffline -> Load.Ready(mirroredEndurance(shown))
+                        else -> Load.Failed(enduranceCall.failure)
+                    }
             }
         mutableState.update {
             it.copy(
@@ -180,7 +185,7 @@ class PlanListViewModel(
                 plans = shownPlans,
                 templates = shownTemplates,
                 endurancePlans = endurance,
-                offline = plans.offline || templates.offline,
+                offline = plans.offline || templates.offline || enduranceCall.offline,
             )
         }
         lastLoad = today to clock()
@@ -315,6 +320,9 @@ class PlanListViewModel(
     /** The mirror may be from another week: only [range], oldest first. */
     private suspend fun mirroredPlans(range: PlanRange): List<Plan> =
         mirror.plans().filter { it.plannedOn in range }.sortedBy { it.plannedOn.iso }
+
+    private suspend fun mirroredEndurance(range: PlanRange): List<EndurancePlan> =
+        mirror.endurancePlans().filter { it.plannedOn in range }.sortedBy { it.plannedOn.iso }
 
     /**
      * One write: the server's answer when it reaches it, else the failure. Offline (network or 503) the same

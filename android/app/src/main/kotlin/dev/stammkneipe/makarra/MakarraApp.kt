@@ -10,9 +10,12 @@ import androidx.activity.viewModels
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -380,7 +383,8 @@ fun MakarraRoot(
         SessionState.Offline ->
             Column(Modifier.fillMaxSize()) {
                 OfflineBanner()
-                Box(Modifier.weight(1f)) { Shell(shell) }
+                // The banner already pads above the status bar; the header below must not add it again.
+                Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.statusBars)) { Shell(shell) }
             }
     }
 }

@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
  * The one Room database of the phone app: the open draft, the outbox, and the mirror of server lists
@@ -21,9 +23,10 @@ import androidx.room.RoomDatabase
         PlanRow::class,
         TemplateRow::class,
         BodyweightRow::class,
+        EnduranceRow::class,
         ProfileRow::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class MakarraDatabase : RoomDatabase() {
@@ -41,13 +44,30 @@ abstract class MakarraDatabase : RoomDatabase() {
 
     internal abstract fun bodyweight(): BodyweightMirrorDao
 
+    internal abstract fun endurance(): EnduranceMirrorDao
+
     internal abstract fun profile(): ProfileMirrorDao
 
     companion object {
         private const val FILE_NAME = "makarra.db"
 
+        /** Adds the endurance plan mirror table; existing mirrors stay untouched. */
+        internal val MIGRATION_1_2 =
+            object : Migration(1, 2) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `mirror_endurance` (" +
+                            "`id` TEXT NOT NULL, `position` INTEGER NOT NULL, " +
+                            "`json` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                    )
+                }
+            }
+
         fun open(context: Context): MakarraDatabase {
-            val builder = Room.databaseBuilder(context, MakarraDatabase::class.java, FILE_NAME)
+            val builder =
+                Room
+                    .databaseBuilder(context, MakarraDatabase::class.java, FILE_NAME)
+                    .addMigrations(MIGRATION_1_2)
             return builder.build()
         }
     }

@@ -30,6 +30,7 @@ import dev.stammkneipe.makarra.model.SetEntry
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.kraftSegmentColors
+import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.training.kg
 
 /** Sessions on the chart, newest first from the server; iOS `KraftStats.progressPoints` uses 12. */
@@ -113,7 +114,11 @@ private fun ProgressLine(
     val color = dashColors().kraft
     val plotted = points.mapNotNull { point -> point.value(metric)?.let { point to it } }
     val title = stringResource(metric.label)
-    val values = plotted.map { (point, value) -> point.date + ": " + stringResource(R.string.stats_kg, kg(value)) }
+    val locale = currentLocale()
+    val values =
+        plotted.map { (point, value) ->
+            point.date + ": " + stringResource(R.string.stats_kg, kg(value, locale))
+        }
     val summary = values.joinToString("; ")
     if (plotted.isEmpty()) {
         Text(stringResource(R.string.stats_chart_empty), style = MaterialTheme.typography.bodyMedium)

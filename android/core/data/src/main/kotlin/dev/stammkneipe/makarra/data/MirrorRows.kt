@@ -142,6 +142,31 @@ internal abstract class BodyweightMirrorDao {
     }
 }
 
+@Entity(tableName = "mirror_endurance")
+internal data class EnduranceRow(
+    @PrimaryKey val id: String,
+    val position: Int,
+    override val json: String,
+) : MirrorJson
+
+@Dao
+internal abstract class EnduranceMirrorDao {
+    @Query("SELECT * FROM mirror_endurance ORDER BY position")
+    abstract suspend fun rows(): List<EnduranceRow>
+
+    @Query("DELETE FROM mirror_endurance")
+    protected abstract suspend fun clear()
+
+    @Insert
+    protected abstract suspend fun insert(rows: List<EnduranceRow>)
+
+    @Transaction
+    open suspend fun replace(rows: List<EnduranceRow>) {
+        clear()
+        insert(rows)
+    }
+}
+
 /** The table holds at most this one row. */
 internal const val PROFILE_ROW_ID = 0
 

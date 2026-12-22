@@ -62,7 +62,9 @@ internal fun PlanExerciseEditRow(
             }
         StepRow(target, name) { delta -> onEdit { it.target(index, delta) } }
         if (seconds == null) {
-            val weight = first?.weightKg?.let { "${kg(it)} kg" } ?: stringResource(R.string.planning_bodyweight)
+            val weight =
+                first?.weightKg?.let { "${kg(it, currentLocale())} kg" }
+                    ?: stringResource(R.string.planning_bodyweight)
             StepRow(weight, name) { delta -> onEdit { it.weight(index, delta) } }
         }
         val rest = first?.restSeconds ?: 0

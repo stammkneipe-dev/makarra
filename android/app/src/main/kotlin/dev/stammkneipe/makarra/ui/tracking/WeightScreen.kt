@@ -94,7 +94,7 @@ private fun TrendCard(trend: TrendResponse) {
     DashCard {
         trend.latest?.let { latest ->
             Text(
-                stringResource(R.string.weight_kg, oneDecimal(latest.weightKg)),
+                stringResource(R.string.weight_kg, oneDecimal(latest.weightKg, currentLocale())),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.tertiary,
             )
@@ -105,10 +105,10 @@ private fun TrendCard(trend: TrendResponse) {
         )
         Row(horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
             trend.windowDeltaKg?.let {
-                Chip(stringResource(R.string.weight_window_delta, signedOneDecimal(it)))
+                Chip(stringResource(R.string.weight_window_delta, signedOneDecimal(it, currentLocale())))
             }
             trend.slopeKgPerWeek?.let {
-                Chip(stringResource(R.string.weight_slope, signedOneDecimal(it)))
+                Chip(stringResource(R.string.weight_slope, signedOneDecimal(it, currentLocale())))
             }
         }
     }
@@ -173,7 +173,7 @@ private fun WeighInRow(
     val day = dayTitle(entry.measuredOn, currentLocale())
     ListItem(
         overlineContent = { Text(day) },
-        headlineContent = { Text(stringResource(R.string.weight_kg, oneDecimal(entry.weightKg))) },
+        headlineContent = { Text(stringResource(R.string.weight_kg, oneDecimal(entry.weightKg, currentLocale()))) },
         supportingContent = entry.notes?.let { notes -> { Text(notes, maxLines = 2) } },
         trailingContent = {
             IconButton(onClick = { actions.delete(entry) }) {
