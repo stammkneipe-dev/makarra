@@ -1,0 +1,12 @@
+{
+  "draft": {
+    "title": "Maestro-Training",
+    "exercises": [
+      {
+        "exerciseId": "bench-press",
+        "name": "Bankdrücken",
+        "sets": [{ "id": "set-1", "reps": 8, "weightKg": 60.0 }]
+      }
+    ]
+  }
+}

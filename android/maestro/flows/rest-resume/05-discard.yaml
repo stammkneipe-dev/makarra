@@ -1,0 +1,61 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Live workout: cancelling "Training verwerfen?" keeps the draft; confirming discards it,
+# shows the idle overview again, saves no session and keeps the draft gone after relaunch.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: rest-resume
+- extendedWaitUntil:
+    visible: "Maestro-Training"
+    timeout: 10000
+- tapOn: "Trainingsoptionen"
+- extendedWaitUntil:
+    visible: "Training verwerfen"
+    timeout: 5000
+- tapOn: "Training verwerfen"
+- extendedWaitUntil:
+    visible: "Training verwerfen?"
+    timeout: 5000
+- assertVisible: "Die Sätze dieses Trainings werden gelöscht und nicht gespeichert."
+- tapOn: "Abbrechen"
+- extendedWaitUntil:
+    notVisible: "Training verwerfen?"
+    timeout: 5000
+- assertVisible: "Maestro-Training"
+
+- tapOn: "Trainingsoptionen"
+- extendedWaitUntil:
+    visible: "Training verwerfen"
+    timeout: 5000
+- tapOn: "Training verwerfen"
+- extendedWaitUntil:
+    visible: "Training verwerfen?"
+    timeout: 5000
+- tapOn: "Verwerfen"
+- extendedWaitUntil:
+    visible: "Freies Training"
+    timeout: 10000
+- assertNotVisible: "Maestro-Training"
+
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Fortschritt
+- tapOn: "Verlauf"
+- extendedWaitUntil:
+    visible: "45 min · 21.5 km · 420 kcal"
+    timeout: 10000
+- assertNotVisible: "1 Übungen"
+- assertNotVisible: "Bankdrücken"
+
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Heute
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Freies Training"
+    timeout: 15000
+- assertNotVisible: "Maestro-Training"
