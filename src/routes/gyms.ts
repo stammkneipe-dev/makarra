@@ -1,8 +1,9 @@
 import { Hono } from "hono";
 import {
-  activeGym,
+  clearActiveGym,
   deleteGym,
   findGym,
+  hasGym,
   insertGym,
   listGyms,
   setActiveGym,
@@ -43,6 +44,8 @@ function gymCollectionRoutes(): Hono<TrainingEnv> {
     if (!body.success)
       return c.json(validationError("Invalid gym.", zodIssues(body.error.issues)), 400);
 
+    const hasExistingGym = await hasGym(c.env.DB, userId);
+
     const gym: Gym = {
       id: crypto.randomUUID(),
       name: body.data.name,
@@ -50,8 +53,8 @@ function gymCollectionRoutes(): Hono<TrainingEnv> {
       weights: body.data.weights ?? [],
       exercise_allow: body.data.exercise_allow ?? [],
       exercise_deny: body.data.exercise_deny ?? [],
-      // The first gym is active without a second call.
-      active: (await activeGym(c.env.DB, userId)) === undefined,
+      // Only the user's first gym is active by default; a cleared choice stays cleared.
+      active: !hasExistingGym,
       created_at: new Date().toISOString(),
     };
 
@@ -67,6 +70,14 @@ function gymCollectionRoutes(): Hono<TrainingEnv> {
 
 function gymActiveRoutes(): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
+
+  // Static route stays ahead of the /api/gyms/:id item routes below.
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
+  app.delete("/api/gyms/active", async (c) => {
+    await clearActiveGym(c.env.DB, c.get("userId"));
+
+    return c.body(null, 204);
+  });
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.put("/api/gyms/:id/active", async (c) => {
