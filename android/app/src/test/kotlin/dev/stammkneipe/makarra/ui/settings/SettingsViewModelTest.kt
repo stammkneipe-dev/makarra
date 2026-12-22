@@ -10,6 +10,7 @@ import dev.stammkneipe.makarra.model.ErrorCode
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.ProfilePatch
+import dev.stammkneipe.makarra.model.StravaConnection
 import dev.stammkneipe.makarra.model.Tier
 import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.training.TrainingPrefs
@@ -48,6 +49,15 @@ private class SettingsFakeApi : MakarraApi by unexpected {
         calls += "updateProfile"
         patches += patch
         return profile.copy(weeklyStrengthTarget = patch.weeklyStrengthTarget ?: profile.weeklyStrengthTarget)
+    }
+
+    var strava = StravaConnection(enabled = false, connected = false)
+
+    override suspend fun stravaConnection(): StravaConnection = strava
+
+    override suspend fun disconnectStrava() {
+        calls += "disconnectStrava"
+        strava = strava.copy(connected = false)
     }
 
     override suspend fun tokens(): List<ApiTokenInfo> {
@@ -251,6 +261,27 @@ class SettingsViewModelTest {
             assertTrue(prefs.warmups)
             assertTrue(reminder.on)
             assertFalse(api.calls.any { it.contains("Warm") })
+        }
+
+    @Test
+    fun stravaDisconnectReloadsTheRow() =
+        runTest {
+            api.strava = StravaConnection(enabled = true, connected = true)
+            model.load()
+            assertEquals(
+                true,
+                model.state.value.strava
+                    ?.connected,
+            )
+
+            model.disconnectStrava()
+
+            assertEquals(
+                false,
+                model.state.value.strava
+                    ?.connected,
+            )
+            assertTrue(api.calls.contains("disconnectStrava"))
         }
 
     @Test

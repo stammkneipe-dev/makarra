@@ -1041,4 +1041,26 @@
     <string name="endurance_work">Робота %1$s</string>
     <string name="endurance_recovery">Відновлення %1$s</string>
     <string name="endurance_frame">Розминка й заминка %1$s</string>
+    <string name="strava_title">Strava</string>
+    <string name="strava_connect">Підключити Strava</string>
+    <string name="strava_disconnect">Від’єднати</string>
+    <string name="strava_connected">Підключено</string>
+    <string name="strava_hint">Makarra просить лише дозвіл на створення активності. Вона не читає дані Strava.</string>
+    <string name="strava_export_title">Експортувати в Strava</string>
+    <string name="strava_start_time">Час початку (HH:MM)</string>
+    <string name="strava_duration_minutes">Тривалість у хвилинах</string>
+    <string name="strava_visibility">Видимість</string>
+    <string name="strava_visibility_default">Типове налаштування Strava</string>
+    <string name="strava_visibility_followers">Лише підписники</string>
+    <string name="strava_visibility_only_me">Лише я</string>
+    <string name="strava_visibility_hint">Може бути публічним залежно від вашого акаунта Strava.</string>
+    <string name="strava_preview">Попередній перегляд</string>
+    <string name="strava_send_now">Надіслати зараз</string>
+    <string name="strava_preview_duration">Тривалість: %1$d хв.</string>
+    <string name="strava_result_sent">Надіслано.</string>
+    <string name="strava_result_pending">Надсилання триває або перервалося. Перевірте в Strava.</string>
+    <string name="strava_result_unknown">Результат невідомий. Перевірте в Strava; не надсилайте ще раз.</string>
+    <string name="strava_result_failed">Strava відхилив. Повторного надсилання не буде.</string>
+    <string name="strava_start">Старт</string>
+    <string name="strava_timezone">Часовий пояс: %1$s</string>
 </resources>

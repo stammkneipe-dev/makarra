@@ -257,6 +257,7 @@ class AppGraph(
     val settings =
         SettingsDeps(
             api = api,
+            baseUrl = baseUrl,
             profiles =
                 object : ProfileMirror {
                     override suspend fun refresh() = mirror.refreshProfile()

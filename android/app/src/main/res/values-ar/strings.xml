@@ -1050,4 +1050,26 @@
     <string name="endurance_work">عمل %1$s</string>
     <string name="endurance_recovery">استراحة %1$s</string>
     <string name="endurance_frame">الإحماء والتهدئة %1$s</string>
+    <string name="strava_title">Strava</string>
+    <string name="strava_connect">الاتصال بـ Strava</string>
+    <string name="strava_disconnect">قطع الاتصال</string>
+    <string name="strava_connected">متصل</string>
+    <string name="strava_hint">تطلب Makarra إذن إنشاء نشاط فقط. ولا تقرأ بيانات Strava.</string>
+    <string name="strava_export_title">تصدير إلى Strava</string>
+    <string name="strava_start_time">وقت البدء (HH:MM)</string>
+    <string name="strava_duration_minutes">المدة بالدقائق</string>
+    <string name="strava_visibility">الظهور</string>
+    <string name="strava_visibility_default">إعداد Strava الافتراضي</string>
+    <string name="strava_visibility_followers">المتابعون فقط</string>
+    <string name="strava_visibility_only_me">أنا فقط</string>
+    <string name="strava_visibility_hint">قد يكون عامًا حسب حساب Strava الخاص بك.</string>
+    <string name="strava_preview">معاينة</string>
+    <string name="strava_send_now">إرسال الآن</string>
+    <string name="strava_preview_duration">المدة: %1$d دقيقة.</string>
+    <string name="strava_result_sent">تم الإرسال.</string>
+    <string name="strava_result_pending">الإرسال جارٍ أو انقطع. تحقق في Strava.</string>
+    <string name="strava_result_unknown">النتيجة غير واضحة. تحقق في Strava ولا ترسل مرة أخرى.</string>
+    <string name="strava_result_failed">رفضه Strava. لن يُرسل مرة أخرى.</string>
+    <string name="strava_start">البدء</string>
+    <string name="strava_timezone">المنطقة الزمنية: %1$s</string>
 </resources>

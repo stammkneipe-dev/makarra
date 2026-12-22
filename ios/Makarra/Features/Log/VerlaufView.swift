@@ -56,6 +56,7 @@ struct VerlaufView: View {
         }
         ForEach(workouts) { workout in
             NavigationLink(value: workout) { WorkoutRow(workout: workout) }
+                .accessibilityIdentifier("history.workout")
         }
         .onDelete { offsets in
             let doomed = offsets.map { workouts[$0] }

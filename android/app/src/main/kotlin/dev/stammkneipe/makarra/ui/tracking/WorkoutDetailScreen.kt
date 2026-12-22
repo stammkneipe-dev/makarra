@@ -41,7 +41,6 @@ import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.Template
-import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.exercises.BackButton
@@ -58,6 +57,7 @@ private enum class DetailOverlay {
     Template,
     Delete,
     Order,
+    Strava,
 }
 
 /**
@@ -79,7 +79,7 @@ fun WorkoutDetailScreen(
             TopAppBar(
                 title = { DetailTitle(session) },
                 navigationIcon = { BackButton(context.onBack) },
-                actions = { BarActions(state, actions) { overlay = it } },
+                actions = { BarActions(state, actions, context.strava != null) { overlay = it } },
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -103,7 +103,7 @@ fun WorkoutDetailScreen(
             }
         }
     }
-    Overlay(overlay, state, actions, context.week) { overlay = DetailOverlay.None }
+    Overlay(overlay, state, actions, context) { overlay = DetailOverlay.None }
 }
 
 /** "Bearbeiten"/"Fertig" for strength, then the "Mehr" menu, in the iOS toolbar order. */
@@ -111,6 +111,7 @@ fun WorkoutDetailScreen(
 private fun BarActions(
     state: WorkoutEditorState,
     actions: WorkoutEditorActions,
+    canExportStrava: Boolean,
     open: (DetailOverlay) -> Unit,
 ) {
     val session = state.session ?: return
@@ -122,8 +123,10 @@ private fun BarActions(
     MoreMenu(
         strength = session is Session.Strength,
         canSaveTemplate = LocalTemplateSaver.current != null,
+        canExportStrava = canExportStrava,
         onShare = { open(DetailOverlay.Share) },
         onSaveTemplate = { open(DetailOverlay.Template) },
+        onStrava = { open(DetailOverlay.Strava) },
         onDelete = { open(DetailOverlay.Delete) },
     )
 }
@@ -146,14 +149,18 @@ private fun Overlay(
     overlay: DetailOverlay,
     state: WorkoutEditorState,
     actions: WorkoutEditorActions,
-    week: WeekStat?,
+    context: DetailContext,
     close: () -> Unit,
 ) {
+    val session = state.session
     val strength = state.strength
+    val strava = context.strava
     when {
         overlay == DetailOverlay.Delete -> DeleteDialog(close) { actions.delete() }
+        session == null -> Unit
+        overlay == DetailOverlay.Strava && strava != null -> StravaExportDialog(session, strava, close)
         strength == null -> Unit
-        overlay == DetailOverlay.Share -> ShareCard(strength, week, onDismiss = close)
+        overlay == DetailOverlay.Share -> ShareCard(strength, context.week, onDismiss = close)
         overlay == DetailOverlay.Template -> SaveAsTemplateDialog(strength, onSaved = { close() }, onDismiss = close)
         overlay == DetailOverlay.Order -> OrderSheet(strength.exercises, state.saving, actions, close)
     }
@@ -234,12 +241,15 @@ private fun DetailTitle(session: Session?) {
     }
 }
 
+@Suppress("LongParameterList") // One entry per menu item; the call site reads like the menu.
 @Composable
 private fun MoreMenu(
     strength: Boolean,
     canSaveTemplate: Boolean,
+    canExportStrava: Boolean,
     onShare: () -> Unit,
     onSaveTemplate: () -> Unit,
+    onStrava: () -> Unit,
     onDelete: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -267,6 +277,15 @@ private fun MoreMenu(
                         },
                     )
                 }
+            }
+            if (canExportStrava) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.strava_export_title)) },
+                    onClick = {
+                        open = false
+                        onStrava()
+                    },
+                )
             }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.history_delete), color = MaterialTheme.colorScheme.error) },

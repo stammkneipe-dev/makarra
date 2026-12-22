@@ -1037,4 +1037,26 @@
     <string name="endurance_work">Arbeit %1$s</string>
     <string name="endurance_recovery">Erholung %1$s</string>
     <string name="endurance_frame">Rahmen %1$s</string>
+    <string name="strava_title">Strava</string>
+    <string name="strava_connect">Mit Strava verbinden</string>
+    <string name="strava_disconnect">Verbindung trennen</string>
+    <string name="strava_connected">Verbunden</string>
+    <string name="strava_hint">Makarra fragt nur die Berechtigung zum Anlegen einer Aktivität an. Es liest keine Strava-Daten.</string>
+    <string name="strava_export_title">Zu Strava exportieren</string>
+    <string name="strava_start_time">Startzeit (HH:MM)</string>
+    <string name="strava_duration_minutes">Dauer in Minuten</string>
+    <string name="strava_visibility">Sichtbarkeit</string>
+    <string name="strava_visibility_default">Strava-Standard</string>
+    <string name="strava_visibility_followers">Nur Follower</string>
+    <string name="strava_visibility_only_me">Nur ich</string>
+    <string name="strava_visibility_hint">Kann je nach deinem Strava-Konto öffentlich sein.</string>
+    <string name="strava_preview">Vorschau</string>
+    <string name="strava_send_now">Jetzt senden</string>
+    <string name="strava_preview_duration">Dauer: %1$d Min.</string>
+    <string name="strava_result_sent">Gesendet.</string>
+    <string name="strava_result_pending">Sendung läuft oder wurde unterbrochen. Bitte in Strava prüfen.</string>
+    <string name="strava_result_unknown">Ergebnis unklar. Bitte in Strava prüfen, nicht erneut senden.</string>
+    <string name="strava_result_failed">Von Strava abgelehnt. Keine erneute Sendung.</string>
+    <string name="strava_start">Start</string>
+    <string name="strava_timezone">Zeitzone: %1$s</string>
 </resources>

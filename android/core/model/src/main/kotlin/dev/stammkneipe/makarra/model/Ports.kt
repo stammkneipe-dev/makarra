@@ -394,6 +394,23 @@ interface MakarraApi {
         code: String,
         deviceName: String,
     ): IssuedToken
+
+    /** Connection state; [StravaConnection.enabled] is false while the deployment has no client. */
+    suspend fun stravaConnection(): StravaConnection = StravaConnection(enabled = false, connected = false)
+
+    /** Local preview only: no token and no network beyond the Worker. */
+    suspend fun stravaPreview(request: StravaPreviewRequest): StravaPreview = stravaUnavailable()
+
+    /** The one send; a repeated call answers the stored record instead of sending again. */
+    suspend fun stravaExport(request: StravaExportRequest): StravaExportRecord = stravaUnavailable()
+
+    /** The stored record of one session, or null before any export. */
+    suspend fun stravaExportRecord(sessionId: String): StravaExportRecord? = null
+
+    suspend fun disconnectStrava() = Unit
+
+    /** The default of a fake or an old server: the route is not there. */
+    fun stravaUnavailable(): Nothing = throw ApiFailure.NotFound(ErrorBody(ErrorCode.NotFound, "No such route.", null))
 }
 
 data class TemplateWrite(

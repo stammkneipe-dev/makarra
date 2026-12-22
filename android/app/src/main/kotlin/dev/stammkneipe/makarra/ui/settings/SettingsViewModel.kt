@@ -7,6 +7,7 @@ import dev.stammkneipe.makarra.model.CodeRedemption
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.ProfilePatch
+import dev.stammkneipe.makarra.model.StravaConnection
 import dev.stammkneipe.makarra.model.Tier
 import dev.stammkneipe.makarra.training.TrainingPrefs
 import dev.stammkneipe.makarra.ui.planning.Call
@@ -48,6 +49,8 @@ data class SettingsState(
     val failure: ApiFailure? = null,
     /** "Über & Diagnose" (#diagnostics); null until the provider answered or in previews and tests. */
     val diagnostics: DiagnosticsSnapshot? = null,
+    /** The Strava connection; null while the feature is off, unreachable, or not loaded yet. */
+    val strava: StravaConnection? = null,
 )
 
 /**
@@ -72,6 +75,8 @@ class SettingsViewModel(
         profile?.let { local.reminder.rememberTarget(it.weeklyStrengthTarget) }
         val tokens = signedIn(onSignedOut) { api.tokens() }
         val tier = tier(api, onSignedOut)
+        // A missing Strava client, old server, or failed read hides the row; it never blocks settings.
+        val strava = stravaOrNull()
         // A failed diagnostics read hides its section; the rest of the screen still loads.
         val diagnostics =
             try {
@@ -92,6 +97,7 @@ class SettingsViewModel(
                     },
                 tokens = tokens.active(),
                 tier = tier,
+                strava = strava,
                 suggestWarmups = local.prefs.suggestWarmups(),
                 keepScreenOn = local.prefs.keepScreenOn(),
                 reminder = local.reminder.enabled(),
@@ -114,6 +120,34 @@ class SettingsViewModel(
                 mutableState.update { it.copy(profile = Load.Ready(saved.value), profileSaved = true, failure = null) }
             }
             is Call.Err -> fail(saved.failure)
+        }
+    }
+
+    @Suppress("SwallowedException") // An unreachable or old server just hides the Strava row.
+    private suspend fun stravaOrNull(): StravaConnection? =
+        try {
+            api.stravaConnection()
+        } catch (unauthorized: ApiFailure.Unauthorized) {
+            onSignedOut()
+            null
+        } catch (unavailable: ApiFailure) {
+            null
+        }
+
+    /** Disconnects and reloads the row; the server revokes the Strava grant first. */
+    suspend fun disconnectStrava() {
+        when (val ended = signedIn(onSignedOut) { api.disconnectStrava() }) {
+            is Call.Ok -> {
+                val strava =
+                    try {
+                        api.stravaConnection()
+                    } catch (failure: ApiFailure) {
+                        fail(failure)
+                        null
+                    }
+                mutableState.update { it.copy(strava = strava) }
+            }
+            is Call.Err -> fail(ended.failure)
         }
     }
 

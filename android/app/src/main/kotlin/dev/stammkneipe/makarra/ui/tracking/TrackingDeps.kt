@@ -143,3 +143,8 @@ internal fun StatusText(status: FormStatus) {
         style = MaterialTheme.typography.bodyMedium,
     )
 }
+
+/** What the export dialog calls; the API holds the token, the Worker talks to Strava. */
+class StravaExportHandle(
+    val api: MakarraApi,
+)
