@@ -82,6 +82,8 @@ protocol ExerciseRow: Identifiable, Sendable {
     var archivedAt: Date? { get }
     var measureRaw: String? { get }
     var localizedName: String? { get }
+    /// True only when the Worker explicitly marked the exercise gear-free (`equipment_free`).
+    var equipmentFree: Bool? { get }
 }
 
 extension ExerciseRow {
@@ -96,6 +98,9 @@ extension ExerciseRow {
     var equipment: ExerciseEquipment? { equipmentRaw.flatMap(ExerciseEquipment.init(rawValue:)) }
     var primaryMuscle: Muscle? { muscles.elements.first { $0.role == .primary }?.muscle }
     var measure: ExerciseMeasure { ExerciseMeasure(raw: measureRaw) }
+    /// Only `ExerciseSummary` carries the optional `equipment_free` field; a full exercise or an
+    /// older Worker has no explicit gear-free statement.
+    var equipmentFree: Bool? { nil }
 }
 
 /// `Exercise`. `userID` is nil for global catalog rows.
@@ -170,6 +175,9 @@ struct ExerciseSummary: Decodable, Sendable, Equatable, Identifiable, ExerciseRo
 
     /// Name in the language the app asked for (ADR-019); nil from a Worker that predates it.
     let localizedName: String?
+    /// Optional on the wire (#436): true only when the Worker says no gear is needed. Missing from
+    /// an old Worker or cached answer, never inferred from `equipment`.
+    let equipmentFree: Bool?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -187,6 +195,7 @@ struct ExerciseSummary: Decodable, Sendable, Equatable, Identifiable, ExerciseRo
         case archivedAt = "archived_at"
         case measureRaw = "measure"
         case localizedName = "display_name"
+        case equipmentFree = "equipment_free"
     }
 
     /// The info sheet has more than the name to show: images, a note, or a video. Steps arrive
@@ -212,6 +221,7 @@ extension ExerciseSummary {
         archivedAt = exercise.archivedAt
         measureRaw = exercise.measureRaw
         localizedName = exercise.localizedName
+        equipmentFree = exercise.equipmentFree
     }
 }
 

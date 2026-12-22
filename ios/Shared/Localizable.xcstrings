@@ -8208,7 +8208,6 @@
       }
     },
     "Das aktive Gym bevorzugt seine Geräte in der Übungsauswahl und bei Tauschvorschlägen.": {
-      "extractionState": "stale",
       "localizations": {
         "ar": {
           "stringUnit": {
@@ -13556,7 +13555,8 @@
             "value": "Обладнання не в цьому спортзалі"
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "Geräte": {
       "localizations": {
@@ -34978,7 +34978,8 @@
             "value": "يصفي النادي النشط اختيار التمارين والبحث واقتراحات الاستبدال. بدون نادٍ يبقى كل شيء ظاهراً."
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "Der Schritt muss zwischen 0,25 und 100 kg liegen.": {
       "localizations": {
@@ -37300,7 +37301,8 @@
             "value": "ناديي فقط"
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "Schritt": {
       "localizations": {
@@ -42682,7 +42684,9 @@
         }
       }
     },
-    "Strava": {},
+    "Strava": {
+      "shouldTranslate": false
+    },
     "Verbindung trennen": {
       "localizations": {
         "en": {
@@ -42885,7 +42889,8 @@
             "value": "إزاحة UTC"
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "Bitte die tatsächliche Startzeit prüfen; sie wird nicht aus anderen Feldern abgeleitet.": {
       "localizations": {
@@ -43225,7 +43230,8 @@
             "value": "لا يزال مطلوبًا: "
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "Nur eine geplante Einheit, kein Training.": {
       "localizations": {
@@ -43597,6 +43603,380 @@
           "stringUnit": {
             "state": "translated",
             "value": "المنطقة الزمنية"
+          }
+        }
+      }
+    },
+    "Auswahl gespeichert, aber die Studios konnten nicht aktualisiert werden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selection saved, but the gyms could not be updated."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selección guardada, pero no se pudieron actualizar los gimnasios."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seleção salva, mas não foi possível atualizar as academias."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вибір збережено, але не вдалося оновити зали."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم حفظ الاختيار، لكن تعذّر تحديث الصالات."
+          }
+        }
+      }
+    },
+    "Filter zurücksetzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset filters"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer filtros"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redefinir filtros"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скинути фільтри"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة تعيين التصفية"
+          }
+        }
+      }
+    },
+    "Für „Ohne Geräte“ Übungsliste aktualisieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh exercise list for “No equipment”"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizar la lista de ejercicios para «Sin material»"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atualizar a lista de exercícios para «Sem equipamento»"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оновити список вправ для «Без обладнання»"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحديث قائمة التمارين لـ«بدون معدات»"
+          }
+        }
+      }
+    },
+    "Gerät nicht in %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equipment not at %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equipamiento no disponible en %@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equipamento indisponível em %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обладнання не в %@"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الجهاز غير موجود في %@"
+          }
+        }
+      }
+    },
+    "Keine Präferenz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No preference"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin preferencia"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem preferência"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без переваг"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تفضيل"
+          }
+        }
+      }
+    },
+    "Keine Übung passt zu den Filtern.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No exercise matches the filters."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún ejercicio coincide con los filtros."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum exercício corresponde aos filtros."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жодна вправа не відповідає фільтрам."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد تمرين يطابق عوامل التصفية."
+          }
+        }
+      }
+    },
+    "Nichts wird bevorzugt; alle Übungen bleiben sichtbar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is preferred; all exercises stay visible."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se prefiere nada; todos los ejercicios siguen visibles."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada é preferido; todos os exercícios continuam visíveis."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нічому не віддається перевага; усі вправи залишаються видимими."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تُفضَّل أي معدات؛ تبقى جميع التمارين ظاهرة."
+          }
+        }
+      }
+    },
+    "Ohne Geräte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No equipment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin material"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem equipamento"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без обладнання"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدون معدات"
+          }
+        }
+      }
+    },
+    "Studio wechseln": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch gym"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar gimnasio"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trocar academia"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Змінити спортзал"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تبديل النادي"
+          }
+        }
+      }
+    },
+    "Studios nicht geladen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gyms not loaded"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gimnasios no cargados"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Academias não carregadas"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зали не завантажено"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تُحمَّل الصالات"
+          }
+        }
+      }
+    },
+    "Zurücksetzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redefinir"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скинути"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة تعيين"
           }
         }
       }

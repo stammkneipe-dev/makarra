@@ -49,6 +49,15 @@ struct Gym: Decodable, Sendable, Equatable, Identifiable {
         self.createdAt = createdAt
     }
 
+    /// The same gym with a new active flag, for a confirmed switch before the list reload finishes.
+    func withActive(_ active: Bool) -> Gym {
+        Gym(
+            id: id, name: name, equipment: equipment, equipmentDetail: equipmentDetail,
+            weights: weights, exerciseAllow: exerciseAllow, exerciseDeny: exerciseDeny,
+            active: active, createdAt: createdAt
+        )
+    }
+
     /// Unknown coarse values and unknown detail ids are skipped. A missing ADR-038 field is empty,
     /// so a Worker from before this screen still decodes.
     init(from decoder: any Decoder) throws {

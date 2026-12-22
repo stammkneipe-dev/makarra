@@ -6,6 +6,7 @@ struct GymsView: View {
     @State private var editor: GymEditor?
     @State private var deleting: Gym?
     @State private var actionError: APIError?
+    @State private var preferenceNotice: GymPreferenceNotice?
 
     var body: some View {
         List {
@@ -14,6 +15,10 @@ struct GymsView: View {
                     Text("Noch kein Gym gespeichert.")
                         .typeRole(.body)
                         .foregroundStyle(Color.inkSecondary)
+                } else {
+                    Button(action: clearPreference) { preferenceRow }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("gym.preference.none")
                 }
                 ForEach(app.gymStore.gyms) { gym in
                     Button { activate(gym) } label: { row(gym) }
@@ -34,7 +39,7 @@ struct GymsView: View {
                 }
                 .accessibilityIdentifier("gym.add")
             } footer: {
-                Text("Das aktive Studio filtert Übungsauswahl, Suche und Tauschvorschläge. Ohne Studio bleibt alles sichtbar.")
+                Text("Das aktive Gym bevorzugt seine Geräte in der Übungsauswahl und bei Tauschvorschlägen.")
                     .typeRole(.caption)
                     .foregroundStyle(Color.inkTertiary)
             }
@@ -44,7 +49,7 @@ struct GymsView: View {
         .navigationTitle("Studio")
         .navigationBarTitleDisplayMode(.inline)
         .task { await app.gymStore.load(using: app) }
-        .refreshable { await app.gymStore.reload(using: app) }
+        .refreshable { _ = await app.gymStore.reload(using: app) }
         .overlay {
             if case .loading = app.gymStore.phase {
                 ProgressView()
@@ -69,6 +74,37 @@ struct GymsView: View {
         } message: { error in
             Text(error.userMessage)
         }
+        .alert(
+            "Fehler",
+            isPresented: Binding(get: { preferenceNotice != nil }, set: { if !$0 { preferenceNotice = nil } }),
+            presenting: preferenceNotice
+        ) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { notice in
+            Text(notice.message)
+        }
+    }
+
+    /// "Keine Präferenz" clears the active gym through DELETE /api/gyms/active; gyms stay saved.
+    private var preferenceRow: some View {
+        HStack(spacing: Theme.Space.cardGap) {
+            VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                Text("Keine Präferenz")
+                    .typeRole(.body)
+                    .foregroundStyle(Color.ink)
+                Text("Nichts wird bevorzugt; alle Übungen bleiben sichtbar.")
+                    .typeRole(.caption)
+                    .foregroundStyle(Color.inkTertiary)
+            }
+            Spacer(minLength: Theme.Space.row)
+            if app.gymStore.active == nil {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(Color.kraftInk)
+                    .accessibilityLabel(Text("Aktiv"))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
     }
 
     private func row(_ gym: Gym) -> some View {
@@ -105,7 +141,16 @@ struct GymsView: View {
     private func activate(_ gym: Gym) {
         guard !gym.active else { return }
         Task {
-            if let error = await app.gymStore.activate(id: gym.id, using: app) { actionError = error }
+            let result = await app.gymStore.activate(id: gym.id, using: app)
+            if let notice = GymPreferenceNotice(result) { preferenceNotice = notice }
+        }
+    }
+
+    private func clearPreference() {
+        guard app.gymStore.active != nil else { return }
+        Task {
+            let result = await app.gymStore.clearActive(using: app)
+            if let notice = GymPreferenceNotice(result) { preferenceNotice = notice }
         }
     }
 

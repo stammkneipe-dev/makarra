@@ -64,3 +64,10 @@ extension Endpoint where Response == Deleted {
         Endpoint(.delete, ["api", "gyms", id])
     }
 }
+
+extension Endpoint where Response == EmptyResponse {
+    /// DELETE /api/gyms/active: clears the active choice (204), keeping every gym profile (#363).
+    static func clearActiveGym() -> Self {
+        Endpoint(.delete, ["api", "gyms", "active"])
+    }
+}

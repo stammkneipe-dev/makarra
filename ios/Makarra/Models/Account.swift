@@ -145,6 +145,16 @@ struct Deleted: Codable, Sendable, Equatable {
     let id: String
 }
 
+/// A 204 response without a body, for endpoints such as `DELETE /api/gyms/active`.
+struct EmptyResponse: Decodable, Sendable, Equatable, EmptyResponseDecodable {
+    static var empty: EmptyResponse { EmptyResponse() }
+}
+
+/// Marker for response types decoded from an empty 204 body.
+protocol EmptyResponseDecodable {
+    static var empty: Self { get }
+}
+
 /// `Health`: `{ "ok": true }`.
 struct Health: Codable, Sendable, Equatable {
     let ok: TrueLiteral

@@ -1,7 +1,10 @@
 import Foundation
 
-/// Which exercises the active gym can do (#291). A gym with no equipment saved means no preference,
-/// so nothing is ranked down; an exercise with no known equipment, and a bodyweight one, needs nothing.
+/// Coarse fallback for the active gym's rank (#291, #363) when the server membership is missing or
+/// failed. A gym with no equipment saved means no preference, so nothing is ranked down. Only a
+/// known coarse equipment missing at the gym marks a row down; bodyweight and missing/unknown
+/// values stay unmarked because their real needs are only known to the Worker (never infer
+/// "Ohne Geräte" from them).
 enum GymAvailability {
     static func isAvailable<Row: ExerciseRow>(_ exercise: Row, equipment: [ExerciseEquipment]?) -> Bool {
         guard let equipment else { return true }
