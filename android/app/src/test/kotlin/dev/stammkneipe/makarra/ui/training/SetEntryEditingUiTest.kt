@@ -2,6 +2,7 @@ package dev.stammkneipe.makarra.ui.training
 
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -134,12 +135,12 @@ class SetEntryEditingUiTest {
         // Gboard composes while typing: the field keeps that range, clamped to the filtered text,
         // or the IME's next backspace re-commits stale digits instead of deleting.
         val typed = TextFieldValue("12a", TextRange(2, 2), TextRange(0, 2))
-        val kept = filtered(SetValue.Reps, typed)
+        val kept = filtered(SetValue.Reps, TextFieldValue(""), typed)
         assertEquals("12", kept.text)
         assertEquals(TextRange(0, 2), kept.composition)
 
         val overlong = TextFieldValue("1234", TextRange(4, 4), TextRange(2, 4))
-        val cut = filtered(SetValue.Reps, overlong)
+        val cut = filtered(SetValue.Reps, TextFieldValue(""), overlong)
         assertEquals("123", cut.text)
         assertEquals(TextRange(2, 3), cut.composition)
     }
@@ -157,6 +158,50 @@ class SetEntryEditingUiTest {
         // The zero lands where the cursor is, not at the end.
         field.assertTextContains("102", substring = true)
         assertEquals(102.0, active(model).exercises[0].sets[0].weightKg)
+    }
+
+    @Test
+    fun aKeystrokePastTheShapeLimitIsIgnoredAndKeepsTheCursor() {
+        show()
+        openWeight()
+        val field = compose.onNodeWithContentDescription("Gewicht in kg")
+        field.performTextInput("1234")
+        compose.waitForIdle()
+        field.performSemanticsAction(SemanticsActions.SetSelection) { it(1, 1, false) }
+        field.performTextInput("5")
+        compose.waitForIdle()
+        // The fifth whole digit is dropped: the text and the cursor stay where they were.
+        field.assertTextContains("1234", substring = true)
+        assertEquals(
+            TextRange(1, 1),
+            field.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange],
+        )
+    }
+
+    @Test
+    fun theWeightKeepsFourWholeDigitsAndTwoDecimals() {
+        show()
+        openWeight()
+        val field = compose.onNodeWithContentDescription("Gewicht in kg")
+        field.performTextInput("123456")
+        compose.waitForIdle()
+        field.assertTextContains("1234", substring = true)
+
+        field.performTextInput(",567")
+        compose.waitForIdle()
+        field.assertTextContains("1234,56", substring = true)
+    }
+
+    @Test
+    fun theRepsKeepsThreeDigits() {
+        show()
+        openReps()
+        val field = compose.onNodeWithContentDescription("Wiederholungen")
+        field.performTextInput("12")
+        field.performTextInput("3")
+        field.performTextInput("4")
+        compose.waitForIdle()
+        field.assertTextContains("123", substring = true)
     }
 
     @Test
