@@ -24,6 +24,7 @@ const SearchSchema = z.object({
       kind: z.string(),
       measure: z.string(),
       equipment: z.string().nullable(),
+      equipment_free: z.boolean(),
       custom: z.boolean(),
     }),
   ),
