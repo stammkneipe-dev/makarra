@@ -1,6 +1,7 @@
 package dev.stammkneipe.makarra.maestro
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.room.Room
@@ -40,6 +41,11 @@ class MaestroActivity : MakarraActivity() {
         super.onCreate(savedInstanceState)
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        MaestroConnectivity.handle(intent)
+    }
+
     override fun createGraph(): AppGraph {
         val scene = intent?.getStringExtra(EXTRA_SCENE) ?: intent?.getStringExtra(EXTRA_SCENE_LEGACY)
         val fixture = MaestroScenes.load(applicationContext, scene)
@@ -68,6 +74,7 @@ class MaestroActivity : MakarraActivity() {
                 healthAccessOverride = { HealthAccess.Unavailable },
                 healthImportOverride = TrackingImport.None,
             )
+        MaestroConnectivity.bind(fixture, graph)
         // Seed the in-memory mirror off the main thread; offline scenes use the API seed allowance
         // only for this prefill, then fail every live call with ApiFailure.Network.
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
