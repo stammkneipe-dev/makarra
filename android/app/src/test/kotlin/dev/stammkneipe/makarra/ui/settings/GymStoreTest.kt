@@ -5,11 +5,17 @@ import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.Gym
 import dev.stammkneipe.makarra.model.GymWrite
 import dev.stammkneipe.makarra.model.MakarraApi
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import java.io.IOException
 import java.lang.reflect.Proxy
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private val unexpected: MakarraApi =
@@ -21,9 +27,14 @@ private val unexpected: MakarraApi =
 private class GymFakeApi : MakarraApi by unexpected {
     var gyms = listOf<Gym>()
     var unauthorized = false
+    var gymsFailure: ApiFailure? = null
+    var clearFailure: ApiFailure? = null
+    var activateFailure: (String) -> ApiFailure? = { null }
+    val activateGates = mutableMapOf<String, CompletableDeferred<Unit>>()
     val writes = mutableListOf<String>()
 
     override suspend fun gyms(): List<Gym> {
+        gymsFailure?.let { throw it }
         if (unauthorized) throw ApiFailure.Unauthorized(null)
         return gyms
     }
@@ -54,8 +65,16 @@ private class GymFakeApi : MakarraApi by unexpected {
 
     override suspend fun activateGym(id: String): Gym {
         writes += "activate $id"
+        activateGates[id]?.await()
+        activateFailure(id)?.let { throw it }
         gyms = gyms.map { it.copy(active = it.id == id) }
         return gyms.first { it.id == id }
+    }
+
+    override suspend fun clearActiveGym() {
+        writes += "clearActiveGym"
+        clearFailure?.let { throw it }
+        gyms = gyms.map { it.copy(active = false) }
     }
 
     override suspend fun deleteGym(id: String) {
@@ -63,6 +82,19 @@ private class GymFakeApi : MakarraApi by unexpected {
         gyms = gyms.filterNot { it.id == id }
     }
 }
+
+private fun gym(
+    id: String,
+    name: String,
+    equipment: List<ExerciseEquipment>,
+    active: Boolean,
+) = Gym(
+    id = id,
+    name = name,
+    equipment = equipment,
+    active = active,
+    createdAt = "2026-12-15T10:00:00Z",
+)
 
 /** Issue #291: the shared store reloads after every write and exposes the active equipment. */
 class GymStoreTest {
@@ -104,5 +136,134 @@ class GymStoreTest {
 
             assertTrue(signedOut)
             assertIs<ApiFailure.Unauthorized>(store.failure.value)
+        }
+
+    @Test
+    fun switchingTwoGymsReranksAndNoPreferenceClearsThroughTheServer() =
+        runTest {
+            val api = GymFakeApi()
+            api.gyms =
+                listOf(
+                    gym("g1", "Studio", listOf(ExerciseEquipment.Barbell), active = true),
+                    gym("g2", "Zuhause", listOf(ExerciseEquipment.Dumbbell), active = false),
+                )
+            val store = GymStore(api) { error("signed out") }
+            store.load()
+            assertEquals("Studio", store.activeGym?.name)
+            assertEquals(listOf(ExerciseEquipment.Barbell), store.activeEquipment)
+
+            store.activate("g2")
+            assertEquals("Zuhause", store.activeGym?.name)
+            assertEquals(listOf(ExerciseEquipment.Dumbbell), store.activeEquipment)
+
+            store.clearPreference()
+            assertTrue(api.writes.contains("clearActiveGym"))
+            assertFalse(api.writes.any { it.startsWith("delete") })
+            assertTrue(store.noPreference.value)
+            assertNull(store.activeGym)
+            assertNull(store.activeEquipment)
+            assertNull(store.gymQuery())
+            assertEquals(listOf("g1", "g2"), store.gyms.value.map { it.id })
+            assertTrue(store.onlyMine.value) // never inferred from the chip
+        }
+
+    @Test
+    fun aFailedActivateKeepsThePreviousGymAndShowsTheFailure() =
+        runTest {
+            val api = GymFakeApi()
+            api.gyms =
+                listOf(
+                    gym("g1", "Studio", listOf(ExerciseEquipment.Barbell), active = true),
+                    gym("g2", "Zuhause", listOf(ExerciseEquipment.Dumbbell), active = false),
+                )
+            val store = GymStore(api) { error("signed out") }
+            store.load()
+            api.activateFailure = { ApiFailure.Network(IOException("offline")) }
+
+            store.activate("g2")
+
+            assertEquals("Studio", store.activeGym?.name)
+            assertEquals(listOf(ExerciseEquipment.Barbell), store.activeEquipment)
+            assertIs<ApiFailure.Network>(store.failure.value)
+            assertFalse(store.switching.value)
+        }
+
+    @Test
+    fun aFailedClearPreferenceKeepsThePreviousGymAndShowsTheFailure() =
+        runTest {
+            val api = GymFakeApi()
+            api.gyms = listOf(gym("g1", "Studio", listOf(ExerciseEquipment.Barbell), active = true))
+            val store = GymStore(api) { error("signed out") }
+            store.load()
+            api.clearFailure = ApiFailure.Network(IOException("offline"))
+
+            store.clearPreference()
+
+            assertEquals("Studio", store.activeGym?.name)
+            assertFalse(store.noPreference.value)
+            assertIs<ApiFailure.Network>(store.failure.value)
+            assertFalse(store.switching.value)
+        }
+
+    @Test
+    fun reloadFailureAfterSuccessfulWriteKeepsConfirmedSelectionAndSignalsFailure() =
+        runTest {
+            val api = GymFakeApi()
+            api.gyms =
+                listOf(
+                    gym("g1", "Studio", listOf(ExerciseEquipment.Barbell), active = true),
+                    gym("g2", "Zuhause", listOf(ExerciseEquipment.Dumbbell), active = false),
+                )
+            val store = GymStore(api) { error("signed out") }
+            store.load()
+            api.gymsFailure = ApiFailure.Network(IOException("offline"))
+
+            store.activate("g2")
+            assertEquals("Zuhause", store.activeGym?.name)
+            assertEquals(listOf(ExerciseEquipment.Dumbbell), store.activeEquipment)
+            assertIs<ApiFailure.Network>(store.failure.value)
+
+            api.gymsFailure = null
+            store.load(force = true)
+            api.gymsFailure = ApiFailure.Network(IOException("offline"))
+            store.clearPreference()
+            assertTrue(store.noPreference.value)
+            assertNull(store.activeGym)
+            assertIs<ApiFailure.Network>(store.failure.value)
+        }
+
+    @Test
+    fun aStaleActivationResponseDoesNotOverrideTheNewerGym() =
+        runTest {
+            val api = GymFakeApi()
+            api.gyms =
+                listOf(
+                    gym("g1", "Studio", listOf(ExerciseEquipment.Barbell), active = true),
+                    gym("g2", "Zuhause", listOf(ExerciseEquipment.Dumbbell), active = false),
+                )
+            val store = GymStore(api) { error("signed out") }
+            store.load()
+            val firstGate = CompletableDeferred<Unit>()
+            val secondGate = CompletableDeferred<Unit>()
+            api.activateGates["g1"] = firstGate
+            api.activateGates["g2"] = secondGate
+
+            val first = launch { store.activate("g1") }
+            runCurrent()
+            val second = launch { store.activate("g2") }
+            runCurrent()
+            assertTrue(store.switching.value)
+
+            secondGate.complete(Unit)
+            runCurrent()
+            assertEquals("Zuhause", store.activeGym?.name)
+            assertFalse(store.switching.value)
+
+            firstGate.complete(Unit)
+            first.join()
+            second.join()
+            assertEquals("Zuhause", store.activeGym?.name)
+            assertEquals(listOf(ExerciseEquipment.Dumbbell), store.activeEquipment)
+            assertNull(store.failure.value)
         }
 }

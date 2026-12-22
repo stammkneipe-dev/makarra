@@ -1059,4 +1059,16 @@
     <string name="strava_result_failed">Von Strava abgelehnt. Keine erneute Sendung.</string>
     <string name="strava_start">Start</string>
     <string name="strava_timezone">Zeitzone: %1$s</string>
+    <string name="catalog_filter_equipment">Gerät</string>
+    <string name="catalog_filter_equipment_value">Gerät: %1$s</string>
+    <string name="catalog_filter_muscle">Muskelgruppe</string>
+    <string name="catalog_filter_muscle_value">Muskelgruppe: %1$s</string>
+    <string name="catalog_filter_no_equipment">Ohne Geräte</string>
+    <string name="catalog_filter_clear">Filter zurücksetzen</string>
+    <string name="catalog_filter_empty">Keine Übung passt zu den Filtern</string>
+    <string name="catalog_gym_label">Gym: %1$s</string>
+    <string name="catalog_gym_no_preference">Keine Präferenz</string>
+    <string name="catalog_gym_switch">Gym wechseln</string>
+    <string name="catalog_gym_switching">Gym wird gewechselt…</string>
+    <string name="catalog_filter_refresh_hint">Katalog aktualisieren, um nach „Ohne Geräte“ zu filtern.</string>
 </resources>

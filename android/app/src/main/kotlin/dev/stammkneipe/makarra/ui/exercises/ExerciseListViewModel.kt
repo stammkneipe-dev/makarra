@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.stammkneipe.makarra.data.MirrorRepository
 import dev.stammkneipe.makarra.model.Exercise
+import dev.stammkneipe.makarra.model.ExerciseFilters
+import dev.stammkneipe.makarra.model.filteredBy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,9 +18,10 @@ data class ExerciseListState(
     val exercises: List<Exercise>,
     val refreshing: Boolean,
     val failure: CatalogFailure? = null,
+    val filters: ExerciseFilters = ExerciseFilters(),
 ) {
     val visible: List<Exercise>
-        get() = filterExercises(exercises, query)
+        get() = filterExercises(exercises.filteredBy(filters), query)
 }
 
 /**
@@ -38,6 +41,10 @@ class ExerciseListViewModel(
     }
 
     fun search(query: String) = mutableState.update { it.copy(query = query) }
+
+    fun setFilters(filters: ExerciseFilters) = mutableState.update { it.copy(filters = filters) }
+
+    fun clearFilters() = mutableState.update { it.copy(filters = ExerciseFilters()) }
 
     /** Reads the mirror again without a call, e.g. back from the editor. A running refresh reads it anyway. */
     fun reload() {
@@ -69,4 +76,6 @@ class ExerciseListActions(
     val onRefresh: () -> Unit,
     val onOpen: (Exercise) -> Unit,
     val onNew: () -> Unit,
+    val onFiltersChange: (ExerciseFilters) -> Unit = {},
+    val onClearFilters: () -> Unit = {},
 )

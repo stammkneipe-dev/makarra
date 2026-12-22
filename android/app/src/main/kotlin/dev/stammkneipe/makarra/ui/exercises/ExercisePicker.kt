@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -20,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,7 +27,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -39,42 +36,42 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseEquipment
+import dev.stammkneipe.makarra.model.ExerciseFilters
+import dev.stammkneipe.makarra.model.Gym
+import dev.stammkneipe.makarra.model.filteredBy
+import dev.stammkneipe.makarra.model.hasEquipmentFreeData
 import dev.stammkneipe.makarra.model.isAvailableAt
 import dev.stammkneipe.makarra.model.rankedAt
 import dev.stammkneipe.makarra.ui.Dash
-import dev.stammkneipe.makarra.ui.dashColors
 
 /** The active gym's equipment (#291); null means no preference. Provided once at the app root. */
 val LocalGymEquipment = staticCompositionLocalOf<List<ExerciseEquipment>?> { null }
 
-/** Whether lists should ask for `gym=active`. Null when the store is not in this tree. */
+/**
+ * Shared gym state for the pickers, swap sheet and catalog (#291, #363). Null outside the app tree.
+ * [activeGymId] is null for "Keine Präferenz" (or no saved gym); [activate] switches through GymStore.
+ */
 class GymScopeState(
     val active: Boolean,
     val onlyMine: Boolean,
     val toggle: () -> Unit,
+    val selection: GymSelection = GymSelection(),
+)
+
+/** #363: shared gym list and switch actions, apart from the old "Nur mein Gym" scope fields. */
+data class GymSelection(
+    val gyms: List<Gym> = emptyList(),
+    val activeGymId: String? = null,
+    val switching: Boolean = false,
+    val failure: ApiFailure? = null,
+    val activate: (String) -> Unit = {},
+    val clearPreference: () -> Unit = {},
 )
 
 val LocalGymScope = staticCompositionLocalOf<GymScopeState?> { null }
-
-/** Selected chip is kraftFill with a white label, never Material green. */
-@OptIn(ExperimentalMaterial3Api::class) // FilterChip is still experimental in Material 3.
-@Composable
-fun GymFilterChip() {
-    val scope = LocalGymScope.current
-    if (scope == null || !scope.active) return
-    FilterChip(
-        selected = scope.onlyMine,
-        onClick = scope.toggle,
-        label = { Text(stringResource(R.string.gym_only_mine)) },
-        colors =
-            FilterChipDefaults.filterChipColors(
-                selectedContainerColor = dashColors().kraftFill,
-                selectedLabelColor = Color.White,
-            ),
-    )
-}
 
 /**
  * The reusable exercise picker: a search field over the shown, English and German names and the matching rows.
@@ -92,22 +89,30 @@ fun ExercisePicker(
     create: CatalogDeps? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    var filters by remember { mutableStateOf(ExerciseFilters()) }
     var info by remember { mutableStateOf<Exercise?>(null) }
     var creating by rememberSaveable { mutableStateOf<String?>(null) }
     val equipment = LocalGymEquipment.current
-    val offered = remember(exercises, equipment) { pickable(exercises).rankedAt(equipment) }
+    val catalog = remember(exercises) { pickable(exercises) }
+    val equipmentFreeAvailable = remember(catalog) { catalog.hasEquipmentFreeData }
+    val offered = remember(catalog, equipment, filters) { catalog.filteredBy(filters).rankedAt(equipment) }
     val name = query.trim()
     val exactHit = exercises.any { it.hasName(name) }
     val offer = if (create != null && name.isNotEmpty() && !exactHit) CreateOffer(name) { creating = name } else null
     Column(modifier) {
-        GymFilterChip()
+        ExerciseGymSelector()
         ExerciseSearchField(query, onQuery = { query = it })
+        ExerciseFilterBar(filters, onFiltersChange = { filters = it }, equipmentFreeAvailable = equipmentFreeAvailable)
         ExerciseRows(
             filterExercises(offered, query),
             onPick,
             Modifier.weight(1f),
             equipment,
-            RowExtras(onInfo = { info = it }, create = offer),
+            RowExtras(
+                onInfo = { info = it },
+                create = offer,
+                onClearFilters = if (filters.isEmpty) null else ({ filters = ExerciseFilters() }),
+            ),
         )
     }
     info?.let { exercise -> ExerciseInfoDialog(exercise = exercise, loading = false, onDismiss = { info = null }) }
@@ -171,14 +176,21 @@ internal fun ExerciseRows(
 ) {
     val onInfo = extras.onInfo
     val create = extras.create
+    val onClearFilters = extras.onClearFilters
+    val activeFilters = onClearFilters != null
     if (exercises.isEmpty()) {
         Column(modifier) {
             Text(
-                stringResource(R.string.catalog_empty),
+                stringResource(if (activeFilters) R.string.catalog_filter_empty else R.string.catalog_empty),
                 Modifier.padding(16.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (onClearFilters != null) {
+                TextButton(onClick = onClearFilters, modifier = Modifier.padding(horizontal = 8.dp)) {
+                    Text(stringResource(R.string.catalog_filter_clear))
+                }
+            }
             if (create != null) CreateRow(create)
         }
         return
@@ -196,6 +208,7 @@ internal fun ExerciseRows(
 internal class RowExtras(
     val onInfo: ((Exercise) -> Unit)? = null,
     val create: CreateOffer? = null,
+    val onClearFilters: (() -> Unit)? = null,
 )
 
 /** "„[name]“ als eigene Übung anlegen" and what a tap on it does. */

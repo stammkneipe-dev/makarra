@@ -48,6 +48,11 @@ data class Exercise(
     val notes: String?,
     @SerialName("archived_at") val archivedAt: String?,
     val measure: ExerciseMeasure = ExerciseMeasure.Reps,
+    /**
+     * #436: explicit server answer whether this exercise needs no equipment at all. Null on an old
+     * server or cached row: never assume true then, only [Boolean.TRUE] passes "Ohne Geräte".
+     */
+    @SerialName("equipment_free") val equipmentFree: Boolean? = null,
 ) {
     val isOwn: Boolean
         get() = userId != null

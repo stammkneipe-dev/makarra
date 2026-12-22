@@ -104,6 +104,16 @@ class OkHttpMakarraApiTest {
     }
 
     @Test
+    fun clearActiveGymUsesDeleteWithoutDeletingAGym() {
+        server.enqueue(MockResponse.Builder().code(204).build())
+        runBlocking { api.clearActiveGym() }
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("/api/gyms/active", request.url.encodedPath)
+        assertEquals("Bearer stk_v1_secret", request.headers["Authorization"])
+    }
+
+    @Test
     fun gymActiveIsOmittedUnlessAsked() {
         server.enqueue(json(200, """{"exercises":[]}"""))
         server.enqueue(json(200, """{"exercises":[]}"""))

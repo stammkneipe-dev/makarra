@@ -13,11 +13,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.model.hasEquipmentFreeData
+import dev.stammkneipe.makarra.model.rankedAt
 
 /** #154: search field, the filtered mirror, pull to refresh, and a button for a new own exercise. */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar and PullToRefreshBox are still experimental in Material 3.
@@ -47,8 +50,15 @@ fun ExerciseListScreen(
             modifier = Modifier.padding(padding).fillMaxSize(),
         ) {
             Column(Modifier.fillMaxSize()) {
-                GymFilterChip()
+                val equipment = LocalGymEquipment.current
+                val visible = remember(state.visible, equipment) { state.visible.rankedAt(equipment) }
+                ExerciseGymSelector()
                 ExerciseSearchField(state.query, actions.onQuery)
+                ExerciseFilterBar(
+                    filters = state.filters,
+                    onFiltersChange = actions.onFiltersChange,
+                    equipmentFreeAvailable = state.exercises.hasEquipmentFreeData,
+                )
                 state.failure?.let { failure ->
                     Text(
                         failure.text(),
@@ -58,10 +68,14 @@ fun ExerciseListScreen(
                     )
                 }
                 ExerciseRows(
-                    state.visible,
+                    visible,
                     actions.onOpen,
                     Modifier.weight(1f),
-                    equipment = LocalGymEquipment.current,
+                    equipment = equipment,
+                    extras =
+                        RowExtras(
+                            onClearFilters = if (state.filters.isEmpty) null else actions.onClearFilters,
+                        ),
                 )
             }
         }
