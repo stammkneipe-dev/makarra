@@ -26,6 +26,7 @@ appId: dev.stammkneipe.makarra.maestro
     element:
       text: "^Konto$"
     direction: DOWN
+    timeout: 60000
 - scrollUntilVisible:
     element:
       text: "^Stufe$"

@@ -47,7 +47,8 @@ appId: dev.stammkneipe.makarra.maestro
 - extendedWaitUntil:
     visible: "Datum auswählen"
     timeout: 10000
-- tapOn: "7"
+- tapOn:
+    text: ".*7\\. Dezember 2026.*|^7$"
 - tapOn: "OK"
 - assertVisible: "07.12.2026"
 - tapOn: "07.12.2026"
