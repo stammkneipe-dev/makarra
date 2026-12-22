@@ -1,0 +1,47 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Live workout: adds a second set, completes the first and leaves the rest running.
+# Stopping and relaunching the app restores the saved draft (added set, done state, rest tile).
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: rest-resume
+- extendedWaitUntil:
+    visible: "Maestro-Training"
+    timeout: 10000
+- tapOn: "Aktionen für Bankdrücken"
+- extendedWaitUntil:
+    visible: "Satz hinzufügen"
+    timeout: 5000
+- tapOn: "Satz hinzufügen"
+- extendedWaitUntil:
+    visible: "Satz 2"
+    timeout: 5000
+- tapOn: "Bankdrücken · Satz 1 erledigen"
+- extendedWaitUntil:
+    visible: "Pause überspringen"
+    timeout: 5000
+- assertVisible: "Bankdrücken · Satz 2 erledigen"
+
+# Background and return: the live screen and its rest tile stay as they were.
+- pressKey: home
+- launchApp
+- extendedWaitUntil:
+    visible: "Maestro-Training"
+    timeout: 15000
+- assertVisible: "Satz 2"
+- assertVisible: "Pause überspringen"
+- assertVisible: "Bankdrücken · Satz 2 erledigen"
+
+# Cold relaunch: the saved draft comes back from the test store after process death.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Maestro-Training"
+    timeout: 15000
+- assertVisible: "Bankdrücken"
+- assertVisible: "Satz 2"
+- assertVisible: "Pause überspringen"
+- assertVisible: "Bankdrücken · Satz 2 erledigen"
+- assertVisible: "8×"
+- assertVisible: "60 kg"
