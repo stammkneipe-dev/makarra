@@ -231,11 +231,12 @@ private struct NoWatch: WatchMirror, WatchWorkoutStarter {
 /// Debug render fixture for the late-Watch warning screenshot. It never touches HealthKit or
 /// WatchConnectivity; unit tests prove the real retry and recording rules.
 private struct DemoWatchStarter: WatchWorkoutStarter {
+    var succeeds = ProcessInfo.processInfo.environment["MAKARRA_DEMO_WATCH_FAIL"] != "1"
     var isAvailable: Bool { true }
     func start() async -> Bool { false }
     func start(workout: String) async -> Bool { false }
     func acknowledge(workout: String) {}
-    func reconnect(workout: String) async -> Bool { true }
+    func reconnect(workout: String) async -> Bool { succeeds }
 }
 
 /// In-memory studios for the demo, so the equipment screen can save without a Worker.

@@ -239,7 +239,9 @@ struct DraftSaveWarning: View {
 }
 
 /// Inline, non-blocking late Watch connection (#69). The text always names the real Health
-/// recorder; availability is never inferred from missing pulse or WatchConnectivity reachability.
+/// recorder and says that reconnecting restores controls only, without live pulse; availability
+/// is never inferred from missing pulse or WatchConnectivity reachability. A successful launch
+/// only opens the watch app and is never labelled as a proven connection.
 struct WatchReconnectWarning: View {
     let state: TrainingModel.WatchReconnectState
     let retry: () -> Void
@@ -249,15 +251,20 @@ struct WatchReconnectWarning: View {
         case .none:
             EmptyView()
         case .available:
-            row(String(localized: "Die Watch hat den Start verpasst. Dieses iPhone zeichnet das Training in Apple Health auf."), icon: "applewatch") {
-                Button("Watch erneut verbinden", action: retry)
-                    .typeRole(.footnote)
+            row(
+                String(localized: "Die Watch hat den Start verpasst. Dieses iPhone zeichnet weiter in Apple Health auf. Erneut verbinden stellt nur die Steuerung her – Puls wird in diesem Training nicht live aufgezeichnet."),
+                icon: "applewatch"
+            ) {
+                retryButton
             }
         case .retrying:
-            row(String(localized: "Die Watch hat den Start verpasst. Dieses iPhone zeichnet das Training in Apple Health auf."), icon: "applewatch") {
+            row(
+                String(localized: "Die Watch hat den Start verpasst. Dieses iPhone zeichnet weiter in Apple Health auf. Erneut verbinden stellt nur die Steuerung her – Puls wird in diesem Training nicht live aufgezeichnet."),
+                icon: "applewatch"
+            ) {
                 HStack(spacing: Theme.Space.unit) {
                     ProgressView()
-                    Text(String(localized: "Verbinde mit der Watch …"))
+                    Text(String(localized: "Öffne Watch-App …"))
                         .typeRole(.footnote)
                         .foregroundStyle(Color.inkSecondary)
                 }
@@ -265,32 +272,41 @@ struct WatchReconnectWarning: View {
             }
         case .failed:
             row(
-                String(localized: "Die Watch hat nicht geantwortet. Dieses iPhone zeichnet das Training weiter in Apple Health auf. Öffne die Makarra-App auf der Watch und prüfe die Health-Freigabe."),
+                String(localized: "Die Watch-App konnte nicht geöffnet werden. Das iPhone zeichnet weiter in Apple Health auf – Puls wird in diesem Training nicht live aufgezeichnet. Öffne die Makarra-App auf der Watch manuell; Health-Freigaben gelten nur für künftige Trainings."),
                 icon: "exclamationmark.triangle.fill"
             ) {
-                Button("Watch erneut verbinden", action: retry)
-                    .typeRole(.footnote)
+                retryButton
             }
-        case .connected:
-            row(String(localized: "Watch verbunden. Dieses iPhone zeichnet das Training weiter in Apple Health auf."), icon: "checkmark.circle") {
-                EmptyView()
+        case .opened:
+            row(
+                String(localized: "Watch-App geöffnet. Das iPhone zeichnet weiter in Apple Health auf – Puls wird in diesem Training nicht live aufgezeichnet. Falls die Steuerung fehlt, tippe erneut auf „Watch erneut verbinden“."),
+                icon: "checkmark.circle"
+            ) {
+                retryButton
             }
         }
     }
 
+    private var retryButton: some View {
+        Button("Watch erneut verbinden", action: retry)
+            .typeRole(.footnote)
+    }
+
     private func row<Accessory: View>(_ text: String, icon: String, @ViewBuilder accessory: () -> Accessory) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.cardGap) {
-            Label {
+        VStack(alignment: .leading, spacing: Theme.Space.row) {
+            HStack(alignment: .top, spacing: Theme.Space.row) {
+                Image(systemName: icon)
+                    .foregroundStyle(Color.inkSecondary)
+                    .accessibilityHidden(true)
                 Text(text)
                     .typeRole(.footnote)
                     .foregroundStyle(Color.ink)
-            } icon: {
-                Image(systemName: icon)
-                    .accessibilityHidden(true)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Spacer(minLength: 0)
             accessory()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .listRowBackground(Color.surface)
     }
 }

@@ -43636,142 +43636,6 @@
         }
       }
     },
-    "Die Watch hat den Start verpasst. Dieses iPhone zeichnet das Training in Apple Health auf.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Watch missed the start. This iPhone is recording the workout in Apple Health."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El reloj no alcanzó a iniciar. Este iPhone está registrando el entrenamiento en Apple Health."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O relógio perdeu o início. Este iPhone está registrando o treino no Apple Health."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Годинник пропустив початок. Цей iPhone записує тренування в Apple Health."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فات الساعة بدء التمرين. هذا الـ iPhone يسجّل التمرين في Apple Health."
-          }
-        }
-      }
-    },
-    "Verbinde mit der Watch …": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connecting to the Watch…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conectando con el reloj…"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conectando ao Watch…"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Підключення до годинника…"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "جارٍ الاتصال بـ Watch…"
-          }
-        }
-      }
-    },
-    "Die Watch hat nicht geantwortet. Dieses iPhone zeichnet das Training weiter in Apple Health auf. Öffne die Makarra-App auf der Watch und prüfe die Health-Freigabe.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Watch did not respond. This iPhone continues recording the workout in Apple Health. Open the Makarra app on the Watch and check Health access."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El reloj no respondió. Este iPhone sigue registrando el entrenamiento en Apple Health. Abre la app Makarra en el reloj y comprueba el permiso de Health."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Watch não respondeu. Este iPhone continua registrando o treino no Apple Health. Abra o app Makarra no Watch e verifique a permissão do Health."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Годинник не відповів. Цей iPhone продовжує записувати тренування в Apple Health. Відкрий застосунок Makarra на годиннику й перевір дозвіл для Health."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لم يستجب Watch. هذا الـ iPhone يواصل تسجيل التمرين في Apple Health. افتح تطبيق Makarra على Watch وتحقق من إذن Health."
-          }
-        }
-      }
-    },
-    "Watch verbunden. Dieses iPhone zeichnet das Training weiter in Apple Health auf.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watch connected. This iPhone continues recording the workout in Apple Health."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reloj conectado. Este iPhone sigue registrando el entrenamiento en Apple Health."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watch conectado. Este iPhone continua registrando o treino no Apple Health."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Годинник підключено. Цей iPhone продовжує записувати тренування в Apple Health."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watch متصلة. هذا الـ iPhone يواصل تسجيل التمرين في Apple Health."
-          }
-        }
-      }
-    },
     "Watch erneut verbinden": {
       "localizations": {
         "en": {
@@ -43802,6 +43666,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "إعادة توصيل Watch"
+          }
+        }
+      }
+    },
+    "Die Watch hat den Start verpasst. Dieses iPhone zeichnet weiter in Apple Health auf. Erneut verbinden stellt nur die Steuerung her – Puls wird in diesem Training nicht live aufgezeichnet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Watch missed the start. This iPhone continues recording in Apple Health. Reconnecting restores controls only – live pulse is not recorded in this workout."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El reloj no alcanzó a iniciar. Este iPhone sigue registrando en Apple Health. Reconectar solo restaura los controles: el pulso no se registra en vivo en este entrenamiento."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O relógio perdeu o início. Este iPhone continua registrando no Apple Health. Reconectar restaura apenas os controles — o pulso não é registrado ao vivo neste treino."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Годинник пропустив початок. Цей iPhone продовжує записувати в Apple Health. Повторне підключення відновлює лише керування — пульс у цьому тренуванні наживо не записується."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فات الساعة بدء التمرين. هذا الـ iPhone يواصل التسجيل في Apple Health. إعادة التوصيل تستعيد عناصر التحكّم فقط — لا يُسجَّل النبض مباشرةً في هذا التمرين."
+          }
+        }
+      }
+    },
+    "Öffne Watch-App …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening Watch app…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abriendo la app del reloj…"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrindo o app do Watch…"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкриття застосунку годинника…"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ فتح تطبيق Watch…"
+          }
+        }
+      }
+    },
+    "Die Watch-App konnte nicht geöffnet werden. Das iPhone zeichnet weiter in Apple Health auf – Puls wird in diesem Training nicht live aufgezeichnet. Öffne die Makarra-App auf der Watch manuell; Health-Freigaben gelten nur für künftige Trainings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Watch app could not be opened. This iPhone continues recording in Apple Health – live pulse is not recorded in this workout. Open the Makarra app on the Watch manually; Health access on the Watch only affects future workouts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir la app del reloj. Este iPhone sigue registrando en Apple Health: el pulso no se registra en vivo en este entrenamiento. Abre manualmente la app Makarra en el reloj; los permisos de Health en el reloj solo afectan a entrenamientos futuros."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível abrir o app do Watch. Este iPhone continua registrando no Apple Health — o pulso não é registrado ao vivo neste treino. Abra o app Makarra no Watch manualmente; as permissões do Health no Watch só valem para treinos futuros."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося відкрити застосунок годинника. Цей iPhone продовжує записувати в Apple Health — пульс у цьому тренуванні наживо не записується. Відкрий застосунок Makarra на годиннику вручну; дозволи Health на годиннику стосуються лише майбутніх тренувань."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر فتح تطبيق Watch. هذا الـ iPhone يواصل التسجيل في Apple Health — لا يُسجَّل النبض مباشرةً في هذا التمرين. افتح تطبيق Makarra على Watch يدويًا؛ إذن Health على Watch يخصّ التمارين المستقبلية فقط."
+          }
+        }
+      }
+    },
+    "Watch-App geöffnet. Das iPhone zeichnet weiter in Apple Health auf – Puls wird in diesem Training nicht live aufgezeichnet. Falls die Steuerung fehlt, tippe erneut auf „Watch erneut verbinden“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch app opened. This iPhone continues recording in Apple Health – live pulse is not recorded in this workout. If controls are missing on the Watch, tap “Reconnect Watch” again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App del reloj abierta. Este iPhone sigue registrando en Apple Health: el pulso no se registra en vivo en este entrenamiento. Si faltan los controles en el reloj, pulsa «Reconectar reloj» de nuevo."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App do Watch aberto. Este iPhone continua registrando no Apple Health — o pulso não é registrado ao vivo neste treino. Se os controles faltarem no Watch, toque em “Reconectar Watch” novamente."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Застосунок годинника відкрито. Цей iPhone продовжує записувати в Apple Health — пульс у цьому тренуванні наживо не записується. Якщо керування на годиннику немає, торкнися «Підключити годинник знову» ще раз."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فُتح تطبيق Watch. هذا الـ iPhone يواصل التسجيل في Apple Health — لا يُسجَّل النبض مباشرةً في هذا التمرين. إذا لم تظهر عناصر التحكّم على Watch، اضغط «إعادة توصيل Watch» مرة أخرى."
           }
         }
       }

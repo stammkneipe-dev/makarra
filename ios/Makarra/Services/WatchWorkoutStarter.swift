@@ -94,8 +94,9 @@ final class SystemWatchStarter: WatchWorkoutStarter {
     }
 
     /// Wakes the watch app for an ongoing workout whose Health recorder is this phone. Only a
-    /// successful launch resolves true; a late `.recording` ack, timeout or cancellation never
-    /// does. The phone keeps its active session and the watch discards any transient session.
+    /// successful launch resolves true and that only proves the app opened, not that controls
+    /// connected; a late `.recording` ack, timeout or cancellation never resolves it. The phone
+    /// keeps its active session and the watch discards any transient session.
     func reconnect(workout: String) async -> Bool {
         guard isAvailable, attempt == nil, reconnectAttempt == nil else { return false }
         let id = UUID()

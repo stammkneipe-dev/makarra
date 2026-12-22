@@ -292,7 +292,7 @@ struct WatchReconnectTests {
         rig.model.reconnectWatch()
         await rig.model.settleWatchReconnect()
         #expect(watch.reconnects == 2)
-        #expect(rig.model.watchReconnectState == .connected)
+        #expect(rig.model.watchReconnectState == .opened)
         #expect(rig.model.draft == before)
         #expect(rig.model.draft?.recorder == .phone)
         #expect(rig.session.started == [reconnectStart])
@@ -318,10 +318,17 @@ struct WatchReconnectTests {
 
         gate.resume(true)
         await rig.model.settleWatchReconnect()
-        #expect(rig.model.watchReconnectState == .connected)
+        #expect(rig.model.watchReconnectState == .opened)
         #expect(rig.model.draft == before)
+
+        // A launch-only result does not prove controls connected, so manual retry stays available.
+        watch.onReconnect = nil
+        watch.reconnectResult = true
         rig.model.reconnectWatch()
-        #expect(watch.reconnects == 1)
+        await rig.model.settleWatchReconnect()
+        #expect(watch.reconnects == 2)
+        #expect(rig.model.watchReconnectState == .opened)
+        #expect(rig.model.draft == before)
     }
 
     @Test func lateRecordingAckDoesNotResolveRetryOrSwitchThePhoneRecorder() async throws {
@@ -479,24 +486,29 @@ struct WatchReconnectTests {
         #expect(watch.reconnects == 2)
         #expect(rig.model.watchReconnectState == .failed)
 
-        // A manual retry still works after the automatic budget is spent.
+        // A manual retry still works after the automatic budget is spent; a successful launch
+        // only reaches .opened and does not trigger further automatic retries.
         watch.reconnectResult = true
         rig.model.reconnectWatch()
         await rig.model.settleWatchReconnect()
         #expect(watch.reconnects == 3)
-        #expect(rig.model.watchReconnectState == .connected)
+        #expect(rig.model.watchReconnectState == .opened)
+        rig.model.watchConnectionBecameAvailable()
+        await rig.model.settleWatchReconnect()
+        #expect(watch.reconnects == 3)
     }
 
-    @Test func automaticReconnectStopsAfterSuccess() async throws {
+    @Test func automaticReconnectStopsAfterLaunchResultAndDoesNotLoop() async throws {
         let watch = ReconnectWatchStarter(available: true, reconnectResult: true)
         let rig = try await ReconnectRig(suite: "reconnect-auto-success", draft: try reconnectDraft(), starter: watch)
         rig.model.watchConnectionBecameAvailable()
         await rig.model.settleWatchReconnect()
         #expect(watch.reconnects == 1)
-        #expect(rig.model.watchReconnectState == .connected)
+        #expect(rig.model.watchReconnectState == .opened)
         rig.model.watchConnectionBecameAvailable()
         await rig.model.settleWatchReconnect()
         #expect(watch.reconnects == 1)
+        #expect(rig.model.watchReconnectState == .opened)
     }
 }
 

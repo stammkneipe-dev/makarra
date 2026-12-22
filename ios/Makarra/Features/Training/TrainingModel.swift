@@ -58,10 +58,11 @@ final class TrainingModel {
         case available
         /// A reconnect attempt is running; repeated taps are ignored.
         case retrying
-        /// The last attempt did not launch the watch app; Health permission help is shown.
+        /// The last attempt did not launch the watch app; the copy stays neutral about Health.
         case failed
-        /// The watch app was woken and the current snapshot was sent; the phone still records.
-        case connected
+        /// The launch callback reported the watch app opened and the current snapshot was sent;
+        /// this does not prove controls connected. The phone still records, and manual retry stays available.
+        case opened
     }
 
     private(set) var watchReconnectState: WatchReconnectState = .none
@@ -1151,7 +1152,7 @@ extension TrainingModel {
         }
         guard watchReconnectTask == nil else { return }
         switch watchReconnectState {
-        case .failed, .connected:
+        case .failed, .opened:
             break
         case .none, .available, .retrying:
             watchReconnectState = .available
@@ -1160,13 +1161,13 @@ extension TrainingModel {
 
     /// The native "Watch erneut verbinden" action. It wakes the watch app and sends the current
     /// snapshot while the phone remains the Health recorder; repeated taps while one attempt runs
-    /// are ignored.
+    /// are ignored. A later manual retry stays available after a launch-only result.
     func reconnectWatch() {
         guard canReconnectWatch, watchReconnectTask == nil else { return }
         switch watchReconnectState {
-        case .available, .failed:
+        case .available, .failed, .opened:
             startWatchReconnect()
-        case .none, .retrying, .connected:
+        case .none, .retrying:
             break
         }
     }
@@ -1182,7 +1183,7 @@ extension TrainingModel {
         case .available, .failed:
             autoWatchReconnects += 1
             startWatchReconnect()
-        case .none, .retrying, .connected:
+        case .none, .retrying, .opened:
             break
         }
     }
@@ -1223,10 +1224,12 @@ extension TrainingModel {
                 return
             }
             if launched {
-                // The phone still records Health. Delivering the current snapshot lets the woken
-                // watch show and control the workout and discard any transient Health session.
+                // Launched means only that the watch app opened; it does not prove controls
+                // connected. The phone still records Health and sends the current snapshot so the
+                // watch can show controls and discard any transient Health session. Manual retry
+                // remains available.
                 self.watch.sync(latest)
-                self.watchReconnectState = .connected
+                self.watchReconnectState = .opened
             } else {
                 self.watchReconnectState = .failed
             }
