@@ -1,0 +1,33 @@
+appId: dev.stammkneipe.makarra.maestro.live
+---
+# The catalog comes from the real local Worker; the Ohne-Geräte filter uses server equipment_free rows.
+- runFlow:
+    file: subflows/login.yaml
+- tapOn: "Profil öffnen"
+- extendedWaitUntil:
+    visible: "Ziele und Profil bearbeiten"
+    timeout: 20000
+- tapOn: "Ziele und Profil bearbeiten"
+- extendedWaitUntil:
+    visible: "Einstellungen"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      text: "Katalog, eigene Übungen und Maschineneinstellungen"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Katalog, eigene Übungen und Maschineneinstellungen"
+- extendedWaitUntil:
+    visible: "Ohne Geräte"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "3/4-Sit-up"
+    timeout: 20000
+- tapOn: "Ohne Geräte"
+- assertVisible: "Ohne Geräte"
+- tapOn: "Suchen"
+- inputText: "Liegestütz"
+- extendedWaitUntil:
+    visible: "Liegestütz"
+    timeout: 20000
+- assertVisible: "Liegestütz"

@@ -12,6 +12,7 @@ import dev.stammkneipe.makarra.data.MirrorRepository
 import dev.stammkneipe.makarra.data.encodeOutboxPayload
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.EndurancePlan
 import dev.stammkneipe.makarra.model.LocalId
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Outbox
@@ -38,6 +39,13 @@ interface PlanningMirror {
     suspend fun refreshTemplates()
 
     suspend fun templates(): List<Template>
+
+    suspend fun refreshEndurance(
+        from: CalendarDate,
+        to: CalendarDate,
+    )
+
+    suspend fun endurancePlans(): List<EndurancePlan>
 }
 
 /** [PlanningMirror] over the app's [MirrorRepository]. */
@@ -54,6 +62,13 @@ class MirrorPlanning(
     override suspend fun refreshTemplates() = mirror.refreshTemplates()
 
     override suspend fun templates(): List<Template> = mirror.templates()
+
+    override suspend fun refreshEndurance(
+        from: CalendarDate,
+        to: CalendarDate,
+    ) = mirror.refreshEndurance(from, to)
+
+    override suspend fun endurancePlans(): List<EndurancePlan> = mirror.endurancePlans()
 }
 
 /**

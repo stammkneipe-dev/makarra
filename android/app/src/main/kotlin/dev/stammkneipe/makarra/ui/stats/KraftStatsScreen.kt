@@ -57,6 +57,7 @@ import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.exercises.label
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
+import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.training.kg
 import java.util.Locale
 
@@ -281,8 +282,12 @@ internal fun ProgressRow(
         supportingContent = {
             val last =
                 best.durationS?.let { stringResource(R.string.stats_last_hold, it) }
-                    ?: stringResource(R.string.stats_last_best, kg(best.weightKg), best.reps)
-            val e1rm = progress.lastE1rmKg?.let { "\n" + stringResource(R.string.stats_e1rm, kg(it)) }.orEmpty()
+                    ?: stringResource(R.string.stats_last_best, kg(best.weightKg, currentLocale()), best.reps)
+            val e1rm =
+                progress.lastE1rmKg
+                    ?.let {
+                        "\n" + stringResource(R.string.stats_e1rm, kg(it, currentLocale()))
+                    }.orEmpty()
             Text(last + "\n" + progress.suggestion.label(res) + e1rm)
         },
         modifier =
@@ -304,9 +309,13 @@ internal fun MuscleRow(
         supportingContent = {
             Text(
                 if (average == null) {
-                    stringResource(R.string.stats_muscle_sets, sets(summary.currentSets))
+                    stringResource(R.string.stats_muscle_sets, sets(summary.currentSets, currentLocale()))
                 } else {
-                    stringResource(R.string.stats_muscle_sets_average, sets(summary.currentSets), sets(average))
+                    stringResource(
+                        R.string.stats_muscle_sets_average,
+                        sets(summary.currentSets, currentLocale()),
+                        sets(average, currentLocale()),
+                    )
                 },
             )
         },
@@ -332,4 +341,7 @@ private fun CardListItem(
 }
 
 /** Fractional sets (secondary muscles count half) at one decimal, as sent. */
-internal fun sets(value: Double): String = String.format(Locale.ROOT, "%.1f", value)
+internal fun sets(
+    value: Double,
+    locale: Locale = Locale.getDefault(),
+): String = String.format(locale, "%.1f", value)

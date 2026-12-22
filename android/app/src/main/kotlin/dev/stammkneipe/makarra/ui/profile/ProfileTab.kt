@@ -30,6 +30,7 @@ import androidx.navigation.compose.composable
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.WeightText
 import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
@@ -212,7 +213,7 @@ private fun ProfileNumbers(profile: Profile?) {
             )
             profile.latestBodyweight?.let { weight ->
                 DashMetric(
-                    value = weight.weightKg.toString(),
+                    value = WeightText.display(weight.weightKg, currentLocale()),
                     label = stringResource(R.string.profile_bodyweight),
                     modifier = Modifier.weight(1f),
                 )

@@ -130,7 +130,7 @@ private fun strengthSummary(
                 },
             )
             if (sameWeight) {
-                first.weightKg?.let { add(stringResource(R.string.planning_kg, kg(it))) }
+                first.weightKg?.let { add(stringResource(R.string.planning_kg, kg(it, currentLocale()))) }
             }
         }
     return parts.joinToString(" · ")
@@ -156,7 +156,7 @@ private fun holdSummary(
 ): String {
     val duration = holdDurationText(seconds)
     return if (weightKg != null && weightKg > 0) {
-        duration + " · " + stringResource(R.string.planning_kg, kg(weightKg))
+        duration + " · " + stringResource(R.string.planning_kg, kg(weightKg, currentLocale()))
     } else {
         duration
     }

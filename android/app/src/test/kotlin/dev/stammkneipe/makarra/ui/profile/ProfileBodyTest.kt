@@ -4,6 +4,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.LatestBodyweight
+import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import org.junit.Rule
 import org.junit.Test
@@ -42,5 +45,23 @@ class ProfileBodyTest {
 
         assertTrue(all, "Alle Trainings")
         assertTrue(settings, "Einstellungen")
+    }
+
+    @Test
+    fun bodyweightUsesTheGermanDecimalSeparator() {
+        val profile =
+            Profile(
+                displayName = "Henry",
+                heightCm = null,
+                weeklyStrengthTarget = 3,
+                latestBodyweight = LatestBodyweight(CalendarDate("2026-12-08"), 72.6),
+            )
+        compose.setContent {
+            MakarraTheme {
+                ProfileBody(profile = profile, recent = emptyList(), links = ProfileLinks())
+            }
+        }
+
+        compose.onNodeWithText("72,6", substring = true).assertExists()
     }
 }

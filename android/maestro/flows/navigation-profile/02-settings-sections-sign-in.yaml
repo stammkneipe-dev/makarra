@@ -1,0 +1,95 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Settings sections in their fixed order, sign-in kind in diagnostics, then Abmelden reaches Anmelden.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: navigation-profile
+- tapOn: "Profil öffnen"
+- extendedWaitUntil:
+    visible: "Henry Maestro"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: "Einstellungen"
+    direction: DOWN
+- tapOn: "Einstellungen"
+- extendedWaitUntil:
+    visible: "Anzeigename"
+    timeout: 15000
+- assertVisible: "Einstellungen"
+- assertVisible: "Profil"
+
+- scrollUntilVisible:
+    element:
+      text: "Training"
+    direction: DOWN
+- assertVisible: "Training"
+- scrollUntilVisible:
+    element:
+      text: "Meine Ausstattung"
+    direction: DOWN
+- assertVisible: "Meine Ausstattung"
+- scrollUntilVisible:
+    element:
+      text: "Hantelscheiben"
+    direction: DOWN
+- assertVisible: "Hantelscheiben"
+- scrollUntilVisible:
+    element:
+      text: "Studio Nord"
+    direction: DOWN
+- assertVisible: "Studio Nord"
+- scrollUntilVisible:
+    element:
+      text: "Erinnerung"
+    direction: DOWN
+- assertVisible: "Erinnerung"
+- scrollUntilVisible:
+    element:
+      text: "Health Connect"
+    direction: DOWN
+- assertVisible: "Health Connect"
+- scrollUntilVisible:
+    element:
+      text: "Konto"
+    direction: DOWN
+- assertVisible: "Konto"
+- scrollUntilVisible:
+    element:
+      text: "API-Token"
+    direction: DOWN
+- assertVisible: "API-Token"
+- scrollUntilVisible:
+    element:
+      text: "Über & Diagnose"
+    direction: DOWN
+- assertVisible: "Über & Diagnose"
+- scrollUntilVisible:
+    element:
+      text: "Anmeldung"
+    direction: DOWN
+- assertVisible: "Anmeldung"
+- assertVisible: "API-Schlüssel"
+- scrollUntilVisible:
+    element:
+      text: "Einführung erneut ansehen"
+    direction: DOWN
+- assertVisible: "Einführung erneut ansehen"
+- scrollUntilVisible:
+    element:
+      text: "KI-Coach"
+    direction: DOWN
+- assertVisible: "KI-Coach"
+- scrollUntilVisible:
+    element:
+      text: "Abmelden"
+    direction: DOWN
+- assertVisible: "Abmelden"
+- assertVisible: "Nur dieses Gerät meldet sich ab. Der Coach-Bot bleibt verbunden."
+- tapOn: "Abmelden"
+- extendedWaitUntil:
+    visible: "Anmelden oder registrieren"
+    timeout: 15000
+- assertVisible: "Anmelden"
+- assertNotVisible: "Profil öffnen"

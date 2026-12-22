@@ -16,6 +16,7 @@ import dev.stammkneipe.makarra.model.Gym
 import dev.stammkneipe.makarra.model.GymWrite
 import dev.stammkneipe.makarra.model.Idempotent
 import dev.stammkneipe.makarra.model.IssuedToken
+import dev.stammkneipe.makarra.model.LatestBodyweight
 import dev.stammkneipe.makarra.model.Measurement
 import dev.stammkneipe.makarra.model.MeasurementTrend
 import dev.stammkneipe.makarra.model.NewBikeSession
@@ -37,9 +38,19 @@ import dev.stammkneipe.makarra.model.SessionProposalEntry
 import dev.stammkneipe.makarra.model.SetEntry
 import dev.stammkneipe.makarra.model.StravaConnection
 import dev.stammkneipe.makarra.model.StravaExportRecord
+import dev.stammkneipe.makarra.model.StravaExportRequest
+import dev.stammkneipe.makarra.model.StravaExportStatus
+import dev.stammkneipe.makarra.model.StravaPreview
+import dev.stammkneipe.makarra.model.StravaPreviewIssue
+import dev.stammkneipe.makarra.model.StravaPreviewRequest
+import dev.stammkneipe.makarra.model.StravaPreviewStart
+import dev.stammkneipe.makarra.model.StravaPreviewStatus
+import dev.stammkneipe.makarra.model.StravaPreviewSummary
+import dev.stammkneipe.makarra.model.StravaStartInput
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.TemplateWrite
+import dev.stammkneipe.makarra.model.TrendPoint
 import dev.stammkneipe.makarra.model.TrendResponse
 import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.model.WorkoutType
@@ -54,6 +65,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.lang.reflect.Proxy
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+
+private const val MAX_UTC_OFFSET_SECONDS = 18 * 3600
 
 private val unsupported: AppApi =
     // SAFETY: the proxy is created for exactly AppApi, so the cast cannot fail.
@@ -93,9 +108,28 @@ class MaestroApi(
     private fun notFound(): Nothing = throw ApiFailure.Http(404, ErrorBody(ErrorCode.NotFound, "maestro: not found", null))
 
     private fun nextId(prefix: String): String {
-        sequence += 1
-        return "$prefix-$sequence"
+        val taken = existingIds()
+        var id: String
+        do {
+            sequence += 1
+            id = "$prefix-$sequence"
+        } while (id in taken)
+        return id
     }
+
+    private fun existingIds(): Set<String> =
+        buildSet {
+            addAll(fixture.exercises.map { it.id })
+            addAll(fixture.gyms.map { it.id })
+            addAll(fixture.plans.map { it.id })
+            addAll(fixture.templates.map { it.id })
+            addAll(fixture.endurancePlans.map { it.id })
+            addAll(fixture.bodyweight.map { it.id })
+            addAll(fixture.sessions.map { it.id })
+            addAll(fixture.measurements.map { it.id })
+            addAll(fixture.tokens.map { it.id })
+            fixture.draft?.let { add(it.clientRequestId) }
+        }
 
     override suspend fun profile(): Profile {
         checkOnline()
@@ -419,7 +453,7 @@ class MaestroApi(
 
     override suspend fun planEditing(): PlanEditing? {
         checkOnline()
-        return null
+        return PlanEditing(editExercises = true)
     }
 
     override suspend fun startPlan(id: String): Plan {
@@ -494,12 +528,7 @@ class MaestroApi(
         checkOnline()
         val created = Bodyweight(nextId("bw"), body.measuredOn, body.weightKg, body.notes, "2026-12-08T10:00:00Z")
         fixture.bodyweight += created
-        fixture.profile =
-            fixture.profile.copy(
-                latestBodyweight =
-                    dev.stammkneipe.makarra.model
-                        .LatestBodyweight(body.measuredOn, body.weightKg),
-            )
+        refreshBodyweightDerived()
         return created
     }
 
@@ -511,6 +540,7 @@ class MaestroApi(
         val current = fixture.bodyweight.firstOrNull { it.id == id } ?: notFound()
         val updated = current.copy(measuredOn = body.measuredOn, weightKg = body.weightKg, notes = body.notes)
         fixture.bodyweight = fixture.bodyweight.map { if (it.id == id) updated else it }.toMutableList()
+        refreshBodyweightDerived()
         return updated
     }
 
@@ -522,12 +552,59 @@ class MaestroApi(
         val current = fixture.bodyweight.firstOrNull { it.id == id } ?: notFound()
         val updated = current.copy(weightKg = weightKg)
         fixture.bodyweight = fixture.bodyweight.map { if (it.id == id) updated else it }.toMutableList()
+        refreshBodyweightDerived()
         return updated
     }
 
     override suspend fun deleteBodyweight(id: String) {
         checkOnline()
         fixture.bodyweight.removeAll { it.id == id }
+        refreshBodyweightDerived()
+    }
+
+    /** Recompute the server-side trend and profile latest after a bodyweight write, like the Worker. */
+    private fun refreshBodyweightDerived() {
+        val points =
+            fixture.bodyweight
+                .sortedBy { it.measuredOn.iso }
+                .map { TrendPoint(it.id, it.measuredOn, it.weightKg, it.notes) }
+        val latest = points.lastOrNull()
+        val previous = points.getOrNull(points.size - 2)
+        val first = points.firstOrNull()
+        val slope =
+            if (first != null && points.map { it.measuredOn.iso }.distinct().size >= 2) {
+                val firstDate = java.time.LocalDate.parse(first.measuredOn.iso)
+                val days =
+                    points.map {
+                        java.time.temporal.ChronoUnit.DAYS
+                            .between(firstDate, java.time.LocalDate.parse(it.measuredOn.iso))
+                            .toDouble()
+                    }
+                val meanDay = days.average()
+                val meanWeight = points.map { it.weightKg }.average()
+                var covariance = 0.0
+                var variance = 0.0
+                points.forEachIndexed { index, point ->
+                    val deviation = days[index] - meanDay
+                    covariance += deviation * (point.weightKg - meanWeight)
+                    variance += deviation * deviation
+                }
+                if (variance == 0.0) null else Math.round(covariance / variance * 7 * 1000) / 1000.0
+            } else {
+                null
+            }
+        fixture.trend =
+            fixture.trend.copy(
+                points = points,
+                latest = latest,
+                deltaKg = if (latest != null && previous != null) latest.weightKg - previous.weightKg else null,
+                windowDeltaKg = if (latest != null && first != null) latest.weightKg - first.weightKg else null,
+                slopeKgPerWeek = slope,
+            )
+        fixture.profile =
+            fixture.profile.copy(
+                latestBodyweight = latest?.let { LatestBodyweight(it.measuredOn, it.weightKg) },
+            )
     }
 
     override suspend fun trend(weeks: Int): TrendResponse {
@@ -618,12 +695,102 @@ class MaestroApi(
 
     override suspend fun stravaConnection(): StravaConnection {
         checkOnline()
-        return StravaConnection(enabled = false, connected = false)
+        return fixture.strava
+    }
+
+    override suspend fun stravaPreview(request: StravaPreviewRequest): StravaPreview {
+        checkOnline()
+        requireStrava()
+        return stravaPreviewFor(request.sessionId, request.start, request.elapsedS)
+    }
+
+    override suspend fun stravaExport(request: StravaExportRequest): StravaExportRecord {
+        checkOnline()
+        requireStrava()
+        if (!fixture.strava.connected) {
+            throw ApiFailure.Conflict(ErrorBody(ErrorCode.Conflict, "Connect Strava first.", null))
+        }
+        val existing = fixture.stravaExports.firstOrNull { it.sessionId == request.sessionId }
+        if (existing != null) {
+            if (existing.status == StravaExportStatus.Sent) return existing
+            throw ApiFailure.Conflict(
+                ErrorBody(ErrorCode.Conflict, "This session already has an export. Check Strava before sending again.", null),
+            )
+        }
+        val preview = stravaPreviewFor(request.sessionId, request.start, request.elapsedS)
+        val summary = preview.summary
+        if (preview.status != StravaPreviewStatus.Ready || summary == null) {
+            throw ApiFailure.Validation(ErrorBody(ErrorCode.Validation, "The export is not ready.", null))
+        }
+        val record =
+            StravaExportRecord(
+                id = "strava-export-${request.sessionId}",
+                sessionId = request.sessionId,
+                sportType = summary.sport,
+                visibility = request.visibility,
+                status = StravaExportStatus.Sent,
+                stravaActivityId = "maestro-activity-${request.sessionId}",
+                createdAt = "2026-12-08T10:00:00Z",
+                updatedAt = "2026-12-08T10:00:00Z",
+            )
+        fixture.stravaExports += record
+        return record
     }
 
     override suspend fun stravaExportRecord(sessionId: String): StravaExportRecord? {
         checkOnline()
-        return null
+        requireStrava()
+        return fixture.stravaExports.firstOrNull { it.sessionId == sessionId }
+    }
+
+    override suspend fun disconnectStrava() {
+        checkOnline()
+        requireStrava()
+        fixture.strava = fixture.strava.copy(connected = false)
+    }
+
+    private fun requireStrava() {
+        if (!fixture.strava.enabled) {
+            throw ApiFailure.NotFound(ErrorBody(ErrorCode.NotFound, "No such route.", null))
+        }
+    }
+
+    private fun stravaPreviewFor(
+        sessionId: String,
+        start: StravaStartInput?,
+        elapsedS: Int?,
+    ): StravaPreview {
+        val session = fixture.sessions.firstOrNull { it.id == sessionId } ?: notFound()
+        if (start == null || elapsedS == null) {
+            val missing = listOfNotNull("start".takeIf { start == null }, "elapsed_s".takeIf { elapsedS == null })
+            return StravaPreview(status = StravaPreviewStatus.Incomplete, missing = missing)
+        }
+        val issues = mutableListOf<StravaPreviewIssue>()
+        val parsed = runCatching { LocalDateTime.parse(start.local) }.getOrNull()
+        if (parsed == null) issues += StravaPreviewIssue("start", "invalid_local")
+        val offsetS = start.utcOffsetS
+        if (offsetS == null || offsetS !in -MAX_UTC_OFFSET_SECONDS..MAX_UTC_OFFSET_SECONDS) {
+            issues += StravaPreviewIssue("start", "invalid_offset")
+        }
+        if (parsed != null && start.local.take(10) != session.performedOn.iso) {
+            issues += StravaPreviewIssue("start", "not_performed_on")
+        }
+        if (elapsedS <= 0) issues += StravaPreviewIssue("elapsed_s", "not_positive")
+        if (issues.isNotEmpty() || parsed == null || offsetS == null) {
+            return StravaPreview(status = StravaPreviewStatus.Invalid, issues = issues)
+        }
+        val offset = ZoneOffset.ofTotalSeconds(offsetS)
+        val startView = StravaPreviewStart(start.local, offsetS, parsed.toInstant(offset).toString())
+        val summary =
+            when (session) {
+                is Session.Strength ->
+                    StravaPreviewSummary("WeightTraining", "Krafttraining", startView, elapsedS)
+                is Session.Bike ->
+                    StravaPreviewSummary("Ride", "Rad", startView, elapsedS, session.session.distanceKm?.let { it * 1000.0 })
+                is Session.Swim ->
+                    StravaPreviewSummary("Swim", "Schwimmen", startView, elapsedS, session.session.distanceM?.toDouble())
+            }
+        return StravaPreview(status = StravaPreviewStatus.Ready, summary = summary)
     }
 
     override suspend fun measurements(
@@ -727,5 +894,50 @@ class MaestroApi(
     ): AiReceipt {
         checkOnline()
         return AiReceipt(ok = false)
+    }
+
+    override suspend fun createPlan(body: dev.stammkneipe.makarra.model.NewPlan): Idempotent<Plan> {
+        checkOnline()
+        fixture.plans.firstOrNull { it.clientRequestId == body.clientRequestId }?.let {
+            return Idempotent(it, replayed = true)
+        }
+        val plan = newPlanFrom(body, nextId("plan"))
+        fixture.plans += plan
+        return Idempotent(plan, replayed = false)
+    }
+
+    override suspend fun createTemplate(body: TemplateWrite): Idempotent<Template> {
+        checkOnline()
+        fixture.templates.firstOrNull { it.clientRequestId == body.clientRequestId }?.let {
+            return Idempotent(it, replayed = true)
+        }
+        val template = newTemplateFrom(body, nextId("tpl"))
+        fixture.templates += template
+        return Idempotent(template, replayed = false)
+    }
+
+    override suspend fun editPlanExercises(
+        id: String,
+        exercises: List<dev.stammkneipe.makarra.model.TemplateExercise>,
+        expectedUpdatedAt: String?,
+    ): Plan {
+        checkOnline()
+        val current = fixture.plans.firstOrNull { it.id == id } ?: notFound()
+        val updated =
+            current.copy(
+                exercises = exercises.mapToPlanExercises("$id-edit"),
+                updatedAt = "2026-12-08T18:00:01Z",
+                editedAt = "2026-12-08T18:00:01Z",
+            )
+        fixture.plans = fixture.plans.map { if (it.id == id) updated else it }.toMutableList()
+        return updated
+    }
+
+    override suspend fun readyWorkouts(
+        locale: String,
+        gym: String?,
+    ): List<dev.stammkneipe.makarra.model.ReadyWorkout> {
+        checkOnline()
+        return emptyList()
     }
 }

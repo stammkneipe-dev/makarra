@@ -2,6 +2,7 @@ package dev.stammkneipe.makarra.ui.progress
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -102,7 +103,7 @@ fun progressTab(deps: ProgressDeps): TabContent {
 
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
-private fun ProgressRoot(
+internal fun ProgressRoot(
     nav: NavHostController,
     initial: ProgressSection,
     deps: ProgressDeps,
@@ -117,7 +118,7 @@ private fun ProgressRoot(
         },
         containerColor = androidx.compose.material3.MaterialTheme.colorScheme.background,
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
+        Column(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
             ProgressPicker(section) { section = it }
             when (section) {
                 ProgressSection.Overview -> StatsSection(nav, deps.stats, Modifier.weight(1f))

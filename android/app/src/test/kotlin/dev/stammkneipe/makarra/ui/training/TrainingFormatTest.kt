@@ -28,8 +28,9 @@ class TrainingFormatTest {
 
     @Test
     fun formats() {
-        assertEquals("80", kg(80.0))
-        assertEquals("82.5", kg(82.5))
+        assertEquals("80", kg(80.0, java.util.Locale.US))
+        assertEquals("82.5", kg(82.5, java.util.Locale.US))
+        assertEquals("82,5", kg(82.5, java.util.Locale.GERMANY))
         assertEquals("1:30", clock(90))
         assertEquals("600:00", clock(36_000))
     }

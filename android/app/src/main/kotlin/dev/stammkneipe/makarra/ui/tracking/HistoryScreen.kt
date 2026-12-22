@@ -191,7 +191,9 @@ internal fun sessionSummary(session: Session): String =
         is Session.Bike ->
             listOfNotNull(
                 stringResource(R.string.tracking_minutes, session.session.durationMin),
-                session.session.distanceKm?.let { stringResource(R.string.tracking_km, oneDecimal(it)) },
+                session.session.distanceKm?.let {
+                    stringResource(R.string.tracking_km, oneDecimal(it, currentLocale()))
+                },
                 session.session.kcal?.let { stringResource(R.string.tracking_kcal, it) },
             ).joinToString(" · ")
         is Session.Swim ->

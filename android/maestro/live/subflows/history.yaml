@@ -1,0 +1,11 @@
+appId: dev.stammkneipe.makarra.maestro.live
+---
+- runFlow:
+    file: tab.yaml
+    env:
+      TAB: Fortschritt
+- tapOn: "Verlauf"
+- extendedWaitUntil:
+    visible: "1 Übungen"
+    timeout: 15000
+- tapOn: "1 Übungen"

@@ -159,7 +159,7 @@ private fun MeasurementTrendCard(trend: MeasurementTrend) {
     DashCard {
         trend.latest?.let { latest ->
             Text(
-                stringResource(R.string.measurement_cm, oneDecimal(latest.valueCm)),
+                stringResource(R.string.measurement_cm, oneDecimal(latest.valueCm, currentLocale())),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.tertiary,
             )
@@ -170,10 +170,15 @@ private fun MeasurementTrendCard(trend: MeasurementTrend) {
         )
         Row(horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
             trend.windowDeltaCm?.let {
-                MeasurementChip(stringResource(R.string.measurement_window_delta, signedOneDecimal(it)))
+                MeasurementChip(
+                    stringResource(
+                        R.string.measurement_window_delta,
+                        signedOneDecimal(it, currentLocale()),
+                    ),
+                )
             }
             trend.slopeCmPerWeek?.let {
-                MeasurementChip(stringResource(R.string.measurement_slope, signedOneDecimal(it)))
+                MeasurementChip(stringResource(R.string.measurement_slope, signedOneDecimal(it, currentLocale())))
             }
         }
     }
@@ -200,7 +205,10 @@ private fun MeasurementRow(
     ListItem(
         overlineContent = { Text(day) },
         headlineContent = {
-            Text(kindTitle(entry.kind) + " · " + stringResource(R.string.measurement_cm, oneDecimal(entry.valueCm)))
+            Text(
+                kindTitle(entry.kind) + " · " +
+                    stringResource(R.string.measurement_cm, oneDecimal(entry.valueCm, currentLocale())),
+            )
         },
         supportingContent = entry.notes?.let { notes -> { Text(notes, maxLines = 2) } },
         trailingContent = {

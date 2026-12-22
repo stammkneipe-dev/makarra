@@ -1,0 +1,39 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Load Heute/Plan once online so the real app fills its mirror, then switch the scene offline.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: offline-sync
+- extendedWaitUntil:
+    visible: "Oberkörper A"
+    timeout: 10000
+- assertVisible: "Übungen: 1 · Geplant"
+- openLink: "makarra-maestro://connectivity/offline"
+- extendedWaitUntil:
+    visible: "Offline. Die App zeigt den letzten Stand."
+    timeout: 10000
+# Heute keeps the cached plan card under the offline notice.
+- assertVisible: "Oberkörper A"
+- assertVisible: "Übungen: 1 · Geplant"
+# Plan falls back to the cached mirror and names the offline list.
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Plan
+- extendedWaitUntil:
+    visible: "Offline. Die Liste zeigt den letzten Stand."
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Mein Trainingsplan"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Oberkörper A"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Beine B"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Beine B"
+- assertVisible: "Offline. Die App zeigt den letzten Stand."

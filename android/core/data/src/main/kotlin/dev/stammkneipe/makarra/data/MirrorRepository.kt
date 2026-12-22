@@ -2,6 +2,7 @@ package dev.stammkneipe.makarra.data
 
 import dev.stammkneipe.makarra.model.Bodyweight
 import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.EndurancePlan
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Plan
@@ -33,6 +34,7 @@ class MirrorRepository(
     private val planRows = db.plans()
     private val templateRows = db.templates()
     private val bodyweightRows = db.bodyweight()
+    private val enduranceRows = db.endurance()
     private val profileRow = db.profile()
 
     suspend fun refreshExercises(gym: String? = null) {
@@ -58,6 +60,17 @@ class MirrorRepository(
     ) {
         val plans = api.plans(from, to)
         planRows.replace(plans.mapIndexed { i, row -> PlanRow(row.id, i, encode(Plan.serializer(), row)) })
+        onSynced()
+    }
+
+    suspend fun refreshEndurance(
+        from: CalendarDate,
+        to: CalendarDate,
+    ) {
+        val plans = api.endurancePlans(from, to)
+        enduranceRows.replace(
+            plans.mapIndexed { i, row -> EnduranceRow(row.id, i, encode(EndurancePlan.serializer(), row)) },
+        )
         onSynced()
     }
 
@@ -90,6 +103,8 @@ class MirrorRepository(
     suspend fun plans(): List<Plan> = planRows.rows().decodeAll(Plan.serializer())
 
     suspend fun templates(): List<Template> = templateRows.rows().decodeAll(Template.serializer())
+
+    suspend fun endurancePlans(): List<EndurancePlan> = enduranceRows.rows().decodeAll(EndurancePlan.serializer())
 
     suspend fun profile(): Profile? = profileRow.row()?.let { decode(Profile.serializer(), it.json) }
 

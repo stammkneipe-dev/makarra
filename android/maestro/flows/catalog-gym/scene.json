@@ -1,0 +1,202 @@
+{
+  "exercises": [
+    {
+      "id": "bench-press",
+      "user_id": null,
+      "name": "Barbell Bench Press",
+      "muscle_group": "chest",
+      "kind": "strength",
+      "video_url": null,
+      "name_de": "Bankdrücken",
+      "instructions": [],
+      "instructions_de": [],
+      "display_name": "Bankdrücken",
+      "display_instructions": [],
+      "image_count": 0,
+      "created_at": "2026-01-01T00:00:00Z",
+      "muscles": [
+        {
+          "muscle": "chest",
+          "role": "primary"
+        }
+      ],
+      "equipment": "barbell",
+      "notes": null,
+      "archived_at": null,
+      "measure": "reps",
+      "equipment_free": false
+    },
+    {
+      "id": "wall-sit",
+      "user_id": null,
+      "name": "Wall Sit",
+      "muscle_group": "quads",
+      "kind": "strength",
+      "video_url": null,
+      "name_de": "Wandsitz",
+      "instructions": [],
+      "instructions_de": [],
+      "display_name": "Wandsitz",
+      "display_instructions": [],
+      "image_count": 0,
+      "created_at": "2026-01-01T00:00:00Z",
+      "muscles": [
+        {
+          "muscle": "quads",
+          "role": "primary"
+        }
+      ],
+      "equipment": "bodyweight",
+      "notes": null,
+      "archived_at": null,
+      "measure": "time",
+      "equipment_free": false
+    },
+    {
+      "id": "dumbbell-row",
+      "user_id": null,
+      "name": "Dumbbell Row",
+      "muscle_group": "back",
+      "kind": "strength",
+      "video_url": null,
+      "name_de": "Kurzhantelrudern",
+      "instructions": [],
+      "instructions_de": [],
+      "display_name": "Kurzhantelrudern",
+      "display_instructions": [],
+      "image_count": 0,
+      "created_at": "2026-01-01T00:00:00Z",
+      "muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ],
+      "equipment": "dumbbell",
+      "notes": null,
+      "archived_at": null,
+      "measure": "reps",
+      "equipment_free": false
+    },
+    {
+      "id": "squat",
+      "user_id": null,
+      "name": "Squat",
+      "muscle_group": "quads",
+      "kind": "strength",
+      "video_url": null,
+      "name_de": "Kniebeuge",
+      "instructions": [],
+      "instructions_de": [],
+      "display_name": "Kniebeuge",
+      "display_instructions": [],
+      "image_count": 0,
+      "created_at": "2026-01-01T00:00:00Z",
+      "muscles": [
+        {
+          "muscle": "quads",
+          "role": "primary"
+        }
+      ],
+      "equipment": "barbell",
+      "notes": null,
+      "archived_at": null,
+      "measure": "reps",
+      "equipment_free": false
+    },
+    {
+      "id": "dumbbell-curl",
+      "user_id": null,
+      "name": "Dumbbell Curl",
+      "muscle_group": "biceps",
+      "kind": "strength",
+      "video_url": null,
+      "name_de": "Kurzhantel-Curl",
+      "instructions": [],
+      "instructions_de": [],
+      "display_name": "Kurzhantel-Curl",
+      "display_instructions": [],
+      "image_count": 0,
+      "created_at": "2026-01-01T00:00:00Z",
+      "muscles": [
+        {
+          "muscle": "biceps",
+          "role": "primary"
+        }
+      ],
+      "equipment": "dumbbell",
+      "notes": null,
+      "archived_at": null,
+      "measure": "reps",
+      "equipment_free": false
+    },
+    {
+      "id": "push-up",
+      "user_id": null,
+      "name": "Push-up",
+      "muscle_group": "chest",
+      "kind": "strength",
+      "video_url": null,
+      "name_de": "Liegestütz",
+      "instructions": [],
+      "instructions_de": [],
+      "display_name": "Liegestütz",
+      "display_instructions": [],
+      "image_count": 0,
+      "created_at": "2026-01-01T00:00:00Z",
+      "muscles": [
+        {
+          "muscle": "chest",
+          "role": "primary"
+        }
+      ],
+      "equipment": "bodyweight",
+      "notes": null,
+      "archived_at": null,
+      "measure": "reps",
+      "equipment_free": true
+    },
+    {
+      "id": "plank",
+      "user_id": null,
+      "name": "Plank",
+      "muscle_group": "abs",
+      "kind": "strength",
+      "video_url": null,
+      "name_de": "Unterarmstütz",
+      "instructions": [],
+      "instructions_de": [],
+      "display_name": "Unterarmstütz",
+      "display_instructions": [],
+      "image_count": 0,
+      "created_at": "2026-01-01T00:00:00Z",
+      "muscles": [
+        {
+          "muscle": "abs",
+          "role": "primary"
+        }
+      ],
+      "equipment": "bodyweight",
+      "notes": null,
+      "archived_at": null,
+      "measure": "time",
+      "equipment_free": true
+    }
+  ],
+  "gyms": [
+    {
+      "id": "gym-home",
+      "name": "Studio Nord",
+      "equipment": ["barbell", "dumbbell", "cable", "machine", "bodyweight"],
+      "active": true,
+      "created_at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "id": "gym-hotel",
+      "name": "Hotel Gym",
+      "equipment": ["dumbbell", "bodyweight", "band"],
+      "active": false,
+      "created_at": "2026-01-02T00:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#MISE description="Android-Maestro-Live gegen einen echten lokalen Worker + lokale D1 (nur ein Gerät, nie remote)"
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+android_dir="$repo_root/android"
+
+if [ -z "${ANDROID_HOME:-}" ] && [ -d "$HOME/Library/Android/sdk" ]; then
+    export ANDROID_HOME="$HOME/Library/Android/sdk"
+fi
+
+exec "$android_dir/scripts/maestro_live.sh" "$@"

@@ -44,7 +44,7 @@ class StatsChartsTest {
             val state = model.state.value
             compose.setContent { MakarraTheme { ExerciseStatsScreen(state, onBack = {}) } }
 
-            val chart = hasContentDescription("Schwerster Satz: 2026-11-30: 80 kg; 2026-12-08: 82.5 kg")
+            val chart = hasContentDescription("Schwerster Satz: 2026-11-30: 80 kg; 2026-12-08: 82,5 kg")
             compose.onNode(chart).assertExists()
             val chartTop =
                 compose
@@ -84,7 +84,7 @@ class StatsChartsTest {
 
             compose.onNodeWithText("Brust").performClick()
 
-            val chest = "Brust: KW 48: 8.0 Sätze; KW 49: 0.0 Sätze; KW 50: 12.5 Sätze"
+            val chest = "Brust: KW 48: 8,0 Sätze; KW 49: 0,0 Sätze; KW 50: 12,5 Sätze"
             compose.onNode(hasContentDescription(chest)).assertExists()
             compose.onNodeWithText("Diese Woche: 4200 kg bewegt", substring = true).assertExists()
             compose.onNodeWithText("oft 10–20 Sätze", substring = true).assertExists()
@@ -92,7 +92,7 @@ class StatsChartsTest {
             compose.onNode(hasContentDescription("Muskelgruppe: Brust")).performClick()
             // The menu item, not the Trizeps row under the sheet.
             compose.onNode(hasText("Trizeps") and !hasText("Sätze", substring = true)).performClick()
-            val triceps = "Trizeps: KW 48: 0.0 Sätze; KW 49: 3.0 Sätze; KW 50: 4.5 Sätze"
+            val triceps = "Trizeps: KW 48: 0,0 Sätze; KW 49: 3,0 Sätze; KW 50: 4,5 Sätze"
             compose.onNode(hasContentDescription(triceps)).assertExists()
         }
 }

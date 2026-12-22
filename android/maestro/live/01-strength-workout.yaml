@@ -1,0 +1,48 @@
+appId: dev.stammkneipe.makarra.maestro.live
+---
+# Free workout: add a barbell squat, log 8 x 80 kg, finish to the real local Worker,
+# then verify the saved session in Verlauf (the runner verifies the API/D1 rows too).
+- runFlow:
+    file: subflows/login.yaml
+- tapOn: "Freies Training"
+# Defensive fallback if a system notification dialog still appears before the workout starts.
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- runFlow:
+    when:
+      visible: "Zulassen"
+    commands:
+      - tapOn: "Zulassen"
+- extendedWaitUntil:
+    visible: "Übung hinzufügen"
+    timeout: 15000
+- tapOn: "Übung hinzufügen"
+- extendedWaitUntil:
+    visible: "Suchen"
+    timeout: 15000
+- tapOn: "Suchen"
+- inputText: "Kniebeuge"
+- extendedWaitUntil:
+    visible: "Kniebeuge mit Langhantel"
+    timeout: 15000
+- tapOn: "Kniebeuge mit Langhantel"
+- assertVisible: "Kniebeuge mit Langhantel · Satz 1 erledigen"
+- assertVisible: "8×"
+- assertVisible: "Körper"
+- tapOn: "Körper"
+- inputText: "80"
+- assertVisible: "80 kg"
+- tapOn: "Kniebeuge mit Langhantel · Satz 1 erledigen"
+- tapOn: "Training beenden"
+- assertVisible: "Training beenden?"
+- assertVisible: "Alle Sätze erledigt."
+- tapOn: "Beenden"
+- assertVisible: "Teilen"
+- tapOn: "OK"
+- runFlow:
+    file: subflows/history.yaml
+- assertVisible: "Kniebeuge mit Langhantel"
+- assertVisible: "Satz 1: 8 × 80.0 kg"

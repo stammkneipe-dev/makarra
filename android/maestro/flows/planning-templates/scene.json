@@ -1,0 +1,121 @@
+{
+  "plans": [
+    {
+      "id": "plan-today",
+      "client_request_id": null,
+      "planned_on": "2026-12-08",
+      "title": "Oberkörper A",
+      "notes": null,
+      "status": "planned",
+      "session_id": null,
+      "exercises": [
+        {
+          "id": "plan-today-ex-1",
+          "exercise_id": "bench-press",
+          "exercise_name": "Bankdrücken",
+          "exercise_name_de": "Bankdrücken",
+          "exercise_display_name": "Bankdrücken",
+          "exercise_measure": "reps",
+          "position": 0,
+          "notes": null,
+          "superset": null,
+          "warmup_sets": [],
+          "sets": [
+            {
+              "id": "plan-today-set-1",
+              "set_number": 1,
+              "reps": 8,
+              "weight_kg": 60,
+              "rest_seconds": 90,
+              "duration_s": null,
+              "distance_m": null,
+              "level": null,
+              "warmup": false
+            }
+          ],
+          "exercise_equipment": "barbell"
+        }
+      ],
+      "created_at": "2026-12-01T09:00:00Z",
+      "updated_at": "2026-12-01T09:00:00Z"
+    }
+  ],
+  "templates": [
+    {
+      "id": "tpl-push",
+      "client_request_id": null,
+      "title": "Push-Vorlage",
+      "notes": null,
+      "weekdays": [],
+      "weights": "progressive",
+      "paused": false,
+      "exercises": [
+        {
+          "id": "tpl-push-ex-1",
+          "exercise_id": "bench-press",
+          "exercise_name": "Bankdrücken",
+          "exercise_name_de": "Bankdrücken",
+          "exercise_display_name": "Bankdrücken",
+          "exercise_measure": "reps",
+          "position": 0,
+          "notes": null,
+          "superset": null,
+          "warmup_sets": [],
+          "sets": [
+            {
+              "id": "tpl-push-set-1",
+              "set_number": 1,
+              "reps": 8,
+              "weight_kg": 60,
+              "rest_seconds": 90,
+              "duration_s": null,
+              "distance_m": null,
+              "level": null,
+              "warmup": false
+            }
+          ]
+        }
+      ],
+      "created_at": "2026-12-01T09:00:00Z",
+      "updated_at": "2026-12-01T09:00:00Z"
+    },
+    {
+      "id": "tpl-legs",
+      "client_request_id": null,
+      "title": "Bein-Routine",
+      "notes": null,
+      "weekdays": [2, 5],
+      "weights": "progressive",
+      "paused": false,
+      "exercises": [
+        {
+          "id": "tpl-legs-ex-1",
+          "exercise_id": "squat",
+          "exercise_name": "Kniebeuge",
+          "exercise_name_de": "Kniebeuge",
+          "exercise_display_name": "Kniebeuge",
+          "exercise_measure": "reps",
+          "position": 0,
+          "notes": null,
+          "superset": null,
+          "warmup_sets": [],
+          "sets": [
+            {
+              "id": "tpl-legs-set-1",
+              "set_number": 1,
+              "reps": 8,
+              "weight_kg": 80,
+              "rest_seconds": 120,
+              "duration_s": null,
+              "distance_m": null,
+              "level": null,
+              "warmup": false
+            }
+          ]
+        }
+      ],
+      "created_at": "2026-12-01T09:00:00Z",
+      "updated_at": "2026-12-01T09:00:00Z"
+    }
+  ]
+}

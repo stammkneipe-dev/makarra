@@ -1,0 +1,24 @@
+appId: dev.stammkneipe.makarra.maestro.live
+---
+# Save a weigh-in for today through the real API and see it persisted in Fortschritt -> Körper.
+- runFlow:
+    file: subflows/login.yaml
+- tapOn: "Fortschritt"
+- tapOn: "Körper"
+- extendedWaitUntil:
+    visible: "Wiegen"
+    timeout: 20000
+- tapOn: "Wiegen"
+- assertVisible: "Gewicht in kg"
+- tapOn: "Gewicht in kg"
+- inputText: "82,3"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Sichern"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Sichern"
+- extendedWaitUntil:
+    visible: "82.3 kg"
+    timeout: 20000

@@ -38,6 +38,8 @@ import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.model.RestState
 import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.StravaConnection
+import dev.stammkneipe.makarra.model.StravaExportRecord
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.TemplateExercise
 import dev.stammkneipe.makarra.model.TemplateWeights
@@ -76,6 +78,8 @@ data class MaestroSceneFile(
     val entitlement: Entitlement? = null,
     val draft: SceneDraft? = null,
     val equipment: HomeEquipment? = null,
+    val strava: StravaConnection? = null,
+    val stravaExports: List<StravaExportRecord>? = null,
 )
 
 /** The small draft fixture a live-workout scene can declare without writing WorkoutDraft JSON by hand. */
@@ -122,7 +126,13 @@ class MaestroFixture(
     var entitlement: Entitlement,
     var draft: WorkoutDraft?,
     var equipment: HomeEquipment,
-)
+) {
+    /** Strava connection config; scenes enable the integration with enabled/connected true. */
+    var strava: StravaConnection = StravaConnection(enabled = false, connected = false)
+
+    /** In-memory Strava export rows, one per session at most. */
+    var stravaExports: MutableList<StravaExportRecord> = mutableListOf()
+}
 
 /** Loads one scene by asset folder name; absent means the deterministic baseline without a running draft. */
 object MaestroScenes {
@@ -184,6 +194,8 @@ object MaestroScenes {
         }
         root["draft"]?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.jsonObject?.let { fixture.draft = parseDraft(it) }
         decode("equipment", HomeEquipment.serializer())?.let { fixture.equipment = it }
+        decode("strava", StravaConnection.serializer())?.let { fixture.strava = it }
+        decodeList("stravaExports", StravaExportRecord.serializer())?.let { fixture.stravaExports = it.toMutableList() }
         return fixture
     }
 

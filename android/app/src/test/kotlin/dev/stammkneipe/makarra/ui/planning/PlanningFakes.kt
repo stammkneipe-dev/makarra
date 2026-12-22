@@ -330,6 +330,7 @@ internal class PlanningFakeMirror(
 ) : PlanningMirror {
     var plans: List<Plan> = emptyList()
     var templates: List<Template> = emptyList()
+    var endurance: List<EndurancePlan> = emptyList()
 
     override suspend fun refreshPlans(
         from: CalendarDate,
@@ -345,6 +346,15 @@ internal class PlanningFakeMirror(
     }
 
     override suspend fun templates(): List<Template> = templates
+
+    override suspend fun refreshEndurance(
+        from: CalendarDate,
+        to: CalendarDate,
+    ) {
+        endurance = api.endurancePlans(from, to)
+    }
+
+    override suspend fun endurancePlans(): List<EndurancePlan> = endurance
 }
 
 internal fun conflict(

@@ -41,6 +41,7 @@ import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.exercises.label
+import dev.stammkneipe.makarra.ui.planning.currentLocale
 import java.time.LocalDate
 import java.time.temporal.IsoFields
 
@@ -156,7 +157,8 @@ internal fun MuscleDetail(
     val band = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = BAND_ALPHA)
     val name = stringResource(muscle.label())
     val labels = points.map { stringResource(R.string.stats_week_label, it.week) }
-    val counts = points.map { stringResource(R.string.stats_muscle_week_sets, sets(it.sets)) }
+    val locale = currentLocale()
+    val counts = points.map { stringResource(R.string.stats_muscle_week_sets, sets(it.sets, locale)) }
     val summary = points.indices.joinToString("; ") { labels[it] + ": " + counts[it] }
     Column(verticalArrangement = Arrangement.spacedBy(Dash.row)) {
         Canvas(

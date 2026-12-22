@@ -1,6 +1,7 @@
 package dev.stammkneipe.makarra.maestro
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.room.Room
@@ -8,6 +9,10 @@ import dev.stammkneipe.makarra.AppGraph
 import dev.stammkneipe.makarra.MakarraActivity
 import dev.stammkneipe.makarra.data.MakarraDatabase
 import dev.stammkneipe.makarra.health.HealthAccess
+import dev.stammkneipe.makarra.health.NoHealthSink
+import dev.stammkneipe.makarra.maestro.shared.MemoryReminder
+import dev.stammkneipe.makarra.maestro.shared.MemoryTokenStore
+import dev.stammkneipe.makarra.maestro.shared.MemoryTrainingPrefs
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.training.EffectHandler
 import dev.stammkneipe.makarra.ui.home.MemoryEquipmentStore
@@ -40,6 +45,11 @@ class MaestroActivity : MakarraActivity() {
         super.onCreate(savedInstanceState)
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        MaestroConnectivity.handle(intent)
+    }
+
     override fun createGraph(): AppGraph {
         val scene = intent?.getStringExtra(EXTRA_SCENE) ?: intent?.getStringExtra(EXTRA_SCENE_LEGACY)
         val fixture = MaestroScenes.load(applicationContext, scene)
@@ -48,7 +58,7 @@ class MaestroActivity : MakarraActivity() {
         val graph =
             AppGraph(
                 context = applicationContext,
-                tokenStore = MemoryTokenStore(),
+                tokenStore = MemoryTokenStore(MAESTRO_TOKEN),
                 baseUrl = "https://maestro.invalid",
                 db = db,
                 http = OkHttpClient.Builder().addInterceptor(DenyNetworkInterceptor).build(),
@@ -68,6 +78,7 @@ class MaestroActivity : MakarraActivity() {
                 healthAccessOverride = { HealthAccess.Unavailable },
                 healthImportOverride = TrackingImport.None,
             )
+        MaestroConnectivity.bind(fixture, graph)
         // Seed the in-memory mirror off the main thread; offline scenes use the API seed allowance
         // only for this prefill, then fail every live call with ApiFailure.Network.
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
