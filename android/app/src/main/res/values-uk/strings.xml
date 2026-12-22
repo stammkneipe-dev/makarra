@@ -1061,4 +1061,6 @@
     <string name="strava_result_pending">Надсилання триває або перервалося. Перевірте в Strava.</string>
     <string name="strava_result_unknown">Результат невідомий. Перевірте в Strava; не надсилайте ще раз.</string>
     <string name="strava_result_failed">Strava відхилив. Повторного надсилання не буде.</string>
+    <string name="strava_start">Старт</string>
+    <string name="strava_timezone">Часовий пояс: %1$s</string>
 </resources>

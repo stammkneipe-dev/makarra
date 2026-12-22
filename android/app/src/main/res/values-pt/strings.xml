@@ -1055,4 +1055,6 @@
     <string name="strava_result_pending">O envio está em curso ou foi interrompido. Verifique no Strava.</string>
     <string name="strava_result_unknown">Resultado incerto. Verifique no Strava; não envie de novo.</string>
     <string name="strava_result_failed">Rejeitado pelo Strava. Não será reenviado.</string>
+    <string name="strava_start">Início</string>
+    <string name="strava_timezone">Fuso horário: %1$s</string>
 </resources>

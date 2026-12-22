@@ -27,6 +27,12 @@ final class StravaScreenshotsUITests: XCTestCase {
         XCTAssertTrue(more.waitForExistence(timeout: 10), "more menu missing")
         more.tap()
         app.buttons["Zu Strava exportieren"].tap()
+        let minutes = app.textFields["Minuten"]
+        for _ in 0..<4 where !minutes.exists { app.swipeUp() }
+        XCTAssertTrue(minutes.waitForExistence(timeout: 10), "duration field missing")
+        minutes.tap()
+        minutes.typeText("42")
+        app.buttons["Fertig"].tap()
         let preview = app.buttons["strava.export.preview"]
         XCTAssertTrue(preview.waitForExistence(timeout: 10), "export sheet missing")
         shot(app, "export-form")
@@ -34,6 +40,7 @@ final class StravaScreenshotsUITests: XCTestCase {
         let send = app.buttons["strava.export.send"]
         for _ in 0..<4 where !send.exists { app.swipeUp() }
         XCTAssertTrue(send.waitForExistence(timeout: 10), "preview not ready")
+        app.collectionViews.firstMatch.swipeUp()
         shot(app, "export-preview")
     }
 

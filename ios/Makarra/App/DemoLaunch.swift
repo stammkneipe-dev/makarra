@@ -402,8 +402,15 @@ private struct DemoTransport: HTTPTransport {
         let url = request.url ?? URL(fileURLWithPath: "/")
         // The Strava preview and send are writes; the demo answers them with fixed, private data.
         if request.httpMethod == "POST", url.path == "/api/strava/preview" {
-            let day = yesterday
-            return demoAnswer(url, #"{"preview":{"status":"ready","summary":{"sport":"WeightTraining","title":"Krafttraining","start":{"local":"\#(day)T18:00","utc_offset_s":3600,"utc":"\#(day)T17:00:00.000Z"},"elapsed_s":2520,"distance_m":null}}}"#)
+            let sent = (try? JSONSerialization.jsonObject(with: request.httpBody ?? Data())) as? [String: Any]
+            let elapsed = sent?["elapsed_s"] as? Int
+            let start = sent?["start"] as? [String: Any]
+            let local = start?["local"] as? String
+            let offset = start?["utc_offset_s"] as? Int
+            guard let elapsed, let local, let offset else {
+                return demoAnswer(url, #"{"preview":{"status":"incomplete","missing":["start","elapsed_s"]}}"#)
+            }
+            return demoAnswer(url, #"{"preview":{"status":"ready","summary":{"sport":"WeightTraining","title":"Krafttraining","start":{"local":"\#(local)","utc_offset_s":\#(offset),"utc":"\#(local):00Z"},"elapsed_s":\#(elapsed),"distance_m":null}}}"#)
         }
         if request.httpMethod == "POST", url.path == "/api/strava/exports" {
             return demoAnswer(url, #"{"export":{"id":"strava-1","session_id":"s-1","sport_type":"WeightTraining","visibility":"only_me","status":"sent","strava_activity_id":"21234316","created_at":"2026-12-14T18:00:00.000Z","updated_at":"2026-12-14T18:00:01.000Z"}}"#)
@@ -431,13 +438,6 @@ private struct DemoTransport: HTTPTransport {
         let body = plansReady ? api.readyPlan : request.httpMethod == "GET" || writesProfile ? api.body(path: url.path(), type: type) : nil
         let response = HTTPURLResponse(url: url, statusCode: body == nil ? 404 : 200, httpVersion: nil, headerFields: nil)
         return (Data((body ?? DemoAPI.notFound).utf8), response ?? URLResponse())
-    }
-
-    private var yesterday: String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: Date().addingTimeInterval(-86_400))
     }
 
     private func demoAnswer(_ url: URL, _ body: String, status: Int = 200) -> (Data, URLResponse) {

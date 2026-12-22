@@ -1070,4 +1070,6 @@
     <string name="strava_result_pending">الإرسال جارٍ أو انقطع. تحقق في Strava.</string>
     <string name="strava_result_unknown">النتيجة غير واضحة. تحقق في Strava ولا ترسل مرة أخرى.</string>
     <string name="strava_result_failed">رفضه Strava. لن يُرسل مرة أخرى.</string>
+    <string name="strava_start">البدء</string>
+    <string name="strava_timezone">المنطقة الزمنية: %1$s</string>
 </resources>

@@ -1057,4 +1057,6 @@
     <string name="strava_result_pending">Sendung läuft oder wurde unterbrochen. Bitte in Strava prüfen.</string>
     <string name="strava_result_unknown">Ergebnis unklar. Bitte in Strava prüfen, nicht erneut senden.</string>
     <string name="strava_result_failed">Von Strava abgelehnt. Keine erneute Sendung.</string>
+    <string name="strava_start">Start</string>
+    <string name="strava_timezone">Zeitzone: %1$s</string>
 </resources>

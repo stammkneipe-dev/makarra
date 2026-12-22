@@ -26,6 +26,7 @@ import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.model.StravaExportRecord
 import dev.stammkneipe.makarra.model.StravaExportStatus
 import dev.stammkneipe.makarra.model.StravaPreview
+import dev.stammkneipe.makarra.model.StravaPreviewRequest
 import dev.stammkneipe.makarra.model.StravaPreviewStart
 import dev.stammkneipe.makarra.model.StravaPreviewStatus
 import dev.stammkneipe.makarra.model.StravaPreviewSummary
@@ -307,20 +308,10 @@ internal fun demoSettingsDeps(): SettingsDeps {
 /** Only the Strava methods the export dialog reads; everything else fails like any missing demo answer. */
 val demoStravaApi: MakarraApi =
     // SAFETY: the proxy is created for exactly the MakarraApi interface, so the cast cannot fail.
-    Proxy.newProxyInstance(MakarraApi::class.java.classLoader, arrayOf(MakarraApi::class.java)) { proxy, method, _ ->
+    Proxy.newProxyInstance(MakarraApi::class.java.classLoader, arrayOf(MakarraApi::class.java)) { proxy, method, args ->
         when (method.name) {
             "stravaExportRecord" -> null
-            "stravaPreview" ->
-                StravaPreview(
-                    status = StravaPreviewStatus.Ready,
-                    summary =
-                        StravaPreviewSummary(
-                            sport = "WeightTraining",
-                            title = "Krafttraining",
-                            start = StravaPreviewStart("2026-12-14T18:00", 3600, "2026-12-14T17:00:00.000Z"),
-                            elapsedS = 2520,
-                        ),
-                )
+            "stravaPreview" -> demoPreview(args?.getOrNull(0) as? StravaPreviewRequest)
             "stravaExport" ->
                 StravaExportRecord(
                     id = "demo-strava-1",
@@ -338,3 +329,25 @@ val demoStravaApi: MakarraApi =
             else -> error("demo: " + method.name + " is not available")
         }
     } as MakarraApi
+
+/** Echoes the confirmed values, so the dialog never shows a preview the fields do not support. */
+private fun demoPreview(request: StravaPreviewRequest?): StravaPreview {
+    val elapsed = request?.elapsedS
+    val start = request?.start
+    if (elapsed == null || start == null) {
+        return StravaPreview(
+            status = StravaPreviewStatus.Incomplete,
+            missing = listOf("start", "elapsed_s"),
+        )
+    }
+    return StravaPreview(
+        status = StravaPreviewStatus.Ready,
+        summary =
+            StravaPreviewSummary(
+                sport = "WeightTraining",
+                title = "Krafttraining",
+                start = StravaPreviewStart(start.local, start.utcOffsetS ?: 3600, start.local + ":00Z"),
+                elapsedS = elapsed,
+            ),
+    )
+}

@@ -11,6 +11,7 @@ struct StravaExportView: View {
     @State private var record: StravaExportRecord?
     @State private var busy = false
     @State private var error: APIError?
+    @FocusState private var durationFocused: Bool
 
     init(workout: Workout, app: LoginState) {
         self.workout = workout
@@ -41,12 +42,8 @@ struct StravaExportView: View {
         return start...end
     }
 
-    private var offsetText: String {
-        let offset = draft.utcOffsetSeconds
-        let sign = offset < 0 ? "-" : "+"
-        let absolute = abs(offset)
-        return String(format: "UTC%@%02d:%02d", sign, absolute / 3600, (absolute % 3600) / 60)
-    }
+    /// The device zone by name; the picker and the request use the same zone.
+    private var timeZoneText: String { TimeZone.current.identifier }
 
     var body: some View {
         NavigationStack {
@@ -73,7 +70,11 @@ struct StravaExportView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Schließen") { dismiss() }
+                    Button("Abbrechen") { dismiss() }
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Fertig") { durationFocused = false }
                 }
             }
             .task { await loadRecord() }
@@ -90,7 +91,7 @@ struct StravaExportView: View {
                 in: dayRange,
                 displayedComponents: [.date, .hourAndMinute]
             )
-            LabeledContent("UTC-Versatz", value: offsetText)
+            LabeledContent("Zeitzone", value: timeZoneText)
         } header: {
             Text("Start")
         } footer: {
@@ -104,6 +105,7 @@ struct StravaExportView: View {
         Section {
             TextField("Minuten", text: $draft.elapsedMinutes)
                 .keyboardType(.numberPad)
+                .focused($durationFocused)
         } header: {
             Text("Dauer")
         } footer: {
@@ -134,21 +136,23 @@ struct StravaExportView: View {
     private var actionSection: some View {
         Section {
             if let preview { previewBlock(preview) }
-            Button {
-                Task { await previewNow() }
-            } label: {
-                Label("Vorschau", systemImage: "eye")
-            }
-            .disabled(busy)
-            .accessibilityIdentifier("strava.export.preview")
             if preview?.status == .ready {
                 Button {
                     Task { await sendNow() }
                 } label: {
                     Label("Jetzt senden", systemImage: "paperplane")
                 }
+                .buttonStyle(.borderedProminent)
                 .disabled(busy)
                 .accessibilityIdentifier("strava.export.send")
+            } else {
+                Button {
+                    Task { await previewNow() }
+                } label: {
+                    Label("Vorschau", systemImage: "eye")
+                }
+                .disabled(busy)
+                .accessibilityIdentifier("strava.export.preview")
             }
         }
         .listRowBackground(Color.surface)
@@ -161,7 +165,7 @@ struct StravaExportView: View {
             if let summary = preview.summary {
                 LabeledContent("Sportart", value: summary.sport)
                 LabeledContent("Titel", value: summary.title)
-                LabeledContent("Start", value: summary.start.local)
+                LabeledContent("Start", value: formattedStart(summary.start.local))
                 LabeledContent("Dauer", value: "\(summary.elapsedS / 60) Min.")
             }
         case .incomplete:
@@ -171,6 +175,24 @@ struct StravaExportView: View {
                 Text(issueText(issue))
             }
         }
+    }
+
+    /// The wire value is a wall clock without a zone; show it in the device locale and zone.
+    private func formattedStart(_ local: String) -> String {
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.timeZone = .current
+        parser.dateFormat = "yyyy-MM-dd'T'HH:mm"
+
+        guard let date = parser.date(from: local) else { return local }
+
+        let display = DateFormatter()
+        display.locale = .current
+        display.timeZone = .current
+        display.dateStyle = .medium
+        display.timeStyle = .short
+
+        return display.string(from: date)
     }
 
     private func issueText(_ issue: StravaPreview.Issue) -> String {
