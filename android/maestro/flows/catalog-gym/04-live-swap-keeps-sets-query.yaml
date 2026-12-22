@@ -1,0 +1,68 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Live swap sheet: search keeps query across muscle filter reset and gym switch,
+# and swapping Bankdrücken for Kurzhantelrudern keeps the planned set (8 × 60 kg).
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: catalog-gym
+- extendedWaitUntil:
+    visible: "Oberkörper A"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Starten"
+    direction: DOWN
+- tapOn: "Starten"
+- extendedWaitUntil:
+    visible: "Bankdrücken"
+    timeout: 10000
+- assertVisible: "8×"
+- assertVisible: "60 kg"
+- tapOn: "Aktionen für Bankdrücken"
+- tapOn: "Übung tauschen"
+- extendedWaitUntil:
+    visible: "Übung suchen"
+    timeout: 10000
+
+# Search English "Row" finds Kurzhantelrudern; muscle filter keeps it; reset keeps the query.
+- tapOn: "Übung suchen"
+- inputText: "Row"
+- hideKeyboard
+- assertVisible: "Kurzhantelrudern"
+- tapOn: "Muskelgruppe"
+- tapOn: "Rücken"
+- assertVisible: "Muskelgruppe: Rücken"
+- assertVisible: "Kurzhantelrudern"
+- tapOn: "Filter zurücksetzen"
+- assertVisible: "Muskelgruppe"
+- assertVisible: "Row"
+- assertVisible: "Kurzhantelrudern"
+
+# Gym switch refreshes suggestions but keeps the query and the row.
+- tapOn: "Gym: Studio Nord"
+- tapOn: "Hotel Gym"
+- extendedWaitUntil:
+    visible: "Gym: Hotel Gym"
+    timeout: 10000
+- assertVisible: "Row"
+- assertVisible: "Kurzhantelrudern"
+
+# Picking the compatible hit replaces the exercise in place and keeps the set values.
+- tapOn: "Kurzhantelrudern"
+- extendedWaitUntil:
+    notVisible: "Übung suchen"
+    timeout: 10000
+- assertVisible: "Oberkörper A"
+- assertVisible: "Kurzhantelrudern"
+- assertNotVisible: "Bankdrücken"
+- assertVisible: "8×"
+- assertVisible: "60 kg"
+- tapOn: "8×"
+- assertVisible: "Wiederholungen"
+- assertVisible:
+    text: "8×"
+    below: "Kurzhantelrudern · Satz 1"
+- assertVisible:
+    text: "60 kg"
+    below: "Kurzhantelrudern · Satz 1"

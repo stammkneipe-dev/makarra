@@ -1,0 +1,142 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Planning picker: German + English search, equipment/muscle OR inside and AND across,
+# Ohne Geräte home shortcut toggle, reset keeping query, empty states, and picking into the plan draft.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: catalog-gym
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Plan
+- scrollUntilVisible:
+    element:
+      text: "Training planen"
+    direction: DOWN
+- tapOn: "Training planen"
+- scrollUntilVisible:
+    element:
+      text: "Übung hinzufügen"
+    direction: DOWN
+- tapOn: "Übung hinzufügen"
+- extendedWaitUntil:
+    visible: "Suchen"
+    timeout: 10000
+
+# German display name and English catalog name both find the row.
+- tapOn: "Suchen"
+- inputText: "Kniebeuge"
+- hideKeyboard
+- assertVisible: "Kniebeuge"
+- assertNotVisible: "Bankdrücken"
+- tapOn: "Suchen"
+- eraseText: 30
+- inputText: "Squat"
+- hideKeyboard
+- assertVisible: "Kniebeuge"
+- tapOn: "Suchen"
+- eraseText: 30
+- inputText: "Row"
+- hideKeyboard
+- assertVisible: "Kurzhantelrudern"
+- assertNotVisible: "Bankdrücken"
+- tapOn: "Suchen"
+- eraseText: 30
+- hideKeyboard
+
+# Equipment OR: Kurzhantel + Langhantel shows both dumbbell and barbell rows.
+- tapOn: "Gerät"
+- tapOn: "Kurzhantel"
+- assertVisible: "Gerät: Kurzhantel"
+- assertVisible: "Kurzhantelrudern"
+- assertVisible: "Kurzhantel-Curl"
+- assertNotVisible: "Bankdrücken"
+- assertNotVisible: "Liegestütz"
+- tapOn: "Gerät: Kurzhantel"
+- tapOn: "Langhantel"
+- assertVisible: 'Gerät: Langhantel \+1'
+- assertVisible: "Bankdrücken"
+- assertVisible: "Kniebeuge"
+- assertVisible: "Kurzhantelrudern"
+- assertVisible: "Kurzhantel-Curl"
+- assertNotVisible: "Liegestütz"
+
+# Muscle OR (Brust + Rücken) combined AND with the equipment filter.
+- tapOn: "Muskelgruppe"
+- tapOn: "Brust"
+- assertVisible: "Muskelgruppe: Brust"
+- assertVisible: "Bankdrücken"
+- assertNotVisible: "Kniebeuge"
+- assertNotVisible: "Kurzhantelrudern"
+- assertNotVisible: "Kurzhantel-Curl"
+- tapOn: "Muskelgruppe: Brust"
+- tapOn: "Rücken"
+- assertVisible: 'Muskelgruppe: Brust \+1'
+- assertVisible: "Bankdrücken"
+- assertVisible: "Kurzhantelrudern"
+- assertNotVisible: "Kniebeuge"
+- assertNotVisible: "Kurzhantel-Curl"
+- assertNotVisible: "Liegestütz"
+
+# Reset clears both filter categories and restores the full list.
+- tapOn: "Filter zurücksetzen"
+- assertVisible: "Gerät"
+- assertVisible: "Muskelgruppe"
+- assertNotVisible: "Muskelgruppe: Brust"
+- assertVisible: "Bankdrücken"
+- assertVisible: "Wandsitz"
+- assertVisible: "Kurzhantelrudern"
+- assertVisible: "Kniebeuge"
+
+# Ohne Geräte home shortcut: only explicit equipment_free rows, toggles back off,
+# and never changes the gym or the equipment chip label.
+- assertVisible: "Gym: Studio Nord"
+- tapOn: "Ohne Geräte"
+- assertVisible: "Liegestütz"
+- assertVisible: "Unterarmstütz"
+- assertNotVisible: "Bankdrücken"
+- assertNotVisible: "Wandsitz"
+- assertNotVisible: "Gerät: Ohne Geräte"
+- assertVisible: "Gerät"
+- assertVisible: "Gym: Studio Nord"
+- tapOn: "Ohne Geräte"
+- assertVisible: "Bankdrücken"
+- assertVisible: "Wandsitz"
+- assertVisible: "Kurzhantelrudern"
+
+# Empty filtered state resets filters but keeps the query.
+- tapOn: "Suchen"
+- inputText: "bank"
+- hideKeyboard
+- tapOn: "Ohne Geräte"
+- assertVisible: "Keine Übung passt zu den Filtern"
+- tapOn:
+    text: "Filter zurücksetzen"
+    index: 0
+- assertVisible: "Bankdrücken"
+- assertNotVisible: "Wandsitz"
+- assertNotVisible: "Liegestütz"
+- assertNotVisible: "Filter zurücksetzen"
+- assertVisible: "bank"
+- assertVisible: "Gerät"
+- assertVisible: "Muskelgruppe"
+
+# Empty search state, then pick an English search hit into the plan draft.
+- tapOn: "Suchen"
+- eraseText: 30
+- inputText: "xyz"
+- hideKeyboard
+- assertVisible: "Keine Übung gefunden"
+- assertNotVisible: "Bankdrücken"
+- tapOn: "Suchen"
+- eraseText: 30
+- inputText: "Curl"
+- hideKeyboard
+- assertVisible: "Kurzhantel-Curl"
+- tapOn: "Kurzhantel-Curl"
+- extendedWaitUntil:
+    visible: "Training planen"
+    timeout: 10000
+- assertVisible: "Kurzhantel-Curl"
+- assertVisible: "1 Satz"

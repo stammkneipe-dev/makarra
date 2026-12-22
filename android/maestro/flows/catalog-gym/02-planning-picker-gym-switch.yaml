@@ -1,0 +1,89 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Planning picker gym switcher: Studio Nord -> Hotel Gym reranks unavailable rows and marks them,
+# switching keeps query and muscle filter, and Keine Präferenz clears the equipment preference.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: catalog-gym
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Plan
+- scrollUntilVisible:
+    element:
+      text: "Training planen"
+    direction: DOWN
+- tapOn: "Training planen"
+- scrollUntilVisible:
+    element:
+      text: "Übung hinzufügen"
+    direction: DOWN
+- tapOn: "Übung hinzufügen"
+- extendedWaitUntil:
+    visible: "Gym: Studio Nord"
+    timeout: 10000
+
+# Query "u" matches both chest rows via folded umlauts; muscle filter narrows to them.
+- tapOn: "Suchen"
+- inputText: "u"
+- hideKeyboard
+- tapOn: "Muskelgruppe"
+- tapOn: "Brust"
+- assertVisible: "Bankdrücken"
+- assertVisible: "Liegestütz"
+- assertVisible:
+    text: "Liegestütz"
+    below: "Bankdrücken"
+- assertNotVisible: "Gerät nicht im Gym"
+
+# Hotel Gym lacks a barbell: Bankdrücken drops below Liegestütz and is marked, query/filter stay.
+- tapOn: "Gym: Studio Nord"
+- tapOn: "Hotel Gym"
+- extendedWaitUntil:
+    visible: "Gym: Hotel Gym"
+    timeout: 10000
+- assertVisible: "Bankdrücken"
+- assertVisible: "Liegestütz"
+- assertVisible: "Gerät nicht im Gym"
+- assertVisible:
+    text: "Bankdrücken"
+    below: "Liegestütz"
+- assertVisible: "u"
+- assertVisible: "Muskelgruppe: Brust"
+
+# Back to Studio Nord: marker disappears and Bankdrücken is available again first.
+- tapOn: "Gym: Hotel Gym"
+- tapOn: "Studio Nord"
+- extendedWaitUntil:
+    visible: "Gym: Studio Nord"
+    timeout: 10000
+- assertVisible: "Bankdrücken"
+- assertVisible: "Liegestütz"
+- assertNotVisible: "Gerät nicht im Gym"
+- assertVisible:
+    text: "Liegestütz"
+    below: "Bankdrücken"
+- assertVisible: "u"
+- assertVisible: "Muskelgruppe: Brust"
+
+# Keine Präferenz clears gym equipment: nothing is marked unavailable, query/filter remain.
+- tapOn: "Gym: Studio Nord"
+- tapOn: "Keine Präferenz"
+- extendedWaitUntil:
+    visible: "Gym: Keine Präferenz"
+    timeout: 10000
+- assertVisible: "Bankdrücken"
+- assertVisible: "Liegestütz"
+- assertNotVisible: "Gerät nicht im Gym"
+- assertVisible: "u"
+- assertVisible: "Muskelgruppe: Brust"
+
+# A gym can be chosen again after clearing the preference.
+- tapOn: "Gym: Keine Präferenz"
+- tapOn: "Studio Nord"
+- extendedWaitUntil:
+    visible: "Gym: Studio Nord"
+    timeout: 10000
+- assertVisible: "Bankdrücken"
+- assertNotVisible: "Gerät nicht im Gym"
