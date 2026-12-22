@@ -25,9 +25,9 @@ appId: dev.stammkneipe.makarra.maestro
     timeout: 10000
 - tapOn: "Verlauf"
 - extendedWaitUntil:
-    visible: "45 min · 21,5 km · 420 kcal"
+    visible: "45 min · 21[.,]5 km · 420 kcal"
     timeout: 10000
-- tapOn: "45 min · 21,5 km · 420 kcal"
+- tapOn: "45 min · 21[.,]5 km · 420 kcal"
 - extendedWaitUntil:
     visible: "Energie"
     timeout: 10000

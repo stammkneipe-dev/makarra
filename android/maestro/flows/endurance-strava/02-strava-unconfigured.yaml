@@ -24,15 +24,15 @@ appId: dev.stammkneipe.makarra.maestro
 - tapOn: "Einstellungen"
 - scrollUntilVisible:
     element:
-      text: "Konto"
+      text: "^Konto$"
     direction: DOWN
 - scrollUntilVisible:
     element:
-      text: "Stufe"
+      text: "^Stufe$"
     direction: DOWN
 - scrollUntilVisible:
     element:
-      text: "Daten exportieren"
+      text: "^Daten exportieren$"
     direction: DOWN
 - assertVisible: "Daten exportieren"
 - assertNotVisible: "Strava"
