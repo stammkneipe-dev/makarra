@@ -1,10 +1,9 @@
 appId: dev.stammkneipe.makarra.maestro.live
 ---
-# Clears app state, grants notifications before the free-workout start asks, and passes the local
-# Worker port. clearState resets runtime permissions, so the permission must ride on launchApp.
+# Clears app state and passes the local Worker port. POST_NOTIFICATIONS is not declared in the
+# live manifest, so no notification dialog can appear; the defensive Allow/Zulassen taps stay
+# in 01-strength-workout as harmless no-ops.
 - launchApp:
     clearState: true
-    permissions:
-      notifications: allow
     arguments:
       port: "${PORT}"

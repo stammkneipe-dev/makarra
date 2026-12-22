@@ -13,7 +13,8 @@
     tools:ignore="MissingClass">
 
     <!-- INTERNET stays declared for the local Worker only; the network security config permits cleartext to 127.0.0.1 only. -->
-    <!-- POST_NOTIFICATIONS stays declared for shared main code; the runner grants it so the free-workout start shows no system dialog, and MaestroLiveActivity never posts. -->
+    <!-- No notification permission in the live harness: no system dialog can ever appear. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" tools:node="remove" />
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" tools:node="remove" />

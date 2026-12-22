@@ -35,7 +35,7 @@ case "$live_permissions" in
     *android.permission.INTERNET*) ;;
     *) fail "Live-APK hat kein INTERNET" ;;
 esac
-for forbidden in android.permission.health. android.permission.SCHEDULE_EXACT_ALARM android.permission.RECEIVE_BOOT_COMPLETED android.permission.FOREGROUND_SERVICE; do
+for forbidden in android.permission.health. android.permission.SCHEDULE_EXACT_ALARM android.permission.RECEIVE_BOOT_COMPLETED android.permission.FOREGROUND_SERVICE android.permission.POST_NOTIFICATIONS; do
     case "$live_permissions" in
         *"$forbidden"*) fail "Live-APK hat unerwartete Berechtigung: $forbidden" ;;
     esac

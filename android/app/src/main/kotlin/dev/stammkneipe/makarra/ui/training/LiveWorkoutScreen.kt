@@ -377,10 +377,22 @@ private fun StartScreen(
 ) {
     val context = LocalContext.current
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onStart() }
+    // A variant without POST_NOTIFICATIONS (the live Maestro app) must start without a permission request.
+    val declaresNotifications =
+        remember(context) {
+            runCatching {
+                context.packageManager
+                    .getPackageInfo(
+                        context.packageName,
+                        PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()),
+                    ).requestedPermissions
+                    ?.contains(Manifest.permission.POST_NOTIFICATIONS) == true
+            }.getOrDefault(false)
+        }
     val start = {
         val granted =
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        if (granted) onStart() else ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (granted || !declaresNotifications) onStart() else ask.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
     Scaffold(
         topBar = {
