@@ -62,9 +62,13 @@ internal class AiModel(
     private val scope: CoroutineScope,
     private val suggestion: String,
     private var answers: AiAnswers?,
+    private val kickoff: Boolean = false,
 ) : CoachUi {
     override var phase by mutableStateOf<AiPhase>(AiPhase.Loading)
         private set
+
+    /** The kickoff goes out once, after the first consent, never on later refreshes. */
+    private var kickoffSent = false
 
     /** A load, consent, erase or decision is in flight. A streaming reply is [CoachConversation.replying]. */
     override var busy by mutableStateOf(false)
@@ -148,8 +152,13 @@ internal class AiModel(
             }
         if (phase == AiPhase.Chat) {
             if (!chat.replying) chat = chat.load(api.aiHistory().turns.takeLast(HISTORY_SIZE))
-            answers?.let { stream(chat.start(suggestion, it)) }
-            answers = null
+            if (kickoff && !kickoffSent) {
+                kickoffSent = true
+                stream(chat.start("", kickoff = true))
+            } else {
+                answers?.let { stream(chat.start(suggestion, it)) }
+                answers = null
+            }
         }
     }
 
@@ -168,7 +177,7 @@ internal class AiModel(
         scope.launch {
             try {
                 api
-                    .aiStream(turn.message, turn.context)
+                    .aiStream(turn.message, turn.context, turn.kickoff)
                     .takeWhile { chat.last?.id == turn.id && chat.replying }
                     .collect(apply)
                 apply(CoachEvent.Failed(CoachOffline.ProviderError))

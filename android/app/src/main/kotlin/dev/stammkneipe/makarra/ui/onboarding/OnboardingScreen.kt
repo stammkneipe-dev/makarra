@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -98,9 +97,6 @@ fun OnboardingFlow(
             )
             when (step) {
                 OnboardingStep.Welcome -> WelcomeStep(next)
-                OnboardingStep.Frequency -> FrequencyStep(frequency, { frequency = it }, next)
-                OnboardingStep.Background ->
-                    BackgroundStep(experience to equipment, { experience = it }, { equipment = it }, next)
                 OnboardingStep.Health ->
                     HealthStep(
                         HealthStepState(inputs.health, healthAsked),
@@ -110,23 +106,24 @@ fun OnboardingFlow(
                         },
                         next = next,
                     )
-                OnboardingStep.Plan -> PlanChoice(answers, inputs, callbacks)
+                OnboardingStep.PlanChoice -> PlanChoiceStep(callbacks, next)
+                OnboardingStep.Frequency -> FrequencyStep(frequency, { frequency = it }, next)
+                OnboardingStep.Background ->
+                    BackgroundStep(experience to equipment, { experience = it }, { equipment = it }, next)
+                OnboardingStep.Plan -> SelfPlanStep(answers, inputs, callbacks)
             }
         }
     }
 }
 
+/** "Wie willst du planen?": the coach first, self-planning always available, never stranded. */
 @Composable
-private fun PlanChoice(
-    answers: ProgramAnswers,
-    inputs: OnboardingInputs,
+private fun PlanChoiceStep(
     callbacks: OnboardingCallbacks,
+    self: () -> Unit,
 ) {
     val api = LocalAiApi.current
     var available by remember(api) { mutableStateOf<Boolean?>(if (api == null) false else null) }
-    var local by rememberSaveable { mutableStateOf(false) }
-    var preferences by remember { mutableStateOf("") }
-    val later = { callbacks.finish(OnboardingResult(answers.frequency, null, answers.equipment)) }
     LaunchedEffect(api) {
         available =
             try {
@@ -137,33 +134,31 @@ private fun PlanChoice(
                 false
             }
     }
+    Paragraphs(R.string.onboarding_plan_choice_intro)
     if (available == true) {
-        Paragraphs(R.string.ai_plan_intro)
-        OutlinedTextField(
-            preferences,
-            { if (it.length <= PREFERENCE_LIMIT) preferences = it },
-            Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.ai_plan_preferences)) },
-            maxLines = 4,
-        )
-        AiEntry(answers, preferences, later)
-        if (!local) {
-            TextButton({ local = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.ai_plan_local)) }
-        }
-    }
-    if (local || available == false) {
-        PlanStep(
-            inputs.programs?.let { ProgramSuggestion.pick(answers, it) },
-            loading = inputs.programs == null,
-            onOpen = { id -> callbacks.finish(OnboardingResult(answers.frequency, id, answers.equipment)) },
-            onLater = later,
-        )
+        AiEntry(kickoff = true, finish = callbacks.skip)
+        TextButton(self, Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_self)) }
     } else {
-        TextButton(later, Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_plan_later)) }
+        if (available == false) Text(stringResource(R.string.onboarding_coach_unavailable))
+        PrimaryButton(R.string.onboarding_self, self)
     }
 }
 
-private const val PREFERENCE_LIMIT = 800
+/** The self path's last page: the local suggestion, no coach entry. */
+@Composable
+private fun SelfPlanStep(
+    answers: ProgramAnswers,
+    inputs: OnboardingInputs,
+    callbacks: OnboardingCallbacks,
+) {
+    val later = { callbacks.finish(OnboardingResult(answers.frequency, null, answers.equipment)) }
+    PlanStep(
+        inputs.programs?.let { ProgramSuggestion.pick(answers, it) },
+        loading = inputs.programs == null,
+        onOpen = { id -> callbacks.finish(OnboardingResult(answers.frequency, id, answers.equipment)) },
+        onLater = later,
+    )
+}
 
 /** Back to the previous step, and "Überspringen" on every step but Health. */
 @OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
@@ -192,9 +187,10 @@ private val OnboardingStep.title: Int
     get() =
         when (this) {
             OnboardingStep.Welcome -> R.string.onboarding_welcome_title
+            OnboardingStep.Health -> R.string.onboarding_health_title
+            OnboardingStep.PlanChoice -> R.string.onboarding_plan_choice_title
             OnboardingStep.Frequency -> R.string.onboarding_frequency_title
             OnboardingStep.Background -> R.string.onboarding_background_title
-            OnboardingStep.Health -> R.string.onboarding_health_title
             OnboardingStep.Plan -> R.string.onboarding_plan_title
         }
 

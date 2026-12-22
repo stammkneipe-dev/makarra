@@ -47,9 +47,10 @@ data class ProgramAnswers(
 /** The onboarding pages in order (shared contract with iOS). */
 enum class OnboardingStep {
     Welcome,
+    Health,
+    PlanChoice,
     Frequency,
     Background,
-    Health,
     Plan,
     ;
 

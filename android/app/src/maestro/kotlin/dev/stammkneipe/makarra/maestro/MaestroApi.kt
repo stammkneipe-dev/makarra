@@ -872,6 +872,7 @@ class MaestroApi(
     override suspend fun aiSend(
         text: String,
         answers: dev.stammkneipe.makarra.network.AiAnswers?,
+        kickoff: Boolean,
     ): AiReply {
         checkOnline()
         throw ApiFailure.Http(503, ErrorBody(ErrorCode.Internal, "maestro: coach offline", null))
@@ -880,6 +881,7 @@ class MaestroApi(
     override fun aiStream(
         text: String,
         answers: dev.stammkneipe.makarra.network.AiAnswers?,
+        kickoff: Boolean,
     ): Flow<dev.stammkneipe.makarra.network.CoachEvent> {
         if (fixture.offline) throw ApiFailure.Network(IOException("maestro offline"))
         return flowOf(

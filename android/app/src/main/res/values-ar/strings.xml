@@ -580,6 +580,10 @@
     <string name="onboarding_health_unavailable">Health Connect غير متاح على هذا الجهاز. يعمل Makarra بدونه؛ تبقى تمارينك في Makarra.</string>
     <string name="onboarding_health_granted">متصل. يمكنك تغيير الأذونات في Health Connect في أي وقت.</string>
     <string name="onboarding_health_denied">غير متصل. يمكنك فعل ذلك لاحقًا في الإعدادات.</string>
+    <string name="onboarding_plan_choice_title">كيف تريد التخطيط؟</string>
+    <string name="onboarding_plan_choice_intro">يسألك مدرّب الذكاء الاصطناعي عن هدفك ويضع خطة معك. أو خطّط بنفسك في ثلاث خطوات قصيرة.</string>
+    <string name="onboarding_self">التخطيط بنفسي</string>
+    <string name="onboarding_coach_unavailable">مدرّب الذكاء الاصطناعي غير متاح حاليًا. يمكنك التخطيط بنفسك.</string>
     <string name="onboarding_plan_title">خطتك</string>
     <string name="onboarding_plan_intro">وفق إجاباتك:</string>
     <string name="onboarding_plan_meta">%1$d× في الأسبوع · %2$d أسابيع</string>

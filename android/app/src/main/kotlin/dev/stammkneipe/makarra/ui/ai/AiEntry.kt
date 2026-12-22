@@ -64,11 +64,12 @@ private const val FOLLOW_SLACK = 48
 internal fun AiEntry(
     answers: ProgramAnswers? = null,
     preferences: String = "",
+    kickoff: Boolean = false,
     finish: () -> Unit = {},
 ) {
     val api = LocalAiApi.current ?: return
     var open by remember { mutableStateOf(false) }
-    if (answers == null) {
+    if (answers == null && !kickoff) {
         TextButton(onClick = { open = true }) { Text(stringResource(R.string.ai_title)) }
     } else {
         ProminentButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
@@ -85,10 +86,14 @@ internal fun AiEntry(
             val model =
                 remember(api) {
                     val context =
-                        answers?.let {
-                            AiAnswers(it.frequency.weeklyTarget, it.equipment.name, it.frequency.weeklyTarget)
+                        if (kickoff) {
+                            null
+                        } else {
+                            answers?.let {
+                                AiAnswers(it.frequency.weeklyTarget, it.equipment.name, it.frequency.weeklyTarget)
+                            }
                         }
-                    AiModel(api, scope, suggestion, context)
+                    AiModel(api, scope, if (kickoff) "" else suggestion, context, kickoff)
                 }
             LaunchedEffect(model) { model.load() }
             AiScreen(model, close = { open = false }, finish = finish)
@@ -244,7 +249,7 @@ private fun ColumnScope.Exchange(
     last: Boolean,
     finish: () -> Unit,
 ) {
-    UserBubble(turn.message)
+    if (turn.message.isNotEmpty()) UserBubble(turn.message)
     if (turn.reply is CoachReply.Failed) {
         if (last) ErrorNote(turn.reply.reason, !model.busy, model::retry)
         return

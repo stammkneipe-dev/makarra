@@ -17,11 +17,13 @@ interface CoachApi {
     suspend fun aiSend(
         text: String,
         answers: AiAnswers?,
+        kickoff: Boolean = false,
     ): AiReply
 
     fun aiStream(
         text: String,
         answers: AiAnswers?,
+        kickoff: Boolean = false,
     ): Flow<CoachEvent>
 
     suspend fun aiDecision(

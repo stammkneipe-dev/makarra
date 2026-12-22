@@ -579,6 +579,10 @@
     <string name="onboarding_health_unavailable">Health Connect ist auf diesem Gerät nicht verfügbar. Makarra funktioniert auch ohne; deine Trainings bleiben in Makarra.</string>
     <string name="onboarding_health_granted">Verbunden. Du kannst die Rechte jederzeit in Health Connect ändern.</string>
     <string name="onboarding_health_denied">Nicht verbunden. Du kannst das später in den Einstellungen nachholen.</string>
+    <string name="onboarding_plan_choice_title">Wie willst du planen?</string>
+    <string name="onboarding_plan_choice_intro">Der KI-Coach fragt dich nach deinem Ziel und stellt dir einen Plan zusammen. Oder du planst selbst in drei kurzen Schritten.</string>
+    <string name="onboarding_self">Selbst planen</string>
+    <string name="onboarding_coach_unavailable">Der KI-Coach ist gerade nicht erreichbar. Du kannst selbst planen.</string>
     <string name="onboarding_plan_title">Dein Plan</string>
     <string name="onboarding_plan_intro">Passend zu deinen Antworten:</string>
     <string name="onboarding_plan_meta">%1$d× pro Woche · %2$d Wochen</string>

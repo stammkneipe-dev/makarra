@@ -79,6 +79,7 @@ internal data class CoachTurn(
     val id: Long,
     val message: String,
     val context: AiAnswers?,
+    val kickoff: Boolean = false,
     val reply: CoachReply,
 ) {
     val card: AiCard? get() = (reply as? CoachReply.Answered)?.card
@@ -107,7 +108,7 @@ internal data class CoachConversation(
     fun load(history: List<AiTurn>): CoachConversation =
         CoachConversation(
             history.mapIndexed { index, turn ->
-                CoachTurn(nextId + index, turn.message, null, CoachReply.Answered(turn.reply, null))
+                CoachTurn(nextId + index, turn.message, null, reply = CoachReply.Answered(turn.reply, null))
             },
             nextId + history.size,
         )
@@ -115,15 +116,16 @@ internal data class CoachConversation(
     fun start(
         message: String,
         context: AiAnswers? = null,
+        kickoff: Boolean = false,
     ): CoachConversation {
-        val turn = CoachTurn(nextId, message, context, CoachReply.Waiting(null))
+        val turn = CoachTurn(nextId, message, context, kickoff, CoachReply.Waiting(null))
         return copy(turns = turns + turn, nextId = nextId + 1)
     }
 
     /** Sends the failed last message again as a new turn in the same place; null if it did not fail. */
     fun retry(): CoachConversation? {
         val failed = last?.takeIf { it.reply is CoachReply.Failed } ?: return null
-        return copy(turns = turns.dropLast(1)).start(failed.message, failed.context)
+        return copy(turns = turns.dropLast(1)).start(failed.message, failed.context, failed.kickoff)
     }
 
     /** Only a completed reply with a new proposal can supersede an earlier one. */

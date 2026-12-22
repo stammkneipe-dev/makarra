@@ -577,6 +577,10 @@
     <string name="onboarding_health_unavailable">Health Connect недоступний на цьому пристрої. Makarra працює й без нього; твої тренування лишаються в Makarra.</string>
     <string name="onboarding_health_granted">Підключено. Дозволи можна змінити в Health Connect будь-коли.</string>
     <string name="onboarding_health_denied">Не підключено. Це можна зробити пізніше в налаштуваннях.</string>
+    <string name="onboarding_plan_choice_title">Як ти хочеш планувати?</string>
+    <string name="onboarding_plan_choice_intro">ШІ-тренер запитає про твою мету і складе план разом із тобою. Або плануй сам за три короткі кроки.</string>
+    <string name="onboarding_self">Планувати самому</string>
+    <string name="onboarding_coach_unavailable">ШІ-тренер зараз недоступний. Ти можеш планувати сам.</string>
     <string name="onboarding_plan_title">Твій план</string>
     <string name="onboarding_plan_intro">Відповідно до твоїх відповідей:</string>
     <string name="onboarding_plan_meta">%1$d× на тиждень · %2$d тижнів</string>

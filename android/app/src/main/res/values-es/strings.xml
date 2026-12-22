@@ -577,6 +577,10 @@
     <string name="onboarding_health_unavailable">Health Connect no está disponible en este dispositivo. Makarra funciona sin él; tus entrenamientos quedan en Makarra.</string>
     <string name="onboarding_health_granted">Conectado. Puedes cambiar los permisos en Health Connect cuando quieras.</string>
     <string name="onboarding_health_denied">No conectado. Puedes hacerlo más tarde en Ajustes.</string>
+    <string name="onboarding_plan_choice_title">¿Cómo quieres planificar?</string>
+    <string name="onboarding_plan_choice_intro">El entrenador de IA te pregunta por tu objetivo y arma un plan contigo. O planifica tú mismo en tres pasos cortos.</string>
+    <string name="onboarding_self">Planificar yo mismo</string>
+    <string name="onboarding_coach_unavailable">El entrenador de IA no está disponible ahora. Puedes planificar tú mismo.</string>
     <string name="onboarding_plan_title">Tu plan</string>
     <string name="onboarding_plan_intro">Según tus respuestas:</string>
     <string name="onboarding_plan_meta">%1$d× por semana · %2$d semanas</string>
