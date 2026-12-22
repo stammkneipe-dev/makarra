@@ -142,6 +142,9 @@ interface MakarraApi {
     /** `PUT /api/gyms/{id}/active`: clears the old active gym on the server. */
     suspend fun activateGym(id: String): Gym
 
+    /** `DELETE /api/gyms/active`: clears the active gym without deleting any gym (#363). */
+    suspend fun clearActiveGym()
+
     suspend fun exercise(
         id: String,
         locale: String,

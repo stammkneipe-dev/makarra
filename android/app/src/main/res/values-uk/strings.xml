@@ -1063,4 +1063,16 @@
     <string name="strava_result_failed">Strava відхилив. Повторного надсилання не буде.</string>
     <string name="strava_start">Старт</string>
     <string name="strava_timezone">Часовий пояс: %1$s</string>
+    <string name="catalog_filter_equipment">Обладнання</string>
+    <string name="catalog_filter_equipment_value">Обладнання: %1$s</string>
+    <string name="catalog_filter_muscle">Група м’язів</string>
+    <string name="catalog_filter_muscle_value">Група м’язів: %1$s</string>
+    <string name="catalog_filter_no_equipment">Без обладнання</string>
+    <string name="catalog_filter_clear">Скинути фільтри</string>
+    <string name="catalog_filter_empty">Жодна вправа не відповідає фільтрам</string>
+    <string name="catalog_gym_label">Спортзал: %1$s</string>
+    <string name="catalog_gym_no_preference">Без уподобань</string>
+    <string name="catalog_gym_switch">Змінити спортзал</string>
+    <string name="catalog_gym_switching">Змінюємо спортзал…</string>
+    <string name="catalog_filter_refresh_hint">Оновіть каталог, щоб фільтрувати за «Без обладнання».</string>
 </resources>

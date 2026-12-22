@@ -138,6 +138,8 @@ internal class FakeApi : MakarraApi {
 
     override suspend fun activateGym(id: String): Gym = unexpected("activateGym")
 
+    override suspend fun clearActiveGym() = unexpected("clearActiveGym")
+
     override suspend fun sessions(
         type: WorkoutType?,
         includeSwim: Boolean,

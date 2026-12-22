@@ -1057,4 +1057,16 @@
     <string name="strava_result_failed">Rejected by Strava. Not sent again.</string>
     <string name="strava_start">Start</string>
     <string name="strava_timezone">Time zone: %1$s</string>
+    <string name="catalog_filter_equipment">Equipment</string>
+    <string name="catalog_filter_equipment_value">Equipment: %1$s</string>
+    <string name="catalog_filter_muscle">Muscle group</string>
+    <string name="catalog_filter_muscle_value">Muscle group: %1$s</string>
+    <string name="catalog_filter_no_equipment">No equipment</string>
+    <string name="catalog_filter_clear">Clear filters</string>
+    <string name="catalog_filter_empty">No exercise matches the filters</string>
+    <string name="catalog_gym_label">Gym: %1$s</string>
+    <string name="catalog_gym_no_preference">No preference</string>
+    <string name="catalog_gym_switch">Switch gym</string>
+    <string name="catalog_gym_switching">Switching gym…</string>
+    <string name="catalog_filter_refresh_hint">Refresh the catalog to filter by no equipment.</string>
 </resources>

@@ -90,6 +90,8 @@ private fun NavGraphBuilder.listRoute(
                     onRefresh = model::refresh,
                     onOpen = { nav.navigate(CatalogRoute.detail(it.id)) },
                     onNew = { nav.navigate(CatalogRoute.NEW) },
+                    onFiltersChange = model::setFilters,
+                    onClearFilters = model::clearFilters,
                 ),
             onBack = { nav.popBackStack() },
         )

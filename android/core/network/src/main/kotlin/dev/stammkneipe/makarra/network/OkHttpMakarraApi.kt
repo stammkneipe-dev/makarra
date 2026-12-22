@@ -270,6 +270,8 @@ class OkHttpMakarraApi(
             decode(Gym.serializer(), it)
         }
 
+    override suspend fun clearActiveGym() = delete("api", "gyms", "active")
+
     override suspend fun exercise(
         id: String,
         locale: String,

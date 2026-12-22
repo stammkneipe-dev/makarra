@@ -22,6 +22,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -48,6 +49,7 @@ import dev.stammkneipe.makarra.ui.WidgetOpen
 import dev.stammkneipe.makarra.ui.ai.coachTab
 import dev.stammkneipe.makarra.ui.exercises.CatalogDeps
 import dev.stammkneipe.makarra.ui.exercises.GymScopeState
+import dev.stammkneipe.makarra.ui.exercises.GymSelection
 import dev.stammkneipe.makarra.ui.exercises.LocalGymEquipment
 import dev.stammkneipe.makarra.ui.exercises.LocalGymScope
 import dev.stammkneipe.makarra.ui.exercises.MachineSettingsDeps
@@ -63,10 +65,12 @@ import dev.stammkneipe.makarra.ui.profile.profileTab
 import dev.stammkneipe.makarra.ui.programs.ProgramRoute
 import dev.stammkneipe.makarra.ui.progress.ProgressDeps
 import dev.stammkneipe.makarra.ui.progress.progressTab
+import dev.stammkneipe.makarra.ui.settings.GymStore
 import dev.stammkneipe.makarra.ui.share.LocalShareSource
 import dev.stammkneipe.makarra.ui.training.ExerciseSources
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 import dev.stammkneipe.makarra.ui.training.kraftTab
+import kotlinx.coroutines.launch
 
 /** What every screen reads from the shell: the active gym's equipment (#291) and the share editor's data. */
 @Composable
@@ -119,6 +123,34 @@ private fun WatchSession(
     }
 }
 
+/** The gym equipment and shared selector state of the app root, collected once per composition. */
+@Composable
+private fun rememberGymState(store: GymStore): Pair<List<ExerciseEquipment>?, GymScopeState> {
+    val gyms by store.gyms.collectAsStateWithLifecycle()
+    val onlyMine by store.onlyMine.collectAsStateWithLifecycle()
+    val switching by store.switching.collectAsStateWithLifecycle()
+    val failure by store.failure.collectAsStateWithLifecycle()
+    val appScope = rememberCoroutineScope()
+    val activeGym = gyms.firstOrNull { it.active }
+    val equipment = activeGym?.equipment?.takeIf { it.isNotEmpty() }
+    val scope =
+        GymScopeState(
+            active = activeGym != null,
+            onlyMine = onlyMine,
+            toggle = store::toggleOnlyMine,
+            selection =
+                GymSelection(
+                    gyms = gyms,
+                    activeGymId = activeGym?.id,
+                    switching = switching,
+                    failure = failure,
+                    activate = { id -> appScope.launch { store.activate(id) } },
+                    clearPreference = { appScope.launch { store.clearPreference() } },
+                ),
+        )
+    return equipment to scope
+}
+
 class MakarraActivity : ComponentActivity() {
     /** A widget tap waiting for the shell; [widgetTaps] makes tapping the same tab again a new event. */
     private var widgetOpen by mutableStateOf<WidgetOpen?>(null)
@@ -152,16 +184,7 @@ class MakarraActivity : ComponentActivity() {
             MakarraTheme {
                 val state by session.state.collectAsStateWithLifecycle()
                 val update by holder.graph.updateRequired.collectAsStateWithLifecycle()
-                val gyms by holder.graph.gyms.gyms
-                    .collectAsStateWithLifecycle()
-                val onlyMine by holder.graph.gyms.onlyMine
-                    .collectAsStateWithLifecycle()
-                val equipment =
-                    gyms
-                        .firstOrNull { it.active }
-                        ?.equipment
-                        ?.takeIf { it.isNotEmpty() }
-                val gymScope = GymScopeState(gyms.any { it.active }, onlyMine, holder.graph.gyms::toggleOnlyMine)
+                val (equipment, gymScope) = rememberGymState(holder.graph.gyms)
                 val onboardingShow by holder.graph.onboarding.show
                     .collectAsStateWithLifecycle()
                 WatchSession(state, holder)
