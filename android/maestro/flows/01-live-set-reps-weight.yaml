@@ -3,6 +3,10 @@ appId: dev.stammkneipe.makarra.maestro
 # Local-only Maestro regression for #491/#492 on the isolated test APK.
 # Maestro injects ASCII digits, comma and backspace as per-character hardware key events
 # (InputInjector.pressKeyCode, 75 ms each). It never drives Gboard or its composing IME.
+# The editor field exposes its rendered unit ("×" / " kg") to accessibility, and the row chip
+# above the editor shows the same string. Field assertions therefore sit below the editor
+# caption. Bare digits are avoided in negative assertions because AOSP keyboard keys are also
+# accessibility nodes.
 - launchApp:
     clearState: true
 - assertVisible: "Maestro-Training"
@@ -13,45 +17,78 @@ appId: dev.stammkneipe.makarra.maestro
 # Reps: type 12, delete one character to 1; no stale digit returns.
 - tapOn: "8×"
 - assertVisible: "Wiederholungen"
+- assertVisible:
+    text: "8×"
+    below: "Bankdrücken · Satz 1"
 - eraseText: 1
+- assertNotVisible:
+    text: "8×"
+    below: "Bankdrücken · Satz 1"
 - inputText: "1"
-- assertVisible: "1"
+- assertVisible:
+    text: "1×"
+    below: "Bankdrücken · Satz 1"
 - inputText: "2"
-- assertVisible: "12"
+- assertVisible:
+    text: "12×"
+    below: "Bankdrücken · Satz 1"
 - pressKey: backspace
-- assertVisible: "1"
-- assertNotVisible: "12"
-- assertVisible: "1×"
+- assertVisible:
+    text: "1×"
+    below: "Bankdrücken · Satz 1"
+- assertNotVisible: "12×"
 
 # Direct switch to weight: clear 60, extra backspace stays empty without a revived 0.
 - tapOn: "60 kg"
 - assertVisible: "Gewicht in kg"
-- assertVisible: "60"
+- assertVisible:
+    text: "60 kg"
+    below: "Bankdrücken · Satz 1"
 - eraseText: 2
-- assertVisible: "Körper"
-- assertNotVisible: "0"
+- assertVisible:
+    text: "Körper"
+    below: "Bankdrücken · Satz 1"
+- assertNotVisible: "0 kg"
 - pressKey: backspace
-- assertVisible: "Körper"
-- assertNotVisible: "0"
+- assertVisible:
+    text: "Körper"
+    below: "Bankdrücken · Satz 1"
+- assertNotVisible: "0 kg"
 
 # Comma decimal entered per keystroke, then direct switches both ways keep the value.
 - inputText: "6"
+- assertVisible:
+    text: "6 kg"
+    below: "Bankdrücken · Satz 1"
 - inputText: "2"
+- assertVisible:
+    text: "62 kg"
+    below: "Bankdrücken · Satz 1"
 - inputText: ","
-- assertVisible: "62,"
+- assertVisible:
+    text: "62,"
+    below: "Bankdrücken · Satz 1"
 - inputText: "5"
-- assertVisible: "62,5"
+- assertVisible:
+    text: "62,5 kg"
+    below: "Bankdrücken · Satz 1"
+# The row chip formats the stored value with a dot ("62.5 kg"); a direct switch back
+# reopens the field from WeightText.exact, so its stored text is also "62.5 kg".
 - tapOn: "1×"
 - assertVisible: "Wiederholungen"
-- assertVisible: "1"
-- tapOn: "62,5 kg"
+- assertVisible:
+    text: "1×"
+    below: "Bankdrücken · Satz 1"
+- tapOn: '62\.5 kg'
 - assertVisible: "Gewicht in kg"
-- assertVisible: "62,5"
+- assertVisible:
+    text: '62\.5 kg'
+    below: "Bankdrücken · Satz 1"
 
 # Confirm the set and check the done row (draft values, read-only).
 - tapOn: "Bankdrücken · Satz 1 erledigen"
 - assertVisible: "1×"
-- assertVisible: "62,5 kg"
+- assertVisible: '62\.5 kg'
 - assertNotVisible: "Wiederholungen"
 
 # Finish locally and check the NewStrengthSession body the finisher would have POSTed.
