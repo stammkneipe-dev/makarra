@@ -67,11 +67,11 @@ class SetEntryInputTest {
     fun typedDecimalsRoundTripThroughTheDraftText() {
         val half = SetEntryInput.weightKg("62,5")
         val quarter = SetEntryInput.weightKg("1,25")
-        assertEquals("62.5", half?.let(WeightText::display))
+        assertEquals("62.5", half?.let { WeightText.display(it, java.util.Locale.US) })
         assertEquals("62.5", half?.let(WeightText::exact))
-        assertEquals("1.25", quarter?.let(WeightText::display))
+        assertEquals("1.25", quarter?.let { WeightText.display(it, java.util.Locale.US) })
         assertEquals("1.25", quarter?.let(WeightText::exact))
-        assertEquals(62.5, half?.let(WeightText::display)?.toDouble())
+        assertEquals(62.5, half?.let { WeightText.display(it, java.util.Locale.US) }?.toDouble())
         assertEquals(1.25, quarter?.let(WeightText::exact)?.toDouble())
     }
 }

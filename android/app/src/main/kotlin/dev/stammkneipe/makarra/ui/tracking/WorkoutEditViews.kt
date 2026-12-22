@@ -47,6 +47,7 @@ import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.SwipeAction
 import dev.stammkneipe.makarra.ui.SwipeRow
 import dev.stammkneipe.makarra.ui.effortLabel
+import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.training.clock
 
 /** Date and notes in edit mode (iOS `WorkoutMetaSection`): the date saves on pick, the notes on focus loss or Done. */
@@ -253,8 +254,14 @@ internal fun setLine(
                 ).joinToString(" · ")
             seconds != null ->
                 stringResource(R.string.history_seconds, seconds) +
-                    (set.weightKg.takeIf { it > 0.0 }?.let { " · ${WeightText.display(it)} kg" } ?: "")
-            else -> stringResource(R.string.tracking_set_reps, set.setNumber, set.reps, oneDecimal(set.weightKg))
+                    (set.weightKg.takeIf { it > 0.0 }?.let { " · ${WeightText.display(it, currentLocale())} kg" } ?: "")
+            else ->
+                stringResource(
+                    R.string.tracking_set_reps,
+                    set.setNumber,
+                    set.reps,
+                    oneDecimal(set.weightKg, currentLocale()),
+                )
         }
     return effortLabel(set)?.let { "$line · $it" } ?: line
 }

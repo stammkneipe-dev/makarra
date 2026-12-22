@@ -133,8 +133,8 @@ class WeightViewModelTest {
             // The chart and chips read this object; nothing on the device recomputes slope or delta.
             assertSame(sent, model.state.value.trend)
             assertEquals(listOf("trend 26", "bodyweight"), h.api.calls)
-            assertEquals("-0.1", signedOneDecimal(sent.slopeKgPerWeek ?: 0.0))
-            assertEquals("-1.3", signedOneDecimal(sent.windowDeltaKg ?: 0.0))
+            assertEquals("-0.1", signedOneDecimal(sent.slopeKgPerWeek ?: 0.0, java.util.Locale.US))
+            assertEquals("-1.3", signedOneDecimal(sent.windowDeltaKg ?: 0.0, java.util.Locale.US))
         }
 
     @Test

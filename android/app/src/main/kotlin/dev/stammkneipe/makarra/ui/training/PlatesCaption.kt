@@ -30,6 +30,8 @@ import dev.stammkneipe.makarra.model.Plates
 import dev.stammkneipe.makarra.ui.Dark
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.Light
+import dev.stammkneipe.makarra.ui.planning.currentLocale
+import java.util.Locale
 
 private const val SIDES = 2
 private const val EXTRA_SEGMENTS = 3
@@ -63,6 +65,7 @@ internal fun PlatesCaption(
     val caption =
         plateCaptionText(
             result = result,
+            locale = currentLocale(),
             words =
                 PlateCaptionWords(
                     perSide = stringResource(R.string.plates_per_side),
@@ -118,22 +121,23 @@ internal data class PlateCaptionWords(
 internal fun plateCaptionText(
     result: Plates.PerSide,
     words: PlateCaptionWords,
+    locale: Locale = Locale.getDefault(),
 ): PlateCaptionText? =
     when (result) {
         is Plates.PerSide.Exact ->
             if (result.perSide.isEmpty()) {
                 PlateCaptionText(words.onlyBar, words.onlyBar)
             } else {
-                listCaption(result.perSide, words, null)
+                listCaption(result.perSide, words, null, locale)
             }
         is Plates.PerSide.Nearest ->
             if (result.perSide.isEmpty()) {
                 PlateCaptionText(
-                    visible = "≈ ${words.onlyBar} (${signedKg(result.deltaKg)} kg)",
-                    spoken = "≈ ${words.onlyBar}. ${spokenLoad(result, words)}",
+                    visible = "≈ ${words.onlyBar} (${signedKg(result.deltaKg, locale)} kg)",
+                    spoken = "≈ ${words.onlyBar}. ${spokenLoad(result, words, locale)}",
                 )
             } else {
-                listCaption(result.perSide, words, result)
+                listCaption(result.perSide, words, result, locale)
             }
         Plates.PerSide.BelowBar -> PlateCaptionText(words.onlyBar, words.onlyBar)
         Plates.PerSide.NoPlates -> null
@@ -143,13 +147,14 @@ private fun listCaption(
     perSide: List<Double>,
     words: PlateCaptionWords,
     nearest: Plates.PerSide.Nearest?,
+    locale: Locale,
 ): PlateCaptionText {
-    val joined = perSide.joinToString(" · ") { kg(it) }
+    val joined = perSide.joinToString(" · ") { kg(it, locale) }
     var visible = joined
-    var spoken = "${words.perSide} ${spokenList(perSide, words.and)} ${words.kilogram}."
+    var spoken = "${words.perSide} ${spokenList(perSide, words.and, locale)} ${words.kilogram}."
     if (nearest != null) {
-        visible = "≈ $joined (${signedKg(nearest.deltaKg)} kg)"
-        spoken += " ${spokenLoad(nearest, words)}"
+        visible = "≈ $joined (${signedKg(nearest.deltaKg, locale)} kg)"
+        spoken += " ${spokenLoad(nearest, words, locale)}"
     }
     return PlateCaptionText(visible, spoken)
 }
@@ -158,8 +163,9 @@ private fun listCaption(
 private fun spokenList(
     perSide: List<Double>,
     andWord: String,
+    locale: Locale,
 ): String {
-    val values = perSide.map { kg(it) }
+    val values = perSide.map { kg(it, locale) }
     if (values.size <= 1) return values.firstOrNull().orEmpty()
     return values.dropLast(1).joinToString(", ") + " $andWord " + values.last()
 }
@@ -167,13 +173,17 @@ private fun spokenList(
 private fun spokenLoad(
     nearest: Plates.PerSide.Nearest,
     words: PlateCaptionWords,
+    locale: Locale,
 ): String {
     val word = if (nearest.deltaKg >= 0) words.plus else words.minus
-    val delta = kg(kotlin.math.abs(nearest.deltaKg))
-    return "${words.next} ${kg(nearest.loadKg)} ${words.kilogram}, $word $delta ${words.kilogram}."
+    val delta = kg(kotlin.math.abs(nearest.deltaKg), locale)
+    return "${words.next} ${kg(nearest.loadKg, locale)} ${words.kilogram}, $word $delta ${words.kilogram}."
 }
 
-private fun signedKg(deltaKg: Double): String = if (deltaKg >= 0) "+${kg(deltaKg)}" else "−${kg(-deltaKg)}"
+private fun signedKg(
+    deltaKg: Double,
+    locale: Locale,
+): String = if (deltaKg >= 0) "+${kg(deltaKg, locale)}" else "−${kg(-deltaKg, locale)}"
 
 /**
  * A loaded barbell seen from the side: sleeve stubs at both ends, the shaft in the

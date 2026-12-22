@@ -315,7 +315,7 @@ private class OverlayWriter(
         }
 
     /** "30 kg × 10": the load first, as lifters say it. */
-    private fun set(set: SetEntry): String = res.getString(R.string.stats_set, kg(set.weightKg), set.reps)
+    private fun set(set: SetEntry): String = res.getString(R.string.stats_set, kg(set.weightKg, texts.locale), set.reps)
 
     /** "2.2 t": the weight moved in tonnes, one decimal. */
     private fun tonnes(kg: Double): String = String.format(texts.locale, "%.1f t", kg / TONNE)
