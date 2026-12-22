@@ -1,0 +1,28 @@
+appId: dev.stammkneipe.makarra.maestro.live
+---
+# Start today's seeded plan, complete its set and finish; the plan must be done on the server.
+- runFlow:
+    file: subflows/login.yaml
+- tapOn: "Plan"
+- extendedWaitUntil:
+    visible: "Maestro Live Plan"
+    timeout: 20000
+- assertVisible: "Starten"
+- tapOn: "Starten"
+- extendedWaitUntil:
+    visible: "Liegestütz · Satz 1 erledigen"
+    timeout: 20000
+- tapOn: "Liegestütz · Satz 1 erledigen"
+- tapOn: "Training beenden"
+- assertVisible: "Training beenden?"
+- assertVisible: "Alle Sätze erledigt."
+- tapOn: "Beenden"
+- assertVisible: "Teilen"
+- tapOn: "OK"
+# Relaunch so the Plan tab loads the server's persisted status instead of its old cache.
+- runFlow:
+    file: subflows/login.yaml
+- tapOn: "Plan"
+- extendedWaitUntil:
+    visible: "Erledigt"
+    timeout: 20000

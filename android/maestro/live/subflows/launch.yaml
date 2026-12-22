@@ -1,0 +1,7 @@
+appId: dev.stammkneipe.makarra.maestro.live
+---
+# Clears app state and passes the local Worker port as a launch intent extra.
+- launchApp:
+    clearState: true
+    arguments:
+      port: "${PORT}"

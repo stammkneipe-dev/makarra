@@ -1,0 +1,3 @@
+appId: dev.stammkneipe.makarra.maestro.live
+---
+- tapOn: ${TAB}
