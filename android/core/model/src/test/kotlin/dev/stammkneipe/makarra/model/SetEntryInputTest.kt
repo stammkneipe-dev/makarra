@@ -47,11 +47,20 @@ class SetEntryInputTest {
     }
 
     @Test
-    fun theWeightFieldKeepsBothSeparatorsAndDigits() {
+    fun theWeightFieldKeepsOneSeparatorAndDigits() {
         assertEquals("62,5", SetEntryInput.weightText("62,5"))
         assertEquals("62.5", SetEntryInput.weightText("62.5 kg"))
-        assertEquals("1,2.3", SetEntryInput.weightText("1,2.3"))
+        assertEquals("1,23", SetEntryInput.weightText("1,2.3"))
         assertEquals("500.00", SetEntryInput.weightText("500.001"))
+    }
+
+    @Test
+    fun theWeightFieldIsShapedLikeFourWholeDigitsAndTwoDecimals() {
+        assertEquals("1234", SetEntryInput.weightText("123456"))
+        assertEquals("1234,56", SetEntryInput.weightText("1234,567"))
+        assertEquals("0,12", SetEntryInput.weightText("0,123"))
+        assertEquals("12,3", SetEntryInput.weightText("12,3"))
+        assertEquals("1234,", SetEntryInput.weightText("1234,"))
     }
 
     @Test

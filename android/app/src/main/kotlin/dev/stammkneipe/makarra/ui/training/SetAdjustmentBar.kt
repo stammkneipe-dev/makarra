@@ -252,7 +252,7 @@ private fun SetValueField(
         BasicTextField(
             value = value,
             onValueChange = { changed ->
-                value = filtered(field, changed)
+                value = filtered(field, value, changed)
                 applyValue(field, value.text, set, selected, actions)
             },
             modifier =
@@ -298,9 +298,13 @@ private fun storedText(
         SetValue.Weight -> set.weightKg?.let(WeightText::exact).orEmpty()
     }
 
-/** The keyboard change kept to what the parser reads, with cursor and composing region clamped to it. */
+/**
+ * The keyboard change kept to what the parser reads, with cursor and composing region clamped to it.
+ * A single keystroke past the field's shape is ignored whole, so the text and cursor stay put.
+ */
 internal fun filtered(
     field: SetValue,
+    previous: TextFieldValue,
     changed: TextFieldValue,
 ): TextFieldValue {
     val next =
@@ -308,6 +312,7 @@ internal fun filtered(
             SetValue.Reps -> SetEntryInput.repsText(changed.text)
             SetValue.Weight -> SetEntryInput.weightText(changed.text)
         }
+    if (next.length < changed.text.length && changed.text.length == previous.text.length + 1) return previous
 
     fun Int.clamped() = coerceAtMost(next.length)
 
