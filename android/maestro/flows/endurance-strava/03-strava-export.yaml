@@ -61,15 +61,16 @@ appId: dev.stammkneipe.makarra.maestro
 - assertVisible: "06.12.2026"
 
 # Time picker (dial only, no text-input toggle): hour 19, then minute 30.
+# Dial labels are content descriptions with a no-break space ("19\u00a0Std."), hence \s.
 - tapOn: "18:00"
 - extendedWaitUntil:
-    visible: "23 Std."
+    visible: "23\\sStd\\."
     timeout: 10000
-- tapOn: "19 Std."
+- tapOn: "19\\sStd\\."
 - extendedWaitUntil:
-    visible: "30 Minuten"
+    visible: "30\\sMinuten"
     timeout: 10000
-- tapOn: "30 Minuten"
+- tapOn: "30\\sMinuten"
 - tapOn: "OK"
 - assertVisible: "19:30"
 
