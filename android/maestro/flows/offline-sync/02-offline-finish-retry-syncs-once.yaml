@@ -47,6 +47,11 @@ appId: dev.stammkneipe.makarra.maestro
     visible: "Teilen"
     timeout: 10000
 - tapOn: "Teilen"
+- extendedWaitUntil:
+    visible: "In Galerie sichern"
+    timeout: 10000
+# The summary's Teilen opens the full-screen share editor; close it with X, then dismiss the summary.
+- tapOn: "Schließen"
 - tapOn: "OK"
 - runFlow:
     file: ../../subflows/tab.yaml
@@ -56,6 +61,10 @@ appId: dev.stammkneipe.makarra.maestro
 - extendedWaitUntil:
     visible: "1 Übungen"
     timeout: 10000
+# Exactly one strength session: a duplicate would be a second "1 Übungen" row.
+- assertNotVisible:
+    text: "1 Übungen"
+    index: 1
 - tapOn: "1 Übungen"
 - assertVisible: "Bankdrücken"
 - assertVisible: "Satz 1: 8 × 60 kg"
