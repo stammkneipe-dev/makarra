@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -48,7 +49,10 @@ internal fun Stepper(
     )
 }
 
-/** The same row with [field] in place of the read-only value, for direct entry between the buttons. */
+/**
+ * The same row with [field] in place of the read-only value, for direct entry between the buttons.
+ * It fills the width it is given, so a typed value is never narrower than its text.
+ */
 @Composable
 internal fun EditableStepper(
     labels: Pair<String, String>,
@@ -56,7 +60,18 @@ internal fun EditableStepper(
     canIncrease: Boolean = true,
     onStep: (Int) -> Unit,
     field: @Composable () -> Unit,
-) = StepperFrame(labels, canDecrease, canIncrease, onStep, field)
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(dashColors().stepper, MaterialTheme.shapes.medium),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StepButton(R.drawable.ic_remove, labels.first, canDecrease) { onStep(-1) }
+        Box(Modifier.weight(1f).widthIn(min = Dash.section), contentAlignment = Alignment.Center) { field() }
+        StepButton(R.drawable.ic_add, labels.second, canIncrease) { onStep(1) }
+    }
+}
 
 @Composable
 private fun StepperFrame(

@@ -2,6 +2,7 @@ package dev.stammkneipe.makarra.ui.training
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -160,7 +162,7 @@ internal fun SetAdjustmentBar(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AdjustValue(selected, set, editor.revision, actions)
+                AdjustValue(selected, set, editor.revision, actions, Modifier.weight(1f))
                 ProminentButton(onClick = { actions.toggle(exercise.id, set.id) }) {
                     Icon(
                         painterResource(R.drawable.ic_check),
@@ -178,6 +180,7 @@ private fun AdjustValue(
     set: DraftSet,
     revision: Int,
     actions: LiveActions,
+    modifier: Modifier,
 ) {
     val focus = LocalFocusManager.current
     val labels =
@@ -187,21 +190,23 @@ private fun AdjustValue(
             SetValue.Weight ->
                 stringResource(R.string.training_weight_minus) to stringResource(R.string.training_weight_plus)
         }
-    EditableStepper(
-        labels = labels,
-        onStep = { step ->
-            // The field's text leads while it is focused; a step changes the draft underneath it.
-            focus.clearFocus()
-            when (selected.field) {
-                SetValue.Reps -> actions.edit(selected.exercise, set.id, set.reps + step, set.weightKg)
-                SetValue.Weight -> {
-                    val kg = if (step > 0) heavier(set.weightKg) else lighter(set.weightKg)
-                    actions.edit(selected.exercise, set.id, set.reps, kg)
+    Box(modifier) {
+        EditableStepper(
+            labels = labels,
+            onStep = { step ->
+                // The field's text leads while it is focused; a step changes the draft underneath it.
+                focus.clearFocus()
+                when (selected.field) {
+                    SetValue.Reps -> actions.edit(selected.exercise, set.id, set.reps + step, set.weightKg)
+                    SetValue.Weight -> {
+                        val kg = if (step > 0) heavier(set.weightKg) else lighter(set.weightKg)
+                        actions.edit(selected.exercise, set.id, set.reps, kg)
+                    }
                 }
-            }
-        },
-    ) {
-        SetValueField(set, selected, revision, actions)
+            },
+        ) {
+            SetValueField(set, selected, revision, actions)
+        }
     }
 }
 
@@ -220,60 +225,67 @@ private fun SetValueField(
     val field = selected.field
     val focus = LocalFocusManager.current
     val stored = storedText(field, set)
-    // The text belongs to the selection: a switch starts from that set's value, all of it selected.
-    var value by rememberSaveable(set.id, field, stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(stored, TextRange(0, stored.length)))
+    // One field per selection: a switch starts from that set's value, all of it selected, and the
+    // typed text belongs to this selection alone.
+    key(set.id, field) {
+        var value by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+            mutableStateOf(TextFieldValue(stored, TextRange(0, stored.length)))
+        }
+        var focused by remember { mutableStateOf(false) }
+        val requester = remember { FocusRequester() }
+        // A new selection, or the same chip again after Done, selects the value and opens the keyboard.
+        // While the field is focused the text is left alone, so a tap never eats a correction.
+        LaunchedEffect(revision) {
+            if (!focused) {
+                // A keystroke that arrived before this effect ran is a correction, not a value to replace.
+                if (value.text == stored) value = value.copy(selection = TextRange(0, stored.length))
+                requester.requestFocus()
+            }
+        }
+        // A step, bodyweight or another edit changes the draft from outside; typed text is never rewritten.
+        LaunchedEffect(stored) {
+            if (!focused && value.text != stored) value = TextFieldValue(stored, TextRange(stored.length))
+        }
+        val label =
+            stringResource(if (field == SetValue.Reps) R.string.catalog_measure_reps else R.string.weight_field_kg)
+        val invalid = value.text.isNotEmpty() && !readable(field, value.text)
+        BasicTextField(
+            value = value,
+            onValueChange = { changed ->
+                value = filtered(field, changed)
+                applyValue(field, value.text, set, selected, actions)
+            },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .focusRequester(requester)
+                    .onFocusChanged { state ->
+                        focused = state.isFocused
+                        // Leaving the field drops half-typed or unreadable text; it never reached the draft.
+                        if (!state.isFocused) value = TextFieldValue(stored, TextRange(stored.length))
+                    }.semantics { contentDescription = label },
+            textStyle =
+                MaterialTheme.typography.titleMedium.copy(
+                    fontFeatureSettings = "tnum",
+                    textAlign = TextAlign.Center,
+                    color = if (invalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            singleLine = true,
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType = if (field == SetValue.Reps) KeyboardType.Number else KeyboardType.Decimal,
+                    imeAction = ImeAction.Done,
+                ),
+            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+            visualTransformation =
+                SetUnitText(
+                    unit = if (field == SetValue.Reps) "×" else " " + stringResource(R.string.gym_kg),
+                    placeholder = if (field == SetValue.Weight) stringResource(R.string.training_bodyweight) else "",
+                    muted = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+        )
     }
-    // The field is one node for the whole bar, so focus is not keyed to the selection. A switch while
-    // the keyboard is open keeps the node focused and gets no focus event; keyed state would wrongly
-    // read "unfocused" and rewrite every keystroke back to the stored value.
-    var focused by remember { mutableStateOf(false) }
-    val requester = remember { FocusRequester() }
-    // A new selection, or the same chip again, selects its text and opens the keyboard when closed.
-    LaunchedEffect(set.id, field, revision) {
-        value = TextFieldValue(stored, TextRange(0, stored.length))
-        if (!focused) requester.requestFocus()
-    }
-    // A step, bodyweight or another edit changes the draft from outside; typed text is never rewritten.
-    LaunchedEffect(stored) { if (!focused) value = TextFieldValue(stored) }
-    val label = stringResource(if (field == SetValue.Reps) R.string.catalog_measure_reps else R.string.weight_field_kg)
-    val invalid = value.text.isNotEmpty() && !readable(field, value.text)
-    BasicTextField(
-        value = value,
-        onValueChange = { changed ->
-            value = filtered(field, changed)
-            applyValue(field, value.text, set, selected, actions)
-        },
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .focusRequester(requester)
-                .onFocusChanged { state ->
-                    focused = state.isFocused
-                    // Leaving the field drops half-typed or unreadable text; it never reached the draft.
-                    if (!state.isFocused) value = TextFieldValue(stored)
-                }.semantics { contentDescription = label },
-        textStyle =
-            MaterialTheme.typography.titleMedium.copy(
-                fontFeatureSettings = "tnum",
-                textAlign = TextAlign.Center,
-                color = if (invalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            ),
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        singleLine = true,
-        keyboardOptions =
-            KeyboardOptions(
-                keyboardType = if (field == SetValue.Reps) KeyboardType.Number else KeyboardType.Decimal,
-                imeAction = ImeAction.Done,
-            ),
-        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-        visualTransformation =
-            SetUnitText(
-                unit = if (field == SetValue.Reps) "×" else " " + stringResource(R.string.gym_kg),
-                placeholder = if (field == SetValue.Weight) stringResource(R.string.training_bodyweight) else "",
-                muted = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
-    )
 }
 
 /** What the field shows when it opens: the draft's value, empty for bodyweight. */
@@ -286,8 +298,8 @@ private fun storedText(
         SetValue.Weight -> set.weightKg?.let(WeightText::exact).orEmpty()
     }
 
-/** The keyboard change kept to what the parser reads, with the cursor clamped to it. */
-private fun filtered(
+/** The keyboard change kept to what the parser reads, with cursor and composing region clamped to it. */
+internal fun filtered(
     field: SetValue,
     changed: TextFieldValue,
 ): TextFieldValue {
@@ -296,10 +308,20 @@ private fun filtered(
             SetValue.Reps -> SetEntryInput.repsText(changed.text)
             SetValue.Weight -> SetEntryInput.weightText(changed.text)
         }
+
+    fun Int.clamped() = coerceAtMost(next.length)
+
     val selection = changed.selection
+    // The IME keeps its own copy of the composing text. Dropping it desyncs Gboard: the next
+    // backspace re-commits stale digits instead of deleting, or brings back a deleted zero.
+    val composition =
+        changed.composition
+            ?.let { TextRange(it.start.clamped(), it.end.clamped()) }
+            ?.takeIf { !it.collapsed }
     return TextFieldValue(
         next,
-        TextRange(selection.start.coerceAtMost(next.length), selection.end.coerceAtMost(next.length)),
+        TextRange(selection.start.clamped(), selection.end.clamped()),
+        composition,
     )
 }
 
