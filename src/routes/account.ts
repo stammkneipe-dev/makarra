@@ -3,6 +3,7 @@ import { deleteUser, findUser } from "../db/account";
 import { accountExport } from "../db/account-export";
 import { errorBody, validationError } from "../http";
 import { forgetUserAccess } from "../services/account-cleanup";
+import { disconnectStravaIfConfigured } from "../services/strava-tokens";
 import { deleteUserPhotos } from "../services/photos";
 import { EXPORT_RETRY_AFTER_SECONDS, exportRefusal } from "./export-limit";
 import { accountDeleteSchema, zodIssues } from "../schemas";
@@ -64,6 +65,10 @@ function accountDeleteRoutes(): Hono<TrainingEnv> {
         ]),
         400,
       );
+
+    // Strava first: revoke the grant while the encrypted token still exists, then the D1
+    // cascade removes the connection and every export record with the account.
+    await disconnectStravaIfConfigured(c.env, userId);
 
     // The private photo bytes go with the account; a row without an object (or the reverse)
     // would be the worse leftover, so this runs before the D1 delete.

@@ -10,6 +10,7 @@ struct WorkoutDetail: View {
     @State private var confirmingDelete = false
     @State private var savingTemplate: TemplateSaveRequest?
     @State private var sharing: StrengthWorkout?
+    @State private var exportingToStrava = false
     @Environment(\.dismiss) private var dismiss
     /// Runs when the detail closes after a write, so the list behind it shows the new state.
     private let changed: () async -> Void
@@ -85,6 +86,9 @@ struct WorkoutDetail: View {
         .fullScreenCover(item: $sharing) { workout in
             WorkoutShareEditor(workout: workout, durationSeconds: nil, app: editor.app)
         }
+        .sheet(isPresented: $exportingToStrava) {
+            StravaExportView(workout: editor.workout, app: editor.app)
+        }
         .onDisappear {
             if editor.changed { Task { await changed() } }
         }
@@ -121,10 +125,15 @@ struct WorkoutDetail: View {
                         savingTemplate = TemplateSaveRequest(sessionID: editor.workout.id, suggestedTitle: editor.notes ?? "")
                     }
                 }
+                Button("Zu Strava exportieren", systemImage: "arrow.up.right.square") {
+                    exportingToStrava = true
+                }
+                .accessibilityIdentifier("strava.export.open")
                 Button("Löschen", systemImage: "trash", role: .destructive) { confirmingDelete = true }
             } label: {
                 Label("Mehr", systemImage: "ellipsis")
             }
+            .accessibilityIdentifier("workout.more")
         }
     }
 

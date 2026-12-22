@@ -136,6 +136,7 @@ class OnboardingGateTest {
             gate,
             SettingsDeps(
                 api = api,
+                baseUrl = "http://127.0.0.1:8787",
                 profiles =
                     object : ProfileMirror {
                         override suspend fun refresh() = Unit

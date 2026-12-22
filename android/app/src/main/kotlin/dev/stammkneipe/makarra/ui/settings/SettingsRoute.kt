@@ -17,6 +17,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.stammkneipe.makarra.R
@@ -50,8 +52,11 @@ class SettingsExtras(
 )
 
 /** What the settings tab needs from the app graph. [onSignedOut] is the one sign-out of PLAN.md section 10. */
+@Suppress("LongParameterList") // One dependency per settings concern; the route binds them all.
 class SettingsDeps(
     val api: MakarraApi,
+    /** The Worker origin for browser pages; the app never holds a session itself. */
+    val baseUrl: String,
     val profiles: ProfileMirror,
     val local: SettingsLocal,
     val onSignedOut: suspend () -> Unit,
@@ -122,6 +127,8 @@ private fun SettingsRoute(
         }
     LaunchedEffect(Unit) { health = deps.extras.health() }
     LaunchedEffect(Unit) { model.load() }
+    // Back from the Strava browser page: read the connection again without leaving settings.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { model.load() } }
     val actions =
         object : SettingsActions {
             override fun saveProfile(
@@ -180,6 +187,12 @@ private fun SettingsRoute(
             override fun redeem(code: String) {
                 // A program code adds the program on the server; the program list reads it when opened.
                 scope.launch { model.redeem(code)?.let(::linkToOpen)?.let { openTab(context, it) } }
+            }
+
+            override fun connectStrava() = openTab(context, deps.baseUrl + "/strava/connect?client=android")
+
+            override fun disconnectStrava() {
+                scope.launch { model.disconnectStrava() }
             }
 
             override fun delete() {

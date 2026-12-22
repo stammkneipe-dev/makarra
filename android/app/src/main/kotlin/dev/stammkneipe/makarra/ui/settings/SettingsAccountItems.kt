@@ -28,6 +28,28 @@ internal fun LazyListScope.accountItems(
             state.tier?.let { tier -> DashCard { TierRow(tier) } }
             DashCard { RedeemForm(actions::redeem) }
             state.redeemed?.let { Text(it.label, style = MaterialTheme.typography.bodyMedium) }
+            state.strava?.takeIf { it.enabled }?.let { strava ->
+                DashCard {
+                    Text(stringResource(R.string.strava_title), style = MaterialTheme.typography.titleMedium)
+                    if (strava.connected) {
+                        Text(
+                            stringResource(R.string.strava_connected),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        OutlinedButton(
+                            onClick = actions::disconnectStrava,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) { Text(stringResource(R.string.strava_disconnect)) }
+                    } else {
+                        WideButton(R.string.strava_connect, actions::connectStrava)
+                    }
+                    Text(
+                        stringResource(R.string.strava_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             WideButton(R.string.settings_export, actions::export)
             OutlinedButton(onClick = actions::delete, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.settings_delete), color = MaterialTheme.colorScheme.error)

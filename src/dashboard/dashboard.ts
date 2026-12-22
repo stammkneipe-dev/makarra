@@ -2,6 +2,7 @@ import { escapeHtml } from "../http";
 import type { ApiTokenInfo } from "../types";
 import { SITE_ORIGIN } from "./site";
 import { tokenSection } from "./tokens";
+import { stravaPanel } from "./strava";
 import { accountPage } from "./account";
 import type { DashboardOverview, OverviewPlan } from "../services/overview";
 
@@ -216,6 +217,7 @@ export function dashboardPage(
       '</div><aside aria-label="Verbindungen und Hilfe">' +
       '<div class="panel"><h2>Training begleiten</h2><a class="action" href="/trainer">Trainer</a> · <a href="/trainer#freigaben">Freigaben</a> · <a href="/import">Training importieren</a></div>' +
       mcpSection() +
+      (overview?.strava === undefined ? "" : stravaPanel(overview.strava)) +
       '<div class="panel"><h2>Verbundene Apps</h2>' +
       '<p class="note">OAuth-Verbindungen sind unabhängig von deinen API-Tokens.</p>' +
       grantList(grants) +

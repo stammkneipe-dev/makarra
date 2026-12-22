@@ -1035,4 +1035,26 @@
     <string name="endurance_work">Trabalho %1$s</string>
     <string name="endurance_recovery">Recuperação %1$s</string>
     <string name="endurance_frame">Aquecimento e desaquecimento %1$s</string>
+    <string name="strava_title">Strava</string>
+    <string name="strava_connect">Conectar Strava</string>
+    <string name="strava_disconnect">Desconectar</string>
+    <string name="strava_connected">Conectado</string>
+    <string name="strava_hint">A Makarra só pede permissão para criar uma atividade. Não lê dados do Strava.</string>
+    <string name="strava_export_title">Exportar para o Strava</string>
+    <string name="strava_start_time">Hora de início (HH:MM)</string>
+    <string name="strava_duration_minutes">Duração em minutos</string>
+    <string name="strava_visibility">Visibilidade</string>
+    <string name="strava_visibility_default">Padrão do Strava</string>
+    <string name="strava_visibility_followers">Apenas seguidores</string>
+    <string name="strava_visibility_only_me">Apenas eu</string>
+    <string name="strava_visibility_hint">Pode ser público dependendo da sua conta Strava.</string>
+    <string name="strava_preview">Prévia</string>
+    <string name="strava_send_now">Enviar agora</string>
+    <string name="strava_preview_duration">Duração: %1$d min.</string>
+    <string name="strava_result_sent">Enviado.</string>
+    <string name="strava_result_pending">O envio está em curso ou foi interrompido. Verifique no Strava.</string>
+    <string name="strava_result_unknown">Resultado incerto. Verifique no Strava; não envie de novo.</string>
+    <string name="strava_result_failed">Rejeitado pelo Strava. Não será reenviado.</string>
+    <string name="strava_start">Início</string>
+    <string name="strava_timezone">Fuso horário: %1$s</string>
 </resources>

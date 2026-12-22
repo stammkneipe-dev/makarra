@@ -14,9 +14,13 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 
 interface RouterEnv {
   readonly OIDC_PROVIDER: Fetcher;
+  readonly STRAVA_PROVIDER: Fetcher;
 }
 
 const OIDC_HOSTS: ReadonlySet<string> = new Set(["127.0.0.1", "localhost", "[::1]"]);
+
+/** Strava's two hosts reach the local double; no test ever leaves the machine. */
+const STRAVA_HOSTS: ReadonlySet<string> = new Set(["www.strava.com", "strava.com"]);
 
 export class OutboundRouter extends WorkerEntrypoint<RouterEnv> {
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the Workers runtime hands the entrypoint its mutable native Request.
@@ -24,6 +28,8 @@ export class OutboundRouter extends WorkerEntrypoint<RouterEnv> {
     const { hostname } = new URL(request.url);
 
     if (OIDC_HOSTS.has(hostname)) return this.env.OIDC_PROVIDER.fetch(request);
+
+    if (STRAVA_HOSTS.has(hostname)) return this.env.STRAVA_PROVIDER.fetch(request);
 
     return Response.json({ error: "unexpected_outbound", host: hostname }, { status: 502 });
   }

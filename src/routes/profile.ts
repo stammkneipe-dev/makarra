@@ -3,14 +3,18 @@ import { findProfile, updateProfile } from "../db/account";
 import { validationError } from "../http";
 import { profilePatchSchema, zodIssues } from "../schemas";
 import { gymRoutes } from "./gyms";
-import type { TrainingEnv } from "./training-support";
+import { stravaApiRoutes } from "./strava-api";
+import type { Clock, TrainingEnv } from "./training-support";
 import { notFound } from "./training-support";
 
-export function profileRoutes(): Hono<TrainingEnv> {
+export function profileRoutes(clock: Clock): Hono<TrainingEnv> {
   const app = new Hono<TrainingEnv>();
 
   // Gym profiles belong to the user's settings; mounted here keeps user-api one route group.
   app.route("/", gymRoutes());
+
+  // The Strava connection is a setting of the user's account, so its routes live here too.
+  app.route("/", stravaApiRoutes(clock));
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.get("/api/profile", async (c) => {

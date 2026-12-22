@@ -174,7 +174,13 @@ internal fun NavGraphBuilder.workoutDetailRoute(
         WorkoutDetailScreen(
             state,
             model,
-            DetailContext(deps.today(), week, onAddExercise = { picking = true }, onBack = { nav.popBackStack() }),
+            DetailContext(
+                deps.today(),
+                week,
+                onAddExercise = { picking = true },
+                onBack = { nav.popBackStack() },
+                strava = StravaExportHandle(deps.api),
+            ),
         )
     }
 }

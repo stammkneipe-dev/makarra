@@ -59,6 +59,7 @@ struct ProfileView: View {
                 header
                 numbers
                 links
+                StravaSection(app: app, connection: model.strava, reload: { await model.loadStrava() })
                 recent
             }
             .scrollContentBackground(.hidden)

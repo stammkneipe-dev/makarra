@@ -23,6 +23,14 @@ import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.model.ProgressionOverview
 import dev.stammkneipe.makarra.model.Session
+import dev.stammkneipe.makarra.model.StravaExportRecord
+import dev.stammkneipe.makarra.model.StravaExportStatus
+import dev.stammkneipe.makarra.model.StravaPreview
+import dev.stammkneipe.makarra.model.StravaPreviewRequest
+import dev.stammkneipe.makarra.model.StravaPreviewStart
+import dev.stammkneipe.makarra.model.StravaPreviewStatus
+import dev.stammkneipe.makarra.model.StravaPreviewSummary
+import dev.stammkneipe.makarra.model.StravaVisibility
 import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.model.WorkoutDraft
 import dev.stammkneipe.makarra.training.EffectHandler
@@ -289,9 +297,57 @@ internal fun demoSettingsDeps(): SettingsDeps {
         }
     return SettingsDeps(
         api = demoApi,
+        baseUrl = "https://makarra.stammkneipe.dev",
         profiles = profiles,
         local = SettingsLocal(TrainingPrefs.Defaults, DemoReminder()),
         onSignedOut = {},
         gyms = GymStore(demoApi) {},
+    )
+}
+
+/** Only the Strava methods the export dialog reads; everything else fails like any missing demo answer. */
+val demoStravaApi: MakarraApi =
+    // SAFETY: the proxy is created for exactly the MakarraApi interface, so the cast cannot fail.
+    Proxy.newProxyInstance(MakarraApi::class.java.classLoader, arrayOf(MakarraApi::class.java)) { proxy, method, args ->
+        when (method.name) {
+            "stravaExportRecord" -> null
+            "stravaPreview" -> demoPreview(args?.getOrNull(0) as? StravaPreviewRequest)
+            "stravaExport" ->
+                StravaExportRecord(
+                    id = "demo-strava-1",
+                    sessionId = "demo-strava",
+                    sportType = "WeightTraining",
+                    visibility = StravaVisibility.OnlyMe,
+                    status = StravaExportStatus.Sent,
+                    stravaActivityId = "21234316",
+                    createdAt = "2026-12-14T18:00:00Z",
+                    updatedAt = "2026-12-14T18:00:01Z",
+                )
+            "toString" -> "DemoStravaApi"
+            "hashCode" -> System.identityHashCode(proxy)
+            "equals" -> false
+            else -> error("demo: " + method.name + " is not available")
+        }
+    } as MakarraApi
+
+/** Echoes the confirmed values, so the dialog never shows a preview the fields do not support. */
+private fun demoPreview(request: StravaPreviewRequest?): StravaPreview {
+    val elapsed = request?.elapsedS
+    val start = request?.start
+    if (elapsed == null || start == null) {
+        return StravaPreview(
+            status = StravaPreviewStatus.Incomplete,
+            missing = listOf("start", "elapsed_s"),
+        )
+    }
+    return StravaPreview(
+        status = StravaPreviewStatus.Ready,
+        summary =
+            StravaPreviewSummary(
+                sport = "WeightTraining",
+                title = "Krafttraining",
+                start = StravaPreviewStart(start.local, start.utcOffsetS ?: 3600, start.local + ":00Z"),
+                elapsedS = elapsed,
+            ),
     )
 }

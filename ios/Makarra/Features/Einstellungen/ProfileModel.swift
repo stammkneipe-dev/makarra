@@ -9,6 +9,8 @@ import Observation
 final class ProfileModel {
     private(set) var profile: Profile?
     private(set) var recent: [Workout] = []
+    /// The Strava connection; nil while the feature is off or the read failed.
+    private(set) var strava: StravaConnection?
     private(set) var loading = false
     var error: APIError?
 
@@ -38,6 +40,17 @@ final class ProfileModel {
             error = nil
         } catch {
             self.error = error
+        }
+        await loadStrava()
+    }
+
+    /// A separate read with its own failure: an unreachable Strava endpoint hides the section
+    /// but never blocks the profile.
+    func loadStrava() async {
+        do {
+            strava = try await app.send(Endpoint<StravaConnection>.stravaConnection)
+        } catch {
+            strava = nil
         }
     }
 }
