@@ -187,24 +187,14 @@
     {
       "id": "gym-home",
       "name": "Studio Nord",
-      "equipment": [
-        "barbell",
-        "dumbbell",
-        "cable",
-        "machine",
-        "bodyweight"
-      ],
+      "equipment": ["barbell", "dumbbell", "cable", "machine", "bodyweight"],
       "active": true,
       "created_at": "2026-01-01T00:00:00Z"
     },
     {
       "id": "gym-hotel",
       "name": "Hotel Gym",
-      "equipment": [
-        "dumbbell",
-        "bodyweight",
-        "band"
-      ],
+      "equipment": ["dumbbell", "bodyweight", "band"],
       "active": false,
       "created_at": "2026-01-02T00:00:00Z"
     }
