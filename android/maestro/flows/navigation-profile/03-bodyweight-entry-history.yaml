@@ -1,0 +1,88 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Fortschritt -> Körper: enter multi-digit comma weight, delete, save, check persisted history.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: navigation-profile
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Fortschritt
+- extendedWaitUntil:
+    visible: "Übersicht"
+    timeout: 15000
+- tapOn: "Körper"
+- extendedWaitUntil:
+    visible: "Wiegungen"
+    timeout: 15000
+- assertVisible: "Gewichtsverlauf, 2 Wiegungen"
+- assertVisible: "Eintragen"
+
+- tapOn: "Eintragen"
+- extendedWaitUntil:
+    visible: "Wiegen"
+    timeout: 10000
+- assertVisible: "Gewicht in kg"
+- tapOn: "Gewicht in kg"
+- inputText: "7"
+- inputText: "2"
+- assertVisible:
+    text: "72"
+    below: "Wiegen"
+- inputText: ","
+- assertVisible:
+    text: "72,"
+    below: "Wiegen"
+- inputText: "5"
+- assertVisible:
+    text: "72,5"
+    below: "Wiegen"
+- pressKey: backspace
+- assertVisible:
+    text: "72,"
+    below: "Wiegen"
+- assertNotVisible: "72,5"
+- pressKey: backspace
+- assertVisible:
+    text: "72"
+    below: "Wiegen"
+- assertNotVisible: "72,"
+- inputText: ","
+- inputText: "6"
+- assertVisible:
+    text: "72,6"
+    below: "Wiegen"
+
+- tapOn: "Sichern"
+- extendedWaitUntil:
+    visible: "72,6 kg"
+    timeout: 15000
+- assertNotVisible: "Gewicht in kg"
+- assertVisible: "Wiegungen"
+- scrollUntilVisible:
+    element:
+      text: "82,4 kg"
+    direction: DOWN
+- assertVisible: "82,4 kg"
+
+# Leave and return: the saved weigh-in is still in the history.
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Heute
+- extendedWaitUntil:
+    visible: "Oberkörper A"
+    timeout: 15000
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Fortschritt
+- extendedWaitUntil:
+    visible: "Übersicht"
+    timeout: 15000
+- tapOn: "Körper"
+- extendedWaitUntil:
+    visible: "72,6 kg"
+    timeout: 15000
+- assertVisible: "Wiegungen"
