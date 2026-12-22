@@ -40,6 +40,7 @@ export const ExerciseSchema = z.strictObject({
   equipment: z
     .enum(["barbell", "dumbbell", "kettlebell", "cable", "machine", "bodyweight", "band", "other"])
     .nullable(),
+  equipment_free: z.boolean().optional(),
   notes: z.string().nullable(),
   archived_at: z.string().nullable(),
   measure: z.enum(["reps", "time"]),

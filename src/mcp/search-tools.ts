@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { filteredExerciseRows } from "../db/exercises";
+import { isEquipmentFree } from "../domain/exercise-needs";
 import { gymShows, NO_GYM_FILTER } from "../domain/gyms";
 import { activeGymFilter } from "../services/gyms";
 import type { ExerciseListRow } from "../types";
@@ -45,6 +46,7 @@ function catalogEntry(exercise: Readonly<ExerciseListRow>) {
     kind: exercise.kind,
     measure: exercise.measure,
     equipment: exercise.equipment,
+    equipment_free: isEquipmentFree(exercise),
     custom: exercise.user_id !== null,
   };
 }
