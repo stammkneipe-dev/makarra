@@ -16,6 +16,7 @@ import dev.stammkneipe.makarra.model.Gym
 import dev.stammkneipe.makarra.model.GymWrite
 import dev.stammkneipe.makarra.model.Idempotent
 import dev.stammkneipe.makarra.model.IssuedToken
+import dev.stammkneipe.makarra.model.LatestBodyweight
 import dev.stammkneipe.makarra.model.Measurement
 import dev.stammkneipe.makarra.model.MeasurementTrend
 import dev.stammkneipe.makarra.model.NewBikeSession
@@ -40,6 +41,7 @@ import dev.stammkneipe.makarra.model.StravaExportRecord
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.TemplateWrite
+import dev.stammkneipe.makarra.model.TrendPoint
 import dev.stammkneipe.makarra.model.TrendResponse
 import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.model.WorkoutType
@@ -513,12 +515,7 @@ class MaestroApi(
         checkOnline()
         val created = Bodyweight(nextId("bw"), body.measuredOn, body.weightKg, body.notes, "2026-12-08T10:00:00Z")
         fixture.bodyweight += created
-        fixture.profile =
-            fixture.profile.copy(
-                latestBodyweight =
-                    dev.stammkneipe.makarra.model
-                        .LatestBodyweight(body.measuredOn, body.weightKg),
-            )
+        refreshBodyweightDerived()
         return created
     }
 
@@ -530,6 +527,7 @@ class MaestroApi(
         val current = fixture.bodyweight.firstOrNull { it.id == id } ?: notFound()
         val updated = current.copy(measuredOn = body.measuredOn, weightKg = body.weightKg, notes = body.notes)
         fixture.bodyweight = fixture.bodyweight.map { if (it.id == id) updated else it }.toMutableList()
+        refreshBodyweightDerived()
         return updated
     }
 
@@ -541,12 +539,59 @@ class MaestroApi(
         val current = fixture.bodyweight.firstOrNull { it.id == id } ?: notFound()
         val updated = current.copy(weightKg = weightKg)
         fixture.bodyweight = fixture.bodyweight.map { if (it.id == id) updated else it }.toMutableList()
+        refreshBodyweightDerived()
         return updated
     }
 
     override suspend fun deleteBodyweight(id: String) {
         checkOnline()
         fixture.bodyweight.removeAll { it.id == id }
+        refreshBodyweightDerived()
+    }
+
+    /** Recompute the server-side trend and profile latest after a bodyweight write, like the Worker. */
+    private fun refreshBodyweightDerived() {
+        val points =
+            fixture.bodyweight
+                .sortedBy { it.measuredOn.iso }
+                .map { TrendPoint(it.id, it.measuredOn, it.weightKg, it.notes) }
+        val latest = points.lastOrNull()
+        val previous = points.getOrNull(points.size - 2)
+        val first = points.firstOrNull()
+        val slope =
+            if (first != null && points.map { it.measuredOn.iso }.distinct().size >= 2) {
+                val firstDate = java.time.LocalDate.parse(first.measuredOn.iso)
+                val days =
+                    points.map {
+                        java.time.temporal.ChronoUnit.DAYS
+                            .between(firstDate, java.time.LocalDate.parse(it.measuredOn.iso))
+                            .toDouble()
+                    }
+                val meanDay = days.average()
+                val meanWeight = points.map { it.weightKg }.average()
+                var covariance = 0.0
+                var variance = 0.0
+                points.forEachIndexed { index, point ->
+                    val deviation = days[index] - meanDay
+                    covariance += deviation * (point.weightKg - meanWeight)
+                    variance += deviation * deviation
+                }
+                if (variance == 0.0) null else Math.round(covariance / variance * 7 * 1000) / 1000.0
+            } else {
+                null
+            }
+        fixture.trend =
+            fixture.trend.copy(
+                points = points,
+                latest = latest,
+                deltaKg = if (latest != null && previous != null) latest.weightKg - previous.weightKg else null,
+                windowDeltaKg = if (latest != null && first != null) latest.weightKg - first.weightKg else null,
+                slopeKgPerWeek = slope,
+            )
+        fixture.profile =
+            fixture.profile.copy(
+                latestBodyweight = latest?.let { LatestBodyweight(it.measuredOn, it.weightKg) },
+            )
     }
 
     override suspend fun trend(weeks: Int): TrendResponse {

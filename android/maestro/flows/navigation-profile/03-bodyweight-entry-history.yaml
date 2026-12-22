@@ -58,15 +58,16 @@ appId: dev.stammkneipe.makarra.maestro
 - hideKeyboard
 - tapOn: "Sichern"
 - extendedWaitUntil:
-    visible: "72,6 kg"
+    visible: "72.6 kg"
     timeout: 15000
 - assertNotVisible: "Gewicht in kg"
 - assertVisible: "Wiegungen"
+- assertVisible: "Gewichtsverlauf, 3 Wiegungen"
 - scrollUntilVisible:
     element:
-      text: "82,4 kg"
+      text: "82.4 kg"
     direction: DOWN
-- assertVisible: "82,4 kg"
+- assertVisible: "82.4 kg"
 
 # Leave and return: the saved weigh-in is still in the history.
 - runFlow:
@@ -85,6 +86,7 @@ appId: dev.stammkneipe.makarra.maestro
     timeout: 15000
 - tapOn: "Körper"
 - extendedWaitUntil:
-    visible: "72,6 kg"
+    visible: "72.6 kg"
     timeout: 15000
+- assertVisible: "Gewichtsverlauf, 3 Wiegungen"
 - assertVisible: "Wiegungen"

@@ -1,0 +1,20 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Expected to fail until Android weight formatting uses the German locale comma like iOS.
+# TrackingFormat.kt:32 and Formatting.kt:13 use Locale.ROOT, so history shows "82.4 kg".
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: navigation-profile
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Fortschritt
+- extendedWaitUntil:
+    visible: "Übersicht"
+    timeout: 15000
+- tapOn: "Körper"
+- extendedWaitUntil:
+    visible: "Wiegungen"
+    timeout: 15000
+- assertVisible: "82,4 kg"
