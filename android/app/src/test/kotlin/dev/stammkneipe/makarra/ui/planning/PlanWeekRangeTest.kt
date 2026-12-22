@@ -64,6 +64,13 @@ class PlanWeekRangeTest {
                     override suspend fun refreshTemplates() = Unit
 
                     override suspend fun templates() = emptyList<Template>()
+
+                    override suspend fun refreshEndurance(
+                        from: CalendarDate,
+                        to: CalendarDate,
+                    ) = Unit
+
+                    override suspend fun endurancePlans() = emptyList<dev.stammkneipe.makarra.model.EndurancePlan>()
                 }
             val model = PlanListViewModel(api, mirror, planningQueue(MemoryOutbox()) {}, TestClock())
 
@@ -93,6 +100,13 @@ class PlanWeekRangeTest {
                     override suspend fun refreshTemplates() = Unit
 
                     override suspend fun templates() = emptyList<Template>()
+
+                    override suspend fun refreshEndurance(
+                        from: CalendarDate,
+                        to: CalendarDate,
+                    ) = Unit
+
+                    override suspend fun endurancePlans() = emptyList<dev.stammkneipe.makarra.model.EndurancePlan>()
                 }
             val model = PlanListViewModel(api, mirror, planningQueue(MemoryOutbox()) {}, TestClock())
             model.load(PlanRange(CalendarDate("2026-12-07"), CalendarDate("2026-12-13")))

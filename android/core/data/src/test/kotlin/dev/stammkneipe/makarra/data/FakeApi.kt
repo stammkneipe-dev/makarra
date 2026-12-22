@@ -5,6 +5,7 @@ import dev.stammkneipe.makarra.model.BikeSession
 import dev.stammkneipe.makarra.model.Bodyweight
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.CodeRedemption
+import dev.stammkneipe.makarra.model.EndurancePlan
 import dev.stammkneipe.makarra.model.Entitlement
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseHistory
@@ -70,6 +71,7 @@ internal class FakeApi : MakarraApi {
     var sessionProposalReply: (List<Muscle>) -> List<SessionProposalEntry> = { unexpected("sessionProposal") }
     var sessionsReply: () -> List<Session> = { unexpected("sessions") }
     var plansReply: () -> List<Plan> = { unexpected("plans") }
+    var endurancePlansReply: () -> List<EndurancePlan> = { unexpected("endurancePlans") }
     var templatesReply: () -> List<Template> = { unexpected("templates") }
     var profileReply: () -> Profile = { unexpected("profile") }
     var bodyweightReply: () -> List<Bodyweight> = { unexpected("bodyweight") }
@@ -156,6 +158,14 @@ internal class FakeApi : MakarraApi {
     ): List<Plan> {
         record("plans ${from.iso}..${to.iso}")
         return plansReply()
+    }
+
+    override suspend fun endurancePlans(
+        from: CalendarDate,
+        to: CalendarDate,
+    ): List<EndurancePlan> {
+        record("endurancePlans ${from.iso}..${to.iso}")
+        return endurancePlansReply()
     }
 
     override suspend fun templates(): List<Template> {

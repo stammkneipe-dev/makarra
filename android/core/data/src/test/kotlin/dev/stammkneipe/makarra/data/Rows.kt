@@ -3,6 +3,11 @@ package dev.stammkneipe.makarra.data
 import dev.stammkneipe.makarra.model.BikeSession
 import dev.stammkneipe.makarra.model.Bodyweight
 import dev.stammkneipe.makarra.model.CalendarDate
+import dev.stammkneipe.makarra.model.EnduranceBlock
+import dev.stammkneipe.makarra.model.EnduranceDiscipline
+import dev.stammkneipe.makarra.model.EndurancePlan
+import dev.stammkneipe.makarra.model.EnduranceRecipe
+import dev.stammkneipe.makarra.model.EnduranceStep
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseKind
 import dev.stammkneipe.makarra.model.ExerciseMeasure
@@ -104,6 +109,24 @@ internal object Rows {
         )
 
     fun profile(name: String) = Profile(name, heightCm = 180, weeklyStrengthTarget = 3, latestBodyweight = null)
+
+    fun endurancePlan(id: String) =
+        EndurancePlan(
+            id = id,
+            plannedOn = CalendarDate("2026-12-09"),
+            title = "Lauf",
+            discipline = EnduranceDiscipline.Run,
+            recipeVersion = 1,
+            recipe =
+                EnduranceRecipe(
+                    version = 1,
+                    discipline = EnduranceDiscipline.Run,
+                    blocks = listOf(EnduranceBlock(1, listOf(EnduranceStep(role = "work", durationS = 600)))),
+                ),
+            revision = 1,
+            createdAt = "2026-12-08T00:00:00Z",
+            updatedAt = "2026-12-08T00:00:00Z",
+        )
 
     fun bodyweight(id: String) = Bodyweight(id, CalendarDate("2026-12-08"), 82.4, null, "2026-12-08T07:00:00Z")
 
