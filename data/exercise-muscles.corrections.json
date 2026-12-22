@@ -1,0 +1,563 @@
+{
+  "pin": "fe40028def68793fbd5c652402420a4c63d28a1e",
+  "source": "https://github.com/stammkneipe-dev/free-exercise-db/blob/makarra-seed-fe40028d/dist/exercises.json",
+  "rule": "Only the 48 0043 stretching rows whose muscle_group already falls back to one taxonomy muscle; store that exact fallback primary so server muscleWeights/primaryMuscles and historical metrics stay identical while offline clients get primary muscles. No secondary muscles (would change volume/proposals). Cardio/bike and leg/arm stretches stay [].",
+  "corrections": [
+    {
+      "id": "arm-circles",
+      "muscle_group": "shoulders",
+      "source_primary": ["shoulders"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "shoulders",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "behind-head-chest-stretch",
+      "muscle_group": "chest",
+      "source_primary": ["chest"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "chest",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "cat-stretch",
+      "muscle_group": "back",
+      "source_primary": ["lower back"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "chair-lower-back-stretch",
+      "muscle_group": "back",
+      "source_primary": ["lats"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "chair-upper-body-stretch",
+      "muscle_group": "shoulders",
+      "source_primary": ["shoulders"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "shoulders",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "chest-and-front-of-shoulder-stretch",
+      "muscle_group": "chest",
+      "source_primary": ["chest"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "chest",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "chest-stretch-on-stability-ball",
+      "muscle_group": "chest",
+      "source_primary": ["chest"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "chest",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "childs-pose",
+      "muscle_group": "back",
+      "source_primary": ["lower back"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "chin-to-chest-stretch",
+      "muscle_group": "shoulders",
+      "source_primary": ["neck"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "shoulders",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "crossover-reverse-lunge",
+      "muscle_group": "back",
+      "source_primary": ["lower back"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "dancers-stretch",
+      "muscle_group": "back",
+      "source_primary": ["lower back"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "dynamic-back-stretch",
+      "muscle_group": "back",
+      "source_primary": ["lats"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "dynamic-chest-stretch",
+      "muscle_group": "chest",
+      "source_primary": ["chest"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "chest",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "elbow-circles",
+      "muscle_group": "shoulders",
+      "source_primary": ["shoulders"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "shoulders",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "elbows-back",
+      "muscle_group": "chest",
+      "source_primary": ["chest"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "chest",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "hug-a-ball",
+      "muscle_group": "back",
+      "source_primary": ["lower back"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "hug-knees-to-chest",
+      "muscle_group": "back",
+      "source_primary": ["lower back"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "latissimus-dorsi-smr",
+      "muscle_group": "back",
+      "source_primary": ["lats"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "lower-back-smr",
+      "muscle_group": "back",
+      "source_primary": ["lower back"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "middle-back-stretch",
+      "muscle_group": "back",
+      "source_primary": ["middle back"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "neck-smr",
+      "muscle_group": "shoulders",
+      "source_primary": ["neck"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "shoulders",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "one-arm-against-wall",
+      "muscle_group": "back",
+      "source_primary": ["lats"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "one-handed-hang",
+      "muscle_group": "back",
+      "source_primary": ["lats"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "overhead-lat",
+      "muscle_group": "back",
+      "source_primary": ["lats"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "overhead-stretch",
+      "muscle_group": "core",
+      "source_primary": ["abdominals"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "abs",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "pelvic-tilt-into-bridge",
+      "muscle_group": "back",
+      "source_primary": ["lower back"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "pyramid",
+      "muscle_group": "back",
+      "source_primary": ["lower back"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "rhomboids-smr",
+      "muscle_group": "back",
+      "source_primary": ["middle back"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "round-the-world-shoulder-stretch",
+      "muscle_group": "shoulders",
+      "source_primary": ["shoulders"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "shoulders",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "scissor-kick",
+      "muscle_group": "core",
+      "source_primary": ["abdominals"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "abs",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "seated-front-deltoid",
+      "muscle_group": "shoulders",
+      "source_primary": ["shoulders"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "shoulders",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "seated-overhead-stretch",
+      "muscle_group": "core",
+      "source_primary": ["abdominals"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "abs",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "shoulder-circles",
+      "muscle_group": "shoulders",
+      "source_primary": ["shoulders"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "shoulders",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "shoulder-raise",
+      "muscle_group": "shoulders",
+      "source_primary": ["shoulders"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "shoulders",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "shoulder-stretch",
+      "muscle_group": "shoulders",
+      "source_primary": ["shoulders"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "shoulders",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "side-lying-floor-stretch",
+      "muscle_group": "back",
+      "source_primary": ["lats"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "side-neck-stretch",
+      "muscle_group": "shoulders",
+      "source_primary": ["neck"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "shoulders",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "spinal-stretch",
+      "muscle_group": "back",
+      "source_primary": ["middle back"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "standing-lateral-stretch",
+      "muscle_group": "core",
+      "source_primary": ["abdominals"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "abs",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "standing-pelvic-tilt",
+      "muscle_group": "back",
+      "source_primary": ["lower back"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "stomach-vacuum",
+      "muscle_group": "core",
+      "source_primary": ["abdominals"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "abs",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "superman",
+      "muscle_group": "back",
+      "source_primary": ["lower back"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "toe-touchers",
+      "muscle_group": "core",
+      "source_primary": ["abdominals"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "abs",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "torso-rotation",
+      "muscle_group": "core",
+      "source_primary": ["abdominals"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "abs",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "upper-back-stretch",
+      "muscle_group": "back",
+      "source_primary": ["middle back"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "back",
+          "role": "primary"
+        }
+      ]
+    },
+    {
+      "id": "upward-stretch",
+      "muscle_group": "shoulders",
+      "source_primary": ["shoulders"],
+      "old_muscles": [],
+      "new_muscles": [
+        {
+          "muscle": "shoulders",
+          "role": "primary"
+        }
+      ]
+    }
+  ],
+  "unresolved": {
+    "lower-back-curl": "Pinned source primaryMuscles is abdominals (fallback abs), but instructions say to use the lower back muscles to extend the spine. Leaving [] avoids guessing or changing existing fallback metrics; needs coordinator decision.",
+    "side-wrist-pull": "Pinned source primaryMuscles is shoulders (fallback shoulders), but instructions say the stretch originates in the back, not the shoulders, and it is a wrist/forearm stretch. Leaving [] avoids guessing or changing existing fallback metrics; needs coordinator decision."
+  }
+}

@@ -5,6 +5,7 @@ import type {
   ExerciseTranslation,
   LocalizedExercise,
 } from "../types";
+import { isEquipmentFree } from "./exercise-needs";
 import type { Locale } from "./locale";
 
 /** The name half of localizeExercise, for list rows read without steps (#127). */
@@ -13,12 +14,23 @@ export function summarizeExercise(
   locale: Locale,
   translatedName?: string,
 ): ExerciseSummary {
+  const equipmentFree = isEquipmentFree(exercise);
+
   if (exercise.user_id !== null || locale === "en")
-    return { ...exercise, display_name: exercise.name };
+    return { ...exercise, equipment_free: equipmentFree, display_name: exercise.name };
 
-  if (locale === "de") return { ...exercise, display_name: exercise.name_de ?? exercise.name };
+  if (locale === "de")
+    return {
+      ...exercise,
+      equipment_free: equipmentFree,
+      display_name: exercise.name_de ?? exercise.name,
+    };
 
-  return { ...exercise, display_name: translatedName ?? exercise.name };
+  return {
+    ...exercise,
+    equipment_free: equipmentFree,
+    display_name: translatedName ?? exercise.name,
+  };
 }
 
 /**
@@ -31,9 +43,12 @@ export function localizeExercise(
   locale: Locale,
   translation?: Readonly<ExerciseTranslation>,
 ): LocalizedExercise {
+  const equipmentFree = isEquipmentFree(exercise);
+
   if (exercise.user_id !== null || locale === "en")
     return {
       ...exercise,
+      equipment_free: equipmentFree,
       display_name: exercise.name,
       display_instructions: exercise.instructions,
     };
@@ -41,6 +56,7 @@ export function localizeExercise(
   if (locale === "de")
     return {
       ...exercise,
+      equipment_free: equipmentFree,
       display_name: exercise.name_de ?? exercise.name,
       display_instructions:
         exercise.instructions_de.length > 0 ? exercise.instructions_de : exercise.instructions,
@@ -48,6 +64,7 @@ export function localizeExercise(
 
   return {
     ...exercise,
+    equipment_free: equipmentFree,
     display_name: translation?.name ?? exercise.name,
     display_instructions:
       translation !== undefined && translation.instructions.length > 0

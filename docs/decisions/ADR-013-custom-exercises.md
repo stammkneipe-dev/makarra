@@ -50,3 +50,9 @@ Migration `0029_catalog_equipment.sql` füllt `equipment` der Katalogzeilen (`us
 Unbekannte Werte bleiben `NULL` statt geraten zu werden (eine EZ-Stange ist keine 20-kg-Langhantel). Nur Zeilen mit `equipment IS NULL` werden gesetzt; eigene Übungen bleiben unangetastet. Die Bike-Zeile (`bike`, handgeschrieben) und Katalogzeilen ohne Snapshot-Treffer behalten `NULL`.
 
 Folgen: Katalogübungen zeigen ihr Gerät jetzt in Listen (z. B. „Langhantel"); Sitzungs- und Planeinträge führen `exercise_equipment` (ADR-029) und damit auch für Katalog-Langhanteln. Ein Neu-Seed des Katalogs über `scripts/seed-exercises.mjs` erzeugt wieder `NULL`-Zeilen; der Backfill muss dann erneut laufen (die Abbildung oben ist die Quelle dafür). Archivieren bleibt eigenen Übungen vorbehalten (CHECK unverändert).
+
+## Addendum (2026-12-22, #436): Korrekturen und `equipment_free`
+
+Migration `0051_catalog_equipment_corrections.sql`, erzeugt aus `data/catalog-equipment-corrections.json`, korrigiert 35 globale Katalogzeilen anhand von Quelle, Anleitung und geprüftem Bedarf: neun EZ-Stangen-Übungen werden grob `barbell` (feiner Bedarf `ez_bar` oder `barbell`, plus Bank/Band wo nötig), dreizehn Übungen mit Gymnastikball `other` (Bedarf `exercise_ball`), dreizehn reine Boden-/Körpergewichtsübungen `bodyweight`. Medizinball-, Faszienrollen-, Wand-/Stuhl-/Partner- und Maschinen-Cardio-Zeilen ohne passende feine Id bleiben `NULL` und werden nicht geraten.
+
+`equipment_free` ist ein additives optionales Boolean an `Exercise` und `ExerciseSummary` (und damit an Detail-, Similar-, Session-Proposal- und MCP-Suchergebnissen). Es ist nur `true` bei explizitem `equipment = bodyweight`, `kind = strength` und leerem gemapptem Bedarf; `NULL`/unbekannt, Cardio/Bike, nicht zuordenbare Zeilen und Körpergewichtsübungen mit Gerät (Klimmzugstange, Bank, Dip-Barren) sind `false`. Alte Clients ignorieren das Feld, fehlt es, gilt `false`.

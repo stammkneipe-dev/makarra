@@ -195,6 +195,10 @@
             },
             "description": "The steps in the language of the request, else the English ones. Empty for own exercises."
           },
+          "equipment_free": {
+            "type": "boolean",
+            "description": "Server-derived and additive: true only for an explicit bodyweight strength exercise with no gear needs. False for null or unknown equipment, cardio and bike, and bodyweight exercises that need equipment such as a pull-up bar, bench or dip bars. Missing in old responses means false."
+          },
           "image_count": {
             "type": "integer",
             "minimum": 0,
@@ -2681,6 +2685,10 @@
           "display_name": {
             "type": "string",
             "description": "The name in the language of the request (locale query, else Accept-Language: en, de, es, pt, uk, ar). Falls back to name. Own exercises always show their own name."
+          },
+          "equipment_free": {
+            "type": "boolean",
+            "description": "Server-derived and additive: true only for an explicit bodyweight strength exercise with no gear needs. False for null or unknown equipment, cardio and bike, and bodyweight exercises that need equipment such as a pull-up bar, bench or dip bars. Missing in old responses means false."
           },
           "image_count": {
             "type": "integer",
@@ -15057,6 +15065,32 @@
           },
           "404": {
             "description": "Missing gym",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gyms/active": {
+      "delete": {
+        "summary": "Clear the active gym choice",
+        "description": "Idempotently clears the active flag for the current user without deleting any gym profiles. The next newly created gym stays inactive while profiles already exist.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No active gym"
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {

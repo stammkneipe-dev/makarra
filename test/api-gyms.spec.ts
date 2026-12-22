@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { ExerciseEquipment } from "../src/exercise-types";
+import { appFetch } from "./auth-flow";
 import { failure, send, userToken } from "./training-flow";
 
 const GymSchema = z.strictObject({
@@ -110,6 +111,101 @@ describe("gyms api", () => {
     expect(gyms[0]?.active).toBe(true);
     expect(gyms[1]?.id).toBe(first.id);
     expect(gyms[1]?.active).toBe(false);
+  });
+});
+
+describe("gyms active clear", () => {
+  it("clears the active choice idempotently without deleting profiles and can reactivate", async () => {
+    const token = await userToken("gym-clear");
+    const first = await createGym(token, { name: "Studio" });
+    const second = await createGym(token, { name: "Home", equipment: ["cable"] });
+
+    expect((await send(token, "PUT", `/api/gyms/${second.id}/active`)).status).toBe(200);
+
+    const cleared = await send(token, "DELETE", "/api/gyms/active");
+
+    expect(cleared.status).toBe(204);
+    expect(cleared.body).toBeNull();
+
+    const afterClear = await listGyms(token);
+
+    expect(afterClear).toHaveLength(2);
+    expect(afterClear[0]?.name).toBe("Home");
+    expect(afterClear[0]?.active).toBe(false);
+    expect(afterClear[0]?.equipment).toEqual(["cable"]);
+    expect(afterClear[1]?.name).toBe("Studio");
+    expect(afterClear[1]?.active).toBe(false);
+    expect((await send(token, "GET", `/api/gyms/${first.id}`)).status).toBe(200);
+
+    const repeated = await send(token, "DELETE", "/api/gyms/active");
+
+    expect(repeated.status).toBe(204);
+    expect(await listGyms(token)).toEqual(afterClear);
+
+    const reactivated = await send(token, "PUT", `/api/gyms/${first.id}/active`);
+
+    expect(reactivated.status).toBe(200);
+    expect(GymSchema.parse(await reactivated.json()).active).toBe(true);
+
+    const reactivatedList = await listGyms(token);
+
+    expect(reactivatedList[0]?.id).toBe(first.id);
+    expect(reactivatedList[0]?.active).toBe(true);
+    expect(reactivatedList[1]?.id).toBe(second.id);
+    expect(reactivatedList[1]?.active).toBe(false);
+  });
+});
+
+describe("gyms active clear defaults", () => {
+  it("keeps a cleared choice on the next new gym while a fresh user's first gym stays active", async () => {
+    const token = await userToken("gym-clear-create");
+    const home = await createGym(token, { name: "Home" });
+
+    expect(home.active).toBe(true);
+    expect((await send(token, "DELETE", "/api/gyms/active")).status).toBe(204);
+
+    const next = await createGym(token, { name: "Studio" });
+
+    expect(next.active).toBe(false);
+
+    const gyms = await listGyms(token);
+
+    expect(gyms).toHaveLength(2);
+    expect(gyms[0]?.active).toBe(false);
+    expect(gyms[1]?.active).toBe(false);
+
+    const fresh = await userToken("gym-clear-fresh");
+    const first = await createGym(fresh, { name: "Studio" });
+
+    expect(first.active).toBe(true);
+  });
+});
+
+describe("gyms active clear boundaries", () => {
+  it("clears only the caller's active gym and requires authentication", async () => {
+    const owner = await userToken("gym-clear-owner");
+    const other = await userToken("gym-clear-other");
+    const ownerGym = await createGym(owner, { name: "Owner Studio" });
+    const otherGym = await createGym(other, { name: "Other Studio" });
+
+    expect((await send(owner, "DELETE", "/api/gyms/active")).status).toBe(204);
+    expect((await listGyms(owner))[0]?.active).toBe(false);
+
+    const otherAfterOwnerClear = await listGyms(other);
+
+    expect(otherAfterOwnerClear[0]?.id).toBe(otherGym.id);
+    expect(otherAfterOwnerClear[0]?.active).toBe(true);
+
+    expect((await send(owner, "PUT", `/api/gyms/${ownerGym.id}/active`)).status).toBe(200);
+    expect((await send(other, "DELETE", "/api/gyms/active")).status).toBe(204);
+
+    const ownerAfterOtherClear = await listGyms(owner);
+
+    expect(ownerAfterOtherClear[0]?.id).toBe(ownerGym.id);
+    expect(ownerAfterOtherClear[0]?.active).toBe(true);
+    expect((await listGyms(other))[0]?.active).toBe(false);
+
+    expect((await appFetch("/api/gyms/active", { method: "DELETE" })).status).toBe(401);
   });
 });
 

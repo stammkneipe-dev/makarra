@@ -14,6 +14,11 @@ export const exerciseDisplayProperties = {
     description:
       "The steps in the language of the request, else the English ones. Empty for own exercises.",
   },
+  equipment_free: {
+    type: "boolean",
+    description:
+      "Server-derived and additive: true only for an explicit bodyweight strength exercise with no gear needs. False for null or unknown equipment, cardio and bike, and bodyweight exercises that need equipment such as a pull-up bar, bench or dip bars. Missing in old responses means false.",
+  },
 };
 
 /** exercise_display_name of entries in sessions, plans, templates, programs, runs and stats. */

@@ -21,6 +21,9 @@ const ANY_PULLEY: readonly EquipmentId[] = ["cable", "cable_crossover"];
 const HIGH_PULLEY: readonly EquipmentId[] = ["cable", "cable_crossover", "lat_pulldown"];
 const LOW_PULLEY: readonly EquipmentId[] = ["cable", "cable_crossover", "cable_row"];
 
+/** Chin-up names, without matching "machine" or stretches like "Chin To Chest Stretch". */
+const CHIN_UP = "chin[ -]?ups?|\\bchins\\b|gorilla chin";
+
 /** The tool itself, first match wins. Order matters: specific names before broad ones. */
 export const BASE_RULES: readonly Rule[] = [
   { coarse: ["machine"], match: "smith", needs: [["smith_machine"]], confidence: "high" },
@@ -89,7 +92,7 @@ export const BASE_RULES: readonly Rule[] = [
   { coarse: ["kettlebell"], match: ".", needs: [["kettlebells"]], confidence: "high" },
   {
     coarse: ["band"],
-    match: "pull-up|pullup|chin",
+    match: "pull-up|pullup|" + CHIN_UP,
     needs: [["bands"], ["pull_up_bar"]],
     confidence: "high",
   },
@@ -108,7 +111,7 @@ export const BASE_RULES: readonly Rule[] = [
   },
   {
     coarse: ["bodyweight", "other", null],
-    match: "pull-up|pullup|pull up|chin|muscle up|body-up|scapular pull",
+    match: "pull-up|pullup|pull up|" + CHIN_UP + "|muscle up|scapular pull",
     needs: [["pull_up_bar"]],
     confidence: "high",
   },

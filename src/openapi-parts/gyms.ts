@@ -255,4 +255,16 @@ export const gymPaths = {
       },
     },
   },
+  "/api/gyms/active": {
+    delete: {
+      summary: "Clear the active gym choice",
+      description:
+        "Idempotently clears the active flag for the current user without deleting any gym profiles. The next newly created gym stays inactive while profiles already exist.",
+      security: bearer,
+      responses: {
+        "204": { description: "No active gym" },
+        "401": errorResponse("Unauthorized"),
+      },
+    },
+  },
 };

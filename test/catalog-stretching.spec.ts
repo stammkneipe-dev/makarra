@@ -40,13 +40,14 @@ describe("stretching and cardio catalog (0043)", () => {
     ]);
   });
 
-  it("logs a held stretch as a time set and keeps it out of muscle volume", async () => {
+  it("logs a held stretch as a time set without adding strength volume", async () => {
     expect(await row("childs-pose")).toMatchObject({
       name_de: "Kindhaltung",
       kind: "strength",
       measure: "time",
       equipment: "bodyweight",
-      muscles: "[]",
+      // 0052 stores the same primary the server already derived from muscle_group=back.
+      muscles: '[{"muscle":"back","role":"primary"}]',
     });
     expect(await row("arm-circles")).toMatchObject({ measure: "reps", equipment: "bodyweight" });
     expect(await row("adductor-groin")).toMatchObject({ equipment: null });
@@ -65,7 +66,8 @@ describe("upstream corrections (0043)", () => {
       name: "Reverse Lunge with Torso Rotation",
     });
     expect(await row("wind-sprints")).toMatchObject({ name: "Alternating Hanging Knee Raises" });
-    expect((await row("crunch-legs-on-exercise-ball")).equipment).toBeNull();
+    // 0051 corrects the ball exercise to other, since its instructions need an exercise ball.
+    expect((await row("crunch-legs-on-exercise-ball")).equipment).toBe("other");
 
     const swing = await env.DB.prepare(
       "SELECT json_array_length(instructions) AS en, json_array_length(instructions_de) AS de" +
