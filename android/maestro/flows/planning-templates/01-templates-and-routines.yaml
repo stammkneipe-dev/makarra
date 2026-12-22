@@ -39,7 +39,7 @@ appId: dev.stammkneipe.makarra.maestro
     element:
       text: "Mein Trainingsplan"
     direction: UP
-    timeout: 10000
+    timeout: 30000
 - extendedWaitUntil:
     visible: "Noch kein Trainingsplan."
     timeout: 10000

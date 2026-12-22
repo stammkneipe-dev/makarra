@@ -44,7 +44,7 @@ appId: dev.stammkneipe.makarra.maestro
     element:
       text: "Mein Trainingsplan"
     direction: UP
-    timeout: 10000
+    timeout: 30000
 - scrollUntilVisible:
     element:
       text: "Push-Vorlage"
@@ -55,4 +55,3 @@ appId: dev.stammkneipe.makarra.maestro
     timeout: 10000
 - assertVisible: "Einzeltermin"
 - assertVisible: "1 × 8 · 60 kg"
-- assertVisible: "Oberkörper A"

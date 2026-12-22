@@ -15,9 +15,14 @@ appId: dev.stammkneipe.makarra.maestro
 - assertVisible: "Starten"
 - tapOn: "Starten"
 - extendedWaitUntil:
-    visible: "Bankdrücken · Satz 1"
+    visible: "Als Nächstes"
     timeout: 10000
 - assertVisible: "Oberkörper A"
-- assertVisible: "8×"
-- assertVisible: "60 kg"
+- assertVisible: "Bankdrücken"
+- assertVisible:
+    text: "8×"
+    below: "Als Nächstes"
+- assertVisible:
+    text: "60 kg"
+    below: "Als Nächstes"
 - assertVisible: "Training beenden"
