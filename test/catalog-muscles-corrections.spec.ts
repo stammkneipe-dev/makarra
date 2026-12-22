@@ -47,8 +47,10 @@ async function row(id: string): Promise<z.infer<typeof RowSchema>> {
   );
 }
 
-function exercisesWhere(where: string): Promise<D1Result> {
-  return env.DB.prepare("SELECT id, muscles FROM exercises WHERE " + where + " ORDER BY id").all();
+async function exercisesWhere(where: string): Promise<unknown> {
+  return (
+    await env.DB.prepare("SELECT id, muscles FROM exercises WHERE " + where + " ORDER BY id").all()
+  ).results;
 }
 
 function correctionQueries(): readonly string[] {
