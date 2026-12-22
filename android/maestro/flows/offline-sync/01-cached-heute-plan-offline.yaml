@@ -1,0 +1,41 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Offline scene: the seeded mirror is visible on Heute and Plan with the offline notice.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: offline-sync
+- extendedWaitUntil:
+    visible: "Offline. Die App zeigt den letzten Stand."
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Oberkörper A"
+    timeout: 10000
+- assertVisible: "Übungen: 1 · Geplant"
+- scrollUntilVisible:
+    element:
+      text: "6×400 m mit Trabpause"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "6×400 m mit Trabpause"
+# Plan falls back to the cached mirror and names the offline list.
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Plan
+- extendedWaitUntil:
+    visible: "Offline. Die Liste zeigt den letzten Stand."
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Mein Trainingsplan"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Oberkörper A"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Beine B"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Beine B"
+- assertVisible: "Offline. Die App zeigt den letzten Stand."

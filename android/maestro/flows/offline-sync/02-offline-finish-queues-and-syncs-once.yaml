@@ -1,0 +1,45 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Offline finish must queue the finished workout in the outbox; returning online must post it once.
+# The offline launch seeds the mirror, then every live API call fails with ApiFailure.Network.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: offline-sync
+- extendedWaitUntil:
+    visible: "Offline. Die App zeigt den letzten Stand."
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Oberkörper A"
+    timeout: 10000
+# Start today's cached plan, complete its single set and finish the workout offline.
+- tapOn: "Starten"
+- extendedWaitUntil:
+    visible: "Bankdrücken"
+    timeout: 10000
+- assertVisible: "Oberkörper A"
+- assertVisible: "8×"
+- assertVisible: "60 kg"
+- tapOn: "Bankdrücken · Satz 1 erledigen"
+- tapOn: "Training beenden"
+- assertVisible: "Training beenden?"
+- assertVisible: "Alle Sätze erledigt."
+- tapOn: "Beenden"
+# Going online re-runs the session launch check. Opening Verlauf flushes the outbox and reads the
+# server list: the queued strength session must appear once with its persisted set.
+- openLink: "makarra-maestro://connectivity/online"
+- extendedWaitUntil:
+    notVisible: "Offline. Die App zeigt den letzten Stand."
+    timeout: 10000
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Fortschritt
+- tapOn: Verlauf
+- extendedWaitUntil:
+    visible: "1 Übungen"
+    timeout: 10000
+- tapOn: "1 Übungen"
+- assertVisible: "Bankdrücken"
+- assertVisible: "Satz 1: 8 × 60 kg"
+- assertNotVisible: "Offline. Die Liste zeigt den letzten Stand."
