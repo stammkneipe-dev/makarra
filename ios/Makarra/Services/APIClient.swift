@@ -164,6 +164,9 @@ struct APIClient: Sendable {
     /// successful read; everything else uses `send`.
     func sendWithData<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> (value: Response, data: Data) {
         let data = try await sendData(endpoint)
+        if data.isEmpty, let type = Response.self as? any EmptyResponseDecodable.Type, let empty = type.empty as? Response {
+            return (empty, data)
+        }
         do {
             return (try MakarraJSON.decode(Response.self, from: data), data)
         } catch {

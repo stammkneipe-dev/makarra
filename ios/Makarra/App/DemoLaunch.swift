@@ -267,10 +267,53 @@ private final class DemoGyms: Sendable {
 
     private let records = Mutex<[Record]>([])
 
+    /// `MAKARRA_DEMO_GYMS=two` seeds two locations with different equipment for #363 tests.
+    static var seedTwo: Bool { ProcessInfo.processInfo.environment["MAKARRA_DEMO_GYMS"] == "two" }
+
+    /// `MAKARRA_DEMO_GYM_FAIL=1` makes switching active gyms fail, so the previous one stays visible.
+    static var failSwitch: Bool { ProcessInfo.processInfo.environment["MAKARRA_DEMO_GYM_FAIL"] == "1" }
+
+    /// `MAKARRA_DEMO_OLD_CATALOG=1` omits `equipment_free`, like an old Worker or cached answer.
+    static var oldCatalog: Bool { ProcessInfo.processInfo.environment["MAKARRA_DEMO_OLD_CATALOG"] == "1" }
+
+    struct ActiveFilter: Sendable {
+        let name: String
+        let hasEquipment: Bool
+        let coarse: [String]
+        let allow: [String]
+        let deny: [String]
+    }
+
+    func activeFilter() -> ActiveFilter? {
+        seedIfNeeded()
+        return records.withLock { current in
+            guard let active = current.first(where: \.active) else { return nil }
+            return ActiveFilter(
+                name: active.name,
+                hasEquipment: !active.detail.isEmpty,
+                coarse: coarse(active.detail),
+                allow: active.allow,
+                deny: active.deny
+            )
+        }
+    }
+
+    private func seedIfNeeded() {
+        guard Self.seedTwo else { return }
+        records.withLock { current in
+            guard current.isEmpty else { return }
+            current = [
+                Record(id: "g-nord", name: "Studio Nord", detail: ["barbell"], weights: [], allow: [], deny: [], active: true),
+                Record(id: "g-keller", name: "Keller", detail: ["dumbbells"], weights: [], allow: [], deny: [], active: false),
+            ]
+        }
+    }
+
     func answer(_ request: URLRequest) -> (status: Int, body: String)? {
         let url = request.url ?? URL(fileURLWithPath: "/")
         let segments = url.path().split(separator: "/").map(String.init)
         guard segments.first == "api", segments.dropFirst().first == "gyms" else { return nil }
+        seedIfNeeded()
         let method = request.httpMethod ?? "GET"
         let payload = jsonObject(request.httpBody)
         switch method {
@@ -281,7 +324,11 @@ private final class DemoGyms: Sendable {
         case "PATCH" where segments.count == 3:
             return patch(segments[2], payload)
         case "PUT" where segments.count == 4 && segments[3] == "active":
+            if Self.failSwitch { return (500, #"{"error":{"code":"internal","message":"Studio konnte nicht gewechselt werden."}}"#) }
             return activate(segments[2])
+        case "DELETE" where segments == ["api", "gyms", "active"]:
+            records.withLock { current in for index in current.indices { current[index].active = false } }
+            return (204, "")
         case "DELETE" where segments.count == 3:
             return delete(segments[2])
         default:
@@ -467,13 +514,15 @@ private struct DemoTransport: HTTPTransport {
             let response = HTTPURLResponse(url: url, statusCode: gym.status, httpVersion: nil, headerFields: nil)
             return (Data(gym.body.utf8), response ?? URLResponse())
         }
-        let type = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "type" }?.value
+        let queryItems = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let type = queryItems.first { $0.name == "type" }?.value
+        let gymActive = queryItems.contains { $0.name == "gym" && $0.value == "active" }
         // The intro saves its weekly goal; the demo answers it like the profile read, so the
         // happy path reaches the plan while a real failed PATCH keeps the intro open (#37).
         let writesProfile = request.httpMethod == "PATCH" && url.path == "/api/profile"
         let plansReady = request.httpMethod == "POST" && url.path.hasPrefix("/api/ready-workouts/") && url.path.hasSuffix("/plan")
         let api = DemoAPI(now: Date(), demo: demo)
-        let body = plansReady ? api.readyPlan : request.httpMethod == "GET" || writesProfile ? api.body(path: url.path(), type: type) : nil
+        let body = plansReady ? api.readyPlan : request.httpMethod == "GET" || writesProfile ? api.body(path: url.path(), type: type, gymActive: gymActive) : nil
         let response = HTTPURLResponse(url: url, statusCode: body == nil ? 404 : 200, httpVersion: nil, headerFields: nil)
         return (Data((body ?? DemoAPI.notFound).utf8), response ?? URLResponse())
     }
@@ -519,7 +568,7 @@ private struct DemoAPI {
         #"{"endurance_plans":[{"id":"e-run","planned_on":"\#(day(0))","title":"6×400 m mit Trabpause","notes":null,"discipline":"run","recipe_version":1,"recipe":{"version":1,"discipline":"run","blocks":[{"repeat":6,"steps":[{"role":"work","distance_m":400,"target":{"kind":"pace_km","seconds":270}},{"role":"recovery","distance_m":200,"target":{"kind":"pace_km","seconds":390}}]}]},"revision":1,"created_at":"\#(day(-1))T10:00:00.000Z","updated_at":"\#(day(-1))T10:00:00.000Z","summary":{"warmup_s":0,"work_s":648,"recovery_s":468,"cooldown_s":0,"total_s":1116,"work_m":2400,"total_m":3600}},{"id":"e-bike","planned_on":"\#(day(1))","title":"3×10 min bei 90 % FTP","notes":null,"discipline":"bike","recipe_version":1,"recipe":{"version":1,"discipline":"bike","blocks":[{"repeat":3,"steps":[{"role":"work","duration_s":600,"target":{"kind":"ftp_pct","value":90}},{"role":"recovery","duration_s":300,"recovery_kind":"active","target":{"kind":"ftp_pct","value":50}}]}]},"revision":1,"created_at":"\#(day(-1))T10:00:00.000Z","updated_at":"\#(day(-1))T10:00:00.000Z","summary":{"warmup_s":0,"work_s":1800,"recovery_s":900,"cooldown_s":0,"total_s":2700,"work_m":null,"total_m":null}}]}"#
     }
 
-    func body(path: String, type: String?) -> String? {
+    func body(path: String, type: String?, gymActive: Bool = false) -> String? {
         let segments = path.split(separator: "/").map(String.init)
         if let body = DemoPlanEdits.shared.body(path: path, demo: demo) { return body }
         switch segments {
@@ -563,7 +612,7 @@ private struct DemoAPI {
             return #"{"entries":[{"id":"bw-1","measured_on":"\#(day(-1))","weight_kg":84.2,"notes":null,"created_at":"\#(day(-1))T06:30:00.000Z"}]}"#
         case ["api", "bodyweight", "trend"]:
             return #"{"from":"\#(day(-182))","to":"\#(day(0))","points":[{"id":"bw-1","measured_on":"\#(day(-1))","weight_kg":84.2,"notes":null}],"latest":{"id":"bw-1","measured_on":"\#(day(-1))","weight_kg":84.2,"notes":null},"delta_kg":null,"window_delta_kg":0,"slope_kg_per_week":null}"#
-        case ["api", "exercises"]: return #"{"exercises":[\#(bench), \#(incline), \#(row)]}"#
+        case ["api", "exercises"]: return exercisesBody(gymActive: gymActive)
         case ["api", "session-proposal"]:
             return #"{"proposal":[{"exercise":\#(bench),"matched_muscles":["chest"],"last_used_on":"\#(day(-1))"},{"exercise":\#(incline),"matched_muscles":["chest","shoulders"],"last_used_on":null},{"exercise":\#(row),"matched_muscles":["back"],"last_used_on":null}]}"#
         case _ where segments.count == 4 && segments[0...1] == ["api", "exercises"] && segments[3] == "similar":
@@ -604,16 +653,74 @@ private struct DemoAPI {
 
     /// The live workout's bench and a similar press for the swap sheet (issue #276).
     private var bench: String { #"""
-    {"id":"barbell-bench-press-medium-grip","user_id":null,"name":"Barbell Bench Press","muscle_group":"chest","kind":"strength","video_url":null,"name_de":"Bankdrücken","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-01-01T00:00:00.000Z","muscles":[{"muscle":"chest","role":"primary"},{"muscle":"triceps","role":"secondary"}],"equipment":"barbell","notes":null,"archived_at":null,"measure":"reps","display_name":"Bankdrücken","display_instructions":[]}
+    {"id":"barbell-bench-press-medium-grip","user_id":null,"name":"Barbell Bench Press","muscle_group":"chest","kind":"strength","video_url":null,"name_de":"Bankdrücken","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-01-01T00:00:00.000Z","muscles":[{"muscle":"chest","role":"primary"},{"muscle":"triceps","role":"secondary"}],"equipment":"barbell","equipment_free":false,"notes":null,"archived_at":null,"measure":"reps","display_name":"Bankdrücken","display_instructions":[]}
     """# }
 
     private var incline: String { #"""
-    {"id":"incline-dumbbell-press","user_id":null,"name":"Incline Dumbbell Press","muscle_group":"chest","kind":"strength","video_url":null,"name_de":"Schrägbankdrücken","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-01-01T00:00:00.000Z","muscles":[{"muscle":"chest","role":"primary"},{"muscle":"shoulders","role":"secondary"}],"equipment":"dumbbell","notes":null,"archived_at":null,"measure":"reps","display_name":"Schrägbankdrücken","display_instructions":[]}
+    {"id":"incline-dumbbell-press","user_id":null,"name":"Incline Dumbbell Press","muscle_group":"chest","kind":"strength","video_url":null,"name_de":"Schrägbankdrücken","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-01-01T00:00:00.000Z","muscles":[{"muscle":"chest","role":"primary"},{"muscle":"shoulders","role":"secondary"}],"equipment":"dumbbell","equipment_free":false,"notes":null,"archived_at":null,"measure":"reps","display_name":"Schrägbankdrücken","display_instructions":[]}
     """# }
 
     private var row: String { #"""
-    {"id":"bent-over-barbell-row","user_id":null,"name":"Bent Over Barbell Row","muscle_group":"back","kind":"strength","video_url":null,"name_de":"Rudern vorgebeugt","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-01-01T00:00:00.000Z","muscles":[{"muscle":"back","role":"primary"},{"muscle":"biceps","role":"secondary"}],"equipment":"barbell","notes":null,"archived_at":null,"measure":"reps","display_name":"Rudern vorgebeugt","display_instructions":[]}
+    {"id":"bent-over-barbell-row","user_id":null,"name":"Bent Over Barbell Row","muscle_group":"back","kind":"strength","video_url":null,"name_de":"Rudern vorgebeugt","instructions":[],"instructions_de":[],"image_count":0,"created_at":"2026-01-01T00:00:00.000Z","muscles":[{"muscle":"back","role":"primary"},{"muscle":"biceps","role":"secondary"}],"equipment":"barbell","equipment_free":false,"notes":null,"archived_at":null,"measure":"reps","display_name":"Rudern vorgebeugt","display_instructions":[]}
     """# }
+
+    private var pushUp: String { exerciseJSON(id: "push-up", name: "Push-Up", nameDE: "Liegestütz", muscleGroup: "chest", primaryMuscle: "chest", equipment: "bodyweight", equipmentFree: true) }
+    private var plank: String { exerciseJSON(id: "plank", name: "Plank", nameDE: "Unterarmstütz", muscleGroup: "core", primaryMuscle: "abs", equipment: "bodyweight", equipmentFree: true) }
+    private var bodyweightSquat: String { exerciseJSON(id: "bodyweight-squat", name: "Bodyweight Squat", nameDE: "Kniebeuge mit Körpergewicht", muscleGroup: "legs", primaryMuscle: "quads", equipment: "bodyweight", equipmentFree: true) }
+    private var benchDips: String { exerciseJSON(id: "bench-dips", name: "Bench Dips", nameDE: "Bankdips", muscleGroup: "arms", primaryMuscle: "triceps", equipment: "bodyweight", equipmentFree: false) }
+
+    private func exerciseJSON(
+        id: String, name: String, nameDE: String, muscleGroup: String, primaryMuscle: String,
+        equipment: String, equipmentFree: Bool, measure: String = "reps", kind: String = "strength"
+    ) -> String {
+        let object: [String: Any] = [
+            "id": id, "user_id": NSNull(), "name": name, "muscle_group": muscleGroup, "kind": kind,
+            "video_url": NSNull(), "name_de": nameDE, "instructions": [], "instructions_de": [],
+            "image_count": 0, "created_at": "2026-01-01T00:00:00.000Z",
+            "muscles": [["muscle": primaryMuscle, "role": "primary"]],
+            "equipment": equipment, "equipment_free": equipmentFree, "notes": NSNull(),
+            "archived_at": NSNull(), "measure": measure, "display_name": nameDE, "display_instructions": [],
+        ]
+        let data = (try? JSONSerialization.data(withJSONObject: object)) ?? Data()
+        return String(data: data, encoding: .utf8) ?? "{}"
+    }
+
+    private var demoExerciseRows: [(id: String, equipment: String, equipmentFree: Bool, json: String)] {
+        [
+            ("barbell-bench-press-medium-grip", "barbell", false, bench),
+            ("incline-dumbbell-press", "dumbbell", false, incline),
+            ("bent-over-barbell-row", "barbell", false, row),
+            ("push-up", "bodyweight", true, pushUp),
+            ("plank", "bodyweight", true, plank),
+            ("bodyweight-squat", "bodyweight", true, bodyweightSquat),
+            ("bench-dips", "bodyweight", false, benchDips),
+        ]
+    }
+
+    /// Full and summary lists both come from here; `gym=active` only narrows the membership demo,
+    /// which the app uses for ranking and hints without replacing its unfiltered list.
+    private func exercisesBody(gymActive: Bool) -> String {
+        let rows = demoExerciseRows
+        let visible: [(id: String, equipment: String, equipmentFree: Bool, json: String)]
+        if gymActive, let filter = DemoGyms.shared.activeFilter() {
+            visible = rows.filter { row in
+                if filter.deny.contains(row.id) { return false }
+                if filter.allow.contains(row.id) { return true }
+                if !filter.hasEquipment { return true }
+                if row.equipmentFree { return true }
+                return filter.coarse.contains(row.equipment)
+            }
+        } else {
+            visible = rows
+        }
+        let payloads = visible.map { row -> String in
+            guard DemoGyms.oldCatalog else { return row.json }
+            return row.json
+                .replacingOccurrences(of: #","equipment_free":true"#, with: "")
+                .replacingOccurrences(of: #","equipment_free":false"#, with: "")
+        }
+        return #"{"exercises":["# + payloads.joined(separator: ",") + "]}"
+    }
 
     /// The same exercise as the similar route returns it, with the rank fields the app reads.
     private var inclineWithRank: String {

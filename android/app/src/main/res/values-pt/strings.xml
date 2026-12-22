@@ -1057,4 +1057,16 @@
     <string name="strava_result_failed">Rejeitado pelo Strava. Não será reenviado.</string>
     <string name="strava_start">Início</string>
     <string name="strava_timezone">Fuso horário: %1$s</string>
+    <string name="catalog_filter_equipment">Equipamento</string>
+    <string name="catalog_filter_equipment_value">Equipamento: %1$s</string>
+    <string name="catalog_filter_muscle">Grupo muscular</string>
+    <string name="catalog_filter_muscle_value">Grupo muscular: %1$s</string>
+    <string name="catalog_filter_no_equipment">Sem equipamento</string>
+    <string name="catalog_filter_clear">Limpar filtros</string>
+    <string name="catalog_filter_empty">Nenhum exercício corresponde aos filtros</string>
+    <string name="catalog_gym_label">Academia: %1$s</string>
+    <string name="catalog_gym_no_preference">Sem preferência</string>
+    <string name="catalog_gym_switch">Trocar academia</string>
+    <string name="catalog_gym_switching">Trocando de academia…</string>
+    <string name="catalog_filter_refresh_hint">Atualize o catálogo para filtrar por sem equipamento.</string>
 </resources>

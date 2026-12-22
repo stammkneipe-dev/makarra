@@ -1,16 +1,15 @@
 import SwiftUI
 
 /// Search the catalog and pick one exercise, cardio under "Ausdauer" first. Shared by the live
-/// workout and the editor.
+/// workout, the editor, the plan and the studio override picker. Compact filters live beside the
+/// search field (#436); the shared active gym only re-ranks and hints, never hides rows (#363).
 struct ExercisePicker: View {
     let app: LoginState
-    /// The studio allow/deny picker must see every exercise, so it turns the gym filter off.
+    /// The studio allow/deny picker must see every exercise, so it turns the gym switcher off.
     var respectsGym = true
     let pick: (ExerciseSummary) -> Void
     @State private var query = ""
-    @State private var gymOnly = true
-    @State private var serverList: [ExerciseSummary]?
-    @State private var filterFailed = false
+    @State private var filter = ExerciseCatalogFilter()
     @State private var howTo: ExerciseRef?
     @State private var creating: NewOwnName?
     @Environment(\.dismiss) private var dismiss
@@ -48,39 +47,20 @@ struct ExercisePicker: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() }
+                        .accessibilityIdentifier("sheet.cancel")
                 }
             }
             .safeAreaInset(edge: .top, spacing: 0) {
-                if respectsGym, app.gymStore.active != nil {
-                    Toggle("Nur mein Gym", isOn: $gymOnly)
-                        .typeRole(.subhead)
-                        .padding(.horizontal, Theme.Space.edge)
-                        .padding(.vertical, Theme.Space.row)
-                        .background(Color.paper)
-                        .accessibilityIdentifier("gym.filter")
-                }
+                ExerciseFilterBar(app: app, filter: $filter, respectsGym: respectsGym)
             }
             .task {
                 await catalog.load(using: app)
-                await app.gymStore.load(using: app)
-                await reloadGymList()
             }
-            .onChange(of: gymOnly) { _, _ in Task { await reloadGymList() } }
-        }
-    }
-
-    private func reloadGymList() async {
-        guard respectsGym, gymOnly, app.gymStore.active != nil else {
-            serverList = nil
-            filterFailed = false
-            return
-        }
-        do {
-            serverList = try await app.send(.exerciseSummaries(includeArchived: false, gymActive: true)).exercises
-            filterFailed = false
-        } catch {
-            serverList = nil
-            filterFailed = true
+            .task(id: respectsGym ? app.gymStore.preferenceKey : "static") {
+                guard respectsGym else { return }
+                await app.gymStore.load(using: app)
+                await app.gymStore.refreshActiveExercises(using: app)
+            }
         }
     }
 
@@ -110,6 +90,7 @@ struct ExercisePicker: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("exercise-row-\(exercise.id)")
             .accessibilityValue(exercise.isOwn ? Text(String(localized: "Eigene Übung")) : Text(""))
             if exercise.hasHowTo {
                 ExerciseInfoButton(exerciseID: exercise.id, name: exercise.displayName) { howTo = $0 }
@@ -130,34 +111,19 @@ struct ExercisePicker: View {
         }
     }
 
-    /// Server list when a gym is active and the chip is on. Offline, the coarse rank still applies.
-    /// No gym, or the chip off: the whole catalog, unfiltered.
+    /// The full catalog is always the source: the gym only changes order and hints (#363), and
+    /// explicit filters plus the multilingual search narrow it (#436).
     private var filtered: [ExerciseSummary] {
-        let base: [ExerciseSummary]
-        if respectsGym, gymOnly, app.gymStore.active != nil {
-            if let serverList {
-                base = serverList
-            } else if filterFailed {
-                base = GymAvailability.ranked(catalog.attachable, equipment: app.gymStore.activeEquipment)
-            } else {
-                base = catalog.attachable
-            }
-        } else {
-            base = catalog.attachable
-        }
-        return ExerciseSearch.filter(base, query: query)
+        let source = respectsGym ? app.gymStore.ranked(catalog.attachable) : catalog.attachable
+        return ExerciseSearch.filter(filter.filter(source), query: query)
     }
 
-    private var marksMissingEquipment: Bool {
-        respectsGym && gymOnly && app.gymStore.active != nil && serverList == nil
-    }
-
-    /// The usual caption plus a marker when the offline rank put the row below; a server list is already filtered.
-    private func caption<Row: ExerciseRow>(_ exercise: Row) -> String {
+    /// The usual caption plus a marker when the active gym does not show the exercise; the gym
+    /// name makes the location clear (#363). Rows the gym can do never carry the marker.
+    private func caption(_ exercise: ExerciseSummary) -> String {
         let base = ExerciseCaption.text(exercise)
-        guard marksMissingEquipment else { return base }
-        let available = GymAvailability.isAvailable(exercise, equipment: app.gymStore.activeEquipment)
-        return available ? base : base + " · " + String(localized: "Gerät nicht im Gym")
+        guard respectsGym, let active = app.gymStore.active, !app.gymStore.isAvailable(exercise) else { return base }
+        return base + " · " + String(localized: "Gerät nicht in \(active.name)")
     }
 
     @ViewBuilder
@@ -174,13 +140,23 @@ struct ExercisePicker: View {
                 Button("Erneut") { Task { await catalog.reload(using: app) } }
                     .buttonStyle(.glass)
             }
-        case .loaded where filtered.isEmpty && !trimmedQuery.isEmpty:
+        case .loaded where filtered.isEmpty && (!trimmedQuery.isEmpty || filter.isActive):
             ContentUnavailableView {
-                Label(String(localized: "Keine Übung gefunden"), systemImage: "magnifyingglass")
+                Label("Keine Übung gefunden", systemImage: "magnifyingglass")
             } description: {
-                Text(String(localized: "„\(trimmedQuery)“ ist nicht im Katalog."))
+                if filter.isActive {
+                    Text("Keine Übung passt zu den Filtern.")
+                } else {
+                    Text(String(localized: "„\(trimmedQuery)“ ist nicht im Katalog."))
+                }
             } actions: {
-                createButton.buttonStyle(.glass)
+                if filter.isActive {
+                    Button("Filter zurücksetzen") { filter.clear() }
+                        .buttonStyle(.glass)
+                }
+                if !trimmedQuery.isEmpty {
+                    createButton.buttonStyle(.glass)
+                }
             }
         case .loaded:
             EmptyView()

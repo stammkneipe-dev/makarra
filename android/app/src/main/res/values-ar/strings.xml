@@ -1072,4 +1072,16 @@
     <string name="strava_result_failed">رفضه Strava. لن يُرسل مرة أخرى.</string>
     <string name="strava_start">البدء</string>
     <string name="strava_timezone">المنطقة الزمنية: %1$s</string>
+    <string name="catalog_filter_equipment">المعدات</string>
+    <string name="catalog_filter_equipment_value">المعدات: %1$s</string>
+    <string name="catalog_filter_muscle">المجموعة العضلية</string>
+    <string name="catalog_filter_muscle_value">المجموعة العضلية: %1$s</string>
+    <string name="catalog_filter_no_equipment">بدون معدات</string>
+    <string name="catalog_filter_clear">مسح عوامل التصفية</string>
+    <string name="catalog_filter_empty">لا توجد تمارين تطابق عوامل التصفية</string>
+    <string name="catalog_gym_label">النادي: %1$s</string>
+    <string name="catalog_gym_no_preference">بدون تفضيل</string>
+    <string name="catalog_gym_switch">تغيير النادي</string>
+    <string name="catalog_gym_switching">جارٍ تغيير النادي…</string>
+    <string name="catalog_filter_refresh_hint">حدّث الكتالوج للتصفية حسب «بدون معدات».</string>
 </resources>

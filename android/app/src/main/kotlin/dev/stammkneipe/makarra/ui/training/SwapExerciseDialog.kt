@@ -16,6 +16,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,17 +32,17 @@ import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.DraftExercise
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseEquipment
-import dev.stammkneipe.makarra.model.ExerciseKind
+import dev.stammkneipe.makarra.model.ExerciseFilters
 import dev.stammkneipe.makarra.model.ExerciseMode
 import dev.stammkneipe.makarra.model.MuscleRole
 import dev.stammkneipe.makarra.model.canSwapWith
 import dev.stammkneipe.makarra.model.exerciseMode
+import dev.stammkneipe.makarra.model.hasEquipmentFreeData
 import dev.stammkneipe.makarra.model.isAvailableAt
-import dev.stammkneipe.makarra.model.rankedAt
-import dev.stammkneipe.makarra.ui.exercises.GymFilterChip
+import dev.stammkneipe.makarra.ui.exercises.ExerciseFilterBar
+import dev.stammkneipe.makarra.ui.exercises.ExerciseGymSelector
 import dev.stammkneipe.makarra.ui.exercises.LocalGymEquipment
 import dev.stammkneipe.makarra.ui.exercises.LocalGymScope
-import dev.stammkneipe.makarra.ui.exercises.filterExercises
 import dev.stammkneipe.makarra.ui.exercises.label
 
 /**
@@ -81,6 +82,25 @@ internal class SwapActions(
     val addNew: ((Exercise) -> Unit)? = null,
 )
 
+private class SwapReload(
+    val catalog: List<Exercise>,
+    val suggestions: List<Exercise>?,
+    val offline: Boolean,
+)
+
+private suspend fun loadSwap(
+    exerciseId: String,
+    loadExercises: suspend () -> List<Exercise>,
+    loadSimilar: suspend (String) -> List<Exercise>,
+    currentCatalog: List<Exercise>,
+): SwapReload {
+    val catalog = runCatching { loadExercises() }.getOrElse { currentCatalog }
+    return runCatching { loadSimilar(exerciseId) }.fold(
+        onSuccess = { SwapReload(catalog, it, offline = false) },
+        onFailure = { SwapReload(catalog, null, offline = true) },
+    )
+}
+
 /** The sheet's body, apart from the dialog so a Robolectric test can drive it. */
 @Composable
 internal fun SwapExerciseContent(
@@ -93,47 +113,36 @@ internal fun SwapExerciseContent(
     var suggestions by remember { mutableStateOf<List<Exercise>?>(null) }
     var offline by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    val onlyMine = LocalGymScope.current?.onlyMine
-    LaunchedEffect(exercise.exerciseId, onlyMine) {
-        catalog = loadExercises()
-        suggestions =
-            runCatching { loadSimilar(exercise.exerciseId) }
-                .getOrElse {
-                    offline = true
-                    emptyList()
-                }
+    var filters by remember { mutableStateOf(ExerciseFilters()) }
+    var requestToken by remember { mutableIntStateOf(0) }
+    val gymKey = LocalGymScope.current?.selection?.activeGymId ?: "none"
+    LaunchedEffect(exercise.exerciseId, gymKey) {
+        val token = ++requestToken
+        offline = false
+        val reload = loadSwap(exercise.exerciseId, loadExercises, loadSimilar, catalog)
+        if (token != requestToken) return@LaunchedEffect
+        catalog = reload.catalog
+        suggestions = reload.suggestions
+        offline = reload.offline
     }
     val current = catalog.firstOrNull { it.id == exercise.exerciseId }
     val fallback = remember(catalog, current) { samePrimary(catalog, current) }
-    val offered = catalog.filter { it.archivedAt == null }
+    val offered = remember(catalog) { catalog.filter { it.archivedAt == null } }
     val equipment = LocalGymEquipment.current
-    val shown =
-        (
-            if (query.isBlank()) {
-                (suggestions ?: fallback).filter { it.canSwapWith(exercise) }
-            } else {
-                searchResults(offered, exercise, query, actions.addNew)
-            }
-        ).rankedAt(equipment)
+    val swapCatalog =
+        remember(offered, suggestions, fallback, exercise) {
+            SwapCatalog(offered, suggestions ?: fallback, exercise)
+        }
+    val shown = swapCatalog.shown(query, filters, equipment, actions.addNew)
+    val equipmentFreeAvailable = remember(catalog) { catalog.hasEquipmentFreeData }
     Column {
-        GymFilterChip()
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            label = { Text(stringResource(R.string.swap_search)) },
-            singleLine = true,
-        )
+        ExerciseGymSelector()
+        SwapControls(query, { query = it }, filters, { filters = it }, equipmentFreeAvailable)
         if (offline) {
-            Text(
-                stringResource(R.string.swap_offline),
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Text(stringResource(R.string.swap_offline), style = MaterialTheme.typography.bodySmall)
         }
         if (shown.isEmpty()) {
-            Text(
-                stringResource(if (query.isBlank()) R.string.swap_empty else R.string.catalog_empty),
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            SwapEmpty(query, filters) { filters = ExerciseFilters() }
         }
         LazyColumn(Modifier.heightIn(max = 360.dp)) {
             items(shown, key = { it.id }) { candidate ->
@@ -147,20 +156,42 @@ internal fun SwapExerciseContent(
     }
 }
 
-/**
- * Explicit search reaches the whole catalog, not just the similar suggestions. Incompatible hits
- * stay visible when they can be added as a new exercise, after the compatible ones.
- */
-private fun searchResults(
-    offered: List<Exercise>,
-    exercise: DraftExercise,
+@Composable
+private fun SwapControls(
     query: String,
-    addNew: ((Exercise) -> Unit)?,
-): List<Exercise> {
-    val matches = filterExercises(offered, query).filter { it.exerciseMode() != ExerciseMode.Bike }
-    val swappable = matches.filter { it.canSwapWith(exercise) }
-    val addable = if (addNew == null) emptyList() else matches.filter { !it.canSwapWith(exercise) }
-    return swappable + addable
+    onQuery: (String) -> Unit,
+    filters: ExerciseFilters,
+    onFiltersChange: (ExerciseFilters) -> Unit,
+    equipmentFreeAvailable: Boolean,
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQuery,
+        label = { Text(stringResource(R.string.swap_search)) },
+        singleLine = true,
+    )
+    ExerciseFilterBar(filters, onFiltersChange, equipmentFreeAvailable)
+}
+
+@Composable
+private fun SwapEmpty(
+    query: String,
+    filters: ExerciseFilters,
+    onClearFilters: () -> Unit,
+) {
+    Text(
+        stringResource(
+            when {
+                !filters.isEmpty -> R.string.catalog_filter_empty
+                query.isBlank() -> R.string.swap_empty
+                else -> R.string.catalog_empty
+            },
+        ),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    if (!filters.isEmpty) {
+        TextButton(onClick = onClearFilters) { Text(stringResource(R.string.catalog_filter_clear)) }
+    }
 }
 
 @Composable
@@ -226,26 +257,4 @@ private fun Exercise.caption(): String {
             ?: muscleGroup
     val equipment = equipment?.let { stringResource(it.label()) }
     return if (equipment == null) muscle else muscle + " · " + equipment
-}
-
-/** The offline rule: same primary muscle and kind, the current exercise left out. */
-private fun samePrimary(
-    catalog: List<Exercise>,
-    current: Exercise?,
-): List<Exercise> {
-    if (current == null) return emptyList()
-
-    val primary =
-        current.muscles
-            .filter { it.role == MuscleRole.Primary }
-            .map { it.muscle }
-            .toSet()
-
-    return catalog.filter { candidate ->
-        candidate.id != current.id &&
-            candidate.kind == current.kind &&
-            candidate.kind != ExerciseKind.Bike &&
-            candidate.measure == current.measure &&
-            candidate.muscles.any { it.role == MuscleRole.Primary && it.muscle in primary }
-    }
 }

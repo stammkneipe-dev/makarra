@@ -299,7 +299,7 @@ struct SettingsView: View {
             NavigationLink {
                 GymsView(app: app)
             } label: {
-                LabeledContent("Studio", value: app.gymStore.active?.name ?? String(localized: "Keins"))
+                LabeledContent("Studio", value: studioValue)
             }
             .typeRole(.body)
             .accessibilityIdentifier("settings.studio")
@@ -311,6 +311,12 @@ struct SettingsView: View {
                 .foregroundStyle(Color.inkTertiary)
         }
         .listRowBackground(Color.surface)
+    }
+
+    private var studioValue: String {
+        if let active = app.gymStore.active { return active.name }
+        if app.gymStore.gyms.isEmpty { return String(localized: "Keins") }
+        return String(localized: "Keine Präferenz")
     }
 
     /// The fixed palette for one plate (ADR-029): swatch and name, never color-only.

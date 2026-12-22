@@ -45,6 +45,12 @@ export type Exercise = {
   muscles: readonly ExerciseMuscle[];
   /** Null when the snapshot has no usable equipment (ADR-013 addendum). */
   equipment: ExerciseEquipment | null;
+  /**
+   * Server-derived: true only for an explicit bodyweight strength exercise with no gear needs.
+   * Null/unknown equipment, cardio/bike, and bodyweight exercises needing a bar or bench are false.
+   * Additive and optional on the wire; old responses without it read as false.
+   */
+  equipment_free?: boolean;
   notes: string | null;
   /** Set: hidden from lists, still valid by id in sessions, plans, templates, and programs. */
   archived_at: string | null;

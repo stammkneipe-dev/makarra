@@ -7,6 +7,7 @@ import type { EquipmentNeeds } from "./equipment";
 import { fallbackNeeds } from "./equipment";
 import type { NeedsConfidence, Rule } from "./exercise-needs-rules";
 import { BALL_RULES, BASE_RULES, SUPPORT_RULES } from "./exercise-needs-rules";
+import { EXERCISE_NEEDS_OVERRIDES } from "./exercise-needs-overrides";
 
 export type { NeedsConfidence } from "./exercise-needs-rules";
 
@@ -84,4 +85,20 @@ export function exerciseNeeds(
   if (override !== undefined) return { kind: "mapped", needs: override, confidence: "override" };
 
   return ruleNeeds(exercise.name, exercise.equipment);
+}
+
+/** What an exercise needs to be marked `equipment_free`: a known strength row needing no gear. */
+export type EquipmentFreeSource = NeedsSource & { readonly kind: string };
+
+/**
+ * True only for an explicit bodyweight strength exercise with no gear needs. Null/unknown
+ * equipment, cardio, bike, unmapped rows and bodyweight rows needing a bar, bench or dip bars
+ * stay false (fail closed).
+ */
+export function isEquipmentFree(exercise: Readonly<EquipmentFreeSource>): boolean {
+  if (exercise.equipment !== "bodyweight" || exercise.kind !== "strength") return false;
+
+  const needs = exerciseNeeds(exercise, EXERCISE_NEEDS_OVERRIDES);
+
+  return needs.kind === "mapped" && needs.needs.length === 0;
 }

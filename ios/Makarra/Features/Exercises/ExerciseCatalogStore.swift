@@ -62,6 +62,16 @@ final class ExerciseCatalogStore {
         all.first { $0.id == id }
     }
 
+    /// True when the loaded summaries carry the Worker's optional `equipment_free` field. A cache or
+    /// Worker from before #436 omits it, so "Ohne Geräte" stays unavailable instead of guessing from
+    /// coarse `bodyweight`.
+    var supportsEquipmentFree: Bool {
+        all.contains { $0.equipmentFree != nil }
+    }
+
+    /// Loaded at least once; the filter bar can then explain that `equipment_free` is missing.
+    var isLoaded: Bool { phase.value != nil }
+
     func create(_ draft: OwnExerciseDraft, using app: LoginState) async -> CreateOutcome {
         do {
             let created = try await app.send(try encoded { () throws(UnencodableBody) in try .createExercise(draft) })

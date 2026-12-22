@@ -84,7 +84,7 @@ describe("exercise muscles", () => {
           " AND json_array_length(muscles) > 0" +
           " AND (SELECT count(*) FROM json_each(muscles) WHERE json_extract(value, '$.role') = 'primary') = 1",
       ),
-    ).toBe(741);
+    ).toBe(787);
     expect(
       await count(
         "SELECT count(*) AS n FROM exercises WHERE kind != 'strength' AND muscles != '[]'",
@@ -133,7 +133,7 @@ describe("muscle groups of the catalog", () => {
 
     const mismatched = rows.filter((row) => !primaryMatchesGroup(row));
 
-    expect(rows.length - mismatched.length).toBe(739);
+    expect(rows.length - mismatched.length).toBe(785);
     expect(mismatched.map((row) => row.id).toSorted()).toEqual([
       "bench-press-powerlifting",
       "bench-press-with-chains",

@@ -1,0 +1,276 @@
+{
+  "migration": "0051_catalog_equipment_corrections.sql",
+  "note": "Curated corrections for NULL catalog equipment, reviewed against free-exercise-db @ fe40028d and instructions. Needs stay in src/domain/exercise-needs-overrides.ts and -rules.ts. Unsupported cases stay NULL.",
+  "corrections": [
+    {
+      "id": "alternate-leg-diagonal-bound",
+      "expected_equipment": null,
+      "equipment": "bodyweight",
+      "basis": "source none; instructions need only floor"
+    },
+    {
+      "id": "ball-leg-curl",
+      "expected_equipment": null,
+      "equipment": "other",
+      "basis": "source and instructions exercise ball; needs exercise_ball"
+    },
+    {
+      "id": "bodyweight-flyes",
+      "expected_equipment": null,
+      "equipment": "barbell",
+      "basis": "source e-z curl bar; instructions use EZ bars; needs ez_bar/barbell"
+    },
+    {
+      "id": "bodyweight-walking-lunge",
+      "expected_equipment": null,
+      "equipment": "bodyweight",
+      "basis": "source none; instructions need only floor; existing override needs nothing"
+    },
+    {
+      "id": "carioca-quick-step",
+      "expected_equipment": null,
+      "equipment": "bodyweight",
+      "basis": "source none; instructions need only floor"
+    },
+    {
+      "id": "chest-stretch-on-stability-ball",
+      "expected_equipment": null,
+      "equipment": "other",
+      "basis": "instructions use exercise ball; override exercise_ball"
+    },
+    {
+      "id": "close-grip-ez-bar-curl-with-band",
+      "expected_equipment": null,
+      "equipment": "barbell",
+      "basis": "source e-z curl bar; instructions use EZ bar and band; needs ez_bar/barbell + bands"
+    },
+    {
+      "id": "close-grip-ez-bar-press",
+      "expected_equipment": null,
+      "equipment": "barbell",
+      "basis": "source e-z curl bar; instructions use EZ bar on flat bench; needs ez_bar/barbell + bench"
+    },
+    {
+      "id": "crunch-legs-on-exercise-ball",
+      "expected_equipment": null,
+      "equipment": "other",
+      "basis": "instructions use exercise ball; needs exercise_ball"
+    },
+    {
+      "id": "decline-push-up",
+      "expected_equipment": null,
+      "equipment": "bodyweight",
+      "basis": "source none; instructions use box/bench; needs decline_bench/adjustable_bench"
+    },
+    {
+      "id": "downward-facing-balance",
+      "expected_equipment": null,
+      "equipment": "other",
+      "basis": "source and instructions exercise ball; needs exercise_ball"
+    },
+    {
+      "id": "exercise-ball-crunch",
+      "expected_equipment": null,
+      "equipment": "other",
+      "basis": "source and instructions exercise ball; needs exercise_ball"
+    },
+    {
+      "id": "exercise-ball-pull-in",
+      "expected_equipment": null,
+      "equipment": "other",
+      "basis": "source and instructions exercise ball; needs exercise_ball"
+    },
+    {
+      "id": "ez-bar-curl",
+      "expected_equipment": null,
+      "equipment": "barbell",
+      "basis": "source e-z curl bar; needs ez_bar/barbell rule"
+    },
+    {
+      "id": "ez-bar-skullcrusher",
+      "expected_equipment": null,
+      "equipment": "barbell",
+      "basis": "source e-z curl bar; instructions use bench; needs ez_bar/barbell + bench"
+    },
+    {
+      "id": "hug-a-ball",
+      "expected_equipment": null,
+      "equipment": "other",
+      "basis": "instructions use exercise ball; override exercise_ball"
+    },
+    {
+      "id": "inverted-row",
+      "expected_equipment": null,
+      "equipment": "bodyweight",
+      "basis": "source none; instructions use bar in rack/smith machine; needs squat_rack/smith_machine/suspension_trainer"
+    },
+    {
+      "id": "iron-crosses-stretch",
+      "expected_equipment": null,
+      "equipment": "bodyweight",
+      "basis": "source none (0043); instructions need only floor"
+    },
+    {
+      "id": "kneeling-arm-drill",
+      "expected_equipment": null,
+      "equipment": "bodyweight",
+      "basis": "source none; instructions need only floor"
+    },
+    {
+      "id": "linear-3-part-start-technique",
+      "expected_equipment": null,
+      "equipment": "bodyweight",
+      "basis": "source none; instructions need only floor"
+    },
+    {
+      "id": "lying-close-grip-barbell-triceps-press-to-chin",
+      "expected_equipment": null,
+      "equipment": "barbell",
+      "basis": "source e-z curl bar; instructions use bar on flat bench; needs ez_bar/barbell + bench"
+    },
+    {
+      "id": "lying-triceps-press",
+      "expected_equipment": null,
+      "equipment": "barbell",
+      "basis": "source e-z curl bar; existing override ez_bar/barbell + bench"
+    },
+    {
+      "id": "mountain-climbers",
+      "expected_equipment": null,
+      "equipment": "bodyweight",
+      "basis": "source none; instructions need only floor; existing override needs nothing"
+    },
+    {
+      "id": "moving-claw-series",
+      "expected_equipment": null,
+      "equipment": "bodyweight",
+      "basis": "source none; instructions need only floor"
+    },
+    {
+      "id": "physioball-hip-bridge",
+      "expected_equipment": null,
+      "equipment": "other",
+      "basis": "source and instructions exercise ball; needs exercise_ball"
+    },
+    {
+      "id": "push-ups-with-feet-on-an-exercise-ball",
+      "expected_equipment": null,
+      "equipment": "other",
+      "basis": "source and instructions exercise ball; needs exercise_ball"
+    },
+    {
+      "id": "pyramid",
+      "expected_equipment": null,
+      "equipment": "other",
+      "basis": "instructions use exercise ball; override exercise_ball"
+    },
+    {
+      "id": "reverse-barbell-preacher-curls",
+      "expected_equipment": null,
+      "equipment": "barbell",
+      "basis": "source e-z curl bar; existing override ez_bar/barbell + preacher bench"
+    },
+    {
+      "id": "scapular-pull-up",
+      "expected_equipment": null,
+      "equipment": "bodyweight",
+      "basis": "source none; instructions use pull-up bar; needs pull_up_bar"
+    },
+    {
+      "id": "side-standing-long-jump",
+      "expected_equipment": null,
+      "equipment": "bodyweight",
+      "basis": "source none; instructions need only floor"
+    },
+    {
+      "id": "spider-curl",
+      "expected_equipment": null,
+      "equipment": "barbell",
+      "basis": "source e-z curl bar; existing override ez_bar/barbell + preacher/adjustable bench"
+    },
+    {
+      "id": "standing-lateral-stretch",
+      "expected_equipment": null,
+      "equipment": "bodyweight",
+      "basis": "source none (0043); instructions need only floor"
+    },
+    {
+      "id": "torso-rotation",
+      "expected_equipment": null,
+      "equipment": "other",
+      "basis": "instructions use exercise ball; override exercise_ball"
+    },
+    {
+      "id": "weighted-ball-hyperextension",
+      "expected_equipment": null,
+      "equipment": "other",
+      "basis": "source and instructions exercise ball; needs exercise_ball"
+    },
+    {
+      "id": "weighted-ball-side-bend",
+      "expected_equipment": null,
+      "equipment": "other",
+      "basis": "source and instructions exercise ball; needs exercise_ball"
+    }
+  ],
+  "unresolved": {
+    "medicine ball has no equipment id; other would need an inaccurate need": [
+      "backward-medicine-ball-throw",
+      "catch-and-overhead-throw",
+      "chest-push-from-3-point-stance",
+      "chest-push-multiple-response",
+      "chest-push-single-response",
+      "chest-push-with-run-release",
+      "medicine-ball-chest-pass",
+      "medicine-ball-full-twist",
+      "medicine-ball-scoop-throw",
+      "one-arm-medicine-ball-slam",
+      "overhead-slam",
+      "return-push-from-stance",
+      "standing-two-arm-overhead-throw",
+      "supine-chest-throw",
+      "supine-one-arm-overhead-throw",
+      "supine-two-arm-overhead-throw",
+      "weighted-crunches"
+    ],
+    "foam roll has no equipment id": [
+      "adductor",
+      "brachialis-smr",
+      "calves-smr",
+      "hamstring-smr",
+      "iliotibial-tract-smr",
+      "latissimus-dorsi-smr",
+      "lower-back-smr",
+      "peroneals-smr",
+      "piriformis-smr",
+      "quadriceps-smr",
+      "rhomboids-smr"
+    ],
+    "wall, chair, step, support, band or partner needed; no accurate equipment id": [
+      "adductor-groin",
+      "ankle-circles",
+      "calf-stretch-elbows-against-wall",
+      "calf-stretch-hands-against-wall",
+      "chair-lower-back-stretch",
+      "floor-glute-ham-raise",
+      "hamstring-stretch",
+      "linear-acceleration-wall-drill",
+      "one-arm-against-wall",
+      "prone-manual-hamstring",
+      "seated-calf-stretch",
+      "seated-hamstring",
+      "spinal-stretch",
+      "standing-gastrocnemius-calf-stretch"
+    ],
+    "cardio machine, rope or trail has no accurate equipment id": [
+      "elliptical",
+      "ergometer",
+      "jump-rope",
+      "rowing-machine",
+      "stair-climber",
+      "stationary-bike",
+      "trail-running-walking",
+      "treadmill"
+    ]
+  }
+}

@@ -36,6 +36,14 @@ fun ExerciseEquipment?.label(): Int =
         ExerciseEquipment.Other -> R.string.catalog_equipment_other
     }
 
+/** #436: the equipment filter shows the bodyweight option as "Ohne Geräte". */
+@StringRes
+fun ExerciseEquipment.filterLabel(): Int =
+    when (this) {
+        ExerciseEquipment.Bodyweight -> R.string.catalog_filter_no_equipment
+        else -> label()
+    }
+
 @StringRes
 fun ExerciseMeasure.label(): Int =
     when (this) {
