@@ -60,22 +60,22 @@ Aufruf:
   mise run android-maestro-live -- --help
 
 Ablauf:
-  1. prüft fail-closed, dass wrangler.jsonc und alle Aufrufe lokal bleiben (--local, kein --remote)
-  2. wendet alle Migrationen auf die lokale D1 unter <worktree>/.wrangler/state an
-  3. seedet deterministischen Testnutzer, ft_-Token und einen Plan für heute in lokale D1
-  4. startet wrangler dev auf 127.0.0.1:<port> und wartet auf /api/health
-  5. richtet adb reverse tcp:<port> tcp:<port> für das eine Gerät ein (Abbau im trap)
-  6. installiert die Live-Test-APK dev.stammkneipe.makarra.maestro.live und fährt Maestro lokal
-  7. prüft die Ergebnisse direkt über die lokale Worker-API
-  8. stoppt wrangler, entfernt adb reverse, Artefakte unter android/build/maestro-live/<ts>/
+  1. baut immer :app:assembleFossMaestroLive (bricht bei Build-Fehler ab, kein stale APK)
+  2. prüft fail-closed, dass wrangler.jsonc und alle Aufrufe lokal bleiben (--local, kein --remote)
+  3. wendet alle Migrationen auf die lokale D1 unter <worktree>/.wrangler/state an
+  4. seedet deterministischen Testnutzer, ft_-Token und einen Plan für heute in lokale D1
+  5. startet wrangler dev auf 127.0.0.1:<port> und wartet auf /api/health
+  6. richtet adb reverse tcp:<port> tcp:<port> für das eine Gerät ein (Abbau im trap)
+  7. installiert die Live-Test-APK dev.stammkneipe.makarra.maestro.live und fährt Maestro lokal
+  8. prüft die Ergebnisse direkt über die lokale Worker-API
+  9. stoppt wrangler, entfernt adb reverse, Artefakte unter android/build/maestro-live/<ts>/
 
 Umgebungsvariablen:
   MAKARRA_MAESTRO_LIVE_PORT       lokaler Port (Standard 8787)
   MAKARRA_MAESTRO_LIVE_STATE      lokales D1-Verzeichnis (Standard <worktree>/.wrangler/state)
-  MAKARRA_MAESTRO_LIVE_APK        abweichender APK-Pfad
+  MAKARRA_MAESTRO_LIVE_APK        abweichender APK-Pfad (Build läuft trotzdem)
   MAKARRA_MAESTRO_LIVE_FLOWS      abweichender Flow-Ordner (Standard android/maestro/live)
   MAKARRA_MAESTRO_LIVE_ARTIFACTS  abweichender Artefaktordner
-  MAKARRA_MAESTRO_LIVE_SKIP_BUILD=1  Gradle-Build im Task überspringen
   MAESTRO_BIN, MAESTRO_CACHE_DIR, ADB, AAPT2 wie bei android-maestro
 EOF
         exit 0
@@ -91,7 +91,30 @@ case "$port" in
 esac
 [ "$port" -ge 1 ] && [ "$port" -le 65535 ] || fail "Ungültiger Port: '$port'."
 
-[ -f "$apk" ] || fail "Live-Test-APK fehlt: $apk. Zuerst 'mise run android-maestro-live' oder 'cd android && ./gradlew :app:assembleFossMaestroLive' ausführen."
+if [ -z "${ANDROID_HOME:-}" ] && [ -d "$HOME/Library/Android/sdk" ]; then
+    export ANDROID_HOME="$HOME/Library/Android/sdk"
+fi
+
+java_is_21() {
+    [ -n "${1:-}" ] && [ -x "$1/bin/java" ] && "$1/bin/java" -version 2>&1 | head -n 1 | grep -q '"21\.'
+}
+if ! java_is_21 "${JAVA_HOME:-}"; then
+    for candidate in "$HOME/.local/share/mise/installs/java"/temurin-21* "$HOME/.local/share/mise/installs/java"/*21* "/Applications/Android Studio.app/Contents/jbr/Contents/Home"; do
+        if java_is_21 "$candidate"; then
+            export JAVA_HOME="$candidate"
+            break
+        fi
+    done
+fi
+if ! java_is_21 "${JAVA_HOME:-}"; then
+    fail "JDK 21 nicht gefunden. JAVA_HOME auf JDK 21 setzen (z. B. mise where java@temurin-21)."
+fi
+
+printf 'maestro-live: baue :app:assembleFossMaestroLive\n'
+if ! (cd "$android_dir" && ./gradlew --console=plain -q :app:assembleFossMaestroLive); then
+    fail "Build der Live-Test-APK (:app:assembleFossMaestroLive) fehlgeschlagen; kein Gerät berührt."
+fi
+[ -f "$apk" ] || fail "Live-Test-APK fehlt nach Build: $apk"
 [ -d "$flows_dir" ] || fail "Flow-Ordner fehlt: $flows_dir"
 flows=()
 while IFS= read -r flow; do
@@ -174,18 +197,6 @@ else
     [ -x "$maestro" ] || fail "Maestro-Binary fehlt nach Einrichtung: $maestro"
 fi
 
-java_is_21() {
-    [ -n "${1:-}" ] && [ -x "$1/bin/java" ] && "$1/bin/java" -version 2>&1 | head -n 1 | grep -q '"21\.'
-}
-if ! java_is_21 "${JAVA_HOME:-}"; then
-    for candidate in "$HOME/.local/share/mise/installs/java"/temurin-21* "$HOME/.local/share/mise/installs/java"/*21* "/Applications/Android Studio.app/Contents/jbr/Contents/Home"; do
-        if java_is_21 "$candidate"; then
-            export JAVA_HOME="$candidate"
-            break
-        fi
-    done
-fi
-
 mkdir -p "$artifacts"
 printf 'maestro-live: lokaler Worker, Port %s, D1 %s\n' "$port" "$state_dir"
 wrangler_local d1 migrations apply makarra --local --persist-to "$state_dir" --force >"$artifacts/migrations.log" 2>&1 || {
@@ -242,7 +253,11 @@ set +e
 status=$?
 set -e
 if [ "$status" -ne 0 ]; then
-    printf 'maestro-live: rot (Exit %s). Lokale Screenshots/Logs: %s\n' "$status" "$artifacts" >&2
+    if grep -q "Device server died" "$artifacts/junit.xml" 2>/dev/null || grep -q "Device server died" "$artifacts/debug/.maestro"/tests/*/maestro.log 2>/dev/null; then
+        printf 'maestro-live: Fehler: Maestro-Geräteserver ist gestorben (deviceInfo/UNAVAILABLE); kein Flow ist gelaufen. ADB/Gerät neu starten (adb kill-server, Gerät neu verbinden) und erneut versuchen. Artefakte: %s\n' "$artifacts" >&2
+    else
+        printf 'maestro-live: rot (Exit %s). Lokale Screenshots/Logs: %s\n' "$status" "$artifacts" >&2
+    fi
     exit "$status"
 fi
 node "$repo_root/scripts/verify-maestro-live.mjs" --base-url "http://127.0.0.1:$port" 2>&1 | tee "$artifacts/verify.log" || {

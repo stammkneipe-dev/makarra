@@ -364,6 +364,20 @@ class ViewModelLiveActions(
 }
 
 /**
+ * Whether [requestedPermissions] explicitly declares POST_NOTIFICATIONS. A null list means the package
+ * manager gave no answer, so production keeps asking; only an explicit list without it skips the ask.
+ */
+internal fun hasDeclaredNotificationPermission(requestedPermissions: List<String>?): Boolean =
+    requestedPermissions == null || Manifest.permission.POST_NOTIFICATIONS in requestedPermissions
+
+/**
+ * Whether the app declares POST_NOTIFICATIONS. A failed package-manager lookup keeps the production
+ * behaviour and asks for the permission; the live Maestro variant removes it and skips the request.
+ */
+internal fun notificationPermissionDeclared(lookup: () -> List<String>?): Boolean =
+    runCatching(lookup).getOrNull()?.let(::hasDeclaredNotificationPermission) ?: true
+
+/**
  * "Training starten". The first start asks for the notification permission the workout notification needs;
  * the workout starts whatever the answer, a refusal only hides the notification.
  */
@@ -377,17 +391,18 @@ private fun StartScreen(
 ) {
     val context = LocalContext.current
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onStart() }
-    // A variant without POST_NOTIFICATIONS (the live Maestro app) must start without a permission request.
+    // A variant without POST_NOTIFICATIONS (the live Maestro app) must start without a permission request;
+    // a lookup error keeps asking, as production always did.
     val declaresNotifications =
         remember(context) {
-            runCatching {
+            notificationPermissionDeclared {
                 context.packageManager
                     .getPackageInfo(
                         context.packageName,
                         PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()),
                     ).requestedPermissions
-                    ?.contains(Manifest.permission.POST_NOTIFICATIONS) != false
-            }.getOrDefault(true)
+                    ?.toList()
+            }
         }
     val start = {
         val granted =
