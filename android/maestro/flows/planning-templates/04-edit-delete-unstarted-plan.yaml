@@ -1,0 +1,45 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Edit the unstarted plan's reps and weight, save, verify the persisted card values,
+# then delete the plan and verify it leaves the list.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: planning-templates
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Plan
+- extendedWaitUntil:
+    visible: "Oberkörper A"
+    timeout: 10000
+- assertVisible: "1 × 8 · 60 kg"
+- assertVisible: "Bearbeiten"
+- assertVisible: "Löschen"
+- tapOn: "Bearbeiten"
+- extendedWaitUntil:
+    visible: "Einheit bearbeiten"
+    timeout: 10000
+- assertVisible: "Nur diese Einheit"
+- assertVisible: "1 Satz"
+- assertVisible: "8 Wiederholungen"
+- assertVisible: "60 kg"
+- assertVisible: "Pause 90 s"
+- tapOn: "Mehr: 8 Wiederholungen, Bankdrücken"
+- assertVisible: "9 Wiederholungen"
+- tapOn: "Mehr: 60 kg, Bankdrücken"
+- assertVisible: '62\.5 kg'
+- tapOn: "Sichern"
+- extendedWaitUntil:
+    visible: "Einheit gespeichert."
+    timeout: 10000
+- tapOn: "OK"
+- extendedWaitUntil:
+    visible: '1 × 9 · 62\.5 kg'
+    timeout: 10000
+- assertNotVisible: "1 × 8 · 60 kg"
+- tapOn: "Löschen"
+- extendedWaitUntil:
+    notVisible: "Oberkörper A"
+    timeout: 10000
+- assertNotVisible: '1 × 9 · 62\.5 kg'
