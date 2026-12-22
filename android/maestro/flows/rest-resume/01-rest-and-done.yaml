@@ -1,0 +1,36 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Live workout: completing a set keeps its targets in the done row, starts the rest tile
+# and moves the floating action to the next open set; skipping the rest removes the tile.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: rest-resume
+- extendedWaitUntil:
+    visible: "Maestro-Training"
+    timeout: 10000
+- assertVisible: "Bankdrücken"
+- assertVisible:
+    text: "8×"
+    below: "Bankdrücken · Satz 1"
+- assertVisible:
+    text: "60 kg"
+    below: "Bankdrücken · Satz 1"
+- assertVisible: "Bankdrücken · Satz 1 erledigen"
+- assertNotVisible: "Pause überspringen"
+
+- tapOn: "Bankdrücken · Satz 1 erledigen"
+- extendedWaitUntil:
+    visible: "Pause überspringen"
+    timeout: 5000
+- assertVisible: "Pause"
+- assertVisible: "8×"
+- assertVisible: "60 kg"
+- assertNotVisible: "Wiederholungen"
+
+# The rest tile belongs to the running rest; skip ends it and restores the finish action.
+- tapOn: "Pause überspringen"
+- extendedWaitUntil:
+    notVisible: "Pause überspringen"
+    timeout: 5000
+- assertVisible: "Training beenden"

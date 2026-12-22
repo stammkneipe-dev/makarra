@@ -1,0 +1,49 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Live workout: with one set done and one open, "Training vorzeitig beenden" asks first and
+# saves only the done set; the open set's target is absent from the saved history.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: rest-resume
+- extendedWaitUntil:
+    visible: "Maestro-Training"
+    timeout: 10000
+- tapOn: "Aktionen für Bankdrücken"
+- extendedWaitUntil:
+    visible: "Satz hinzufügen"
+    timeout: 5000
+- tapOn: "Satz hinzufügen"
+- extendedWaitUntil:
+    visible: "Satz 2"
+    timeout: 5000
+- tapOn: "Bankdrücken · Satz 1 erledigen"
+- extendedWaitUntil:
+    visible: "Pause überspringen"
+    timeout: 5000
+- tapOn: "Pause überspringen"
+- extendedWaitUntil:
+    notVisible: "Pause überspringen"
+    timeout: 5000
+- assertVisible: "Bankdrücken · Satz 2 erledigen"
+
+- tapOn: "Trainingsoptionen"
+- extendedWaitUntil:
+    visible: "Training vorzeitig beenden"
+    timeout: 5000
+- tapOn: "Training vorzeitig beenden"
+- extendedWaitUntil:
+    visible: "Training beenden?"
+    timeout: 5000
+- assertVisible: "Noch 1 Satz offen. Offene Sätze werden nicht gespeichert."
+- tapOn: "Beenden"
+- extendedWaitUntil:
+    visible: "Teilen"
+    timeout: 10000
+- tapOn: "OK"
+- runFlow: ../../subflows/history.yaml
+- extendedWaitUntil:
+    visible: "Bankdrücken"
+    timeout: 10000
+- assertVisible: "Satz 1: 8 × 60.0 kg"
+- assertNotVisible: "Satz 2"
