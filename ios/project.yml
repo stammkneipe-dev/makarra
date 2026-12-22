@@ -17,7 +17,7 @@ settings:
     SWIFT_TREAT_WARNINGS_AS_ERRORS: true
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     TARGETED_DEVICE_FAMILY: "1"
-    MARKETING_VERSION: "1.6"
+    MARKETING_VERSION: "1.7"
     # String Catalogs (issue #52): the compiler records every localizable literal in .stringsdata;
     # scripts/strings-sync.sh merges those into the catalogs.
     LOCALIZATION_PREFERS_STRING_CATALOGS: true
