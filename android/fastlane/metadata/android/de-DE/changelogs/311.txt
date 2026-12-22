@@ -1,0 +1,1 @@
+Ausdauer- und Triathlonpläne anzeigen. Eingabefelder korrigiert. Strava-Export vorbereitet.
