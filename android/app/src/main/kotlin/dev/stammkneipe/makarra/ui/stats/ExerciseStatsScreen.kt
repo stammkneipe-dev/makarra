@@ -29,6 +29,7 @@ import dev.stammkneipe.makarra.model.SetSnapshot
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.planning.FailureText
+import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.training.clock
 import dev.stammkneipe.makarra.ui.training.kg
 
@@ -80,7 +81,9 @@ private fun Bests(best: PersonalBest) {
     Text(stringResource(R.string.stats_best_title), style = MaterialTheme.typography.titleMedium)
     best.bestWeight?.let { BestRow(R.string.stats_best_weight, snapshot(it)) }
     best.bestReps?.let { BestRow(R.string.stats_best_reps, snapshot(it)) }
-    best.bestEpley1Rm?.let { BestRow(R.string.stats_best_e1rm, stringResource(R.string.stats_kg, kg(it))) }
+    best.bestEpley1Rm?.let {
+        BestRow(R.string.stats_best_e1rm, stringResource(R.string.stats_kg, kg(it, currentLocale())))
+    }
     best.bestDuration?.let { BestRow(R.string.stats_best_duration, it.durationS?.let(::clock) ?: snapshot(it)) }
     if (listOf(best.bestWeight, best.bestReps, best.bestEpley1Rm, best.bestDuration).all { it == null }) {
         Text(stringResource(R.string.stats_best_none), style = MaterialTheme.typography.bodyMedium)
@@ -89,7 +92,7 @@ private fun Bests(best: PersonalBest) {
 
 @Composable
 private fun snapshot(set: SetSnapshot): String =
-    stringResource(R.string.stats_set, kg(set.weightKg), set.reps) + " · " + set.performedOn.iso
+    stringResource(R.string.stats_set, kg(set.weightKg, currentLocale()), set.reps) + " · " + set.performedOn.iso
 
 @Composable
 private fun BestRow(
@@ -110,7 +113,11 @@ private fun HistoryRow(entry: HistoryEntry) {
         headlineContent = { Text(entry.performedOn.iso) },
         supportingContent = {
             val sets = entry.sets.joinToString(", ") { it.label(res) }
-            val e1rm = entry.e1rm?.let { "\n" + stringResource(R.string.stats_e1rm, kg(it.e1rmKg)) }.orEmpty()
+            val e1rm =
+                entry.e1rm
+                    ?.let {
+                        "\n" + stringResource(R.string.stats_e1rm, kg(it.e1rmKg, currentLocale()))
+                    }.orEmpty()
             Text(sets + e1rm)
         },
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),

@@ -89,6 +89,22 @@ class MirrorRepositoryTest {
         }
 
     @Test
+    fun endurancePlansRefreshAsksForTheRangeAndReplaces() =
+        runTest {
+            api.endurancePlansReply = { listOf(Rows.endurancePlan("e1")) }
+            mirror.refreshEndurance(CalendarDate("2026-12-08"), CalendarDate("2026-12-14"))
+            api.endurancePlansReply = { listOf(Rows.endurancePlan("e2")) }
+
+            mirror.refreshEndurance(CalendarDate("2026-12-15"), CalendarDate("2026-12-21"))
+
+            assertEquals(listOf(Rows.endurancePlan("e2")), mirror.endurancePlans())
+            assertEquals(
+                listOf("endurancePlans 2026-12-08..2026-12-14", "endurancePlans 2026-12-15..2026-12-21"),
+                api.calls,
+            )
+        }
+
+    @Test
     fun refreshToAnEmptyListEmptiesTheTable() =
         runTest {
             api.bodyweightReply = { listOf(Rows.bodyweight("w1")) }

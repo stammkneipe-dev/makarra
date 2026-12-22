@@ -1,0 +1,29 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Proves the nested-inset clipping: with the keyboard open, Sichern must stay visible above it.
+# Expected to fail until PhoneTabs/FormScaffold stop stacking the hidden tab bar under the IME.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: navigation-profile
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Fortschritt
+- extendedWaitUntil:
+    visible: "Übersicht"
+    timeout: 15000
+- tapOn: "Körper"
+- extendedWaitUntil:
+    visible: "Wiegungen"
+    timeout: 15000
+- tapOn: "Eintragen"
+- extendedWaitUntil:
+    visible: "Wiegen"
+    timeout: 10000
+- tapOn: "Gewicht in kg"
+- inputText: "72"
+- assertVisible:
+    text: "72"
+    below: "Wiegen"
+- assertVisible: "Sichern"

@@ -29,10 +29,16 @@ import java.time.format.DateTimeParseException
 import java.util.Locale
 
 /** One decimal at most, as the server sent it: `82.5`, `-0.3`. No further rounding (#163 step 1). */
-internal fun oneDecimal(value: Double): String = String.format(Locale.ROOT, "%.1f", value)
+internal fun oneDecimal(
+    value: Double,
+    locale: Locale = Locale.getDefault(),
+): String = String.format(locale, "%.1f", value)
 
 /** `+0.4` or `-1.2`; the sign says the direction. */
-internal fun signedOneDecimal(value: Double): String = (if (value > 0) "+" else "") + oneDecimal(value)
+internal fun signedOneDecimal(
+    value: Double,
+    locale: Locale = Locale.getDefault(),
+): String = (if (value > 0) "+" else "") + oneDecimal(value, locale)
 
 /** The picker works in UTC midnight milliseconds; a calendar day maps to its UTC midnight. */
 internal fun utcMillis(date: CalendarDate): Long? =

@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.model.ClockText
 import dev.stammkneipe.makarra.model.WeightText
 import dev.stammkneipe.makarra.ui.Dash
+import java.util.Locale
 
 internal val EDGE = Dash.pad
 internal val GAP = Dash.row
@@ -23,7 +24,10 @@ internal fun heavier(weightKg: Double?): Double = (weightKg ?: 0.0) + WEIGHT_STE
 internal fun lighter(weightKg: Double?): Double? = weightKg?.minus(WEIGHT_STEP_KG)?.takeIf { it > 0.0 }
 
 /** `82.5` or `80`. */
-internal fun kg(weightKg: Double): String = WeightText.display(weightKg)
+internal fun kg(
+    weightKg: Double,
+    locale: Locale = Locale.getDefault(),
+): String = WeightText.display(weightKg, locale)
 
 /** Seconds as `m:ss`, hours folded into minutes. */
 internal fun clock(seconds: Int): String = ClockText.mmss(seconds.toLong())

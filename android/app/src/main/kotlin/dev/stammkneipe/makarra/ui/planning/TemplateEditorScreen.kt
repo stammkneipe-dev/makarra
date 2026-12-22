@@ -228,7 +228,7 @@ private fun ExerciseCard(
                 if (!exercise.timed) {
                     val weightKg = first?.weightKg
                     val bodyweight = stringResource(R.string.planning_bodyweight)
-                    val weight = weightKg?.let { "${kg(it)} kg" } ?: bodyweight
+                    val weight = weightKg?.let { "${kg(it, currentLocale())} kg" } ?: bodyweight
                     Stepper(weight, name) { actions.weight(index, it) }
                 }
                 exercise.warmupSets.forEachIndexed { setIndex, set ->
@@ -386,7 +386,7 @@ private fun SetRow(
     Stepper(targetValue, spoken) { actions.setTarget(target.exerciseIndex, target.setIndex, it, target.warmup) }
     if (!exercise.timed) {
         val bodyweight = stringResource(R.string.planning_bodyweight)
-        val weight = set.weightKg?.let { "${kg(it)} kg" } ?: bodyweight
+        val weight = set.weightKg?.let { "${kg(it, currentLocale())} kg" } ?: bodyweight
         Stepper(weight, spoken) { actions.setWeight(target.exerciseIndex, target.setIndex, it, target.warmup) }
     }
 }

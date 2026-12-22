@@ -75,6 +75,7 @@ import dev.stammkneipe.makarra.ui.Stepper
 import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.effortValue
 import dev.stammkneipe.makarra.ui.kraftChipColors
+import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.rpeText
 import dev.stammkneipe.makarra.ui.setTypeLabel
 
@@ -460,7 +461,7 @@ internal fun weightText(weightKg: Double?): String =
     if (weightKg == null) {
         stringResource(R.string.training_bodyweight)
     } else {
-        stringResource(R.string.training_kg, kg(weightKg))
+        stringResource(R.string.training_kg, kg(weightKg, currentLocale()))
     }
 
 private const val RIR_MIN = 0

@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextClearance
@@ -100,7 +99,7 @@ class SetEntryUiTest {
         field.performTextInput("62,5")
         compose.waitForIdle()
         assertEquals(62.5, active(model).exercises[0].sets[0].weightKg)
-        compose.onNodeWithText("62.5 kg").assertIsDisplayed()
+        compose.onAllNodesWithText("62,5 kg").onFirst().assertIsDisplayed()
 
         // A step after typing reads the saved value, not the field's text.
         compose.onNodeWithContentDescription("1 kg mehr").performClick()
@@ -117,7 +116,7 @@ class SetEntryUiTest {
         field.performTextInput("1,25")
         compose.waitForIdle()
         assertEquals(1.25, active(model).exercises[0].sets[0].weightKg)
-        compose.onNodeWithText("1.25 kg").assertIsDisplayed()
+        compose.onAllNodesWithText("1,25 kg").onFirst().assertIsDisplayed()
     }
 
     @Test
