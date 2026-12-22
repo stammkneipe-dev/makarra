@@ -48,8 +48,10 @@ import dev.stammkneipe.makarra.network.AiReceipt
 import dev.stammkneipe.makarra.network.AiReply
 import dev.stammkneipe.makarra.network.AiStatus
 import dev.stammkneipe.makarra.network.AppApi
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.lang.reflect.Proxy
 
@@ -74,21 +76,19 @@ class MaestroApi(
     private val fixture: MaestroFixture,
 ) : AppApi by unsupported {
     private var sequence = 0
-    private val seeding = ThreadLocal.withInitial { false }
 
-    private fun checkOnline() {
-        if (fixture.offline && seeding.get() != true) throw ApiFailure.Network(IOException("maestro offline"))
+    private class SeedElement : kotlin.coroutines.AbstractCoroutineContextElement(Key) {
+        companion object Key : kotlin.coroutines.CoroutineContext.Key<SeedElement>
+    }
+
+    private suspend fun checkOnline() {
+        if (fixture.offline && currentCoroutineContext()[SeedElement] == null) {
+            throw ApiFailure.Network(IOException("maestro offline"))
+        }
     }
 
     /** Lets the harness prefill the in-memory mirror from the fixture even when the scene is offline. */
-    suspend fun <T> seed(block: suspend () -> T): T {
-        seeding.set(true)
-        return try {
-            block()
-        } finally {
-            seeding.set(false)
-        }
-    }
+    suspend fun <T> seed(block: suspend () -> T): T = withContext(SeedElement()) { block() }
 
     private fun notFound(): Nothing = throw ApiFailure.Http(404, ErrorBody(ErrorCode.NotFound, "maestro: not found", null))
 
