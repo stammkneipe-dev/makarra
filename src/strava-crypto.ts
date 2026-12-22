@@ -27,15 +27,17 @@ function fromBase64Url(text: string): Uint8Array | undefined {
 const encoder = new TextEncoder();
 
 /**
- * AES-GCM key from the dedicated token key, or from the client secret while no token key exists.
- * HKDF keeps the two inputs apart; the key never leaves as raw bytes.
+ * AES-GCM key from the dedicated token key. HKDF keeps it apart from every other use of the
+ * value; the key never leaves as raw bytes and the client secret is never an encryption key.
  */
 async function tokenKey(config: Readonly<StravaConfig>): Promise<CryptoKey> {
-  const secret = config.tokenKey ?? config.clientSecret;
-
-  const material = await crypto.subtle.importKey("raw", encoder.encode(secret), "HKDF", false, [
-    "deriveKey",
-  ]);
+  const material = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(config.tokenKey),
+    "HKDF",
+    false,
+    ["deriveKey"],
+  );
 
   return crypto.subtle.deriveKey(
     {

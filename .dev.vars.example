@@ -8,9 +8,8 @@ OIDC_ACCESS_CLIENT_SECRET=replace-with-the-access-client-secret
 # The MCP OAuth issuer must match the request origin. wrangler dev rewrites requests to the route
 # host unless started with: wrangler dev --local-upstream localhost:8787 --upstream-protocol http
 # OAUTH_ISSUER=http://localhost:8787
-# Strava export (ADR-044): without both client values every /strava route stays hidden.
+# Strava export (ADR-044): without all three values every /strava route stays hidden.
 # STRAVA_CLIENT_ID=replace-with-the-strava-client-id
 # STRAVA_CLIENT_SECRET=replace-with-the-strava-client-secret
-# STRAVA_REDIRECT_URI=http://localhost:8787/strava/callback
-# Optional dedicated encryption key for stored Strava tokens (else derived from the client secret)
 # STRAVA_TOKEN_KEY=replace-with-a-random-32-byte-value
+# STRAVA_REDIRECT_URI=http://localhost:8787/strava/callback
