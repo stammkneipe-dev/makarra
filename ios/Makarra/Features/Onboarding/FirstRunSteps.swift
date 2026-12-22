@@ -121,12 +121,9 @@ struct FirstRunHealth: View {
     }
 }
 
+/// The self path's last page: the local suggestion, no coach entry (the coach came earlier).
 struct FirstRunPlan: View {
     let model: FirstRunModel
-    @State private var coach = false
-    @State private var available: Bool?
-    @State private var local = false
-    @State private var preferences = ""
     @State private var opening: String?
 
     private var saving: Bool { model.finishState == .saving }
@@ -138,7 +135,6 @@ struct FirstRunPlan: View {
     var body: some View {
         Text("Dein Wochenziel: \(model.answers.frequency.weeklyTarget) Krafttrainings")
             .typeRole(.body)
-            .task { available = await AICoach.available(in: model.app) }
         Group {
             if let failure {
                 Text("Das Wochenziel konnte nicht gespeichert werden: \(failure.userMessage)")
@@ -147,33 +143,11 @@ struct FirstRunPlan: View {
                 Button("Ohne Speichern fortfahren") { model.skipFinish(opening: opening) }
                     .buttonStyle(.firstRunSecondary)
             } else {
-                if available == true {
-                    Text("Der KI-Coach berücksichtigt deine Erfahrung, Geräte und Trainingstage. Du entscheidest, ob du den Plan übernimmst.")
-                        .typeRole(.body)
-                        .fixedSize(horizontal: false, vertical: true)
-                    TextField("Ziel und Zeit pro Training (optional)", text: $preferences, axis: .vertical)
-                        .textFieldStyle(.roundedBorder).lineLimit(1...4)
-                    Button("Mit KI-Coach planen") { coach = true }
-                        .buttonStyle(.firstRunPrimary).disabled(preferences.utf16.count > 800)
-                    if !local {
-                        Button("Vorschlag ohne KI") { local = true }.buttonStyle(.firstRunSecondary)
-                    }
-                }
-                if local || available == false {
-                    localPlan
-                } else if available == nil {
-                    ProgressView()
-                }
+                localPlan
                 Button("Später entscheiden") { finish(nil) }.buttonStyle(.firstRunQuiet)
             }
         }
         .disabled(saving)
-        .sheet(isPresented: $coach) {
-            AICoach(app: model.app, answers: model.answers, preferences: preferences) {
-                opening = nil
-                await model.finish(opening: nil)
-            }
-        }
     }
 
     @ViewBuilder private var localPlan: some View {
@@ -192,6 +166,40 @@ struct FirstRunPlan: View {
     private func finish(_ id: String?) {
         opening = id
         Task { await model.finish(opening: id) }
+    }
+}
+
+/// "Wie willst du planen?": the coach first, self-planning always available, never stranded.
+struct FirstRunPlanChoice: View {
+    let model: FirstRunModel
+    @State private var available: Bool?
+    @State private var coach = false
+
+    var body: some View {
+        Text("Der KI-Coach fragt dich nach deinem Ziel und stellt dir einen Plan zusammen. Oder du planst selbst in drei kurzen Schritten.")
+            .typeRole(.body)
+            .task { available = await AICoach.available(in: model.app) }
+        Group {
+            if available == true {
+                Button("Mit KI-Coach planen") { coach = true }
+                    .buttonStyle(.firstRunPrimary)
+                    .accessibilityIdentifier("first-run-coach")
+                Button("Selbst planen") { model.step = .frequency }
+                    .buttonStyle(.firstRunSecondary)
+            } else {
+                if available == false {
+                    Text("Der KI-Coach ist gerade nicht erreichbar. Du kannst selbst planen.")
+                        .typeRole(.subhead).foregroundStyle(Color.inkSecondary)
+                }
+                Button("Selbst planen") { model.step = .frequency }
+                    .buttonStyle(.firstRunPrimary)
+            }
+        }
+        .sheet(isPresented: $coach) {
+            AICoach(app: model.app, kickoff: true) {
+                model.close()
+            }
+        }
     }
 }
 

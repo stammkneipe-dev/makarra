@@ -16,21 +16,40 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
-    /// Every step of the Einführung (#first-run), including the Health primer.
+    /// Every step of the Einführung (#first-run), including the Health primer and the plan choice.
     func testFirstRun() throws {
         for size in TextSize.allCases {
             let app = launch(.onboarding, size)
             let next = app.buttons["first-run-next"]
-            for step in 1...4 {
-                XCTAssertTrue(next.waitForExistence(timeout: 10))
-                try audit(app, "Einführung \(step)", size)
-                for _ in 0..<6 where !next.isHittable { app.swipeUp() }
-                next.tap()
-            }
+            let selfPlan = app.buttons["Selbst planen"]
+
+            XCTAssertTrue(next.waitForExistence(timeout: 10))
+            try audit(app, "Einführung 1", size)
+            next.tap()
+
+            XCTAssertTrue(app.staticTexts["Apple Health"].waitForExistence(timeout: 5))
+            try audit(app, "Einführung 2", size)
+            next.tap()
+            XCTAssertTrue(next.waitForExistence(timeout: 5))
+            next.tap()
+
+            XCTAssertTrue(app.staticTexts["Wie willst du planen?"].waitForExistence(timeout: 5))
+            try audit(app, "Einführung 3", size)
+            for _ in 0..<6 where !selfPlan.isHittable { app.swipeUp() }
+            selfPlan.tap()
+
+            XCTAssertTrue(app.staticTexts["Wie oft pro Woche?"].waitForExistence(timeout: 5))
+            try audit(app, "Einführung 4", size)
             for _ in 0..<6 where !next.isHittable { app.swipeUp() }
             next.tap()
-            XCTAssertTrue(app.buttons["Später entscheiden"].waitForExistence(timeout: 10))
+
+            XCTAssertTrue(app.staticTexts["Erfahrung und Geräte"].waitForExistence(timeout: 5))
             try audit(app, "Einführung 5", size)
+            for _ in 0..<6 where !next.isHittable { app.swipeUp() }
+            next.tap()
+
+            XCTAssertTrue(app.staticTexts["Dein Plan"].waitForExistence(timeout: 5))
+            try audit(app, "Einführung 6", size)
         }
     }
 

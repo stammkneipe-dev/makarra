@@ -409,7 +409,7 @@ struct FirstRunOutcomeTests {
         #expect(!sync.isConnected(.workouts))
         #expect(!sync.isConnected(.bodyMass))
         model.declineHealth()
-        #expect(model.step == .plan)
+        #expect(model.step == .planChoice)
         #expect(!sync.isConnected(.workouts))
     }
 

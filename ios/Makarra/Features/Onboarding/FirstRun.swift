@@ -2,14 +2,15 @@ import Foundation
 
 /// The steps of the first-run Einführung, in the order Android shares (docs/android/PLAN.md).
 enum FirstRunStep: Int, CaseIterable, Sendable {
-    case welcome = 1, frequency, profile, health, plan
+    case welcome = 1, health, planChoice, frequency, profile, plan
 
     var title: String {
         switch self {
         case .welcome: String(localized: "Willkommen bei Makarra")
+        case .health: String(localized: "Apple Health")
+        case .planChoice: String(localized: "Wie willst du planen?")
         case .frequency: String(localized: "Wie oft pro Woche?")
         case .profile: String(localized: "Erfahrung und Geräte")
-        case .health: String(localized: "Apple Health")
         case .plan: String(localized: "Dein Plan")
         }
     }

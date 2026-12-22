@@ -9,6 +9,7 @@ struct CoachTurn: Identifiable, Equatable {
     let id = UUID()
     let message: String
     let answers: ProgramAnswers?
+    let kickoff: Bool
     var reply: CoachReplyState
 
     var card: CoachCard? {
@@ -29,7 +30,7 @@ struct CoachConversation {
 
     mutating func load(_ history: CoachHistory) {
         turns = history.turns.map {
-            CoachTurn(message: $0.message, answers: nil, reply: .answered(text: $0.reply, card: nil))
+            CoachTurn(message: $0.message, answers: nil, kickoff: false, reply: .answered(text: $0.reply, card: nil))
         }
     }
 
@@ -41,8 +42,8 @@ struct CoachConversation {
     }
 
     @discardableResult
-    mutating func start(_ message: String, answers: ProgramAnswers? = nil) -> CoachTurn {
-        let turn = CoachTurn(message: message, answers: answers, reply: .waiting(nil))
+    mutating func start(_ message: String, answers: ProgramAnswers? = nil, kickoff: Bool = false) -> CoachTurn {
+        let turn = CoachTurn(message: message, answers: answers, kickoff: kickoff, reply: .waiting(nil))
         turns.append(turn)
         return turn
     }
@@ -50,7 +51,7 @@ struct CoachConversation {
     mutating func retry() -> CoachTurn? {
         guard let last = turns.last, case .failed = last.reply else { return nil }
         turns.removeLast()
-        return start(last.message, answers: last.answers)
+        return start(last.message, answers: last.answers, kickoff: last.kickoff)
     }
 
     /// Only a completed response with a new proposal can supersede an earlier one.

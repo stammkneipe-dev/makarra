@@ -43,7 +43,7 @@ struct FirstRunTests {
 
     @Test func onlyHealthCannotBeSkipped() {
         #expect(FirstRunStep.allCases.filter { !$0.isSkippable } == [.health])
-        #expect(FirstRunStep.allCases.map(\.rawValue) == [1, 2, 3, 4, 5])
+        #expect(FirstRunStep.allCases.map(\.rawValue) == [1, 2, 3, 4, 5, 6])
     }
 
     @Test func requestTimeoutReturnsWhenTheOperationCompletes() async {
@@ -164,7 +164,7 @@ struct FirstRunHealthHangTests {
         await waitUntil { health.waiting }
         #expect(model.health == .running)
         model.declineHealth()
-        #expect(model.step == .plan)
+        #expect(model.step == .planChoice)
         #expect(model.health != .running)
         #expect(!sync.isConnected(.workouts) && !sync.isConnected(.bodyMass))
         request.cancel()
@@ -205,7 +205,7 @@ struct FirstRunHealthHangTests {
         model.declineHealth()
         health.answerLate(true)
         await request.value
-        #expect(model.step == .plan)
+        #expect(model.step == .planChoice)
         #expect(model.health == .failed)
         #expect(!sync.isConnected(.workouts) && !sync.isConnected(.bodyMass))
     }
