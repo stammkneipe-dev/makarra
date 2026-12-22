@@ -58,6 +58,11 @@ enum DemoLaunch: String {
         ProcessInfo.processInfo.environment["MAKARRA_DEMO_HEALTH_HANG"] == "1"
     }
 
+    /// The intro's coach is reported unavailable, so the plan choice falls back to self-planning.
+    static var coachOff: Bool {
+        ProcessInfo.processInfo.environment["MAKARRA_DEMO_COACH_OFF"] == "1"
+    }
+
     static var extraExercises: Int {
         ProcessInfo.processInfo.environment["MAKARRA_DEMO_EXERCISES"].flatMap(Int.init) ?? 0
     }
@@ -572,6 +577,8 @@ private struct DemoAPI {
         let segments = path.split(separator: "/").map(String.init)
         if let body = DemoPlanEdits.shared.body(path: path, demo: demo) { return body }
         switch segments {
+        case ["api", "coach", "status"] where demo == .onboarding && DemoLaunch.coachOff:
+            return #"{"available":false,"consent":false,"provider":null}"#
         case ["api", "coach", "status"] where demo == .onboarding:
             return #"{"available":true,"consent":false,"provider":{"id":"demo","name":"Demo","region":"US","privacy":"https://example.org","zdr":true}}"#
         case ["api", "coach", "status"]:

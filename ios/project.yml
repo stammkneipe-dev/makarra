@@ -170,6 +170,22 @@ targets:
         SWIFT_EMIT_LOC_STRINGS: false
         GENERATE_INFOPLIST_FILE: true
         TEST_TARGET_NAME: Makarra
+  # Device-safe end-to-end intro tests, launched offline with MAKARRA_DEMO. Kept out of the
+  # check.sh/a11y.sh audit scheme so the coordinator runs them on the iPhone and simulator.
+  MakarraDeviceUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: MakarraDeviceUITests
+    dependencies:
+      - target: Makarra
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.stammkneipe.makarra.deviceuitests
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_EMIT_LOC_STRINGS: false
+        GENERATE_INFOPLIST_FILE: true
+        TEST_TARGET_NAME: Makarra
 schemes:
   Makarra:
     build:
@@ -194,6 +210,17 @@ schemes:
       region: DE
       targets:
         - MakarraUITests
+  MakarraDeviceUITests:
+    build:
+      targets:
+        Makarra: all
+        MakarraDeviceUITests: [test]
+    test:
+      config: Debug
+      language: de
+      region: DE
+      targets:
+        - MakarraDeviceUITests
   MakarraWatch:
     build:
       targets:
