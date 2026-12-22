@@ -4,8 +4,10 @@ appId: dev.stammkneipe.makarra.maestro
 # ASCII input/backspace are hardware key events, not Gboard composition; see docs/android/maestro.md.
 # Field assertions use the editor caption as anchor and the rendered unit, because the
 # accessibility tree exposes "12×"/"1234 kg" and contains AOSP keyboard keys as nodes.
-- launchApp:
-    clearState: true
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: live-set-entry
 - assertVisible: "8×"
 - assertVisible: "60 kg"
 

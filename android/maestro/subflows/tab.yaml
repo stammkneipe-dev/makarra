@@ -1,0 +1,4 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Shared bottom-navigation tap; pass TAB (Heute, Plan, Coach, Fortschritt).
+- tapOn: ${TAB}

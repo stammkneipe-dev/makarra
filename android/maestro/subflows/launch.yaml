@@ -1,0 +1,7 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Shared launch: clears app state and passes the scene folder name as a launch intent extra.
+- launchApp:
+    clearState: true
+    arguments:
+      scene: ${SCENE}

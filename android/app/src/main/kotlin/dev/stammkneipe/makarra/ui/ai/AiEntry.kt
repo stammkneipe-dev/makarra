@@ -47,7 +47,7 @@ import androidx.compose.ui.window.DialogProperties
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.network.AiAnswers
 import dev.stammkneipe.makarra.network.AiProvider
-import dev.stammkneipe.makarra.network.OkHttpMakarraApi
+import dev.stammkneipe.makarra.network.CoachApi
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.LocalProfileAccess
 import dev.stammkneipe.makarra.ui.ProminentButton
@@ -56,7 +56,7 @@ import dev.stammkneipe.makarra.ui.onboarding.ProgramAnswers
 import dev.stammkneipe.makarra.ui.onboarding.label
 import kotlinx.coroutines.launch
 
-internal val LocalAiApi = staticCompositionLocalOf<OkHttpMakarraApi?> { null }
+internal val LocalAiApi = staticCompositionLocalOf<CoachApi?> { null }
 private const val MESSAGE_LIMIT = 1000
 private const val FOLLOW_SLACK = 48
 

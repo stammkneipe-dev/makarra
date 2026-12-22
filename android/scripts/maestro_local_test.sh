@@ -97,6 +97,23 @@ run_expect_fail unauthorized-device "Kein nutzbares Android-Gerät"
 printf 'List of devices attached\nPIXEL6A\tdevice product:a model:Pixel_6 device:a transport_id:1\nPIXEL6B\tdevice product:b model:Pixel_6 device:b transport_id:2\n' > "$devices_file"
 run_expect_fail ambiguous-device "Mehrdeutige Geräteauswahl"
 
+# 4b. Unbekannter Bereich bricht vor jedem adb-Aufruf ab.
+: > "$adb_log"
+if MAKARRA_MAESTRO_ARTIFACTS="$tmp/artifacts-missing-area" "$runner" -- missing-area >"$tmp/missing-area.out" 2>"$tmp/missing-area.err"; then
+    printf 'FAIL missing-area: Runner war grün
+' >&2
+    exit 1
+fi
+grep -q "Bereich fehlt" "$tmp/missing-area.err" || { printf 'FAIL missing-area: Meldung fehlt
+' >&2; cat "$tmp/missing-area.err" >&2; exit 1; }
+if [ -s "$adb_log" ]; then
+    printf 'FAIL missing-area: adb wurde vor der Bereichsprüfung aufgerufen
+' >&2
+    exit 1
+fi
+printf 'ok   missing-area
+'
+
 # 5. Ein Gerät: installiert nur die Test-APK und ruft Maestro lokal mit dem Flow-Ordner auf.
 printf 'List of devices attached\nPIXEL6TEST\tdevice product:a model:Pixel_6 device:a transport_id:1\n' > "$devices_file"
 : > "$adb_log"
@@ -115,3 +132,24 @@ if grep -qE 'dev\.stammkneipe\.makarra([^.]|$)' "$adb_log" "$maestro_log"; then
     exit 1
 fi
 printf 'ok   happy-path\n'
+# 6. Teilmenge: -- <area> übergibt nur Bereichs-Flows, nie Subflows oder Szenen.
+: > "$adb_log"
+: > "$maestro_log"
+if ! "$runner" -- live-set-entry >"$tmp/subset.out" 2>"$tmp/subset.err"; then
+    printf 'FAIL subset: Runner rot
+' >&2
+    cat "$tmp/subset.out" "$tmp/subset.err" >&2
+    exit 1
+fi
+grep -q '01-live-set-reps-weight.yaml' "$maestro_log" || { printf 'FAIL subset: Flow 1 fehlt
+' >&2; exit 1; }
+grep -q '02-set-entry-guards.yaml' "$maestro_log" || { printf 'FAIL subset: Flow 2 fehlt
+' >&2; exit 1; }
+if grep -qE 'subflows/|scene\.json' "$maestro_log"; then
+    printf 'FAIL subset: Subflow oder Szene wurde als Flow übergeben
+' >&2
+    cat "$maestro_log" >&2
+    exit 1
+fi
+printf 'ok   subset
+'

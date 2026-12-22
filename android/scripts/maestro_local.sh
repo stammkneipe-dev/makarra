@@ -27,14 +27,20 @@ case "${1:-}" in
 Lokale Android-Maestro-Regression (nur ein verbundenes Testgerät, keine Cloud).
 
 Aufruf:
-  mise run android-maestro
+  mise run android-maestro                 # alle Bereiche unter android/maestro/flows/<area>/
+  mise run android-maestro -- live-set-entry   # nur ein Bereich
+  mise run android-maestro -- -- <area>        # ebenso mit explizitem Trenner
   mise run android-maestro -- --help
 
 Ablauf des Tasks:
   1. baut :app:assembleFossMaestro (isolierte Test-APK, App-ID dev.stammkneipe.makarra.maestro)
-  2. prüft die App-ID der APK und genau ein Gerät im Zustand "device" (sonst Abbruch)
+  2. prüft die App-ID/Launcher-Activity der APK und genau ein Gerät im Zustand "device"
   3. installiert nur die Test-APK und startet Maestro ausschließlich lokal
   4. legt Fehler-Screenshots/Logs unter android/build/maestro/<zeitstempel>/ ab
+
+Szenen: android/maestro/flows/<area>/scene.json wird als Asset <area>/scene.json gebündelt;
+der gemeinsame Subflow android/maestro/subflows/launch.yaml übergibt scene=<area> als Intent-Extra.
+Weitere Bereiche: einen Ordner mit scene.json + Flow-YAML anlegen; keine Kotlin-Änderung nötig.
 
 Umgebungsvariablen:
   MAKARRA_MAESTRO_APK       anderer APK-Pfad (muss die Test-App-ID haben)
@@ -52,15 +58,38 @@ EOF
         exit 0
         ;;
 esac
-[ "$#" -eq 0 ] || fail "Unbekannte Argumente: $* (siehe --help)"
+
+if [ "${1:-}" = "--" ]; then
+    shift
+fi
+areas=()
+for area in "$@"; do
+    [ -n "$area" ] && areas+=("$area")
+done
+if [ "${#areas[@]}" -gt 0 ]; then
+    for area in "${areas[@]}"; do
+        case "$area" in
+            *[!A-Za-z0-9_-]*) fail "Ungültiger Bereich: '$area' (nur Buchstaben, Ziffern, _ und -)." ;;
+        esac
+        [ -d "$flows_dir/$area" ] || fail "Bereich fehlt: $flows_dir/$area"
+    done
+fi
 
 [ -f "$apk" ] || fail "Test-APK fehlt: $apk. Zuerst 'mise run android-maestro' oder 'cd android && ./gradlew :app:assembleFossMaestro' ausführen."
 [ -d "$flows_dir" ] || fail "Flow-Ordner fehlt: $flows_dir"
 flows=()
-while IFS= read -r flow; do
-    [ -n "$flow" ] && flows+=("$flow")
-done < <(find "$flows_dir" -maxdepth 1 -type f -name '*.yaml' | sort)
-[ "${#flows[@]}" -gt 0 ] || fail "Keine Maestro-Flows in $flows_dir gefunden."
+if [ "${#areas[@]}" -gt 0 ]; then
+    for area in "${areas[@]}"; do
+        while IFS= read -r flow; do
+            [ -n "$flow" ] && flows+=("$flow")
+        done < <(find "$flows_dir/$area" -maxdepth 1 -type f -name '*.yaml' | sort)
+    done
+else
+    while IFS= read -r flow; do
+        [ -n "$flow" ] && flows+=("$flow")
+    done < <(find "$flows_dir" -mindepth 2 -maxdepth 2 -type f -name '*.yaml' | sort)
+fi
+[ "${#flows[@]}" -gt 0 ] || fail "Keine Maestro-Flows unter $flows_dir/<area>/ gefunden."
 
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
 adb_bin="${ADB:-$sdk/platform-tools/adb}"

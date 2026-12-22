@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Local-only Maestro harness (docs/android/maestro.md). Merged only into the opt-in "maestro"
-  build type: application id dev.stammkneipe.makarra.maestro. Every production component and
-  dangerous permission is removed, so this APK cannot open the real app graph, network, alarms,
-  widgets or Health Connect. The FileProvider keeps its app-id-derived authority (.maestro.files).
+  build type: application id dev.stammkneipe.makarra.maestro. Production components and dangerous
+  permissions are removed; MaestroActivity subclasses MakarraActivity only to inject the in-memory
+  scene graph, so this APK cannot open the real account, network, alarms, widgets or Health Connect.
+  The FileProvider keeps its app-id-derived authority (.maestro.files).
 -->
 <!-- tools:ignore MissingClass: removed library components exist only in the merged library
      manifests, not as compile-time classes of this module; the entries are removal markers. -->

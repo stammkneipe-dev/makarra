@@ -6,7 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.stammkneipe.makarra.network.OkHttpMakarraApi
+import dev.stammkneipe.makarra.network.CoachApi
 import dev.stammkneipe.makarra.ui.TabContent
 
 /**
@@ -14,7 +14,7 @@ import dev.stammkneipe.makarra.ui.TabContent
  * entry, so the draft, a streaming answer and a pending card survive and nothing is sent again.
  */
 internal class CoachViewModel(
-    api: OkHttpMakarraApi,
+    api: CoachApi,
 ) : ViewModel() {
     val model = AiModel(api, viewModelScope, suggestion = "", answers = null)
 
@@ -25,10 +25,10 @@ internal class CoachViewModel(
 }
 
 /** The chat as a tab root, with the existing consent, streaming, history, proposals and errors. */
-fun coachTab(api: OkHttpMakarraApi): TabContent = TabContent(start = { CoachRoot(api) })
+fun coachTab(api: CoachApi): TabContent = TabContent(start = { CoachRoot(api) })
 
 @Composable
-private fun CoachRoot(api: OkHttpMakarraApi) {
+private fun CoachRoot(api: CoachApi) {
     val coach: CoachViewModel = viewModel { CoachViewModel(api) }
     AiScreen(coach.model, close = null, finish = {}, modifier = Modifier.statusBarsPadding())
 }

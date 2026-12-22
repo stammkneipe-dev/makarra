@@ -7,8 +7,10 @@ appId: dev.stammkneipe.makarra.maestro
 # above the editor shows the same string. Field assertions therefore sit below the editor
 # caption. Bare digits are avoided in negative assertions because AOSP keyboard keys are also
 # accessibility nodes.
-- launchApp:
-    clearState: true
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: live-set-entry
 - assertVisible: "Maestro-Training"
 - assertVisible: "Bankdrücken"
 - assertVisible: "8×"
@@ -96,7 +98,8 @@ appId: dev.stammkneipe.makarra.maestro
 - assertVisible: "Training beenden?"
 - assertVisible: "Alle Sätze erledigt."
 - tapOn: "Beenden"
-- assertVisible: "Maestro-Beleg"
-- assertVisible: "MAESTRO-SAVED exercises=1"
-- assertVisible: "MAESTRO-SAVED exercise=bench-press sets=1"
-- assertVisible: "MAESTRO-SAVED set=1 reps=1 kg=62.5"
+- assertVisible: "Teilen"
+- tapOn: "OK"
+- runFlow: ../../subflows/history.yaml
+- assertVisible: "Bankdrücken"
+- assertVisible: "Satz 1: 1 × 62.5 kg"

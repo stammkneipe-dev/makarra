@@ -116,6 +116,9 @@ android {
         }
     }
 
+    // The Maestro scene files live beside their flow under android/maestro/flows/<area>/.
+    sourceSets.getByName("maestro").assets.srcDir("../maestro/flows")
+
     buildFeatures {
         compose = true
         buildConfig = true

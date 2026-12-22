@@ -26,7 +26,6 @@ import dev.stammkneipe.makarra.model.Idempotent
 import dev.stammkneipe.makarra.model.IssuedToken
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.Measurement
-import dev.stammkneipe.makarra.model.MeasurementApi
 import dev.stammkneipe.makarra.model.MeasurementList
 import dev.stammkneipe.makarra.model.MeasurementTrend
 import dev.stammkneipe.makarra.model.Muscle
@@ -136,25 +135,24 @@ class OkHttpMakarraApi(
     private val clientVersion: ClientVersion,
     private val onOutdated: (ApiFailure.ClientOutdated) -> Unit = {},
     private val client: OkHttpClient = OkHttpClient(),
-) : MakarraApi,
-    MeasurementApi {
+) : AppApi {
     private val base: HttpUrl = baseUrl.toHttpUrl()
     private val coachClient by lazy {
         client.newBuilder().readTimeout(COACH_SECONDS, java.util.concurrent.TimeUnit.SECONDS).build()
     }
 
-    suspend fun aiStatus(): AiStatus = get(AiStatus.serializer(), "api", "coach", "status")
+    override suspend fun aiStatus(): AiStatus = get(AiStatus.serializer(), "api", "coach", "status")
 
-    suspend fun aiHistory(): AiHistory = get(AiHistory.serializer(), "api", "coach", "history")
+    override suspend fun aiHistory(): AiHistory = get(AiHistory.serializer(), "api", "coach", "history")
 
-    suspend fun aiClear(revoke: Boolean) = delete("api", "coach", if (revoke) "consent" else "history")
+    override suspend fun aiClear(revoke: Boolean) = delete("api", "coach", if (revoke) "consent" else "history")
 
-    suspend fun aiConsent(provider: AiProvider): AiReceipt =
+    override suspend fun aiConsent(provider: AiProvider): AiReceipt =
         call(Route("PUT", path("api", "coach", "consent"), body = buildJsonObject { put("provider", provider.id) })) {
             decode(AiReceipt.serializer(), it)
         }
 
-    suspend fun aiSend(
+    override suspend fun aiSend(
         text: String,
         answers: AiAnswers?,
     ): AiReply =
@@ -167,7 +165,7 @@ class OkHttpMakarraApi(
      * that still answers JSON yields one [CoachEvent.Done]. `503 coach_offline` and a transport failure
      * end in [CoachEvent.Failed]; any other non-2xx (consent missing, validation) throws [ApiFailure].
      */
-    fun aiStream(
+    override fun aiStream(
         text: String,
         answers: AiAnswers?,
     ): Flow<CoachEvent> =
@@ -197,7 +195,7 @@ class OkHttpMakarraApi(
         throw failure
     }
 
-    suspend fun aiDecision(
+    override suspend fun aiDecision(
         card: AiCard,
         accept: Boolean,
     ): AiReceipt {
