@@ -1,0 +1,23 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Today lists the planned workout; "Starten" opens the live workout prefilled with
+# the plan's title, exercise, planned reps and weight.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: planning-templates
+- extendedWaitUntil:
+    visible: "Oberkörper A"
+    timeout: 10000
+- assertVisible: "Übungen: 1 · Geplant"
+- assertVisible: "Bankdrücken"
+- assertVisible: "1 × 8 · 60 kg"
+- assertVisible: "Starten"
+- tapOn: "Starten"
+- extendedWaitUntil:
+    visible: "Bankdrücken · Satz 1"
+    timeout: 10000
+- assertVisible: "Oberkörper A"
+- assertVisible: "8×"
+- assertVisible: "60 kg"
+- assertVisible: "Training beenden"

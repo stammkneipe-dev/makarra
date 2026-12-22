@@ -1,0 +1,59 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Plan tab lists plain templates and weekly routines, opens the routines dialog, and
+# pauses the routine through its switch; the paused routine leaves today's active card.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: planning-templates
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Plan
+- extendedWaitUntil:
+    visible: "Mein Trainingsplan"
+    timeout: 10000
+- assertVisible: "Bein-Routine.*"
+- assertVisible: 'Routinen \(1\)'
+- tapOn: 'Routinen \(1\)'
+- assertVisible: "Routinen"
+- assertVisible: "Di.* · Fr.*"
+- assertVisible: "Neue Routine"
+- tapOn: "Schließen"
+- scrollUntilVisible:
+    element:
+      text: "Vorlagen und Routinen"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Push-Vorlage"
+- assertVisible: "Vorlage ohne feste Tage"
+- scrollUntilVisible:
+    element:
+      text: "Routine Bein-Routine aktiv"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Bein-Routine"
+- assertVisible: "Di.*, Fr.*"
+- tapOn: "Routine Bein-Routine aktiv"
+- scrollUntilVisible:
+    element:
+      text: "Mein Trainingsplan"
+    direction: UP
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Noch kein Trainingsplan."
+    timeout: 10000
+- assertNotVisible: 'Routinen \(1\)'
+- assertVisible: "Routine anlegen"
+- scrollUntilVisible:
+    element:
+      text: "Push-Vorlage"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Vorlage ohne feste Tage"
+- scrollUntilVisible:
+    element:
+      text: "Routine Bein-Routine aktiv"
+    direction: DOWN
+    timeout: 10000
+- assertVisible: "Bein-Routine"

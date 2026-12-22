@@ -1,0 +1,58 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# "Training planen" picks the plain template, saves it for today, chooses "Später",
+# and the Plan list shows the persisted plan with the template's exercise and values.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: planning-templates
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Plan
+- extendedWaitUntil:
+    visible: "Mein Trainingsplan"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Training planen"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Training planen"
+- extendedWaitUntil:
+    visible: "Meine Vorlagen"
+    timeout: 10000
+- assertVisible: "Push-Vorlage"
+- assertVisible: "Bankdrücken"
+- assertVisible: "Leer"
+- tapOn: "Push-Vorlage"
+- extendedWaitUntil:
+    visible: "Wann"
+    timeout: 10000
+- assertVisible: "Push-Vorlage"
+- assertVisible: "Bankdrücken"
+- assertVisible: "1 Satz"
+- assertVisible: "8 Wiederholungen"
+- assertVisible: "60 kg"
+- assertVisible: "Pause 90 s"
+- tapOn: "Sichern"
+- extendedWaitUntil:
+    visible: "Plan für heute gespeichert"
+    timeout: 10000
+- tapOn: "Später"
+- scrollUntilVisible:
+    element:
+      text: "Mein Trainingsplan"
+    direction: UP
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Push-Vorlage"
+    direction: DOWN
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Übungen: 1 · Geplant"
+    timeout: 10000
+- assertVisible: "Einzeltermin"
+- assertVisible: "1 × 8 · 60 kg"
+- assertVisible: "Oberkörper A"

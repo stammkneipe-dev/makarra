@@ -1,0 +1,57 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Select tomorrow in the week strip, plan a day from "Leer", pick an exercise, name it
+# and save; the filtered day shows the new plan with its default 3 x 8 bodyweight sets.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: planning-templates
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Plan
+- extendedWaitUntil:
+    visible: "Mein Trainingsplan"
+    timeout: 10000
+- tapOn: "^9$"
+- scrollUntilVisible:
+    element:
+      text: "Training planen"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Training planen"
+- extendedWaitUntil:
+    visible: "Leer"
+    timeout: 10000
+- tapOn: "Leer"
+- extendedWaitUntil:
+    visible: "Füge mindestens eine Übung hinzu."
+    timeout: 10000
+- assertVisible: "Wann"
+- assertVisible: "Datum"
+- tapOn: "Übung hinzufügen"
+- extendedWaitUntil:
+    visible: "Kniebeuge"
+    timeout: 10000
+- tapOn: "Kniebeuge"
+- extendedWaitUntil:
+    visible: "3 Sätze"
+    timeout: 10000
+- assertVisible: "Kniebeuge"
+- assertVisible: "8 Wiederholungen"
+- assertVisible: "Körpergewicht"
+- assertVisible: "Pause 120 s"
+- tapOn: "^Training$"
+- eraseText: 8
+- inputText: "Beintag"
+- hideKeyboard
+- assertVisible: "Beintag"
+- tapOn: "Sichern"
+- extendedWaitUntil:
+    visible: "Beintag"
+    timeout: 10000
+- assertVisible: "Übungen: 1 · Geplant"
+- assertVisible: "Einzeltermin"
+- assertVisible: 'Mittwoch, 9\.? Dez\.?'
+- assertVisible: "Kniebeuge"
+- assertVisible: "3 × 8"
