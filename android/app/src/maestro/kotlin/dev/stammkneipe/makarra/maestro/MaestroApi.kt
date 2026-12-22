@@ -93,9 +93,28 @@ class MaestroApi(
     private fun notFound(): Nothing = throw ApiFailure.Http(404, ErrorBody(ErrorCode.NotFound, "maestro: not found", null))
 
     private fun nextId(prefix: String): String {
-        sequence += 1
-        return "$prefix-$sequence"
+        val taken = existingIds()
+        var id: String
+        do {
+            sequence += 1
+            id = "$prefix-$sequence"
+        } while (id in taken)
+        return id
     }
+
+    private fun existingIds(): Set<String> =
+        buildSet {
+            addAll(fixture.exercises.map { it.id })
+            addAll(fixture.gyms.map { it.id })
+            addAll(fixture.plans.map { it.id })
+            addAll(fixture.templates.map { it.id })
+            addAll(fixture.endurancePlans.map { it.id })
+            addAll(fixture.bodyweight.map { it.id })
+            addAll(fixture.sessions.map { it.id })
+            addAll(fixture.measurements.map { it.id })
+            addAll(fixture.tokens.map { it.id })
+            fixture.draft?.let { add(it.clientRequestId) }
+        }
 
     override suspend fun profile(): Profile {
         checkOnline()
