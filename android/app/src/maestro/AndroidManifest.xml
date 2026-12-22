@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Local-only Maestro harness (docs/android/maestro.md). Merged only into the opt-in "maestro"
+  build type: application id dev.stammkneipe.makarra.maestro. Every production component and
+  dangerous permission is removed, so this APK cannot open the real app graph, network, alarms,
+  widgets or Health Connect. The FileProvider keeps its app-id-derived authority (.maestro.files).
+-->
+<!-- tools:ignore MissingClass: removed library components exist only in the merged library
+     manifests, not as compile-time classes of this module; the entries are removal markers. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="MissingClass">
+
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <!-- POST_NOTIFICATIONS stays declared for shared main code; MaestroActivity never requests it or posts. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" tools:node="remove" />
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" tools:node="remove" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_EXERCISE" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.WRITE_EXERCISE" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.WRITE_HEART_RATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.WRITE_ACTIVE_CALORIES_BURNED" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_DISTANCE" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.WRITE_DISTANCE" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_WEIGHT" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.WRITE_WEIGHT" tools:node="remove" />
+    <!-- Also drop network-state/wake-lock that WorkManager and Glance pull in from libraries. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
+
+    <application
+        android:label="Makarra Maestro"
+        tools:replace="android:label">
+        <activity
+            android:name="dev.stammkneipe.makarra.MakarraActivity"
+            tools:node="remove" />
+        <activity
+            android:name="dev.stammkneipe.makarra.ui.health.HealthRationaleActivity"
+            tools:node="remove" />
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            tools:node="remove" />
+        <service
+            android:name="dev.stammkneipe.makarra.training.WorkoutService"
+            tools:node="remove" />
+        <receiver
+            android:name="dev.stammkneipe.makarra.training.RestAlarmReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="dev.stammkneipe.makarra.ui.settings.ReminderReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="dev.stammkneipe.makarra.ui.settings.ReminderBootReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="dev.stammkneipe.makarra.widget.WeekWidgetReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="dev.stammkneipe.makarra.widget.WeightWidgetReceiver"
+            tools:node="remove" />
+
+        <!-- Library components merged from dependencies: remove every one, especially the
+             exported Health Connect SDK service, WorkManager/Glance/Room/profileinstaller
+             components and the androidx.startup provider. Only our activity and FileProvider stay. -->
+        <service
+            android:name="androidx.health.platform.client.impl.sdkservice.HealthDataSdkService"
+            tools:node="remove" />
+        <activity
+            android:name="androidx.glance.appwidget.action.ActionTrampolineActivity"
+            tools:node="remove" />
+        <activity
+            android:name="androidx.glance.appwidget.action.InvisibleActionTrampolineActivity"
+            tools:node="remove" />
+        <receiver
+            android:name="androidx.glance.appwidget.action.ActionCallbackBroadcastReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="androidx.glance.appwidget.UnmanagedSessionReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="androidx.glance.appwidget.MyPackageReplacedReceiver"
+            tools:node="remove" />
+        <service
+            android:name="androidx.glance.appwidget.GlanceRemoteViewsService"
+            tools:node="remove" />
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            tools:node="remove" />
+        <service
+            android:name="androidx.work.impl.background.systemalarm.SystemAlarmService"
+            tools:node="remove" />
+        <service
+            android:name="androidx.work.impl.background.systemjob.SystemJobService"
+            tools:node="remove" />
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            tools:node="remove" />
+        <receiver
+            android:name="androidx.work.impl.utils.ForceStopRunnable$BroadcastReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy"
+            tools:node="remove" />
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy"
+            tools:node="remove" />
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy"
+            tools:node="remove" />
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy"
+            tools:node="remove" />
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.RescheduleReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver"
+            tools:node="remove" />
+        <receiver
+            android:name="androidx.work.impl.diagnostics.DiagnosticsReceiver"
+            tools:node="remove" />
+        <service
+            android:name="androidx.core.widget.RemoteViewsCompatService"
+            tools:node="remove" />
+        <service
+            android:name="androidx.room.MultiInstanceInvalidationService"
+            tools:node="remove" />
+        <receiver
+            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+            tools:node="remove" />
+
+        <activity
+            android:name="dev.stammkneipe.makarra.maestro.MaestroActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
