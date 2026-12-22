@@ -15,9 +15,7 @@ struct KraftWeekSection: View {
                     }
                     WeeksChart(weeks: Array(response.weeks.suffix(8)), target: response.target)
                 } header: {
-                    Text("Deine Woche")
-                        .font(.headline)
-                        .foregroundStyle(Color.ink)
+                    SectionTitle(title: "Deine Woche")
                 }
                 .listRowBackground(Color.surface)
             } else {
@@ -64,21 +62,17 @@ private struct WeekSummary: View {
     let target: Int
     /// Grows with the `display` digits inside it, which scale relative to `.largeTitle`.
     @ScaledMetric(relativeTo: .largeTitle) private var ring = Theme.Size.ring
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Two columns at body sizes; one column once the scaled minimum exceeds the row width.
+    @ScaledMetric(relativeTo: .largeTitle) private var columnMin: CGFloat = 120
 
     var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: Theme.Space.cardGap) {
-                    ringView
-                    label
-                }
-            } else {
-                HStack(spacing: Theme.Space.section) {
-                    ringView
-                    label
-                }
-            }
+        LazyVGrid(
+            columns: [GridItem(.adaptive(minimum: columnMin), alignment: .leading)],
+            alignment: .leading,
+            spacing: Theme.Space.cardGap
+        ) {
+            ringView
+            label
         }
         .padding(.vertical, Theme.Space.row)
     }
@@ -95,14 +89,15 @@ private struct WeekSummary: View {
             Text("\(current.strengthSessions)/\(target)")
                 .font(.system(.largeTitle, design: .rounded, weight: .bold))
                 .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
                 .padding(Theme.Size.ringTrack * 1.5)
                 .contentTransition(.numericText())
+                .accessibilityRepresentation { EmptyView() }
+                .accessibilityHidden(true)
         }
         .frame(width: ring, height: ring)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Kraft diese Woche: \(current.strengthSessions) von \(target)")
+        .accessibilityValue(current.metTarget ? Text("Ziel erreicht") : Text(""))
     }
 
     private var label: some View {
@@ -110,10 +105,14 @@ private struct WeekSummary: View {
             Text("Kraft diese Woche")
                 .font(.subheadline)
                 .foregroundStyle(Color.ink)
+                .accessibilityRepresentation { EmptyView() }
+                .accessibilityHidden(true)
             if current.metTarget {
                 Text("Ziel erreicht")
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(Color.kraftInk)
+                    .accessibilityRepresentation { EmptyView() }
+                    .accessibilityHidden(true)
             }
         }
     }

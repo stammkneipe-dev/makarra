@@ -20,19 +20,19 @@ struct SpontaneousTraining: View {
 
     @ViewBuilder
     private var tiles: some View {
-        tile("Freies Training", detail: "Übungen selbst wählen", identifier: "start-free", action: startFree) {
+        tile(String(localized: "Freies Training"), detail: String(localized: "Übungen selbst wählen"), identifier: "start-free", action: startFree) {
             Image(systemName: "dumbbell")
                 .font(.largeTitle)
                 .foregroundStyle(Color.kraftInk)
         }
-        tile("Muskelgruppen", detail: "Nach Körperregion", identifier: "open-muscle-builder", action: chooseMuscles) {
+        tile(String(localized: "Muskelgruppen"), detail: String(localized: "Nach Körperregion"), identifier: "open-muscle-builder", action: chooseMuscles) {
             BodyMapPreview()
         }
     }
 
     private func tile(
-        _ title: LocalizedStringKey,
-        detail: LocalizedStringKey,
+        _ title: String,
+        detail: String,
         identifier: String,
         action: @escaping () -> Void,
         @ViewBuilder art: () -> some View
@@ -63,8 +63,11 @@ struct SpontaneousTraining: View {
                     .strokeBorder(Color.hairline)
             }
             .contentShape(.rect)
+            .accessibilityRepresentation { EmptyView() }
+            .accessibilityHidden(true)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(title), \(detail)")
         .accessibilityIdentifier(identifier)
         .accessibilityHint(String(localized: "Doppeltippen, um zu starten"))
     }

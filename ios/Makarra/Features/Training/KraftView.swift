@@ -261,6 +261,7 @@ private struct PlanOverview: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .contentMargins(.bottom, 120, for: .scrollContent)
         }
     }
 
@@ -275,7 +276,7 @@ private struct PlanOverview: View {
                     EndurancePlanCard(plan: plan)
                 }
             } header: {
-                Text("Ausdauer").font(.headline).foregroundStyle(Color.ink)
+                SectionTitle(title: "Ausdauer")
             }
             .listRowBackground(Color.surface)
         }
@@ -289,7 +290,7 @@ private struct PlanOverview: View {
             )
             .padding(.vertical, Theme.Space.unit)
         } header: {
-            Text("Spontan trainieren").font(.headline).foregroundStyle(Color.ink)
+            SectionTitle(title: "Spontan trainieren")
         }
         .listRowBackground(Color.surface)
     }

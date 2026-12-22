@@ -187,10 +187,18 @@ struct SettingsView: View {
                 }
                 limitationToggles(binding)
                 let title: LocalizedStringKey = settings.profileSaved ? "Gespeichert" : "Speichern"
-                Button(title) {
+                Button {
                     let current = binding.wrappedValue
                     Task { await settings.saveProfile(current) }
+                } label: {
+                    Text(title)
+                        .font(.body)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityRepresentation { EmptyView() }
+                        .accessibilityHidden(true)
                 }
+                .accessibilityLabel(Text(title))
             } header: {
                 Text("Profil").foregroundStyle(Color.ink)
             }
@@ -369,8 +377,7 @@ struct SettingsView: View {
             }
             .typeRole(.body)
             VStack(spacing: Theme.Space.row) {
-                settingToggle("Bildschirm im Training an lassen", isOn: $keepScreenOn)
-                    .accessibilityIdentifier("settings.keep-screen-on")
+                settingToggle("Bildschirm im Training an lassen", isOn: $keepScreenOn, identifier: "settings.keep-screen-on")
                 Divider()
                 settingToggle("Aufwärmsätze vorschlagen", isOn: $suggestWarmups)
                 Divider()
@@ -380,23 +387,31 @@ struct SettingsView: View {
             }
             .toggleStyle(.switch)
         } header: {
-            Text("Training")
-                .foregroundStyle(Color.ink)
+            SectionTitle(title: "Training")
         } footer: {
             Text("Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft. Aufwärmsätze vorschlagen setzt vor jede Kraftübung mit Gewicht leere Stange, 50, 70 und 85 % des Arbeitsgewichts. Aufwärmsätze zählen nicht in Bestleistungen und Statistiken. Bildschirm im Training an lassen verhindert, dass der Bildschirm während eines laufenden Trainings dimmt oder sperrt. Das kostet mehr Akku. Im Energiesparmodus oder mit adaptiver Energie kann iOS das Gerät trotzdem schlafen lassen; mit der Seitentaste sperrst du jederzeit.")
                 .font(.caption)
                 .foregroundStyle(Color.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .listRowBackground(Color.surface)
     }
 
-    /// The body text style wraps beside the switch at large sizes instead of clipping to one line.
-    private func settingToggle(_ title: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
-        Toggle(isOn: isOn) {
+    /// The visible label wraps beside the switch; the switch carries the label for VoiceOver and
+    /// the audit, so the text is not read twice.
+    private func settingToggle(_ title: LocalizedStringKey, isOn: Binding<Bool>, identifier: String = "") -> some View {
+        HStack(spacing: Theme.Space.row) {
             Text(title)
                 .font(.body)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityRepresentation { EmptyView() }
+                .accessibilityHidden(true)
+            Spacer(minLength: Theme.Space.row)
+            Toggle(isOn: isOn) { EmptyView() }
+                .labelsHidden()
+                .accessibilityLabel(Text(title))
+                .accessibilityIdentifier(identifier)
         }
     }
 

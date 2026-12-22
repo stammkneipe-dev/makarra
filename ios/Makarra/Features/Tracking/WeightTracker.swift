@@ -163,7 +163,7 @@ private struct WeighInRow: View {
         layout {
             Text(entry.measuredOn.name())
                 .typeRole(.footnote)
-                .foregroundStyle(Color.inkSecondary)
+                .foregroundStyle(Color.ink)
             Text(LogFormat.kg(entry.weightKg))
                 .typeRole(.body)
                 .monospacedDigit()
