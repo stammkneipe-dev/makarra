@@ -40,13 +40,14 @@ describe("stretching and cardio catalog (0043)", () => {
     ]);
   });
 
-  it("logs a held stretch as a time set and keeps it out of muscle volume", async () => {
+  it("logs a held stretch as a time set without adding strength volume", async () => {
     expect(await row("childs-pose")).toMatchObject({
       name_de: "Kindhaltung",
       kind: "strength",
       measure: "time",
       equipment: "bodyweight",
-      muscles: "[]",
+      // 0052 stores the same primary the server already derived from muscle_group=back.
+      muscles: '[{"muscle":"back","role":"primary"}]',
     });
     expect(await row("arm-circles")).toMatchObject({ measure: "reps", equipment: "bodyweight" });
     expect(await row("adductor-groin")).toMatchObject({ equipment: null });
