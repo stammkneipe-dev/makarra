@@ -1,0 +1,16 @@
+appId: dev.stammkneipe.makarra.maestro.live
+---
+# Launch the live harness and sign in through the real API-token paste path.
+- runFlow:
+    file: launch.yaml
+- tapOn: "Mit API-Token anmelden"
+- tapOn: "API-Token"
+- inputText: "ft_MaestroLiveToken0123456789abcdefghijklmnopq"
+- tapOn: "Token prüfen"
+- extendedWaitUntil:
+    visible: "Heute"
+    timeout: 30000
+# Signed out before, empty local state after: the Today overview (not a restored draft) is visible.
+- extendedWaitUntil:
+    visible: "Freies Training"
+    timeout: 20000

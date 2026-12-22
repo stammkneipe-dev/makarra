@@ -114,10 +114,23 @@ android {
             versionNameSuffix = "-maestro"
             matchingFallbacks += listOf("debug")
         }
+        // Live local Maestro harness (docs/android/maestro.md): separate app id and manifest in
+        // src/maestroLive, real OkHttp against a local Wrangler Worker on 127.0.0.1 only.
+        create("maestroLive") {
+            initWith(getByName("maestro"))
+            applicationIdSuffix = ".maestro.live"
+            versionNameSuffix = "-maestro-live"
+            matchingFallbacks += listOf("maestro", "debug")
+        }
     }
 
     // The Maestro scene files live beside their flow under android/maestro/flows/<area>/.
     sourceSets.getByName("maestro").assets.srcDir("../maestro/flows")
+    // Only the minimal in-memory graph seam is shared. The live variant must never compile
+    // src/maestro/kotlin: no MaestroApi, scene fixtures, fake drafts or fake tokens.
+    sourceSets.getByName("maestro").kotlin.srcDir("src/maestroShared/kotlin")
+    sourceSets.getByName("maestroLive").kotlin.srcDir("src/maestroShared/kotlin")
+    sourceSets.getByName("maestroLive").assets.srcDir("../maestro/live")
 
     buildFeatures {
         compose = true

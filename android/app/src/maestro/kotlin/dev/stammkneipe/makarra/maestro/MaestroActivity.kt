@@ -9,6 +9,10 @@ import dev.stammkneipe.makarra.AppGraph
 import dev.stammkneipe.makarra.MakarraActivity
 import dev.stammkneipe.makarra.data.MakarraDatabase
 import dev.stammkneipe.makarra.health.HealthAccess
+import dev.stammkneipe.makarra.health.NoHealthSink
+import dev.stammkneipe.makarra.maestro.shared.MemoryReminder
+import dev.stammkneipe.makarra.maestro.shared.MemoryTokenStore
+import dev.stammkneipe.makarra.maestro.shared.MemoryTrainingPrefs
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.training.EffectHandler
 import dev.stammkneipe.makarra.ui.home.MemoryEquipmentStore
@@ -54,7 +58,7 @@ class MaestroActivity : MakarraActivity() {
         val graph =
             AppGraph(
                 context = applicationContext,
-                tokenStore = MemoryTokenStore(),
+                tokenStore = MemoryTokenStore(MAESTRO_TOKEN),
                 baseUrl = "https://maestro.invalid",
                 db = db,
                 http = OkHttpClient.Builder().addInterceptor(DenyNetworkInterceptor).build(),
