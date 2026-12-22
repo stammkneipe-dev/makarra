@@ -1,0 +1,37 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Live workout: "Satz hinzufügen" appends a copied work set; expanding it offers
+# "Satz entfernen", which drops only that open set and keeps the original.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: rest-resume
+- extendedWaitUntil:
+    visible: "Maestro-Training"
+    timeout: 10000
+- assertVisible: "Satz 1"
+- assertNotVisible: "Satz 2"
+
+- tapOn: "Aktionen für Bankdrücken"
+- extendedWaitUntil:
+    visible: "Satz hinzufügen"
+    timeout: 5000
+- assertVisible: "Aufwärmsatz hinzufügen"
+- tapOn: "Satz hinzufügen"
+- extendedWaitUntil:
+    visible: "Satz 2"
+    timeout: 5000
+- assertVisible: "Satz 1"
+- assertVisible: "8×"
+- assertVisible: "60 kg"
+
+- tapOn: "Satz 2"
+- extendedWaitUntil:
+    visible: "Satz entfernen"
+    timeout: 5000
+- tapOn: "Satz entfernen"
+- extendedWaitUntil:
+    notVisible: "Satz 2"
+    timeout: 5000
+- assertVisible: "Satz 1"
+- assertVisible: "Bankdrücken · Satz 1 erledigen"

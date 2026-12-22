@@ -1,0 +1,51 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Live workout: RPE steps from unset to 1 on the first increase, then in 0.5 steps to RPE 8.
+# The rated set stays done, finishes, and the saved history line shows the rating.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: rest-resume
+- extendedWaitUntil:
+    visible: "Maestro-Training"
+    timeout: 10000
+- tapOn: "Satzoptionen"
+- extendedWaitUntil:
+    visible: "RPE höher"
+    timeout: 5000
+- assertVisible: "RPE niedriger"
+- tapOn: "RPE höher"
+- extendedWaitUntil:
+    visible: "RPE 1"
+    timeout: 5000
+- repeat:
+    times: 14
+    commands:
+      - tapOn: "RPE höher"
+- extendedWaitUntil:
+    visible: "RPE 8"
+    timeout: 5000
+
+- tapOn: "Bankdrücken · Satz 1 erledigen"
+- extendedWaitUntil:
+    visible: "Pause überspringen"
+    timeout: 5000
+- tapOn: "Pause überspringen"
+- extendedWaitUntil:
+    notVisible: "Pause überspringen"
+    timeout: 5000
+- tapOn: "Training beenden"
+- extendedWaitUntil:
+    visible: "Training beenden?"
+    timeout: 5000
+- assertVisible: "Alle Sätze erledigt."
+- tapOn: "Beenden"
+- extendedWaitUntil:
+    visible: "Teilen"
+    timeout: 10000
+- tapOn: "OK"
+- runFlow: ../../subflows/history.yaml
+- extendedWaitUntil:
+    visible: "Bankdrücken"
+    timeout: 10000
+- assertVisible: "Satz 1: 8 × 60.0 kg · RPE 8"
