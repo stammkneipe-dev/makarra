@@ -1,7 +1,9 @@
 import SwiftUI
 
 /// "Übung tauschen" in the live workout (issue #276): the API's ranked suggestions, the cached
-/// catalog filtered by primary muscle when offline, and the whole catalog while searching.
+/// catalog filtered by primary muscle when offline, and the whole compatible catalog while
+/// searching. The shared gym switcher and compact filters (#363, #436) stay beside the search
+/// field; changing gym refreshes suggestions and ranking without dropping query, filters or sets.
 struct SwapExerciseSheet: View {
     let app: LoginState
     let exercise: WorkoutDraft.DraftExercise
@@ -12,9 +14,8 @@ struct SwapExerciseSheet: View {
     @State private var offline = false
     @State private var loading = true
     @State private var query = ""
-    @State private var gymOnly = true
-    @State private var serverList: [ExerciseSummary]?
-    @State private var filterFailed = false
+    @State private var filter = ExerciseCatalogFilter()
+    @State private var suggestionRequest = 0
 
     var body: some View {
         NavigationStack {
@@ -33,78 +34,81 @@ struct SwapExerciseSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() }
+                        .accessibilityIdentifier("sheet.cancel")
                 }
             }
             .safeAreaInset(edge: .top, spacing: 0) {
-                if app.gymStore.active != nil {
-                    Toggle("Nur mein Gym", isOn: $gymOnly)
-                        .typeRole(.subhead)
-                        .padding(.horizontal, Theme.Space.edge)
-                        .padding(.vertical, Theme.Space.row)
-                        .background(Color.paper)
-                }
+                ExerciseFilterBar(app: app, filter: $filter)
             }
             .task {
                 await app.exerciseCatalog.load(using: app)
-                await app.gymStore.load(using: app)
-                await reloadGymList()
-                await load()
             }
-            .onChange(of: gymOnly) { _, _ in Task { await reloadGymList() } }
-        }
-    }
-
-    private func reloadGymList() async {
-        guard gymOnly, app.gymStore.active != nil else {
-            serverList = nil
-            filterFailed = false
-            return
-        }
-        do {
-            serverList = try await app.send(.exerciseSummaries(includeArchived: false, gymActive: true)).exercises
-            filterFailed = false
-        } catch {
-            serverList = nil
-            filterFailed = true
+            .task(id: app.gymStore.preferenceKey) {
+                await app.gymStore.load(using: app)
+                await app.gymStore.refreshActiveExercises(using: app)
+                await loadSuggestions()
+            }
         }
     }
 
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     @ViewBuilder private var suggestionsSection: some View {
-        if loading {
+        if loading && suggestions.isEmpty {
             Section { ProgressView() }
         } else if offline {
-            Section {
-                ForEach(offlineExercises) { candidate in
-                    row(candidate, shared: nil, lastUsedOn: nil)
-                }
-            } header: {
-                Text("Ähnliche Übungen")
-            } footer: {
-                Text("Offline: Übungen mit demselben Hauptmuskel aus dem gespeicherten Katalog.")
-            }
-        } else if suggestions.isEmpty {
-            Section {
-                ContentUnavailableView {
-                    Label("Keine ähnliche Übung", systemImage: "magnifyingglass")
-                } description: {
-                    Text("Such eine Übung im ganzen Katalog.")
+            if offlineCandidates.isEmpty {
+                emptySection(similar: true)
+            } else {
+                Section {
+                    ForEach(offlineCandidates) { candidate in
+                        row(candidate, shared: nil, lastUsedOn: nil)
+                    }
+                } header: {
+                    Text("Ähnliche Übungen")
+                } footer: {
+                    Text("Offline: Übungen mit demselben Hauptmuskel aus dem gespeicherten Katalog.")
                 }
             }
+        } else if displayedSuggestions.isEmpty {
+            emptySection(similar: true)
         } else {
             Section("Ähnliche Übungen") {
-                ForEach(suggestions.filter { $0.exercise.mode == exercise.mode }) { suggestion in
+                ForEach(displayedSuggestions) { suggestion in
                     row(suggestion.exercise, shared: suggestion.sharedSecondary, lastUsedOn: suggestion.lastUsedOn)
                 }
             }
         }
     }
 
-    private var searchSection: some View {
-        Section("Katalog") {
-            ForEach(ExerciseSearch.filter(searchSource, query: query)) { candidate in
-                row(candidate, shared: nil, lastUsedOn: nil)
+    @ViewBuilder private var searchSection: some View {
+        if searchResults.isEmpty {
+            emptySection(similar: false)
+        } else {
+            Section("Katalog") {
+                ForEach(searchResults) { candidate in
+                    row(candidate, shared: nil, lastUsedOn: nil)
+                }
+            }
+        }
+    }
+
+    private func emptySection(similar: Bool) -> some View {
+        Section {
+            ContentUnavailableView {
+                Label(similar ? "Keine ähnliche Übung" : "Keine Übung gefunden", systemImage: "magnifyingglass")
+            } description: {
+                if filter.isActive {
+                    Text("Keine Übung passt zu den Filtern.")
+                } else if similar {
+                    Text("Such eine Übung im ganzen Katalog.")
+                } else {
+                    Text(String(localized: "„\(trimmedQuery)“ ist nicht im Katalog."))
+                }
+            } actions: {
+                if filter.isActive {
+                    Button("Filter zurücksetzen") { filter.clear() }
+                }
             }
         }
     }
@@ -114,16 +118,30 @@ struct SwapExerciseSheet: View {
         app.exerciseCatalog.attachable.filter { $0.mode == exercise.mode && $0.mode != .bike }
     }
 
-    /// Server list when a gym is active and the chip is on. No gym, or the chip off: the catalog.
-    private var searchSource: [ExerciseSummary] {
-        guard gymOnly, app.gymStore.active != nil else { return compatible }
-        if let serverList {
-            return serverList.filter { $0.mode == exercise.mode && $0.mode != .bike }
+    /// Search over the whole compatible catalog, ranked by the active gym and narrowed by the
+    /// explicit filters; the gym never removes a row from the source list.
+    private var searchResults: [ExerciseSummary] {
+        let source = filter.filter(app.gymStore.ranked(compatible))
+        return ExerciseSearch.filter(source, query: query)
+    }
+
+    /// Suggestions stay in server rank order within the available/unavailable groups, but the
+    /// local gym state re-partitions immediately on a switch while the /similar refresh runs.
+    private var displayedSuggestions: [ExerciseSuggestion] {
+        let compatibleSuggestions = suggestions.filter {
+            $0.exercise.mode == exercise.mode && $0.exercise.mode != .bike && matchesFilter($0)
         }
-        if filterFailed {
-            return GymAvailability.ranked(compatible, equipment: app.gymStore.activeEquipment)
-        }
-        return compatible
+        guard app.gymStore.active != nil else { return compatibleSuggestions }
+        return compatibleSuggestions.filter { app.gymStore.isAvailable($0.exercise) }
+            + compatibleSuggestions.filter { !app.gymStore.isAvailable($0.exercise) }
+    }
+
+    private func matchesFilter(_ suggestion: ExerciseSuggestion) -> Bool {
+        filter.matches(
+            muscleGroup: suggestion.exercise.muscleGroup,
+            equipment: suggestion.exercise.equipment,
+            equipmentFree: app.exerciseCatalog.exercise(id: suggestion.id)?.equipmentFree
+        )
     }
 
     private func row<Row: ExerciseRow>(_ candidate: Row, shared: Int?, lastUsedOn: CalendarDate?) -> some View {
@@ -153,36 +171,42 @@ struct SwapExerciseSheet: View {
     private func caption<Row: ExerciseRow>(_ candidate: Row, shared: Int?) -> String {
         var parts = [ExerciseCaption.text(candidate)]
         if let shared { parts.append(String(localized: "\(shared) gemeinsame Muskeln")) }
-
-        let offlineRank = gymOnly && app.gymStore.active != nil && serverList == nil && filterFailed
-        if offlineRank, !GymAvailability.isAvailable(candidate, equipment: app.gymStore.activeEquipment) {
-            parts.append(String(localized: "Gerät nicht im Gym"))
+        if let active = app.gymStore.active, !app.gymStore.isAvailable(candidate) {
+            parts.append(String(localized: "Gerät nicht in \(active.name)"))
         }
-
         return parts.joined(separator: " · ")
     }
 
     /// Same primary muscle and kind from the cached catalog; the domain ranking lives on the server.
-    private var offlineExercises: [ExerciseSummary] {
+    private var offlineCandidates: [ExerciseSummary] {
         guard let current = app.exerciseCatalog.exercise(id: exercise.exerciseID) else { return [] }
         let primary = Set(current.muscles.elements.filter { $0.role == .primary }.map(\.muscle))
-
-        return app.exerciseCatalog.attachable.filter { candidate in
+        let matches = app.exerciseCatalog.attachable.filter { candidate in
             candidate.id != current.id
                 && candidate.mode == current.mode
                 && candidate.mode != .bike
                 && !Set(candidate.muscles.elements.filter { $0.role == .primary }.map(\.muscle))
                 .isDisjoint(with: primary)
         }
+        return filter.filter(app.gymStore.ranked(matches))
     }
 
-    private func load() async {
-        defer { loading = false }
+    /// Refreshes on every gym preference change. The request token and elapsed cancellation keep
+    /// a slow older answer from replacing a newer one; failure falls back to the cached list.
+    private func loadSuggestions() async {
+        suggestionRequest += 1
+        let request = suggestionRequest
+        if suggestions.isEmpty { loading = true }
         do {
             let list: ExerciseSuggestions = try await app.send(.similarExercises(id: exercise.exerciseID, gymActive: app.gymStore.filtersExercises))
+            guard request == suggestionRequest, !Task.isCancelled else { return }
             suggestions = list.suggestions
+            offline = false
         } catch {
+            guard request == suggestionRequest, !Task.isCancelled else { return }
+            if case .transport(.cancelled) = error { return }
             offline = true
         }
+        if request == suggestionRequest { loading = false }
     }
 }
