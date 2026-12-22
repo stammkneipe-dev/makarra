@@ -82,6 +82,23 @@ final class CalculatorsUITests: XCTestCase {
             app.swipeDown()
         }
         XCTAssertTrue(weight.isHittable)
+        // The glass navigation bar blurs rows still scrolling underneath it. Wait for the
+        // deceleration to settle before auditing at rest; otherwise the audit samples a transient
+        // contrast failure with no element.
+        var frame = weight.frame
+        var stable = 0
+        for _ in 0..<20 {
+            usleep(200_000)
+            let next = weight.frame
+            if next == frame {
+                stable += 1
+                if stable >= 3 { break }
+            } else {
+                stable = 0
+            }
+            frame = next
+        }
+        usleep(400_000)
         try audit(app)
     }
 

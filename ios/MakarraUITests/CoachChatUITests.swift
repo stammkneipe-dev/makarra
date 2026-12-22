@@ -25,9 +25,12 @@ final class CoachChatUITests: XCTestCase {
         let question = app.staticTexts["Warum drei Sätze?"]
         let reply = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Drei Sätze geben'")).firstMatch
         XCTAssertTrue(reply.waitForExistence(timeout: 3))
-        // The software keyboard on a physical phone shortens the chat viewport; scroll the new
-        // answer above it before asserting that it is on screen.
-        for _ in 0..<6 where !reply.isHittable { app.swipeUp() }
+        // The software keyboard on a physical phone shortens the chat viewport; `app.swipeUp()`
+        // starts inside that keyboard and does not scroll, so drag from above it.
+        for _ in 0..<6 where !reply.isHittable {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)))
+        }
         XCTAssertTrue(reply.isHittable)
         XCTAssertTrue(confirm.isEnabled)
         XCTAssertLessThan(confirm.frame.maxY, question.frame.minY)
