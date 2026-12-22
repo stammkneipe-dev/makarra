@@ -8,11 +8,11 @@ import dev.stammkneipe.makarra.AppGraph
 import dev.stammkneipe.makarra.MakarraActivity
 import dev.stammkneipe.makarra.data.MakarraDatabase
 import dev.stammkneipe.makarra.health.HealthAccess
-import dev.stammkneipe.makarra.maestro.MemoryDraftStore
-import dev.stammkneipe.makarra.maestro.MemoryReminder
-import dev.stammkneipe.makarra.maestro.MemoryTokenStore
-import dev.stammkneipe.makarra.maestro.MemoryTrainingPrefs
-import dev.stammkneipe.makarra.maestro.NoHealthSink
+import dev.stammkneipe.makarra.health.NoHealthSink
+import dev.stammkneipe.makarra.maestro.shared.MemoryDraftStore
+import dev.stammkneipe.makarra.maestro.shared.MemoryReminder
+import dev.stammkneipe.makarra.maestro.shared.MemoryTokenStore
+import dev.stammkneipe.makarra.maestro.shared.MemoryTrainingPrefs
 import dev.stammkneipe.makarra.training.EffectHandler
 import dev.stammkneipe.makarra.ui.home.MemoryEquipmentStore
 import dev.stammkneipe.makarra.ui.tracking.TrackingImport

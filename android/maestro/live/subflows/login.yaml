@@ -13,3 +13,7 @@ appId: dev.stammkneipe.makarra.maestro.live
 - extendedWaitUntil:
     visible: "Heute"
     timeout: 30000
+# Signed out before, empty local state after: the Today overview (not a restored draft) is visible.
+- extendedWaitUntil:
+    visible: "Freies Training"
+    timeout: 20000

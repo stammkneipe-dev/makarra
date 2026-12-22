@@ -230,8 +230,6 @@ case "$install_out" in
         ;;
 esac
 
-"$adb_bin" -s "$serial" shell pm grant "$package_id" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
-
 export MAESTRO_CLI_NO_ANALYTICS=1
 set +e
 "$maestro" --no-ansi --device "$serial" test \

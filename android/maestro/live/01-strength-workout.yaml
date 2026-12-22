@@ -5,6 +5,17 @@ appId: dev.stammkneipe.makarra.maestro.live
 - runFlow:
     file: subflows/login.yaml
 - tapOn: "Freies Training"
+# Defensive fallback if a system notification dialog still appears before the workout starts.
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- runFlow:
+    when:
+      visible: "Zulassen"
+    commands:
+      - tapOn: "Zulassen"
 - extendedWaitUntil:
     visible: "Übung hinzufügen"
     timeout: 15000

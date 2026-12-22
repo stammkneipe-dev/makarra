@@ -126,9 +126,10 @@ android {
 
     // The Maestro scene files live beside their flow under android/maestro/flows/<area>/.
     sourceSets.getByName("maestro").assets.srcDir("../maestro/flows")
-    // The live harness reuses the in-memory test stores of src/maestro and ships its own manifest,
-    // activity, network security config and live flows under android/maestro/live/.
-    sourceSets.getByName("maestroLive").kotlin.srcDir("src/maestro/kotlin")
+    // Only the minimal in-memory graph seam is shared. The live variant must never compile
+    // src/maestro/kotlin: no MaestroApi, scene fixtures, fake drafts or fake tokens.
+    sourceSets.getByName("maestro").kotlin.srcDir("src/maestroShared/kotlin")
+    sourceSets.getByName("maestroLive").kotlin.srcDir("src/maestroShared/kotlin")
     sourceSets.getByName("maestroLive").assets.srcDir("../maestro/live")
 
     buildFeatures {

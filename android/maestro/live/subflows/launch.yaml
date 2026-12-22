@@ -1,7 +1,10 @@
 appId: dev.stammkneipe.makarra.maestro.live
 ---
-# Clears app state and passes the local Worker port as a launch intent extra.
+# Clears app state, grants notifications before the free-workout start asks, and passes the local
+# Worker port. clearState resets runtime permissions, so the permission must ride on launchApp.
 - launchApp:
     clearState: true
+    permissions:
+      notifications: allow
     arguments:
       port: "${PORT}"
