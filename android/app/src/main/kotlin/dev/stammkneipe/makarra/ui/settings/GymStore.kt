@@ -28,14 +28,14 @@ class GymStore(
 
     private val mutableLoaded = MutableStateFlow(false)
     private val mutableOnlyMine = MutableStateFlow(true)
-    private val mutableNoPreference = MutableStateFlow(false)
     private val mutableSwitching = MutableStateFlow(false)
 
     /** Chip "Nur mein Gym": default on. Off omits `gym=active` so the lists show everything. */
     val onlyMine: StateFlow<Boolean> = mutableOnlyMine.asStateFlow()
 
-    /** "Keine Präferenz" from the server (`DELETE /api/gyms/active`): hides no exercise. */
-    val noPreference: StateFlow<Boolean> = mutableNoPreference.asStateFlow()
+    /** Derived from the one gym list: saved gyms exist but none is active (confirmed by server). */
+    val noPreference: Boolean
+        get() = mutableGyms.value.isNotEmpty() && mutableGyms.value.none { it.active }
 
     /** True while a gym switch is in flight; switching again starts a newer request. */
     val switching: StateFlow<Boolean> = mutableSwitching.asStateFlow()
@@ -43,9 +43,9 @@ class GymStore(
     private var loadGeneration = 0L
     private var activationGeneration = 0L
 
-    /** The effective active gym (#363), null after "Keine Präferenz" or without any active gym. */
+    /** The effective active gym (#363), derived only from the authoritative gym list. */
     val activeGym: Gym?
-        get() = if (mutableNoPreference.value) null else mutableGyms.value.firstOrNull { it.active }
+        get() = mutableGyms.value.firstOrNull { it.active }
 
     val hasActiveGym: Boolean
         get() = activeGym != null
@@ -84,19 +84,18 @@ class GymStore(
         val token = ++activationGeneration
         mutableSwitching.value = true
         mutableFailure.value = null
-        val result = signedIn(onSignedOut) { api.clearActiveGym() }
-        if (token != activationGeneration) return
-        when (result) {
-            is Call.Ok -> {
-                mutableNoPreference.value = true
-                mutableGyms.value = mutableGyms.value.map { it.copy(active = false) }
-                mutableSwitching.value = false
-                load(force = true)
+        try {
+            val result = signedIn(onSignedOut) { api.clearActiveGym() }
+            if (token != activationGeneration) return
+            when (result) {
+                is Call.Ok -> {
+                    mutableGyms.value = mutableGyms.value.map { it.copy(active = false) }
+                    load(force = true)
+                }
+                is Call.Err -> mutableFailure.value = result.failure
             }
-            is Call.Err -> {
-                mutableFailure.value = result.failure
-                mutableSwitching.value = false
-            }
+        } finally {
+            if (token == activationGeneration) mutableSwitching.value = false
         }
     }
 
@@ -121,20 +120,19 @@ class GymStore(
         val token = ++activationGeneration
         mutableSwitching.value = true
         mutableFailure.value = null
-        val result = signedIn(onSignedOut) { api.activateGym(id) }
-        if (token != activationGeneration) return
-        when (result) {
-            is Call.Ok -> {
-                mutableNoPreference.value = false
-                mutableGyms.value = mutableGyms.value.map { it.copy(active = it.id == id) }
-                mutableFailure.value = null
-                mutableSwitching.value = false
-                load(force = true)
+        try {
+            val result = signedIn(onSignedOut) { api.activateGym(id) }
+            if (token != activationGeneration) return
+            when (result) {
+                is Call.Ok -> {
+                    mutableGyms.value = mutableGyms.value.map { it.copy(active = it.id == id) }
+                    mutableFailure.value = null
+                    load(force = true)
+                }
+                is Call.Err -> mutableFailure.value = result.failure
             }
-            is Call.Err -> {
-                mutableFailure.value = result.failure
-                mutableSwitching.value = false
-            }
+        } finally {
+            if (token == activationGeneration) mutableSwitching.value = false
         }
     }
 
@@ -146,7 +144,6 @@ class GymStore(
         mutableLoaded.value = false
         mutableFailure.value = null
         mutableOnlyMine.value = true
-        mutableNoPreference.value = false
         mutableSwitching.value = false
     }
 

@@ -110,20 +110,21 @@ private fun EquipmentFilterMenu(
             listOf(ExerciseFilters.EquipmentFree) +
                 ExerciseEquipment.entries.filterNot { it == ExerciseFilters.EquipmentFree }
         }
+    val regular = filters.equipment - ExerciseFilters.EquipmentFree
     val label =
-        if (filters.equipment.isEmpty()) {
+        if (regular.isEmpty()) {
             stringResource(R.string.catalog_filter_equipment)
         } else {
             val names = mutableListOf<String>()
             for (option in options) {
-                if (option in filters.equipment) names += stringResource(option.filterLabel())
+                if (option in regular) names += stringResource(option.filterLabel())
             }
             val summary = if (names.size == 1) names.single() else names.first() + " +" + (names.size - 1)
             stringResource(R.string.catalog_filter_equipment_value, summary)
         }
     Box {
         FilterChip(
-            selected = filters.equipment.isNotEmpty(),
+            selected = regular.isNotEmpty(),
             onClick = { open = true },
             label = { Text(label) },
             trailingIcon = {

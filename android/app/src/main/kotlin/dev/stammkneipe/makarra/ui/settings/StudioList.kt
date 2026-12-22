@@ -38,12 +38,11 @@ fun StudioListScreen(
     onBack: () -> Unit,
 ) {
     val gyms by store.gyms.collectAsStateWithLifecycle()
-    val noPreference by store.noPreference.collectAsStateWithLifecycle()
     val failure by store.failure.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { store.load() }
     var naming by remember { mutableStateOf(false) }
-    val activeId = if (noPreference) null else gyms.firstOrNull { it.active }?.id
+    val activeId = gyms.firstOrNull { it.active }?.id
     StudioScaffold(stringResource(R.string.settings_gyms), onBack) { modifier ->
         LazyColumn(modifier.fillMaxSize()) {
             item(key = "no-preference") {

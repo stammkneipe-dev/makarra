@@ -111,12 +111,11 @@ private fun GymHost(
     content: @Composable () -> Unit,
 ) {
     val gyms by store.gyms.collectAsStateWithLifecycle()
-    val noPreference by store.noPreference.collectAsStateWithLifecycle()
     val onlyMine by store.onlyMine.collectAsStateWithLifecycle()
     val switching by store.switching.collectAsStateWithLifecycle()
     val failure by store.failure.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val activeGym = if (noPreference) null else gyms.firstOrNull { it.active }
+    val activeGym = gyms.firstOrNull { it.active }
     val equipment = activeGym?.equipment?.takeIf { it.isNotEmpty() }
     val gymScope =
         GymScopeState(
@@ -256,6 +255,8 @@ class CatalogFiltersUiTest {
         compose.onNodeWithText("Kurzhantel-Curl").assertDoesNotExist()
         compose.onNodeWithText("Alt ohne Feld").assertDoesNotExist()
         compose.onNodeWithText("Ohne Geräte").assertIsSelected()
+        compose.onNodeWithText("Gerät: Ohne Geräte").assertDoesNotExist()
+        compose.onNodeWithText("Gerät").assertIsDisplayed()
 
         compose.onNodeWithText("Ohne Geräte").performClick()
         compose.waitForIdle()

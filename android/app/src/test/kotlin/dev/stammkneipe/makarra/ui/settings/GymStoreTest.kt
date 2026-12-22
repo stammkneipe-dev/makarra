@@ -6,6 +6,7 @@ import dev.stammkneipe.makarra.model.Gym
 import dev.stammkneipe.makarra.model.GymWrite
 import dev.stammkneipe.makarra.model.MakarraApi
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -31,6 +32,7 @@ private class GymFakeApi : MakarraApi by unexpected {
     var clearFailure: ApiFailure? = null
     var activateFailure: (String) -> ApiFailure? = { null }
     val activateGates = mutableMapOf<String, CompletableDeferred<Unit>>()
+    var clearGate: CompletableDeferred<Unit>? = null
     val writes = mutableListOf<String>()
 
     override suspend fun gyms(): List<Gym> {
@@ -73,6 +75,7 @@ private class GymFakeApi : MakarraApi by unexpected {
 
     override suspend fun clearActiveGym() {
         writes += "clearActiveGym"
+        clearGate?.await()
         clearFailure?.let { throw it }
         gyms = gyms.map { it.copy(active = false) }
     }
@@ -159,7 +162,7 @@ class GymStoreTest {
             store.clearPreference()
             assertTrue(api.writes.contains("clearActiveGym"))
             assertFalse(api.writes.any { it.startsWith("delete") })
-            assertTrue(store.noPreference.value)
+            assertTrue(store.noPreference)
             assertNull(store.activeGym)
             assertNull(store.activeEquipment)
             assertNull(store.gymQuery())
@@ -200,7 +203,7 @@ class GymStoreTest {
             store.clearPreference()
 
             assertEquals("Studio", store.activeGym?.name)
-            assertFalse(store.noPreference.value)
+            assertFalse(store.noPreference)
             assertIs<ApiFailure.Network>(store.failure.value)
             assertFalse(store.switching.value)
         }
@@ -227,9 +230,69 @@ class GymStoreTest {
             store.load(force = true)
             api.gymsFailure = ApiFailure.Network(IOException("offline"))
             store.clearPreference()
-            assertTrue(store.noPreference.value)
+            assertTrue(store.noPreference)
             assertNull(store.activeGym)
             assertIs<ApiFailure.Network>(store.failure.value)
+        }
+
+    @Test
+    fun aLaterRefreshReconcilesNoPreferenceWithTheServerActiveGym() =
+        runTest {
+            val api = GymFakeApi()
+            api.gyms =
+                listOf(
+                    gym("g1", "Studio", listOf(ExerciseEquipment.Barbell), active = true),
+                    gym("g2", "Zuhause", listOf(ExerciseEquipment.Dumbbell), active = false),
+                )
+            val store = GymStore(api) { error("signed out") }
+            store.load()
+            store.clearPreference()
+            assertTrue(store.noPreference)
+            assertNull(store.activeGym)
+
+            // Another device picks Zuhause; the next refresh must reflect it, not stay on no preference.
+            api.gyms = api.gyms.map { it.copy(active = it.id == "g2") }
+            store.load(force = true)
+            assertEquals("Zuhause", store.activeGym?.name)
+            assertFalse(store.noPreference)
+            assertEquals(listOf(ExerciseEquipment.Dumbbell), store.activeEquipment)
+
+            // Deleting the last gym and creating a new first one activates it server-side too.
+            api.gyms = emptyList()
+            store.load(force = true)
+            assertNull(store.activeGym)
+            store.create("Neu", listOf(ExerciseEquipment.Cable))
+            assertEquals("Neu", store.activeGym?.name)
+            assertEquals(listOf(ExerciseEquipment.Cable), store.activeEquipment)
+        }
+
+    @Test
+    fun aCancelledSelectionDoesNotLeaveSwitchingStuck() =
+        runTest {
+            val api = GymFakeApi()
+            api.gyms =
+                listOf(
+                    gym("g1", "Studio", listOf(ExerciseEquipment.Barbell), active = true),
+                    gym("g2", "Zuhause", listOf(ExerciseEquipment.Dumbbell), active = false),
+                )
+            val store = GymStore(api) { error("signed out") }
+            store.load()
+            val activateGate = CompletableDeferred<Unit>()
+            api.activateGates["g2"] = activateGate
+            val selection = launch { store.activate("g2") }
+            runCurrent()
+            assertTrue(store.switching.value)
+            selection.cancelAndJoin()
+            assertFalse(store.switching.value)
+            assertEquals("Studio", store.activeGym?.name)
+
+            api.clearGate = CompletableDeferred()
+            val clear = launch { store.clearPreference() }
+            runCurrent()
+            assertTrue(store.switching.value)
+            clear.cancelAndJoin()
+            assertFalse(store.switching.value)
+            assertEquals("Studio", store.activeGym?.name)
         }
 
     @Test

@@ -28,12 +28,10 @@ fun GymsSection(
     onOpen: () -> Unit,
 ) {
     val gyms by store.gyms.collectAsStateWithLifecycle()
-    val noPreference by store.noPreference.collectAsStateWithLifecycle()
     val failure by store.failure.collectAsStateWithLifecycle()
     val active =
         when {
             gyms.isEmpty() -> stringResource(R.string.gym_none)
-            noPreference -> stringResource(R.string.catalog_gym_no_preference)
             else -> gyms.firstOrNull { it.active }?.name ?: stringResource(R.string.catalog_gym_no_preference)
         }
     Column {

@@ -128,11 +128,10 @@ private fun WatchSession(
 private fun rememberGymState(store: GymStore): Pair<List<ExerciseEquipment>?, GymScopeState> {
     val gyms by store.gyms.collectAsStateWithLifecycle()
     val onlyMine by store.onlyMine.collectAsStateWithLifecycle()
-    val noPreference by store.noPreference.collectAsStateWithLifecycle()
     val switching by store.switching.collectAsStateWithLifecycle()
     val failure by store.failure.collectAsStateWithLifecycle()
     val appScope = rememberCoroutineScope()
-    val activeGym = if (noPreference) null else gyms.firstOrNull { it.active }
+    val activeGym = gyms.firstOrNull { it.active }
     val equipment = activeGym?.equipment?.takeIf { it.isNotEmpty() }
     val scope =
         GymScopeState(
