@@ -126,7 +126,7 @@ class ProgramListViewModel(
                         is Call.Ok -> run.value
                         is Call.Err -> it.run
                     },
-                runLoaded = it.runLoaded || run is Call.Ok,
+                runLoaded = true,
             )
         }
     }

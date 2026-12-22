@@ -1,0 +1,84 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Four tabs keep their own content and avatar entry; the avatar opens Profil and Einstellungen.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: navigation-profile
+- extendedWaitUntil:
+    visible: "Oberkörper A"
+    timeout: 15000
+- assertVisible: "Heute"
+- assertVisible: "Profil öffnen"
+- scrollUntilVisible:
+    element:
+      text: "Kraft diese Woche"
+    direction: DOWN
+- assertVisible: "Kraft diese Woche"
+
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Plan
+- extendedWaitUntil:
+    visible: "Woche"
+    timeout: 15000
+- assertVisible: "Oberkörper A"
+- assertVisible: "Profil öffnen"
+- scrollUntilVisible:
+    element:
+      text: "Beine B"
+    direction: DOWN
+- assertVisible: "Beine B"
+- scrollUntilVisible:
+    element:
+      text: "Vorlagen und Routinen"
+    direction: DOWN
+- assertVisible: "Vorlagen und Routinen"
+
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Coach
+- extendedWaitUntil:
+    visible: "KI-Coach ist offline"
+    timeout: 15000
+- assertVisible: "KI-Coach"
+- assertVisible: "Profil öffnen"
+
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Fortschritt
+- extendedWaitUntil:
+    visible: "Übersicht"
+    timeout: 15000
+- assertVisible: "Fortschritt"
+- assertVisible: "Verlauf"
+- assertVisible: "Körper"
+- assertVisible: "Profil öffnen"
+
+# Avatar on Fortschritt opens the profile page.
+- tapOn: "Profil öffnen"
+- extendedWaitUntil:
+    visible: "Henry Maestro"
+    timeout: 15000
+- assertVisible: "Profil"
+- assertVisible: "HM"
+- assertVisible: "Dein Training auf einen Blick"
+- assertVisible: "Wochenziel"
+- assertVisible: "Gewicht (kg)"
+- assertVisible: "81.8"
+- assertVisible: "Letzte Trainings"
+- scrollUntilVisible:
+    element:
+      text: "Einstellungen"
+    direction: DOWN
+- assertVisible: "Ziele und Profil bearbeiten"
+- assertVisible: "Studios und Ausrüstung"
+- tapOn: "Einstellungen"
+- extendedWaitUntil:
+    visible: "Anzeigename"
+    timeout: 15000
+- assertVisible: "Einstellungen"
+- assertVisible: "Profil"

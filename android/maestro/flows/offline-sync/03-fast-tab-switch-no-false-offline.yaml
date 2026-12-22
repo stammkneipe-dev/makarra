@@ -1,0 +1,34 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Online, rapidly switching Heute/Plan must not show a false offline banner or list hint.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: offline-sync
+- extendedWaitUntil:
+    visible: "Oberkörper A"
+    timeout: 10000
+- repeat:
+    times: 4
+    commands:
+      - tapOn: "Plan"
+      - tapOn: "Heute"
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Plan
+- extendedWaitUntil:
+    visible: "Oberkörper A"
+    timeout: 10000
+- assertVisible: "Mein Trainingsplan"
+- assertNotVisible: "Offline. Die App zeigt den letzten Stand."
+- assertNotVisible: "Offline. Die Liste zeigt den letzten Stand."
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Heute
+- extendedWaitUntil:
+    visible: "Oberkörper A"
+    timeout: 10000
+- assertNotVisible: "Offline. Die App zeigt den letzten Stand."
+- assertNotVisible: "Offline. Die Liste zeigt den letzten Stand."

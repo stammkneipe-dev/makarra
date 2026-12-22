@@ -1,0 +1,71 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Offline finish keeps the draft and its clientRequestId (PLAN.md section 7; FinishWorkout.kt:91).
+# Going online and retrying the finish posts the same draft once and stores the set in Verlauf.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: offline-sync
+- extendedWaitUntil:
+    visible: "Oberkörper A"
+    timeout: 10000
+- openLink: "makarra-maestro://connectivity/offline"
+- extendedWaitUntil:
+    visible: "Offline. Die App zeigt den letzten Stand."
+    timeout: 10000
+# Start today's cached plan, complete its single set and finish the workout offline.
+- tapOn: "Starten"
+- extendedWaitUntil:
+    visible: "Bankdrücken"
+    timeout: 10000
+- assertVisible: "Oberkörper A"
+- assertVisible: "8×"
+- assertVisible: "60 kg"
+- tapOn: "Bankdrücken · Satz 1 erledigen"
+- tapOn: "Training beenden"
+- assertVisible: "Training beenden?"
+- assertVisible: "Alle Sätze erledigt."
+- tapOn: "Beenden"
+# Offline finish shows the retry notice and keeps the draft and its set.
+- extendedWaitUntil:
+    visible: "Der Server ist nicht erreichbar. Das Training bleibt gespeichert, versuche es gleich noch einmal."
+    timeout: 10000
+- assertVisible: "Oberkörper A"
+- assertVisible: "Bankdrücken"
+- assertVisible: "8×"
+- assertVisible: "60 kg"
+# Returning online and retrying posts the saved draft once; the session is in Verlauf with its set.
+- openLink: "makarra-maestro://connectivity/online"
+- extendedWaitUntil:
+    notVisible: "Offline. Die App zeigt den letzten Stand."
+    timeout: 10000
+- tapOn: "Training beenden"
+- assertVisible: "Training beenden?"
+- assertVisible: "Alle Sätze erledigt."
+- tapOn: "Beenden"
+- extendedWaitUntil:
+    visible: "Teilen"
+    timeout: 10000
+- tapOn: "Teilen"
+- extendedWaitUntil:
+    visible: "In Galerie sichern"
+    timeout: 10000
+# The summary's Teilen opens the full-screen share editor; close it with X, then dismiss the summary.
+- tapOn: "Schließen"
+- tapOn: "OK"
+- runFlow:
+    file: ../../subflows/tab.yaml
+    env:
+      TAB: Fortschritt
+- tapOn: Verlauf
+- extendedWaitUntil:
+    visible: "1 Übungen"
+    timeout: 10000
+# Exactly one strength session: a duplicate would be a second "1 Übungen" row.
+- assertNotVisible:
+    text: "1 Übungen"
+    index: 1
+- tapOn: "1 Übungen"
+- assertVisible: "Bankdrücken"
+- assertVisible: "Satz 1: 8 × 60,0 kg"
+- assertNotVisible: "Offline. Die Liste zeigt den letzten Stand."

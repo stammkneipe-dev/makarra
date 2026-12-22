@@ -58,7 +58,7 @@ internal fun RideCard(ride: BikeSession) {
     DashCard {
         Labeled(R.string.history_duration, stringResource(R.string.tracking_minutes, ride.durationMin))
         ride.distanceKm?.let {
-            Labeled(R.string.history_distance, stringResource(R.string.tracking_km, oneDecimal(it)))
+            Labeled(R.string.history_distance, stringResource(R.string.tracking_km, oneDecimal(it, currentLocale())))
         }
         ride.kcal?.let { Labeled(R.string.history_energy, stringResource(R.string.tracking_kcal, it)) }
         ride.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }

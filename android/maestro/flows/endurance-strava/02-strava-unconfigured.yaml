@@ -1,0 +1,41 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Baseline scene without Strava config: the Einstellungen account section hides Strava.
+# A leftover system crash dialog from an earlier failed run must not cover the app.
+- runFlow:
+    when:
+      visible: ".*(stopping|has stopped|funktioniert nicht mehr|wurde beendet).*"
+    commands:
+      - tapOn:
+          text: "Close app|App schließen|Schließen|OK"
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Heute"
+    timeout: 10000
+- tapOn: "Profil öffnen"
+- extendedWaitUntil:
+    visible: "Henry Maestro"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: "Einstellungen"
+    direction: DOWN
+- tapOn: "Einstellungen"
+- scrollUntilVisible:
+    element:
+      text: "^Konto$"
+    direction: DOWN
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      text: "^Stufe$"
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      text: "^Daten exportieren$"
+    direction: DOWN
+- assertVisible: "Daten exportieren"
+- assertNotVisible: "Strava"
+- assertNotVisible: "Mit Strava verbinden"
+- assertNotVisible: "Verbunden"

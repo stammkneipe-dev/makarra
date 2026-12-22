@@ -31,6 +31,7 @@ import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Calculators
 import dev.stammkneipe.makarra.model.Calculators.Field
 import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.training.kg
 
 private class Entry(
@@ -65,7 +66,7 @@ internal fun CalculatorCard(
     var ageText by rememberSaveable { mutableStateOf("") }
     // Follow late progression data until the first manual edit, including a deliberate clear.
     var overrideLift by rememberSaveable { mutableStateOf<String?>(null) }
-    val best = liftKg?.let(::kg)
+    val best = liftKg?.let { kg(it, currentLocale()) }
     val weight = Entry(Field.BodyWeightKg, weightText)
     val lift = Entry(Field.LiftKg, overrideLift ?: best.orEmpty())
     val height = Entry(Field.HeightCm, heightText)
