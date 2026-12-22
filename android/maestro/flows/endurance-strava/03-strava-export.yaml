@@ -63,13 +63,13 @@ appId: dev.stammkneipe.makarra.maestro
 # Time picker (dial only, no text-input toggle): hour 19, then minute 30.
 - tapOn: "18:00"
 - extendedWaitUntil:
-    visible: "^23$"
+    visible: "23 Std."
     timeout: 10000
-- tapOn: "^19$"
+- tapOn: "19 Std."
 - extendedWaitUntil:
-    visible: "^55$"
+    visible: "30 Minuten"
     timeout: 10000
-- tapOn: "^30$"
+- tapOn: "30 Minuten"
 - tapOn: "OK"
 - assertVisible: "19:30"
 
