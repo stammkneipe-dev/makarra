@@ -157,7 +157,7 @@ private struct CalculatorSheet: View {
         return VStack(alignment: .leading, spacing: Theme.Space.unit) {
             Text(title)
                 .typeRole(.footnote)
-                .foregroundStyle(Color.inkSecondary)
+                .foregroundStyle(Color.ink)
                 .accessibilityLabeledPair(role: .label, id: field, in: labels)
             HStack(spacing: Theme.Space.unit) {
                 TextField(title, text: text, prompt: Text(verbatim: range).foregroundStyle(Color.inkSecondary))
@@ -169,7 +169,7 @@ private struct CalculatorSheet: View {
                     .accessibilityHint(Text("\(range) \(Text(unit))"))
                 Text(unit)
                     .typeRole(.footnote)
-                    .foregroundStyle(Color.inkSecondary)
+                    .foregroundStyle(Color.ink)
             }
             .padding(.horizontal, Theme.Space.row)
             .padding(.vertical, Theme.Space.row)

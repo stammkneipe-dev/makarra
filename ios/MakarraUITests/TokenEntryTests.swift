@@ -10,16 +10,28 @@ final class TokenEntryTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        #if targetEnvironment(simulator)
         await MainActor.run { UIPasteboard.general.items = [] }
+        #endif
     }
 
-    func testPasteAfterLaunch() {
+    /// Seeding UIPasteboard from the test runner only works in the simulator; physical devices
+    /// reject or ignore it ("Dummy pasteboard content unavailable").
+    private func requireSimulatorPasteboard() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("UIPasteboard seeding requires the simulator; physical devices cannot seed the pasteboard from an XCUITest.")
+        #endif
+    }
+
+    func testPasteAfterLaunch() throws {
+        try requireSimulatorPasteboard()
         let app = launch()
         UIPasteboard.general.string = dummy
         verifyPaste(app)
     }
 
-    func testPasteBeforeLaunch() {
+    func testPasteBeforeLaunch() throws {
+        try requireSimulatorPasteboard()
         UIPasteboard.general.string = dummy
         let app = launch()
         verifyPaste(app)
@@ -35,7 +47,8 @@ final class TokenEntryTests: XCTestCase {
         waitFor(app.buttons["Mit Token anmelden"], NSPredicate(format: "exists == true AND enabled == true"))
     }
 
-    func testSystemPasteEnablesSignIn() {
+    func testSystemPasteEnablesSignIn() throws {
+        try requireSimulatorPasteboard()
         let app = launch()
         UIPasteboard.general.string = dummy
         let field = tokenField(app)

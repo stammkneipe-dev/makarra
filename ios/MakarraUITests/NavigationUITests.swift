@@ -136,6 +136,18 @@ final class NavigationUITests: XCTestCase {
         XCTAssertFalse(app.navigationBars["Profil"].exists)
     }
 
+    func testEnduranceOnlyDayOffersTrainingPlanen() {
+        let app = launch(demo: "planned")
+        navOpenTab(app, "Plan")
+        let chip = app.buttons.matching(NSPredicate(format: "label ENDSWITH '1 Einheit'")).firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 10), "endurance-only day chip missing")
+        reveal(app, chip)
+        chip.tap()
+        let action = app.buttons["Training planen"]
+        reveal(app, action)
+        XCTAssertEqual(app.buttons.matching(identifier: "Training planen").count, 1)
+    }
+
     func testEmptyDay() { checkEmptyDay(large: false) }
     func testEmptyDayLargeText() { checkEmptyDay(large: true) }
 

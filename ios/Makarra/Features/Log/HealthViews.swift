@@ -36,6 +36,7 @@ struct HealthConnectRow: View {
                 }
             }
             .disabled(asking)
+            .listRowInsets(EdgeInsets(top: 2, leading: Theme.Space.cardPad, bottom: 2, trailing: Theme.Space.cardPad))
         }
         .listRowBackground(Color.surface)
     }

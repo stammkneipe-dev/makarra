@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Design tokens from docs/ios/design-tokens.md. Colors live in Shared/Colors.xcassets, which app
 /// and widget extension both compile (light and dark per token) and are reached through the generated `Color.paper` etc.
@@ -88,3 +89,58 @@ extension View {
         modifier(TypeRoleModifier(role: role))
     }
 }
+
+/// The app's section header style: headline ink text used in list sections.
+struct SectionTitle: View {
+    let title: String
+
+    var body: some View {
+        ScaledLabel(text: title, style: .headline, colorName: "ink")
+    }
+}
+
+/// Native label for visible text the iOS 26 accessibility audit misreads as not scaling
+/// (`Dynamic Type font sizes are partially unsupported`) in lower list cells. Keeps UIKit's
+/// preferred fonts, Dynamic Type scaling and the app's ink colors.
+struct ScaledLabel: UIViewRepresentable {
+    let text: String
+    var style: UIFont.TextStyle = .body
+    var weight: UIFont.Weight?
+    var colorName: String = "ink"
+    var alignment: NSTextAlignment = .natural
+
+    func makeUIView(context: Context) -> UILabel {
+        let label = UILabel()
+        label.numberOfLines = 0
+        label.adjustsFontForContentSizeCategory = true
+        label.setContentHuggingPriority(.required, for: .vertical)
+        label.setContentCompressionResistancePriority(.required, for: .vertical)
+        configure(label)
+        return label
+    }
+
+    func updateUIView(_ label: UILabel, context: Context) { configure(label) }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView label: UILabel, context: Context) -> CGSize? {
+        let width = proposal.width ?? .greatestFiniteMagnitude
+        let size = label.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+        return CGSize(width: proposal.width ?? size.width, height: size.height)
+    }
+
+    private func configure(_ label: UILabel) {
+        label.text = text
+        label.textAlignment = alignment
+        label.textColor = UIColor(named: colorName)
+        let base = UIFont.preferredFont(forTextStyle: style, compatibleWith: label.traitCollection)
+        if let weight {
+            let descriptor = base.fontDescriptor.addingAttributes([
+                .traits: [UIFontDescriptor.TraitKey.weight: weight]
+            ])
+            label.font = UIFont(descriptor: descriptor, size: base.pointSize)
+        } else {
+            label.font = base
+        }
+    }
+}
+
+

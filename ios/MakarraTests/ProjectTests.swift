@@ -126,10 +126,10 @@ struct ProjectTests {
         ("paper", 0xF4EFE6, 0x121212), ("surface", 0xFBF8F2, 0x1C1C1C), ("ink", 0x1F1B16, 0xEDEAE4),
         ("inkSecondary", 0x5E574D, 0xA8A39B), ("inkTertiary", 0x706859, 0x8A847B), ("hairline", 0xDDD5C8, 0x2E2E2E),
         ("kraft", 0xD9481C, 0xFF6A3D), ("kraftSoft", 0xF7DDD2, 0x3A1E14), ("rad", 0x4E7D1A, 0xC6F03C),
-        ("radSoft", 0xE1EDCF, 0x2A3312), ("stahl", 0x35698F, 0x7FB2D9), ("stahlSoft", 0xD8E5EF, 0x18283A),
+        ("radSoft", 0xE1EDCF, 0x1F260C), ("stahl", 0x35698F, 0x7FB2D9), ("stahlSoft", 0xD8E5EF, 0x18283A),
         ("danger", 0xB3261E, 0xFF6B60), ("radFill", 0x4E7D1A, 0x2F4D24), ("kraftFill", 0xC4411A, 0xC4411A),
         ("wasser", 0x0B6F6E, 0x4FD8D0), ("wasserSoft", 0xD3EDEA, 0x12302E), ("wasserFill", 0x0B6F6E, 0x1D4F4C),
-        ("kraftInk", 0xB03A17, 0xFF6A3D), ("radInk", 0x457016, 0xC6F03C),
+        ("kraftInk", 0xB03A17, 0xFF6A3D), ("radInk", 0x2F520C, 0xD2F75A),
         ("kraftFillStrong", 0x933012, 0xFF6A3D),
     ])
     func colorTokenHasBothAppearances(name: String, light: Int, dark: Int) throws {
@@ -175,6 +175,20 @@ struct ProjectTests {
             let ratio = Contrast.ratio(rgb(text, style), rgb(fill, style))
             #expect(ratio >= 4.5, "\(name) on \(background) is \(ratio):1")
         }
+    }
+
+    /// Badge text tokens on their soft fills: WCAG AA for body text, 4.5:1, in both modes.
+    @Test(arguments: ["kraftInk", "radInk", "wasser"], [UIUserInterfaceStyle.light, .dark])
+    func badgeTextMeetsAAOnSoftFill(name: String, style: UIUserInterfaceStyle) throws {
+        let fillName = switch name {
+        case "kraftInk": "kraftSoft"
+        case "radInk": "radSoft"
+        default: "wasserSoft"
+        }
+        let text = try #require(UIColor(named: name, in: Bundle.main, compatibleWith: nil), "no asset color \(name)")
+        let fill = try #require(UIColor(named: fillName, in: Bundle.main, compatibleWith: nil), "no asset color \(fillName)")
+        let ratio = Contrast.ratio(rgb(text, style), rgb(fill, style))
+        #expect(ratio >= 4.5, "\(name) on \(fillName) is \(ratio):1")
     }
 
     @Test func contrastMatchesTheWCAGReferenceValues() {

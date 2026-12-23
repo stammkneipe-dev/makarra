@@ -15,9 +15,7 @@ struct KraftWeekSection: View {
                     }
                     WeeksChart(weeks: Array(response.weeks.suffix(8)), target: response.target)
                 } header: {
-                    Text("Deine Woche")
-                        .font(.headline)
-                        .foregroundStyle(Color.ink)
+                    SectionTitle(title: String(localized: "Deine Woche"))
                 }
                 .listRowBackground(Color.surface)
             } else {
@@ -67,41 +65,51 @@ private struct WeekSummary: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.cardGap))
-            : AnyLayout(HStackLayout(spacing: Theme.Space.section))
-        layout {
-            ZStack {
-                Circle()
-                    .stroke(Color.hairline, lineWidth: Theme.Size.ringTrack)
-                Circle()
-                    .trim(from: 0, to: KraftStats.ringFraction(done: current.strengthSessions, target: target))
-                    .stroke(Color.kraft, style: StrokeStyle(lineWidth: Theme.Size.ringTrack, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .animation(Theme.Motion.ringFill, value: current.strengthSessions)
-                Text("\(current.strengthSessions)/\(target)")
-                    .typeRole(.display)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .padding(Theme.Size.ringTrack * 1.5)
-                    .contentTransition(.numericText())
-            }
-            .frame(width: ring, height: ring)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Kraft diese Woche: \(current.strengthSessions) von \(target)")
-
-            VStack(alignment: .leading, spacing: Theme.Space.row) {
-                Text("Kraft diese Woche")
-                    .typeRole(.subhead)
-                    .foregroundStyle(Color.inkSecondary)
-                if current.metTarget {
-                    Text("Ziel erreicht")
-                        .typeRole(.footnote)
-                        .foregroundStyle(Color.kraftInk)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Theme.Space.cardGap) {
+                    ringView
+                    label
+                }
+            } else {
+                HStack(spacing: Theme.Space.section) {
+                    ringView
+                    label
                 }
             }
         }
-        .padding(.vertical, Theme.Space.row)
+        .padding(.bottom, Theme.Space.row)
+    }
+
+    private var ringView: some View {
+        ZStack {
+            Circle()
+                .stroke(Color.hairline, lineWidth: Theme.Size.ringTrack)
+            Circle()
+                .trim(from: 0, to: KraftStats.ringFraction(done: current.strengthSessions, target: target))
+                .stroke(Color.kraft, style: StrokeStyle(lineWidth: Theme.Size.ringTrack, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(Theme.Motion.ringFill, value: current.strengthSessions)
+            Text("\(current.strengthSessions)/\(target)")
+                .font(.largeTitle.weight(.bold))
+                .padding(Theme.Size.ringTrack * 1.5)
+                .contentTransition(.numericText())
+        }
+        .frame(width: ring, height: ring)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Kraft diese Woche: \(current.strengthSessions) von \(target)")
+    }
+
+    private var label: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.row) {
+            ScaledLabel(text: String(localized: "Kraft diese Woche"), style: .body, colorName: "ink")
+            if current.metTarget {
+                Text("Ziel erreicht")
+                    .typeRole(.footnote)
+                    .foregroundStyle(Color.kraftInk)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -232,13 +240,14 @@ private struct WeeksChart: View {
         VStack(alignment: .leading, spacing: Theme.Space.row) {
             Text("Letzte 8 Wochen")
                 .typeRole(.sectionHead)
+                .foregroundStyle(Color.ink)
             Chart {
                 ForEach(weeks, id: \.weekStart) { week in
                     BarMark(
                         x: .value("Kalenderwoche", KraftStats.weekLabel(week)),
                         y: .value("Krafttrainings", week.strengthSessions)
                     )
-                    .foregroundStyle(Color.kraft.opacity(week.weekStart == weeks.last?.weekStart ? 1 : 0.45))
+                    .foregroundStyle(Color.kraft.opacity(week.weekStart == weeks.last?.weekStart ? 1 : 0.85))
                     .cornerRadius(Theme.Radius.bar)
                     .accessibilityLabel(KraftStats.barAccessibilityLabel(week))
                 }

@@ -11,6 +11,8 @@ enum DemoLaunch: String {
     case signedOut = "signed-out"
     /// Signed in, nothing planned today, no workout running.
     case empty
+    /// Signed in, no strength plan today, one endurance unit today and tomorrow.
+    case endurance
     /// A startable plan for today, with the same stats as `empty`.
     case planned
     /// Signed in with a workout running: one set done, the rest counting down.
@@ -34,7 +36,15 @@ enum DemoLaunch: String {
     case planEditsConflict = "plan-edits-conflict"
 
     static var current: DemoLaunch? {
-        ProcessInfo.processInfo.environment["MAKARRA_DEMO"].flatMap(DemoLaunch.init(rawValue:))
+        if let demo = ProcessInfo.processInfo.environment["MAKARRA_DEMO"].flatMap(DemoLaunch.init(rawValue:)) {
+            return demo
+        }
+        #if MAKARRA_DEVICE_TEST_HOST
+        // The isolated device test host never takes the real sign-in or Health path.
+        return .empty
+        #else
+        return nil
+        #endif
     }
 
     /// `MAKARRA_DEMO_REST` shortens the running rest of `live` to that many seconds, so a UI test
@@ -651,7 +661,15 @@ private struct DemoAPI {
         case ["api", "tokens"]:
             return #"{"tokens":[{"id":"t-1","name":"iPhone","created_at":"2026-11-30T20:00:00.000Z","last_used_at":"2026-12-08T07:00:00.000Z","revoked_at":null}]}"#
         case ["api", "plans"]: return #"{"plans":[\#(plan)]}"#
-        case ["api", "endurance-plans"]: return endurancePlans
+        case ["api", "endurance-plans"]:
+            switch demo {
+            case .empty, .home, .onboarding:
+                // These fixtures promise an empty today or a fresh account; endurance cards belong
+                // to the live/planned/endurance demo screens.
+                return #"{"endurance_plans":[]}"#
+            default:
+                return endurancePlans
+            }
         case ["api", "templates"]: return #"{"templates":[]}"#
         case ["api", "programs"]:
             switch demo {
@@ -781,9 +799,10 @@ private struct DemoAPI {
         }
         let payloads = visible.map { row -> String in
             guard DemoGyms.oldCatalog else { return row.json }
+            // Parse out the optional key wherever dictionary serialization placed it.
             return row.json
-                .replacingOccurrences(of: #","equipment_free":true"#, with: "")
-                .replacingOccurrences(of: #","equipment_free":false"#, with: "")
+                .replacingOccurrences(of: #","equipment_free":(true|false)"#, with: "", options: .regularExpression)
+                .replacingOccurrences(of: #""equipment_free":(true|false),?"#, with: "", options: .regularExpression)
         }
         return #"{"exercises":["# + payloads.joined(separator: ",") + "]}"
     }

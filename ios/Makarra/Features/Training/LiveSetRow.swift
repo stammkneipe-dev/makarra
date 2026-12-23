@@ -221,7 +221,7 @@ struct SetRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(status.map { "\(label), \(SetStatusHint.speech($0))" } ?? label)
         .typeRole(.footnote)
-        .foregroundStyle(Color.inkSecondary)
+        .foregroundStyle(Color.ink)
         // On its own line at accessibility sizes the label may wrap rather than clip.
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
@@ -344,7 +344,7 @@ private struct ValueChip: View {
                     .animation(.smooth, value: digits)
                 Text(unit)
                     .typeRole(.caption)
-                    .foregroundStyle(Color.inkSecondary)
+                    .foregroundStyle(Color.ink)
             }
             .lineLimit(1)
         }

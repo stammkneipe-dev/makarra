@@ -34,6 +34,9 @@ final class WidgetSync {
     /// Fetches this week and the latest weight, writes the snapshot, reloads the widgets, and
     /// reschedules the reminder.
     func refresh() async {
+        #if MAKARRA_DEVICE_TEST_HOST
+        return
+        #else
         guard let owner = app.ownerScope else { return }
         let epoch = Self.generation
         async let weeks = try? app.send(.weeks(1), visible: false)
@@ -59,10 +62,14 @@ final class WidgetSync {
             guard epoch == Self.generation, self.app.ownerScope == owner else { return }
             await reminder.update(for: fresh.week, enabled: ReminderPreference.isOn())
         }
+        #endif
     }
 
     /// Sign-out: the widgets must not keep showing an account that is gone.
     func clear() async {
+        #if MAKARRA_DEVICE_TEST_HOST
+        return
+        #else
         Self.generation &+= 1
         store.clear()
         reload()
@@ -70,6 +77,7 @@ final class WidgetSync {
         await Self.enqueueReminder {
             await reminder.update(for: nil, enabled: false)
         }
+        #endif
     }
 
     private static func enqueueReminder(_ work: @escaping @MainActor () async -> Void) async {
@@ -118,6 +126,9 @@ struct SystemWeeklyReminder: WeeklyReminder {
     static let commitTimeout: Duration = .seconds(2)
 
     func update(for week: WidgetSnapshot.Week?, enabled: Bool) async {
+        #if MAKARRA_DEVICE_TEST_HOST
+        return
+        #else
         let plan = ReminderPlan.make(week: week, enabled: enabled)
         let identifier = Self.identifier
         let task = Task.detached(priority: .utility) {
@@ -138,13 +149,18 @@ struct SystemWeeklyReminder: WeeklyReminder {
         _ = await TaskTimeout.completed(timeout: Self.commitTimeout) {
             await task.value
         }
+        #endif
     }
 
     func requestPermission() async -> Bool {
+        #if MAKARRA_DEVICE_TEST_HOST
+        return false
+        #else
         let granted = try? await TaskTimeout.value(timeout: .seconds(120)) {
             try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
         }
         return granted ?? false
+        #endif
     }
 }
 
