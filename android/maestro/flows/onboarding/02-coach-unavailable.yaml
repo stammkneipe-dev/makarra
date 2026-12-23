@@ -16,7 +16,7 @@ appId: dev.stammkneipe.makarra.maestro
 - extendedWaitUntil:
     visible: "Wie willst du planen?"
     timeout: 10000
-- assertVisible: "nicht erreichbar"
+- assertVisible: ".*nicht erreichbar.*"
 - assertNotVisible: "Mit KI-Coach planen"
 - tapOn: "Selbst planen"
 - extendedWaitUntil:

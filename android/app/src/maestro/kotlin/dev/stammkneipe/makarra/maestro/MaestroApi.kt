@@ -23,6 +23,7 @@ import dev.stammkneipe.makarra.model.MeasurementTrend
 import dev.stammkneipe.makarra.model.NewBikeSession
 import dev.stammkneipe.makarra.model.NewBodyweight
 import dev.stammkneipe.makarra.model.NewMeasurement
+import dev.stammkneipe.makarra.model.NewProgramRun
 import dev.stammkneipe.makarra.model.NewStrengthSession
 import dev.stammkneipe.makarra.model.NextProgramWorkout
 import dev.stammkneipe.makarra.model.PersonalBest
@@ -518,13 +519,56 @@ class MaestroApi(
 
     override suspend fun programs(locale: String): List<Program> {
         checkOnline()
-        if (fixture.programs.isNotEmpty()) return fixture.programs
-        return builtinPrograms()
+        return (fixture.programs.ifEmpty { builtinPrograms() })
+    }
+
+    override suspend fun program(
+        id: String,
+        locale: String,
+    ): Program {
+        checkOnline()
+        return (fixture.programs.ifEmpty { builtinPrograms() }).firstOrNull { it.id == id }
+            ?: throw ApiFailure.Http(404, ErrorBody(ErrorCode.NotFound, "maestro: unknown program $id", null))
     }
 
     override suspend fun currentProgramRun(): ProgramRun? {
         checkOnline()
         return fixture.programRun
+    }
+
+    override suspend fun startProgramRun(body: NewProgramRun): Idempotent<ProgramRun> {
+        checkOnline()
+        fixture.programRun?.takeIf { it.clientRequestId == body.clientRequestId }?.let {
+            return Idempotent(it, replayed = true)
+        }
+        val program = (fixture.programs.ifEmpty { builtinPrograms() }).firstOrNull { it.id == body.programId }
+        val weeks = program?.weeks ?: 8
+        val perWeek = program?.sessionsPerWeek ?: body.weekdays.size.coerceAtLeast(1)
+        val run =
+            ProgramRun(
+                id = nextId("run"),
+                clientRequestId = body.clientRequestId,
+                programId = body.programId,
+                title = program?.displayTitle ?: body.programId,
+                status = ProgramRunStatus.Active,
+                weekdays = body.weekdays,
+                progressive = body.progressive,
+                sessionsPerWeek = perWeek,
+                weeks = weeks,
+                deloadWeek = program?.deloadWeek,
+                sessionsDone = 0,
+                sessionsTotal = weeks * perWeek,
+                startedOn = CalendarDate("2026-12-08"),
+                finishedOn = null,
+                next = NextProgramWorkout(1, 1, "A1", false, null, null),
+                workouts = emptyList(),
+                exercises = emptyList(),
+                summary = null,
+                createdAt = "2026-12-08T00:00:00Z",
+                updatedAt = "2026-12-08T00:00:00Z",
+            )
+        fixture.programRun = run
+        return Idempotent(run, replayed = false)
     }
 
     override suspend fun bodyweight(): List<Bodyweight> {

@@ -24,7 +24,7 @@ appId: dev.stammkneipe.makarra.maestro
 - tapOn: "Einwilligen und fortfahren"
 # The model's kickoff opener asks about frequency, goal and equipment.
 - extendedWaitUntil:
-    visible: "Wie oft willst du pro Woche trainieren"
+    visible: "Wie oft willst du pro Woche trainieren.*"
     timeout: 10000
 - tapOn: "Frage zum Training"
 - inputText: "2 mal pro Woche im Studio"

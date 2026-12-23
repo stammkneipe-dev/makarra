@@ -16,10 +16,16 @@ appId: dev.stammkneipe.makarra.maestro
     file: ../../subflows/tab.yaml
     env:
       TAB: Fortschritt
-- tapOn: "Profil"
-- extendedWaitUntil:
-    visible: "Einführung erneut ansehen"
-    timeout: 10000
+- tapOn: "Profil öffnen"
+- scrollUntilVisible:
+    element:
+      text: "Einstellungen"
+    direction: DOWN
+- tapOn: "Einstellungen"
+- scrollUntilVisible:
+    element:
+      text: "Einführung erneut ansehen"
+    direction: DOWN
 - tapOn: "Einführung erneut ansehen"
 - extendedWaitUntil:
     visible: "Willkommen bei Makarra"

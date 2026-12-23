@@ -42,9 +42,10 @@ class MaestroActivity : MakarraActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val scene = intent?.getStringExtra(EXTRA_SCENE) ?: intent?.getStringExtra(EXTRA_SCENE_LEGACY)
         // Every scene keeps the fake account seen, so first-run onboarding never covers it — except
-        // the onboarding scene, which clears the flag outright (clearState alone may not reset it).
+        // a scene that declares `freshAccount`, which clears the flag outright (clearState alone may
+        // not reset it) so the intro shows as on a brand-new account.
         val seen = getSharedPreferences("onboarding", MODE_PRIVATE).edit()
-        if (scene == ONBOARDING_SCENE) {
+        if (MaestroScenes.isFreshAccount(applicationContext, scene)) {
             seen.remove(SEEN_KEY).commit()
         } else {
             seen.putBoolean(SEEN_KEY, true).commit()
@@ -111,7 +112,6 @@ class MaestroActivity : MakarraActivity() {
 
         const val EXTRA_SCENE = "scene"
         const val EXTRA_SCENE_LEGACY = "dev.stammkneipe.makarra.maestro.SCENE"
-        const val ONBOARDING_SCENE = "onboarding"
         const val SEEN_KEY = "seen.maestro"
     }
 }

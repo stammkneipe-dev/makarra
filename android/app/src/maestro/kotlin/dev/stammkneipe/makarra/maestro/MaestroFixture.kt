@@ -135,6 +135,9 @@ class MaestroFixture(
     /** In-memory Strava export rows, one per session at most. */
     var stravaExports: MutableList<StravaExportRecord> = mutableListOf()
 
+    /** The intro scene: a fresh account whose onboarding is never marked seen before the first run. */
+    var freshAccount: Boolean = false
+
     /** Coach fixture for the intro: whether the coach is reachable and what the fake answered. */
     var coachAvailable: Boolean = false
     var coachConsented: Boolean = false
@@ -150,6 +153,26 @@ class MaestroFixture(
 /** Loads one scene by asset folder name; absent means the deterministic baseline without a running draft. */
 object MaestroScenes {
     private val scenePattern = Regex("[A-Za-z0-9_-]+")
+
+    /** Whether scene [name] declares `"freshAccount": true`, so the intro must not be marked seen. */
+    fun isFreshAccount(
+        context: Context,
+        name: String?,
+    ): Boolean {
+        if (name.isNullOrBlank() || !scenePattern.matches(name)) return false
+        return runCatching {
+            val text =
+                context.assets
+                    .open("$name/scene.json")
+                    .bufferedReader()
+                    .use { it.readText() }
+            kotlinx.serialization.json.Json
+                .parseToJsonElement(text)
+                .jsonObject["freshAccount"]
+                ?.jsonPrimitive
+                ?.booleanOrNull == true
+        }.getOrDefault(false)
+    }
 
     fun load(
         context: Context,
@@ -186,6 +209,7 @@ object MaestroScenes {
                     .decodeFromJsonElement(kotlinx.serialization.builtins.ListSerializer(serializer), it)
             }
         root["offline"]?.jsonPrimitive?.booleanOrNull?.let { fixture.offline = it }
+        root["freshAccount"]?.jsonPrimitive?.booleanOrNull?.let { fixture.freshAccount = it }
         root["coachAvailable"]?.jsonPrimitive?.booleanOrNull?.let { fixture.coachAvailable = it }
         decode("profile", Profile.serializer())?.let { fixture.profile = it }
         decodeList("exercises", Exercise.serializer())?.let { fixture.exercises = it.toMutableList() }
