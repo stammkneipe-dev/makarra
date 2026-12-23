@@ -48,13 +48,8 @@ struct WeightTrackerPage: View {
                         }
                     }
                     ForEach(log.entries) { entry in
-                        Button { editing = .edit(entry) } label: {
-                            WeighInRow(entry: entry)
-                                .accessibilityRepresentation { EmptyView() }
-                                .accessibilityHidden(true)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel([entry.measuredOn.name(), LogFormat.kg(entry.weightKg), entry.notes].compactMap { $0 }.joined(separator: ", "))
+                        Button { editing = .edit(entry) } label: { WeighInRow(entry: entry) }
+                            .buttonStyle(.plain)
                     }
                     .onDelete { offsets in
                         let doomed = offsets.map { log.entries[$0] }

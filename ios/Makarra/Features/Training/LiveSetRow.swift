@@ -217,8 +217,6 @@ struct SetRow: View {
             if set.isWarmup { Image(systemName: "flame") }
             Text(verbatim: label.split(separator: " ").last.map(String.init) ?? label)
                 .monospacedDigit()
-                .accessibilityRepresentation { EmptyView() }
-                .accessibilityHidden(true)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(status.map { "\(label), \(SetStatusHint.speech($0))" } ?? label)
@@ -304,8 +302,6 @@ private struct ValueChip: View {
             .padding(.horizontal, Theme.Space.row)
             .frame(maxWidth: .infinity, minHeight: 36)
             .background(fill, in: shape)
-            .accessibilityRepresentation { EmptyView() }
-            .accessibilityHidden(true)
             .overlay {
                 if selected { shape.strokeBorder(Color.kraft, lineWidth: 1.5) }
             }

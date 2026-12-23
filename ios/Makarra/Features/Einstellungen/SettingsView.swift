@@ -195,10 +195,7 @@ struct SettingsView: View {
                         .font(.body)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityRepresentation { EmptyView() }
-                        .accessibilityHidden(true)
                 }
-                .accessibilityLabel(Text(title))
             } header: {
                 Text("Profil").foregroundStyle(Color.ink)
             }
@@ -377,7 +374,8 @@ struct SettingsView: View {
             }
             .typeRole(.body)
             VStack(spacing: Theme.Space.row) {
-                settingToggle("Bildschirm im Training an lassen", isOn: $keepScreenOn, identifier: "settings.keep-screen-on")
+                settingToggle("Bildschirm im Training an lassen", isOn: $keepScreenOn)
+                    .accessibilityIdentifier("settings.keep-screen-on")
                 Divider()
                 settingToggle("Aufwärmsätze vorschlagen", isOn: $suggestWarmups)
                 Divider()
@@ -397,21 +395,13 @@ struct SettingsView: View {
         .listRowBackground(Color.surface)
     }
 
-    /// The visible label wraps beside the switch; the switch carries the label for VoiceOver and
-    /// the audit, so the text is not read twice.
-    private func settingToggle(_ title: LocalizedStringKey, isOn: Binding<Bool>, identifier: String = "") -> some View {
-        HStack(spacing: Theme.Space.row) {
+    /// The body text style wraps beside the switch at large sizes instead of clipping to one line.
+    private func settingToggle(_ title: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
             Text(title)
                 .font(.body)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityRepresentation { EmptyView() }
-                .accessibilityHidden(true)
-            Spacer(minLength: Theme.Space.row)
-            Toggle(isOn: isOn) { EmptyView() }
-                .labelsHidden()
-                .accessibilityLabel(Text(title))
-                .accessibilityIdentifier(identifier)
         }
     }
 

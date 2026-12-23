@@ -50,8 +50,6 @@ struct PlatesLine: View {
             .typeRole(.footnote)
             .foregroundStyle(Color.ink)
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityRepresentation { EmptyView() }
-            .accessibilityHidden(true)
     }
 }
 

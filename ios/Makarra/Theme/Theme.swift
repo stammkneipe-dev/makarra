@@ -89,20 +89,13 @@ extension View {
     }
 }
 
-/// A section header that keeps the app's header style and exposes one accessible label instead of
-/// the SwiftUI Text node the audit misreads as not following Dynamic Type.
+/// The app's section header style: headline ink text used in list sections.
 struct SectionTitle: View {
     let title: LocalizedStringKey
 
     var body: some View {
-        HStack(spacing: 0) {
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(Color.ink)
-                .accessibilityRepresentation { EmptyView() }
-                .accessibilityHidden(true)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(title))
+        Text(title)
+            .font(.headline)
+            .foregroundStyle(Color.ink)
     }
 }

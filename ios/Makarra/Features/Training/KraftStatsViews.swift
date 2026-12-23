@@ -91,13 +91,10 @@ private struct WeekSummary: View {
                 .monospacedDigit()
                 .padding(Theme.Size.ringTrack * 1.5)
                 .contentTransition(.numericText())
-                .accessibilityRepresentation { EmptyView() }
-                .accessibilityHidden(true)
         }
         .frame(width: ring, height: ring)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Kraft diese Woche: \(current.strengthSessions) von \(target)")
-        .accessibilityValue(current.metTarget ? Text("Ziel erreicht") : Text(""))
     }
 
     private var label: some View {
@@ -105,14 +102,10 @@ private struct WeekSummary: View {
             Text("Kraft diese Woche")
                 .font(.subheadline)
                 .foregroundStyle(Color.ink)
-                .accessibilityRepresentation { EmptyView() }
-                .accessibilityHidden(true)
             if current.metTarget {
                 Text("Ziel erreicht")
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(Color.kraftInk)
-                    .accessibilityRepresentation { EmptyView() }
-                    .accessibilityHidden(true)
             }
         }
     }
