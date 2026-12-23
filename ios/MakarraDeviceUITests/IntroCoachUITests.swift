@@ -10,11 +10,13 @@ final class IntroCoachUITests: XCTestCase {
     }
 
     private func launch(
-        coachOff: Bool = false
+        coachOff: Bool = false,
+        coachOnboarding: Bool = false
     ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["MAKARRA_DEMO"] = "onboarding"
         if coachOff { app.launchEnvironment["MAKARRA_DEMO_COACH_OFF"] = "1" }
+        if coachOnboarding { app.launchEnvironment["MAKARRA_DEMO_COACH_ONBOARDING"] = "1" }
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
         return app
@@ -32,7 +34,26 @@ final class IntroCoachUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Wie willst du planen?"].waitForExistence(timeout: 5))
     }
 
-    /// (a) Coach path: the choice offers the coach, its consent screen, and a way back to self-planning.
+    /// (a) Full coach path in the demo fixture: consent → the model's opener → an answer → the
+    /// "Diesen Plan starten" card → start closes the intro.
+    func testCoachPathConsentOpenerAnswerAndStartCard() {
+        let app = launch(coachOnboarding: true)
+        reachPlanChoice(app)
+        app.buttons["Mit KI-Coach planen"].tap()
+        XCTAssertTrue(app.buttons["Einwilligen und fortfahren"].waitForExistence(timeout: 5))
+        app.buttons["Einwilligen und fortfahren"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Wie oft willst du pro Woche trainieren'")).firstMatch.waitForExistence(timeout: 5), "model opener did not appear")
+        let field = app.textFields["Frage zum Training"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("3 Tage, Muskelaufbau, Studio")
+        app.buttons["Senden"].tap()
+        XCTAssertTrue(app.buttons["Diesen Plan starten"].waitForExistence(timeout: 5), "start card did not appear")
+        app.buttons["Diesen Plan starten"].tap()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10), "the intro did not close after starting the coach's plan")
+    }
+
+    /// (a) Coach choice offers the coach, its consent screen, and a way back to self-planning.
     func testCoachChoiceOpensConsentAndFallsBackToSelf() {
         let app = launch()
         reachPlanChoice(app)
@@ -67,7 +88,8 @@ final class IntroCoachUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Dein Plan"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Ganzkörper Einsteiger'")).firstMatch.waitForExistence(timeout: 5))
         app.buttons["Plan ansehen"].tap()
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10), "the intro did not close")
+        // TODO(#510): the intent-router race drops this once KraftView stops consuming `.showProgram`.
+        XCTAssertTrue(app.navigationBars["Ganzkörper Einsteiger"].waitForExistence(timeout: 10), "plan detail did not open")
     }
 
     /// (d) Skip closes the intro; "Einführung erneut ansehen" in Einstellungen reopens it.

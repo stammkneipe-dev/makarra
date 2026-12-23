@@ -482,6 +482,61 @@ private final class DemoGyms: Sendable {
     }
 }
 
+/// The intro's full coach path (consent → kickoff opener → answer → start card), enabled with
+/// `MAKARRA_DEMO_COACH_ONBOARDING=1`. Unlike `CoachDemoScene` it keeps mutable state across requests,
+/// so the device test can consent, read the model's opener, answer, and start a program.
+private final class DemoCoach: Sendable {
+    static let shared = DemoCoach()
+
+    private struct State: Sendable {
+        var consented = false
+        var started = false
+    }
+
+    private let state = Mutex<State>(State())
+
+    static var enabled: Bool {
+        ProcessInfo.processInfo.environment["MAKARRA_DEMO_COACH_ONBOARDING"] == "1"
+    }
+
+    func answer(_ request: URLRequest) -> (status: Int, body: String)? {
+        guard Self.enabled, let url = request.url else { return nil }
+        let method = request.httpMethod ?? "GET"
+        let path = url.path()
+
+        if method == "GET", path == "/api/coach/status" {
+            let consent = state.withLock { $0.consented } ? "true" : "false"
+            return (200, #"{"available":true,"consent":\#(consent),"provider":{"id":"demo","name":"Demo","region":"US","privacy":"https://example.org","zdr":true}}"#)
+        }
+        if method == "GET", path == "/api/coach/history" {
+            return (200, #"{"turns":[]}"#)
+        }
+        if method == "PUT", path == "/api/coach/consent" {
+            state.withLock { $0.consented = true }
+            return (200, #"{"ok":true}"#)
+        }
+        if method == "POST", path == "/api/coach/messages" {
+            let body = (try? JSONSerialization.jsonObject(with: request.httpBody ?? Data())) as? [String: Any]
+            if body?["kickoff"] as? String == "onboarding" {
+                return (200, #"{"text":"Wie oft willst du pro Woche trainieren, was ist dein Ziel und wo trainierst du?","card":null}"#)
+            }
+            return (200, #"{"text":"Passend dazu schlage ich Ganzkörper Einsteiger vor.","card":{"kind":"start","summary":"Ganzkörper Einsteiger · 2× pro Woche","destructive":false,"token":"coach-start"}}"#)
+        }
+        if method == "POST", path == "/api/coach/confirm" || path == "/api/coach/dismiss" {
+            state.withLock { $0.started = true }
+            return (200, #"{"ok":true}"#)
+        }
+        if method == "GET", path == "/api/program-runs/current" {
+            let started = state.withLock { $0.started }
+            if started {
+                return (200, #"{"run":{"id":"r-coach","client_request_id":null,"program_id":"ganzkoerper-einsteiger-2","title":"Ganzkörper Einsteiger","status":"active","weekdays":[1,4],"progressive":true,"sessions_per_week":2,"weeks":8,"deload_week":8,"sessions_done":0,"sessions_total":16,"started_on":"2026-12-08","finished_on":null,"next":null,"workouts":[],"exercises":[],"summary":null,"created_at":"2026-12-08T00:00:00.000Z","updated_at":"2026-12-08T00:00:00.000Z"}}"#)
+            }
+            return (200, #"{"run":null}"#)
+        }
+        return nil
+    }
+}
+
 /// Read routes answer with fixed bodies; anything else is a `404`, which the screens show as they
 /// would for a Worker without that route.
 private struct DemoTransport: HTTPTransport {
@@ -518,6 +573,10 @@ private struct DemoTransport: HTTPTransport {
         if let gym = DemoGyms.shared.answer(request) {
             let response = HTTPURLResponse(url: url, statusCode: gym.status, httpVersion: nil, headerFields: nil)
             return (Data(gym.body.utf8), response ?? URLResponse())
+        }
+        if let coach = DemoCoach.shared.answer(request) {
+            let response = HTTPURLResponse(url: url, statusCode: coach.status, httpVersion: nil, headerFields: nil)
+            return (Data(coach.body.utf8), response ?? URLResponse())
         }
         let queryItems = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let type = queryItems.first { $0.name == "type" }?.value
