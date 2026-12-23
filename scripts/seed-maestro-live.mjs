@@ -8,7 +8,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   berlinToday,
-  LIVE_INTRO_TOKEN,
+  LIVE_INTRO_ACCOUNTS,
   LIVE_TOKEN,
   seedIntroSql,
   seedSql,
@@ -31,8 +31,10 @@ if (persistTo === undefined && sqlFile === undefined) {
 }
 
 const tokenHash = createHash("sha256").update(LIVE_TOKEN).digest("hex");
-const introTokenHash = createHash("sha256").update(LIVE_INTRO_TOKEN).digest("hex");
-const sql = seedSql(tokenHash, berlinToday()) + seedIntroSql(introTokenHash);
+const introTokenHashes = LIVE_INTRO_ACCOUNTS.map((account) =>
+  createHash("sha256").update(account.token).digest("hex"),
+);
+const sql = seedSql(tokenHash, berlinToday()) + seedIntroSql(introTokenHashes);
 const scratch = mkdtempSync(join(tmpdir(), "maestro-live-seed-"));
 const targetSql = sqlFile === undefined ? join(scratch, "seed.sql") : resolve(sqlFile);
 

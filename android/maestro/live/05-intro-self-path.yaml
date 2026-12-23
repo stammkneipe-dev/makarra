@@ -4,6 +4,8 @@ appId: dev.stammkneipe.makarra.maestro.live
 # the choice offers "Selbst planen", then frequency → experience/equipment → the suggested plan.
 - runFlow:
     file: subflows/login-intro.yaml
+    env:
+      INTRO_TOKEN: ft_MaestroLiveIntroToken0123456789abcdefghijkl
 - extendedWaitUntil:
     visible: "Willkommen bei Makarra"
     timeout: 10000

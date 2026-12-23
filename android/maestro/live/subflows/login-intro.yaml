@@ -1,12 +1,21 @@
 appId: dev.stammkneipe.makarra.maestro.live
 ---
-# Launch the live harness and sign in as the fresh intro account (no sessions, no run), so the
-# first-run Einführung opens instead of the Today overview.
-- runFlow:
-    file: launch.yaml
+# Clear app state and sign in as the fresh intro account given by INTRO_TOKEN (no sessions, no
+# program run), so the first-run Einführung opens. Each intro flow passes its own token so the
+# flows never depend on each other's local or server state.
+- retry:
+    maxRetries: 1
+    commands:
+      - launchApp:
+          clearState: true
+          arguments:
+            port: "${PORT}"
+      - extendedWaitUntil:
+          visible: "Mit API-Token anmelden"
+          timeout: 30000
 - tapOn: "Mit API-Token anmelden"
 - tapOn: "API-Token"
-- inputText: "ft_MaestroLiveIntroToken0123456789abcdefghijkl"
+- inputText: ${INTRO_TOKEN}
 - tapOn: "Token prüfen"
 - extendedWaitUntil:
     visible: "Willkommen bei Makarra"

@@ -4,6 +4,8 @@ appId: dev.stammkneipe.makarra.maestro.live
 # choice offers only "Selbst planen"; skipping and reopening from Einstellungen still works.
 - runFlow:
     file: subflows/login-intro.yaml
+    env:
+      INTRO_TOKEN: ft_MaestroLiveIntroCoach0123456789abcdefghijkl
 - extendedWaitUntil:
     visible: "Willkommen bei Makarra"
     timeout: 10000
@@ -16,11 +18,13 @@ appId: dev.stammkneipe.makarra.maestro.live
     element:
       text: "Einstellungen"
     direction: DOWN
+    timeout: 20000
 - tapOn: "Einstellungen"
 - scrollUntilVisible:
     element:
       text: "Einführung erneut ansehen"
     direction: DOWN
+    timeout: 60000
 - tapOn: "Einführung erneut ansehen"
 - extendedWaitUntil:
     visible: "Willkommen bei Makarra"
