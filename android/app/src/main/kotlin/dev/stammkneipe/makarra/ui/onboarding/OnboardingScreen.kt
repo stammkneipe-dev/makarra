@@ -54,6 +54,7 @@ class OnboardingCallbacks(
     val requestHealth: () -> Unit,
     val skip: () -> Unit,
     val finish: (OnboardingResult) -> Unit,
+    val finishCoach: () -> Unit,
 )
 
 /**
@@ -136,7 +137,7 @@ private fun PlanChoiceStep(
     }
     Paragraphs(R.string.onboarding_plan_choice_intro)
     if (available == true) {
-        AiEntry(kickoff = true, finish = callbacks.skip)
+        AiEntry(kickoff = true, finish = callbacks.finishCoach)
         TextButton(self, Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_self)) }
     } else {
         if (available == false) Text(stringResource(R.string.onboarding_coach_unavailable))

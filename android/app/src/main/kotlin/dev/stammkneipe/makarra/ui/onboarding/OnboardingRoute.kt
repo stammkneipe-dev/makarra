@@ -56,6 +56,7 @@ fun OnboardingRoute(
                     result.openProgram?.let(onOpenProgram)
                 }
             },
+            finishCoach = { scope.launch { controller.finishCoach() } },
         ),
     )
 }

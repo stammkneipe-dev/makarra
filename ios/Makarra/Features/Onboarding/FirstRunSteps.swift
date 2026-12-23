@@ -197,7 +197,7 @@ struct FirstRunPlanChoice: View {
         }
         .sheet(isPresented: $coach) {
             AICoach(app: model.app, kickoff: true) {
-                model.close()
+                await model.finishCoach()
             }
         }
     }

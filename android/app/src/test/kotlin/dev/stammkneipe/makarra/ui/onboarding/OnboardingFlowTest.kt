@@ -60,6 +60,7 @@ class OnboardingFlowTest {
                         },
                         skip = {},
                         finish = { result = it },
+                        finishCoach = {},
                     ),
                 )
             }
@@ -94,7 +95,7 @@ class OnboardingFlowTest {
             MakarraTheme {
                 OnboardingFlow(
                     OnboardingInputs(emptyList(), HealthAccess.Unavailable),
-                    OnboardingCallbacks({ requested = true }, {}, {}),
+                    OnboardingCallbacks({ requested = true }, {}, {}, {}),
                     start = OnboardingStep.Health,
                 )
             }
@@ -112,7 +113,7 @@ class OnboardingFlowTest {
             MakarraTheme {
                 OnboardingFlow(
                     OnboardingInputs(emptyList(), HealthAccess.Unavailable),
-                    OnboardingCallbacks({}, {}, { result = it }),
+                    OnboardingCallbacks({}, {}, { result = it }, {}),
                     start = OnboardingStep.PlanChoice,
                 )
             }
@@ -131,7 +132,7 @@ class OnboardingFlowTest {
             MakarraTheme {
                 OnboardingFlow(
                     OnboardingInputs(emptyList(), access),
-                    OnboardingCallbacks({ requested = true }, {}, {}),
+                    OnboardingCallbacks({ requested = true }, {}, {}, {}),
                     start = OnboardingStep.Health,
                 )
             }
@@ -149,7 +150,7 @@ class OnboardingFlowTest {
         var skipped = false
         compose.setContent {
             MakarraTheme {
-                OnboardingFlow(OnboardingInputs(null, null), OnboardingCallbacks({}, { skipped = true }, {}))
+                OnboardingFlow(OnboardingInputs(null, null), OnboardingCallbacks({}, { skipped = true }, {}, {}))
             }
         }
         compose.onNodeWithText("Überspringen").performClick()

@@ -88,6 +88,24 @@ class OnboardingController(
         close()
     }
 
+    /** The coach path's finish: the start card was confirmed and a program started. Sync the weekly
+     * goal to the started program's days per week, the way the self path does from the frequency answer. */
+    suspend fun finishCoach() {
+        when (val run = signedIn(settings.onSignedOut) { settings.api.currentProgramRun() }) {
+            is Call.Ok ->
+                run.value?.sessionsPerWeek?.let { days ->
+                    val patch = ProfilePatch(weeklyStrengthTarget = days)
+                    val saved = signedIn(settings.onSignedOut) { settings.api.updateProfile(patch) }
+                    if (saved is Call.Ok) {
+                        settings.local.reminder.rememberTarget(saved.value.weeklyStrengthTarget)
+                        signedIn(settings.onSignedOut) { settings.profiles.refresh() }
+                    }
+                }
+            is Call.Err -> Unit
+        }
+        close()
+    }
+
     private suspend fun close() {
         val shown = mutableShow.value
         if (shown is OnboardingShow.FirstRun) gate.markSeen(shown.account)

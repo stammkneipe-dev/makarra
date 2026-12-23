@@ -164,6 +164,21 @@ class OnboardingGateTest {
         }
 
     @Test
+    fun finishCoachSyncsTheWeeklyGoalToTheStartedProgram() =
+        runTest {
+            val reminder = Reminder()
+            val onboarding = controller(reminder)
+            onboarding.check()
+            assertIs<OnboardingShow.FirstRun>(onboarding.show.value)
+            api.currentRun = run("r1") // sessionsPerWeek = 3
+            onboarding.finishCoach()
+            assertEquals(listOf(ProfilePatch(weeklyStrengthTarget = 3)), api.patches)
+            assertEquals(3, reminder.target)
+            assertEquals(OnboardingShow.Hidden, onboarding.show.value)
+            assertEquals(setOf("u-1"), seen.seen)
+        }
+
+    @Test
     fun skipMarksSeenWithoutPatchAndReplayMarksNothing() =
         runTest {
             val onboarding = controller()

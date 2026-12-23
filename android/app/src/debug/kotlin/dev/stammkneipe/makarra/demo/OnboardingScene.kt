@@ -71,6 +71,7 @@ internal fun OnboardingScene(step: String?) {
             requestHealth = { health = HealthAccess.Granted(HealthPermissions.writable, HealthPermissions.readable) },
             skip = {},
             finish = {},
+            finishCoach = {},
         ),
         start = start,
     )
