@@ -11,6 +11,8 @@ enum DemoLaunch: String {
     case signedOut = "signed-out"
     /// Signed in, nothing planned today, no workout running.
     case empty
+    /// Signed in, no strength plan today, one endurance unit today and tomorrow.
+    case endurance
     /// A startable plan for today, with the same stats as `empty`.
     case planned
     /// Signed in with a workout running: one set done, the rest counting down.
@@ -597,7 +599,7 @@ private struct DemoAPI {
             switch demo {
             case .empty, .home, .onboarding:
                 // These fixtures promise an empty today or a fresh account; endurance cards belong
-                // to the live/planned demo screens.
+                // to the live/planned/endurance demo screens.
                 return #"{"endurance_plans":[]}"#
             default:
                 return endurancePlans
@@ -731,9 +733,10 @@ private struct DemoAPI {
         }
         let payloads = visible.map { row -> String in
             guard DemoGyms.oldCatalog else { return row.json }
+            // Parse out the optional key wherever dictionary serialization placed it.
             return row.json
-                .replacingOccurrences(of: #","equipment_free":true"#, with: "")
-                .replacingOccurrences(of: #","equipment_free":false"#, with: "")
+                .replacingOccurrences(of: #","equipment_free":(true|false)"#, with: "", options: .regularExpression)
+                .replacingOccurrences(of: #""equipment_free":(true|false),?"#, with: "", options: .regularExpression)
         }
         return #"{"exercises":["# + payloads.joined(separator: ",") + "]}"
     }

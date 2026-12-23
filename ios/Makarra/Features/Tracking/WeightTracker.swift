@@ -61,6 +61,7 @@ struct WeightTrackerPage: View {
         }
         .scrollContentBackground(.hidden)
         .background(Color.paper)
+        .contentMargins(.bottom, 120, for: .scrollContent)
         .task { if weight.log.value == nil { await weight.refresh() } }
         .refreshable { await weight.refresh() }
         .onChange(of: adding, initial: true) { _, requested in
@@ -124,7 +125,6 @@ private struct TrendCard: View {
                 VStack(alignment: .leading, spacing: Theme.Space.row) { chips }
             }
         }
-        .padding(.vertical, Theme.Space.row)
     }
 
     @ViewBuilder
@@ -163,7 +163,7 @@ private struct WeighInRow: View {
         layout {
             Text(entry.measuredOn.name())
                 .typeRole(.footnote)
-                .foregroundStyle(Color.inkSecondary)
+                .foregroundStyle(Color.ink)
             Text(LogFormat.kg(entry.weightKg))
                 .typeRole(.body)
                 .monospacedDigit()

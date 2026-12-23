@@ -42,6 +42,21 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// An endurance-only day: the read-only endurance card with steps and totals, at both sizes.
+    func testEnduranceCard() throws {
+        for size in TextSize.allCases {
+            let app = launch(.endurance, size)
+            XCTAssertTrue(app.staticTexts["Ausdauer"].waitForExistence(timeout: 10))
+            // At AX sizes the card is taller than the viewport; scroll to its end like a reader.
+            if size == .accessibilityXXXL {
+                for _ in 0..<12 { app.swipeUp() }
+                app.swipeDown()
+                usleep(500_000)
+            }
+            try audit(app, "Heute Ausdauer", size)
+        }
+    }
+
     /// The live workout with its rest bar and the floating "Satz erledigt" button, then the finish
     /// alert. At accessibility sizes both share one row (#238).
     func testLiveWorkout() throws {
@@ -144,6 +159,7 @@ final class AccessibilityAuditTests: XCTestCase {
     private enum Demo: String {
         case signedOut = "signed-out"
         case empty
+        case endurance
         case live
         case onboarding
     }

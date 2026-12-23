@@ -432,7 +432,7 @@ struct PlanTab: View {
     /// The selected day is loaded and has no unit, so its own CTA is the one Training planen.
     private var emptySelectedDay: Bool {
         guard case .loaded = model.phase, let day = model.selected else { return false }
-        return model.plans(on: day).isEmpty
+        return dayIsEmpty(strengthCount: model.plans(on: day).count, enduranceCount: endurance.count(on: day))
     }
 
     private func draft(for day: CalendarDate) -> PlanDraft {

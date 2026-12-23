@@ -169,11 +169,6 @@ private struct PlanOverview: View {
             }
             .onChange(of: IntentRouter.shared.programsChanged) { Task { await programs.load() } }
             .onChange(of: IntentRouter.shared.plansChanged) { Task { await reload() } }
-            .onChange(of: IntentRouter.shared.pending, initial: true) { _, request in
-                guard case .showProgram(let id) = request else { return }
-                IntentRouter.shared.pending = nil
-                path.append(ProgramRoute(id: id))
-            }
     }
 
     private func openProgram(_ id: String) {
@@ -266,6 +261,7 @@ private struct PlanOverview: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .contentMargins(.bottom, 120, for: .scrollContent)
         }
     }
 
@@ -275,10 +271,12 @@ private struct PlanOverview: View {
         let day = CalendarDate.today(now: Date())
         let endurancePlans = day.map { endurance.plans(on: $0) } ?? []
         if !endurancePlans.isEmpty {
-            Section("Ausdauer") {
+            Section {
                 ForEach(endurancePlans) { plan in
                     EndurancePlanCard(plan: plan)
                 }
+            } header: {
+                SectionTitle(title: String(localized: "Ausdauer"))
             }
             .listRowBackground(Color.surface)
         }
@@ -290,9 +288,9 @@ private struct PlanOverview: View {
                 startFree: { training.startFree() },
                 chooseMuscles: { builder = SessionBuilderModel(app: training.app) }
             )
-            .padding(.vertical, Theme.Space.unit)
+            .padding(.bottom, Theme.Space.unit)
         } header: {
-            Text("Spontan trainieren").font(.headline).foregroundStyle(Color.ink)
+            SectionTitle(title: String(localized: "Spontan trainieren"))
         }
         .listRowBackground(Color.surface)
     }
@@ -308,17 +306,25 @@ private struct PlanOverview: View {
         let enduranceToday = day.map { endurance.plans(on: $0) } ?? []
         return Section {
             if dayIsEmpty(strengthCount: today.count, enduranceCount: enduranceToday.count) {
-                ContentUnavailableView {
-                    Label("Nichts geplant", systemImage: "calendar")
-                } description: {
+                VStack(alignment: .leading, spacing: Theme.Space.row) {
+                    Text("Nichts geplant")
+                        .font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text("Plane deinen Tag, oder starte unten spontan.")
-                } actions: {
-                    Button("Training planen", systemImage: "calendar.badge.plus", action: openPlan)
-                        .labelStyle(.titleAndIcon)
-                        .buttonSizing(.fitted)
-                        .buttonStyle(.glassProminent)
-                        .tint(Color.kraftFill)
+                        .typeRole(.caption)
+                        .foregroundStyle(Color.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button(action: openPlan) {
+                        Label("Training planen", systemImage: "calendar.badge.plus")
+                            .foregroundStyle(.white)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .labelStyle(.titleAndIcon)
+                    .buttonSizing(.fitted)
+                    .buttonStyle(.glassProminent)
+                    .tint(Color.kraftFill)
                 }
+                .padding(.vertical, Theme.Space.unit)
             }
             ForEach(today) { plan in
                 card(plan, showsDate: false) { training.start(plan: plan) }
