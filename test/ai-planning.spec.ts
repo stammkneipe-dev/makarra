@@ -10,7 +10,10 @@ const request = z.object({
     enabled: z.boolean().optional(),
     effort: z.string().optional(),
   }),
-  messages: z.array(z.object({ role: z.string(), content: z.string().nullable() })).optional(),
+});
+
+const prompt = z.object({
+  messages: z.tuple([z.object({ role: z.literal("system"), content: z.string() })]).rest(z.json()),
 });
 
 function body(raw: string | undefined) {
@@ -53,7 +56,7 @@ it("tells the coach to progress a repeated split and to reorder the session", as
     transport,
   );
 
-  const system = body(bodies[1]).messages?.[0]?.content ?? "";
+  const system = prompt.parse(JSON.parse(z.string().parse(bodies[1]))).messages[0].content;
 
   expect(system).toContain("apply double progression instead of copying the numbers");
   expect(system).toContain("add 1 rep per set");
