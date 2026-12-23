@@ -62,52 +62,43 @@ private struct WeekSummary: View {
     let target: Int
     /// Grows with the `display` digits inside it, which scale relative to `.largeTitle`.
     @ScaledMetric(relativeTo: .largeTitle) private var ring = Theme.Size.ring
-    /// Two columns at body sizes; one column once the scaled minimum exceeds the row width.
-    @ScaledMetric(relativeTo: .largeTitle) private var columnMin: CGFloat = 120
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: columnMin), alignment: .leading)],
-            alignment: .leading,
-            spacing: Theme.Space.cardGap
-        ) {
-            ringView
-            label
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.cardGap))
+            : AnyLayout(HStackLayout(spacing: Theme.Space.section))
+        layout {
+            ZStack {
+                Circle()
+                    .stroke(Color.hairline, lineWidth: Theme.Size.ringTrack)
+                Circle()
+                    .trim(from: 0, to: KraftStats.ringFraction(done: current.strengthSessions, target: target))
+                    .stroke(Color.kraft, style: StrokeStyle(lineWidth: Theme.Size.ringTrack, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(Theme.Motion.ringFill, value: current.strengthSessions)
+                Text("\(current.strengthSessions)/\(target)")
+                    .font(.largeTitle.weight(.bold))
+                    .padding(Theme.Size.ringTrack * 1.5)
+                    .contentTransition(.numericText())
+            }
+            .frame(width: ring, height: ring)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Kraft diese Woche: \(current.strengthSessions) von \(target)")
+
+            VStack(alignment: .leading, spacing: Theme.Space.row) {
+                Text("Kraft diese Woche")
+                    .font(.body)
+                    .foregroundStyle(Color.ink)
+                if current.metTarget {
+                    Text("Ziel erreicht")
+                        .typeRole(.footnote)
+                        .foregroundStyle(Color.kraftInk)
+                }
+            }
+            .accessibilityElement(children: .combine)
         }
         .padding(.vertical, Theme.Space.row)
-    }
-
-    private var ringView: some View {
-        ZStack {
-            Circle()
-                .stroke(Color.hairline, lineWidth: Theme.Size.ringTrack)
-            Circle()
-                .trim(from: 0, to: KraftStats.ringFraction(done: current.strengthSessions, target: target))
-                .stroke(Color.kraft, style: StrokeStyle(lineWidth: Theme.Size.ringTrack, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(Theme.Motion.ringFill, value: current.strengthSessions)
-            Text("\(current.strengthSessions)/\(target)")
-                .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                .monospacedDigit()
-                .padding(Theme.Size.ringTrack * 1.5)
-                .contentTransition(.numericText())
-        }
-        .frame(width: ring, height: ring)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Kraft diese Woche: \(current.strengthSessions) von \(target)")
-    }
-
-    private var label: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.row) {
-            Text("Kraft diese Woche")
-                .font(.subheadline)
-                .foregroundStyle(Color.ink)
-            if current.metTarget {
-                Text("Ziel erreicht")
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(Color.kraftInk)
-            }
-        }
     }
 }
 
@@ -238,6 +229,7 @@ private struct WeeksChart: View {
         VStack(alignment: .leading, spacing: Theme.Space.row) {
             Text("Letzte 8 Wochen")
                 .typeRole(.sectionHead)
+                .foregroundStyle(Color.ink)
             Chart {
                 ForEach(weeks, id: \.weekStart) { week in
                     BarMark(

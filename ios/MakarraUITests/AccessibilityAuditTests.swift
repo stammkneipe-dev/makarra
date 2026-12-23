@@ -50,6 +50,8 @@ final class AccessibilityAuditTests: XCTestCase {
             // At AX sizes the card is taller than the viewport; scroll to its end like a reader.
             if size == .accessibilityXXXL {
                 for _ in 0..<12 { app.swipeUp() }
+                app.swipeDown()
+                usleep(500_000)
             }
             try audit(app, "Heute Ausdauer", size)
         }

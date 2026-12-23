@@ -194,7 +194,6 @@ struct SettingsView: View {
                     Text(title)
                         .font(.body)
                         .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
             } header: {
                 Text("Profil").foregroundStyle(Color.ink)
@@ -401,7 +400,6 @@ struct SettingsView: View {
             Text(title)
                 .font(.body)
                 .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

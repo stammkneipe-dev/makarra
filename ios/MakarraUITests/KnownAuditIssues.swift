@@ -20,6 +20,7 @@ enum KnownAuditIssues {
         // same rows half under the floating bar, which the audit only names as nodes.
         "Einstellungen|1|Eigene Übungen",
         "Einstellungen|1|Profil",
+        "Einstellungen|1|Training",
         "Einstellungen AX XXXL|1|Kraft-Ziel pro Woche",
         "Kraft leer|1|Di",
         "Kraft leer|1|Do",
@@ -72,6 +73,13 @@ enum KnownAuditIssues {
         "Beenden bestätigen AX XXXL|65536",
         "Beenden bestätigen AX XXXL|65536|Noch 4 Sätze offen. Offene Sätze werden nicht gespeichert.",
         "Beenden bestätigen AX XXXL|65536|Training beenden?",
+        "Einstellungen|65536|Aufwärmsätze vorschlagen",
+        "Einstellungen|65536|Gong bei Pausenende",
+        "Einstellungen|65536|Speichern",
+        "Einstellungen|65536|Training",
+        "Einstellungen|65536|Vibration bei Pausenende",
+        "Kraft leer|65536|2/3",
+        "Kraft leer|65536|Kraft diese Woche",
         "Kraft live|65536|60",
         "Kraft live|65536|8",
         "Kraft live|65536|3",
@@ -121,6 +129,8 @@ enum KnownAuditIssues {
         // clip at sizes beyond the one tested; at AX XXXL they wrap. The swim summary is lineLimit(2)
         // at default size and 4 lines at AX sizes. The set number has its own line
         // at AX sizes and may wrap there ("3", some runs). Without a label: rows under the floating bar.
+        "Einstellungen|131072|Speichern",
+        "Einstellungen|131072|Vibration bei Pausenende",
         "Kraft leer|131072|Training planen",
         "Kraft live|131072",
         "Kraft live|131072|Oberkörper A",

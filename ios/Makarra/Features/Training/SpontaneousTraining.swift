@@ -9,24 +9,18 @@ struct SpontaneousTraining: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Group {
-            if typeSize > .large {
-                VStack(spacing: Theme.Space.row) { tiles }
-            } else {
-                HStack(spacing: Theme.Space.row) { tiles }
+        let layout = typeSize > .large
+            ? AnyLayout(VStackLayout(spacing: Theme.Space.row))
+            : AnyLayout(HStackLayout(spacing: Theme.Space.row))
+        layout {
+            tile("Freies Training", detail: "Übungen selbst wählen", identifier: "start-free", action: startFree) {
+                Image(systemName: "dumbbell")
+                    .font(.largeTitle)
+                    .foregroundStyle(Color.kraftInk)
             }
-        }
-    }
-
-    @ViewBuilder
-    private var tiles: some View {
-        tile("Freies Training", detail: "Übungen selbst wählen", identifier: "start-free", action: startFree) {
-            Image(systemName: "dumbbell")
-                .font(.largeTitle)
-                .foregroundStyle(Color.kraftInk)
-        }
-        tile("Muskelgruppen", detail: "Nach Körperregion", identifier: "open-muscle-builder", action: chooseMuscles) {
-            BodyMapPreview()
+            tile("Muskelgruppen", detail: "Nach Körperregion", identifier: "open-muscle-builder", action: chooseMuscles) {
+                BodyMapPreview()
+            }
         }
     }
 
