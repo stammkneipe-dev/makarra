@@ -1,0 +1,3 @@
+# Physical iPhones allowed for ios/scripts/device_uitests.sh (one UDID per line).
+# Only the dedicated test iPhone 14 Pro. Never add Henry's real phones.
+00008120-001829C93E42201E

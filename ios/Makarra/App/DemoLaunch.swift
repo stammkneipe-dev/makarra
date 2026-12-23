@@ -36,7 +36,15 @@ enum DemoLaunch: String {
     case planEditsConflict = "plan-edits-conflict"
 
     static var current: DemoLaunch? {
-        ProcessInfo.processInfo.environment["MAKARRA_DEMO"].flatMap(DemoLaunch.init(rawValue:))
+        if let demo = ProcessInfo.processInfo.environment["MAKARRA_DEMO"].flatMap(DemoLaunch.init(rawValue:)) {
+            return demo
+        }
+        #if MAKARRA_DEVICE_TEST_HOST
+        // The isolated device test host never takes the real sign-in or Health path.
+        return .empty
+        #else
+        return nil
+        #endif
     }
 
     /// `MAKARRA_DEMO_REST` shortens the running rest of `live` to that many seconds, so a UI test

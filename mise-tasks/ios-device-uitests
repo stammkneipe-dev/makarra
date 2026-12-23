@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="Run Makarra iOS UI tests on the allowlisted physical test iPhone"
+set -euo pipefail
+exec "$(dirname "$0")/../ios/scripts/device_uitests.sh" "$@"
