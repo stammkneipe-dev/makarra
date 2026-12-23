@@ -1,6 +1,12 @@
 {
   "sourceLanguage": "de",
   "strings": {
+    "0": {
+      "shouldTranslate": false
+    },
+    "4": {
+      "shouldTranslate": false
+    },
     "": {
       "shouldTranslate": false
     },
@@ -4230,9 +4236,6 @@
         }
       }
     },
-    "0": {
-      "shouldTranslate": false
-    },
     "0 bis 50 kg in 0,5er-Schritten.": {
       "localizations": {
         "ar": {
@@ -4478,9 +4481,6 @@
       "shouldTranslate": false
     },
     "3×": {
-      "shouldTranslate": false
-    },
-    "4": {
       "shouldTranslate": false
     },
     "4×": {
@@ -30606,7 +30606,8 @@
             "value": "يراعي مدرّب الذكاء الاصطناعي خبرتك ومعداتك وأيام تدريبك. وأنت تقرر ما إذا كنت ستعتمد الخطة."
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "Ziel und Zeit pro Training (optional)": {
       "localizations": {
@@ -30640,7 +30641,8 @@
             "value": "الهدف والوقت لكل تمرين (اختياري)"
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "Mit KI-Coach planen": {
       "localizations": {
@@ -30708,7 +30710,8 @@
             "value": "عرض اقتراح دون ذكاء اصطناعي"
           }
         }
-      }
+      },
+      "extractionState": "stale"
     },
     "Wann ist mein nächstes Training?": {
       "localizations": {
@@ -44147,6 +44150,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "إعادة توصيل Watch"
+          }
+        }
+      }
+    },
+    "Der KI-Coach fragt dich nach deinem Ziel und stellt dir einen Plan zusammen. Oder du planst selbst in drei kurzen Schritten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The AI coach asks about your goal and builds a plan with you. Or plan yourself in three short steps."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El entrenador de IA te pregunta por tu objetivo y arma un plan contigo. O planifica tú mismo en tres pasos cortos."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O treinador de IA pergunta sobre seu objetivo e monta um plano com você. Ou planeje você mesmo em três passos curtos."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ШІ-тренер запитає про твою мету і складе план разом із тобою. Або плануй сам за три короткі кроки."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يسألك مدرّب الذكاء الاصطناعي عن هدفك ويضع خطة معك. أو خطّط بنفسك في ثلاث خطوات قصيرة."
+          }
+        }
+      }
+    },
+    "Der KI-Coach ist gerade nicht erreichbar. Du kannst selbst planen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The AI coach is unavailable right now. You can plan yourself."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El entrenador de IA no está disponible ahora. Puedes planificar tú mismo."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O treinador de IA não está disponível agora. Você pode planejar sozinho."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ШІ-тренер зараз недоступний. Ти можеш планувати сам."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مدرّب الذكاء الاصطناعي غير متاح حاليًا. يمكنك التخطيط بنفسك."
+          }
+        }
+      }
+    },
+    "Selbst planen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan myself"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planificar yo mismo"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planejar eu mesmo"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Планувати самому"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التخطيط بنفسي"
+          }
+        }
+      }
+    },
+    "Wie willst du planen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How do you want to plan?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Cómo quieres planificar?"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Como você quer planejar?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Як ти хочеш планувати?"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كيف تريد التخطيط؟"
           }
         }
       }

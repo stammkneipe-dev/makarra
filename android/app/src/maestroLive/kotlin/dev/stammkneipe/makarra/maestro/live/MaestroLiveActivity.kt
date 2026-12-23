@@ -33,9 +33,12 @@ class MaestroLiveActivity : MakarraActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The seeded local test account is known; skip the fresh-account onboarding gate.
+        // Reset the device-local seen set on every launch (host-side clearState can miss the device's
+        // current user), then keep only the seeded baseline account seen so the intro flows start
+        // with their fresh accounts unseen every run.
         getSharedPreferences("onboarding", MODE_PRIVATE)
             .edit()
+            .clear()
             .putBoolean("seen.$SEEDED_USER_ID", true)
             .commit()
         super.onCreate(savedInstanceState)

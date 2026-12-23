@@ -33,7 +33,7 @@ class OnboardingCardTest {
         dark: Boolean = false,
     ) = compose.setContent {
         MakarraTheme(darkTheme = dark) {
-            OnboardingFlow(OnboardingInputs(programs, null), OnboardingCallbacks({}, {}, {}), start = start)
+            OnboardingFlow(OnboardingInputs(programs, null), OnboardingCallbacks({}, {}, {}, {}), start = start)
         }
     }
 

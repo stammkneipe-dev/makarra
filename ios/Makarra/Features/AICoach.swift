@@ -73,6 +73,7 @@ private struct CoachMessage: Encodable {
     let id = UUID()
     let message: String
     let onboarding: Context?
+    let kickoff: String?
 }
 struct CoachHistory: Decodable, Sendable {
     struct Turn: Decodable, Sendable { let message, reply: String }
@@ -86,6 +87,8 @@ struct AICoach: View {
     let app: LoginState
     var answers: ProgramAnswers?
     var preferences = ""
+    /// The onboarding kickoff: after consent, ask the model to open the chat instead of sending a prompt.
+    var kickoff = false
     var finished: (() async -> Void)?
     var presentation: Presentation = .modal
     /// The tab shows the same profile access as the other main pages. A modal keeps its close.
@@ -216,7 +219,10 @@ struct AICoach: View {
         conversation.load(history)
         decisionError = nil
         phase = .chat
-        if let answers, !proposed {
+        if kickoff, !proposed, conversation.turns.isEmpty {
+            proposed = true
+            run(conversation.start("", kickoff: true))
+        } else if let answers, !proposed {
             let request = [String(localized: "Schlag mir einen Trainingsplan vor."),
                            answers.experience.label, preferences.trimmingCharacters(in: .whitespacesAndNewlines)]
                 .filter { !$0.isEmpty }.joined(separator: "\n")
@@ -244,8 +250,9 @@ struct AICoach: View {
     private func exchange(_ turn: CoachTurn) async {
         let context = turn.answers.map { CoachMessage.Context(frequency: $0.frequency.rawValue,
             equipment: $0.equipment.label, target: $0.frequency.weeklyTarget) }
+        let kickoff = turn.kickoff ? "onboarding" : nil
         do {
-            let body = try JSONEncoder().encode(CoachMessage(message: turn.message, onboarding: context))
+            let body = try JSONEncoder().encode(CoachMessage(message: turn.message, onboarding: context, kickoff: kickoff))
             let endpoint = Endpoint<CoachReply>(.post, ["api", "coach", "messages"], body: body)
             let response = try await app.stream(endpoint, accept: "text/event-stream")
             if response.isEventStream {

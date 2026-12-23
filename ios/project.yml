@@ -220,6 +220,7 @@ targets:
     platform: iOS
     sources:
       - path: MakarraUITests
+      - path: MakarraDeviceUITests
     dependencies:
       - target: MakarraDeviceTest
     settings:

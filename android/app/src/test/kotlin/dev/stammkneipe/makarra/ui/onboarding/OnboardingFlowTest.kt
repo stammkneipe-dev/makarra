@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Walks the five steps in German: skip everywhere but Health, the sheet behind "Weiter", the suggested plan. */
+/** Walks the intro: welcome, Health, the plan choice, then the self path to the suggested plan. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-w411dp-h891dp")
 class OnboardingFlowTest {
@@ -60,6 +60,7 @@ class OnboardingFlowTest {
                         },
                         skip = {},
                         finish = { result = it },
+                        finishCoach = {},
                     ),
                 )
             }
@@ -67,17 +68,19 @@ class OnboardingFlowTest {
         assertHeading("Willkommen bei Makarra")
         compose.onNodeWithText("Überspringen").assertIsDisplayed()
         next()
-        assertHeading("Wie oft pro Woche?")
-        compose.onNodeWithText("3×").performClick()
-        next()
-        assertHeading("Erfahrung und Geräte")
-        compose.onNodeWithText("Über ein Jahr").performClick()
-        next()
         assertHeading("Health Connect")
         compose.onNodeWithText("Überspringen").assertDoesNotExist()
         next()
         assertEquals(1, requested)
         compose.onNodeWithText("Verbunden", substring = true).assertIsDisplayed()
+        next()
+        assertHeading("Wie willst du planen?")
+        compose.onNodeWithText("Selbst planen").performScrollTo().performClick()
+        assertHeading("Wie oft pro Woche?")
+        compose.onNodeWithText("3×").performClick()
+        next()
+        assertHeading("Erfahrung und Geräte")
+        compose.onNodeWithText("Über ein Jahr").performClick()
         next()
         assertHeading("Dein Plan")
         compose.onNodeWithText("PPL 3×").assertIsDisplayed()
@@ -86,14 +89,13 @@ class OnboardingFlowTest {
     }
 
     @Test
-    fun withoutHealthConnectTheStepExplainsAndContinues() {
+    fun withoutHealthConnectTheStepExplainsAndContinuesToThePlanChoice() {
         var requested = false
-        var result: OnboardingResult? = null
         compose.setContent {
             MakarraTheme {
                 OnboardingFlow(
                     OnboardingInputs(emptyList(), HealthAccess.Unavailable),
-                    OnboardingCallbacks({ requested = true }, {}, { result = it }),
+                    OnboardingCallbacks({ requested = true }, {}, {}, {}),
                     start = OnboardingStep.Health,
                 )
             }
@@ -101,8 +103,25 @@ class OnboardingFlowTest {
         compose.onNodeWithText("nicht verfügbar", substring = true).assertIsDisplayed()
         next()
         assertTrue(!requested)
-        compose.onNodeWithText("Später entscheiden").performScrollTo().performClick()
-        assertEquals(OnboardingResult(Frequency.Two, null), result)
+        compose.onNodeWithText("Wie willst du planen?").assertIsDisplayed()
+    }
+
+    @Test
+    fun withoutACoachTheChoiceFallsBackToSelfPlanning() {
+        var result: OnboardingResult? = null
+        compose.setContent {
+            MakarraTheme {
+                OnboardingFlow(
+                    OnboardingInputs(emptyList(), HealthAccess.Unavailable),
+                    OnboardingCallbacks({}, {}, { result = it }, {}),
+                    start = OnboardingStep.PlanChoice,
+                )
+            }
+        }
+        compose.onNodeWithText("Wie willst du planen?").assertIsDisplayed()
+        compose.onNodeWithText("nicht erreichbar", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Selbst planen").performClick()
+        compose.onNodeWithText("Wie oft pro Woche?").assertIsDisplayed()
     }
 
     @Test
@@ -113,7 +132,7 @@ class OnboardingFlowTest {
             MakarraTheme {
                 OnboardingFlow(
                     OnboardingInputs(emptyList(), access),
-                    OnboardingCallbacks({ requested = true }, {}, {}),
+                    OnboardingCallbacks({ requested = true }, {}, {}, {}),
                     start = OnboardingStep.Health,
                 )
             }
@@ -131,7 +150,7 @@ class OnboardingFlowTest {
         var skipped = false
         compose.setContent {
             MakarraTheme {
-                OnboardingFlow(OnboardingInputs(null, null), OnboardingCallbacks({}, { skipped = true }, {}))
+                OnboardingFlow(OnboardingInputs(null, null), OnboardingCallbacks({}, { skipped = true }, {}, {}))
             }
         }
         compose.onNodeWithText("Überspringen").performClick()

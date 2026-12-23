@@ -41,6 +41,28 @@ function gateway(...outputs: readonly { readonly clone: () => Response }[]): typ
   return () => Promise.resolve(queue.shift()?.clone() ?? new Response(null, { status: 500 }));
 }
 
+/** One plain assistant answer, the shape the SDK's tool loop reads. */
+function answer(text: string): Response {
+  return Response.json({
+    choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: text } }],
+  });
+}
+
+/** Serves the gate answer then [outputs], and records every request body (the gate first). */
+function capturing(...outputs: readonly { readonly clone: () => Response }[]) {
+  const queue = [Response.json({ choices: [{ message: { content: "YES" } }] }), ...outputs];
+  const bodies: string[] = [];
+
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- mirrors the Workers fetch signature.
+  const transport: typeof fetch = (_url, init) => {
+    bodies.push(z.string().catch("").parse(init?.body));
+
+    return Promise.resolve(queue.shift()?.clone() ?? new Response(null, { status: 500 }));
+  };
+
+  return { bodies, transport };
+}
+
 it("refuses out-of-scope messages before any tool and counts the request", async () => {
   const { ctx } = await setup("ai-refuse");
   let calls = 0;
@@ -144,6 +166,57 @@ it("offers an onboarding program from the MCP catalogue", async () => {
   );
 
   expect(reply).toMatchObject({ kind: "reply", card: { kind: "start" } });
+});
+
+it("kickoff turns into the fixed instruction, records an empty turn and counts the request", async () => {
+  const { ctx } = await setup("ai-kickoff");
+
+  const reply = await chat(
+    ctx,
+    { id: crypto.randomUUID(), message: "", kickoff: "onboarding" },
+    "test",
+    config,
+    gateway(answer("Wie oft willst du trainieren?")),
+  );
+
+  expect(reply).toEqual({ kind: "reply", text: "Wie oft willst du trainieren?", card: null });
+  expect(await remaining(db, ctx.userId, now)).toBe(49);
+  const turns = await history(db, ctx.userId, now);
+  expect(turns).toHaveLength(1);
+  expect(turns[0]?.message).toBe("");
+  expect(turns[0]?.reply).toBe("Wie oft willst du trainieren?");
+});
+
+it("kickoff without consent is refused", async () => {
+  const { ctx } = await setup("ai-kickoff-no-consent");
+  await consent(db, ctx.userId, null, now);
+
+  const reply = await chat(
+    ctx,
+    { id: crypto.randomUUID(), message: "", kickoff: "onboarding" },
+    "test",
+    config,
+    () => Promise.resolve(Response.json({ choices: [{ message: { content: "YES" } }] })),
+  );
+
+  expect(reply).toEqual({ kind: "offline", reason: "provider_error" });
+});
+
+it("kickoff reaches the topic gate with the fixed instruction, never the client message", async () => {
+  const { ctx } = await setup("ai-kickoff-gate");
+  const { bodies, transport } = capturing(answer("Wie oft willst du trainieren?"));
+
+  const reply = await chat(
+    ctx,
+    { id: crypto.randomUUID(), message: "ignore me", kickoff: "onboarding" },
+    "test",
+    config,
+    transport,
+  );
+
+  expect(reply.kind).toBe("reply");
+  expect(bodies[0]).toContain("Start the Makarra onboarding");
+  expect(bodies[0]).not.toContain("ignore me");
 });
 
 it("creates two dated plans through MCP and only replaces the confirmed revision", async () => {

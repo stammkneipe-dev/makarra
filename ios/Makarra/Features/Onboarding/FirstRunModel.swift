@@ -173,6 +173,20 @@ final class FirstRunModel {
         EquipmentPreference.save(EquipmentChoice(answers.equipment), to: defaults)
     }
 
+    /// The coach path's finish: the start card was confirmed and a program started. Sync the weekly
+    /// goal to the started program's days per week, the way the self path does from the frequency
+    /// answer. Best effort: the program already started, so a failed sync must not strand the intro.
+    func finishCoach() async {
+        guard finishState != .saving else { return }
+        finishState = .saving
+        let current: CurrentProgramRun? = try? await app.send(.currentProgramRun)
+        if let target = current?.run?.sessionsPerWeek, app.profile?.weeklyStrengthTarget != target {
+            try? await app.setWeeklyStrengthTarget(target)
+        }
+        finishState = .ready
+        close()
+    }
+
     /// Explicitly continues without saving the weekly goal; the account still counts as seen.
     func skipFinish(opening programID: String?) {
         finishState = .ready

@@ -1,8 +1,5 @@
 <resources>
-    <string name="ai_plan_intro">يراعي مدرّب الذكاء الاصطناعي خبرتك ومعداتك وأيام تدريبك. وأنت تقرر ما إذا كنت ستعتمد الخطة.</string>
-    <string name="ai_plan_preferences">الهدف والوقت لكل تمرين (اختياري)</string>
     <string name="ai_plan_with">التخطيط مع مدرّب الذكاء الاصطناعي</string>
-    <string name="ai_plan_local">عرض اقتراح دون ذكاء اصطناعي</string>
     <string name="ai_title">مدرّب ذكي</string>
     <string name="ai_disclosure">أوافق صراحة على إرسال رسائلي وبيانات التدريب والجسم (الصحة) إلى ذكاء اصطناعي خارجي في الولايات المتحدة. تحتفظ Makarra بالدردشة 30 يومًا. اسحب الموافقة في الدردشة لحذف السجل.</string>
     <string name="ai_zdr">لا يحتفظ المزوّد بالبيانات ولا يدرّب النماذج عليها.</string>

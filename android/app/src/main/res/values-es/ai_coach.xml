@@ -1,8 +1,5 @@
 <resources>
-    <string name="ai_plan_intro">El entrenador de IA tiene en cuenta tu experiencia, equipo y días de entrenamiento. Tú decides si aceptas el plan.</string>
-    <string name="ai_plan_preferences">Objetivo y tiempo por sesión (opcional)</string>
     <string name="ai_plan_with">Planificar con el entrenador de IA</string>
-    <string name="ai_plan_local">Ver una propuesta sin IA</string>
     <string name="ai_title">Entrenador IA</string>
     <string name="ai_disclosure">Consiento expresamente enviar mis mensajes, datos de entrenamiento y corporales (salud) a una IA externa en EE. UU. Makarra guarda el chat 30 días. Retira el consentimiento en el chat para borrar el historial.</string>
     <string name="ai_zdr">Sin almacenamiento ni entrenamiento de modelos por el proveedor.</string>

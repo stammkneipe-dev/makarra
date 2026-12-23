@@ -51,6 +51,10 @@ struct FirstRunView: View {
         case .welcome:
             FirstRunWelcome()
             nextButton
+        case .health:
+            FirstRunHealth(model: model, available: healthAvailable)
+        case .planChoice:
+            FirstRunPlanChoice(model: model)
         case .frequency:
             FirstRunChoices(selection: $model.answers.frequency, label: \.label)
             Text("Schon ein oder zwei Tage pro Woche bringen dich weiter. Du kannst das Ziel jederzeit ändern.")
@@ -63,8 +67,6 @@ struct FirstRunView: View {
             FirstRunSubhead(String(localized: "Welche Geräte?"))
             FirstRunChoices(selection: $model.answers.equipment, label: \.label)
             nextButton
-        case .health:
-            FirstRunHealth(model: model, available: healthAvailable)
         case .plan:
             FirstRunPlan(model: model)
         }

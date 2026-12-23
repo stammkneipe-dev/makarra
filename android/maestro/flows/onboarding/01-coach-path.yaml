@@ -1,0 +1,40 @@
+appId: dev.stammkneipe.makarra.maestro
+---
+# Coach path: Welcome → Health → "Mit KI-Coach planen" → consent → the model's opener →
+# one answer → the "Diesen Plan starten" card → the intro closes onto the running program.
+- runFlow:
+    file: ../../subflows/launch.yaml
+    env:
+      SCENE: onboarding
+- extendedWaitUntil:
+    visible: "Willkommen bei Makarra"
+    timeout: 10000
+- tapOn: "Weiter"
+- extendedWaitUntil:
+    visible: "Health Connect"
+    timeout: 10000
+- tapOn: "Weiter"
+- extendedWaitUntil:
+    visible: "Wie willst du planen?"
+    timeout: 10000
+- tapOn: "Mit KI-Coach planen"
+- extendedWaitUntil:
+    visible: "Einwilligen und fortfahren"
+    timeout: 10000
+- tapOn: "Einwilligen und fortfahren"
+# The model's kickoff opener asks about frequency, goal and equipment.
+- extendedWaitUntil:
+    visible: "Wie oft willst du pro Woche trainieren.*"
+    timeout: 10000
+- tapOn: "Frage zum Training"
+- inputText: "2 mal pro Woche im Studio"
+- hideKeyboard
+- tapOn: "Senden"
+# The follow-up proposes the start card.
+- extendedWaitUntil:
+    visible: "Diesen Plan starten"
+    timeout: 10000
+- tapOn: "Diesen Plan starten"
+- extendedWaitUntil:
+    visible: "Heute"
+    timeout: 10000

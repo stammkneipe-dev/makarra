@@ -129,9 +129,26 @@ private final class SuspendedHealth: HealthStore, @unchecked Sendable {
 private final class SwitchTransport: HTTPTransport, @unchecked Sendable {
     var patching = false
     var patchFails = true
+    /// When set, `GET /api/program-runs/current` answers an active run with this many days per week.
+    var currentRunSessionsPerWeek: Int?
+    /// The `weekly_strength_target` of the last PATCH body, so a test can assert the sync.
+    var patchedTarget: Int?
+
     func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
         let method = request.httpMethod ?? "GET"
         let path = request.url?.path ?? ""
+        if method == "PATCH", path == "/api/profile",
+           let body = request.httpBody,
+           let object = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
+           let target = object["weekly_strength_target"] as? Int {
+            patchedTarget = target
+        }
+        let currentRun: String =
+            if let n = currentRunSessionsPerWeek {
+                #"{"run":{"id":"r1","client_request_id":null,"program_id":null,"title":"Ganzkörper","status":"active","weekdays":[1,3,5,7],"progressive":true,"sessions_per_week":\#(n),"weeks":8,"deload_week":null,"sessions_done":0,"sessions_total":32,"started_on":"2026-12-08","finished_on":null,"next":null,"workouts":[],"exercises":[],"summary":null,"created_at":"2026-12-01T00:00:00.000Z","updated_at":"2026-12-01T00:00:00.000Z"}}"#
+            } else {
+                #"{"run":null}"#
+            }
         let (status, body): (Int, String) = switch (method, path) {
         case ("GET", "/api/profile"):
             (200, profileJSON)
@@ -144,7 +161,7 @@ private final class SwitchTransport: HTTPTransport, @unchecked Sendable {
         case ("GET", "/api/program-runs"):
             (200, #"{"runs":[]}"#)
         case ("GET", "/api/program-runs/current"):
-            (200, #"{"run":null}"#)
+            (200, currentRun)
         case ("GET", "/api/programs"):
             (200, #"{"programs":[]}"#)
         default:
@@ -409,7 +426,7 @@ struct FirstRunOutcomeTests {
         #expect(!sync.isConnected(.workouts))
         #expect(!sync.isConnected(.bodyMass))
         model.declineHealth()
-        #expect(model.step == .plan)
+        #expect(model.step == .planChoice)
         #expect(!sync.isConnected(.workouts))
     }
 
@@ -441,6 +458,31 @@ struct FirstRunOutcomeTests {
         await model.finish(opening: nil)
         #expect(model.finishState == .ready)
         #expect(!model.presented)
+        #expect(FirstRunSeenStore(defaults: defaults).isSeen(userID: "u1"))
+    }
+
+    @Test func coachFinishSyncsTheWeeklyGoalToTheStartedProgram() async throws {
+        let suite = "w3-firstrun-coach"
+        let defaults = try defaults(suite)
+        let transport = SwitchTransport()
+        transport.patchFails = false
+        let app = LoginState(vault: MemoryVault(validToken), cache: NoResponseCache(), defaults: defaults) { tokens in
+            APIClient(transport: transport, tokens: tokens)
+        }
+        await app.restore()
+        let health = HealthFake()
+        let sync = HealthSync(app: app, store: health, defaults: defaults, now: { connectedAt })
+        let model = FirstRunModel(app: app, healthSync: sync, defaults: defaults)
+        await model.evaluate()
+        #expect(model.presented)
+        #expect(model.userID == "u1")
+
+        // The coach's start card was confirmed, so the program run is now active with 4 days.
+        transport.currentRunSessionsPerWeek = 4
+        await model.finishCoach()
+        #expect(model.finishState == .ready)
+        #expect(!model.presented)
+        #expect(transport.patchedTarget == 4)
         #expect(FirstRunSeenStore(defaults: defaults).isSeen(userID: "u1"))
     }
 }

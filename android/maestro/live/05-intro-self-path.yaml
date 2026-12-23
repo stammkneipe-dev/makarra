@@ -1,0 +1,40 @@
+appId: dev.stammkneipe.makarra.maestro.live
+---
+# Live intro self path: the local Worker has no coach (COACH_ENABLED unset → available=false), so
+# the choice offers "Selbst planen", then frequency → experience/equipment → the suggested plan.
+- runFlow:
+    file: subflows/login-intro.yaml
+    env:
+      INTRO_TOKEN: ft_MaestroLiveIntroToken0123456789abcdefghijkl
+- extendedWaitUntil:
+    visible: "Willkommen bei Makarra"
+    timeout: 10000
+- tapOn: "Weiter"
+- extendedWaitUntil:
+    visible: "Health Connect"
+    timeout: 10000
+- tapOn: "Weiter"
+- extendedWaitUntil:
+    visible: "Wie willst du planen?"
+    timeout: 10000
+- assertVisible: ".*nicht erreichbar.*"
+- assertNotVisible: "Mit KI-Coach planen"
+- tapOn: "Selbst planen"
+- extendedWaitUntil:
+    visible: "Wie oft pro Woche?"
+    timeout: 10000
+- tapOn: "Weiter"
+- extendedWaitUntil:
+    visible: "Erfahrung und Geräte"
+    timeout: 10000
+- tapOn: "Weiter"
+- extendedWaitUntil:
+    visible: "Dein Plan"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Plan ansehen"
+    timeout: 10000
+- tapOn: "Plan ansehen"
+- extendedWaitUntil:
+    visible: "Heute"
+    timeout: 10000

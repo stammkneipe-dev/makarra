@@ -135,15 +135,17 @@ private struct CoachExchange: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(verbatim: turn.message)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-                .foregroundStyle(.white)
-                .padding(.horizontal, 16).padding(.vertical, 12)
-                .background(Color.kraftFill, in: .rect(topLeadingRadius: 20, bottomLeadingRadius: 20,
-                                                      bottomTrailingRadius: 6, topTrailingRadius: 20))
-                .padding(.leading, 40)
-                .frame(maxWidth: .infinity, alignment: .trailing)
+            if !turn.message.isEmpty {
+                Text(verbatim: turn.message)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .background(Color.kraftFill, in: .rect(topLeadingRadius: 20, bottomLeadingRadius: 20,
+                                                          bottomTrailingRadius: 6, topTrailingRadius: 20))
+                    .padding(.leading, 40)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
             CoachSignature().padding(.top, 4)
             switch turn.reply {
             case .waiting(let step):

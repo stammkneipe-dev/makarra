@@ -21,40 +21,42 @@ final class FirstRunUITests: XCTestCase {
         shot(app, "1-welcome")
         next.tap()
 
-        XCTAssertTrue(app.staticTexts["Wie oft pro Woche?"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["2×"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == '2×' AND selected == true")).firstMatch.exists, "2× is preselected")
-        shot(app, "2-frequency")
-        next.tap()
-
-        XCTAssertTrue(app.staticTexts["Erfahrung und Geräte"].waitForExistence(timeout: 5))
-        shot(app, "3-profile")
-        next.tap()
-
         XCTAssertTrue(app.staticTexts["Apple Health"].waitForExistence(timeout: 5))
         XCTAssertFalse(skip.exists, "Health step must not offer a skip")
         XCTAssertFalse(app.buttons["Zurück"].exists, "Health step must not offer a back")
         XCTAssertEqual(app.buttons.matching(identifier: "first-run-next").count, 1)
-        shot(app, "4-health")
+        shot(app, "2-health")
         next.tap()
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         XCTAssertFalse(skip.exists)
         next.tap()
 
-        XCTAssertTrue(app.staticTexts["Dein Plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Wie willst du planen?"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Mit KI-Coach planen"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Plan ansehen"].exists)
-        shot(app, "5-coach")
+        shot(app, "3-coach-choice")
         app.buttons["Mit KI-Coach planen"].tap()
         XCTAssertTrue(app.buttons["Einwilligen und fortfahren"].waitForExistence(timeout: 5))
         app.buttons["Schließen"].tap()
-        XCTAssertTrue(app.buttons["Vorschlag ohne KI"].waitForExistence(timeout: 5))
-        app.buttons["Vorschlag ohne KI"].tap()
+        XCTAssertTrue(app.buttons["Selbst planen"].waitForExistence(timeout: 5))
+        app.buttons["Selbst planen"].tap()
+
+        XCTAssertTrue(app.staticTexts["Wie oft pro Woche?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["2×"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == '2×' AND selected == true")).firstMatch.exists, "2× is preselected")
+        shot(app, "4-frequency")
+        next.tap()
+
+        XCTAssertTrue(app.staticTexts["Erfahrung und Geräte"].waitForExistence(timeout: 5))
+        shot(app, "5-profile")
+        next.tap()
+
+        XCTAssertTrue(app.staticTexts["Dein Plan"].waitForExistence(timeout: 5))
         // From the demo fixture via the server list, not app copy.
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Ganzkörper Einsteiger'")).firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Zwei Ganzkörper-Einheiten'")).firstMatch.exists)
-        shot(app, "5-plan")
+        shot(app, "6-plan")
         app.buttons["Plan ansehen"].tap()
+        // TODO(#510): the intent-router race drops this once KraftView stops consuming `.showProgram`.
         XCTAssertTrue(app.navigationBars["Ganzkörper Einsteiger"].waitForExistence(timeout: 10), "plan detail did not open")
     }
 
@@ -67,14 +69,14 @@ final class FirstRunUITests: XCTestCase {
         app.launch()
         let next = app.buttons["first-run-next"]
         XCTAssertTrue(app.staticTexts["Willkommen bei Makarra"].waitForExistence(timeout: 10))
-        for _ in 0..<3 { next.tap() }
+        next.tap()
         XCTAssertTrue(app.staticTexts["Apple Health"].waitForExistence(timeout: 5))
         next.tap()
         let skip = app.buttons["first-run-health-skip"]
         XCTAssertTrue(skip.waitForExistence(timeout: 5), "waiting Health step must offer a skip")
-        shot(app, "4b-health-waiting")
+        shot(app, "2b-health-waiting")
         skip.tap()
-        XCTAssertTrue(app.staticTexts["Dein Plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Wie willst du planen?"].waitForExistence(timeout: 5))
     }
 
     func testReopensFromSettings() {

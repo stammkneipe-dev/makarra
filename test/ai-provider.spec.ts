@@ -72,6 +72,17 @@ it("rejects owner, athletes, untrusted history and oversized messages", () => {
   expect(messageSchema.safeParse({ ...input, message: "x".repeat(1001) }).success).toBe(false);
 });
 
+it("accepts the kickoff shape, rejects unknown values and keeps the old shape working", () => {
+  const id = crypto.randomUUID();
+  expect(messageSchema.safeParse({ id, message: "Plan" }).success).toBe(true);
+  expect(messageSchema.safeParse({ id, message: "", kickoff: "onboarding" }).success).toBe(true);
+  expect(messageSchema.safeParse({ id, message: "" }).success).toBe(false);
+  expect(messageSchema.safeParse({ id, message: "Plan", kickoff: "bogus" }).success).toBe(false);
+  expect(messageSchema.safeParse({ id, message: "Plan", kickoff: "onboarding" }).success).toBe(
+    true,
+  );
+});
+
 it("decodes compatible completions and hides transport and malformed provider errors", async () => {
   const good = client(config, () =>
     Promise.resolve(Response.json({ choices: [{ message: { content: "YES" } }] })),

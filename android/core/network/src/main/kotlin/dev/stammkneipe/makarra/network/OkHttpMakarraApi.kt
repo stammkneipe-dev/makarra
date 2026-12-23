@@ -155,8 +155,9 @@ class OkHttpMakarraApi(
     override suspend fun aiSend(
         text: String,
         answers: AiAnswers?,
+        kickoff: Boolean,
     ): AiReply =
-        call(Route("POST", path("api", "coach", "messages"), body = messageBody(text, answers))) {
+        call(Route("POST", path("api", "coach", "messages"), body = messageBody(text, answers, kickoff))) {
             decode(AiReply.serializer(), it)
         }
 
@@ -168,9 +169,11 @@ class OkHttpMakarraApi(
     override fun aiStream(
         text: String,
         answers: AiAnswers?,
+        kickoff: Boolean,
     ): Flow<CoachEvent> =
         flow {
-            val request = request(Route("POST", COACH_MESSAGES, body = messageBody(text, answers)), EVENT_STREAM)
+            val request =
+                request(Route("POST", COACH_MESSAGES, body = messageBody(text, answers, kickoff)), EVENT_STREAM)
             val call = coachClient.newCall(request)
             // Closing the chat cancels the collector; that must also stop the blocking read.
             val stop = currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }

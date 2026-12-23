@@ -64,6 +64,7 @@ data class AiAnswers(
 internal fun messageBody(
     text: String,
     answers: AiAnswers?,
+    kickoff: Boolean = false,
 ): JsonObject =
     buildJsonObject {
         put("id", UUID.randomUUID().toString())
@@ -75,4 +76,5 @@ internal fun messageBody(
                 put("target", answers.target)
             }
         }
+        if (kickoff) put("kickoff", "onboarding")
     }

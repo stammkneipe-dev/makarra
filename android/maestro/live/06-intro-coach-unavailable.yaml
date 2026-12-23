@@ -1,0 +1,44 @@
+appId: dev.stammkneipe.makarra.maestro.live
+---
+# Live intro coach-unavailable fallback: the local Worker reports the coach unavailable, so the
+# choice offers only "Selbst planen"; skipping and reopening from Einstellungen still works.
+- runFlow:
+    file: subflows/login-intro.yaml
+    env:
+      INTRO_TOKEN: ft_MaestroLiveIntroCoach0123456789abcdefghijkl
+- extendedWaitUntil:
+    visible: "Willkommen bei Makarra"
+    timeout: 10000
+- tapOn: "Überspringen"
+- extendedWaitUntil:
+    visible: "Heute"
+    timeout: 10000
+- tapOn: "Profil öffnen"
+- scrollUntilVisible:
+    element:
+      text: "Einstellungen"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Einstellungen"
+- scrollUntilVisible:
+    element:
+      text: "Einführung erneut ansehen"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "Einführung erneut ansehen"
+- extendedWaitUntil:
+    visible: "Willkommen bei Makarra"
+    timeout: 10000
+- tapOn: "Weiter"
+- extendedWaitUntil:
+    visible: "Health Connect"
+    timeout: 10000
+- tapOn: "Weiter"
+- extendedWaitUntil:
+    visible: "Wie willst du planen?"
+    timeout: 10000
+- assertVisible: ".*nicht erreichbar.*"
+- tapOn: "Selbst planen"
+- extendedWaitUntil:
+    visible: "Wie oft pro Woche?"
+    timeout: 10000
