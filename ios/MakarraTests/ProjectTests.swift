@@ -130,6 +130,7 @@ struct ProjectTests {
         ("danger", 0xB3261E, 0xFF6B60), ("radFill", 0x4E7D1A, 0x2F4D24), ("kraftFill", 0xC4411A, 0xC4411A),
         ("wasser", 0x0B6F6E, 0x4FD8D0), ("wasserSoft", 0xD3EDEA, 0x12302E), ("wasserFill", 0x0B6F6E, 0x1D4F4C),
         ("kraftInk", 0xB03A17, 0xFF6A3D), ("radInk", 0x457016, 0xC6F03C),
+        ("kraftFillStrong", 0x933012, 0xFF6A3D),
     ])
     func colorTokenHasBothAppearances(name: String, light: Int, dark: Int) throws {
         let color = try #require(UIColor(named: name, in: Bundle.main, compatibleWith: nil), "no asset color \(name)")
@@ -154,6 +155,15 @@ struct ProjectTests {
         let color = try #require(UIColor(named: name, in: Bundle.main, compatibleWith: nil), "no asset color \(name)")
         let ratio = Contrast.ratio(rgb(color, style), 0xFFFFFF)
         #expect(ratio >= 4.5, "white on \(name) is \(ratio):1")
+    }
+
+    /// The intro primary buttons use paper on kraftFillStrong; pass with a wide margin in both modes.
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func introButtonPaperMeetsAAOnKraftFillStrong(style: UIUserInterfaceStyle) throws {
+        let paper = try #require(UIColor(named: "paper", in: Bundle.main, compatibleWith: nil))
+        let fill = try #require(UIColor(named: "kraftFillStrong", in: Bundle.main, compatibleWith: nil))
+        let ratio = Contrast.ratio(rgb(paper, style), rgb(fill, style))
+        #expect(ratio >= 6.5, "paper on kraftFillStrong is \(ratio):1")
     }
 
     /// Text tokens on the screen and card backgrounds: WCAG AA for body text, 4.5:1, in both modes (#238).

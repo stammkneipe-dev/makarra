@@ -1,7 +1,9 @@
 import SwiftUI
 
 /// Solid buttons for the Einführung. Glass and toolbar buttons fail the audit's contrast and
-/// Dynamic Type checks; these use the same orange and grow with the text.
+/// Dynamic Type checks. Primary uses paper text on the stronger kraftFillStrong token: white on
+/// the 5.1:1 kraftFill did not pass the hardware audit, and the stronger fill also keeps text and
+/// fill distinct from the page in both modes.
 struct FirstRunButtonStyle: ButtonStyle {
     enum Kind { case primary, secondary, quiet }
     let kind: Kind
@@ -12,7 +14,7 @@ struct FirstRunButtonStyle: ButtonStyle {
             .typeRole(.body)
             .fontWeight(kind == .primary ? .semibold : .regular)
             .multilineTextAlignment(.center)
-            .foregroundStyle(kind == .primary ? Color.white : Color.ink)
+            .foregroundStyle(kind == .primary ? Color.paper : Color.ink)
             .frame(maxWidth: kind == .quiet ? nil : .infinity)
             .padding(.vertical, kind == .quiet ? Theme.Space.row : Theme.Space.cardPad - Theme.Space.unit)
             .padding(.horizontal, Theme.Space.cardPad)
@@ -24,7 +26,7 @@ struct FirstRunButtonStyle: ButtonStyle {
 
     private var background: Color {
         switch kind {
-        case .primary: Color.kraftFill
+        case .primary: Color.kraftFillStrong
         case .secondary, .quiet: Color.surface
         }
     }

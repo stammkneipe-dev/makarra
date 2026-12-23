@@ -6,30 +6,31 @@ Kompakte Tabellen zu [plan.md](plan.md), Abschnitt 3. Bei Widerspruch gilt plan.
 
 Hell ist warmes Papier, dunkel ist Kreide auf Eisen. Akzente (`kraft`, `rad`) nur für Flächen ab 17 pt fett, Grafiken und Badge-Flächen, nie für Text darunter. Kleiner Text in Akzentfarbe nimmt die `…Ink`-Variante.
 
-| Token          | Hell      | Dunkel    | Verwendung                               |
-| -------------- | --------- | --------- | ---------------------------------------- |
-| `paper`        | `#F4EFE6` | `#121212` | Screen-Hintergrund                       |
-| `surface`      | `#FBF8F2` | `#1C1C1C` | Karten, Sheets, Listenzeilen             |
-| `ink`          | `#1F1B16` | `#EDEAE4` | Text, Kennzahlen                         |
-| `inkSecondary` | `#5E574D` | `#A8A39B` | Untertitel, Ziellinie im Chart           |
-| `inkTertiary`  | `#706859` | `#8A847B` | Achsenbeschriftung, Metadaten            |
-| `hairline`     | `#DDD5C8` | `#2E2E2E` | 1-pt-Kartenrand, Ring-Track              |
-| `kraft`        | `#D9481C` | `#FF6A3D` | Kraft: Ring, Balken, Punkte, Symbole     |
-| `kraftInk`     | `#B03A17` | `#FF6A3D` | Oranger Text, Badge-Text, App-Tint       |
-| `kraftSoft`    | `#F7DDD2` | `#3A1E14` | Vorschlagszeile, `KRAFT`-Badge-Fläche    |
-| `rad`          | `#4E7D1A` | `#C6F03C` | Rad: Chip, Wochenpunkte, Kennzahlen      |
-| `radInk`       | `#457016` | `#C6F03C` | Grüner Text, Badge-Text, Cardio-Tint     |
-| `radSoft`      | `#E1EDCF` | `#2A3312` | `RAD`-Badge-Fläche                       |
-| `radFill`      | `#4E7D1A` | `#2F4D24` | Rad-Button mit weißer Schrift            |
-| `kraftFill`    | `#C4411A` | `#C4411A` | Kraft-Button mit weißer Schrift          |
-| `wasser`       | `#0B6F6E` | `#4FD8D0` | Schwimmen: Kennzahlen, Badge-Text        |
-| `wasserSoft`   | `#D3EDEA` | `#12302E` | `SCHWIMMEN`-Badge-Fläche                 |
-| `wasserFill`   | `#0B6F6E` | `#1D4F4C` | Schwimmen-Button mit weißer Schrift      |
-| `stahl`        | `#35698F` | `#7FB2D9` | Gewicht: Trendlinie, Area, letzter Punkt |
-| `stahlSoft`    | `#D8E5EF` | `#18283A` | Delta-Chips auf der Gewicht-Seite        |
-| `danger`       | `#B3261E` | `#FF6B60` | Konto löschen, Feldfehler aus `issues`   |
+| Token             | Hell      | Dunkel    | Verwendung                               |
+| ----------------- | --------- | --------- | ---------------------------------------- |
+| `paper`           | `#F4EFE6` | `#121212` | Screen-Hintergrund                       |
+| `surface`         | `#FBF8F2` | `#1C1C1C` | Karten, Sheets, Listenzeilen             |
+| `ink`             | `#1F1B16` | `#EDEAE4` | Text, Kennzahlen                         |
+| `inkSecondary`    | `#5E574D` | `#A8A39B` | Untertitel, Ziellinie im Chart           |
+| `inkTertiary`     | `#706859` | `#8A847B` | Achsenbeschriftung, Metadaten            |
+| `hairline`        | `#DDD5C8` | `#2E2E2E` | 1-pt-Kartenrand, Ring-Track              |
+| `kraft`           | `#D9481C` | `#FF6A3D` | Kraft: Ring, Balken, Punkte, Symbole     |
+| `kraftInk`        | `#B03A17` | `#FF6A3D` | Oranger Text, Badge-Text, App-Tint       |
+| `kraftSoft`       | `#F7DDD2` | `#3A1E14` | Vorschlagszeile, `KRAFT`-Badge-Fläche    |
+| `rad`             | `#4E7D1A` | `#C6F03C` | Rad: Chip, Wochenpunkte, Kennzahlen      |
+| `radInk`          | `#457016` | `#C6F03C` | Grüner Text, Badge-Text, Cardio-Tint     |
+| `radSoft`         | `#E1EDCF` | `#2A3312` | `RAD`-Badge-Fläche                       |
+| `radFill`         | `#4E7D1A` | `#2F4D24` | Rad-Button mit weißer Schrift            |
+| `kraftFill`       | `#C4411A` | `#C4411A` | Kraft-Button mit weißer Schrift          |
+| `kraftFillStrong` | `#933012` | `#FF6A3D` | Einführungs-Button mit `paper`-Schrift   |
+| `wasser`          | `#0B6F6E` | `#4FD8D0` | Schwimmen: Kennzahlen, Badge-Text        |
+| `wasserSoft`      | `#D3EDEA` | `#12302E` | `SCHWIMMEN`-Badge-Fläche                 |
+| `wasserFill`      | `#0B6F6E` | `#1D4F4C` | Schwimmen-Button mit weißer Schrift      |
+| `stahl`           | `#35698F` | `#7FB2D9` | Gewicht: Trendlinie, Area, letzter Punkt |
+| `stahlSoft`       | `#D8E5EF` | `#18283A` | Delta-Chips auf der Gewicht-Seite        |
+| `danger`          | `#B3261E` | `#FF6B60` | Konto löschen, Feldfehler aus `issues`   |
 
-`rad` ist dunkel ein helles Grün für Text, Kennzahlen und Linien auf `surface`. Weiße Schrift darauf hätte nur 1,3:1. Deshalb füllt `radFill` den `glassProminent`-Button „Neue Fahrt“: Weiß darauf hat hell 4,9:1 und dunkel 9,5:1 (WCAG AA ab 4,5:1). Dunkel hebt sich `radFill` mit 1,8:1 gegen `surface` und 2,0:1 gegen `paper` vom Hintergrund ab. `kraftFill` füllt die orangen `glassProminent`-Buttons („Training starten“, „Training beenden“, „Training planen“, „Anmelden“, Teilen): Weiß darauf hat 5,1:1, `kraft` selbst hätte hell 4,3:1 und dunkel 2,9:1. `kraft` bleibt für Ringe, Balken, Symbole und Text ab 17 pt fett oder 24 pt (3:1 reicht dort). `wasserFill` folgt derselben Regel: Weiß darauf hat hell 6,0:1 und dunkel 9,2:1. `ProjectTests` prüft das Weiß-Verhältnis aus dem Asset-Katalog.
+`rad` ist dunkel ein helles Grün für Text, Kennzahlen und Linien auf `surface`. Weiße Schrift darauf hätte nur 1,3:1. Deshalb füllt `radFill` den `glassProminent`-Button „Neue Fahrt“: Weiß darauf hat hell 4,9:1 und dunkel 9,5:1 (WCAG AA ab 4,5:1). Dunkel hebt sich `radFill` mit 1,8:1 gegen `surface` und 2,0:1 gegen `paper` vom Hintergrund ab. Die Einführungs-Buttons („Mit KI-Coach planen“, „Selbst planen“, „Weiter“) nehmen `paper` auf `kraftFillStrong` (hell 6,9:1, dunkel 6,6:1); der Hardware-Kontrast-Audit besteht weiß auf `kraftFill` (5,1:1) nicht zuverlässig. `kraftFill` füllt die orangen `glassProminent`-Buttons („Training starten“, „Training beenden“, „Training planen“, „Anmelden“, Teilen): Weiß darauf hat 5,1:1, `kraft` selbst hätte hell 4,3:1 und dunkel 2,9:1. `kraft` bleibt für Ringe, Balken, Symbole und Text ab 17 pt fett oder 24 pt (3:1 reicht dort). `wasserFill` folgt derselben Regel: Weiß darauf hat hell 6,0:1 und dunkel 9,2:1. `ProjectTests` prüft das Weiß-Verhältnis aus dem Asset-Katalog.
 
 Kleiner Text braucht 4,5:1 auf `paper` und `surface` (#238). `kraft` hat hell nur 3,7:1 auf `paper` und 4,0:1 auf `surface`, `rad` 4,3:1 auf `paper`. Deshalb gibt es `kraftInk` (hell 5,3:1 auf `paper`, 5,7:1 auf `surface`, 4,7:1 auf `kraftSoft`) und `radInk` (5,1:1, 5,5:1, 4,8:1 auf `radSoft`); dunkel sind sie gleich `kraft` und `rad`, die dort schon reichen. `kraftInk` ist die App-Tint, färbt also jede Button- und Link-Beschriftung. `inkTertiary` hat hell 4,8:1 auf `paper` und 5,2:1 auf `surface`, dunkel 5,1:1 und 4,6:1, und bleibt sichtbar heller als `inkSecondary`. `ProjectTests` prüft jedes Text-Token gegen `paper` und `surface` in beiden Modi. Systemfarben (`Section`-Überschriften, `ContentUnavailableView`, `role: .destructive`) bleiben bewusst Systemfarben, auch wo sie auf `paper` unter 4,5:1 liegen; wer mehr Kontrast braucht, schaltet in iOS „Kontrast erhöhen“ ein.
 
