@@ -1,4 +1,8 @@
 {
   "coachAvailable": true,
-  "sessions": []
+  "sessions": [],
+  "plans": [],
+  "templates": [],
+  "endurancePlans": [],
+  "bodyweight": []
 }
