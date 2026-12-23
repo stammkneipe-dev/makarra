@@ -20,7 +20,7 @@ final class ApiKeyGuidanceTests: XCTestCase {
     func testApiTokenScreenLinksMcpSetup() {
         let app = launch("empty")
         openTab(app, "Einstellungen")
-        XCTAssertTrue(app.staticTexts["Profil"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 10))
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'API-Token'")).firstMatch
         scroll(app, until: row)
         row.tap()

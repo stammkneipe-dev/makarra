@@ -28,8 +28,10 @@ struct MakarraApp: App {
         LiveTraining.model = training
         RestSkip.handler = { await LiveTraining.skipRest() }
         // Wires the channel before activating it, so the first watch command finds a receiver.
+        #if !MAKARRA_DEVICE_TEST_HOST
         _ = PhoneWatchLink.shared
         SystemWatchChannel.shared.activate()
+        #endif
         StartWorkout.handler = { IntentRouter.shared.startWorkout(signedIn: SessionCoordinator.shared.session.hasToken) }
     }
 
@@ -76,10 +78,14 @@ struct RootView: View {
             switch session.state {
             case .signedIn:
                 await ExerciseIndex.refresh(app: session)
+                #if !MAKARRA_DEVICE_TEST_HOST
                 await WidgetSync(app: session).refresh()
+                #endif
             case .signedOut:
                 training.signedOut()
+                #if !MAKARRA_DEVICE_TEST_HOST
                 await WidgetSync(app: session).clear()
+                #endif
             case .restoring, .offline:
                 break
             }
@@ -90,7 +96,10 @@ struct RootView: View {
             // a signed-in UI without credentials (finding #17).
             session.reconcileVault()
             switch session.state {
-            case .signedIn: Task { await WidgetSync(app: session).refresh() }
+            case .signedIn:
+                #if !MAKARRA_DEVICE_TEST_HOST
+                Task { await WidgetSync(app: session).refresh() }
+                #endif
             case .offline: Task { await session.reconnect() }
             case .restoring, .signedOut: break
             }

@@ -34,7 +34,15 @@ enum DemoLaunch: String {
     case planEditsConflict = "plan-edits-conflict"
 
     static var current: DemoLaunch? {
-        ProcessInfo.processInfo.environment["MAKARRA_DEMO"].flatMap(DemoLaunch.init(rawValue:))
+        if let demo = ProcessInfo.processInfo.environment["MAKARRA_DEMO"].flatMap(DemoLaunch.init(rawValue:)) {
+            return demo
+        }
+        #if MAKARRA_DEVICE_TEST_HOST
+        // The isolated device test host never takes the real sign-in or Health path.
+        return .empty
+        #else
+        return nil
+        #endif
     }
 
     /// `MAKARRA_DEMO_REST` shortens the running rest of `live` to that many seconds, so a UI test
@@ -585,7 +593,15 @@ private struct DemoAPI {
         case ["api", "tokens"]:
             return #"{"tokens":[{"id":"t-1","name":"iPhone","created_at":"2026-11-30T20:00:00.000Z","last_used_at":"2026-12-08T07:00:00.000Z","revoked_at":null}]}"#
         case ["api", "plans"]: return #"{"plans":[\#(plan)]}"#
-        case ["api", "endurance-plans"]: return endurancePlans
+        case ["api", "endurance-plans"]:
+            switch demo {
+            case .empty, .home, .onboarding:
+                // These fixtures promise an empty today or a fresh account; endurance cards belong
+                // to the live/planned demo screens.
+                return #"{"endurance_plans":[]}"#
+            default:
+                return endurancePlans
+            }
         case ["api", "templates"]: return #"{"templates":[]}"#
         case ["api", "programs"]:
             switch demo {
