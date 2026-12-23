@@ -11,7 +11,7 @@ export const LIVE_TOKEN = "ft_MaestroLiveToken0123456789abcdefghijklmnopq";
 /** A second, fresh account (no sessions, no program run) so the intro shows in live mode. */
 export const LIVE_INTRO_USER_ID = "maestro-live-intro";
 export const LIVE_INTRO_EMAIL = "maestro-live-intro@example.invalid";
-export const LIVE_INTRO_TOKEN = "ft_MaestroLiveIntroToken0123456789abcdefghijklmn";
+export const LIVE_INTRO_TOKEN = "ft_MaestroLiveIntroToken0123456789abcdefghijkl";
 
 /** Today's date in Europe/Berlin, matching the Worker's berlinToday(). */
 export function berlinToday(now = new Date()) {

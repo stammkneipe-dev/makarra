@@ -6,7 +6,7 @@ appId: dev.stammkneipe.makarra.maestro.live
     file: launch.yaml
 - tapOn: "Mit API-Token anmelden"
 - tapOn: "API-Token"
-- inputText: "ft_MaestroLiveIntroToken0123456789abcdefghijklmn"
+- inputText: "ft_MaestroLiveIntroToken0123456789abcdefghijkl"
 - tapOn: "Token prüfen"
 - extendedWaitUntil:
     visible: "Willkommen bei Makarra"
