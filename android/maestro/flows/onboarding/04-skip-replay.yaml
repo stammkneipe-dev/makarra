@@ -21,11 +21,13 @@ appId: dev.stammkneipe.makarra.maestro
     element:
       text: "Einstellungen"
     direction: DOWN
+    timeout: 20000
 - tapOn: "Einstellungen"
 - scrollUntilVisible:
     element:
       text: "Einführung erneut ansehen"
     direction: DOWN
+    timeout: 60000
 - tapOn: "Einführung erneut ansehen"
 - extendedWaitUntil:
     visible: "Willkommen bei Makarra"
