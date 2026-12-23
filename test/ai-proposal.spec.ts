@@ -69,6 +69,13 @@ it("streams only the verified explanation before the card and records the same t
   expect(await history(db, german.userId, now)).toEqual([{ message: input.message, reply: text }]);
   expect(await remaining(db, german.userId, now)).toBe(49);
   expect(bodies).toHaveLength(3);
+  expect(JSON.parse(z.string().parse(bodies[1]))).toMatchObject({
+    reasoning: { effort: "low" },
+  });
+  expect(JSON.parse(z.string().parse(bodies[2]))).toMatchObject({
+    reasoning: { enabled: false },
+    max_tokens: 180,
+  });
   expect(bodies[2]).toContain(input.message);
   expect(bodies[2]).toContain("3 × 8 · 42,5 kg");
   expect(bodies[2]).not.toMatch(/"tools"|Schon gespeichert|barbell-squat/u);
