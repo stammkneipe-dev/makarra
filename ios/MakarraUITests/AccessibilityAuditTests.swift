@@ -49,7 +49,7 @@ final class AccessibilityAuditTests: XCTestCase {
             XCTAssertTrue(app.staticTexts["Ausdauer"].waitForExistence(timeout: 10))
             // At AX sizes the card is taller than the viewport; scroll to its end like a reader.
             if size == .accessibilityXXXL {
-                for _ in 0..<6 { app.swipeUp() }
+                for _ in 0..<12 { app.swipeUp() }
             }
             try audit(app, "Heute Ausdauer", size)
         }

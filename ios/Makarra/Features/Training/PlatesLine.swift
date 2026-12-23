@@ -48,8 +48,10 @@ struct PlatesLine: View {
     private func caption(_ text: PlateHint.Words) -> some View {
         Text(verbatim: text.visible)
             .typeRole(.footnote)
-            .foregroundStyle(Color.inkSecondary)
+            .foregroundStyle(Color.ink)
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityRepresentation { EmptyView() }
+            .accessibilityHidden(true)
     }
 }
 

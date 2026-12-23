@@ -725,9 +725,10 @@ private struct DemoAPI {
         }
         let payloads = visible.map { row -> String in
             guard DemoGyms.oldCatalog else { return row.json }
+            // Parse out the optional key wherever dictionary serialization placed it.
             return row.json
-                .replacingOccurrences(of: #","equipment_free":true"#, with: "")
-                .replacingOccurrences(of: #","equipment_free":false"#, with: "")
+                .replacingOccurrences(of: #","equipment_free":(true|false)"#, with: "", options: .regularExpression)
+                .replacingOccurrences(of: #""equipment_free":(true|false),?"#, with: "", options: .regularExpression)
         }
         return #"{"exercises":["# + payloads.joined(separator: ",") + "]}"
     }

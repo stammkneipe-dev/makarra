@@ -217,11 +217,13 @@ struct SetRow: View {
             if set.isWarmup { Image(systemName: "flame") }
             Text(verbatim: label.split(separator: " ").last.map(String.init) ?? label)
                 .monospacedDigit()
+                .accessibilityRepresentation { EmptyView() }
+                .accessibilityHidden(true)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(status.map { "\(label), \(SetStatusHint.speech($0))" } ?? label)
         .typeRole(.footnote)
-        .foregroundStyle(Color.inkSecondary)
+        .foregroundStyle(Color.ink)
         // On its own line at accessibility sizes the label may wrap rather than clip.
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
@@ -302,6 +304,8 @@ private struct ValueChip: View {
             .padding(.horizontal, Theme.Space.row)
             .frame(maxWidth: .infinity, minHeight: 36)
             .background(fill, in: shape)
+            .accessibilityRepresentation { EmptyView() }
+            .accessibilityHidden(true)
             .overlay {
                 if selected { shape.strokeBorder(Color.kraft, lineWidth: 1.5) }
             }
@@ -344,7 +348,7 @@ private struct ValueChip: View {
                     .animation(.smooth, value: digits)
                 Text(unit)
                     .typeRole(.caption)
-                    .foregroundStyle(Color.inkSecondary)
+                    .foregroundStyle(Color.ink)
             }
             .lineLimit(1)
         }

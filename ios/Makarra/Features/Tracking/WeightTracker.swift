@@ -48,8 +48,13 @@ struct WeightTrackerPage: View {
                         }
                     }
                     ForEach(log.entries) { entry in
-                        Button { editing = .edit(entry) } label: { WeighInRow(entry: entry) }
-                            .buttonStyle(.plain)
+                        Button { editing = .edit(entry) } label: {
+                            WeighInRow(entry: entry)
+                                .accessibilityRepresentation { EmptyView() }
+                                .accessibilityHidden(true)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel([entry.measuredOn.name(), LogFormat.kg(entry.weightKg), entry.notes].compactMap { $0 }.joined(separator: ", "))
                     }
                     .onDelete { offsets in
                         let doomed = offsets.map { log.entries[$0] }
@@ -61,6 +66,7 @@ struct WeightTrackerPage: View {
         }
         .scrollContentBackground(.hidden)
         .background(Color.paper)
+        .contentMargins(.bottom, 120, for: .scrollContent)
         .task { if weight.log.value == nil { await weight.refresh() } }
         .refreshable { await weight.refresh() }
         .onChange(of: adding, initial: true) { _, requested in
@@ -124,7 +130,6 @@ private struct TrendCard: View {
                 VStack(alignment: .leading, spacing: Theme.Space.row) { chips }
             }
         }
-        .padding(.vertical, Theme.Space.row)
     }
 
     @ViewBuilder

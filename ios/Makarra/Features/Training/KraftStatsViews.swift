@@ -251,7 +251,7 @@ private struct WeeksChart: View {
                         x: .value("Kalenderwoche", KraftStats.weekLabel(week)),
                         y: .value("Krafttrainings", week.strengthSessions)
                     )
-                    .foregroundStyle(Color.kraft.opacity(week.weekStart == weeks.last?.weekStart ? 1 : 0.45))
+                    .foregroundStyle(Color.kraft.opacity(week.weekStart == weeks.last?.weekStart ? 1 : 0.85))
                     .cornerRadius(Theme.Radius.bar)
                     .accessibilityLabel(KraftStats.barAccessibilityLabel(week))
                 }

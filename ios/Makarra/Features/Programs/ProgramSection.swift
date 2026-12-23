@@ -36,7 +36,7 @@ struct ProgramSection: View {
                     }
                 }
             } header: {
-                Text("Trainingsplan")
+                SectionTitle(title: "Trainingsplan")
             }
             .listRowBackground(Color.surface)
         }

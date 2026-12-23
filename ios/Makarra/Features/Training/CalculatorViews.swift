@@ -169,7 +169,7 @@ private struct CalculatorSheet: View {
                     .accessibilityHint(Text("\(range) \(Text(unit))"))
                 Text(unit)
                     .typeRole(.footnote)
-                    .foregroundStyle(Color.inkSecondary)
+                    .foregroundStyle(Color.ink)
             }
             .padding(.horizontal, Theme.Space.row)
             .padding(.vertical, Theme.Space.row)

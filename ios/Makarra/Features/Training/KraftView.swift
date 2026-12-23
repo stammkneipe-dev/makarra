@@ -306,17 +306,25 @@ private struct PlanOverview: View {
         let enduranceToday = day.map { endurance.plans(on: $0) } ?? []
         return Section {
             if dayIsEmpty(strengthCount: today.count, enduranceCount: enduranceToday.count) {
-                ContentUnavailableView {
-                    Label("Nichts geplant", systemImage: "calendar")
-                } description: {
+                VStack(alignment: .leading, spacing: Theme.Space.row) {
+                    Text("Nichts geplant")
+                        .font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text("Plane deinen Tag, oder starte unten spontan.")
-                } actions: {
-                    Button("Training planen", systemImage: "calendar.badge.plus", action: openPlan)
-                        .labelStyle(.titleAndIcon)
-                        .buttonSizing(.fitted)
-                        .buttonStyle(.glassProminent)
-                        .tint(Color.kraftFill)
+                        .typeRole(.caption)
+                        .foregroundStyle(Color.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button(action: openPlan) {
+                        Label("Training planen", systemImage: "calendar.badge.plus")
+                            .foregroundStyle(.white)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .labelStyle(.titleAndIcon)
+                    .buttonSizing(.fitted)
+                    .buttonStyle(.glassProminent)
+                    .tint(Color.kraftFill)
                 }
+                .padding(.vertical, Theme.Space.unit)
             }
             ForEach(today) { plan in
                 card(plan, showsDate: false) { training.start(plan: plan) }

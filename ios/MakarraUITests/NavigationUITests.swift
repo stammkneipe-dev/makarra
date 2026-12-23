@@ -144,7 +144,7 @@ final class NavigationUITests: XCTestCase {
         reveal(app, chip)
         chip.tap()
         let action = app.buttons["Training planen"]
-        XCTAssertTrue(action.waitForExistence(timeout: 10), "planning entry missing on endurance-only day")
+        reveal(app, action)
         XCTAssertEqual(app.buttons.matching(identifier: "Training planen").count, 1)
     }
 
