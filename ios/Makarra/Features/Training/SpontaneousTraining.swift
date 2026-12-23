@@ -13,20 +13,20 @@ struct SpontaneousTraining: View {
             ? AnyLayout(VStackLayout(spacing: Theme.Space.row))
             : AnyLayout(HStackLayout(spacing: Theme.Space.row))
         layout {
-            tile("Freies Training", detail: "Übungen selbst wählen", identifier: "start-free", action: startFree) {
+            tile(String(localized: "Freies Training"), detail: String(localized: "Übungen selbst wählen"), identifier: "start-free", action: startFree) {
                 Image(systemName: "dumbbell")
                     .font(.largeTitle)
                     .foregroundStyle(Color.kraftInk)
             }
-            tile("Muskelgruppen", detail: "Nach Körperregion", identifier: "open-muscle-builder", action: chooseMuscles) {
+            tile(String(localized: "Muskelgruppen"), detail: String(localized: "Nach Körperregion"), identifier: "open-muscle-builder", action: chooseMuscles) {
                 BodyMapPreview()
             }
         }
     }
 
     private func tile(
-        _ title: LocalizedStringKey,
-        detail: LocalizedStringKey,
+        _ title: String,
+        detail: String,
         identifier: String,
         action: @escaping () -> Void,
         @ViewBuilder art: () -> some View
@@ -36,19 +36,12 @@ struct SpontaneousTraining: View {
                 art()
                     .frame(maxWidth: .infinity)
                     .frame(height: 56)
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.ink)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                ScaledLabel(text: title, style: .subheadline, weight: .semibold, colorName: "ink", alignment: .center)
                     .frame(maxWidth: .infinity, alignment: .top)
-                Text(detail)
-                    .font(.footnote)
-                    .foregroundStyle(Color.inkSecondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                ScaledLabel(text: detail, style: .footnote, colorName: "inkSecondary", alignment: .center)
                     .frame(maxWidth: .infinity, minHeight: 36, alignment: .top)
             }
+            .accessibilityElement(children: .combine)
             .frame(maxWidth: .infinity, alignment: .top)
             .padding(Theme.Space.row)
             .background(Color.surface, in: .rect(cornerRadius: Theme.Radius.control))

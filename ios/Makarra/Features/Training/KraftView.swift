@@ -276,7 +276,7 @@ private struct PlanOverview: View {
                     EndurancePlanCard(plan: plan)
                 }
             } header: {
-                SectionTitle(title: "Ausdauer")
+                SectionTitle(title: String(localized: "Ausdauer"))
             }
             .listRowBackground(Color.surface)
         }
@@ -288,9 +288,9 @@ private struct PlanOverview: View {
                 startFree: { training.startFree() },
                 chooseMuscles: { builder = SessionBuilderModel(app: training.app) }
             )
-            .padding(.vertical, Theme.Space.unit)
+            .padding(.bottom, Theme.Space.unit)
         } header: {
-            SectionTitle(title: "Spontan trainieren")
+            SectionTitle(title: String(localized: "Spontan trainieren"))
         }
         .listRowBackground(Color.surface)
     }

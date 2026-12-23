@@ -186,14 +186,12 @@ struct SettingsView: View {
                     issue("weekly_strength_target")
                 }
                 limitationToggles(binding)
-                let title: LocalizedStringKey = settings.profileSaved ? "Gespeichert" : "Speichern"
+                let title = settings.profileSaved ? String(localized: "Gespeichert") : String(localized: "Speichern")
                 Button {
                     let current = binding.wrappedValue
                     Task { await settings.saveProfile(current) }
                 } label: {
-                    Text(title)
-                        .font(.body)
-                        .multilineTextAlignment(.leading)
+                    ScaledLabel(text: title, style: .body, colorName: "kraftInk")
                 }
             } header: {
                 Text("Profil").foregroundStyle(Color.ink)
@@ -372,19 +370,13 @@ struct SettingsView: View {
                 }
             }
             .typeRole(.body)
-            VStack(spacing: Theme.Space.row) {
-                settingToggle("Bildschirm im Training an lassen", isOn: $keepScreenOn)
-                    .accessibilityIdentifier("settings.keep-screen-on")
-                Divider()
-                settingToggle("Aufwärmsätze vorschlagen", isOn: $suggestWarmups)
-                Divider()
-                settingToggle("Gong bei Pausenende", isOn: $restGong)
-                Divider()
-                settingToggle("Vibration bei Pausenende", isOn: $restHaptic)
-            }
-            .toggleStyle(.switch)
+            settingToggle(String(localized: "Bildschirm im Training an lassen"), isOn: $keepScreenOn)
+                .accessibilityIdentifier("settings.keep-screen-on")
+            settingToggle(String(localized: "Aufwärmsätze vorschlagen"), isOn: $suggestWarmups)
+            settingToggle(String(localized: "Gong bei Pausenende"), isOn: $restGong)
+            settingToggle(String(localized: "Vibration bei Pausenende"), isOn: $restHaptic)
         } header: {
-            SectionTitle(title: "Training")
+            SectionTitle(title: String(localized: "Training"))
         } footer: {
             Text("Die Standardpause gilt für freies Training und hinzugefügte Übungen, Pläne bringen ihre eigene mit. Gong und Vibration spielen auch im Lautlos-Modus, solange die App läuft. Aufwärmsätze vorschlagen setzt vor jede Kraftübung mit Gewicht leere Stange, 50, 70 und 85 % des Arbeitsgewichts. Aufwärmsätze zählen nicht in Bestleistungen und Statistiken. Bildschirm im Training an lassen verhindert, dass der Bildschirm während eines laufenden Trainings dimmt oder sperrt. Das kostet mehr Akku. Im Energiesparmodus oder mit adaptiver Energie kann iOS das Gerät trotzdem schlafen lassen; mit der Seitentaste sperrst du jederzeit.")
                 .font(.caption)
@@ -395,11 +387,9 @@ struct SettingsView: View {
     }
 
     /// The body text style wraps beside the switch at large sizes instead of clipping to one line.
-    private func settingToggle(_ title: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
+    private func settingToggle(_ title: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
-            Text(title)
-                .font(.body)
-                .multilineTextAlignment(.leading)
+            ScaledLabel(text: title, style: .body, colorName: "ink")
         }
     }
 

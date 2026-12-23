@@ -43,7 +43,7 @@ struct EndurancePlanCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.vertical, Theme.Space.unit)
+        .padding(.bottom, Theme.Space.unit)
         .accessibilityElement(children: .combine)
     }
 
