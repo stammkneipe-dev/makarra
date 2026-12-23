@@ -16,6 +16,7 @@ final class CalculatorsUITests: XCTestCase {
         }
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Heute"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["Fortschritt"].tap()
 
         let header = app.staticTexts["Rechner"]
         let open = app.buttons["calculator.open"]
