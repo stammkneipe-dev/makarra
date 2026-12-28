@@ -210,6 +210,24 @@ class LiveWorkoutViewModelTest {
     }
 
     @Test
+    fun editsAcceptApiMaximaAndRejectTheWholeInvalidEdit() {
+        val model = model()
+        model.startFree("A", today)
+        model.addExercise(exercise())
+        val exercise = model.draft().exercises.single()
+        val setId = exercise.sets.first().id
+        model.edit(exercise.id, setId, reps = 100, weightKg = 500.0)
+        val saved = assertNotNull(store.draft).exercises[0].sets[0]
+        assertEquals(100, saved.reps)
+        assertEquals(500.0, saved.weightKg)
+
+        model.edit(exercise.id, setId, reps = 101, weightKg = 60.0)
+        assertEquals(saved, assertNotNull(store.draft).exercises[0].sets[0])
+        model.edit(exercise.id, setId, reps = 8, weightKg = 500.01)
+        assertEquals(saved, assertNotNull(store.draft).exercises[0].sets[0])
+    }
+
+    @Test
     fun aNegativeWeightKeepsThePreviousValue() {
         val model = model()
         model.startFree("A", today)
