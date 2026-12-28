@@ -120,7 +120,7 @@ it("refuses another author and the athlete herself", async () => {
 
   const authored = await createFromEditor(trainer.cookie, detail, JSON.stringify(planDefinition()));
 
-  const own = await createPlan(athlete.token, planDay(-7));
+  const own = await createPlan(athlete.token, planDay(2));
 
   const foreign = await form(trainer.cookie, detail + "/plans/" + own.id, {
     definition: JSON.stringify({ ...planDefinition(), title: "Fremd" }),

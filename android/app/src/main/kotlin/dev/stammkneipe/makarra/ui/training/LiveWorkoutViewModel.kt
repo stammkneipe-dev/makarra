@@ -20,6 +20,7 @@ import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.ReduceResult
 import dev.stammkneipe.makarra.model.SessionExercise
 import dev.stammkneipe.makarra.model.SetEntry
+import dev.stammkneipe.makarra.model.SetEntryInput
 import dev.stammkneipe.makarra.model.SetType
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.WarmupRules
@@ -229,14 +230,15 @@ class LiveWorkoutViewModel(
         setId: LocalId,
     ) = command(WorkoutCommand.ToggleSet(exerciseId, setId))
 
-    /** Fewer than one rep or a negative weight is ignored, so the set keeps its previous values. */
+    /** Values outside the API bounds are ignored, so the set keeps its previous reps and weight. */
     fun edit(
         exerciseId: LocalId,
         setId: LocalId,
         reps: Int,
         weightKg: Double?,
     ) {
-        if (reps < 1 || (weightKg != null && weightKg < 0.0)) return
+        if (reps !in 1..SetEntryInput.MAX_REPS) return
+        if (weightKg != null && weightKg !in 0.0..SetEntryInput.MAX_WEIGHT_KG) return
         command(WorkoutCommand.EditSet(exerciseId, setId, reps, weightKg))
     }
 

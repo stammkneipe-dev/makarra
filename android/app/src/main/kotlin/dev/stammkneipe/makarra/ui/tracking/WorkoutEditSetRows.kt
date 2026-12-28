@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.SetEntry
+import dev.stammkneipe.makarra.model.SetEntryInput
 import dev.stammkneipe.makarra.model.SetType
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.Stepper
@@ -67,7 +68,7 @@ internal fun RepRow(
             stringResource(R.string.history_less, stringResource(R.string.history_reps_of, label)) to
                 stringResource(R.string.history_more_of, stringResource(R.string.history_reps_of, label)),
             canDecrease = !saving && set.reps > 1,
-            canIncrease = !saving && set.reps < MAX_REPS,
+            canIncrease = !saving && set.reps < SetEntryInput.MAX_REPS,
         ) { actions.stepReps(set.id, it) }
         WeightField(set, label) { actions.setWeight(set.id, it) }
         EffortToggle(set, label) { effort = !effort }
@@ -146,7 +147,7 @@ private fun WeightField(
     val spoken = stringResource(R.string.history_weight_label, label)
     OutlinedTextField(
         value = text,
-        onValueChange = { text = it.take(WEIGHT_CHARS) },
+        onValueChange = { text = SetEntryInput.weightText(it) },
         suffix = { Text("kg") },
         singleLine = true,
         isError = parsed == null,
@@ -233,6 +234,4 @@ private fun EffortRow(
     }
 }
 
-private const val MAX_REPS = 100
-private const val WEIGHT_CHARS = 6
 private val WEIGHT_WIDTH = 112.dp

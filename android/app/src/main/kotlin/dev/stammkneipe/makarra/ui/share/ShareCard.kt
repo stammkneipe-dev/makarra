@@ -106,7 +106,7 @@ private fun WeekRing(count: Int) {
 fun ShareCard(
     session: StrengthSession,
     @Suppress("UnusedParameter") week: WeekStat?, // Kept so the live workout and history callers stay unchanged.
-    @Suppress("UnusedParameter") title: String? = null,
+    @Suppress("UnusedParameter") title: String? = null, // Optional heading kept for existing callers.
     onDismiss: () -> Unit,
 ) {
     ShareEditor(session, onDismiss)

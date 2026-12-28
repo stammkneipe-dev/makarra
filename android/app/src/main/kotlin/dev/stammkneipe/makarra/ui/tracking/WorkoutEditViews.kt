@@ -38,6 +38,7 @@ import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.SessionExercise
 import dev.stammkneipe.makarra.model.SetEntry
+import dev.stammkneipe.makarra.model.SetEntryInput
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.WeightText
 import dev.stammkneipe.makarra.model.isCardio
@@ -271,8 +272,7 @@ internal fun weightText(weightKg: Double): String = if (weightKg == 0.0) "" else
 /** Empty is bodyweight; `62,5` and `62.5` both read as 62.5; out of 0…500 is unreadable. */
 internal fun weightInput(text: String): Double? {
     if (text.isBlank()) return 0.0
-    return decimal(text)?.takeIf { it in 0.0..MAX_WEIGHT }
+    return SetEntryInput.weightKg(text)
 }
 
 private const val NOTES_MAX = 2000
-private const val MAX_WEIGHT = 500.0

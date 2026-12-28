@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import curated from "../data/exercise-muscles.corrections.json";
 
 import { createOwn } from "./own-exercise-flow";
 import { getAt } from "./read-flow";
@@ -63,6 +64,26 @@ function correctionQueries(): readonly string[] {
   ).flatMap((entry: Readonly<{ queries: readonly string[] }>) => entry.queries);
 }
 
+const MUSCLE_UPDATE = /UPDATE exercises SET muscles = '(\[.*\])' WHERE id = '([^']+)'/u;
+
+type MuscleCorrection = { readonly id: string; readonly muscles: string };
+
+/** The curated ids live in 0052, generated from data/exercise-muscles.corrections.json. */
+function correctionsFromSql(): readonly MuscleCorrection[] {
+  const parsed: MuscleCorrection[] = [];
+
+  for (const sql of correctionQueries()) {
+    const match = MUSCLE_UPDATE.exec(sql);
+
+    if (match?.[1] === undefined || match[2] === undefined)
+      throw new Error("0052 query is not a curated muscle UPDATE: " + sql);
+
+    parsed.push({ muscles: match[1], id: match[2] });
+  }
+
+  return parsed;
+}
+
 describe("catalog muscle corrections (0052) counts", () => {
   it("fills only the safe fallback-able stretch primaries", async () => {
     expect(
@@ -95,6 +116,33 @@ describe("catalog muscle corrections (0052) counts", () => {
     expect(await row("side-wrist-pull")).toMatchObject({ muscles: "[]" });
     expect(await row("90-90-hamstring")).toMatchObject({ muscles: "[]" });
     expect(await row("rowing-machine")).toMatchObject({ kind: "cardio", muscles: "[]" });
+  });
+});
+
+describe("catalog muscle corrections (0052) rows", () => {
+  it("applies every curated 0052 correction", async () => {
+    const corrections = correctionsFromSql();
+    const expected: MuscleCorrection[] = [];
+
+    for (const { id, new_muscles } of curated.corrections)
+      expected.push({ id, muscles: JSON.stringify(new_muscles) });
+    expect(corrections).toEqual(expected);
+
+    expect(corrections).toHaveLength(46);
+
+    const applied = await Promise.all(
+      corrections.map(async (correction: MuscleCorrection) => ({
+        id: correction.id,
+        muscles: (await row(correction.id)).muscles,
+      })),
+    );
+
+    expect(applied).toEqual(
+      corrections.map((correction: MuscleCorrection) => ({
+        id: correction.id,
+        muscles: correction.muscles,
+      })),
+    );
   });
 });
 
