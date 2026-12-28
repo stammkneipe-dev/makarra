@@ -33,6 +33,14 @@ import kotlin.test.assertTrue
 /** The history editor, iOS `WorkoutEditor`: one write at a time, changed fields only, outbox offline. */
 @OptIn(ExperimentalCoroutinesApi::class) // setMain / UnconfinedTestDispatcher are still experimental.
 class WorkoutEditorViewModelTest {
+    @Test
+    fun historyWeightAcceptsLocalizedDigitsAndBlankBodyweight() {
+        assertEquals(62.5, weightInput("٦٢٫٥"))
+        assertEquals(62.5, weightInput("62,5"))
+        assertEquals(0.0, weightInput(""))
+        assertNull(weightInput("500.01"))
+    }
+
     private val h = Harness()
 
     @Before
