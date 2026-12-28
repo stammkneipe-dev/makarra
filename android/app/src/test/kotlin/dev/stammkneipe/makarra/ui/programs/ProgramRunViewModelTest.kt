@@ -2,6 +2,7 @@ package dev.stammkneipe.makarra.ui.programs
 
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.Idempotent
+import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.model.ProgramLiftResult
 import dev.stammkneipe.makarra.model.ProgramRunPatch
 import dev.stammkneipe.makarra.model.ProgramRunStatus
@@ -132,7 +133,7 @@ class ProgramRunViewModelTest {
             )
 
             assertTrue("deleteProgram own-1" in api.calls)
-            val programs = assertIs<Load.Ready<*>>(model.state.value.programs)
+            val programs = assertIs<Load.Ready<List<Program>>>(model.state.value.programs)
             assertEquals(listOf("gzclp"), programs.value.map { it.id })
         }
 
