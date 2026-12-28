@@ -1,6 +1,10 @@
 import { exerciseKinds } from "../db/exercises";
-import { findStravaConnection } from "../db/strava";
-import { findStravaExport, finishStravaExport, reserveStravaExport } from "../db/strava";
+import {
+  findStravaConnection,
+  findStravaExport,
+  finishStravaExport,
+  reserveStravaExport,
+} from "../db/strava";
 import { findSession } from "../db/sessions";
 import type { Locale } from "../domain/locale";
 import { prepareStravaActivityRequest } from "../domain/strava-activity-form";
@@ -118,7 +122,7 @@ export function exportRecordView(record: Readonly<StravaExportRow>): StravaExpor
   };
 }
 
-type Prepared =
+export type PreparedStravaExport =
   | { readonly kind: "not_found" }
   | { readonly kind: "invalid"; readonly preview: StravaPreview }
   | {
@@ -127,14 +131,16 @@ type Prepared =
       readonly sport: StravaSport;
     };
 
+export type StravaStore = Readonly<{ db: Readonly<D1Database>; now: () => number }>;
+
 /** Rebuilds the form from stored data; the client's summary is never trusted. */
-async function prepare(
-  deps: Readonly<StravaDeps>,
+export async function prepareStravaExport(
+  store: Readonly<StravaStore>,
   userId: string,
   locale: Locale,
   request: Readonly<StravaExportCreate>,
-): Promise<Prepared> {
-  const previewed = await stravaPreviewForSession(deps.db, userId, locale, {
+): Promise<PreparedStravaExport> {
+  const previewed = await stravaPreviewForSession(store.db, userId, locale, {
     session_id: request.session_id,
     start: request.start,
     elapsed_s: request.elapsed_s,
@@ -155,22 +161,22 @@ async function prepare(
     : { kind: "invalid", preview: previewed.preview };
 }
 
-type Reserved =
+export type ReservedStravaExport =
   | { readonly kind: "reserved"; readonly record: StravaExportRow }
   | { readonly kind: "replay"; readonly record: StravaExportRow }
   | { readonly kind: "blocked"; readonly record: StravaExportRow }
   | { readonly kind: "not_found" };
 
 /** One row per owner and session: the reservation is the only right to send. */
-async function reserve(
-  deps: Readonly<StravaDeps>,
+export async function reserveStravaExportFor(
+  store: Readonly<StravaStore>,
   userId: string,
   request: Readonly<StravaExportCreate>,
   sport: StravaSport,
-): Promise<Reserved> {
-  const nowIso = new Date(deps.now()).toISOString();
+): Promise<ReservedStravaExport> {
+  const nowIso = new Date(store.now()).toISOString();
 
-  const reserved = await reserveStravaExport(deps.db, {
+  const reserved = await reserveStravaExport(store.db, {
     id: crypto.randomUUID(),
     userId,
     sessionId: request.session_id,
@@ -180,12 +186,12 @@ async function reserve(
   });
 
   if (reserved === "reserved") {
-    const record = await findStravaExport(deps.db, userId, request.session_id);
+    const record = await findStravaExport(store.db, userId, request.session_id);
 
     return record === undefined ? { kind: "not_found" } : { kind: "reserved", record };
   }
 
-  const existing = await findStravaExport(deps.db, userId, request.session_id);
+  const existing = await findStravaExport(store.db, userId, request.session_id);
 
   // The session was deleted between reserve and read; its cascade took the reservation.
   if (existing === undefined) return { kind: "not_found" };
@@ -263,7 +269,7 @@ export async function createStravaExport(
   locale: Locale,
   request: Readonly<StravaExportCreate>,
 ): Promise<StravaExportOutcome> {
-  const prepared = await prepare(deps, userId, locale, request);
+  const prepared = await prepareStravaExport(deps, userId, locale, request);
 
   if (prepared.kind !== "ready") return prepared;
 
@@ -271,7 +277,7 @@ export async function createStravaExport(
 
   if (tokens.kind !== "ok") return tokenOutcome(tokens.kind);
 
-  const reserved = await reserve(deps, userId, request, prepared.sport);
+  const reserved = await reserveStravaExportFor(deps, userId, request, prepared.sport);
 
   if (reserved.kind !== "reserved") return reserved;
 

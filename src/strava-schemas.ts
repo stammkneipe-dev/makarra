@@ -89,3 +89,32 @@ export const stravaActivityResponseSchema = z.object({
 });
 
 export type StravaActivityResponse = Readonly<z.infer<typeof stravaActivityResponseSchema>>;
+
+/** Shared hub replies; every field is parsed once at the server boundary. */
+export const stravaHubStatusConnectedSchema = z.object({
+  status: z.literal("connected"),
+  athleteId: z.string().min(1),
+  accessExpiresAt: z.iso.datetime({ offset: true }),
+});
+
+export const stravaHubStatusDisconnectedSchema = z.object({
+  status: z.literal("disconnected"),
+});
+
+export const stravaHubStatusResponseSchema = z.union([
+  stravaHubStatusConnectedSchema,
+  stravaHubStatusDisconnectedSchema,
+]);
+
+export const stravaHubStartResponseSchema = z.object({
+  authorizationUrl: z.string().min(1),
+});
+
+export const stravaHubDisconnectResponseSchema = z.object({
+  status: z.literal("disconnected"),
+});
+
+export const stravaHubActivityResponseSchema = z.object({
+  status: z.literal("sent"),
+  activityId: z.string().min(1),
+});

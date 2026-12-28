@@ -94,6 +94,7 @@ interface AuxiliaryScripts {
   readonly keto: string;
   readonly billing: string;
   readonly strava: string;
+  readonly hub: string;
 }
 
 /**
@@ -110,6 +111,7 @@ function auxiliaryWorkers(scripts: AuxiliaryScripts) {
       serviceBindings: {
         OIDC_PROVIDER: { name: "oidc-provider", entrypoint: "OidcProvider" },
         STRAVA_PROVIDER: { name: "strava-provider", entrypoint: "StravaProvider" },
+        HUB_PROVIDER: { name: "hub-provider", entrypoint: "HubProvider" },
       },
     },
     {
@@ -118,6 +120,7 @@ function auxiliaryWorkers(scripts: AuxiliaryScripts) {
       script: scripts.strava,
       compatibilityDate: "2026-11-26",
     },
+    { name: "hub-provider", modules: true, script: scripts.hub, compatibilityDate: "2026-11-26" },
     {
       name: "oidc-provider",
       modules: true,
@@ -268,6 +271,7 @@ export default defineConfig(async () => {
     keto: await auxiliaryScript("test/keto-double.ts"),
     billing: await auxiliaryScript("test/billing-double.ts"),
     strava: await auxiliaryScript("test/strava-provider.ts"),
+    hub: await auxiliaryScript("test/hub-provider.ts"),
   };
 
   return {
