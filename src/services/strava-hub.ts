@@ -61,7 +61,7 @@ type HubHttpResult =
   | { readonly kind: "transport" };
 
 type HubRequestBody =
-  | Readonly<{ subject: string }>
+  | Readonly<{ subject: string; native?: true }>
   | Readonly<{ subject: string; exportId: string; form: Readonly<Record<string, string>> }>;
 
 /** One POST to the hub; never logs bodies, secrets or tickets, never retries a write. */
@@ -179,8 +179,14 @@ function validAuthorizationUrl(
 export async function hubStart(
   deps: Readonly<StravaHubDeps>,
   subject: string,
+  native: boolean,
 ): Promise<HubStartResult> {
-  const result = await postHub(deps, "/v1/start", { subject }, START_TIMEOUT_MS);
+  const result = await postHub(
+    deps,
+    "/v1/start",
+    native ? { subject, native } : { subject },
+    START_TIMEOUT_MS,
+  );
 
   if (result.kind === "transport") return { kind: "error", reason: "unavailable" };
 

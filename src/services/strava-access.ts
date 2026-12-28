@@ -121,9 +121,10 @@ export function createStravaExportForFeature(
 /** Starts the hub authorization for a resolved hub feature; anything else cannot start. */
 export function startStravaHubForFeature(
   feature: Readonly<StravaFeature>,
+  native: boolean,
 ): Promise<HubStartResult> {
   return feature.kind === "hub"
-    ? hubStart(feature.deps, feature.subject)
+    ? hubStart(feature.deps, feature.subject, native)
     : Promise.resolve({ kind: "error", reason: "unavailable" });
 }
 

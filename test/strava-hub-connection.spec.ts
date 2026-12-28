@@ -114,6 +114,17 @@ describe("shared strava hub config", () => {
 });
 
 describe("shared strava hub start", () => {
+  it.each(["ios", "android"])("preserves the %s app callback", async (client) => {
+    const user = await hubUser("hub-start-" + client);
+
+    const response = await hubFetch({}, "/strava/connect?client=" + client, {
+      headers: { Cookie: user.session },
+    });
+
+    expect(response.status).toBe(302);
+    expect(await hubRequestBody("/v1/start")).toEqual({ subject: user.orySubject, native: true });
+  });
+
   it("redirects to the hub authorization url without a callback cookie", async () => {
     const user = await hubUser("hub-start");
 

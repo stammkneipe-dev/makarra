@@ -105,7 +105,8 @@ export const HubRequestSchema = z.object({
   body: z.string(),
 });
 
-export const HubBodySchema = z.object({
+export const HubBodySchema = z.strictObject({
+  native: z.literal(true).optional(),
   subject: z.string(),
   exportId: z.string().optional(),
   form: z.record(z.string(), z.string()).optional(),

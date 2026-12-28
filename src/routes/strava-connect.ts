@@ -105,7 +105,10 @@ async function connectHandler(c: StravaContext): Promise<Response> {
 
     if (feature.kind !== "hub") return c.html(notFoundPage(), 404);
 
-    const started = await startStravaHubForFeature(feature);
+    const started = await startStravaHubForFeature(
+      feature,
+      clientOf(c.req.query("client")) !== "web",
+    );
 
     if (started.kind !== "ok") return c.html("Strava ist gerade nicht erreichbar.", 502);
 
