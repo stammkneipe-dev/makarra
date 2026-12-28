@@ -15,18 +15,10 @@ const NO_FROZEN_DUPLICATES = {} as const;
 
 const PREFIX = /^(\d{4})_/u;
 
-type AllowedDuplicates = typeof APPLIED_DUPLICATES | typeof NO_FROZEN_DUPLICATES;
+type AllowedDuplicates = Readonly<Record<string, readonly string[]>>;
 
 function prefixOf(name: string): string | undefined {
   return PREFIX.exec(name)?.[1];
-}
-
-function allowedNames(allowed: AllowedDuplicates, prefix: string): readonly string[] | undefined {
-  if (prefix === "0031" && "0031" in allowed) return allowed["0031"];
-
-  if (prefix === "0050" && "0050" in allowed) return allowed["0050"];
-
-  return undefined;
 }
 
 function unexpectedDuplicates(names: readonly string[], allowed: AllowedDuplicates): string[] {
@@ -48,7 +40,7 @@ function unexpectedDuplicates(names: readonly string[], allowed: AllowedDuplicat
   for (const [prefix, group] of byPrefix) {
     if (group.length < 2) continue;
 
-    const frozen = allowedNames(allowed, prefix);
+    const frozen = allowed[prefix];
     const sorted = group.toSorted();
 
     if (frozen !== undefined && sorted.join("\0") === frozen.toSorted().join("\0")) continue;
