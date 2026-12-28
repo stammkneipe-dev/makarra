@@ -387,7 +387,8 @@ private fun statsBench(): Exercise =
 /** The photo editor over a finished workout; no share source, so records and the week stay out. */
 @Composable
 private fun ShareScene() {
-    val session = (storeSession("share", "2026-12-14", benchName()) as Session.Strength).session
+    val stored = storeSession("share", "2026-12-14", benchName())
+    val session = (stored as? Session.Strength)?.session ?: return
     ShareEditor(session.copy(exercises = session.exercises + squatExercise())) {}
 }
 
