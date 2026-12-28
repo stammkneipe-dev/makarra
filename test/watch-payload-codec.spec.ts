@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
-const PAYLOAD_DECL = /const val PAYLOAD_KEY\b/u;
+const PAYLOAD_DECL = /\bval\s+PAYLOAD_KEY\b/gu;
 const OWN_JSON = /\bJson\s*\{/u;
 
 const WATCH_WIRE = "android/core/model/src/main/kotlin/dev/stammkneipe/makarra/model/WatchWire.kt";
@@ -12,7 +12,9 @@ type SourceFile = { readonly file: string; readonly source: string };
 function filesMatching(sources: readonly SourceFile[], pattern: Readonly<RegExp>): string[] {
   const files: string[] = [];
 
-  for (const { file, source } of sources) if (pattern.test(source)) files.push(file);
+  for (const { file, source } of sources) {
+    files.push(...Array.from(source.matchAll(pattern), () => file));
+  }
 
   return files.toSorted();
 }
@@ -29,6 +31,18 @@ describe("watch Data Layer payload key has one owner", () => {
       filesMatching(env.TEST_KOTLIN_SOURCES, PAYLOAD_DECL),
       "Declare the Data Layer payload key once, as WatchPaths.PAYLOAD_KEY in WatchWire.kt. Readers and writers use that constant so a snapshot, week, or outbox item cannot be written under a drifted key.",
     ).toEqual([WATCH_WIRE]);
+    expect(sourceOf(env.TEST_KOTLIN_SOURCES, WATCH_WIRE)).toMatch(
+      /object\s+WatchPaths\s*\{[^}]*\bconst\s+val\s+PAYLOAD_KEY\s*=\s*"payload"/u,
+    );
+  });
+
+  it("counts duplicate keys even within the same file", () => {
+    const source = 'object A { const val PAYLOAD_KEY = "x" }\nobject B { val PAYLOAD_KEY = "y" }';
+
+    expect(filesMatching([{ file: WATCH_WIRE, source }], PAYLOAD_DECL)).toEqual([
+      WATCH_WIRE,
+      WATCH_WIRE,
+    ]);
   });
 
   it("shrunk: flags the three PAYLOAD_KEY copies before 9472ded6", () => {
