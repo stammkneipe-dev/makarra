@@ -61,7 +61,9 @@ it("tells the coach to progress a repeated split and to reorder the session", as
   expect(system).toContain("apply double progression instead of copying the numbers");
   expect(system).toContain("add 1 rep per set");
   expect(system).toContain("+2 kg dumbbells, +2.5 kg barbell, or the next machine pin");
-  expect(system).toContain("keep the same reps and weight only when target reps were missed");
+  expect(system).toContain("keep the same reps and weight when target reps were missed");
+  expect(system).toContain("follow get_exercise_progression");
+  expect(system).toContain("Respect user limits, recovery and planned deloads first");
   expect(system).toContain("Never copy logged exercise order blindly");
   expect(system).toContain("warm-up first, then compound pushes, pulls and squats");
   expect(system).toContain("isolation such as arms, rear delts and lateral raises, then core last");
