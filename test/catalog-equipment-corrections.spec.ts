@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import curated from "../data/catalog-equipment-corrections.json";
 
 import { send, userToken } from "./training-flow";
 
@@ -8,54 +9,31 @@ const EquipmentRowSchema = z.object({ id: z.string(), equipment: z.string().null
 const CountSchema = z.object({ n: z.number() });
 const IdSchema = z.object({ id: z.string() });
 
-const CORRECTIONS = {
-  barbell: [
-    "bodyweight-flyes",
-    "close-grip-ez-bar-curl-with-band",
-    "close-grip-ez-bar-press",
-    "ez-bar-curl",
-    "ez-bar-skullcrusher",
-    "lying-close-grip-barbell-triceps-press-to-chin",
-    "lying-triceps-press",
-    "reverse-barbell-preacher-curls",
-    "spider-curl",
-  ],
-  other: [
-    "ball-leg-curl",
-    "chest-stretch-on-stability-ball",
-    "crunch-legs-on-exercise-ball",
-    "downward-facing-balance",
-    "exercise-ball-crunch",
-    "exercise-ball-pull-in",
-    "hug-a-ball",
-    "physioball-hip-bridge",
-    "push-ups-with-feet-on-an-exercise-ball",
-    "pyramid",
-    "torso-rotation",
-    "weighted-ball-hyperextension",
-    "weighted-ball-side-bend",
-  ],
-  bodyweight: [
-    "alternate-leg-diagonal-bound",
-    "bodyweight-walking-lunge",
-    "carioca-quick-step",
-    "decline-push-up",
-    "inverted-row",
-    "iron-crosses-stretch",
-    "kneeling-arm-drill",
-    "linear-3-part-start-technique",
-    "mountain-climbers",
-    "moving-claw-series",
-    "scapular-pull-up",
-    "side-standing-long-jump",
-    "standing-lateral-stretch",
-  ],
-} as const;
+const EQUIPMENT_UPDATE =
+  /UPDATE exercises SET equipment = '([^']+)' WHERE user_id IS NULL AND id = '([^']+)'/u;
+
+type EquipmentCorrection = { readonly id: string; readonly equipment: string };
 
 function correctionQueries(): readonly string[] {
   return env.TEST_MIGRATIONS.filter(
     (entry: Readonly<{ name: string }>) => entry.name === "0051_catalog_equipment_corrections.sql",
   ).flatMap((entry: Readonly<{ queries: readonly string[] }>) => entry.queries);
+}
+
+/** The curated ids live in 0051, generated from data/catalog-equipment-corrections.json. */
+function correctionsFromSql(): readonly EquipmentCorrection[] {
+  const parsed: EquipmentCorrection[] = [];
+
+  for (const sql of correctionQueries()) {
+    const match = EQUIPMENT_UPDATE.exec(sql);
+
+    if (match?.[1] === undefined || match[2] === undefined)
+      throw new Error("0051 query is not a curated equipment UPDATE: " + sql);
+
+    parsed.push({ equipment: match[1], id: match[2] });
+  }
+
+  return parsed;
 }
 
 async function equipmentOf(ids: readonly string[]): Promise<Map<string, string | null>> {
@@ -127,20 +105,19 @@ async function createArtifacts(
 
 describe("catalog equipment corrections", () => {
   it("applies every curated correction and keeps bench-dips bodyweight", async () => {
-    const [barbell, other, bodyweight, dips] = await Promise.all([
-      equipmentOf(CORRECTIONS.barbell),
-      equipmentOf(CORRECTIONS.other),
-      equipmentOf(CORRECTIONS.bodyweight),
-      equipmentOf(["bench-dips"]),
-    ]);
+    const corrections = correctionsFromSql();
+    const expected: EquipmentCorrection[] = [];
 
-    for (const id of CORRECTIONS.barbell) expect(barbell.get(id)).toBe("barbell");
+    for (const { id, equipment } of curated.corrections) expected.push({ id, equipment });
+    expect(corrections).toEqual(expected);
+    const ids = corrections.map((row) => row.id);
+    const actual = await equipmentOf([...ids, "bench-dips"]);
 
-    for (const id of CORRECTIONS.other) expect(other.get(id)).toBe("other");
+    expect(corrections).toHaveLength(35);
 
-    for (const id of CORRECTIONS.bodyweight) expect(bodyweight.get(id)).toBe("bodyweight");
+    for (const row of corrections) expect(actual.get(row.id)).toBe(row.equipment);
 
-    expect(dips.get("bench-dips")).toBe("bodyweight");
+    expect(actual.get("bench-dips")).toBe("bodyweight");
   });
 });
 
