@@ -169,6 +169,7 @@ private val demoTarget: Any =
 
 // SAFETY: demoTarget implements MakarraApi through its proxy.
 val demoApi: MakarraApi = demoTarget as MakarraApi
+
 // SAFETY: the same proxy also implements MeasurementApi.
 val demoMeasurements: MeasurementApi = demoTarget as MeasurementApi
 
