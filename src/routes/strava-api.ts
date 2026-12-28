@@ -5,15 +5,18 @@ import type { ErrorBody } from "../types";
 import { stravaExportCreateSchema, stravaPreviewRequestSchema } from "../strava-schemas";
 import type { StravaPreview } from "../domain/strava-preview";
 import {
-  createStravaExport,
   exportRecordView,
-  stravaConnectionView,
   stravaExportRecord,
   stravaPreviewForSession,
 } from "../services/strava-export";
 import type { StravaExportOutcome } from "../services/strava-export";
+import {
+  createStravaExportForFeature,
+  disconnectStravaForFeature,
+  stravaConnectionFor,
+  stravaFeatureFor,
+} from "../services/strava-access";
 import { zodIssues } from "../schemas";
-import { disconnectStrava, stravaDeps } from "../services/strava-tokens";
 import { notFound } from "./training-support";
 import type { Clock, TrainingEnv } from "./training-support";
 
@@ -86,11 +89,11 @@ function exportResponse(c: ApiContext, outcome: Readonly<StravaExportOutcome>): 
 function connectionRoute(clock: Clock) {
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   return async (c: ApiContext): Promise<Response> => {
-    const enabled = stravaDeps(c.env, clock) !== undefined;
+    const { view } = await stravaConnectionFor(c.env, c.get("userId"), clock);
 
     c.header("Cache-Control", "no-store");
 
-    return c.json(await stravaConnectionView(c.env.DB, c.get("userId"), enabled));
+    return c.json(view);
   };
 }
 
@@ -98,7 +101,9 @@ function connectionRoute(clock: Clock) {
 function previewRoute(clock: Clock) {
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   return async (c: ApiContext): Promise<Response> => {
-    if (stravaDeps(c.env, clock) === undefined) return c.json(notFound("strava"), 404);
+    const feature = await stravaFeatureFor(c.env, c.get("userId"), clock);
+
+    if (feature.kind === "off") return c.json(notFound("strava"), 404);
 
     const body = stravaPreviewRequestSchema.safeParse(await c.req.json().catch(() => {}));
 
@@ -124,16 +129,21 @@ function previewRoute(clock: Clock) {
 function createExportRoute(clock: Clock) {
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   return async (c: ApiContext): Promise<Response> => {
-    const strava = stravaDeps(c.env, clock);
+    const feature = await stravaFeatureFor(c.env, c.get("userId"), clock);
 
-    if (strava === undefined) return c.json(notFound("strava"), 404);
+    if (feature.kind === "off") return c.json(notFound("strava"), 404);
 
     const body = stravaExportCreateSchema.safeParse(await c.req.json().catch(() => {}));
 
     if (!body.success)
       return c.json(validationError("Invalid Strava export.", zodIssues(body.error.issues)), 400);
 
-    const outcome = await createStravaExport(strava, c.get("userId"), c.get("locale"), body.data);
+    const outcome = await createStravaExportForFeature(
+      feature,
+      c.get("userId"),
+      c.get("locale"),
+      body.data,
+    );
 
     c.header("Cache-Control", "no-store");
 
@@ -145,7 +155,9 @@ function createExportRoute(clock: Clock) {
 function exportRecordRoute(clock: Clock) {
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   return async (c: ApiContext): Promise<Response> => {
-    if (stravaDeps(c.env, clock) === undefined) return c.json(notFound("strava"), 404);
+    const feature = await stravaFeatureFor(c.env, c.get("userId"), clock);
+
+    if (feature.kind === "off") return c.json(notFound("strava"), 404);
 
     const sessionId = c.req.param("sessionId");
 
@@ -159,18 +171,20 @@ function exportRecordRoute(clock: Clock) {
   };
 }
 
-/** Disconnect: revoke at Strava, delete the tokens, settle waiting exports. */
+/** Disconnect: hub clears the grant, legacy revokes and deletes tokens; both settle waits. */
 function disconnectRoute(clock: Clock) {
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   return async (c: ApiContext): Promise<Response> => {
-    const strava = stravaDeps(c.env, clock);
+    const feature = await stravaFeatureFor(c.env, c.get("userId"), clock);
 
-    if (strava === undefined) return c.json(notFound("strava"), 404);
+    if (feature.kind === "off") return c.json(notFound("strava"), 404);
 
-    const disconnected = await disconnectStrava(strava, c.get("userId"));
+    const disconnected = await disconnectStravaForFeature(feature, c.get("userId"));
 
-    return disconnected
-      ? c.json({ disconnected: true })
+    if (disconnected) return c.json({ disconnected: true });
+
+    return feature.kind === "hub"
+      ? c.json(upstream("strava_unavailable", "Strava did not answer. Try again later."), 502)
       : c.json(errorBody("not_found", "No Strava connection."), 404);
   };
 }

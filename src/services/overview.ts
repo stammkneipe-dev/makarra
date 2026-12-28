@@ -2,13 +2,12 @@ import { listPlans } from "../db/plans";
 import { listSessions } from "../db/sessions";
 import { addDays, berlinToday } from "../domain/dates";
 import type { Locale } from "../domain/locale";
-import { stravaConfig } from "../strava-config";
 import type { StravaEnv } from "../strava-config";
 import { bodyweightTrendFor } from "./bodyweight";
 import { lastSummary, planSummary, weekSummary, weightSummary } from "./overview-parts";
 import type { OverviewLast, OverviewPlan, OverviewWeight } from "./overview-parts";
 import { weekStatsFor } from "./stats";
-import { stravaConnectionView } from "./strava-export";
+import { stravaConnectionFor } from "./strava-access";
 
 export type { OverviewLast, OverviewPlan, OverviewWeight } from "./overview-parts";
 
@@ -35,14 +34,13 @@ export async function dashboardOverview(
 ): Promise<DashboardOverview> {
   const db = env.DB;
   const today = berlinToday(now);
-  const stravaOn = stravaConfig(env) !== undefined;
 
   const [plans, sessions, weeks, trend, strava] = await Promise.all([
     listPlans(db, userId, today, addDays(today, 56), locale),
     listSessions(db, userId, { limit: 1, include: "swim" }, locale),
     weekStatsFor(db, userId, now, { weeks: 1 }),
     bodyweightTrendFor(db, userId, now, 4),
-    stravaConnectionView(db, userId, stravaOn),
+    stravaConnectionFor(env, userId, () => now),
   ]);
 
   const planned: OverviewPlan[] = [];
@@ -51,6 +49,7 @@ export async function dashboardOverview(
 
   const week = weekSummary(weeks?.weeks.at(-1));
   const last = lastSummary(sessions[0]);
+  const view = strava.view;
 
   return {
     today,
@@ -58,8 +57,8 @@ export async function dashboardOverview(
     week: week ?? undefined,
     last,
     weight: weightSummary(trend),
-    strava: stravaOn
-      ? { connected: strava.connected, connectedAt: strava.connected_at }
+    strava: view.enabled
+      ? { connected: view.connected, connectedAt: view.connected_at }
       : undefined,
   };
 }

@@ -5,12 +5,13 @@ import { findSession } from "../db/sessions";
 import { notFoundPage } from "../dashboard/not-found";
 import { stravaExportPage, type StravaFormValues } from "../dashboard/strava-export";
 import {
-  createStravaExport,
-  stravaConnectionView,
-  stravaExportRecord,
-  stravaPreviewForSession,
-} from "../services/strava-export";
-import { stravaDeps, type StravaDeps } from "../services/strava-tokens";
+  createStravaExportForFeature,
+  stravaConnectionViewForFeature,
+  stravaFeatureFor,
+  stravaIntegrationOff,
+  type StravaFeature,
+} from "../services/strava-access";
+import { stravaExportRecord, stravaPreviewForSession } from "../services/strava-export";
 import { stravaVisibilitySchema, type StravaPreviewRequest } from "../strava-schemas";
 import { localeMiddleware } from "./training-support";
 import type { TrainingEnv } from "./training-support";
@@ -61,13 +62,15 @@ export function stravaExportSendRoutes(): Hono<TrainingEnv> {
 
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
   app.post("/strava/export/:id", async (c) => {
-    const deps = stravaDeps(c.env);
-
-    if (deps === undefined) return c.html(notFoundPage(), 404);
+    if (stravaIntegrationOff(c.env)) return c.html(notFoundPage(), 404);
 
     const session = await sessionUser(c.env.DB, c.req.raw.headers.get("Cookie"));
 
     if (session === undefined) return c.redirect("/login");
+
+    const feature = await stravaFeatureFor(c.env, session.userId);
+
+    if (feature.kind === "off") return c.html(notFoundPage(), 404);
 
     const locale = c.get("locale");
     const workout = await findSession(c.env.DB, c.req.param("id"), session.userId, locale);
@@ -79,7 +82,7 @@ export function stravaExportSendRoutes(): Hono<TrainingEnv> {
     if (!form.success) return c.redirect("/strava/export/" + encodeURIComponent(workout.id));
 
     if (form.data.action === "preview") {
-      const html = await previewHtml(deps, session.userId, locale, workout.id, form.data);
+      const html = await previewHtml(feature, session.userId, locale, workout.id, form.data);
 
       if (html === undefined) return c.html(notFoundPage(), 404);
 
@@ -88,7 +91,7 @@ export function stravaExportSendRoutes(): Hono<TrainingEnv> {
       return c.html(html);
     }
 
-    const outcome = await createStravaExport(deps, session.userId, locale, {
+    const outcome = await createStravaExportForFeature(feature, session.userId, locale, {
       ...previewRequestOf(workout.id, form.data),
       visibility: form.data.visibility,
     });
@@ -103,20 +106,24 @@ export function stravaExportSendRoutes(): Hono<TrainingEnv> {
 
 /** The page with the preview of the submitted values; nothing is sent. */
 async function previewHtml(
-  deps: Readonly<StravaDeps>,
+  feature: Readonly<StravaFeature>,
   userId: string,
   locale: Locale,
   workoutId: string,
   form: ExportForm,
 ): Promise<string | undefined> {
-  const workout = await findSession(deps.db, workoutId, userId, locale);
+  const db = feature.kind === "off" ? undefined : feature.deps.db;
+
+  if (db === undefined) return undefined;
+
+  const workout = await findSession(db, workoutId, userId, locale);
 
   if (workout === undefined) return undefined;
 
   const [previewed, view, record] = await Promise.all([
-    stravaPreviewForSession(deps.db, userId, locale, previewRequestOf(workoutId, form)),
-    stravaConnectionView(deps.db, userId, true),
-    stravaExportRecord(deps.db, userId, workoutId),
+    stravaPreviewForSession(db, userId, locale, previewRequestOf(workoutId, form)),
+    stravaConnectionViewForFeature(feature, userId),
+    stravaExportRecord(db, userId, workoutId),
   ]);
 
   return stravaExportPage(

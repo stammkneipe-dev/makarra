@@ -11,9 +11,13 @@ import {
   stravaStateCookie,
 } from "../services/strava-connect";
 import { exchangeStravaCode } from "../services/strava";
-import { disconnectStrava, stravaDeps } from "../services/strava-tokens";
+import {
+  disconnectStravaForFeature,
+  startStravaHubForFeature,
+  stravaFeatureFor,
+} from "../services/strava-access";
 import { encryptStravaToken } from "../strava-crypto";
-import { STRAVA_SCOPE, stravaConfig, stravaRedirectUri } from "../strava-config";
+import { STRAVA_SCOPE, stravaConfig, stravaIntegration, stravaRedirectUri } from "../strava-config";
 import type { StravaConfig } from "../strava-config";
 
 type Client = "web" | "ios" | "android";
@@ -85,17 +89,32 @@ async function finishCallback(input: CallbackInput): Promise<string> {
   return "connected";
 }
 
-/** Starts the browser authorization with a one-time state bound to this session. */
+/** Starts the browser authorization: hub redirect in hub mode, one-time state in legacy mode. */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
 async function connectHandler(c: StravaContext): Promise<Response> {
-  const config = stravaConfig(c.env);
+  const integration = stravaIntegration(c.env);
 
-  if (config === undefined) return c.html(notFoundPage(), 404);
+  if (integration.kind === "off") return c.html(notFoundPage(), 404);
 
   const session = await sessionUser(c.env.DB, c.req.raw.headers.get("Cookie"));
 
   if (session === undefined) return c.redirect("/login");
 
+  if (integration.kind === "hub") {
+    const feature = await stravaFeatureFor(c.env, session.userId);
+
+    if (feature.kind !== "hub") return c.html(notFoundPage(), 404);
+
+    const started = await startStravaHubForFeature(feature);
+
+    if (started.kind !== "ok") return c.html("Strava ist gerade nicht erreichbar.", 502);
+
+    c.header("Cache-Control", "no-store");
+
+    return c.redirect(started.authorizationUrl);
+  }
+
+  const config = integration.config;
   const client = clientOf(c.req.query("client"));
   const state = await beginStravaTransaction(c.env.DB, session.userId, client, Date.now());
 
@@ -141,18 +160,25 @@ async function callbackHandler(c: StravaContext): Promise<Response> {
   return c.redirect(returnTarget(client, status));
 }
 
-/** Disconnects: revokes at Strava, deletes the tokens, and settles waiting exports. */
+/** Disconnects: hub clears the grant, legacy revokes and deletes tokens; both settle waits. */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
 async function disconnectHandler(c: StravaContext): Promise<Response> {
-  const deps = stravaDeps(c.env);
-
-  if (deps === undefined) return c.html(notFoundPage(), 404);
+  if (stravaIntegration(c.env).kind === "off") return c.html(notFoundPage(), 404);
 
   const session = await sessionUser(c.env.DB, c.req.raw.headers.get("Cookie"));
 
   if (session === undefined) return c.redirect("/login");
 
-  await disconnectStrava(deps, session.userId);
+  const feature = await stravaFeatureFor(c.env, session.userId);
+
+  if (feature.kind === "off") return c.html(notFoundPage(), 404);
+
+  const disconnected = await disconnectStravaForFeature(feature, session.userId);
+
+  if (feature.kind === "hub")
+    return c.redirect(
+      disconnected ? "/dashboard?strava=disconnected#konto" : "/dashboard?strava=unavailable#konto",
+    );
 
   return c.redirect("/dashboard?strava=disconnected#konto");
 }

@@ -1,9 +1,16 @@
-import { deleteStravaConnection, findStravaConnection, replaceStravaTokens } from "../db/strava";
+import {
+  deleteStravaConnection,
+  findStravaConnection,
+  markPendingStravaExportsUnknown,
+  replaceStravaTokens,
+} from "../db/strava";
 import { decryptStravaToken, encryptStravaToken } from "../strava-crypto";
-import { stravaConfig } from "../strava-config";
-import type { StravaConfig, StravaEnv } from "../strava-config";
+import { stravaConfig, stravaIntegration } from "../strava-config";
+import type { StravaConfig, StravaEnv, StravaHubConfig } from "../strava-config";
 import { refreshStravaToken, revokeStravaToken } from "./strava";
 import type { StravaFetch } from "./strava";
+import { disconnectStravaHub, hubSubject } from "./strava-hub";
+import type { StravaHubDeps } from "./strava-hub";
 
 /** Everything the Strava flow touches, injected so a test never reaches the network. */
 export type StravaDeps = Readonly<{
@@ -116,11 +123,38 @@ async function storeRefreshed(
   });
 }
 
-/** Account deletion calls this without knowing the flag; absent credentials mean nothing to revoke. */
+async function disconnectHubAccount(
+  env: Readonly<{ DB: Readonly<D1Database> }>,
+  config: Readonly<StravaHubConfig>,
+  userId: string,
+): Promise<boolean> {
+  const deps: StravaHubDeps = { db: env.DB, config, fetch, now: Date.now };
+  const subject = await hubSubject(deps, userId);
+
+  if (subject === undefined) return false;
+
+  try {
+    const disconnected = await disconnectStravaHub(deps, subject, userId);
+
+    if (!disconnected) console.warn("account delete: strava hub disconnect failed");
+
+    return disconnected;
+  } catch {
+    console.warn("account delete: strava hub disconnect failed");
+
+    return false;
+  }
+}
+
+/** Account deletion calls this without knowing the mode; absent config means nothing to revoke. */
 export function disconnectStravaIfConfigured(
   env: Readonly<{ DB: Readonly<D1Database> } & StravaEnv>,
   userId: string,
 ): Promise<boolean> {
+  const integration = stravaIntegration(env);
+
+  if (integration.kind === "hub") return disconnectHubAccount(env, integration.config, userId);
+
   const deps = stravaDeps(env);
 
   return deps === undefined ? Promise.resolve(false) : disconnectStrava(deps, userId);
@@ -141,13 +175,7 @@ export async function disconnectStrava(
 
   const access = await decryptStravaToken(deps.config, connection.access_token);
 
-  await deps.db
-    .prepare(
-      "UPDATE strava_exports SET status = 'unknown', strava_activity_id = NULL, updated_at = ?2" +
-        " WHERE user_id = ?1 AND status = 'pending'",
-    )
-    .bind(userId, new Date(deps.now()).toISOString())
-    .run();
+  await markPendingStravaExportsUnknown(deps.db, userId, new Date(deps.now()).toISOString());
 
   if (access !== undefined) await revokeStravaToken(deps.config, access, deps.fetch);
 

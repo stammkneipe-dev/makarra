@@ -101,6 +101,21 @@ export async function replaceStravaTokens(
   return updated.meta.changes === 1;
 }
 
+/** Waiting sends become unknown after a disconnect; they are never sent again. */
+export async function markPendingStravaExportsUnknown(
+  db: Readonly<D1Database>,
+  userId: string,
+  updatedAt: string,
+): Promise<void> {
+  await db
+    .prepare(
+      "UPDATE strava_exports SET status = 'unknown', strava_activity_id = NULL, updated_at = ?2" +
+        " WHERE user_id = ?1 AND status = 'pending'",
+    )
+    .bind(userId, updatedAt)
+    .run();
+}
+
 export async function deleteStravaConnection(
   db: Readonly<D1Database>,
   userId: string,

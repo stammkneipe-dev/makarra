@@ -6,8 +6,8 @@ import { listStravaExports } from "../db/strava";
 import { notFoundPage } from "../dashboard/not-found";
 import { stravaExportListPage } from "../dashboard/strava";
 import { stravaExportPage } from "../dashboard/strava-export";
-import { stravaConnectionView, stravaExportRecord } from "../services/strava-export";
-import { stravaConfig } from "../strava-config";
+import { stravaConnectionFor, stravaIntegrationOff } from "../services/strava-access";
+import { stravaExportRecord } from "../services/strava-export";
 import { localeMiddleware } from "./training-support";
 import type { TrainingEnv } from "./training-support";
 
@@ -40,7 +40,7 @@ function berlinOffsetMinutes(performedOn: string): number {
 /** The export entry: the last sessions and their state. */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
 async function listPage(c: PageContext): Promise<Response> {
-  if (stravaConfig(c.env) === undefined) return c.html(notFoundPage(), 404);
+  if (stravaIntegrationOff(c.env)) return c.html(notFoundPage(), 404);
 
   const session = await sessionUser(c.env.DB, c.req.raw.headers.get("Cookie"));
 
@@ -49,7 +49,9 @@ async function listPage(c: PageContext): Promise<Response> {
   c.header("Cache-Control", "no-store");
 
   const locale = c.get("locale");
-  const view = await stravaConnectionView(c.env.DB, session.userId, true);
+  const { feature, view } = await stravaConnectionFor(c.env, session.userId);
+
+  if (feature.kind === "off") return c.html(notFoundPage(), 404);
 
   const [sessions, exports] = await Promise.all([
     listSessions(c.env.DB, session.userId, { limit: 10, include: "swim" }, locale),
@@ -67,7 +69,7 @@ async function listPage(c: PageContext): Promise<Response> {
 /** One session: the form with proposed values. */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Hono owns the handler contract; its Context is a mutable router type that no readonly mapping can express.
 async function detailPage(c: PageContext): Promise<Response> {
-  if (stravaConfig(c.env) === undefined) return c.html(notFoundPage(), 404);
+  if (stravaIntegrationOff(c.env)) return c.html(notFoundPage(), 404);
 
   const session = await sessionUser(c.env.DB, c.req.raw.headers.get("Cookie"));
 
@@ -82,7 +84,10 @@ async function detailPage(c: PageContext): Promise<Response> {
 
   if (workout === undefined) return c.html(notFoundPage(), 404);
 
-  const view = await stravaConnectionView(c.env.DB, session.userId, true);
+  const { feature, view } = await stravaConnectionFor(c.env, session.userId);
+
+  if (feature.kind === "off") return c.html(notFoundPage(), 404);
+
   const record = await stravaExportRecord(c.env.DB, session.userId, workout.id);
 
   c.header("Cache-Control", "no-store");
