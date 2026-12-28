@@ -128,7 +128,7 @@ class OutboxFlusher(
      * not caught here, so a row is never passed over for a server reply. One branch per OutboxKind;
      * the count is the queue's vocabulary, not tangled logic.
      */
-    @Suppress("CyclomaticComplexMethod")
+    @Suppress("CyclomaticComplexMethod") // One branch per OutboxKind.
     private suspend fun send(entry: OutboxEntry): Boolean {
         val json = entry.payloadJson
         return when (entry.kind) {
