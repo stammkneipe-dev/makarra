@@ -1,6 +1,8 @@
 import { expect } from "vitest";
 import { z } from "zod";
 
+import { addDays, berlinToday, isoWeekStart } from "../src/domain/dates";
+
 import { appFetch, loginSessionCookie } from "./auth-flow";
 import { shareUser } from "./share-flow";
 import { send } from "./training-flow";
@@ -126,9 +128,18 @@ export async function linked(prefix: string, resources: readonly string[] = ["pl
   return { trainer, athlete, detail: "/trainer/" + athlete.userId, path };
 }
 
+/** Next ISO week's Monday: always today or later, and Monday–Friday stay in one week. */
+export function planMonday(): string {
+  return addDays(isoWeekStart(berlinToday(Date.now())), 7);
+}
+
+export function planDay(offset: number): string {
+  return addDays(planMonday(), offset);
+}
+
 export function planDefinition() {
   return {
-    planned_on: "2026-12-22",
+    planned_on: planDay(0),
     title: "Push A",
     notes: "Schulter warm",
     exercises: [
