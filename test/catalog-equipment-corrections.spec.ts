@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import curated from "../data/catalog-equipment-corrections.json";
 
 import { send, userToken } from "./training-flow";
 
@@ -105,6 +106,10 @@ async function createArtifacts(
 describe("catalog equipment corrections", () => {
   it("applies every curated correction and keeps bench-dips bodyweight", async () => {
     const corrections = correctionsFromSql();
+    const expected: EquipmentCorrection[] = [];
+
+    for (const { id, equipment } of curated.corrections) expected.push({ id, equipment });
+    expect(corrections).toEqual(expected);
     const ids = corrections.map((row) => row.id);
     const actual = await equipmentOf([...ids, "bench-dips"]);
 

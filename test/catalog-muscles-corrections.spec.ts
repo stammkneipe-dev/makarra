@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import curated from "../data/exercise-muscles.corrections.json";
 
 import { createOwn } from "./own-exercise-flow";
 import { getAt } from "./read-flow";
@@ -121,6 +122,11 @@ describe("catalog muscle corrections (0052) counts", () => {
 describe("catalog muscle corrections (0052) rows", () => {
   it("applies every curated 0052 correction", async () => {
     const corrections = correctionsFromSql();
+    const expected: MuscleCorrection[] = [];
+
+    for (const { id, new_muscles } of curated.corrections)
+      expected.push({ id, muscles: JSON.stringify(new_muscles) });
+    expect(corrections).toEqual(expected);
 
     expect(corrections).toHaveLength(46);
 
