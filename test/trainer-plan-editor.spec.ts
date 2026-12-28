@@ -9,6 +9,7 @@ import {
   EditorReply,
   form,
   linked,
+  planDay,
   planDefinition,
   squat,
 } from "./trainer-plan-editor-flow";
@@ -43,7 +44,7 @@ it("replaces the exercises on edit", async () => {
 
   const submitted = JSON.stringify({
     title: "Push A neu",
-    planned_on: "2026-12-23",
+    planned_on: planDay(1),
     notes: null,
     expected_updated_at: created.updated_at,
     exercises: [
@@ -67,7 +68,7 @@ it("replaces the exercises on edit", async () => {
   const reply = EditorReply.parse(await edited.json());
 
   expect(reply.plan.updated_at).not.toBe(created.updated_at);
-  expect(reply.plan).toMatchObject({ title: "Push A neu", planned_on: "2026-12-23", notes: null });
+  expect(reply.plan).toMatchObject({ title: "Push A neu", planned_on: planDay(1), notes: null });
   expect(reply.plan.exercises.map((item) => item.exercise_id)).toEqual([bench, squat]);
   expect(reply.plan.exercises[0]?.sets).toHaveLength(1);
 
@@ -91,7 +92,7 @@ it("keeps the legacy create and edit forms", async () => {
     detail + "/plans",
     {
       title: "Beine",
-      planned_on: "2026-12-22",
+      planned_on: planDay(0),
       exercise_id: squat,
       reps: "8",
       weight: "50",
@@ -114,7 +115,7 @@ it("keeps the legacy create and edit forms", async () => {
   const edited = await form(
     trainer.cookie,
     detail + "/plans/" + item.id,
-    { title: "Legacy", planned_on: "2026-12-23" },
+    { title: "Legacy", planned_on: planDay(1) },
     false,
   );
 
