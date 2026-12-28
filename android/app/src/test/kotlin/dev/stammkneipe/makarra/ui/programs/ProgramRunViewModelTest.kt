@@ -132,7 +132,8 @@ class ProgramRunViewModelTest {
             )
 
             assertTrue("deleteProgram own-1" in api.calls)
-            assertEquals(listOf("gzclp"), (model.state.value.programs as Load.Ready).value.map { it.id })
+            val programs = assertIs<Load.Ready<*>>(model.state.value.programs)
+            assertEquals(listOf("gzclp"), programs.value.map { it.id })
         }
 
     @Test

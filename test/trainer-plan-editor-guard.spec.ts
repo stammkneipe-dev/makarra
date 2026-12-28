@@ -11,6 +11,7 @@ import {
   EditorError,
   form,
   linked,
+  planDay,
   planDefinition,
   squat,
 } from "./trainer-plan-editor-flow";
@@ -23,7 +24,7 @@ it("refuses a stale revision and keeps the stored plan", async () => {
   const moved = await form(
     trainer.cookie,
     detail + "/plans/" + created.id,
-    { title: "Zwischenstand", planned_on: "2026-12-25" },
+    { title: "Zwischenstand", planned_on: planDay(3) },
     false,
   );
 
@@ -31,7 +32,7 @@ it("refuses a stale revision and keeps the stored plan", async () => {
 
   const definition = JSON.stringify({
     title: "Stale",
-    planned_on: "2026-12-26",
+    planned_on: planDay(4),
     exercises: [{ exercise_id: squat, sets: [{ reps: 1, weight_kg: 1 }] }],
     expected_updated_at: created.updated_at,
   });
@@ -65,7 +66,7 @@ it("refuses a started plan for the editor and the legacy form", async () => {
   const edit = await form(trainer.cookie, detail + "/plans/" + created.id, {
     definition: JSON.stringify({
       title: "Started",
-      planned_on: "2026-12-26",
+      planned_on: planDay(4),
       exercises: [{ exercise_id: squat, sets: [{ reps: 1, weight_kg: 1 }] }],
       expected_updated_at: running.updated_at,
     }),
@@ -119,7 +120,7 @@ it("refuses another author and the athlete herself", async () => {
 
   const authored = await createFromEditor(trainer.cookie, detail, JSON.stringify(planDefinition()));
 
-  const own = await createPlan(athlete.token, "2026-12-20");
+  const own = await createPlan(athlete.token, planDay(-7));
 
   const foreign = await form(trainer.cookie, detail + "/plans/" + own.id, {
     definition: JSON.stringify({ ...planDefinition(), title: "Fremd" }),
@@ -150,7 +151,7 @@ it("echoes inputs on validation failures", async () => {
   expect(error.error.details).toHaveProperty("issues");
   expect(error.submitted.definition).toBe(broken);
 
-  const incomplete = JSON.stringify({ title: "Ohne Übungen", planned_on: "2026-12-22" });
+  const incomplete = JSON.stringify({ title: "Ohne Übungen", planned_on: planDay(0) });
 
   const missing = await form(trainer.cookie, detail + "/plans", { definition: incomplete });
 

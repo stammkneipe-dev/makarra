@@ -9,7 +9,6 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonArray
 
@@ -70,7 +69,7 @@ object KnownWeightsList : KSerializer<List<GymWeights>> {
     override val descriptor: SerialDescriptor = ListSerializer(element).descriptor
 
     override fun deserialize(decoder: Decoder): List<GymWeights> {
-        val array = (decoder as JsonDecoder).decodeJsonElement().jsonArray
+        val array = requireJson(decoder).decodeJsonElement().jsonArray
         return array.mapNotNull { row ->
             try {
                 json.decodeFromJsonElement(element, row)
