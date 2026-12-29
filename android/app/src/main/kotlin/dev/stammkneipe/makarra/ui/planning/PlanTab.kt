@@ -364,17 +364,17 @@ private fun DayChip(
                 1.dp,
                 if (today) dashColors().kraft else MaterialTheme.colorScheme.outlineVariant,
             ),
-        modifier = Modifier.heightIn(min = Dash.touchTarget).widthIn(min = 40.dp),
+        modifier = Modifier.heightIn(min = Dash.touchTarget).widthIn(min = Dash.touchTarget),
     ) {
         Column(
             Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(name, style = MaterialTheme.typography.labelSmall)
+            Text(name, style = MaterialTheme.typography.labelMedium)
             Text(
                 date.dayOfMonth.toString(),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (today) FontWeight.Bold else FontWeight.Normal,
+                style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                fontWeight = if (today || selected) FontWeight.Bold else FontWeight.Normal,
             )
         }
     }

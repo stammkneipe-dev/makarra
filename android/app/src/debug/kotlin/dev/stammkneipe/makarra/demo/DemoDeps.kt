@@ -154,6 +154,10 @@ private val demoTarget: Any =
             }
             "endurancePlans" -> demoEndurancePlans
             "templates" -> listOf(storeTemplate())
+            "sessions" -> {
+                val type = args?.firstOrNull()
+                storeHistory().filter { type == null || it.type == type }
+            }
             "weeks" -> storeWeeks()
             "progression" -> ProgressionOverview(emptyList())
             "muscleVolume" -> MuscleVolume(emptyList(), emptyList())

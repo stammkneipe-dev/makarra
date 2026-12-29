@@ -36,6 +36,7 @@ import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.JournalHeader
 import dev.stammkneipe.makarra.ui.LocalProfileAccess
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.BackButton
@@ -62,11 +63,15 @@ fun PlanListScreen(
     val info = rememberExerciseInfoController(loadExercise)
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.destination_plan)) },
-                navigationIcon = { if (onBack != null) BackButton(onBack) },
-                actions = { LocalProfileAccess.current?.invoke() },
-            )
+            if (onBack == null) {
+                JournalHeader(stringResource(R.string.destination_plan))
+            } else {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.destination_plan)) },
+                    navigationIcon = { BackButton(onBack) },
+                    actions = { LocalProfileAccess.current?.invoke() },
+                )
+            }
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
@@ -226,8 +231,14 @@ internal fun PlanOriginLine(plan: Plan) {
 }
 
 @Composable
-internal fun PlanSummary(plan: Plan) {
-    Text(plan.title, style = MaterialTheme.typography.titleLarge)
+internal fun PlanSummary(
+    plan: Plan,
+    featured: Boolean = false,
+) {
+    Text(
+        plan.title,
+        style = if (featured) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+    )
     plan.createdByName?.let { Text(stringResource(R.string.planning_author, it)) }
     val count = plan.exerciseCountOrNull()
     val status = statusText(plan.status)

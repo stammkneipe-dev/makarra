@@ -4,16 +4,15 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -31,10 +31,9 @@ import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.MeasurementApi
 import dev.stammkneipe.makarra.model.Session
 import dev.stammkneipe.makarra.ui.Dash
-import dev.stammkneipe.makarra.ui.LocalProfileAccess
+import dev.stammkneipe.makarra.ui.JournalHeader
 import dev.stammkneipe.makarra.ui.ProgressRoute
 import dev.stammkneipe.makarra.ui.TabContent
-import dev.stammkneipe.makarra.ui.kraftSegmentColors
 import dev.stammkneipe.makarra.ui.stats.ExerciseStatsScreen
 import dev.stammkneipe.makarra.ui.stats.ExerciseStatsState
 import dev.stammkneipe.makarra.ui.stats.ExerciseStatsViewModel
@@ -101,7 +100,6 @@ fun progressTab(deps: ProgressDeps): TabContent {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 internal fun ProgressRoot(
     nav: NavHostController,
@@ -110,13 +108,8 @@ internal fun ProgressRoot(
 ) {
     var section by rememberSaveable { mutableStateOf(initial) }
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.destination_progress)) },
-                actions = { LocalProfileAccess.current?.invoke() },
-            )
-        },
-        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.background,
+        topBar = { JournalHeader(stringResource(R.string.destination_progress)) },
+        containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         Column(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
             ProgressPicker(section) { section = it }
@@ -137,31 +130,45 @@ internal fun ProgressRoot(
     }
 }
 
-/** The native Übersicht | Verlauf | Körper selection, also used by the demo scene. */
-@OptIn(ExperimentalMaterial3Api::class) // SegmentedButton is still experimental in Material 3.
+private const val SCROLL_TAB_SCALE = 1.2f
+
+/** Keep full labels reachable at large font sizes and in languages with longer names. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ProgressPicker(
     selected: ProgressSection,
     onSelect: (ProgressSection) -> Unit,
 ) {
-    SingleChoiceSegmentedButtonRow(
-        Modifier.fillMaxWidth().padding(horizontal = Dash.edge, vertical = Dash.row),
-    ) {
-        ProgressSection.entries.forEachIndexed { index, entry ->
-            SegmentedButton(
+    val tabs = @Composable {
+        ProgressSection.entries.forEach { entry ->
+            Tab(
                 selected = selected == entry,
                 onClick = { onSelect(entry) },
-                shape = SegmentedButtonDefaults.itemShape(index, ProgressSection.entries.size),
-                colors = kraftSegmentColors(),
+                selectedContentColor = MaterialTheme.colorScheme.primary,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.heightIn(min = Dash.touchTarget),
             ) {
                 Text(
                     stringResource(entry.title),
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    Modifier.padding(horizontal = Dash.row, vertical = Dash.gap),
+                    style = MaterialTheme.typography.titleSmall,
                 )
             }
         }
+    }
+    if (LocalDensity.current.fontScale > SCROLL_TAB_SCALE) {
+        PrimaryScrollableTabRow(
+            selectedTabIndex = selected.ordinal,
+            containerColor = MaterialTheme.colorScheme.background,
+            edgePadding = Dash.gap,
+            tabs = tabs,
+        )
+    } else {
+        PrimaryTabRow(
+            selectedTabIndex = selected.ordinal,
+            containerColor = MaterialTheme.colorScheme.background,
+            tabs = tabs,
+        )
     }
 }
 

@@ -3,8 +3,8 @@ package dev.stammkneipe.makarra.ui.training
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,14 +17,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,6 +39,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
@@ -103,32 +104,33 @@ internal fun ExerciseCard(
             canRememberSettings = handlers.canRememberSettings,
         )
     val next = DefaultWatchFlow.nextOpenSet(draft.exercises)
-    val colors = MaterialTheme.colorScheme
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = colors.surface),
-        border = BorderStroke(HAIRLINE, colors.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
+    Column {
         ExerciseCardHeader(exercise, groupIndex, choices, actions, handlers)
-        exercise.sets.forEachIndexed { setIndex, set ->
-            val path = SetPath(index, setIndex)
-            val label = DefaultWatchFlow.label(path, draft.exercises) ?: setLabel(exercise, set)
-            key(set.id) {
-                SetSurface(if (set.usesStopwatch && !set.done) label else null, next == path) {
-                    if (set.usesStopwatch) {
-                        StopwatchRow(
-                            label,
-                            set,
-                            stopwatchPhase(set, draft.stopwatch),
-                            onStart = { actions.startStopwatch(exercise.id, set.id) },
-                            onStop = actions::completeStopwatch,
-                        )
-                    } else {
-                        RepSetRow(label, path, actions, handlers.editor, draft)
-                        val kg = set.weightKg
-                        if (!set.done && exercise.equipment == ExerciseEquipment.Barbell && kg != null) {
-                            PlatesCaption(Plates.perSide(kg, plates.barKg, plates.enabledPlatesKg), plates)
+        Column(
+            Modifier
+                .clip(Dash.cardRadius)
+                .background(MaterialTheme.colorScheme.surface),
+        ) {
+            exercise.sets.forEachIndexed { setIndex, set ->
+                val path = SetPath(index, setIndex)
+                val label = DefaultWatchFlow.label(path, draft.exercises) ?: setLabel(exercise, set)
+                key(set.id) {
+                    if (setIndex > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SetSurface(if (set.usesStopwatch && !set.done) label else null, next == path) {
+                        if (set.usesStopwatch) {
+                            StopwatchRow(
+                                label,
+                                set,
+                                stopwatchPhase(set, draft.stopwatch),
+                                onStart = { actions.startStopwatch(exercise.id, set.id) },
+                                onStop = actions::completeStopwatch,
+                            )
+                        } else {
+                            RepSetRow(label, path, actions, handlers.editor, draft)
+                            val kg = set.weightKg
+                            if (!set.done && exercise.equipment == ExerciseEquipment.Barbell && kg != null) {
+                                PlatesCaption(Plates.perSide(kg, plates.barKg, plates.enabledPlatesKg), plates)
+                            }
                         }
                     }
                 }
@@ -152,7 +154,6 @@ private fun SetSurface(
         tween(SET_TRANSITION_MS),
         label = "next set",
     )
-    HorizontalDivider(color = colors.outlineVariant)
     Column(
         Modifier
             .fillMaxWidth()
@@ -261,15 +262,22 @@ private fun RepSetRow(
     val reps = stringResource(R.string.training_reps_value, set.reps)
     val weight = weightText(set.weightKg)
     val selected = editor.current?.takeIf { it.exercise == exercise.id && it.set == set.id }
+    val stacked = LocalDensity.current.fontScale >= STACK_SET_TEXT
+    if (stacked) {
+        SetHeading(label, set, showsEffort, Modifier.padding(top = Dash.row)) { showsEffort = !showsEffort }
+    }
     Row(
         Modifier
             .fillMaxWidth()
+            .padding(vertical = Dash.unit)
             // The editing bar above the list grows with its content and the keyboard; report this
             // row's place so the screen can keep it above the bar.
             .onGloballyPositioned { if (selected != null) editor.reveal(set.id, it.boundsInWindow()) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SetHeading(label, set, showsEffort, Modifier.weight(1f)) { showsEffort = !showsEffort }
+        if (!stacked) {
+            SetHeading(label, set, showsEffort, Modifier.weight(1f)) { showsEffort = !showsEffort }
+        }
         SetValues(
             reps,
             weight,
@@ -286,6 +294,7 @@ private fun RepSetRow(
     if (!set.done && showsEffort) EffortRow(set, actions, exercise, draft, editor)
 }
 
+private const val STACK_SET_TEXT = 1.4f
 private const val WEIGHT_COLUMN_RATIO = 1.5f
 private const val VALUE_COLUMNS_RATIO = 1.4f
 
@@ -306,16 +315,33 @@ private fun SetValues(
         SetValue.entries.forEach { value ->
             val cell = Modifier.weight(if (value == SetValue.Reps) 1f else WEIGHT_COLUMN_RATIO)
             val text = if (value == SetValue.Reps) reps else weight
-            if (onSelect == null) {
-                Text(text, cell, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
-            } else {
-                FilterChip(
-                    selected = selected == value,
-                    onClick = { onSelect(value) },
-                    colors = kraftChipColors(),
-                    modifier = cell,
-                    label = { Text(text, Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+            val style =
+                MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum",
                 )
+            if (onSelect == null) {
+                Text(
+                    text,
+                    cell,
+                    textAlign = TextAlign.Center,
+                    style = style,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                val active = selected == value
+                Surface(
+                    selected = active,
+                    onClick = { onSelect(value) },
+                    color = if (active) dashColors().kraftFill else dashColors().stepper,
+                    contentColor = if (active) Color.White else MaterialTheme.colorScheme.onSurface,
+                    shape = Dash.controlRadius,
+                    modifier = cell.heightIn(min = Dash.touchTarget),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(text, style = style, textAlign = TextAlign.Center)
+                    }
+                }
             }
         }
     }
@@ -439,21 +465,27 @@ private fun DoneButton(
 ) {
     val state = stringResource(if (done) R.string.training_set_done else R.string.training_set_open)
     val description = stringResource(R.string.training_set_toggle, label)
-    Checkbox(
+    val colors = MaterialTheme.colorScheme
+    IconToggleButton(
         checked = done,
         onCheckedChange = { onClick() },
-        colors =
-            CheckboxDefaults.colors(
-                checkedColor = dashColors().kraftFill,
-                checkmarkColor = Color.White,
-                uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
         modifier =
             Modifier.size(Dash.largeTarget).semantics {
                 contentDescription = description
                 stateDescription = state
             },
-    )
+    ) {
+        if (done) {
+            Icon(
+                painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                tint = colors.surface,
+                modifier = Modifier.size(Dash.section).background(colors.onSurface, CircleShape).padding(Dash.unit),
+            )
+        } else {
+            Box(Modifier.size(Dash.section).border(2.dp, colors.outline, CircleShape))
+        }
+    }
 }
 
 @Composable

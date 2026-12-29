@@ -116,6 +116,7 @@
     <string name="training_free_title">Вільне тренування</string>
     <string name="training_add_exercise">Додати вправу</string>
     <string name="training_cancel">Скасувати</string>
+    <string name="training_set_progress">Підходи: %1$d/%2$d</string>
     <string name="training_set_label">Підхід %1$d</string>
     <string name="training_warmup_label">Розминка %1$d</string>
     <string name="training_reps_value">%1$d×</string>
@@ -257,6 +258,7 @@
     <string name="tracking_offline_list">Офлайн. Список показує останній збережений стан.</string>
     <string name="tracking_delete_session">Видалити %1$s</string>
     <string name="tracking_session_gone">Цього тренування більше немає.</string>
+    <string name="tracking_exercise_one">1 вправа</string>
     <string name="tracking_exercise_count">Вправи: %1$d</string>
     <string name="tracking_minutes">%1$d хв</string>
     <string name="tracking_km">%1$s км</string>

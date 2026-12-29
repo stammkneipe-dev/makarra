@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -136,7 +137,7 @@ internal fun SetAdjustmentBar(
     val path = SetPath(draft.exercises.indexOf(exercise), exercise.sets.indexOf(set))
     val label = DefaultWatchFlow.label(path, draft.exercises) ?: setLabel(exercise, set)
     val caption = "${exercise.name} · $label"
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = Dash.row) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -159,11 +160,14 @@ internal fun SetAdjustmentBar(
             }
             Row(
                 Modifier.fillMaxWidth().padding(top = Dash.unit),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(Dash.gap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AdjustValue(selected, set, editor.revision, actions, Modifier.weight(1f))
-                ProminentButton(onClick = { actions.toggle(exercise.id, set.id) }) {
+                ProminentButton(
+                    onClick = { actions.toggle(exercise.id, set.id) },
+                    modifier = Modifier.heightIn(min = Dash.touchTarget),
+                ) {
                     Icon(
                         painterResource(R.drawable.ic_check),
                         stringResource(R.string.training_complete_label, caption),

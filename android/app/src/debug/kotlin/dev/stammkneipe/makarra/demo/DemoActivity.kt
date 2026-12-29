@@ -1219,31 +1219,28 @@ private fun StravaScene() {
     }
 }
 
+internal fun storeHistory(): List<Session> =
+    listOf(
+        storeSession("hist-1", "2026-12-14", upperBodyName()),
+        storeSession("hist-2", "2026-12-11", legsName()),
+        Session.Bike(
+            BikeSession(
+                id = "hist-3",
+                performedOn = CalendarDate("2026-12-09"),
+                notes = null,
+                durationMin = 45,
+                distanceKm = 18.5,
+                kcal = 420,
+                createdAt = "2026-12-09T08:00:00Z",
+                updatedAt = "2026-12-09T08:00:00Z",
+            ),
+        ),
+    )
+
 @Composable
 private fun HistoryScene() {
     HistoryScreen(
-        state =
-            HistoryState(
-                sessions =
-                    Load.Ready(
-                        listOf(
-                            storeSession("hist-1", "2026-12-14", upperBodyName()),
-                            storeSession("hist-2", "2026-12-11", legsName()),
-                            Session.Bike(
-                                BikeSession(
-                                    id = "hist-3",
-                                    performedOn = CalendarDate("2026-12-09"),
-                                    notes = null,
-                                    durationMin = 45,
-                                    distanceKm = 18.5,
-                                    kcal = 420,
-                                    createdAt = "2026-12-09T08:00:00Z",
-                                    updatedAt = "2026-12-09T08:00:00Z",
-                                ),
-                            ),
-                        ),
-                    ),
-            ),
+        state = HistoryState(sessions = Load.Ready(storeHistory())),
         actions = StoreHistoryActions,
     )
 }

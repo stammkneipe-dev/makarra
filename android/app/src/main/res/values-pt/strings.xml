@@ -116,6 +116,7 @@
     <string name="training_free_title">Treino livre</string>
     <string name="training_add_exercise">Adicionar exercício</string>
     <string name="training_cancel">Cancelar</string>
+    <string name="training_set_progress">Séries: %1$d/%2$d</string>
     <string name="training_set_label">Série %1$d</string>
     <string name="training_warmup_label">Aquecimento %1$d</string>
     <string name="training_reps_value">%1$d×</string>
@@ -257,6 +258,7 @@
     <string name="tracking_offline_list">Offline. A lista mostra o último estado.</string>
     <string name="tracking_delete_session">Apagar %1$s</string>
     <string name="tracking_session_gone">Esta sessão não existe mais.</string>
+    <string name="tracking_exercise_one">1 exercício</string>
     <string name="tracking_exercise_count">%1$d exercícios</string>
     <string name="tracking_minutes">%1$d min</string>
     <string name="tracking_km">%1$s km</string>
