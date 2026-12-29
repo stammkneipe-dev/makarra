@@ -238,10 +238,15 @@ private struct WeeksChart: View {
             }
             if typeSize.isAccessibilitySize {
                 ForEach(weeks, id: \.weekStart) { week in
-                    LabeledContent(KraftStats.weekLabel(week)) {
+                    HStack(alignment: .firstTextBaseline, spacing: Theme.Space.row) {
+                        Text(KraftStats.weekLabel(week))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
                         Text(week.strengthSessions, format: .number)
-                            .monospacedDigit()
+                            .bold()
+                            .layoutPriority(1)
                     }
+                    .monospacedDigit()
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(KraftStats.barAccessibilityLabel(week))
                 }

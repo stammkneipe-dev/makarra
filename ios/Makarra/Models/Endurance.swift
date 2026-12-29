@@ -96,14 +96,22 @@ struct EnduranceSummary: Codable, Sendable, Equatable {
         case totalM = "total_m"
     }
 
-    /// "Gesamt 43:36 · Arbeit 10:48 · Erholung 7:48 · 3,6 km". The frame is only shown when set.
-    var line: String {
-        var parts = [String(localized: "Gesamt \(EnduranceFormat.clock(totalS))")]
+    var durationLabel: String { String(localized: "Gesamt \(EnduranceFormat.clock(totalS))") }
+
+    var distanceLabel: String? { totalM.map(EnduranceFormat.meters) }
+
+    var splitLabels: [String] {
+        var parts: [String] = []
         if workS > 0 { parts.append(String(localized: "Arbeit \(EnduranceFormat.clock(workS))")) }
         if recoveryS > 0 { parts.append(String(localized: "Erholung \(EnduranceFormat.clock(recoveryS))")) }
         let frame = warmupS + cooldownS
         if frame > 0 { parts.append(String(localized: "Rahmen \(EnduranceFormat.clock(frame))")) }
-        if let totalM { parts.append(EnduranceFormat.meters(totalM)) }
+        return parts
+    }
+
+    var line: String {
+        var parts = [durationLabel] + splitLabels
+        if let distanceLabel { parts.append(distanceLabel) }
         return parts.joined(separator: " · ")
     }
 }

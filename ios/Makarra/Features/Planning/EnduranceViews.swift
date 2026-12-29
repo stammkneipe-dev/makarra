@@ -32,10 +32,7 @@ struct EndurancePlanCard: View {
             }
             if let summary = plan.summary {
                 Divider()
-                Text(summary.line)
-                    .font(.system(.footnote, design: .rounded, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(Color.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+                totals(summary)
             }
             if let notes = plan.notes, !notes.isEmpty {
                 Text(notes)
@@ -46,6 +43,33 @@ struct EndurancePlanCard: View {
         }
         .padding(.vertical, Theme.Space.row)
         .accessibilityElement(children: .combine)
+    }
+
+    private func totals(_ summary: EnduranceSummary) -> some View {
+        let splits = summary.splitLabels
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.unit))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.Space.row))
+        return VStack(alignment: .leading, spacing: Theme.Space.unit) {
+            layout {
+                Text(summary.durationLabel)
+                if let distance = summary.distanceLabel {
+                    if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                    Text(distance)
+                }
+            }
+            .font(.system(.body, design: .rounded, weight: .semibold))
+            .foregroundStyle(Color.ink)
+            if !splits.isEmpty {
+                Text(splits.joined(separator: dynamicTypeSize.isAccessibilitySize ? "\n" : " · "))
+                    .font(.subheadline)
+                    .foregroundStyle(Color.inkSecondary)
+            }
+        }
+        .monospacedDigit()
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(summary.line)
     }
 
     private var discipline: some View {
