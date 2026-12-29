@@ -38,7 +38,7 @@ struct StravaSection: View {
                 } header: {
                     Text("Strava")
                 } footer: {
-                    Text("Makarra fragt nur die Berechtigung zum Anlegen einer Aktivität an. Es liest keine Strava-Daten.")
+                    Text("Es öffnet sich der Browser. Melde dich dort bei Strava an und erlaube das Veröffentlichen. Makarra liest keine Strava-Daten.")
                         .typeRole(.caption)
                 }
                 .listRowBackground(Color.surface)

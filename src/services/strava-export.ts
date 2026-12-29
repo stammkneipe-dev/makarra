@@ -8,6 +8,7 @@ import {
 import { findSession } from "../db/sessions";
 import type { Locale } from "../domain/locale";
 import { prepareStravaActivityRequest } from "../domain/strava-activity-form";
+import { stravaWorkoutText } from "./strava-workout-text";
 import type { StravaActivityForm, StravaVisibility } from "../domain/strava-activity-form";
 import { previewStravaExport } from "../domain/strava-preview";
 import type { StravaPreview, StravaSport } from "../domain/strava-preview";
@@ -150,10 +151,16 @@ export async function prepareStravaExport(
 
   if (previewed.preview.status !== "ready") return { kind: "invalid", preview: previewed.preview };
 
+  const session = await findSession(store.db, request.session_id, userId, locale);
+
   const prepared = prepareStravaActivityRequest({
     preview: previewed.preview,
     confirmed: true,
     visibility: request.visibility,
+    description:
+      session?.type === "strength"
+        ? await stravaWorkoutText(store.db, userId, locale, session.exercises)
+        : null,
   });
 
   return prepared.status === "ready"

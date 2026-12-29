@@ -42758,40 +42758,6 @@
         }
       }
     },
-    "Makarra fragt nur die Berechtigung zum Anlegen einer Aktivität an. Es liest keine Strava-Daten.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Makarra only asks for permission to create an activity. It does not read Strava data."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Makarra solo solicita permiso para crear una actividad. No lee datos de Strava."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A Makarra só pede permissão para criar uma atividade. Não lê dados do Strava."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Makarra просить лише дозвіл на створення активності. Вона не читає дані Strava."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تطلب Makarra إذن إنشاء نشاط فقط. ولا تقرأ بيانات Strava."
-          }
-        }
-      }
-    },
     "Zu Strava": {
       "localizations": {
         "en": {
@@ -44286,6 +44252,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "كيف تريد التخطيط؟"
+          }
+        }
+      }
+    },
+    "Es öffnet sich der Browser. Melde dich dort bei Strava an und erlaube das Veröffentlichen. Makarra liest keine Strava-Daten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A browser will open. Sign in to Strava there and allow publishing. Makarra does not read Strava data."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se abrirá el navegador. Inicia sesión en Strava y permite la publicación. Makarra no lee datos de Strava."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O navegador vai abrir. Entre no Strava e permita a publicação. A Makarra não lê dados do Strava."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкриється браузер. Увійдіть у Strava і дозвольте публікацію. Makarra не читає дані Strava."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سيفتح المتصفح. سجّل الدخول إلى Strava واسمح بالنشر. لا تقرأ Makarra بيانات Strava."
           }
         }
       }

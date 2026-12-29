@@ -13,12 +13,13 @@ export type StravaActivityField =
   | "start_date_local"
   | "elapsed_time"
   | "distance"
+  | "description"
   | "visibility";
 
 /** One form field; the value is already the exact wire string. */
 export type StravaActivityFieldEntry = readonly [StravaActivityField, string];
 
-/** The exact POST /activities form: allowed fields only, never ids, notes, sets or a plan. */
+/** The exact POST /activities form: allowed fields only, never ids, notes, warm-ups or a plan. */
 export type StravaActivityForm = readonly StravaActivityFieldEntry[];
 
 /** A contradiction inside an approved summary; the caller resolves it, never this function. */
@@ -26,7 +27,8 @@ export type StravaSummaryIssue =
   | { readonly field: "start"; readonly problem: "invalid_local" | "invalid_offset" }
   | { readonly field: "elapsed_time"; readonly problem: "not_positive" }
   | { readonly field: "distance"; readonly problem: "invalid_distance" }
-  | { readonly field: "name"; readonly problem: "empty" };
+  | { readonly field: "name"; readonly problem: "empty" }
+  | { readonly field: "description"; readonly problem: "too_long" };
 
 /** Why no form can be prepared. */
 export type StravaRequestIssue =
@@ -42,6 +44,8 @@ export type StravaActivityRequestInput = {
   readonly confirmed: boolean;
   /** The dialog's visibility choice; the synthetic pilot picks only_me. */
   readonly visibility: StravaVisibility;
+  /** Work-set text. Null omits the field. Longer than 2000 characters is refused. */
+  readonly description?: string | null;
 };
 
 export type StravaActivityRequest =
@@ -108,6 +112,7 @@ function startDateLocal(summary: StravaSummary): string {
 function activityForm(
   summary: StravaSummary,
   visibility: StravaVisibilityParameter | null,
+  description: string | null,
 ): StravaActivityForm {
   const form: StravaActivityFieldEntry[] = [
     ["name", summary.title],
@@ -117,6 +122,8 @@ function activityForm(
   ];
 
   if (summary.distance_m !== null) form.push(["distance", String(summary.distance_m)]);
+
+  if (description !== null && description !== "") form.push(["description", description]);
 
   if (visibility !== null) form.push(["visibility", visibility]);
 
@@ -152,7 +159,12 @@ export function prepareStravaActivityRequest(
   if (visibility === "invalid")
     return { status: "refused", issues: [{ field: "visibility", problem: "invalid" }] };
 
-  return { status: "ready", form: activityForm(input.preview.summary, visibility) };
+  const description = input.description ?? null;
+
+  if (description !== null && description.length > 2000)
+    return { status: "refused", issues: [{ field: "description", problem: "too_long" }] };
+
+  return { status: "ready", form: activityForm(input.preview.summary, visibility, description) };
 }
 
 /** The application/x-www-form-urlencoded body of a form, in form order. */

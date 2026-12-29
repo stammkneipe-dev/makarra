@@ -181,7 +181,9 @@ describe("strava export send", () => {
     expect(form.get("elapsed_time")).toBe("2520");
     expect(form.get("visibility")).toBe("only_me");
     expect(form.get("name")).toBe("Krafttraining");
+    expect(form.get("description")).toBe("Barbell Squat\n60 kg × 8\n70 kg × 6\n\nMuscles: Quads");
     expect([...form.keys()].toSorted()).toEqual([
+      "description",
       "elapsed_time",
       "name",
       "sport_type",

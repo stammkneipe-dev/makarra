@@ -1045,7 +1045,7 @@
     <string name="strava_connect">Connect Strava</string>
     <string name="strava_disconnect">Disconnect</string>
     <string name="strava_connected">Connected</string>
-    <string name="strava_hint">Makarra only asks for permission to create an activity. It does not read Strava data.</string>
+    <string name="strava_hint">A browser will open. Sign in to Strava there and allow publishing. Makarra does not read Strava data.</string>
     <string name="strava_export_title">Export to Strava</string>
     <string name="strava_start_time">Start time (HH:MM)</string>
     <string name="strava_duration_minutes">Duration in minutes</string>

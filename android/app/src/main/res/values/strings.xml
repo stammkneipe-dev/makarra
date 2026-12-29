@@ -1047,7 +1047,7 @@
     <string name="strava_connect">Mit Strava verbinden</string>
     <string name="strava_disconnect">Verbindung trennen</string>
     <string name="strava_connected">Verbunden</string>
-    <string name="strava_hint">Makarra fragt nur die Berechtigung zum Anlegen einer Aktivität an. Es liest keine Strava-Daten.</string>
+    <string name="strava_hint">Es öffnet sich der Browser. Melde dich dort bei Strava an und erlaube das Veröffentlichen. Makarra liest keine Strava-Daten.</string>
     <string name="strava_export_title">Zu Strava exportieren</string>
     <string name="strava_start_time">Startzeit (HH:MM)</string>
     <string name="strava_duration_minutes">Dauer in Minuten</string>

@@ -60,6 +60,7 @@ describe("shared strava hub export send", () => {
         sport_type: "WeightTraining",
         start_date_local: "2026-12-21T18:30:00Z",
         elapsed_time: "2520",
+        description: "Barbell Squat\n60 kg × 8\n70 kg × 6\n\nMuscles: Quads",
         visibility: "only_me",
       },
     });
@@ -88,6 +89,7 @@ describe("shared strava hub export form", () => {
       sport_type: "WeightTraining",
       start_date_local: "2026-12-21T18:30:00Z",
       elapsed_time: "2520",
+      description: "Barbell Squat\n60 kg × 8\n70 kg × 6\n\nMuscles: Quads",
     });
   });
 

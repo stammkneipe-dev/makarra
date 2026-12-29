@@ -1045,7 +1045,7 @@
     <string name="strava_connect">Conectar Strava</string>
     <string name="strava_disconnect">Desconectar</string>
     <string name="strava_connected">Conectado</string>
-    <string name="strava_hint">Makarra solo solicita permiso para crear una actividad. No lee datos de Strava.</string>
+    <string name="strava_hint">Se abrirá el navegador. Inicia sesión en Strava y permite la publicación. Makarra no lee datos de Strava.</string>
     <string name="strava_export_title">Exportar a Strava</string>
     <string name="strava_start_time">Hora de inicio (HH:MM)</string>
     <string name="strava_duration_minutes">Duración en minutos</string>

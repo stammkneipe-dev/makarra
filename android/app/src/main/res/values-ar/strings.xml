@@ -1060,7 +1060,7 @@
     <string name="strava_connect">الاتصال بـ Strava</string>
     <string name="strava_disconnect">قطع الاتصال</string>
     <string name="strava_connected">متصل</string>
-    <string name="strava_hint">تطلب Makarra إذن إنشاء نشاط فقط. ولا تقرأ بيانات Strava.</string>
+    <string name="strava_hint">سيفتح المتصفح. سجّل الدخول إلى Strava واسمح بالنشر. لا تقرأ Makarra بيانات Strava.</string>
     <string name="strava_export_title">تصدير إلى Strava</string>
     <string name="strava_start_time">وقت البدء (HH:MM)</string>
     <string name="strava_duration_minutes">المدة بالدقائق</string>

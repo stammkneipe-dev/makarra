@@ -26,7 +26,7 @@ export function stravaPanel(view: Readonly<StravaPanelView>): string {
     ? '<form method="post" action="/strava/disconnect"><button class="danger" type="submit">Verbindung trennen</button></form>' +
       '<p class="note">Trennen widerruft den Zugang, löscht die Tokens und stoppt wartende Sendungen. Bereits gesendete Aktivitäten bleiben bei Strava.</p>'
     : '<a class="action" href="/strava/connect">Mit Strava verbinden</a>' +
-      '<p class="note">Makarra fragt nur die Berechtigung zum Anlegen einer Aktivität an (<code>activity:write</code>) und liest keine Strava-Daten.</p>';
+      '<p class="note">Es öffnet sich der Browser. Melde dich dort bei Strava an und erlaube das Veröffentlichen. Makarra liest keine Strava-Daten.</p>';
 
   const status = view.connected
     ? "<p><strong>Verbunden</strong>" +
