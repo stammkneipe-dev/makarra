@@ -258,8 +258,7 @@ function testFileBindings(
 }
 
 export default defineConfig(async () => {
-  // Read the D1 migrations on the Node side and hand them to the Workers pool
-  // as a test-only binding; test code cannot import the Node-side plugin entry.
+  // Migrations are read in Node and passed as a binding; tests cannot import the Node entry.
   const migrations = await readD1Migrations("migrations");
 
   // Auxiliary Workers load plain JavaScript; the provider and the router are TypeScript like the tests.
@@ -294,6 +293,7 @@ export default defineConfig(async () => {
     test: {
       include: ["test/**/*.spec.ts"],
       setupFiles: ["test/setup.ts"],
+      isolate: false,
       passWithNoTests: true,
     },
   };
