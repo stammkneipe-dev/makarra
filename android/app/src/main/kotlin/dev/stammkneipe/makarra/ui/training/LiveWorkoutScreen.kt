@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.recalculateWindowInsets
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -28,8 +27,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -52,13 +49,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ApiFailure
@@ -76,12 +70,14 @@ import dev.stammkneipe.makarra.training.KeepScreenOn
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashMuted
-import dev.stammkneipe.makarra.ui.LocalProfileAccess
+import dev.stammkneipe.makarra.ui.JournalHeader
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.ExerciseInfoHost
 import dev.stammkneipe.makarra.ui.exercises.rememberExerciseInfoController
 import dev.stammkneipe.makarra.ui.planning.LocalTemplateSaver
 import dev.stammkneipe.makarra.ui.planning.SaveAsTemplateDialog
+import dev.stammkneipe.makarra.ui.planning.currentLocale
+import dev.stammkneipe.makarra.ui.planning.dayTitle
 import dev.stammkneipe.makarra.ui.share.ShareCard
 import dev.stammkneipe.makarra.ui.share.ShareCardPreview
 
@@ -100,6 +96,7 @@ fun KraftScreen(
         LiveState.Loading -> Box(Modifier.fillMaxSize())
         is LiveState.Idle ->
             StartScreen(
+                day = today(),
                 notice = current.notice,
                 onStart = { model.startFree(freeTitle, today()) },
                 onDismiss = model::dismissNotice,
@@ -381,9 +378,9 @@ internal fun notificationPermissionDeclared(lookup: () -> List<String>?): Boolea
  * "Training starten". The first start asks for the notification permission the workout notification needs;
  * the workout starts whatever the answer, a refusal only hides the notification.
  */
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 private fun StartScreen(
+    day: CalendarDate,
     notice: LiveNotice?,
     onStart: () -> Unit,
     onDismiss: () -> Unit,
@@ -411,10 +408,7 @@ private fun StartScreen(
     }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.destination_today)) },
-                actions = { LocalProfileAccess.current?.invoke() },
-            )
+            JournalHeader(stringResource(R.string.destination_today), dayTitle(day, currentLocale()))
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
@@ -425,7 +419,6 @@ private fun StartScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Suppress("LongParameterList", "LongMethod") // State, actions, callbacks, plates, sources, options and dialogs.
 @Composable
 fun LiveWorkoutScreen(
@@ -490,36 +483,17 @@ fun LiveWorkoutScreen(
         // The tab host already occupies the system bars; standalone windows still need their insets.
         modifier = (if (keepOn) modifier.keepScreenOn() else modifier).fillMaxSize().recalculateWindowInsets(),
         topBar = {
-            // iOS LiveTrainingView: the options menu leads, "Übung hinzufügen" trails.
-            TopAppBar(
-                title = {
-                    Text(draft.title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                },
-                navigationIcon = {
-                    WorkoutOptionsMenu(
-                        draft = draft,
-                        enabled = !finishing,
-                        options = options,
-                        choices =
-                            WorkoutOptionChoices(
-                                order = { ordering = true },
-                                finishEarly = { confirmFinish = true },
-                                discard = { confirmDiscard = true },
-                            ),
-                    )
-                },
-                actions = {
-                    IconButton(
-                        onClick = onAddExercise,
-                        enabled = !finishing,
-                        modifier = Modifier.size(Dash.largeTarget),
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.ic_add),
-                            contentDescription = stringResource(R.string.training_add_exercise),
-                        )
-                    }
-                },
+            LiveWorkoutHeader(
+                draft = draft,
+                finishing = finishing,
+                options = options,
+                choices =
+                    WorkoutOptionChoices(
+                        order = { ordering = true },
+                        finishEarly = { confirmFinish = true },
+                        discard = { confirmDiscard = true },
+                    ),
+                onAddExercise = onAddExercise,
             )
         },
         bottomBar = {
@@ -654,8 +628,8 @@ private fun ExerciseList(
     LazyColumn(
         Modifier.fillMaxSize(),
         state = state,
-        contentPadding = PaddingValues(EDGE),
-        verticalArrangement = Arrangement.spacedBy(Dash.gap),
+        contentPadding = PaddingValues(horizontal = Dash.pad, vertical = Dash.row),
+        verticalArrangement = Arrangement.spacedBy(Dash.pad),
     ) {
         if (draft.exercises.isEmpty()) {
             item {

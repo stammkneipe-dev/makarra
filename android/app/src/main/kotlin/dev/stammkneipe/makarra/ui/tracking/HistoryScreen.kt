@@ -1,8 +1,10 @@
 package dev.stammkneipe.makarra.ui.tracking
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,17 +17,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -37,6 +36,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
@@ -45,21 +45,22 @@ import dev.stammkneipe.makarra.model.WorkoutType
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashMetric
+import dev.stammkneipe.makarra.ui.JournalHeader
 import dev.stammkneipe.makarra.ui.SwipeAction
 import dev.stammkneipe.makarra.ui.SwipeRow
+import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.planning.dayTitle
 
 /** #162: chips for all, strength, bike, swim; newest first; swipe a row to delete it, tap to open its detail. */
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun HistoryScreen(
     state: HistoryState,
     actions: HistoryActions,
 ) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.progress_history)) }) },
+        topBar = { JournalHeader(stringResource(R.string.progress_history)) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding -> HistoryBody(state, actions, Modifier.padding(padding).fillMaxSize()) }
 }
@@ -74,7 +75,6 @@ internal fun HistoryBody(
     LazyColumn(
         modifier,
         contentPadding = PaddingValues(Dash.edge),
-        verticalArrangement = Arrangement.spacedBy(Dash.gap),
     ) {
         item { FilterChips(state.filter, actions::select) }
         if (state.offline) item { Muted(stringResource(R.string.tracking_offline_list)) }
@@ -96,7 +96,8 @@ internal fun HistoryBody(
                     item { DashCard { Muted(stringResource(R.string.tracking_history_empty)) } }
                 } else {
                     items(sessions.value, key = { it.id }) { session ->
-                        DashCard { SessionRow(session, actions) }
+                        SessionRow(session, actions)
+                        HorizontalDivider(color = dashColors().hairline)
                     }
                 }
         }
@@ -125,6 +126,12 @@ private fun FilterChips(
             val active = type == selected
             FilterChip(
                 selected = active,
+                colors =
+                    FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.onSurface,
+                        selectedLabelColor = MaterialTheme.colorScheme.surface,
+                        selectedLeadingIconColor = MaterialTheme.colorScheme.surface,
+                    ),
                 onClick = { onSelect(type) },
                 label = { Text(stringResource(label)) },
                 leadingIcon =
@@ -157,19 +164,44 @@ internal fun SessionRow(
 ) {
     val title = sessionTitle(session)
     val delete = SwipeAction(stringResource(R.string.tracking_delete_session, title), { actions.delete(session) }, true)
+    val colors = MaterialTheme.colorScheme
     SwipeRow(end = delete) {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-            overlineContent = { Text(dayTitle(session.performedOn, currentLocale())) },
-            headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium) },
-            supportingContent = { Text(sessionSummary(session)) },
-            trailingContent = { Text("›", style = MaterialTheme.typography.titleLarge) },
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clickable(role = Role.Button) { actions.open(session) },
-        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(colors.background)
+                .clickable(role = Role.Button) { actions.open(session) }
+                .padding(vertical = Dash.pad),
+            horizontalArrangement = Arrangement.spacedBy(Dash.gap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dash.unit)) {
+                Text(
+                    dayTitle(session.performedOn, currentLocale()),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onSurfaceVariant,
+                )
+                Text(title, style = MaterialTheme.typography.titleLarge)
+                if (session is Session.Strength && session.session.exercises.isNotEmpty()) {
+                    Text(
+                        session.session.exercises.joinToString(" · ") { it.exerciseDisplayName },
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    sessionSummary(session),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            Icon(
+                painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -187,7 +219,12 @@ internal fun sessionTitle(session: Session): String =
 @Composable
 internal fun sessionSummary(session: Session): String =
     when (session) {
-        is Session.Strength -> stringResource(R.string.tracking_exercise_count, session.session.exercises.size)
+        is Session.Strength ->
+            if (session.session.exercises.size == 1) {
+                stringResource(R.string.tracking_exercise_one)
+            } else {
+                stringResource(R.string.tracking_exercise_count, session.session.exercises.size)
+            }
         is Session.Bike ->
             listOfNotNull(
                 stringResource(R.string.tracking_minutes, session.session.durationMin),

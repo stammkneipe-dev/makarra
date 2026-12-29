@@ -64,6 +64,17 @@ class SetRowsUiTest {
     }
 
     @Test
+    fun completionCountTracksCheckingAndReopeningASet() {
+        show(draft(2))
+        compose.onNodeWithText("Sätze: 0/2").assertIsDisplayed()
+        val first = compose.onNodeWithContentDescription("Satz 1 erledigt")
+        first.performClick()
+        compose.onNodeWithText("Sätze: 1/2").assertIsDisplayed()
+        first.performClick()
+        compose.onNodeWithText("Sätze: 0/2").assertIsDisplayed()
+    }
+
+    @Test
     fun rpeStartsAtOneClearsBelowItAndKeepsRirBesideIt() {
         show(draft())
         openEffort()

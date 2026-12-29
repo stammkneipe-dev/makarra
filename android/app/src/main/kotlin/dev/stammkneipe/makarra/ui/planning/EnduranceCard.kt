@@ -1,16 +1,24 @@
 package dev.stammkneipe.makarra.ui.planning
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDirection
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.EnduranceDiscipline
 import dev.stammkneipe.makarra.model.EnduranceFormat
@@ -20,8 +28,8 @@ import dev.stammkneipe.makarra.model.EnduranceSummary
 import dev.stammkneipe.makarra.model.EnduranceTargetValue
 import dev.stammkneipe.makarra.model.resolve
 import dev.stammkneipe.makarra.ui.Dash
-import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.dashColors
 
 /**
  * A read-only endurance unit in Plan and Heute: discipline, title, blocks with steps and totals.
@@ -34,14 +42,19 @@ fun EndurancePlanCard(
     ftpW: Int? = null,
     showsDate: Boolean = false,
 ) {
-    DashCard(modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Dash.row)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                painterResource(R.drawable.ic_tab_tracking),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Text(
                 stringResource(disciplineLabel(plan.discipline)),
+                Modifier.padding(start = Dash.row).weight(1f),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.weight(1f))
             if (showsDate) {
                 Text(
                     dayTitle(plan.plannedOn, currentLocale()),
@@ -50,28 +63,37 @@ fun EndurancePlanCard(
                 )
             }
         }
-        Text(plan.title, style = MaterialTheme.typography.titleMedium)
+        Text(plan.title, style = MaterialTheme.typography.titleLarge.copy(textDirection = TextDirection.Content))
         plan.recipe.blocks.forEach { block ->
-            if (block.repeatCount > 1) {
-                Text(
-                    stringResource(R.string.endurance_repeat, block.repeatCount),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = Dash.unit),
+                horizontalArrangement = Arrangement.spacedBy(Dash.gap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (block.repeatCount > 1) {
+                    Text(
+                        stringResource(R.string.endurance_repeat, block.repeatCount),
+                        Modifier.background(dashColors().stepper, Dash.controlRadius).padding(Dash.gap),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dash.unit)) {
+                    block.steps.forEach { step -> EnduranceStepLine(step, ftpW) }
+                }
             }
-            block.steps.forEach { step -> EnduranceStepLine(step, ftpW) }
         }
         plan.summary?.let { summary ->
+            HorizontalDivider(color = dashColors().hairline)
             Text(
                 summaryLine(summary),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         plan.notes?.takeIf { it.isNotBlank() }?.let { notes ->
             Text(
                 notes,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -105,20 +127,20 @@ private fun EnduranceStepLine(
     step: EnduranceStep,
     ftpW: Int?,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Dash.unit),
-        verticalAlignment = Alignment.CenterVertically,
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             stringResource(roleLabel(step.role)),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.weight(1f))
         Text(
             listOfNotNull(EnduranceFormat.measure(step), targetText(step.target.resolve(ftpW)))
                 .joinToString(" · "),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
         )
     }
 }

@@ -36,10 +36,10 @@ internal fun ExerciseCardHeader(
     handlers: ExerciseListHandlers,
 ) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.padding(start = Dash.pad), verticalAlignment = Alignment.Top) {
-        Column(Modifier.weight(1f).padding(top = Dash.gap)) {
+    Row(Modifier.padding(start = Dash.unit), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(vertical = Dash.gap)) {
             Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
-                Text(exercise.name, style = MaterialTheme.typography.titleMedium)
+                Text(exercise.name, style = MaterialTheme.typography.titleLarge)
                 if (choices.inSuperset) {
                     Text(
                         stringResource(R.string.training_superset, groupIndex + 1),
@@ -62,6 +62,8 @@ internal fun ExerciseCardHeader(
             Icon(
                 painterResource(R.drawable.ic_info),
                 contentDescription = stringResource(R.string.training_info_label, exercise.name),
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(Dash.edge),
             )
         }
         ExerciseMenu(

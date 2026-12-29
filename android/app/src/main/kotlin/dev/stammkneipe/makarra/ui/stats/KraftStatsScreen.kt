@@ -4,6 +4,7 @@
 package dev.stammkneipe.makarra.ui.stats
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,15 +12,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
@@ -37,11 +39,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ExerciseProgress
@@ -51,6 +56,7 @@ import dev.stammkneipe.makarra.model.WeeksResponse
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.JournalPanel
 import dev.stammkneipe.makarra.ui.LocalProfileAccess
 import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.exercises.BackButton
@@ -61,9 +67,10 @@ import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.training.kg
 import java.util.Locale
 
-private val CHART_HEIGHT = 120.dp
+private val CHART_HEIGHT = 104.dp
+private const val COMPACT_AXIS_SCALE = 1.2f
 private const val CHART_WEEKS = 8
-private const val BAR_FILL = 0.6f
+private const val BAR_FILL = 0.53f
 
 /** The dashed target line's dash/gap lengths in px (iOS dash [4, 3]). */
 private const val DASH_ON = 8f
@@ -101,8 +108,16 @@ internal fun KraftStatsBody(
         contentPadding = PaddingValues(Dash.edge),
         verticalArrangement = Arrangement.spacedBy(Dash.gap),
     ) {
-        section(R.string.stats_weeks_title, state.weeks, { WeekStatsSkeleton() }) { weeks ->
-            item { DashCard { WeekChart(weeks) } }
+        when (val weeks = state.weeks) {
+            Load.Loading -> item { WeekStatsSkeleton() }
+            is Load.Failed -> {
+                item { DashSectionTitle(stringResource(R.string.stats_weeks_title)) }
+                item { FailureText(weeks.failure) }
+            }
+            is Load.Ready -> {
+                item { JournalPanel { WeekRing(weeks.value) } }
+                item { WeekBars(weeks.value, MaterialTheme.colorScheme.background) }
+            }
         }
         heatmapSections(state.weeks)
         // An empty progression is no card at all; a loading or failed one still says so.
@@ -155,14 +170,14 @@ fun WeekRing(response: WeeksResponse) {
     val colors = dashColors()
     val summary = stringResource(R.string.stats_week_summary, done, response.target)
     FlowRow(
-        Modifier.fillMaxWidth().padding(vertical = Dash.row),
+        Modifier.fillMaxWidth(),
         itemVerticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dash.section),
         verticalArrangement = Arrangement.spacedBy(Dash.pad),
     ) {
-        Box(Modifier.sizeIn(minWidth = 120.dp, minHeight = 120.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.sizeIn(minWidth = 108.dp, minHeight = 108.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.matchParentSize().semantics { contentDescription = summary }) {
-                val stroke = 10.dp.toPx()
+                val stroke = 8.dp.toPx()
                 drawCircle(
                     color = colors.hairline,
                     style = Stroke(width = stroke),
@@ -192,7 +207,7 @@ fun WeekRing(response: WeeksResponse) {
             if (current?.metTarget == true) {
                 Text(
                     stringResource(R.string.kraft_week_goal_reached),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -203,37 +218,55 @@ fun WeekRing(response: WeeksResponse) {
 
 /** Bars of strength sessions per week, oldest left, with the dashed target line. Empty weeks: no bars. */
 @Composable
-fun WeekBars(response: WeeksResponse) {
+fun WeekBars(
+    response: WeeksResponse,
+    background: Color = MaterialTheme.colorScheme.surface,
+) {
     // The stats screen loads a year for the heatmap; the chart is the last 8 like iOS (`suffix(8)`).
     val weeks = response.weeks.takeLast(CHART_WEEKS)
-    val current = weeks.lastOrNull()
-    val accent = dashColors().kraft
-    val line = MaterialTheme.colorScheme.onSurfaceVariant
     val labels = weeks.map { stringResource(R.string.stats_week_label, it.isoWeekNumber()) }
     val summary =
         weeks.withIndex().joinToString("; ") { (index, week) ->
             "${labels[index]}: ${week.strengthSessions}"
         }
-    Column(verticalArrangement = Arrangement.spacedBy(Dash.row)) {
-        Text(stringResource(R.string.kraft_last_weeks_title), style = MaterialTheme.typography.titleMedium)
-        Canvas(
-            Modifier
-                .fillMaxWidth()
-                .height(CHART_HEIGHT)
-                .semantics { contentDescription = summary },
+    Column(
+        Modifier.padding(vertical = Dash.gap),
+        verticalArrangement = Arrangement.spacedBy(Dash.gap),
+    ) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            val top = maxOf(response.target, weeks.maxOfOrNull { it.strengthSessions } ?: 0, 1).toFloat()
-            val slot = if (weeks.isEmpty()) size.width else size.width / weeks.size
-            weeks.forEachIndexed { i, week ->
-                val h = size.height * week.strengthSessions / top
-                val isCurrent = i == weeks.lastIndex
-                drawRect(
-                    color = if (isCurrent) accent else accent.copy(alpha = 0.45f),
-                    topLeft = Offset(i * slot + slot * (1 - BAR_FILL) / 2, size.height - h),
-                    size = Size(slot * BAR_FILL, h),
-                )
-            }
-            val y = size.height - size.height * response.target / top
+            DashSectionTitle(stringResource(R.string.kraft_last_weeks_title))
+            Text(
+                stringResource(R.string.stats_target_line, response.target),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        SessionBars(weeks, response.target, summary, background)
+        WeekAxis(labels)
+    }
+}
+
+@Composable
+private fun SessionBars(
+    weeks: List<WeekStat>,
+    target: Int,
+    summary: String,
+    background: Color,
+) {
+    val accent = dashColors().kraft
+    val line = MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = summary },
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        val top = maxOf(target, weeks.maxOfOrNull { it.strengthSessions } ?: 0, 1)
+        val unit = CHART_HEIGHT / top
+        Canvas(Modifier.fillMaxWidth().height(CHART_HEIGHT)) {
+            val y = size.height - size.height * target / top
             drawLine(
                 line,
                 Offset(0f, y),
@@ -242,22 +275,49 @@ fun WeekBars(response: WeeksResponse) {
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH_ON, DASH_OFF), 0f),
             )
         }
-        Row(Modifier.fillMaxWidth()) {
-            labels.forEach { label ->
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = CHART_HEIGHT),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            weeks.forEachIndexed { index, week ->
+                val current = index == weeks.lastIndex
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        week.strengthSessions.toString(),
+                        Modifier.padding(bottom = Dash.row).background(background).padding(horizontal = Dash.unit),
+                        color = if (current) MaterialTheme.colorScheme.primary else line,
+                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                    )
+                    Spacer(
+                        Modifier
+                            .fillMaxWidth(BAR_FILL)
+                            .height(unit * week.strengthSessions)
+                            .background(if (current) accent else line, RoundedCornerShape(5.dp)),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeekAxis(labels: List<String>) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        val compact = LocalDensity.current.fontScale > COMPACT_AXIS_SCALE
+        labels.forEachIndexed { index, label ->
+            if (!compact || index == 0 || index == labels.lastIndex) {
                 Text(
                     label,
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodySmall,
+                    if (compact) Modifier else Modifier.weight(1f).padding(horizontal = Dash.unit),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
-        Text(
-            stringResource(R.string.stats_target_line, response.target),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

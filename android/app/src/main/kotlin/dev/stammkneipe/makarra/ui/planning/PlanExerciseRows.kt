@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -13,14 +15,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ExerciseMeasure
 import dev.stammkneipe.makarra.model.Plan
 import dev.stammkneipe.makarra.model.PlanExercise
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.training.kg
+
+private const val STACK_PLAN_TEXT = 1.4f
 
 /** A plan's exercises as rows: name, localized sets summary, and the how-to info button (iOS parity). */
 @Composable
@@ -29,8 +36,9 @@ internal fun PlanExerciseRows(
     onInfo: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Dash.unit)) {
+    Column(modifier.fillMaxWidth()) {
         plan.exercises.sortedBy { it.position }.forEach { exercise ->
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             PlanExerciseRow(exercise, onInfo)
         }
     }
@@ -47,23 +55,35 @@ private fun PlanExerciseRow(
         Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dash.unit)) {
-            Text(name, style = MaterialTheme.typography.bodyLarge)
+        val type = MaterialTheme.typography
+        val figures = type.bodyMedium.copy(fontFeatureSettings = "tnum", fontWeight = FontWeight.Medium)
+        val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+        if (LocalDensity.current.fontScale >= STACK_PLAN_TEXT) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dash.unit)) {
+                Text(name, style = type.titleSmall)
+                if (summary.isNotEmpty()) Text(summary, style = figures, color = secondary)
+            }
+        } else {
+            Text(name, Modifier.weight(1f), style = type.bodyLarge, fontWeight = FontWeight.Medium)
             if (summary.isNotEmpty()) {
                 Text(
                     summary,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Modifier.weight(1f).padding(start = Dash.row),
+                    style = figures,
+                    textAlign = TextAlign.End,
+                    color = secondary,
                 )
             }
         }
         IconButton(
             onClick = { onInfo(exercise.exerciseId) },
-            modifier = Modifier.size(Dash.largeTarget),
+            modifier = Modifier.size(Dash.touchTarget),
         ) {
             Icon(
                 painterResource(R.drawable.ic_info),
                 contentDescription = stringResource(R.string.training_info_label, name),
+                tint = secondary,
+                modifier = Modifier.size(Dash.edge),
             )
         }
     }

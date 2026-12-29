@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -35,7 +36,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -282,6 +284,8 @@ fun initialsOf(name: String): String =
         .take(2)
         .joinToString("") { it.first().uppercase() }
 
+private const val LARGE_NAV_TEXT = 1.5f
+
 /** The round profile entry: initials when a display name is known, a person icon otherwise. */
 @Composable
 fun ProfileAccess(
@@ -290,14 +294,14 @@ fun ProfileAccess(
 ) {
     val label = stringResource(R.string.profile_open)
     IconButton(open, Modifier.size(48.dp)) {
-        if (initials.isNullOrEmpty()) {
+        if (initials.isNullOrEmpty() || LocalDensity.current.fontScale >= LARGE_NAV_TEXT) {
             Icon(painterResource(R.drawable.ic_profile), contentDescription = label)
         } else {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(32.dp).semantics { contentDescription = label },
+                color = MaterialTheme.colorScheme.onSurface,
+                contentColor = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.size(38.dp).semantics { contentDescription = label },
             ) {
                 Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
                     Text(initials, style = MaterialTheme.typography.labelLarge)
@@ -311,7 +315,7 @@ fun ProfileAccess(
 @Composable
 private fun barColors() =
     NavigationBarItemDefaults.colors(
-        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        selectedIconColor = MaterialTheme.colorScheme.primary,
         selectedTextColor = MaterialTheme.colorScheme.primary,
         indicatorColor = MaterialTheme.colorScheme.primaryContainer,
     )
@@ -319,15 +323,24 @@ private fun barColors() =
 @Composable
 private fun railColors() =
     NavigationRailItemDefaults.colors(
-        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        selectedIconColor = MaterialTheme.colorScheme.primary,
         selectedTextColor = MaterialTheme.colorScheme.primary,
         indicatorColor = MaterialTheme.colorScheme.primaryContainer,
     )
 
 @Composable
 private fun Label(destination: AppDestination) {
-    // One line, ellipsized: at font scale 2.0 a long label shortens instead of clipping the bar.
-    Text(stringResource(destination.title), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val type = MaterialTheme.typography.labelMedium
+    val space =
+        with(LocalDensity.current) {
+            if (fontScale >= LARGE_NAV_TEXT) Modifier.heightIn(min = type.lineHeight.toDp() * 2) else Modifier
+        }
+    Text(
+        stringResource(destination.title),
+        modifier = space,
+        textAlign = TextAlign.Center,
+        style = type.copy(hyphens = Hyphens.Auto),
+    )
 }
 
 /** Decorative; the label next to it is what TalkBack reads. */

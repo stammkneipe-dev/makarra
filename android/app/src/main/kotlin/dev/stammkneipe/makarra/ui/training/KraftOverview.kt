@@ -1,13 +1,20 @@
 package dev.stammkneipe.makarra.ui.training
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -15,9 +22,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -32,6 +42,7 @@ import dev.stammkneipe.makarra.ui.AppDestination
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashNavRow
+import dev.stammkneipe.makarra.ui.JournalPanel
 import dev.stammkneipe.makarra.ui.LocalTabOpen
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.ExerciseInfoHost
@@ -99,10 +110,8 @@ fun KraftOverview(
         stats?.let {
             kraftWeekSection(models.stats)
             item {
-                DashCard {
-                    DashNavRow(stringResource(R.string.today_all_stats)) {
-                        openTab(AppDestination.Progress, null)
-                    }
+                DashNavRow(stringResource(R.string.today_all_stats)) {
+                    openTab(AppDestination.Progress, null)
                 }
             }
         }
@@ -207,7 +216,7 @@ private fun LazyListScope.todaySection(
     onInfo: (String) -> Unit,
 ) {
     item {
-        Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Dash.section)) {
             // No "Heute" title here: the top bar of the screen already says it.
             when (val plans = day.plans) {
                 Load.Loading -> TodayPlanSkeleton()
@@ -267,26 +276,77 @@ private fun TodayPlanCard(
     onOpenPlan: () -> Unit,
     onStart: () -> Unit,
 ) {
-    DashCard {
-        PlanSummary(plan)
+    JournalPanel {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Dash.row),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dash.unit)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Dash.row),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_tab_kraft),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        stringResource(R.string.destination_kraft),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                PlanSummary(plan, featured = true)
+            }
+            if (LocalDensity.current.fontScale < STACK_PLAN_TEXT) {
+                Image(
+                    painterResource(R.drawable.share_plate_mark),
+                    contentDescription = null,
+                    modifier = Modifier.size(76.dp),
+                )
+            }
+        }
         val line = programLine ?: plan.notes?.takeIf { it.isNotBlank() }
-        line?.let { text ->
-            Text(
-                text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+        line?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        PlanActions(onStart, onOpenPlan)
+        if (plan.exercises.isNotEmpty()) {
+            PlanExerciseRows(plan, onInfo)
         }
-        PlanExerciseRows(plan, onInfo)
-        TextButton(onClick = onOpenPlan, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
-            Text(stringResource(R.string.plan_open))
-        }
+    }
+}
+
+private const val STACK_PLAN_TEXT = 1.4f
+
+@Composable
+private fun PlanActions(
+    onStart: () -> Unit,
+    onOpenPlan: () -> Unit,
+) {
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         ProminentButton(
             onClick = onStart,
-            modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
-        ) { Text(stringResource(R.string.planning_start)) }
+            modifier = Modifier.widthIn(min = 156.dp).heightIn(min = Dash.largeTarget),
+        ) {
+            Icon(painterResource(R.drawable.ic_play), contentDescription = null)
+            Text(
+                stringResource(R.string.planning_start),
+                modifier = Modifier.padding(start = Dash.row),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        TextButton(onClick = onOpenPlan, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
+            Text(stringResource(R.string.plan_open), color = MaterialTheme.colorScheme.onSurface)
+            Icon(
+                painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
 }
 

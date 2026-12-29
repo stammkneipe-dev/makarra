@@ -94,7 +94,11 @@ internal fun LiveBottomBar(
                 }
             }
         }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth(),
+        shadowElevation = Dash.row,
+    ) {
         val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
         val padding =
             Modifier
@@ -159,7 +163,7 @@ private fun ActionButton(
             Column(Modifier.clearAndSetSemantics {}, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                 if (label != null) {
-                    Text(label, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                    Text(label, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -225,7 +229,7 @@ internal fun RestTile(
             Text(
                 time,
                 Modifier.semantics { if (announce) liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineMedium,
             )
         }
         IconButton(onClick = onSkip, modifier = Modifier.size(TOUCH_TARGET)) {
