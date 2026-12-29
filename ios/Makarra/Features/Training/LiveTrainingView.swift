@@ -24,6 +24,7 @@ struct LiveTrainingView: View {
         if let draft = training.draft {
             // The one set the bar acts on, read once so every row agrees (#310).
             let highlight = draft.setHighlight
+            let progressFirst = adjusting == nil && !dynamicTypeSize.isAccessibilitySize
             ScrollViewReader { rows in
                 List {
                     if training.draftSaveFailed {
@@ -41,7 +42,7 @@ struct LiveTrainingView: View {
                         EmptyWorkout { picking = true }
                             .listRowBackground(Color.surface)
                     }
-                    if !dynamicTypeSize.isAccessibilitySize, !draft.exercises.isEmpty {
+                    if progressFirst, !draft.exercises.isEmpty {
                         WorkoutProgressRow(draft: draft)
                     }
                     ForEach(draft.exercises) { exercise in
@@ -64,7 +65,7 @@ struct LiveTrainingView: View {
                             }
                         }
                     }
-                    if dynamicTypeSize.isAccessibilitySize, !draft.exercises.isEmpty {
+                    if !progressFirst, !draft.exercises.isEmpty {
                         WorkoutProgressRow(draft: draft)
                     }
                 }
@@ -366,8 +367,7 @@ private struct TapToClose: ViewModifier {
     }
 }
 
-/// How far the workout is, after the last exercise: a plain line, not a second finish button
-/// (#317). Finishing lives in the bar once every set is done, and in the options menu early.
+/// Keep the exercise rows above the expanded editor by moving progress below the sets.
 private struct WorkoutProgressRow: View {
     let draft: WorkoutDraft
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
