@@ -30,6 +30,7 @@ struct ProgressTab: View {
             }
             .background(Color.paper)
             .navigationTitle(AppTab.fortschritt.title)
+            .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     ProfileButton(initials: profile.initials, open: openProfile)
@@ -75,6 +76,8 @@ private struct ProgressOverview: View {
                 KraftStatsSections(stats: stats)
             }
         }
+        .contentMargins(.top, Theme.Space.cardGap, for: .scrollContent)
+        .listSectionSpacing(Theme.Space.cardPad)
         .scrollContentBackground(.hidden)
         .background(Color.paper)
         .task { await stats.load() }

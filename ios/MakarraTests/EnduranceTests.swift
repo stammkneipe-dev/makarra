@@ -51,6 +51,14 @@ struct EnduranceTargetTests {
         #expect(EnduranceFormat.target(target, ftpW: 200) == "90 % FTP · 180 W")
     }
 
+    @Test func separatesWorkAndRecoveryFromTheTotals() throws {
+        let decoded = try MakarraJSON.decode(EndurancePlan.self, from: Data(planJSON.utf8))
+        let summary = try #require(decoded.summary)
+        #expect(summary.durationLabel == "Gesamt 18:36")
+        #expect(summary.distanceLabel == EnduranceFormat.meters(3600))
+        #expect(summary.splitLabels == ["Arbeit 10:48", "Erholung 7:48"])
+    }
+
     @Test func aSummaryLineCarriesTotalsAndDistance() throws {
         let decoded = try MakarraJSON.decode(EndurancePlan.self, from: Data(planJSON.utf8))
         let line = try #require(decoded.summary?.line)

@@ -62,14 +62,15 @@ struct SetAdjuster: View {
         if let exercise = draft.exercises.first(where: { $0.id == current.exerciseID }),
            let set = exercise.sets.first(where: { $0.id == current.setID }) {
             let caption = String(localized: "\(exercise.name) · \(exercise.label(of: set, letter: draft.letter(of: exercise)))")
-            VStack(spacing: Theme.Space.cardGap) {
+            VStack(spacing: dynamicTypeSize.isAccessibilitySize ? Theme.Space.unit : Theme.Space.cardGap) {
                 header(caption)
                 stepRow(set)
                 platesLine(exercise, set)
                 if !set.done { completionButton(caption) }
             }
-            .padding(Theme.Space.cardPad)
-            .glassEffect(.regular, in: .rect(cornerRadius: Theme.Radius.control))
+            .padding(.horizontal, Theme.Space.cardPad)
+            .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? Theme.Space.row : Theme.Space.cardPad)
+            .glassEffect(.regular, in: .rect(cornerRadius: Theme.Radius.card))
             .sensoryFeedback(.selection, trigger: current.field == .reps ? Double(set.reps) : set.weightKg)
             .accessibilityElement(children: .contain)
             .accessibilityAction(.escape, close)
@@ -87,10 +88,11 @@ struct SetAdjuster: View {
     @ViewBuilder
     private func header(_ caption: String) -> some View {
         let title = Text(caption)
-            .typeRole(.footnote)
-            .foregroundStyle(Color.inkSecondary)
+            .font(dynamicTypeSize.isAccessibilitySize ? .footnote : .headline)
+            .foregroundStyle(Color.ink)
             .lineLimit(2)
             .truncationMode(.middle)
+            .fixedSize(horizontal: false, vertical: true)
         VStack(spacing: Theme.Space.row) {
             if dynamicTypeSize.isAccessibilitySize {
                 HStack(alignment: .top, spacing: Theme.Space.row) {
@@ -108,7 +110,16 @@ struct SetAdjuster: View {
                     closeButton
                 }
             }
-            fieldPicker
+            if dynamicTypeSize.isAccessibilitySize {
+                HStack(spacing: Theme.Space.row) {
+                    copyPreviousButton
+                    fieldPicker
+                    if current.field == .weight { keyboardButton }
+                }
+                .imageScale(.small)
+            } else {
+                fieldPicker
+            }
         }
     }
 
@@ -160,15 +171,17 @@ struct SetAdjuster: View {
 
     private func stepRow(_ set: WorkoutDraft.DraftSet) -> some View {
         HStack(spacing: Theme.Space.row) {
-            copyPreviousButton
+            if !dynamicTypeSize.isAccessibilitySize { copyPreviousButton }
             stepButton(-1, set: set)
             value(set)
                 .frame(maxWidth: .infinity)
             stepButton(1, set: set)
-            if current.field == .weight {
-                keyboardButton
-            } else {
-                Color.clear.frame(width: 44, height: 44)
+            if !dynamicTypeSize.isAccessibilitySize {
+                if current.field == .weight {
+                    keyboardButton
+                } else {
+                    Color.clear.frame(width: 44, height: 44)
+                }
             }
         }
     }
@@ -249,7 +262,7 @@ struct SetAdjuster: View {
                     .foregroundStyle(Color.ink)
                     .contentTransition(.numericText())
                 Text(current.field == .reps ? "WH" : "kg")
-                    .typeRole(.caption)
+                    .typeRole(.subhead)
                     .foregroundStyle(Color.inkSecondary)
             }
             .lineLimit(1)
@@ -352,13 +365,16 @@ struct SetAdjuster: View {
             focused.wrappedValue = nil
             Task { await training.toggleSet(exerciseID: current.exerciseID, setID: current.setID) }
         } label: {
-            Label("Satz erledigt", systemImage: "checkmark")
-                .frame(maxWidth: .infinity)
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    Text("Satz erledigt")
+                } else {
+                    Label("Satz erledigt", systemImage: "checkmark")
+                }
+            }
+            .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.glassProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
-        .tint(Color.kraftFill)
+        .trainingAction()
         .disabled(current.field == .weight && weightInvalid)
         .accessibilityLabel("\(caption) erledigen")
     }

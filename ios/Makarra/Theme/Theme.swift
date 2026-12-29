@@ -22,9 +22,10 @@ enum Theme {
 
     enum Size {
         static let cardStroke: CGFloat = 1
-        static let ring: CGFloat = 120
+        static let planMark: CGFloat = 68
+        static let ring: CGFloat = 100
         static let ringTrack: CGFloat = 10
-        static let chartWeeks: CGFloat = 120
+        static let chartWeeks: CGFloat = 140
         static let chartProgress: CGFloat = 140
         static let pointMarker: CGFloat = 8
         static let pointRide: CGFloat = 4
@@ -84,6 +85,16 @@ private struct TypeRoleModifier: ViewModifier {
 }
 
 extension View {
+    func trainingAction() -> some View {
+        font(.headline)
+            .labelStyle(.titleAndIcon)
+            .buttonSizing(.flexible)
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.roundedRectangle(radius: Theme.Radius.card))
+            .controlSize(.large)
+            .tint(Color.kraftFill)
+    }
+
     /// Applies a typography role, scaled with Dynamic Type relative to the role's base style.
     func typeRole(_ role: TypeRole) -> some View {
         modifier(TypeRoleModifier(role: role))
@@ -142,5 +153,3 @@ struct ScaledLabel: UIViewRepresentable {
         }
     }
 }
-
-

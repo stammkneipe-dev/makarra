@@ -1,54 +1,47 @@
 import SwiftUI
 
-/// The two equal starts under Heute: a free workout, or the existing session builder opened on
-/// the body map. Both tiles share one structure - same art height, centered art and labels, the
-/// same title block - so they line up; at accessibility sizes they stack.
 struct SpontaneousTraining: View {
     let startFree: () -> Void
     let chooseMuscles: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let layout = typeSize > .large
-            ? AnyLayout(VStackLayout(spacing: Theme.Space.row))
-            : AnyLayout(HStackLayout(spacing: Theme.Space.row))
-        layout {
-            tile(String(localized: "Freies Training"), detail: String(localized: "Übungen selbst wählen"), identifier: "start-free", action: startFree) {
-                Image(systemName: "dumbbell")
-                    .font(.largeTitle)
-                    .foregroundStyle(Color.kraftInk)
-            }
-            tile(String(localized: "Muskelgruppen"), detail: String(localized: "Nach Körperregion"), identifier: "open-muscle-builder", action: chooseMuscles) {
-                BodyMapPreview()
-            }
+        action(String(localized: "Freies Training"), detail: String(localized: "Übungen selbst wählen"), identifier: "start-free", start: startFree) {
+            Image(systemName: "dumbbell")
+                .font(.title)
+                .foregroundStyle(Color.kraftInk)
+        }
+        action(String(localized: "Muskelgruppen"), detail: String(localized: "Nach Körperregion"), identifier: "open-muscle-builder", start: chooseMuscles) {
+            BodyMapPreview()
         }
     }
 
-    private func tile(
+    private func action(
         _ title: String,
         detail: String,
         identifier: String,
-        action: @escaping () -> Void,
+        start: @escaping () -> Void,
         @ViewBuilder art: () -> some View
     ) -> some View {
-        Button(action: action) {
-            VStack(spacing: Theme.Space.unit) {
-                art()
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
-                ScaledLabel(text: title, style: .subheadline, weight: .semibold, colorName: "ink", alignment: .center)
-                    .frame(maxWidth: .infinity, alignment: .top)
-                ScaledLabel(text: detail, style: .footnote, colorName: "inkSecondary", alignment: .center)
-                    .frame(maxWidth: .infinity, minHeight: 36, alignment: .top)
+        Button(action: start) {
+            HStack(spacing: Theme.Space.cardGap) {
+                if !typeSize.isAccessibilitySize {
+                    art()
+                        .frame(width: 52, height: 48)
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                    ScaledLabel(text: title, style: .headline, weight: .semibold)
+                    ScaledLabel(text: detail, style: .subheadline, colorName: "inkSecondary")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.forward")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.inkSecondary)
+                    .accessibilityHidden(true)
             }
-            .accessibilityElement(children: .combine)
-            .frame(maxWidth: .infinity, alignment: .top)
-            .padding(Theme.Space.row)
-            .background(Color.surface, in: .rect(cornerRadius: Theme.Radius.control))
-            .overlay {
-                RoundedRectangle(cornerRadius: Theme.Radius.control)
-                    .strokeBorder(Color.hairline)
-            }
+            .padding(.vertical, Theme.Space.unit)
+            .frame(minHeight: 44)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

@@ -24,33 +24,58 @@ struct EndurancePlanCard: View {
                 }
             }
             Text(plan.title)
-                .font(.title3.weight(.semibold))
+                .font(.title2.bold())
+                .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(Array(plan.recipe.blocks.enumerated()), id: \.offset) { pair in
                 block(pair.element)
             }
             if let summary = plan.summary {
-                Text(summary.line)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(Color.ink)
-                    .monospacedDigit()
-                    .fixedSize(horizontal: false, vertical: true)
+                Divider()
+                totals(summary)
             }
             if let notes = plan.notes, !notes.isEmpty {
                 Text(notes)
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(Color.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.bottom, Theme.Space.unit)
+        .padding(.vertical, Theme.Space.row)
         .accessibilityElement(children: .combine)
+    }
+
+    private func totals(_ summary: EnduranceSummary) -> some View {
+        let splits = summary.splitLabels
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.unit))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.Space.row))
+        return VStack(alignment: .leading, spacing: Theme.Space.unit) {
+            layout {
+                Text(summary.durationLabel)
+                if let distance = summary.distanceLabel {
+                    if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                    Text(distance)
+                }
+            }
+            .font(.system(.body, design: .rounded, weight: .semibold))
+            .foregroundStyle(Color.ink)
+            if !splits.isEmpty {
+                Text(splits.joined(separator: dynamicTypeSize.isAccessibilitySize ? "\n" : " · "))
+                    .font(.subheadline)
+                    .foregroundStyle(Color.inkSecondary)
+            }
+        }
+        .monospacedDigit()
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(summary.line)
     }
 
     private var discipline: some View {
         Label(plan.discipline.label, systemImage: plan.discipline.symbol)
-            .font(.footnote.weight(.medium))
-            .foregroundStyle(Color.inkSecondary)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(plan.discipline == .swim ? Color.wasser : Color.radInk)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -61,28 +86,36 @@ struct EndurancePlanCard: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    @ViewBuilder
     private func block(_ block: EnduranceBlock) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.row))
+            : AnyLayout(HStackLayout(spacing: Theme.Space.cardGap))
+        return layout {
             if block.repeatCount > 1 {
                 Text("\(block.repeatCount) ×")
-                    .font(.caption)
-                    .monospacedDigit()
-                    .foregroundStyle(Color.inkSecondary)
+                    .font(.system(.headline, design: .rounded).monospacedDigit())
+                    .foregroundStyle(Color.ink)
+                    .fixedSize()
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Divider()
+                }
             }
-            ForEach(Array(block.steps.enumerated()), id: \.offset) { pair in
-                step(pair.element)
+            VStack(alignment: .leading, spacing: Theme.Space.row) {
+                ForEach(Array(block.steps.enumerated()), id: \.offset) { pair in
+                    step(pair.element)
+                }
             }
         }
+        .padding(.vertical, Theme.Space.unit)
     }
 
     @ViewBuilder
     private func step(_ step: EnduranceStep) -> some View {
         let role = Text(step.roleLabel)
-            .font(.caption)
-            .foregroundStyle(Color.inkTertiary)
+            .font(.subheadline)
+            .foregroundStyle(Color.inkSecondary)
         let value = Text(EnduranceFormat.step(step, ftpW: ftpW))
-            .font(.body)
+            .font(.system(.body, design: .rounded, weight: .semibold))
             .monospacedDigit()
             .fixedSize(horizontal: false, vertical: true)
         if dynamicTypeSize.isAccessibilitySize {

@@ -102,7 +102,13 @@ private struct PlanOverview: View {
     var body: some View {
         content
             .navigationTitle(AppTab.heute.title)
+            .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    ScaledLabel(text: todayLabel, style: .subheadline, weight: .medium, colorName: "inkSecondary")
+                        .fixedSize()
+                }
+                .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .topBarTrailing) {
                     ProfileButton(initials: profile.initials, open: openProfile)
                 }
@@ -169,6 +175,11 @@ private struct PlanOverview: View {
             }
             .onChange(of: IntentRouter.shared.programsChanged) { Task { await programs.load() } }
             .onChange(of: IntentRouter.shared.plansChanged) { Task { await reload() } }
+    }
+
+    private var todayLabel: String {
+        guard let day = CalendarDate.today(now: Date())?.noon() else { return "" }
+        return day.formatted(.dateTime.day().month(.abbreviated))
     }
 
     private func openProgram(_ id: String) {
@@ -261,7 +272,8 @@ private struct PlanOverview: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .contentMargins(.bottom, 120, for: .scrollContent)
+            .contentMargins(.top, Theme.Space.cardGap, for: .scrollContent)
+            .listSectionSpacing(Theme.Space.cardPad)
         }
     }
 
@@ -274,11 +286,14 @@ private struct PlanOverview: View {
             Section {
                 ForEach(endurancePlans) { plan in
                     EndurancePlanCard(plan: plan)
+                        .listRowInsets(.horizontal, Theme.Space.unit)
+                        .listRowInsets(.vertical, 0)
                 }
             } header: {
                 SectionTitle(title: String(localized: "Ausdauer"))
+                    .listRowInsets(.horizontal, Theme.Space.unit)
             }
-            .listRowBackground(Color.surface)
+            .listRowBackground(Color.clear)
         }
     }
 
@@ -288,7 +303,6 @@ private struct PlanOverview: View {
                 startFree: { training.startFree() },
                 chooseMuscles: { builder = SessionBuilderModel(app: training.app) }
             )
-            .padding(.bottom, Theme.Space.unit)
         } header: {
             SectionTitle(title: String(localized: "Spontan trainieren"))
         }
@@ -306,25 +320,22 @@ private struct PlanOverview: View {
         let enduranceToday = day.map { endurance.plans(on: $0) } ?? []
         return Section {
             if dayIsEmpty(strengthCount: today.count, enduranceCount: enduranceToday.count) {
-                VStack(alignment: .leading, spacing: Theme.Space.row) {
+                VStack(alignment: .leading, spacing: Theme.Space.cardGap) {
                     Text("Nichts geplant")
-                        .font(.headline)
+                        .font(.title.bold())
+                        .foregroundStyle(Color.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("Plane deinen Tag, oder starte unten spontan.")
-                        .typeRole(.caption)
+                        .font(.body)
                         .foregroundStyle(Color.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Button(action: openPlan) {
                         Label("Training planen", systemImage: "calendar.badge.plus")
-                            .foregroundStyle(.white)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, minHeight: 28)
                     }
-                    .labelStyle(.titleAndIcon)
-                    .buttonSizing(.fitted)
-                    .buttonStyle(.glassProminent)
-                    .tint(Color.kraftFill)
+                    .trainingAction()
                 }
-                .padding(.vertical, Theme.Space.unit)
+                .padding(.vertical, Theme.Space.row)
             }
             ForEach(today) { plan in
                 card(plan, showsDate: false) { training.start(plan: plan) }
@@ -349,105 +360,165 @@ struct PlanCard: View {
     let open: (ExerciseRef) -> Void
     let start: (() -> Void)?
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var ready: Bool { start != nil && plan.status == .planned }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.row) {
-            HStack {
-                Text(plan.title)
-                    .typeRole(.sectionHead)
-                if let author = plan.createdByName {
-                    Text("von \(author)")
-                        .font(.subheadline)
-                }
-                Spacer()
-                switch plan.status {
-                case .done:
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Color.kraft)
-                        .accessibilityLabel("Erledigt")
-                case .skipped:
-                    Text("Übersprungen")
-                        .typeRole(.footnote)
-                        .foregroundStyle(Color.inkTertiary)
-                case .planned:
-                    EmptyView()
+        VStack(alignment: .leading, spacing: Theme.Space.cardGap) {
+            heading
+            if ready && startFirst { startButton }
+            if !plan.exercises.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(plan.exercises) { exercise in
+                        Divider()
+                        PlanExerciseRow(exercise: exercise, open: open)
+                    }
                 }
             }
-            if showsDate {
-                Text(plan.plannedOn.name())
-                    .typeRole(.caption)
-                    .foregroundStyle(Color.inkTertiary)
-            }
-            if let programLine {
-                Label(programLine, systemImage: "calendar.badge.checkmark")
-                    .typeRole(.subhead)
-                    .foregroundStyle(Color.inkSecondary)
-                    .monospacedDigit()
-            } else if let notes = plan.displayNotes {
-                Text(notes)
-                    .typeRole(.subhead)
-                    .foregroundStyle(Color.inkSecondary)
-            }
-            if let origin = plan.origin, origin.moved, let on = origin.originOn {
-                Label("Ursprünglich \(on.name(.abbreviated))", systemImage: "arrow.uturn.backward")
-                    .typeRole(.caption)
-                    .foregroundStyle(Color.inkTertiary)
-            }
-            ForEach(plan.exercises) { exercise in
-                PlanExerciseRow(exercise: exercise, open: open)
-            }
-            if let start, plan.status == .planned {
-                Button(action: start) {
-                    Label("Training starten", systemImage: "play.fill")
-                }
-                // Icon and title centered together; a list row would give the Label an icon column.
-                .labelStyle(.titleAndIcon)
-                .buttonSizing(.flexible)
-                .buttonStyle(.glassProminent)
-                .tint(Color.kraftFill)
-                .padding(.top, Theme.Space.unit)
-            }
+            if ready && !startFirst { startButton }
         }
         .padding(.vertical, Theme.Space.row)
     }
+
+    /// Keep the action on the first screen even for long plans or large text.
+    private var startFirst: Bool { typeSize > .large || plan.exercises.count > 3 }
+
+    @ViewBuilder private var startButton: some View {
+        if let start {
+            Button(action: start) {
+                Label("Training starten", systemImage: "play.fill")
+                    .frame(maxWidth: .infinity, minHeight: 28)
+            }
+            .trainingAction()
+        }
+    }
+
+    private var planTitle: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.unit) {
+            if ready {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Theme.Space.row) {
+                        Text("Kraft")
+                            .foregroundStyle(Color.kraftInk)
+                        Circle()
+                            .fill(Color.inkSecondary)
+                            .frame(width: Theme.Space.unit, height: Theme.Space.unit)
+                            .accessibilityHidden(true)
+                        Text("\(plan.exercises.count) Übungen")
+                            .foregroundStyle(Color.inkSecondary)
+                    }
+                    Text("\(plan.exercises.count) Übungen")
+                        .foregroundStyle(Color.kraftInk)
+                }
+                .font(.subheadline.weight(.semibold))
+            }
+            Text(plan.title)
+                .font(ready && !typeSize.isAccessibilitySize ? .largeTitle.bold() : .title2.bold())
+                .foregroundStyle(Color.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.unit) {
+            if ready {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Theme.Space.row) {
+                        planTitle
+                        Spacer(minLength: 0)
+                        Image(.plateMark)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: Theme.Size.planMark, height: Theme.Size.planMark)
+                            .accessibilityHidden(true)
+                    }
+                    planTitle
+                }
+            } else {
+                planTitle
+            }
+            if let author = plan.createdByName {
+                Text("von \(author)")
+            }
+            switch plan.status {
+            case .done:
+                Label("Erledigt", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(Color.kraftInk)
+            case .skipped:
+                Text("Übersprungen")
+            case .planned:
+                EmptyView()
+            }
+            if showsDate {
+                Text(plan.plannedOn.name())
+            }
+            if let programLine {
+                Label(programLine, systemImage: "calendar.badge.checkmark")
+                    .monospacedDigit()
+            } else if let notes = plan.displayNotes {
+                Text(notes)
+            }
+            if let origin = plan.origin, origin.moved, let on = origin.originOn {
+                Label("Ursprünglich \(on.name(.abbreviated))", systemImage: "arrow.uturn.backward")
+            }
+        }
+        .font(.subheadline)
+        .foregroundStyle(Color.inkSecondary)
+    }
 }
 
-/// Name, sets, and the how-to button. At accessibility sizes the name gets its own line, so it
-/// wraps between words instead of inside them.
+/// A long name or prescription can use the entire row without squeezing the info button.
 struct PlanExerciseRow: View {
     let exercise: PlanExercise
     let open: (ExerciseRef) -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        if dynamicTypeSize.isAccessibilitySize {
+        if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: Theme.Space.unit) {
-                Text(exercise.displayName)
-                    .typeRole(.body)
-                HStack(alignment: .firstTextBaseline) {
+                name
+                HStack {
                     sets
-                    Spacer(minLength: Theme.Space.row)
+                    Spacer(minLength: 0)
                     info
                 }
             }
+            .padding(.vertical, Theme.Space.row)
         } else {
-            HStack(alignment: .firstTextBaseline) {
-                Text(exercise.displayName)
-                    .typeRole(.body)
-                Spacer(minLength: Theme.Space.row)
-                sets
+            HStack(spacing: Theme.Space.unit) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: Theme.Space.row) {
+                        name
+                        Spacer(minLength: 0)
+                        sets
+                    }
+                    VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                        name
+                        sets
+                    }
+                    .padding(.vertical, Theme.Space.row)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 info
             }
         }
     }
 
-    private var sets: some View {
-        Text(exercise.setsSummary)
-            .typeRole(.footnote)
-            .foregroundStyle(Color.inkSecondary)
-            .monospacedDigit()
-    }
-
     private var info: some View {
         ExerciseInfoButton(exerciseID: exercise.exerciseID, name: exercise.displayName, open: open)
+    }
+
+    private var name: some View {
+        Text(exercise.displayName)
+            .font(.body.weight(.medium))
+            .foregroundStyle(Color.ink)
+    }
+
+    private var sets: some View {
+        Text(exercise.setsSummary)
+            .font(.system(typeSize.isAccessibilitySize ? .footnote : .subheadline, design: .rounded, weight: .semibold).monospacedDigit())
+            .foregroundStyle(Color.inkSecondary)
     }
 }

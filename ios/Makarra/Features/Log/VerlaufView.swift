@@ -7,6 +7,7 @@ struct VerlaufView: View {
     /// The picker's selection; `history.scope` follows once the reload for it starts.
     @State private var scope = WorkoutScope.all
     private let app: LoginState
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(app: LoginState) {
         self.app = app
@@ -16,10 +17,29 @@ struct VerlaufView: View {
     var body: some View {
         List {
             Section {
-                Picker("Filter", selection: $scope) {
-                    ForEach(WorkoutScope.allCases) { Text($0.title).tag($0) }
+                HStack {
+                    if !typeSize.isAccessibilitySize {
+                        Text("Trainings")
+                            .font(.title2.bold())
+                            .foregroundStyle(Color.ink)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: Theme.Space.unit)
+                    }
+                    Menu {
+                        Picker("Filter", selection: $scope) {
+                            ForEach(WorkoutScope.allCases) { Text($0.title).tag($0) }
+                        }
+                    } label: {
+                        Label(scope.title, systemImage: "line.3.horizontal.decrease")
+                            .labelStyle(.titleAndIcon)
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Filter")
+                    .accessibilityValue(scope.title)
                 }
-                .pickerStyle(.segmented)
+                .listRowInsets(.horizontal, Theme.Space.unit)
+                .listRowInsets(.vertical, 0)
             }
             .listRowBackground(Color.clear)
             Section {
@@ -34,6 +54,8 @@ struct VerlaufView: View {
             }
             .listRowBackground(Color.surface)
         }
+        .contentMargins(.top, Theme.Space.cardGap, for: .scrollContent)
+        .listSectionSpacing(Theme.Space.cardGap)
         .scrollContentBackground(.hidden)
         .background(Color.paper)
         .task {

@@ -12,10 +12,16 @@ struct TodaySkeleton: View {
             .listRowBackground(Color.surface)
             Section("Spontan trainieren") {
                 SkeletonPulse {
-                    VStack(alignment: .leading, spacing: Theme.Space.row) {
-                        SkeletonBar(width: 150, height: 18)
-                        SkeletonBar(width: 220, height: 12)
-                        SkeletonBar(height: 44)
+                    VStack(alignment: .leading, spacing: Theme.Space.cardPad) {
+                        ForEach(0..<2) { _ in
+                            HStack(spacing: Theme.Space.cardPad) {
+                                SkeletonCircle()
+                                VStack(alignment: .leading, spacing: Theme.Space.row) {
+                                    SkeletonBar(width: 150, height: 18)
+                                    SkeletonBar(width: 190)
+                                }
+                            }
+                        }
                     }
                 }
                 .padding(.vertical, Theme.Space.unit)
@@ -35,6 +41,8 @@ struct TodaySkeleton: View {
             .listRowBackground(Color.surface)
         }
         .scrollContentBackground(.hidden)
+        .contentMargins(.top, Theme.Space.cardGap, for: .scrollContent)
+        .listSectionSpacing(Theme.Space.cardPad)
         // A List is its own accessibility container, so the rows stay silent and one overlay
         // speaks "Wird geladen" once.
         .accessibilityHidden(true)
@@ -50,19 +58,22 @@ struct TodaySkeleton: View {
     private var planCard: some View {
         VStack(alignment: .leading, spacing: Theme.Space.row) {
             HStack {
-                SkeletonBar(width: 160, height: 20)
+                VStack(alignment: .leading, spacing: Theme.Space.row) {
+                    SkeletonBar(width: 120)
+                    SkeletonBar(width: 200, height: 32)
+                }
                 Spacer(minLength: Theme.Space.row)
-                SkeletonCircle(size: 24)
+                SkeletonCircle(size: Theme.Size.planMark)
             }
-            SkeletonBar(width: 120, height: 12)
             ForEach(0..<2) { _ in
                 HStack {
                     SkeletonBar(width: 130, height: 14)
                     Spacer(minLength: Theme.Space.row)
                     SkeletonBar(width: 80, height: 14)
                 }
+                .frame(minHeight: 44)
             }
-            SkeletonBar(height: 40)
+            SkeletonBar(height: 56)
         }
     }
 }

@@ -39,16 +39,15 @@ struct SetRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.unit) {
             rowLine
-            // At accessibility sizes the caption lives inside rowLine, where the compact
-            // spacing keeps it clear of the floating bar.
-            if let plateHint, !dynamicTypeSize.isAccessibilitySize {
+            if let plateHint {
                 platesLine(plateHint)
             }
             if showsEffort {
                 effortRow
             }
         }
-        .listRowInsets(.vertical, Theme.Space.unit / 2)
+        .listRowInsets(.vertical, dynamicTypeSize.isAccessibilitySize ? Theme.Space.unit / 2 : Theme.Space.row)
+        .listRowInsets(.horizontal, Theme.Space.cardGap)
         .swipeActions(edge: .leading) { roleButton }
         .contextMenu {
             roleButton
@@ -66,7 +65,7 @@ struct SetRow: View {
         }
         // Ticked from the adjuster the row is out of the animation's transaction; this fades it in.
         // A done set is plain paper with a filled check; only the set the bar acts on is tinted.
-        .listRowBackground(rowBackground.animation(.smooth, value: set.done))
+        .listRowBackground(rowBackground.animation(reduceMotion ? nil : .smooth, value: set.done))
         .sensoryFeedback(.success, trigger: set.done) { _, done in done }
     }
 
@@ -79,10 +78,17 @@ struct SetRow: View {
         VStack(alignment: .leading, spacing: Theme.Space.unit) {
             // The set label below carries the status for VoiceOver, so it is said once.
             if let status { SetStatusHint(status: status, tint: Color.kraftInk).accessibilityHidden(true) }
-            Group {
-                // At accessibility sizes the chips share a second line (#141, #238); beside the label
-                // they would break per letter.
-                if dynamicTypeSize.isAccessibilitySize {
+            if dynamicTypeSize.isAccessibilitySize {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Theme.Space.unit) {
+                        setLabel
+                        chip(.reps)
+                        chip(.weight)
+                        VStack(spacing: 0) {
+                            checkButton
+                            effortButton
+                        }
+                    }
                     VStack(alignment: .leading, spacing: Theme.Space.unit) {
                         HStack {
                             setLabel
@@ -94,21 +100,16 @@ struct SetRow: View {
                             chip(.reps)
                             chip(.weight)
                         }
-                        if let plateHint { platesLine(plateHint) }
                     }
-                } else {
-                    // Label and chips share one width, so the values form columns across all sets.
-                    HStack(spacing: Theme.Space.row) {
-                        setLabel
-                            .frame(minWidth: labelWidth, alignment: .leading)
-                        chip(.reps)
-                            .frame(minWidth: chipWidth)
-                        chip(.weight)
-                            .frame(minWidth: chipWidth)
-                        Spacer(minLength: 0)
-                        effortButton
-                        checkButton
-                    }
+                }
+            } else {
+                HStack(spacing: Theme.Space.unit) {
+                    setLabel
+                        .frame(minWidth: labelWidth, alignment: .leading)
+                    chip(.reps)
+                    chip(.weight)
+                    effortButton
+                    checkButton
                 }
             }
         }
@@ -117,7 +118,7 @@ struct SetRow: View {
     /// Opens the second line; the icon fills once a set type or rating is recorded.
     private var effortButton: some View {
         Button { showsEffort.toggle() } label: {
-            Image(systemName: showsEffort ? "chevron.up.circle" : set.hasEffort ? "ellipsis.circle.fill" : "ellipsis.circle")
+            Image(systemName: showsEffort ? "chevron.up.circle" : set.hasEffort ? "ellipsis.circle.fill" : "ellipsis")
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(set.hasEffort ? Color.kraft : Color.inkTertiary)
                 .frame(minWidth: 44, minHeight: 44)
@@ -192,10 +193,7 @@ struct SetRow: View {
 
     private func platesLine(_ hint: PlatesPerSide) -> some View {
         PlatesLine(result: hint, settings: training.plateSettings)
-            // The caption starts at the weight column, not under the set number,
-            // and keeps at least 4 pt to the separator (2 pt come from the row inset).
-            .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 0 : labelWidth + chipWidth + Theme.Space.row * 2)
-            .padding(.bottom, Theme.Space.unit / 2)
+            .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 0 : labelWidth + Theme.Space.unit)
     }
 
     private func step(_ delta: Double) {
@@ -220,8 +218,8 @@ struct SetRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(status.map { "\(label), \(SetStatusHint.speech($0))" } ?? label)
-        .typeRole(.footnote)
-        .foregroundStyle(Color.ink)
+        .font(.system(.body, design: .rounded, weight: .bold))
+        .foregroundStyle(status == nil ? Color.inkSecondary : Color.kraftInk)
         // On its own line at accessibility sizes the label may wrap rather than clip.
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
@@ -241,9 +239,7 @@ struct SetRow: View {
     }
 
     /// Fits "10", "A10" and a warm-up's flame and number.
-    @ScaledMetric(relativeTo: .footnote) private var labelWidth: CGFloat = 32
-    /// Fits "100 WH" and "500 kg", so both columns keep one width.
-    @ScaledMetric(relativeTo: .body) private var chipWidth: CGFloat = 84
+    @ScaledMetric(relativeTo: .body) private var labelWidth: CGFloat = 28
 
     private var checkButton: some View {
         Button {
@@ -251,12 +247,12 @@ struct SetRow: View {
             Task { await training.toggleSet(exerciseID: exerciseID, setID: set.id) }
         } label: {
             Image(systemName: set.done ? "checkmark.circle.fill" : "circle")
-                .font(.title2)
+                .font(.title)
                 // A symbol, not information: its 44 pt target stays, the glyph need not grow to AX5.
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(set.done ? Color.kraft : Color.inkTertiary)
                 .contentTransition(.symbolEffect(.replace))
-                .symbolEffect(.bounce, value: set.done)
+                .symbolEffect(.bounce, options: .nonRepeating, value: !reduceMotion && set.done)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -274,10 +270,8 @@ struct SetRow: View {
     }
 }
 
-/// "8 WH" or "60 kg" as text on a soft paper fill, no border: ink digits, a smaller unit in
-/// inkSecondary. On a done row's kraftSoft the fill is surface. Selected, it has the kraftSoft fill
-/// and kraft outline of the value the adjuster changes, and its digits fly there and back. VoiceOver
-/// reads it as one adjustable element; activating it opens the adjuster, where the weight can be typed.
+/// Values fly between their chip and the adjuster. VoiceOver treats each as one adjustable
+/// button, with keyboard entry available in the weight adjuster.
 private struct ValueChip: View {
     let field: SetValueSelection.Field
     let set: WorkoutDraft.DraftSet
@@ -287,6 +281,7 @@ private struct ValueChip: View {
     let morphs: Bool
     let select: () -> Void
     let adjust: (Int) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button(action: select) {
@@ -299,13 +294,14 @@ private struct ValueChip: View {
                         .modifier(ValueMorph(id: value, namespace: valueMorph, active: morphs))
                 }
             }
-            .padding(.horizontal, Theme.Space.row)
-            .frame(maxWidth: .infinity, minHeight: 36)
+            .padding(.horizontal, Theme.Space.unit)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .background(fill, in: shape)
             .overlay {
-                if selected { shape.strokeBorder(Color.kraft, lineWidth: 1.5) }
+                if !set.done || selected {
+                    shape.strokeBorder(selected ? Color.kraftInk : Color.hairline, lineWidth: selected ? 2 : 1)
+                }
             }
-            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -335,18 +331,18 @@ private struct ValueChip: View {
             .lineLimit(1)
             .minimumScaleFactor(0.8)
         } else {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.unit / 2) {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.unit) {
                 Text(verbatim: digits)
-                    .typeRole(.body)
-                    .monospacedDigit()
+                    .font(.system(typeSize.isAccessibilitySize ? .subheadline : .body, design: .rounded, weight: .bold).monospacedDigit())
                     .foregroundStyle(Color.ink)
                     .contentTransition(.numericText())
                     .animation(.smooth, value: digits)
                 Text(unit)
-                    .typeRole(.caption)
-                    .foregroundStyle(Color.ink)
+                    .font((typeSize.isAccessibilitySize ? Font.caption : .footnote).weight(.medium))
+                    .foregroundStyle(Color.inkSecondary)
             }
             .lineLimit(1)
+            .minimumScaleFactor(0.65)
         }
     }
 
@@ -477,7 +473,7 @@ struct SetStatusHint: View {
 
     var body: some View {
         Text(title)
-            .font(.footnote)
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(tint)
             .fixedSize(horizontal: false, vertical: true)
     }

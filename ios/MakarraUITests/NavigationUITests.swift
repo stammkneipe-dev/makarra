@@ -29,6 +29,29 @@ final class NavigationUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 10), "settings page missing")
     }
 
+    func testTodayAtLargestTextSizeCanStartImmediately() {
+        let app = launch(demo: "planned", size: "UICTContentSizeCategoryAccessibilityXXXL")
+        let start = app.buttons["Training starten"]
+        visible(start)
+        XCTAssertLessThanOrEqual(start.frame.maxY, app.tabBars.firstMatch.frame.minY)
+        start.tap()
+        visible(app.buttons["Trainingsoptionen"])
+    }
+
+    func testHistoryFilterOpensOnlyMatchingWorkouts() {
+        let app = launch(demo: "planned")
+        navOpenProgress(app, "Verlauf")
+        let entries = app.buttons.matching(identifier: "history.workout")
+        XCTAssertTrue(entries.element(boundBy: 2).waitForExistence(timeout: 5))
+        app.buttons["Filter"].tap()
+        app.buttons["Kraft"].tap()
+        XCTAssertTrue(entries.element(boundBy: 1).waitForNonExistence(timeout: 5))
+        let bench = entries.matching(NSPredicate(format: "label CONTAINS 'Bankdrücken'")).firstMatch
+        visible(bench)
+        bench.tap()
+        XCTAssertTrue(app.staticTexts["Bankdrücken"].waitForExistence(timeout: 5))
+    }
+
     func testEmptyTodaySendsPlanningToPlan() {
         let app = launch(demo: "empty")
         let plan = app.buttons["Training planen"]
@@ -152,7 +175,7 @@ final class NavigationUITests: XCTestCase {
     func testEmptyDayLargeText() { checkEmptyDay(large: true) }
 
     private func checkEmptyDay(large: Bool) {
-        let app = launch(demo: "empty", large: large)
+        let app = launch(demo: "empty", size: large ? "UICTContentSizeCategoryAccessibilityXL" : nil)
         navOpenTab(app, "Plan")
         let next = app.buttons["Nächste Woche"]
         reveal(app, next)
@@ -207,11 +230,11 @@ final class NavigationUITests: XCTestCase {
         add(shot)
     }
 
-    private func launch(demo: String, large: Bool = false) -> XCUIApplication {
+    private func launch(demo: String, size: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["MAKARRA_DEMO"] = demo
         app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
-        if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"] }
+        if let size { app.launchArguments += ["-UIPreferredContentSizeCategoryName", size] }
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Heute"].waitForExistence(timeout: 10))
         return app
