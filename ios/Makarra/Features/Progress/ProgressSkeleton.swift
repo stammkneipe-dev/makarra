@@ -11,12 +11,13 @@ struct ProgressSkeleton: View {
                         switch index {
                         case 0:
                             HStack(spacing: Theme.Space.cardPad) {
-                                SkeletonCircle(size: Theme.Size.ring * 0.6)
                                 VStack(alignment: .leading, spacing: Theme.Space.row) {
                                     SkeletonBar(width: 140, height: 20)
                                     SkeletonBar(width: 90, height: 12)
                                     SkeletonBar(width: 110, height: 12)
                                 }
+                                Spacer(minLength: 0)
+                                SkeletonCircle(size: Theme.Size.ring)
                             }
                         case 1:
                             SkeletonBar(width: 160, height: 20)

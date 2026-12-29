@@ -41,6 +41,9 @@ struct LiveTrainingView: View {
                         EmptyWorkout { picking = true }
                             .listRowBackground(Color.surface)
                     }
+                    if !dynamicTypeSize.isAccessibilitySize, !draft.exercises.isEmpty {
+                        WorkoutProgressRow(draft: draft)
+                    }
                     ForEach(draft.exercises) { exercise in
                         let letter = draft.letter(of: exercise)
                         Section {
@@ -61,7 +64,7 @@ struct LiveTrainingView: View {
                             }
                         }
                     }
-                    if !draft.exercises.isEmpty {
+                    if dynamicTypeSize.isAccessibilitySize, !draft.exercises.isEmpty {
                         WorkoutProgressRow(draft: draft)
                     }
                 }
@@ -78,11 +81,13 @@ struct LiveTrainingView: View {
                         rows.scrollTo(new.setID, anchor: dynamicTypeSize.isAccessibilitySize ? .top : nil)
                     }
                 }
+                .contentMargins(.top, Theme.Space.row, for: .scrollContent)
+                .listSectionSpacing(Theme.Space.row)
                 .scrollEdgeEffectStyle(.soft, for: .bottom)
                 .scrollContentBackground(.hidden)
                 .scrollDismissesKeyboard(.interactively)
                 .navigationTitle(draft.title)
-                .navigationBarTitleDisplayMode(.inline)
+                .toolbarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItemGroup(placement: .keyboard) {
                         Spacer()
@@ -121,9 +126,9 @@ struct LiveTrainingView: View {
                         .disabled(training.finishing)
                     }
                 }
-                .safeAreaBar(edge: .bottom) {
+                .modifier(WorkoutControls {
                     BottomBar(training: training, draft: draft, adjusting: $adjusting, invalidWeightSet: $invalidWeightSet, focused: $focusedWeight, valueMorph: valueMorph) { confirmingFinish = true }
-                }
+                })
                 .disabled(training.finishing)
                 // Ticking the set off, in its row or in the adjuster, puts the adjuster away.
                 .onChange(of: draft) { previous, next in
@@ -199,6 +204,10 @@ private struct ExerciseHeader: View {
     private var title: some View {
         VStack(alignment: .leading, spacing: 0) {
             SupersetTitle(name: exercise.name, letter: letter, partners: draft.partners(of: exercise).map(\.name))
+                .font(dynamicTypeSize.isAccessibilitySize ? .headline : .title2.bold())
+                .foregroundStyle(Color.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
             MachineSettingsLine(app: training.app, exerciseID: exercise.exerciseID, name: exercise.name)
         }
     }
@@ -361,18 +370,65 @@ private struct TapToClose: ViewModifier {
 /// (#317). Finishing lives in the bar once every set is done, and in the options menu early.
 private struct WorkoutProgressRow: View {
     let draft: WorkoutDraft
-
-    private var total: Int { draft.doneSetCount + draft.openSetCount }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        let total = draft.doneSetCount + draft.openSetCount
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.unit))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.Space.row))
         Section {
-            Text("\(draft.doneSetCount) von \(total) Sätzen erledigt")
-                .font(.subheadline)
-                .foregroundStyle(Color.inkSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.vertical, Theme.Space.row)
-                .accessibilityLabel("\(draft.doneSetCount) von \(total) Sätzen erledigt")
-                .listRowBackground(Color.surface)
+            VStack(spacing: Theme.Space.row) {
+                layout {
+                    Text("\(draft.doneSetCount) von \(total) Sätzen erledigt")
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let start = draft.startedAt {
+                        if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                        Label {
+                            Text(start, style: .timer)
+                                .monospacedDigit()
+                                .fixedSize()
+                        } icon: {
+                            Image(systemName: "stopwatch")
+                        }
+                        .labelStyle(.titleAndIcon)
+                        .font(.system(.headline, design: .rounded))
+                        .foregroundStyle(Color.inkSecondary)
+                    }
+                }
+                if total > 0 {
+                    ProgressView(value: Double(draft.doneSetCount), total: Double(total))
+                        .tint(Color.kraft)
+                        .animation(reduceMotion ? nil : Theme.Motion.standard, value: draft.doneSetCount)
+                        .accessibilityHidden(true)
+                }
+            }
+            .foregroundStyle(Color.ink)
+            .listRowInsets(.horizontal, Theme.Space.unit)
+            .listRowInsets(.vertical, Theme.Space.unit)
+            .listRowBackground(Color.clear)
+        }
+    }
+}
+
+/// Keep the large controls in their own layout space so the list can scroll every set fully
+/// into view above them. At standard sizes the native bottom bar floats over the scroll edge.
+private struct WorkoutControls<Bar: View>: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ViewBuilder let bar: () -> Bar
+
+    func body(content: Content) -> some View {
+        if typeSize.isAccessibilitySize {
+            VStack(spacing: Theme.Space.unit) {
+                content
+                bar()
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            content.safeAreaBar(edge: .bottom) { bar() }
         }
     }
 }
@@ -478,7 +534,7 @@ private struct BottomBar: View {
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent)
-            .buttonBorderShape(.roundedRectangle(radius: Theme.Radius.control))
+            .buttonBorderShape(.roundedRectangle(radius: Theme.Radius.card))
             .controlSize(.large)
             .tint(Color.kraftFill)
             .disabled(training.finishing)
@@ -502,6 +558,7 @@ private struct BottomBar: View {
 /// ("Satz 2", never "Satz" alone) and the subtitle is opaque white on the kraft fill (#313).
 private struct FloatingLabel: View {
     let action: FloatingAction
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         switch action {
@@ -520,10 +577,10 @@ private struct FloatingLabel: View {
 
     private func titled(_ title: String, _ label: String) -> some View {
         // One Text node, not two: the set line stays with its title for VoiceOver and for the
-        // Dynamic Type audit, which reads each text node on its own. The title keeps body, the
-        // set footnote, so the bar stays under 80 pt at the default size.
+        // Dynamic Type audit, which reads each text node on its own. The footnote keeps the
+        // bar under 80 pt at the default size.
         var head = AttributedString(title + "\n")
-        head.font = .body
+        head.font = typeSize.isAccessibilitySize ? .subheadline.bold() : .headline
         var tail = AttributedString(keepingSetNumberTogether(label))
         tail.font = .footnote
         return Text(head + tail)
@@ -568,7 +625,7 @@ private struct StopwatchBar: View {
 
     private var time: some View {
         Text(running.startedAt, style: .timer)
-            .font(.title3.weight(.semibold))
+            .font(.system(.title2, design: .rounded, weight: .bold))
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
@@ -591,12 +648,12 @@ private struct RestBar: View {
     var body: some View {
         HStack(spacing: Theme.Space.row) {
             if dynamicTypeSize.isAccessibilitySize {
-                // At AX the time is tall enough: the word sits beside it, not above, so the bar
-                // leaves the list room.
-                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.row) {
-                    title
-                    time
-                }
+                Image(systemName: interval ? "figure.run" : "timer")
+                    .font(.title2)
+                    .foregroundStyle(Color.inkSecondary)
+                    .accessibilityHidden(true)
+                time
+                    .layoutPriority(1)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     title

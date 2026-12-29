@@ -1,32 +1,40 @@
 import SwiftUI
 
-/// One workout in a list: date, a Kraft, Rad, or Schwimmen badge, and a short line.
 struct WorkoutRow: View {
     let workout: Workout
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        layout {
-            VStack(alignment: .leading, spacing: Theme.Space.unit) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.unit))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.Space.row))
+        VStack(alignment: .leading, spacing: Theme.Space.row) {
+            layout {
+                discipline
+                    .labelStyle(.titleAndIcon)
+                    .font(.subheadline.bold())
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                 Text(workout.performedOn.name())
-                    .typeRole(.footnote)
+                    .font(.subheadline)
                     .foregroundStyle(Color.inkSecondary)
-                Badge(workout: workout)
             }
             Text(summary)
-                .typeRole(.subhead)
+                .font(.subheadline.monospacedDigit())
                 .foregroundStyle(Color.ink)
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
-            Spacer(minLength: 0)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.vertical, Theme.Space.unit)
+        .padding(.vertical, Theme.Space.row)
     }
 
-    /// Side by side the summary gets squeezed to a few letters at accessibility sizes.
-    private var layout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.row))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.Space.cardGap))
+    @ViewBuilder private var discipline: some View {
+        switch workout {
+        case .strength:
+            Label("KRAFT", systemImage: "dumbbell.fill").foregroundStyle(Color.kraftInk)
+        case .bike:
+            Label("RAD", systemImage: "bicycle").foregroundStyle(Color.radInk)
+        case .swim:
+            Label("SCHWIMMEN", systemImage: "figure.pool.swim").foregroundStyle(Color.wasser)
+        }
     }
 
     private var summary: String {
@@ -35,24 +43,6 @@ struct WorkoutRow: View {
         case .bike(let ride): LogFormat.ride(ride)
         case .swim(let swim): LogFormat.swim(swim)
         }
-    }
-}
-
-private struct Badge: View {
-    let workout: Workout
-
-    var body: some View {
-        let (title, text, fill): (String, Color, Color) = switch workout {
-        case .strength: (String(localized: "KRAFT"), .kraftInk, .kraftSoft)
-        case .bike: (String(localized: "RAD"), .radInk, .radSoft)
-        case .swim: (String(localized: "SCHWIMMEN"), .wasser, .wasserSoft)
-        }
-        Text(title)
-            .typeRole(.footnote)
-            .foregroundStyle(text)
-            .padding(.horizontal, Theme.Space.row)
-            .padding(.vertical, 2)
-            .background(fill, in: RoundedRectangle(cornerRadius: Theme.Radius.chip))
     }
 }
 
