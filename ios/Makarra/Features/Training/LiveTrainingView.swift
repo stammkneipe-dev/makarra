@@ -82,7 +82,7 @@ struct LiveTrainingView: View {
                         rows.scrollTo(new.setID, anchor: dynamicTypeSize.isAccessibilitySize ? .top : nil)
                     }
                 }
-                .contentMargins(.top, Theme.Space.row, for: .scrollContent)
+                .contentMargins(.top, dynamicTypeSize.isAccessibilitySize ? 0 : Theme.Space.row, for: .scrollContent)
                 .listSectionSpacing(Theme.Space.row)
                 .scrollEdgeEffectStyle(.soft, for: .bottom)
                 .scrollContentBackground(.hidden)

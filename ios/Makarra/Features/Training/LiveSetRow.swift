@@ -39,9 +39,7 @@ struct SetRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.unit) {
             rowLine
-            // At accessibility sizes the caption lives inside rowLine, where the compact
-            // spacing keeps it clear of the floating bar.
-            if let plateHint, !dynamicTypeSize.isAccessibilitySize {
+            if let plateHint {
                 platesLine(plateHint)
             }
             if showsEffort {
@@ -80,10 +78,17 @@ struct SetRow: View {
         VStack(alignment: .leading, spacing: Theme.Space.unit) {
             // The set label below carries the status for VoiceOver, so it is said once.
             if let status { SetStatusHint(status: status, tint: Color.kraftInk).accessibilityHidden(true) }
-            Group {
-                // At accessibility sizes the chips share a second line (#141, #238); beside the label
-                // they would break per letter.
-                if dynamicTypeSize.isAccessibilitySize {
+            if dynamicTypeSize.isAccessibilitySize {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Theme.Space.unit) {
+                        setLabel
+                        chip(.reps)
+                        chip(.weight)
+                        VStack(spacing: 0) {
+                            checkButton
+                            effortButton
+                        }
+                    }
                     VStack(alignment: .leading, spacing: Theme.Space.unit) {
                         HStack {
                             setLabel
@@ -95,18 +100,16 @@ struct SetRow: View {
                             chip(.reps)
                             chip(.weight)
                         }
-                        if let plateHint { platesLine(plateHint) }
                     }
-                } else {
-                    // Label and chips share one width, so the values form columns across all sets.
-                    HStack(spacing: Theme.Space.unit) {
-                        setLabel
-                            .frame(minWidth: labelWidth, alignment: .leading)
-                        chip(.reps)
-                        chip(.weight)
-                        effortButton
-                        checkButton
-                    }
+                }
+            } else {
+                HStack(spacing: Theme.Space.unit) {
+                    setLabel
+                        .frame(minWidth: labelWidth, alignment: .leading)
+                    chip(.reps)
+                    chip(.weight)
+                    effortButton
+                    checkButton
                 }
             }
         }
@@ -278,6 +281,7 @@ private struct ValueChip: View {
     let morphs: Bool
     let select: () -> Void
     let adjust: (Int) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button(action: select) {
@@ -329,12 +333,12 @@ private struct ValueChip: View {
         } else {
             HStack(alignment: .firstTextBaseline, spacing: Theme.Space.unit) {
                 Text(verbatim: digits)
-                    .font(.system(.body, design: .rounded, weight: .bold).monospacedDigit())
+                    .font(.system(typeSize.isAccessibilitySize ? .subheadline : .body, design: .rounded, weight: .bold).monospacedDigit())
                     .foregroundStyle(Color.ink)
                     .contentTransition(.numericText())
                     .animation(.smooth, value: digits)
                 Text(unit)
-                    .font(.footnote.weight(.medium))
+                    .font((typeSize.isAccessibilitySize ? Font.caption : .footnote).weight(.medium))
                     .foregroundStyle(Color.inkSecondary)
             }
             .lineLimit(1)

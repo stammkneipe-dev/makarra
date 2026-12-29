@@ -16,7 +16,7 @@ final class TrainingModel {
     @ObservationIgnored private var lastLoad: (day: CalendarDate, at: Date)?
     private(set) var draft: WorkoutDraft?
     /// Bar and plates for the barbell hints (ADR-029); the last profile answer, so live shows offline.
-    private(set) var plateSettings = PlateSettingsStore.load()
+    private(set) var plateSettings: PlateSettings
     private(set) var finishing = false
     var finishError: APIError?
     /// The workout the last finish saved, until the Kraft tab's "Gespeichert" row is closed. It
@@ -151,6 +151,7 @@ final class TrainingModel {
         self.watch = watch ?? PhoneWatchLink.shared
         self.watchStarter = watchStarter ?? SystemWatchStarter.shared
         self.defaults = defaults
+        plateSettings = PlateSettingsStore.load(defaults: defaults)
         owner = app.stableAccountIdentity ?? app.profile?.displayName
         pendingRemovalID = defaults.string(forKey: Self.pendingRemovalKey)
         if let saved = store.load() {
@@ -217,7 +218,7 @@ final class TrainingModel {
         }
         if let profile = try? await app.send(.profile) {
             plateSettings = profile.plateSettings
-            PlateSettingsStore.save(profile.plateSettings)
+            PlateSettingsStore.save(profile.plateSettings, defaults: defaults)
         }
         do {
             let plans = try await app.send(.plans(from: today, to: end)).plans

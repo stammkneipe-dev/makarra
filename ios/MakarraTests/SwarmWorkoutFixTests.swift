@@ -577,6 +577,22 @@ struct SwarmEditorTests {
 
 @MainActor
 struct SwarmPlanAndSettingsTests {
+    @Test func plateHintsUseInjectedPreferences() async {
+        let defaults = w2Defaults()
+        let cached = PlateSettings(barKg: 15, enabledPlatesKg: [10])
+        PlateSettingsStore.save(cached, defaults: defaults)
+        let transport = W2Transport([
+            "GET /api/profile": (200, w2Profile("anna", id: "u-anna")),
+            "GET /api/plans": (200, #"{"plans":[]}"#),
+        ])
+        let (model, _) = await w2Model(transport, defaults: defaults, restore: true)
+        #expect(model.plateSettings == cached)
+
+        await model.load()
+        #expect(model.plateSettings.enabledPlatesKg.isEmpty)
+        #expect(PlateSettingsStore.load(defaults: defaults) == model.plateSettings)
+    }
+
     @Test func planCompletionRetrySurvivesLaterAndRelaunch() async throws {
         let defaults = w2Defaults()
         let transport = W2Transport([
