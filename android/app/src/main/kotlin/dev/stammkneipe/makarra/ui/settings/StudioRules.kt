@@ -21,18 +21,19 @@ import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseRules
+import dev.stammkneipe.makarra.ui.planning.Call
 
 /** Allow and hide lists. Adding to one removes the exercise from the other first. */
 @Composable
 fun StudioRulesScreen(
     rules: ExerciseRules,
     exercises: List<Exercise>,
-    onSave: (ExerciseRules) -> Unit,
+    onSave: suspend (ExerciseRules) -> Call<*>,
     onBack: () -> Unit,
 ) {
     var draft by remember(rules) { mutableStateOf(rules) }
     var picking by remember { mutableStateOf<Boolean?>(null) }
-    StudioScaffold(stringResource(R.string.gym_rules), onBack, { onSave(draft) }) { modifier ->
+    StudioScaffold(stringResource(R.string.gym_rules), onBack, { onSave(draft) }, draft != rules) { modifier ->
         LazyColumn(modifier.fillMaxSize()) {
             item { RuleHeader(R.string.gym_allowed) { picking = true } }
             items(draft.allow, key = { "a$it" }) { id ->

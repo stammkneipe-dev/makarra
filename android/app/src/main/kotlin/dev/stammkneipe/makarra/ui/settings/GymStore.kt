@@ -3,7 +3,6 @@ package dev.stammkneipe.makarra.ui.settings
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.Gym
-import dev.stammkneipe.makarra.model.GymWrite
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.model.gymScope
 import dev.stammkneipe.makarra.ui.planning.Call
@@ -27,6 +26,8 @@ class GymStore(
     val failure: StateFlow<ApiFailure?> = mutableFailure.asStateFlow()
 
     private val mutableLoaded = MutableStateFlow(false)
+    val loaded: StateFlow<Boolean> = mutableLoaded.asStateFlow()
+
     private val mutableOnlyMine = MutableStateFlow(true)
     private val mutableSwitching = MutableStateFlow(false)
 
@@ -40,6 +41,7 @@ class GymStore(
     /** True while a gym switch is in flight; switching again starts a newer request. */
     val switching: StateFlow<Boolean> = mutableSwitching.asStateFlow()
 
+    private var accountGeneration = 0L
     private var loadGeneration = 0L
     private var activationGeneration = 0L
 
@@ -99,18 +101,7 @@ class GymStore(
         }
     }
 
-    suspend fun create(
-        name: String,
-        equipment: List<ExerciseEquipment>,
-    ) = write { api.createGym(GymWrite(name.trim(), equipment)) }
-
-    suspend fun update(
-        id: String,
-        name: String,
-        equipment: List<ExerciseEquipment>,
-    ) = write { api.updateGym(id, GymWrite(name.trim(), equipment)) }
-
-    suspend fun delete(id: String) = write { api.deleteGym(id) }
+    suspend fun delete(id: String) = commit({ api.deleteGym(id) }) { mutableGyms.value.filterNot { it.id == id } }
 
     /**
      * Switches the active gym (#363). A newer activation wins over a stale response; on failure the
@@ -138,6 +129,7 @@ class GymStore(
 
     /** After sign-out no gym of the old account stays in memory. */
     fun clear() {
+        accountGeneration++
         loadGeneration++
         activationGeneration++
         mutableGyms.value = emptyList()
@@ -147,13 +139,29 @@ class GymStore(
         mutableSwitching.value = false
     }
 
-    internal suspend fun write(block: suspend () -> Unit) {
-        when (val result = signedIn(onSignedOut) { block() }) {
-            is Call.Ok -> {
-                mutableFailure.value = null
-                load(force = true)
+    internal suspend fun write(block: suspend () -> Gym): Call<Gym> =
+        commit(block) { saved ->
+            val previous = mutableGyms.value
+            if (previous.any { it.id == saved.id }) {
+                previous.map { if (it.id == saved.id) saved else it }
+            } else {
+                previous + saved
             }
-            is Call.Err -> mutableFailure.value = result.failure
         }
+
+    /** The write response is authoritative if the follow-up GET fails. Never restore a signed-out gym. */
+    private suspend fun <T> commit(
+        block: suspend () -> T,
+        confirmed: (T) -> List<Gym>,
+    ): Call<T> {
+        val session = accountGeneration
+        val result = signedIn(onSignedOut, block)
+        if (result is Call.Ok && session == accountGeneration) {
+            load(force = true)
+            if (session == accountGeneration && mutableFailure.value != null) {
+                mutableGyms.value = confirmed(result.value)
+            }
+        }
+        return result
     }
 }
