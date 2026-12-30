@@ -2,14 +2,15 @@ package dev.stammkneipe.makarra.ui.tracking
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -19,12 +20,14 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,16 +36,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import dev.stammkneipe.makarra.R
-import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.Session
-import dev.stammkneipe.makarra.model.StrengthSession
-import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.ui.Dash
-import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.planning.LocalTemplateSaver
 import dev.stammkneipe.makarra.ui.planning.SaveAsTemplateDialog
@@ -76,28 +81,26 @@ fun WorkoutDetailScreen(
     val session = state.session
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { DetailTitle(session) },
-                navigationIcon = { BackButton(context.onBack) },
-                actions = { BarActions(state, actions, context.strava != null) { overlay = it } },
-            )
+            Column {
+                TopAppBar(
+                    title = { DetailTitle(session) },
+                    navigationIcon = { BackButton(context.onBack) },
+                    actions = { BarActions(state, actions, context.strava != null) { overlay = it } },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                )
+                WorkoutStatus(state, actions::dismissFailure)
+            }
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         LazyColumn(
-            Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(Dash.edge),
-            verticalArrangement = Arrangement.spacedBy(Dash.gap),
+            Modifier.padding(padding).fillMaxSize().imePadding(),
+            contentPadding = PaddingValues(horizontal = Dash.edge, vertical = Dash.row),
+            verticalArrangement = Arrangement.spacedBy(Dash.pad),
         ) {
-            state.failure?.let { failure -> item { FailureRow(failure, actions::dismissFailure) } }
-            if (state.queued) item { Muted(stringResource(R.string.history_queued)) }
             when (session) {
-                null ->
-                    item {
-                        if (state.loading) Spinner() else Muted(stringResource(R.string.tracking_session_gone))
-                    }
-                is Session.Strength ->
-                    strength(session.session, state, actions, context) { overlay = DetailOverlay.Order }
+                null -> item { UnavailableWorkout(state) }
+                is Session.Strength -> strength(session, state, actions, context) { overlay = DetailOverlay.Order }
                 is Session.Bike -> item { RideCard(session.session) }
                 is Session.Swim -> item { SwimCard(session.session) }
             }
@@ -116,7 +119,14 @@ private fun BarActions(
 ) {
     val session = state.session ?: return
     if (session is Session.Strength) {
-        TextButton(onClick = actions::toggleEditing, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
+        val focus = LocalFocusManager.current
+        ProminentButton(
+            onClick = {
+                focus.clearFocus()
+                actions.toggleEditing()
+            },
+            modifier = Modifier.heightIn(min = Dash.touchTarget),
+        ) {
             Text(stringResource(if (state.editing) R.string.history_done else R.string.history_edit))
         }
     }
@@ -132,15 +142,26 @@ private fun BarActions(
 }
 
 @Composable
-private fun FailureRow(
-    failure: ApiFailure,
+private fun WorkoutStatus(
+    state: WorkoutEditorState,
     onDismiss: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { StatusText(FormStatus.Failed(failure)) }
-        TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
-            Text(stringResource(R.string.tracking_ok))
+    val failure = state.failure
+    val modifier = Modifier.fillMaxWidth().padding(horizontal = Dash.edge)
+    if (failure != null) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { StatusText(FormStatus.Failed(failure)) }
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
+                Text(stringResource(R.string.tracking_ok))
+            }
         }
+    } else if (state.queued) {
+        Text(
+            stringResource(R.string.history_queued),
+            modifier.padding(bottom = Dash.row).semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -186,36 +207,40 @@ private fun DeleteDialog(
 }
 
 private fun LazyListScope.strength(
-    session: StrengthSession,
+    session: Session.Strength,
     state: WorkoutEditorState,
     actions: WorkoutEditorActions,
     context: DetailContext,
     onOrder: () -> Unit,
 ) {
-    if (state.editing) {
-        item(key = "meta") { MetaCard(session, context.today, state.saving, actions) }
-    } else {
-        session.notes?.let { notes ->
-            item(key = "notes") { DashCard { Text(notes, style = MaterialTheme.typography.bodyMedium) } }
+    val workout = session.session
+    item(key = "meta") {
+        if (state.editing) {
+            WorkoutMetaEditor(session, context.today, state.saving, actions)
+        } else {
+            WorkoutSummary(session)
         }
     }
-    items(session.exercises, key = { it.id }) { entry ->
+    items(workout.exercises, key = { it.id }) { entry ->
         if (state.editing) {
-            EditableExerciseCard(entry, state.saving, actions)
+            ExerciseEditor(entry, state.saving, actions)
         } else {
-            ExerciseCard(entry, actions.letter(entry.id))
+            RecordedExercise(entry, actions.letter(entry.id))
         }
     }
     if (state.editing) {
         item(key = "edit-actions") {
-            Column(verticalArrangement = Arrangement.spacedBy(Dash.row)) {
+            Column(Modifier.padding(bottom = Dash.section), verticalArrangement = Arrangement.spacedBy(Dash.row)) {
                 OutlinedButton(
                     onClick = context.onAddExercise,
                     enabled = !state.saving,
                     modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
-                ) { Text(stringResource(R.string.history_add_exercise)) }
-                if (session.exercises.size > 1) {
-                    OutlinedButton(
+                ) {
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+                    Text(stringResource(R.string.history_add_exercise), Modifier.padding(start = Dash.row))
+                }
+                if (workout.exercises.size > 1) {
+                    TextButton(
                         onClick = onOrder,
                         modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
                     ) { Text(stringResource(R.string.history_order)) }
@@ -225,10 +250,39 @@ private fun LazyListScope.strength(
     }
 }
 
-/** The day, with "bearbeitet am" under it once the server stored an edit, like the iOS subtitle. */
+@Composable
+private fun UnavailableWorkout(state: WorkoutEditorState) {
+    when {
+        state.loading -> Spinner()
+        state.failure == null ->
+            Text(
+                stringResource(R.string.tracking_session_gone),
+                Modifier.padding(vertical = Dash.section),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+    }
+}
+
 @Composable
 private fun DetailTitle(session: Session?) {
-    if (session == null) return
+    if (session == null) {
+        Text(stringResource(R.string.progress_history))
+        return
+    }
+    if (session is Session.Strength) {
+        val title = sessionTitle(session)
+        val measurer = rememberTextMeasurer()
+        BoxWithConstraints {
+            val size = measurer.measure(title, LocalTextStyle.current, softWrap = false).size
+            if (size.width > constraints.maxWidth) {
+                Icon(painterResource(R.drawable.ic_tab_kraft), contentDescription = title)
+            } else {
+                Text(title)
+            }
+        }
+        return
+    }
     Column {
         Text(dayTitle(session.performedOn, currentLocale()), style = MaterialTheme.typography.titleLarge)
         editedOn(session)?.let { day ->

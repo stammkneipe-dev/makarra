@@ -268,9 +268,7 @@
     <string name="tracking_pool_25">25 m</string>
     <string name="tracking_pool_50">50 m</string>
     <string name="tracking_pool_open">Águas abertas</string>
-    <string name="tracking_set_reps">Série %1$d: %2$d × %3$s kg</string>
     <string name="tracking_set_time">Série %1$d: %2$d s</string>
-    <string name="tracking_warmup_set">Aquecimento · %1$s</string>
     <string name="tracking_field_date">Data</string>
     <string name="tracking_field_minutes">Duração em minutos</string>
     <string name="tracking_field_km">Distância em km (opcional)</string>

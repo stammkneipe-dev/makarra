@@ -62,7 +62,6 @@ internal fun dateOfUtcMillis(millis: Long): CalendarDate =
     )
 
 /** The day of a form: a button with the day, opening a date picker that allows no day after [today]. */
-@OptIn(ExperimentalMaterial3Api::class) // DatePicker is still experimental in Material 3.
 @Composable
 internal fun DateField(
     date: CalendarDate,
@@ -74,7 +73,17 @@ internal fun DateField(
     OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Text("$label: ${dayTitle(date, currentLocale())}")
     }
-    if (!open) return
+    if (open) TrackingDateDialog(date, today, onDismiss = { open = false }, onPick = onPick)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TrackingDateDialog(
+    date: CalendarDate,
+    today: CalendarDate,
+    onDismiss: () -> Unit,
+    onPick: (CalendarDate) -> Unit,
+) {
     val latest = utcMillis(today) ?: Long.MAX_VALUE
     val picker =
         rememberDatePickerState(
@@ -85,15 +94,15 @@ internal fun DateField(
                 },
         )
     DatePickerDialog(
-        onDismissRequest = { open = false },
+        onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(onClick = {
                 picker.selectedDateMillis?.let { onPick(dateOfUtcMillis(it)) }
-                open = false
+                onDismiss()
             }) { Text(stringResource(R.string.tracking_ok)) }
         },
         dismissButton = {
-            TextButton(onClick = { open = false }) { Text(stringResource(R.string.tracking_cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.tracking_cancel)) }
         },
     ) { DatePicker(picker) }
 }

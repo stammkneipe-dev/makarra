@@ -268,9 +268,7 @@
     <string name="tracking_pool_25">25 m</string>
     <string name="tracking_pool_50">50 m</string>
     <string name="tracking_pool_open">Open water</string>
-    <string name="tracking_set_reps">Set %1$d: %2$d × %3$s kg</string>
     <string name="tracking_set_time">Set %1$d: %2$d s</string>
-    <string name="tracking_warmup_set">Warm-up · %1$s</string>
     <string name="tracking_field_date">Date</string>
     <string name="tracking_field_minutes">Duration in minutes</string>
     <string name="tracking_field_km">Distance in km (optional)</string>
