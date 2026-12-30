@@ -18,10 +18,10 @@ private struct Reply: Sendable {
 }
 
 private final class GymTransport: HTTPTransport, @unchecked Sendable {
-    private let route: @Sendable (URLRequest) -> Reply
+    private let route: @Sendable (URLRequest) async -> Reply
     private let recorded = Mutex<[URLRequest]>([])
 
-    init(_ route: @escaping @Sendable (URLRequest) -> Reply) {
+    init(_ route: @escaping @Sendable (URLRequest) async -> Reply) {
         self.route = route
     }
 
@@ -29,7 +29,7 @@ private final class GymTransport: HTTPTransport, @unchecked Sendable {
 
     func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
         recorded.withLock { $0.append(request) }
-        let reply = route(request)
+        let reply = await route(request)
         if reply.delayMs > 0 { try await Task.sleep(for: .milliseconds(reply.delayMs)) }
         let url = request.url ?? URL(fileURLWithPath: "/")
         let response = HTTPURLResponse(url: url, statusCode: reply.status, httpVersion: nil, headerFields: nil)
@@ -67,6 +67,57 @@ private func summary(_ id: String, equipment: String, free: Bool = false, group:
 
 @MainActor
 struct GymStoreTests {
+    @Test func confirmedEditSurvivesFailedRefreshAndFailedSaveKeepsLastGym() async throws {
+        let saving = Mutex(false)
+        let saved = gymKeller.replacingOccurrences(of: "Keller", with: "Zuhause")
+        let transport = GymTransport { request in
+            if request.httpMethod == "GET", !saving.withLock({ $0 }) {
+                return Reply(200, gymAfterKeller)
+            }
+            if request.httpMethod == "PATCH", !saving.withLock({ $0 }) {
+                saving.withLock { $0 = true }
+                return Reply(200, saved)
+            }
+            return Reply(500, #"{"error":{"code":"internal","message":"Offline"}}"#)
+        }
+        let app = login(transport)
+        let store = app.gymStore
+        await store.load(using: app)
+        let gym = try #require(store.active)
+        var draft = GymDraft(gym: gym)
+        draft.name = "Zuhause"
+        let success = await store.update(id: gym.id, draft, using: app)
+        #expect(success == nil)
+        #expect(store.active?.name == "Zuhause")
+        #expect(store.gyms.count == 2)
+
+        var next = GymDraft(gym: store.active)
+        next.name = "Garage"
+        let failure = await store.update(id: gym.id, next, using: app)
+        #expect(failure != nil)
+        #expect(store.active?.name == "Zuhause")
+        #expect(next.name == "Garage")
+    }
+
+    @Test func resetWhileSavingDoesNotReloadTheOldAccount() async throws {
+        let store = GymStore()
+        let transport = GymTransport { request in
+            if request.httpMethod == "PATCH" {
+                await store.reset()
+                return Reply(200, gymKeller)
+            }
+            return Reply(200, gymAfterKeller)
+        }
+        let app = login(transport)
+        await store.load(using: app)
+        let gym = try #require(store.active)
+        var draft = GymDraft(gym: gym)
+        draft.name = "Zuhause"
+        _ = await store.update(id: gym.id, draft, using: app)
+        #expect(store.phase == .loading)
+        #expect(transport.requests.count == 2)
+    }
+
     @Test func gymStoreDecodesTwoGymsAndSwitchesActive() async {
     let switched = Mutex(false)
     let transport = GymTransport { request in

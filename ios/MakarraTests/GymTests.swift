@@ -89,6 +89,7 @@ private func exercise(equipmentRaw: String?) -> Exercise {
     var draft = GymDraft(gym: nil)
     draft.name = "Keller"
     draft.toggle(.dumbbells)
+    draft.apply(draft.suggestion(for: .dumbbells))
     draft.toggle(.flatBench)
     draft.rules.set("plank", to: .allowed)
     draft.rules.set("plank", to: .denied)
@@ -118,16 +119,107 @@ private func exercise(equipmentRaw: String?) -> Exercise {
     #expect(EquipmentId.flatBench.takesRanges == false)
 }
 
-@Test func selectingEquipmentInstallsDefaultsAndClearsThem() {
+@Test func defaultRangesAreSuggestionsUntilApplied() {
     var draft = GymDraft(gym: nil)
     draft.toggle(.dumbbells)
-    #expect(draft.equipmentRanges(.dumbbells)?.ranges.map(\.range) == WeightDefaults.ranges(for: .dumbbells))
+    let suggested = draft.suggestion(for: .dumbbells)
+    #expect(suggested.ranges == WeightDefaults.ranges(for: .dumbbells))
+    #expect(draft.create.weights == [])
+    draft.apply(suggested)
+    #expect(draft.equipmentRanges(.dumbbells) == suggested)
     draft.toggle(.barbell)
     #expect(draft.equipmentRanges(.barbell) == nil)
     draft.toggle(.dumbbells)
     #expect(draft.weights.isEmpty)
+    draft.toggle(.dumbbells)
+    #expect(draft.weights == [suggested])
 }
 
+@Test func applyingAnInvalidRangeKeepsThePreviousValue() {
+    var draft = GymDraft(gym: nil)
+    draft.toggle(.dumbbells)
+    let suggested = draft.suggestion(for: .dumbbells)
+    draft.apply(suggested)
+    let valid = WeightRange(minKg: 1, maxKg: 10, stepKg: 1)
+    let invalid = WeightRange(minKg: 1, maxKg: 10, stepKg: 0)
+    for ranges in [[], [invalid], Array(repeating: valid, count: 11)] {
+        draft.apply(GymWeights(equipment: .dumbbells, ranges: ranges))
+        #expect(draft.weights == [suggested])
+    }
+}
+
+@Test func groupSelectionRestoresItsAppliedRangesUntilSaved() {
+    var draft = GymDraft(gym: nil)
+    draft.setGroup(.freeWeights, on: true)
+    #expect(draft.selected == Set(EquipmentGroup.freeWeights.ids))
+    draft.apply(draft.suggestion(for: .kettlebells))
+    let edited = draft.weights
+    draft.setGroup(.freeWeights, on: false)
+    #expect(draft.selected.isEmpty)
+    #expect(draft.weights.isEmpty)
+    draft.setGroup(.freeWeights, on: true)
+    #expect(draft.weights == edited)
+}
+
+@Test func renameOnlyPatchesNameAndRespectsServerLength() {
+    let gym = Gym(id: "old", name: "Nord", equipment: [.barbell], active: true, createdAt: Date())
+    var draft = GymDraft(gym: gym)
+    #expect(!draft.canSave)
+    draft.name = "  "
+    #expect(!draft.canSave)
+    draft.name = String(repeating: "🏋", count: 41)
+    #expect(!draft.canSave)
+    draft.name = "  Neues Studio  "
+    #expect(draft.canSave)
+    #expect(draft.patch == GymPatchBody(name: "Neues Studio"))
+}
+
+@Test func rangeEditsPreserveOverridesAndNeverDuplicateKeys() {
+    let base = GymWeights(equipment: .dumbbells, ranges: WeightDefaults.ranges(for: .dumbbells))
+    let gym = Gym(id: "g", name: "Gym", equipment: [.dumbbell], equipmentDetail: [.dumbbells], weights: [base], active: true, createdAt: Date())
+    var draft = GymDraft(gym: gym)
+    #expect(draft.isSaved(base))
+    var override = draft.suggestion(for: .dumbbells, exercise: "raise")
+    #expect(override.ranges == base.ranges)
+    draft.apply(override)
+    override.ranges[0].stepKg = 0.5
+    draft.apply(override)
+    #expect(draft.overrides(for: .dumbbells) == [override])
+    #expect(!draft.isSaved(override))
+    draft.remove(base)
+    #expect(draft.patch == GymPatchBody(weights: [override]))
+    draft.remove(override)
+    #expect(draft.patch == GymPatchBody(weights: []))
+    draft.toggle(.kettlebells)
+    draft.apply(draft.suggestion(for: .kettlebells))
+    draft.toggle(.kettlebells)
+    #expect(draft.patch.weights == [])
+}
+
+@Test func rangeInputHandlesLocalizedDigitsAndRejectsPartialOrOutOfBoundsValues() {
+    let valid = WeightRange(minKg: 0.5, maxKg: 100.5, stepKg: 0.25)
+    for locale in ["ar_EG", "de_DE", "en_US", "pt_PT", "es_ES", "uk_UA"] {
+        let input = GymRangeInput(valid, locale: Locale(identifier: locale))
+        #expect(input.parsed == valid)
+        #expect(input.issue == nil)
+    }
+    var input = GymRangeInput(valid, locale: Locale(identifier: "de_DE"))
+    input.lower = "٠٫٥"
+    input.upper = " 100,50 "
+    input.step = "0.25"
+    #expect(input.parsed == valid)
+    for invalid in ["", "2,", "١٫", "-1", "3,2.1", "NaN", "1e2", "0", "0.24", "101"] {
+        input.step = invalid
+        #expect(input.issue != nil)
+    }
+    input.step = "0.25"
+    input.upper = "100.51"
+    #expect(input.issue != nil)
+    input.upper = "0"
+    #expect(input.issue != nil)
+    input.upper = "501"
+    #expect(input.issue != nil)
+}
 @Test func allowAndDenyNeverBothHoldAnExercise() {
     var rules = ExerciseRules(allow: [], deny: [])
     rules.set("plank", to: .allowed)

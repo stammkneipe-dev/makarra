@@ -118,11 +118,8 @@ enum WeightRangeRules {
     static func issue(_ range: WeightRange) -> WeightRangeIssue? {
         guard kg.contains(range.minKg), kg.contains(range.maxKg) else { return .kg }
         guard range.maxKg >= range.minKg else { return .order }
-        let min = grams(range.minKg)
-        let max = grams(range.maxKg)
-        let stepG = grams(range.stepKg)
-        guard step.contains(range.stepKg), stepG > 0 else { return .step }
-        guard (max - min) / stepG <= maxSteps else { return .count }
+        guard step.contains(range.stepKg) else { return .step }
+        guard (range.maxKg - range.minKg) / range.stepKg <= Double(maxSteps) else { return .count }
         return nil
     }
 
@@ -134,8 +131,6 @@ enum WeightRangeRules {
         case .count: String(localized: "Ein Bereich hat höchstens 400 Schritte.")
         }
     }
-
-    private static func grams(_ kg: Double) -> Int { Int((kg * 1000).rounded()) }
 }
 
 /// Sensible ladders for a newly checked id. The user can edit every bound.
@@ -227,142 +222,6 @@ struct ExerciseRules: Equatable, Sendable {
         case .denied: deny.append(id)
         case .standard: break
         }
-    }
-}
-
-/// A range the editor can add and remove without shifting the other rows.
-struct EditableRange: Identifiable, Equatable, Sendable {
-    let id: UUID
-    var minKg: Double
-    var maxKg: Double
-    var stepKg: Double
-
-    init(_ range: WeightRange, id: UUID = UUID()) {
-        self.id = id
-        minKg = range.minKg
-        maxKg = range.maxKg
-        stepKg = range.stepKg
-    }
-
-    var range: WeightRange { WeightRange(minKg: minKg, maxKg: maxKg, stepKg: stepKg) }
-}
-
-/// One equipment ladder in the editor, optionally for a single exercise.
-struct WeightDraft: Identifiable, Equatable, Sendable {
-    let id: UUID
-    var equipment: EquipmentId
-    var exerciseId: String?
-    var ranges: [EditableRange]
-
-    init(equipment: EquipmentId, exerciseId: String? = nil, ranges: [WeightRange], id: UUID = UUID()) {
-        self.id = id
-        self.equipment = equipment
-        self.exerciseId = exerciseId
-        self.ranges = ranges.map { EditableRange($0) }
-    }
-
-    var encoded: GymWeights {
-        GymWeights(equipment: equipment, exerciseId: exerciseId, ranges: ranges.map(\.range))
-    }
-}
-
-/// What the studio editor edits, and what a save sends. `equipment` stays out: the Worker derives it.
-struct GymDraft: Equatable, Sendable {
-    var name: String
-    var selected: Set<EquipmentId>
-    var weights: [WeightDraft]
-    var rules: ExerciseRules
-
-    init(gym: Gym?) {
-        name = gym?.name ?? ""
-        let known = Set(gym?.equipmentDetail ?? [])
-        selected = known
-        weights = (gym?.weights ?? []).filter { known.contains($0.equipment) }.map {
-            WeightDraft(equipment: $0.equipment, exerciseId: $0.exerciseId, ranges: $0.ranges)
-        }
-        rules = ExerciseRules(allow: gym?.exerciseAllow ?? [], deny: gym?.exerciseDeny ?? [])
-    }
-
-    var orderedDetail: [EquipmentId] { EquipmentId.allCases.filter(selected.contains) }
-
-    var rangedSelection: [EquipmentId] { orderedDetail.filter(\.takesRanges) }
-
-    mutating func toggle(_ id: EquipmentId) {
-        if selected.contains(id) {
-            selected.remove(id)
-            weights.removeAll { $0.equipment == id }
-        } else {
-            selected.insert(id)
-            if id.takesRanges, equipmentRanges(id) == nil {
-                weights.append(WeightDraft(equipment: id, ranges: WeightDefaults.ranges(for: id)))
-            }
-        }
-    }
-
-    mutating func setGroup(_ group: EquipmentGroup, on: Bool) {
-        for id in group.ids where selected.contains(id) != on { toggle(id) }
-    }
-
-    func equipmentRanges(_ id: EquipmentId) -> WeightDraft? {
-        weights.first { $0.equipment == id && $0.exerciseId == nil }
-    }
-
-    func overrides(for id: EquipmentId) -> [WeightDraft] {
-        weights.filter { $0.equipment == id && $0.exerciseId != nil }
-    }
-
-    mutating func addRange(to entryID: UUID) {
-        guard let index = weights.firstIndex(where: { $0.id == entryID }), weights[index].ranges.count < WeightRangeRules.maxRanges else { return }
-        let last = weights[index].ranges.last
-        let added = WeightRange(minKg: last?.maxKg ?? 0, maxKg: last?.maxKg ?? 0, stepKg: last?.stepKg ?? 1)
-        weights[index].ranges.append(EditableRange(added))
-    }
-
-    mutating func removeRange(_ rangeID: UUID, from entryID: UUID) {
-        guard let index = weights.firstIndex(where: { $0.id == entryID }) else { return }
-        weights[index].ranges.removeAll { $0.id == rangeID }
-        if weights[index].ranges.isEmpty, weights[index].exerciseId != nil { weights.remove(at: index) }
-    }
-
-    mutating func addOverride(equipment: EquipmentId, exerciseId: String) {
-        guard selected.contains(equipment), equipment.takesRanges, overrides(for: equipment).contains(where: { $0.exerciseId == exerciseId }) == false else { return }
-        let seed = equipmentRanges(equipment)?.ranges.map(\.range) ?? WeightDefaults.ranges(for: equipment)
-        weights.append(WeightDraft(equipment: equipment, exerciseId: exerciseId, ranges: seed))
-    }
-
-    mutating func removeOverride(_ entryID: UUID) {
-        weights.removeAll { $0.id == entryID && $0.exerciseId != nil }
-    }
-
-    var saveIssue: WeightRangeIssue? {
-        for entry in weights {
-            if entry.ranges.isEmpty { return .count }
-            if let issue = entry.ranges.map(\.range).compactMap(WeightRangeRules.issue).first { return issue }
-        }
-        return nil
-    }
-
-    private var encodedWeights: [GymWeights] { weights.map(\.encoded) }
-
-    /// `equipment_detail` wins on the Worker. Coarse `equipment` is left out so benches survive.
-    var patch: GymPatchBody {
-        GymPatchBody(
-            name: name.trimmingCharacters(in: .whitespacesAndNewlines),
-            equipmentDetail: orderedDetail,
-            weights: encodedWeights,
-            exerciseAllow: rules.allow,
-            exerciseDeny: rules.deny
-        )
-    }
-
-    var create: GymCreateBody {
-        GymCreateBody(
-            name: name.trimmingCharacters(in: .whitespacesAndNewlines),
-            equipmentDetail: orderedDetail,
-            weights: encodedWeights,
-            exerciseAllow: rules.allow,
-            exerciseDeny: rules.deny
-        )
     }
 }
 

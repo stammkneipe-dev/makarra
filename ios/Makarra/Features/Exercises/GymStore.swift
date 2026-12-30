@@ -23,6 +23,7 @@ final class GymStore {
     private(set) var activeExerciseIDs: Set<String>?
     /// True when the active-gym membership request failed; pickers fall back to the coarse rank.
     private(set) var rankingFailed = false
+    @ObservationIgnored private var accountGeneration = 0
     @ObservationIgnored private var reloadGeneration = 0
     @ObservationIgnored private var rankingGeneration = 0
 
@@ -119,11 +120,11 @@ final class GymStore {
     }
 
     func create(_ draft: GymDraft, using app: LoginState) async -> APIError? {
-        await write(using: app) { () throws(UnencodableBody) in try .createGym(draft.create) }
+        await write(using: app, make: { () throws(UnencodableBody) in try .createGym(draft.create) }, confirmed: upsert)
     }
 
     func update(id: String, _ draft: GymDraft, using app: LoginState) async -> APIError? {
-        await write(using: app) { () throws(UnencodableBody) in try .updateGym(id: id, draft.patch) }
+        await write(using: app, make: { () throws(UnencodableBody) in try .updateGym(id: id, draft.patch) }, confirmed: upsert)
     }
 
     /// PUT /api/gyms/:id/active. On failure the previous selection stays; on a confirmed switch
@@ -162,18 +163,17 @@ final class GymStore {
     }
 
     func delete(id: String, using app: LoginState) async -> APIError? {
-        await write(using: app) { .deleteGym(id: id) }
+        await write(using: app, make: { .deleteGym(id: id) }) { _ in
+            phase = phase.map { $0.filter { $0.id != id } }
+        }
     }
 
     /// After sign-out no gym of the old account stays in memory.
     func reset() {
         phase = .loading
+        accountGeneration += 1
         reloadGeneration += 1
         invalidateRanking()
-    }
-
-    private func trimmed(_ name: String) -> String {
-        name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// Invalidates any GET /api/gyms that started before a confirmed write.
@@ -198,19 +198,41 @@ final class GymStore {
         }
     }
 
-    private func write<Response>(using app: LoginState, _ make: () throws(UnencodableBody) -> Endpoint<Response>) async -> APIError? {
+    private func write<Response>(
+        using app: LoginState,
+        make: () throws(UnencodableBody) -> Endpoint<Response>,
+        confirmed: (Response) -> Void
+    ) async -> APIError? {
         let endpoint: Endpoint<Response>
         do {
             endpoint = try make()
         } catch {
             return .invalidRequest(error.detail)
         }
+        let account = accountGeneration
         do {
-            _ = try await app.send(endpoint)
+            let response = try await app.send(endpoint)
+            guard account == accountGeneration else { return nil }
+            invalidateReload()
+            confirmed(response)
+            invalidateRanking()
             await reload(using: app)
             return nil
         } catch {
             return error
+        }
+    }
+
+    /// Keep confirmed changes visible even if the following refresh fails.
+    private func upsert(_ gym: Gym) {
+        phase = phase.map { gyms in
+            var result = gyms
+            if let index = result.firstIndex(where: { $0.id == gym.id }) {
+                result[index] = gym
+            } else {
+                result.append(gym)
+            }
+            return result
         }
     }
 }
