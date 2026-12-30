@@ -3,28 +3,27 @@ package dev.stammkneipe.makarra.ui.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.rememberCoroutineScope
 import dev.stammkneipe.makarra.appLocale
 import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.ExerciseRules
 import dev.stammkneipe.makarra.model.Gym
-import kotlinx.coroutines.launch
 import java.util.Locale
 
 @Composable
 internal fun WeightsRoute(
     gym: Gym,
     deps: SettingsDeps,
+    onEquipment: () -> Unit,
     onBack: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     val exercises by produceState(emptyList<Exercise>()) { value = catalog(deps) }
-    StudioWeightsScreen(gym.equipmentDetail, gym.weights, exercises, onSave = { rows ->
-        scope.launch {
-            deps.gyms.saveWeights(gym.id, gym.name, rows)
-            onBack()
-        }
-    }, onBack = onBack)
+    StudioWeightsScreen(
+        gym,
+        exercises,
+        onSave = { rows -> deps.gyms.saveWeights(gym.id, gym.name, rows) },
+        onEquipment = onEquipment,
+        onBack = onBack,
+    )
 }
 
 @Composable
@@ -33,15 +32,14 @@ internal fun RulesRoute(
     deps: SettingsDeps,
     onBack: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     val exercises by produceState(emptyList<Exercise>()) { value = catalog(deps) }
     val rules = ExerciseRules(gym.exerciseAllow, gym.exerciseDeny)
-    StudioRulesScreen(rules, exercises, onSave = { next ->
-        scope.launch {
-            deps.gyms.saveRules(gym.id, gym.name, next)
-            onBack()
-        }
-    }, onBack = onBack)
+    StudioRulesScreen(
+        rules,
+        exercises,
+        onSave = { next -> deps.gyms.saveRules(gym.id, gym.name, next) },
+        onBack = onBack,
+    )
 }
 
 /** Unfiltered catalog: allow/deny and per-exercise weights must see every exercise. */

@@ -2,18 +2,11 @@ package dev.stammkneipe.makarra.ui.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import dev.stammkneipe.makarra.model.Gym
-import dev.stammkneipe.makarra.model.canonicalEquipment
-import dev.stammkneipe.makarra.model.group
-import kotlinx.coroutines.launch
 
 /** Routes under Einstellungen → Studio. String routes: the app graph has no type-safe plugin. */
 object StudioRoute {
@@ -39,11 +32,13 @@ fun NavGraphBuilder.studioRoutes(
     deps: SettingsDeps,
 ) {
     composable(StudioRoute.LIST) {
-        StudioListScreen(deps.gyms, onOpen = { nav.navigate(StudioRoute.detail(it)) }) { nav.popBackStack() }
+        StudioListScreen(deps.gyms, onNavigate = { nav.navigate(it) }) { nav.popBackStack() }
     }
     composable(StudioRoute.DETAIL_PATTERN) { entry ->
         val gym = gymOrNull(deps, entry.arguments?.getString("id"))
-        if (gym != null) DetailRoute(gym, deps, nav)
+        if (gym != null) {
+            StudioDetailScreen(gym, deps.gyms, { nav.navigate(it) }) { nav.popBackStack() }
+        }
     }
     composable(StudioRoute.EQUIPMENT_PATTERN) { entry ->
         val gym = gymOrNull(deps, entry.arguments?.getString("id"))
@@ -51,7 +46,11 @@ fun NavGraphBuilder.studioRoutes(
     }
     composable(StudioRoute.WEIGHTS_PATTERN) { entry ->
         val gym = gymOrNull(deps, entry.arguments?.getString("id"))
-        if (gym != null) WeightsRoute(gym, deps) { nav.popBackStack() }
+        if (gym != null) {
+            WeightsRoute(gym, deps, onEquipment = { nav.navigate(StudioRoute.equipment(gym.id)) }) {
+                nav.popBackStack()
+            }
+        }
     }
     composable(StudioRoute.RULES_PATTERN) { entry ->
         val gym = gymOrNull(deps, entry.arguments?.getString("id"))
@@ -69,53 +68,14 @@ private fun gymOrNull(
 }
 
 @Composable
-private fun DetailRoute(
-    gym: Gym,
-    deps: SettingsDeps,
-    nav: NavHostController,
-) {
-    val scope = rememberCoroutineScope()
-    StudioDetailScreen(
-        gym,
-        StudioDetail(
-            onEquipment = { nav.navigate(StudioRoute.equipment(gym.id)) },
-            onWeights = { nav.navigate(StudioRoute.weights(gym.id)) },
-            onRules = { nav.navigate(StudioRoute.rules(gym.id)) },
-            onDelete = {
-                scope.launch {
-                    deps.gyms.delete(gym.id)
-                    nav.popBackStack()
-                }
-            },
-            onBack = { nav.popBackStack() },
-        ),
-    )
-}
-
-@Composable
 private fun EquipmentRoute(
     gym: Gym,
     deps: SettingsDeps,
     onBack: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
-    var selected by remember(gym.id) { mutableStateOf(gym.equipmentDetail.toSet()) }
     StudioEquipmentScreen(
-        selected = selected,
-        onToggle = { id -> selected = if (id in selected) selected - id else selected + id },
-        onGroup = { group, on ->
-            val ids =
-                dev.stammkneipe.makarra.model.EquipmentId.entries
-                    .filter { it.group() == group }
-                    .toSet()
-            selected = if (on) selected + ids else selected - ids
-        },
-        onSave = {
-            scope.launch {
-                deps.gyms.saveDetail(gym.id, gym.name, canonicalEquipment(selected))
-                onBack()
-            }
-        },
+        initial = gym.equipmentDetail,
+        onSave = { deps.gyms.saveDetail(gym.id, gym.name, it) },
         onBack = onBack,
     )
 }

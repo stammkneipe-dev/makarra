@@ -3,6 +3,7 @@ package dev.stammkneipe.makarra.ui.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -44,6 +45,12 @@ internal fun ExercisePickDialog(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                }
+                if (shown.isEmpty()) {
+                    item {
+                        val message = if (exercises.isEmpty()) R.string.gym_catalog_empty else R.string.gym_no_matches
+                        Text(stringResource(message), Modifier.padding(12.dp))
+                    }
                 }
                 items(shown, key = { it.id }) { exercise ->
                     ListItem(

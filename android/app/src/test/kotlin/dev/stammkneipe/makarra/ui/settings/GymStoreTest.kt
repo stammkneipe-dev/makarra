@@ -5,6 +5,7 @@ import dev.stammkneipe.makarra.model.ExerciseEquipment
 import dev.stammkneipe.makarra.model.Gym
 import dev.stammkneipe.makarra.model.GymWrite
 import dev.stammkneipe.makarra.model.MakarraApi
+import dev.stammkneipe.makarra.ui.planning.Call
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -25,9 +26,11 @@ private val unexpected: MakarraApi =
         throw AssertionError("unexpected API call ${method.name}")
     } as MakarraApi
 
-private class GymFakeApi : MakarraApi by unexpected {
+internal class GymFakeApi : MakarraApi by unexpected {
     var gyms = listOf<Gym>()
     var unauthorized = false
+    var lastUpdate: GymWrite? = null
+    var createFailure: ApiFailure? = null
     var gymsFailure: ApiFailure? = null
     var clearFailure: ApiFailure? = null
     var activateFailure: (String) -> ApiFailure? = { null }
@@ -42,6 +45,7 @@ private class GymFakeApi : MakarraApi by unexpected {
     }
 
     override suspend fun createGym(body: GymWrite): Gym {
+        createFailure?.let { throw it }
         writes += "create ${body.name} ${body.equipment}"
         val gym =
             Gym(
@@ -60,7 +64,9 @@ private class GymFakeApi : MakarraApi by unexpected {
         body: GymWrite,
     ): Gym {
         writes += "update $id ${body.name}"
-        val gym = gyms.first { it.id == id }.copy(name = body.name, equipment = body.equipment.orEmpty())
+        lastUpdate = body
+        val previous = gyms.first { it.id == id }
+        val gym = previous.copy(name = body.name, equipment = body.equipment ?: previous.equipment)
         gyms = gyms.map { if (it.id == id) gym else it }
         return gym
     }
@@ -126,6 +132,61 @@ class GymStoreTest {
 
             store.delete("g2")
             assertEquals(listOf("g1"), store.gyms.value.map { it.id })
+        }
+
+    @Test
+    fun renameOnlyPatchesNameAndKeepsTheConfirmedGymIfRefreshingFails() =
+        runTest {
+            val api = GymFakeApi()
+            val original =
+                gym("g1", "Studio", listOf(ExerciseEquipment.Barbell), active = true)
+                    .copy(exerciseDeny = listOf("decline-press"))
+            api.gyms = listOf(original)
+            val store = GymStore(api) { error("signed out") }
+            store.load()
+            api.gymsFailure = ApiFailure.Network(IOException("offline"))
+
+            val result = store.rename("g1", "  Nord  ")
+
+            assertEquals(GymWrite("Nord"), api.lastUpdate)
+            assertEquals(Call.Ok(original.copy(name = "Nord")), result)
+            assertEquals(original.copy(name = "Nord"), store.activeGym)
+            assertIs<ApiFailure.Network>(store.failure.value)
+        }
+
+    @Test
+    fun failedCreateDoesNotOpenAnExistingGymWithTheSameName() =
+        runTest {
+            val api = GymFakeApi()
+            api.gyms = listOf(gym("old", "Home", emptyList(), active = true))
+            val store = GymStore(api) { error("signed out") }
+            store.load()
+            val failure = ApiFailure.Network(IOException("offline"))
+            api.createFailure = failure
+
+            assertEquals(Call.Err(failure), store.createNamed("Home"))
+            assertEquals(
+                "old",
+                store.gyms.value
+                    .single()
+                    .id,
+            )
+        }
+
+    @Test
+    fun completingAnEditAfterSignOutCannotRestoreThePreviousAccount() =
+        runTest {
+            val api = GymFakeApi()
+            val store = GymStore(api) { error("signed out") }
+            store.load()
+            val pending = CompletableDeferred<Gym>()
+            val edit = launch { store.write { pending.await() } }
+            runCurrent()
+            store.clear()
+            pending.complete(gym("old", "Home", emptyList(), active = true))
+            edit.join()
+            assertTrue(store.gyms.value.isEmpty())
+            assertFalse(store.loaded.value)
         }
 
     @Test

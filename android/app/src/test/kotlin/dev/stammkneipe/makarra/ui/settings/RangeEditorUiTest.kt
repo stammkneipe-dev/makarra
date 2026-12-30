@@ -30,7 +30,7 @@ class RangeEditorUiTest {
 
     @Test
     fun deletingTheDecimalZeroKeepsTheTypedText() {
-        var value by mutableStateOf(20.0)
+        var value by mutableStateOf("20")
         compose.setContent { MakarraTheme { KgField("Von", value) { value = it } } }
         val from = compose.onNode(hasSetTextAction() and hasText("Von"))
         from.performClick()
@@ -38,7 +38,7 @@ class RangeEditorUiTest {
         from.performSemanticsAction(SemanticsActions.SetSelection) { it(2, 2, false) }
         from.performKeyInput { pressKey(Key.Backspace) }
         compose.waitForIdle()
-        // "20" -> "2"; the parsed 2.0 is stored, but the field shows what was typed.
+        from.assertTextContains("2")
         from.performTextInput("5")
         compose.waitForIdle()
         from.assertTextContains("25", substring = true)

@@ -41,6 +41,7 @@ import dev.stammkneipe.makarra.ui.LocalTabOpen
 import dev.stammkneipe.makarra.ui.ProgressRoute
 import dev.stammkneipe.makarra.ui.TabContent
 import dev.stammkneipe.makarra.ui.exercises.BackButton
+import dev.stammkneipe.makarra.ui.exercises.LocalGymScope
 import dev.stammkneipe.makarra.ui.initialsOf
 import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.planning.dayTitle
@@ -161,7 +162,16 @@ internal fun ProfileBody(
                 DashCard {
                     DashNavRow(stringResource(R.string.profile_edit), onClick = links.edit)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    DashNavRow(stringResource(R.string.profile_studios), onClick = links.studios)
+                    val gyms =
+                        LocalGymScope.current
+                            ?.selection
+                            ?.gyms
+                            .orEmpty()
+                    DashNavRow(
+                        stringResource(R.string.profile_studios),
+                        supporting = gyms.firstOrNull { it.active }?.name,
+                        onClick = links.studios,
+                    )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     DashNavRow(stringResource(R.string.destination_settings), onClick = links.settings)
                 }

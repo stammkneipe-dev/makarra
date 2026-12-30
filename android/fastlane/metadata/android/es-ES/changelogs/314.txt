@@ -1,0 +1,1 @@
+Cambia de gimnasio, cámbiale el nombre y gestiona el equipo y los rangos de peso. El gimnasio activo queda arriba.

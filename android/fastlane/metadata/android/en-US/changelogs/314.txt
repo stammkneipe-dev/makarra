@@ -1,0 +1,1 @@
+Switch gyms, rename them, and manage equipment and weight ranges. The active gym stays at the top.
