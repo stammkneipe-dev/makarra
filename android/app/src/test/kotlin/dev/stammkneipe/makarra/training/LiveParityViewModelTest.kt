@@ -93,6 +93,70 @@ class LiveParityViewModelTest {
     }
 
     @Test
+    fun aSwapReplacesTheCarriedWeightWithTheNewHint() {
+        val model = model()
+        model.startFree("Frei", today)
+        hints = mapOf("bench" to 75.0)
+        model.addExercise(exercise("bench"))
+        hints = mapOf("row" to 30.0)
+
+        model.swapExercise(model.draft().exercises[0].id, exercise("row"))
+
+        val swapped = model.draft().exercises[0]
+        assertEquals("row", swapped.exerciseId)
+        assertEquals(listOf(30.0), swapped.sets.map { it.weightKg }.distinct())
+    }
+
+    @Test
+    fun aSwapWithoutAHintClearsTheCarriedWeight() {
+        val model = model()
+        model.startFree("Frei", today)
+        hints = mapOf("bench" to 75.0)
+        model.addExercise(exercise("bench"))
+        hints = emptyMap()
+
+        model.swapExercise(model.draft().exercises[0].id, exercise("row"))
+
+        val swapped = model.draft().exercises[0]
+        assertEquals("row", swapped.exerciseId)
+        assertEquals(listOf<Double?>(null), swapped.sets.map { it.weightKg }.distinct())
+    }
+
+    @Test
+    fun aSplitSwapFillsOpenSetsAndKeepsDoneWeights() {
+        val model = model()
+        model.startFree("Frei", today)
+        hints = mapOf("bench" to 75.0)
+        model.startFree("Frei", today)
+        model.addExercise(exercise("bench"))
+        val bench = model.draft().exercises[0].id
+        model.addWorkSet(bench)
+        model.addWorkSet(bench)
+        model.perform(model.draft().floatingAction)
+        hints = mapOf("row" to 30.0)
+
+        model.swapExercise(model.draft().exercises[0].id, exercise("row"))
+
+        assertEquals(
+            listOf(75.0),
+            model
+                .draft()
+                .exercises[0]
+                .sets
+                .map { it.weightKg },
+        )
+        assertEquals(
+            listOf(30.0),
+            model
+                .draft()
+                .exercises[1]
+                .sets
+                .map { it.weightKg }
+                .distinct(),
+        )
+    }
+
+    @Test
     fun aTypedWeightIsNeverOverwrittenAndBodyweightFillsNothing() {
         val model = model()
         model.startFree("Frei", today)

@@ -23,7 +23,7 @@ class ExerciseSwapTest {
         assertEquals("bench", entry.exerciseId)
         assertEquals("Name bench", entry.name)
         assertEquals(2, entry.superset)
-        assertEquals(original.sets, entry.sets)
+        assertEquals(original.sets.map { it.copy(weightKg = null) }, entry.sets)
         assertEquals("plan-1", swapped.planId)
         assertEquals(draft.exercises[1], swapped.exercises[1])
     }
@@ -45,7 +45,8 @@ class ExerciseSwapTest {
         assertEquals("new-0", moved.id.value)
         assertEquals("bench", moved.exerciseId)
         assertEquals(listOf(false, false), moved.sets.map { it.done })
-        assertEquals(original.sets.drop(1), moved.sets)
+        assertEquals(original.sets.drop(1).map { it.copy(weightKg = null) }, moved.sets)
+        assertEquals(50.0, kept.sets.single().weightKg)
         assertEquals(1, moved.superset)
         assertEquals("ex", moved.replacesExerciseId)
         assertEquals("plan-1", swapped.planId)
@@ -160,6 +161,43 @@ class ExerciseSwapTest {
             )
         assertEquals(1, merged.exercises.size)
         assertEquals(ExerciseEquipment.Barbell, merged.exercises[0].equipment)
+    }
+
+    @Test
+    fun anInPlaceSwapClearsCarriedWeightsIncludingZeroAndWarmups() {
+        val original = lift(null, warm(), work(weightKg = 75.0), work(weightKg = 0.0))
+        val swapped = reducer.swapExercise(draftOf(original), original.id, catalogExercise())
+
+        assertEquals(listOf(null, null, null), swapped.exercises[0].sets.map { it.weightKg })
+    }
+
+    @Test
+    fun aSplitSwapClearsOpenWeightsAndKeepsDoneWeights() {
+        val original = lift(null, work(done = true, weightKg = 75.0), warm(), work(weightKg = 0.0))
+        val swapped = reducer.swapExercise(draftOf(original), original.id, catalogExercise())
+
+        val kept = swapped.exercises[0]
+        val moved = swapped.exercises[1]
+        assertEquals(listOf(75.0), kept.sets.map { it.weightKg })
+        assertEquals(listOf(null, null), moved.sets.map { it.weightKg })
+    }
+
+    @Test
+    fun swappingBackClearsTheNewExercisesOpenWeight() {
+        val original = lift(null, work(done = true, weightKg = 75.0), work(weightKg = 75.0))
+        val swapped = reducer.swapExercise(draftOf(original), original.id, catalogExercise())
+        val moved = swapped.exercises[1]
+        val withNewWeight =
+            swapped.copy(
+                exercises =
+                    swapped.exercises.map {
+                        if (it.id == moved.id) it.copy(sets = it.sets.map { set -> set.copy(weightKg = 30.0) }) else it
+                    },
+            )
+
+        val back = reducer.swapExercise(withNewWeight, moved.id, catalogExercise(id = "ex"))
+
+        assertEquals(listOf(75.0, null), back.exercises[0].sets.map { it.weightKg })
     }
 
     @Test

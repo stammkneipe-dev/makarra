@@ -7,6 +7,7 @@ import Testing
 private let start = Date(timeIntervalSince1970: 1_796_000_000)
 
 private let rowJSON = #"{"id":"row","user_id":null,"name":"Row","muscle_group":"back","kind":"strength","video_url":null,"name_de": null, "instructions": [], "instructions_de": [], "image_count": 0,"created_at":"2026-12-01T00:00:00.000Z"}"#
+private let otherJSON = #"{"id":"other","user_id":null,"name":"Other","muscle_group":"chest","kind":"strength","video_url":null,"name_de": null, "instructions": [], "instructions_de": [], "image_count": 0,"created_at":"2026-12-01T00:00:00.000Z"}"#
 
 private func work(_ reps: Int = 8, _ kg: Double? = nil, done: Bool = false) -> WorkoutDraft.DraftSet {
     WorkoutDraft.DraftSet(id: UUID(), reps: reps, weightKg: kg, restSeconds: 90, done: done)
@@ -170,6 +171,33 @@ private func model(_ progression: String?) -> TrainingModel {
     )
 }
 
+/// Answers the progression of each catalog id from the map, like a gym with history for some exercises.
+private struct MappedProgressionTransport: HTTPTransport {
+    let bodies: [String: String]
+
+    func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        guard let url = request.url, url.path.hasPrefix("/api/exercises/"), url.path.hasSuffix("/progression"),
+              let id = url.pathComponents.dropFirst(3).first, let body = bodies[id],
+              let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)
+        else { throw URLError(.notConnectedToInternet) }
+        return (Data(body.utf8), response)
+    }
+}
+
+@MainActor
+private func swapModel(_ progressions: [String: String]) -> TrainingModel {
+    let transport = MappedProgressionTransport(bodies: progressions)
+    let login = LoginState(vault: Vault()) { tokens in APIClient(transport: transport, tokens: tokens) }
+    return TrainingModel(
+        app: login, store: MemoryStore(), notifier: Quiet(), activity: NoLiveActivity(), now: { start }, defaultRest: { 90 },
+        session: FakeWorkoutSession(), feedback: RecordingRestFeedback(), sleep: { try await Task.sleep(for: $0) }
+    )
+}
+
+private let addWeight75 = #"{"exercise_id":"row","suggestion":{"kind":"add_weight","weight_kg":75,"reps":8,"sets":3}}"#
+private let addWeight30 = #"{"exercise_id":"other","suggestion":{"kind":"add_weight","weight_kg":30,"reps":8,"sets":3}}"#
+private let noHistory = #"{"exercise_id":"other","suggestion":{"kind":"no_history","sets":3,"reps":8}}"#
+
 @MainActor
 struct PrefillModelTests {
     @Test func addedExerciseTakesTheSuggestedWeight() async throws {
@@ -178,6 +206,44 @@ struct PrefillModelTests {
         subject.addExercise(try MakarraJSON.decode(Exercise.self, from: Data(rowJSON.utf8)))
         await subject.settlePrefill()
         #expect(subject.draft?.exercises.first?.sets.map(\.weightKg) == [62.5, 62.5, 62.5])
+    }
+
+    @Test func swappedExerciseTakesItsOwnHintInsteadOfTheCarriedWeight() async throws {
+        let subject = swapModel(["row": addWeight75, "other": addWeight30])
+        subject.startFree()
+        subject.addExercise(try MakarraJSON.decode(Exercise.self, from: Data(rowJSON.utf8)))
+        await subject.settlePrefill()
+        let row = try #require(subject.draft?.exercises.first)
+        #expect(row.sets.map(\.weightKg) == [75, 75, 75])
+        subject.swapExercise(exerciseID: row.id, to: try MakarraJSON.decode(Exercise.self, from: Data(otherJSON.utf8)))
+        await subject.settlePrefill()
+        #expect(subject.draft?.exercises.first?.exerciseID == "other")
+        #expect(subject.draft?.exercises.first?.sets.map(\.weightKg) == [30, 30, 30])
+    }
+
+    @Test func swappedExerciseWithoutAHintClearsTheCarriedWeight() async throws {
+        let subject = swapModel(["row": addWeight75, "other": noHistory])
+        subject.startFree()
+        subject.addExercise(try MakarraJSON.decode(Exercise.self, from: Data(rowJSON.utf8)))
+        await subject.settlePrefill()
+        let row = try #require(subject.draft?.exercises.first)
+        #expect(row.sets.map(\.weightKg) == [75, 75, 75])
+        subject.swapExercise(exerciseID: row.id, to: try MakarraJSON.decode(Exercise.self, from: Data(otherJSON.utf8)))
+        await subject.settlePrefill()
+        #expect(subject.draft?.exercises.first?.exerciseID == "other")
+        #expect(subject.draft?.exercises.first?.sets.allSatisfy { $0.weightKg == nil } == true)
+    }
+
+    @Test func splitSwapFillsOpenSetsAndKeepsDoneWeights() async throws {
+        let subject = swapModel(["row": addWeight75, "other": addWeight30])
+        subject.startFree()
+        subject.addExercise(try MakarraJSON.decode(Exercise.self, from: Data(rowJSON.utf8)))
+        await subject.settlePrefill()
+        let row = try #require(subject.draft?.exercises.first)
+        await subject.toggleSet(exerciseID: row.id, setID: row.sets[0].id, at: start)
+        subject.swapExercise(exerciseID: row.id, to: try MakarraJSON.decode(Exercise.self, from: Data(otherJSON.utf8)))
+        await subject.settlePrefill()
+        #expect(subject.draft?.exercises.map { $0.sets.map(\.weightKg) } == [[75], [30, 30]])
     }
 
     @Test func offlineLeavesTheWeightsEmpty() async throws {

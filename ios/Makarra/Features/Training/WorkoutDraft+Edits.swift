@@ -101,7 +101,7 @@ extension WorkoutDraft {
         if original.replacesExerciseID == exercise.id {
             if mergeBack(at: index, to: exercise) { return true }
         }
-        let open = original.sets.filter { !$0.done }
+        let open = original.sets.filter { !$0.done }.map(clearingCarriedWeight)
         if original.sets.allSatisfy({ !$0.done }) {
             exercises[index] = original.replacing(with: exercise)
             return true
@@ -154,8 +154,8 @@ extension WorkoutDraft {
         let done = exercises[target]
         let merged = DraftExercise(
             id: done.id, exerciseID: done.exerciseID, name: done.name, notes: done.notes,
-            sets: done.sets + original.sets, equipmentRaw: exercise.equipmentRaw, superset: original.superset ?? done.superset,
-            roundOffset: done.roundOffset, replacesExerciseID: nil
+            sets: done.sets + original.sets.map(clearingCarriedWeight), equipmentRaw: exercise.equipmentRaw,
+            superset: original.superset ?? done.superset, roundOffset: done.roundOffset, replacesExerciseID: nil
         )
         exercises.remove(at: target)
         exercises[index - 1] = merged
@@ -173,6 +173,14 @@ extension WorkoutDraft {
     }
 }
 
+/// The new exercise starts without the old exercise's carried weight; done sets keep theirs.
+private func clearingCarriedWeight(_ set: WorkoutDraft.DraftSet) -> WorkoutDraft.DraftSet {
+    guard !set.done else { return set }
+    var cleared = set
+    cleared.weightKg = nil
+    return cleared
+}
+
 extension WorkoutDraft.DraftExercise {
     var isCardio: Bool { sets.contains { $0.cardio != nil } }
     /// A time exercise (ADR-016): its sets hold seconds.
@@ -183,8 +191,8 @@ extension WorkoutDraft.DraftExercise {
     func replacing<Row: ExerciseRow>(with exercise: Row) -> Self {
         WorkoutDraft.DraftExercise(
             id: id, exerciseID: exercise.id, name: exercise.displayName, notes: notes,
-            sets: sets, equipmentRaw: exercise.equipmentRaw, superset: superset, roundOffset: roundOffset,
-            replacesExerciseID: replacesExerciseID == exercise.id ? nil : replacesExerciseID
+            sets: sets.map(clearingCarriedWeight), equipmentRaw: exercise.equipmentRaw, superset: superset,
+            roundOffset: roundOffset, replacesExerciseID: replacesExerciseID == exercise.id ? nil : replacesExerciseID
         )
     }
 

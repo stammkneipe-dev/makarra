@@ -177,7 +177,8 @@ struct ExerciseSwapTests {
         #expect(current.exercises[0].exerciseID == "other")
         #expect(current.exercises[0].name == "Schrägbank")
         #expect(current.exercises[0].superset == 2)
-        #expect(current.exercises[0].sets == entry.sets)
+        let cleared = entry.sets.map { set in var copy = set; copy.weightKg = nil; return copy }
+        #expect(current.exercises[0].sets == cleared)
         #expect(current.exercises[1] == neighbor)
         #expect(current.planID == "plan-1")
     }
@@ -197,7 +198,9 @@ struct ExerciseSwapTests {
         #expect(current.exercises[0].sets.map(\.done) == [true])
         #expect(current.exercises[0].superset == nil)
         #expect(current.exercises[1].exerciseID == "other")
-        #expect(current.exercises[1].sets == open)
+        let clearedOpen = open.map { set in var copy = set; copy.weightKg = nil; return copy }
+        #expect(current.exercises[1].sets == clearedOpen)
+        #expect(current.exercises[0].sets[0].weightKg == done.weightKg)
         #expect(current.exercises[1].superset == 1)
         #expect(current.exercises[1].replacesExerciseID == "old")
         #expect(current.planID == "plan-1")
@@ -309,6 +312,39 @@ struct ExerciseSwapTests {
         #expect(mergedBack)
         #expect(split.exercises.count == 2)
         #expect(split.exercises[0].equipment == .barbell)
+    }
+
+    @Test func openWeightsClearOnSwapIncludingWarmupsAndZero() throws {
+        var warmup = liveSet(false)
+        warmup.warmup = true
+        var zero = liveSet(false)
+        zero.weightKg = 0
+        var inPlace = try draft(sets: [warmup, liveSet(false), zero])
+        let entry = inPlace.exercises[0]
+        let inPlaceSwap = inPlace.swapExercise(exerciseID: entry.id, to: catalogExercise())
+        #expect(inPlaceSwap)
+        #expect(inPlace.exercises[0].sets.map(\.weightKg) == [nil, nil, nil])
+
+        var split = try draft(sets: [liveSet(true), warmup, zero])
+        let splitEntry = split.exercises[0]
+        let splitSwap = split.swapExercise(exerciseID: splitEntry.id, to: catalogExercise())
+        #expect(splitSwap)
+        #expect(split.exercises[0].sets.map(\.weightKg) == [100])
+        #expect(split.exercises[1].sets.map(\.weightKg) == [nil, nil])
+    }
+
+    @Test func swappingBackClearsTheNewExercisesWeightFromOpenSets() throws {
+        var current = try draft(sets: [liveSet(true), liveSet(false)])
+        let entry = current.exercises[0]
+        let swapped = current.swapExercise(exerciseID: entry.id, to: catalogExercise())
+        #expect(swapped)
+        let movedID = current.exercises[1].id
+        for index in current.exercises[1].sets.indices {
+            current.exercises[1].sets[index].weightKg = 30
+        }
+        let back = current.swapExercise(exerciseID: movedID, to: catalogExercise("old", "Bankdrücken"))
+        #expect(back)
+        #expect(current.exercises[0].sets.map(\.weightKg) == [100, nil])
     }
 
     @Test func nothingOpenOrTheSameExerciseChangesNothing() throws {
