@@ -1,0 +1,1 @@
+Gyms wechseln, umbenennen und Geräte sowie Gewichtsbereiche direkt verwalten. Das aktive Gym bleibt oben sichtbar.
