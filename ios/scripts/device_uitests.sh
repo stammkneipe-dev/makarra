@@ -18,8 +18,8 @@ usage() {
 Usage: ios/scripts/device_uitests.sh --udid <UDID> [--only-testing <Target/Class[/test]>]... [--allow-provisioning-updates]
 
 Runs xcodebuild test with scheme MakarraDeviceUITests and configuration DeviceTest on the
-explicitly allowed physical iPhone. DerivedData, the xcresult and failure attachments go to
-ios/build/ios-device/<timestamp>/.
+explicitly allowed physical iPhone. Each run has its own results in ios/build/ios-device/<timestamp>/.
+DeviceTest reuses ios/build/ios-device/DerivedData/ in this worktree.
 EOF
 }
 
@@ -95,6 +95,11 @@ command -v xcodegen >/dev/null || die "xcodegen not found"
 command -v xcrun >/dev/null || die "xcrun not found"
 command -v xcodebuild >/dev/null || die "xcodebuild not found"
 
+cd "$ios_dir"
+source scripts/test-lock.sh
+exec 9>>"${TMPDIR:-/tmp}/makarra-iphone-$udid.lock"
+/usr/bin/lockf -st 0 9 || die "test iPhone busy, check the existing run"
+
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/makarra-device-check.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
@@ -156,7 +161,6 @@ if not any(value.lower() == "enabled" for value in developer_modes):
 print(f"device_uitests.sh: device {udid} is paired and Developer Mode is enabled")
 PY
 
-cd "$ios_dir"
 xcodegen generate --spec project.yml --quiet
 
 stamp="$(date +%Y%m%d-%H%M%S)"
@@ -165,7 +169,7 @@ if [ -e "$run_dir" ]; then
     run_dir="$run_dir-$$"
 fi
 mkdir -p "$run_dir"
-derived_data="$run_dir/DerivedData"
+derived_data="$ios_dir/build/ios-device/DerivedData"
 result_bundle="$run_dir/MakarraDeviceUITests.xcresult"
 attachments="$run_dir/attachments"
 echo "device_uitests.sh: artifacts in $run_dir"
@@ -179,20 +183,22 @@ cmd=(
     -parallel-testing-enabled NO
     -derivedDataPath "$derived_data"
     -resultBundlePath "$result_bundle"
-    -quiet
 )
 if [ "$allow_provisioning_updates" = "1" ]; then
     cmd+=(-allowProvisioningUpdates)
 fi
-for target in "${only_testing[@]}"; do
-    cmd+=("-only-testing:$target")
-done
+if [ "${#only_testing[@]}" -gt 0 ]; then
+    for target in "${only_testing[@]}"; do
+        cmd+=("-only-testing:$target")
+    done
+fi
 
 set +e
-"${cmd[@]}"
+/usr/bin/python3 -B scripts/xcode_test.py "${cmd[@]}"
 status=$?
 set -e
 
+if [ "$status" -eq 124 ]; then exit "$status"; fi
 if [ ! -d "$result_bundle" ]; then
     die "xcodebuild produced no xcresult (exit $status)"
 fi
@@ -201,7 +207,10 @@ summary="$(xcrun xcresulttool get test-results summary --path "$result_bundle" -
 if [ -n "$summary" ]; then
     printf '%s\n' "$summary"
 fi
-if [ "$status" -eq 0 ] && [ -n "$summary" ]; then
+if [ "$status" -eq 0 ] && [ -z "$summary" ]; then
+    die "xcresulttool returned no test summary"
+fi
+if [ "$status" -eq 0 ]; then
     printf '%s' "$summary" | /usr/bin/python3 -c '
 import json, sys
 try:
@@ -210,7 +219,7 @@ except Exception:
     sys.exit(1)
 print("device_uitests.sh: %s passed, %s failed, %s skipped" % (
     summary.get("passedTests", 0), summary.get("failedTests", 0), summary.get("skippedTests", 0)))
-sys.exit(0 if summary.get("result") == "Passed" else 1)
+sys.exit(0 if summary.get("result") == "Passed" and summary.get("passedTests", 0) > 0 else 1)
 ' || status=1
 fi
 

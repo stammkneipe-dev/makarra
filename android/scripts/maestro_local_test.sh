@@ -7,6 +7,11 @@ runner="$script_dir/maestro_local.sh"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/makarra-maestro-runner.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
+export TMPDIR="$tmp"
+export JAVA_HOME="$tmp/jdk"
+mkdir -p "$JAVA_HOME/bin"
+printf '#!/bin/sh\necho "openjdk version \\"21.0.1\\""\n' > "$JAVA_HOME/bin/java"
+chmod +x "$JAVA_HOME/bin/java"
 apk="$tmp/fake.apk"
 : > "$apk"
 id_file="$tmp/package-id"
@@ -49,6 +54,7 @@ export FAKE_ADB_LOG="$adb_log"
 export FAKE_MAESTRO_LOG="$maestro_log"
 export MAKARRA_MAESTRO_APK="$apk"
 export MAKARRA_MAESTRO_ARTIFACTS="$tmp/artifacts"
+export MAKARRA_PIXEL_SERIAL=PIXEL6TEST
 export MAESTRO_BIN="$tmp/maestro"
 export ADB="$tmp/adb"
 export AAPT2="$tmp/aapt2"
@@ -114,8 +120,24 @@ fi
 printf 'ok   missing-area
 '
 
+# Fail closed on a different physical phone, even when it is the only one.
+printf 'List of devices attached\nOTHER\tdevice model:Pixel_6 device:oriole transport_id:1\n' > "$devices_file"
+run_expect_fail wrong-serial "MAKARRA_PIXEL_SERIAL"
+printf 'List of devices attached\nPIXEL6TEST\tdevice model:Pixel_7 device:panther transport_id:1\n' > "$devices_file"
+run_expect_fail wrong-model "Pixel 6"
+printf 'List of devices attached\nPIXEL6TEST\tdevice model:Pixel_6 device:oriole transport_id:1\n' > "$devices_file"
+MAKARRA_PIXEL_SERIAL="" run_expect_fail missing-serial "MAKARRA_PIXEL_SERIAL"
+
+# Lock the same private path as the real runner. A second run cannot install.
+(
+    fail() { printf '%s\n' "$*" >&2; exit 1; }
+    source "$script_dir/maestro_device.sh"
+    lock_maestro
+    run_expect_fail busy "Maestro-Sperre"
+)
+
 # 5. Ein Gerät: installiert nur die Test-APK und ruft Maestro lokal mit dem Flow-Ordner auf.
-printf 'List of devices attached\nPIXEL6TEST\tdevice product:a model:Pixel_6 device:a transport_id:1\n' > "$devices_file"
+printf 'List of devices attached\nPIXEL6TEST\tdevice product:oriole model:Pixel_6 device:oriole transport_id:1\n' > "$devices_file"
 : > "$adb_log"
 : > "$maestro_log"
 if ! "$runner" >"$tmp/happy.out" 2>"$tmp/happy.err"; then

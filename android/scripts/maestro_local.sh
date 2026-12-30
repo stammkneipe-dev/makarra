@@ -21,6 +21,12 @@ fail() {
     exit 1
 }
 
+build=0
+if [ "${1:-}" = "--build" ]; then
+    build=1
+    shift
+fi
+
 case "${1:-}" in
     -h|--help)
         cat <<'EOF'
@@ -33,7 +39,7 @@ Aufruf:
   mise run android-maestro -- --help
 
 Ablauf des Tasks:
-  1. baut :app:assembleFossMaestro (isolierte Test-APK, App-ID dev.stammkneipe.makarra.maestro)
+  1. prüft Seriennummer und Modell des Pixel 6 und baut :app:assembleFossMaestro (isolierte Test-APK, App-ID dev.stammkneipe.makarra.maestro)
   2. prüft die App-ID/Launcher-Activity der APK und genau ein Gerät im Zustand "device"
   3. installiert nur die Test-APK und startet Maestro ausschließlich lokal
   4. legt Fehler-Screenshots/Logs unter android/build/maestro/<zeitstempel>/ ab
@@ -43,6 +49,7 @@ der gemeinsame Subflow android/maestro/subflows/launch.yaml übergibt scene=<are
 Weitere Bereiche: einen Ordner mit scene.json + Flow-YAML anlegen; keine Kotlin-Änderung nötig.
 
 Umgebungsvariablen:
+  MAKARRA_PIXEL_SERIAL      vorher geprüfte Seriennummer des Pixel 6 (Pflicht)
   MAKARRA_MAESTRO_APK       anderer APK-Pfad (muss die Test-App-ID haben)
   MAKARRA_MAESTRO_FLOWS     anderer Flow-Ordner
   MAKARRA_MAESTRO_ARTIFACTS anderer lokaler Ausgabeordner
@@ -75,7 +82,6 @@ if [ "${#areas[@]}" -gt 0 ]; then
     done
 fi
 
-[ -f "$apk" ] || fail "Test-APK fehlt: $apk. Zuerst 'mise run android-maestro' oder 'cd android && ./gradlew :app:assembleFossMaestro' ausführen."
 [ -d "$flows_dir" ] || fail "Flow-Ordner fehlt: $flows_dir"
 flows=()
 if [ "${#areas[@]}" -gt 0 ]; then
@@ -91,6 +97,10 @@ else
 fi
 [ "${#flows[@]}" -gt 0 ] || fail "Keine Maestro-Flows unter $flows_dir/<area>/ gefunden."
 
+if [ -z "${ANDROID_HOME:-}" ] && [ -d "$HOME/Library/Android/sdk" ]; then
+    export ANDROID_HOME="$HOME/Library/Android/sdk"
+fi
+
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
 adb_bin="${ADB:-$sdk/platform-tools/adb}"
 aapt2_bin="${AAPT2:-}"
@@ -104,6 +114,17 @@ fi
 [ -x "$adb_bin" ] || fail "adb nicht gefunden oder nicht ausführbar: $adb_bin (ANDROID_HOME/ADB prüfen)."
 [ -x "$aapt2_bin" ] || fail "aapt2 nicht gefunden oder nicht ausführbar: ${aapt2_bin:-<leer>} (Android SDK build-tools 36.0.0 prüfen)."
 
+source "$script_dir/maestro_device.sh"
+lock_maestro
+if [ "$build" = 1 ]; then
+    select_pixel
+    use_java_21
+    if [ "${MAKARRA_MAESTRO_SKIP_BUILD:-0}" != 1 ]; then
+        (cd "$android_dir" && ./gradlew --console=plain -q :app:assembleFossMaestro 9>&-)
+    fi
+fi
+[ -f "$apk" ] || fail "Test-APK fehlt: $apk. Zuerst mise run android-maestro ausführen."
+
 badging="$("$aapt2_bin" dump badging "$apk" 2>&1)" || fail "APK nicht lesbar: $apk"
 package_id="$(printf '%s\n' "$badging" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -n 1)"
 [ -n "$package_id" ] || fail "App-ID der APK nicht lesbar: $apk"
@@ -115,24 +136,8 @@ if [ "$launch_activity" != "$expected_activity" ]; then
     fail "Falsche Launcher-Activity in $apk: '$launch_activity', erwartet '$expected_activity'. Nichts installiert."
 fi
 
-set +e
-devices_out="$("$adb_bin" devices -l 2>&1)"
-devices_status=$?
-set -e
-[ "$devices_status" -eq 0 ] || fail "adb devices fehlgeschlagen: $devices_out"
-serials=()
-while IFS= read -r serial; do
-    [ -n "$serial" ] && serials+=("$serial")
-done < <(printf '%s\n' "$devices_out" | awk '$2 == "device" { print $1 }')
-if [ "${#serials[@]}" -eq 0 ]; then
-    printf '%s\n' "$devices_out" >&2
-    fail "Kein nutzbares Android-Gerät im Zustand 'device' verbunden. Nichts installiert."
-fi
-if [ "${#serials[@]}" -gt 1 ]; then
-    printf 'Gefundene Geräte: %s\n' "${serials[*]}" >&2
-    fail "Mehrdeutige Geräteauswahl (${#serials[@]} Geräte). Genau ein Gerät verbinden; nichts installiert."
-fi
-serial="${serials[0]}"
+select_pixel
+if [ "$build" = 0 ]; then use_java_21; fi
 
 if [ -n "${MAESTRO_BIN:-}" ]; then
     maestro="$MAESTRO_BIN"
@@ -159,18 +164,6 @@ else
         unzip -q "$maestro_zip" -d "$maestro_cache"
     fi
     [ -x "$maestro" ] || fail "Maestro-Binary fehlt nach Einrichtung: $maestro"
-fi
-
-java_is_21() {
-    [ -n "${1:-}" ] && [ -x "$1/bin/java" ] && "$1/bin/java" -version 2>&1 | head -n 1 | grep -q '"21\.'
-}
-if ! java_is_21 "${JAVA_HOME:-}"; then
-    for candidate in "$HOME/.local/share/mise/installs/java"/temurin-21* "$HOME/.local/share/mise/installs/java"/*21* "/Applications/Android Studio.app/Contents/jbr/Contents/Home"; do
-        if java_is_21 "$candidate"; then
-            export JAVA_HOME="$candidate"
-            break
-        fi
-    done
 fi
 
 printf 'maestro: Gerät %s, Test-App %s, %s Flow(s), Maestro %s\n' "$serial" "$package_id" "${#flows[@]}" "$maestro_version"
