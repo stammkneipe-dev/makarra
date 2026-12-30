@@ -331,6 +331,12 @@ private final class DemoGyms: Sendable {
         seedIfNeeded()
         let method = request.httpMethod ?? "GET"
         let payload = jsonObject(request.httpBody)
+        if method == "POST" || method == "PATCH", let name = payload["name"] as? String {
+            let editing = method == "PATCH" ? segments.last : nil
+            if records.withLock({ $0.contains { $0.id != editing && $0.name == name } }) {
+                return (409, #"{"error":{"code":"conflict","message":"Name taken.","details":{"reason":"name_taken"}}}"#)
+            }
+        }
         switch method {
         case "GET" where segments == ["api", "gyms"]:
             return (200, listBody())

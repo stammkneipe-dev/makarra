@@ -1,179 +1,200 @@
 import SwiftUI
 
-/// Gym profiles (#291): the user's gyms or home locations, their equipment, and which one is active.
 struct GymsView: View {
     let app: LoginState
     @State private var editor: GymEditor?
     @State private var deleting: Gym?
-    @State private var actionError: APIError?
-    @State private var preferenceNotice: GymPreferenceNotice?
+    @State private var deletingInProgress = false
+    @State private var error: String?
+
+    private var store: GymStore { app.gymStore }
 
     var body: some View {
         List {
-            Section {
-                if app.gymStore.gyms.isEmpty {
-                    Text("Noch kein Gym gespeichert.")
-                        .typeRole(.body)
-                        .foregroundStyle(Color.inkSecondary)
-                } else {
-                    Button(action: clearPreference) { preferenceRow }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("gym.preference.none")
+            if let active = store.active {
+                activeStudio(active)
+            } else if !store.gyms.isEmpty {
+                Section {
+                    Label("Keine Präferenz", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(Color.kraftInk)
+                        .font(.headline)
+                } footer: {
+                    Text("Nichts wird bevorzugt; alle Übungen bleiben sichtbar.")
                 }
-                ForEach(app.gymStore.gyms) { gym in
-                    Button { activate(gym) } label: { row(gym) }
-                        .buttonStyle(.plain)
-                        .swipeActions(edge: .trailing) {
-                            Button(role: .destructive) { deleting = gym } label: {
-                                Label("Löschen", systemImage: "trash")
-                            }
-                            Button { editor = .existing(gym) } label: {
-                                Label("Bearbeiten", systemImage: "pencil")
-                            }
-                            .tint(Color.kraftInk)
-                        }
+                .listRowBackground(Color.surface)
+            }
+            if case .failed(let reason) = store.phase {
+                Section {
+                    Text(reason.userMessage)
+                    Button("Erneut versuchen") { Task { await store.load(using: app) } }
                 }
-                Button { editor = .new } label: {
-                    Label("Studio hinzufügen", systemImage: "plus")
-                        .frame(minHeight: 44)
-                }
-                .accessibilityIdentifier("gym.add")
-            } footer: {
-                Text("Das aktive Gym bevorzugt seine Geräte in der Übungsauswahl und bei Tauschvorschlägen.")
-                    .typeRole(.caption)
-                    .foregroundStyle(Color.inkTertiary)
+            } else if case .loaded = store.phase {
+                otherStudios
             }
         }
+        .disabled(store.switching || deletingInProgress)
         .scrollContentBackground(.hidden)
         .background(Color.paper)
         .navigationTitle("Studio")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await app.gymStore.load(using: app) }
-        .refreshable { _ = await app.gymStore.reload(using: app) }
+        .task { await store.load(using: app) }
+        .refreshable { _ = await store.reload(using: app) }
         .overlay {
-            if case .loading = app.gymStore.phase {
-                ProgressView()
-            }
+            if case .loading = store.phase { ProgressView() }
         }
         .sheet(item: $editor) { editor in
-            GymStudioEditor(app: app, gym: editor.gym)
+            GymStudioEditor(app: app, gym: editor.gym, page: editor.page)
         }
-        .confirmationDialog(
-            "Studio löschen?",
-            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-            titleVisibility: .visible
-        ) {
+        .confirmationDialog("Studio löschen?", item: $deleting, titleVisibility: .visible) { gym in
             Button("Löschen", role: .destructive) {
-                if let gym = deleting { Task { await delete(gym) } }
+                deletingInProgress = true
+                Task {
+                    defer { deletingInProgress = false }
+                    error = await store.delete(id: gym.id, using: app)?.userMessage
+                }
             }
-        } message: {
-            Text("Die Übungen bleiben; nur dieses Studio und seine Geräteliste verschwinden.")
+        } message: { gym in
+            Text("„\(gym.name)“ und seine Ausstattung werden gelöscht. Deine Übungen bleiben erhalten.")
         }
-        .alert("Fehler", item: $actionError) { _ in
+        .alert("Fehler", item: $error) { _ in
             Button("OK", role: .cancel) {}
-        } message: { error in
-            Text(error.userMessage)
-        }
-        .alert(
-            "Fehler",
-            isPresented: Binding(get: { preferenceNotice != nil }, set: { if !$0 { preferenceNotice = nil } }),
-            presenting: preferenceNotice
-        ) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { notice in
-            Text(notice.message)
+        } message: { message in
+            Text(message)
         }
     }
 
-    /// "Keine Präferenz" clears the active gym through DELETE /api/gyms/active; gyms stay saved.
-    private var preferenceRow: some View {
-        HStack(spacing: Theme.Space.cardGap) {
-            VStack(alignment: .leading, spacing: Theme.Space.unit) {
-                Text("Keine Präferenz")
-                    .typeRole(.body)
-                    .foregroundStyle(Color.ink)
-                Text("Nichts wird bevorzugt; alle Übungen bleiben sichtbar.")
-                    .typeRole(.caption)
-                    .foregroundStyle(Color.inkTertiary)
+    private func activeStudio(_ gym: Gym) -> some View {
+        Section {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                    Label("Aktives Studio", systemImage: "checkmark.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.kraftInk)
+                    Text(gym.name)
+                        .font(.title.bold())
+                        .foregroundStyle(Color.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                actions(gym)
             }
-            Spacer(minLength: Theme.Space.row)
-            if app.gymStore.active == nil {
-                Image(systemName: "checkmark.circle.fill")
+            .padding(.vertical, Theme.Space.row)
+            .listRowBackground(Color.kraftSoft)
+            ForEach(GymPage.shortcuts) { page in
+                Button { editor = GymEditor(gym: gym, page: page) } label: {
+                    GymShortcut(page: page, detail: page.summary(gym)) {
+                        Image(systemName: "chevron.forward")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color.inkTertiary)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("gym.\(page.rawValue)")
+            }
+        } footer: {
+            Text("Das aktive Gym bevorzugt seine Geräte in der Übungsauswahl und bei Tauschvorschlägen.")
+                .font(.footnote)
+                .foregroundStyle(Color.inkSecondary)
+        }
+        .listRowBackground(Color.surface)
+    }
+
+    private var otherStudios: some View {
+        let others = store.gyms.filter { !$0.active }
+        return Section {
+            if store.gyms.isEmpty {
+                Text("Noch kein Gym gespeichert.")
+                    .foregroundStyle(Color.inkSecondary)
+            }
+            ForEach(others) { gym in
+                HStack(spacing: Theme.Space.row) {
+                    Button { switchTo(gym) } label: {
+                        VStack(alignment: .leading, spacing: Theme.Space.unit) {
+                            Text(gym.name).font(.headline).foregroundStyle(Color.ink)
+                            Text(GymPage.equipment.summary(gym))
+                                .font(.subheadline)
+                                .foregroundStyle(Color.inkSecondary)
+                            Label("Aktivieren", systemImage: "arrow.triangle.2.circlepath")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Color.kraftInk)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .padding(.vertical, Theme.Space.unit)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("gym.activate.\(gym.id)")
+                    actions(gym)
+                }
+                .swipeActions(allowsFullSwipe: false) {
+                    Button("Löschen", systemImage: "trash", role: .destructive) { deleting = gym }
+                    Button("Bearbeiten", systemImage: "pencil") { editor = GymEditor(gym: gym, page: .overview) }
+                        .tint(Color.kraftInk)
+                }
+            }
+            if store.active != nil {
+                Button { switchTo(nil) } label: {
+                    Label("Keine Präferenz", systemImage: "circle.dashed")
+                        .font(.body)
+                        .foregroundStyle(Color.kraftInk)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("gym.preference.none")
+            }
+            Button { editor = GymEditor(gym: nil, page: .overview) } label: {
+                Label("Studio hinzufügen", systemImage: "plus")
+                    .font(.body)
                     .foregroundStyle(Color.kraftInk)
-                    .accessibilityLabel(Text("Aktiv"))
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("gym.add")
+        } header: {
+            if store.active != nil {
+                Text("Studio wechseln").font(.headline).foregroundStyle(Color.inkSecondary)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(.rect)
+        .listRowBackground(Color.surface)
     }
 
-    private func row(_ gym: Gym) -> some View {
-        HStack(spacing: Theme.Space.cardGap) {
-            VStack(alignment: .leading, spacing: Theme.Space.unit) {
-                Text(gym.name)
-                    .typeRole(.body)
-                    .foregroundStyle(Color.ink)
-                Text(equipmentCaption(gym))
-                    .typeRole(.caption)
-                    .foregroundStyle(Color.inkTertiary)
-            }
-            Spacer(minLength: Theme.Space.row)
-            if gym.active {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Color.kraftInk)
-                    .accessibilityLabel(Text("Aktiv"))
-            }
+    private func actions(_ gym: Gym) -> some View {
+        Menu {
+            Button("Umbenennen", systemImage: "pencil") { editor = GymEditor(gym: gym, page: .rename) }
+            Button("Bearbeiten", systemImage: "slider.horizontal.3") { editor = GymEditor(gym: gym, page: .overview) }
+            Button("Löschen", systemImage: "trash", role: .destructive) { deleting = gym }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .font(.title2)
+                .foregroundStyle(Color.ink)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(.rect)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(.rect)
+        .buttonStyle(.borderless)
+        .accessibilityLabel("Optionen für \(gym.name)")
+        .accessibilityIdentifier("gym.menu.\(gym.id)")
     }
 
-    /// Detail labels when this app saved them; otherwise the coarse list an older response still sends.
-    private func equipmentCaption(_ gym: Gym) -> String {
-        if !gym.equipmentDetail.isEmpty {
-            return gym.equipmentDetail.map { String(localized: $0.label) }.joined(separator: " · ")
-        }
-        return gym.equipment.isEmpty
-            ? String(localized: "Keine Geräte gespeichert")
-            : gym.equipment.map { String(localized: $0.label) }.joined(separator: " · ")
-    }
-
-    private func activate(_ gym: Gym) {
-        guard !gym.active else { return }
+    private func switchTo(_ gym: Gym?) {
         Task {
-            let result = await app.gymStore.activate(id: gym.id, using: app)
-            if let notice = GymPreferenceNotice(result) { preferenceNotice = notice }
+            let result: GymStore.PreferenceResult
+            if let gym {
+                result = await store.activate(id: gym.id, using: app)
+            } else {
+                result = await store.clearActive(using: app)
+            }
+            error = GymPreferenceNotice(result)?.message
         }
-    }
-
-    private func clearPreference() {
-        guard app.gymStore.active != nil else { return }
-        Task {
-            let result = await app.gymStore.clearActive(using: app)
-            if let notice = GymPreferenceNotice(result) { preferenceNotice = notice }
-        }
-    }
-
-    private func delete(_ gym: Gym) async {
-        if let error = await app.gymStore.delete(id: gym.id, using: app) { actionError = error }
     }
 }
 
-/// What the editor sheet is for; the id keeps one sheet per gym.
-private enum GymEditor: Identifiable {
-    case new
-    case existing(Gym)
-
-    var id: String {
-        switch self {
-        case .new: "new"
-        case .existing(let gym): gym.id
-        }
-    }
-
-    var gym: Gym? {
-        if case .existing(let gym) = self { gym } else { nil }
-    }
+private struct GymEditor: Identifiable {
+    let id = UUID()
+    let gym: Gym?
+    let page: GymPage
 }
-
-
