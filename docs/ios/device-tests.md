@@ -59,6 +59,10 @@ TestFlight, and App Store configuration and schemes are unchanged.
 
 ## Run
 
+Reserve the phone first. Check the exact allowlisted UDID with `xcrun devicectl list devices`.
+Unlock the test phone and enable UI Automation in Developer settings. If another agent
+owns it, record the blocker. Keep the simulator gate separate.
+
 From the repository root:
 
 ```bash
@@ -98,10 +102,16 @@ xcodebuild test -project Makarra.xcodeproj -scheme MakarraDeviceUITests \
 Artifacts stay inside the worktree and are gitignored:
 
 ```
-ios/build/ios-device/<timestamp>/DerivedData/
+ios/build/ios-device/DerivedData/               # incremental DeviceTest build
+ios/build/ios-device/<timestamp>/MakarraDeviceUITests.log
 ios/build/ios-device/<timestamp>/MakarraDeviceUITests.xcresult
 ios/build/ios-device/<timestamp>/attachments/   # failure attachments on failure
 ```
+
+Device runs share a worktree lock with simulator tests. A second lock protects the same
+UDID across worktrees using the same temporary directory. See [timeouts and logs](local-tests.md).
+If automation times out before a test starts, check the phone and Developer settings
+before retrying. An interrupted run can leave an incomplete result bundle.
 
 Failure attachments are exported with
 `xcrun xcresulttool export attachments --only-failures`. The script exits non-zero if

@@ -3,8 +3,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/../ios"
+source scripts/test-lock.sh
 xcodegen generate --spec project.yml --quiet
-mkdir -p build
 run="$(mktemp -d "$PWD/build/navigation.XXXXXX")"
 bundle="$run/Navigation.xcresult"
 echo "ios-ui: $bundle"
@@ -30,9 +30,9 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 xcrun simctl bootstatus "$device" -b
 xcrun simctl ui "$device" appearance dark
-xcodebuild test -quiet -project Makarra.xcodeproj -scheme MakarraUITests \
+/usr/bin/python3 -B scripts/xcode_test.py xcodebuild test -project Makarra.xcodeproj -scheme MakarraUITests \
     -configuration Debug -destination "id=$device" -parallel-testing-enabled NO \
-    -derivedDataPath build/NavigationDerivedData -resultBundlePath "$bundle" \
+    -derivedDataPath build/DerivedData -resultBundlePath "$bundle" \
     -only-testing:MakarraUITests/NavigationUITests \
     -only-testing:MakarraUITests/PlanEmptyScreenshotsUITests/testSelectingADayKeepsTheEmptyState \
     -only-testing:MakarraUITests/FirstRunUITests/testReopensFromSettings \

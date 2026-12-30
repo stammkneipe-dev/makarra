@@ -2,16 +2,21 @@
 
 Nur lokal, für genau ein verbundenes Gerät (Henry: Pixel 6, Android 17). Keine CI, kein Emulator, keine Cloud, keine Änderung an Release- oder normalem Debug-Verhalten.
 
-## Aufruf
+## Start
+
+1. Prüfe mit `adb devices -l`, dass genau ein Gerät im Zustand `device` steht. Gleiche die Seriennummer mit dem freigegebenen Pixel 6 ab. Die Zeile muss `model:Pixel_6` und `device:oriole` enthalten.
+2. Kläre vorab, dass das Gerät frei ist. Setze `MAKARRA_PIXEL_SERIAL` auf die bestätigte Seriennummer. Verwende keinen automatisch gewählten ersten Treffer.
+3. Starte genau einen Task. Der lokale und der Live-Runner teilen sich eine Sperre. Beide prüfen das Gerät vor Gradle und erneut vor dem Einsatz der APK.
 
 ```bash
+export MAKARRA_PIXEL_SERIAL='<bestätigte Seriennummer>'
 mise run android-maestro                      # alle Bereiche unter android/maestro/flows/<area>/
 mise run android-maestro -- live-set-entry    # nur einen Bereich
 mise run android-maestro -- -- live-set-entry # ebenso mit explizitem Trenner
 mise run android-maestro -- --help
 ```
 
-Der Task `mise-tasks/android-maestro` baut `:app:assembleFossMaestro`, prüft APK-ID/Launcher und genau ein Gerät im Zustand `device` und startet `android/scripts/maestro_local.sh`. Voraussetzungen: JDK 21, Android SDK mit `platform-tools/adb` und `build-tools/36.0.0/aapt2`. Maestro muss nicht global installiert sein: der Runner nutzt die gepinnte offizielle Distribution `2.14.0` (SHA-256 `8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500`) aus `${TMPDIR:-/tmp}/makarra-maestro-2.14.0` oder `MAESTRO_BIN`. `MAESTRO_CLI_NO_ANALYTICS=1` ist gesetzt; kein `cloud`, `login` oder Upload.
+`mise run android-maestro` startet `android/scripts/maestro_local.sh --build`. Der Runner baut `:app:assembleFossMaestro` und prüft die APK-ID und die Launcher-Activity vor der Installation. Voraussetzungen: JDK 21, Android SDK mit `platform-tools/adb` und `build-tools/36.0.0/aapt2`. Maestro muss nicht global installiert sein: der Runner nutzt die gepinnte offizielle Distribution `2.14.0` (SHA-256 `8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500`) aus `${TMPDIR:-/tmp}/makarra-maestro-2.14.0` oder `MAESTRO_BIN`. `MAESTRO_CLI_NO_ANALYTICS=1` ist gesetzt; kein `cloud`, `login` oder Upload.
 
 ## Isolierte Test-APK
 

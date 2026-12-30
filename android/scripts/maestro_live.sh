@@ -60,7 +60,7 @@ Aufruf:
   mise run android-maestro-live -- --help
 
 Ablauf:
-  1. baut immer :app:assembleFossMaestroLive (bricht bei Build-Fehler ab, kein stale APK)
+  1. prüft das freigegebene Pixel 6 und baut immer :app:assembleFossMaestroLive (bricht bei Build-Fehler ab, kein stale APK)
   2. prüft fail-closed, dass wrangler.jsonc und alle Aufrufe lokal bleiben (--local, kein --remote)
   3. wendet alle Migrationen auf die lokale D1 unter <worktree>/.wrangler/state an
   4. seedet deterministischen Testnutzer, ft_-Token und einen Plan für heute in lokale D1
@@ -71,6 +71,7 @@ Ablauf:
   9. stoppt wrangler, entfernt adb reverse, Artefakte unter android/build/maestro-live/<ts>/
 
 Umgebungsvariablen:
+  MAKARRA_PIXEL_SERIAL            vorher geprüfte Seriennummer des Pixel 6 (Pflicht)
   MAKARRA_MAESTRO_LIVE_PORT       lokaler Port (Standard 8787)
   MAKARRA_MAESTRO_LIVE_STATE      lokales D1-Verzeichnis (Standard <worktree>/.wrangler/state)
   MAKARRA_MAESTRO_LIVE_APK        abweichender APK-Pfad (Build läuft trotzdem)
@@ -95,23 +96,17 @@ if [ -z "${ANDROID_HOME:-}" ] && [ -d "$HOME/Library/Android/sdk" ]; then
     export ANDROID_HOME="$HOME/Library/Android/sdk"
 fi
 
-java_is_21() {
-    [ -n "${1:-}" ] && [ -x "$1/bin/java" ] && "$1/bin/java" -version 2>&1 | head -n 1 | grep -q '"21\.'
-}
-if ! java_is_21 "${JAVA_HOME:-}"; then
-    for candidate in "$HOME/.local/share/mise/installs/java"/temurin-21* "$HOME/.local/share/mise/installs/java"/*21* "/Applications/Android Studio.app/Contents/jbr/Contents/Home"; do
-        if java_is_21 "$candidate"; then
-            export JAVA_HOME="$candidate"
-            break
-        fi
-    done
-fi
-if ! java_is_21 "${JAVA_HOME:-}"; then
-    fail "JDK 21 nicht gefunden. JAVA_HOME auf JDK 21 setzen (z. B. mise where java@temurin-21)."
-fi
+sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+adb_bin="${ADB:-$sdk/platform-tools/adb}"
+[ -x "$adb_bin" ] || fail "adb nicht gefunden oder nicht ausführbar: $adb_bin (ANDROID_HOME/ADB prüfen)."
+source "$script_dir/maestro_device.sh"
+lock_maestro
+select_pixel
+
+use_java_21
 
 printf 'maestro-live: baue :app:assembleFossMaestroLive\n'
-if ! (cd "$android_dir" && ./gradlew --console=plain -q :app:assembleFossMaestroLive); then
+if ! (cd "$android_dir" && ./gradlew --console=plain -q :app:assembleFossMaestroLive 9>&-); then
     fail "Build der Live-Test-APK (:app:assembleFossMaestroLive) fehlgeschlagen; kein Gerät berührt."
 fi
 [ -f "$apk" ] || fail "Live-Test-APK fehlt nach Build: $apk"
@@ -122,8 +117,6 @@ while IFS= read -r flow; do
 done < <(find "$flows_dir" -maxdepth 1 -type f -name '*.yaml' | sort)
 [ "${#flows[@]}" -gt 0 ] || fail "Keine Maestro-Flows unter $flows_dir gefunden."
 
-sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
-adb_bin="${ADB:-$sdk/platform-tools/adb}"
 aapt2_bin="${AAPT2:-}"
 if [ -z "$aapt2_bin" ]; then
     if [ -x "$sdk/build-tools/36.0.0/aapt2" ]; then
@@ -132,7 +125,6 @@ if [ -z "$aapt2_bin" ]; then
         aapt2_bin="$(find "$sdk/build-tools" -maxdepth 2 -type f -name aapt2 2>/dev/null | sort -V | tail -n 1 || true)"
     fi
 fi
-[ -x "$adb_bin" ] || fail "adb nicht gefunden oder nicht ausführbar: $adb_bin (ANDROID_HOME/ADB prüfen)."
 [ -x "$aapt2_bin" ] || fail "aapt2 nicht gefunden oder nicht ausführbar: ${aapt2_bin:-<leer>} (Android SDK build-tools 36.0.0 prüfen)."
 
 badging="$("$aapt2_bin" dump badging "$apk" 2>&1)" || fail "APK nicht lesbar: $apk"
@@ -151,24 +143,7 @@ case "$permissions" in
         ;;
 esac
 
-set +e
-devices_out="$("$adb_bin" devices -l 2>&1)"
-devices_status=$?
-set -e
-[ "$devices_status" -eq 0 ] || fail "adb devices fehlgeschlagen: $devices_out"
-serials=()
-while IFS= read -r serial; do
-    [ -n "$serial" ] && serials+=("$serial")
-done < <(printf '%s\n' "$devices_out" | awk '$2 == "device" { print $1 }')
-if [ "${#serials[@]}" -eq 0 ]; then
-    printf '%s\n' "$devices_out" >&2
-    fail "Kein nutzbares Android-Gerät im Zustand 'device' verbunden. Nichts installiert."
-fi
-if [ "${#serials[@]}" -gt 1 ]; then
-    printf 'Gefundene Geräte: %s\n' "${serials[*]}" >&2
-    fail "Mehrdeutige Geräteauswahl (${#serials[@]} Geräte). Genau ein Gerät verbinden; nichts installiert."
-fi
-serial="${serials[0]}"
+select_pixel
 
 if [ -n "${MAESTRO_BIN:-}" ]; then
     maestro="$MAESTRO_BIN"
