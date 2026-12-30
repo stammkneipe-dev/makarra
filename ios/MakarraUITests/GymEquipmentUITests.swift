@@ -1,6 +1,5 @@
 import XCTest
 
-/// ADR-038: the studio equipment screen in the demo, which saves without a Worker.
 @MainActor
 final class GymEquipmentUITests: XCTestCase {
     override func setUp() {
@@ -8,121 +7,158 @@ final class GymEquipmentUITests: XCTestCase {
     }
 
     func testSavingEquipmentShowsItOnTheStudio() {
-        let app = launch(style: "Light")
-        openEditor(app)
-        selectDumbbells(app)
-        save(app)
-        XCTAssertTrue(app.staticTexts["Keller"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Kurzhanteln"].waitForExistence(timeout: 5))
+        let app = launch(seeded: false)
+        tap(app, "gym.add")
+        let name = app.textFields["gym.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Keller\n")
+        tap(app, "gym.equipment")
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("Kurz")
+        tap(app, "gym.equipment.dumbbells")
+        XCTAssertFalse(app.buttons["gym.equipment.barbell"].exists)
+        let equipment = app.navigationBars["Ausstattung"]
+        equipment.buttons["Schließen"].tap()
+        let back = equipment.buttons["BackButton"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        tap(app, "gym.save")
+        XCTAssertTrue(app.buttons["gym.weights"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["gym.equipment"].label.contains("Kurzhanteln"))
+        XCTAssertTrue(app.buttons["gym.menu.g-demo-1"].label.contains("Keller"))
     }
 
     func testEquipmentScreensLight() {
-        let app = launch(style: "Light")
-        openEditor(app)
-        selectDumbbells(app)
-        dismissKeyboard(app)
-        saveShot(app, name: "ios-gym-equipment-light")
-        revealWeights(app)
-        saveShot(app, name: "ios-gym-weights-light")
-        openExercises(app)
-        saveShot(app, name: "ios-gym-exercises-light")
+        let app = launch()
+        shot(app, "01-studio")
+        switchToKeller(app)
+        tap(app, "gym.equipment")
+        XCTAssertTrue(app.buttons["gym.equipment.dumbbells"].waitForExistence(timeout: 5))
+        shot(app, "02-equipment")
+        tap(app, "Abbrechen")
+        tap(app, "gym.weights")
+        XCTAssertTrue(app.buttons["gym.accept.dumbbells"].waitForExistence(timeout: 5))
+        shot(app, "03-weights")
+        tap(app, "gym.weights.dumbbells.base")
+        let apply = app.buttons["gym.apply"]
+        XCTAssertTrue(apply.waitForExistence(timeout: 5))
+        shot(app, "04-ranges")
+        let step = app.textFields["Schritt"].firstMatch
+        step.tap()
+        step.typeText("999")
+        XCTAssertFalse(apply.isEnabled)
+        shot(app, "05-validation")
     }
 
     func testEquipmentScreensDark() {
         let app = launch(style: "Dark")
-        openEditor(app)
-        selectDumbbells(app)
-        dismissKeyboard(app)
-        saveShot(app, name: "ios-gym-equipment-dark")
-        revealWeights(app)
-        saveShot(app, name: "ios-gym-weights-dark")
-        openExercises(app)
-        saveShot(app, name: "ios-gym-exercises-dark")
+        switchToKeller(app)
+        tap(app, "gym.weights")
+        tap(app, "gym.accept.dumbbells")
+        tap(app, "gym.save")
+        tap(app, "gym.weights")
+        XCTAssertTrue(app.staticTexts["Gespeichert"].waitForExistence(timeout: 5))
+        shot(app, "06-saved-dark")
+        tap(app, "Abbrechen")
+        tap(app, "gym.exercises")
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("Bank\n")
+        shot(app, "07-exercises-dark")
     }
 
-    private func launch(style: String) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchEnvironment["MAKARRA_DEMO"] = "empty"
-        app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-AppleInterfaceStyle", style]
-        app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Heute"].waitForExistence(timeout: 10))
-        return app
+    func testRemovingAnExerciseOverrideLeavesTheSuggestion() {
+        let app = launch()
+        switchToKeller(app)
+        tap(app, "gym.weights")
+        tap(app, "gym.override.dumbbells")
+        tap(app, "exercise-row-barbell-bench-press-medium-grip")
+        tap(app, "gym.apply")
+        tap(app, "gym.save")
+        tap(app, "gym.weights")
+        XCTAssertTrue(app.buttons["gym.weights.dumbbells.barbell-bench-press-medium-grip"].waitForExistence(timeout: 5))
+        shot(app, "08-override")
+        tap(app, "gym.removeOverride.dumbbells")
+        tap(app, "gym.save")
+        tap(app, "gym.weights")
+        XCTAssertTrue(app.buttons["gym.accept.dumbbells"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["gym.removeOverride.dumbbells"].exists)
     }
 
-    private func openEditor(_ app: XCUIApplication) {
-        navOpenProfilePage(app, "Studios und Ausrüstung")
-        let studio = app.buttons["settings.studio"]
-        for _ in 0..<8 where !studio.exists || !studio.isHittable {
-            app.swipeUp()
-        }
-        XCTAssertTrue(studio.waitForExistence(timeout: 5), "Studio row missing")
-        studio.tap()
-        let add = app.buttons["gym.add"]
-        XCTAssertTrue(add.waitForExistence(timeout: 5))
-        add.tap()
+    func testFailedSaveKeepsDraftForRetry() {
+        let app = launch()
+        tap(app, "gym.add")
         let name = app.textFields["gym.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
         name.typeText("Keller")
+        tap(app, "gym.save")
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        shot(app, "09-conflict")
+        tap(app, "OK")
+        XCTAssertEqual(name.value as? String, "Keller")
+        name.tap()
+        name.typeText(" West")
+        tap(app, "gym.save")
+        XCTAssertTrue(app.buttons["gym.activate.g-demo-3"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["gym.activate.g-demo-3"].label.contains("Keller West"))
     }
 
-    private func selectDumbbells(_ app: XCUIApplication) {
-        let row = app.buttons["gym.equipment.dumbbells"]
-        for _ in 0..<6 where !row.exists || !row.isHittable {
-            app.swipeUp()
-        }
+    func testRenameAndConfirmDelete() {
+        let app = launch()
+        tap(app, "gym.menu.g-keller")
+        tap(app, "Umbenennen")
+        let name = app.textFields["gym.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText(" West")
+        tap(app, "gym.save")
+        let row = app.buttons["gym.activate.g-keller"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        row.tap()
+        XCTAssertTrue(row.label.contains("Keller West"))
+        tap(app, "gym.menu.g-keller")
+        tap(app, "Löschen")
+        XCTAssertTrue(app.staticTexts["Studio löschen?"].waitForExistence(timeout: 5))
+        shot(app, "10-delete")
+        tap(app, "Löschen")
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        tap(app, "gym.preference.none")
+        XCTAssertTrue(app.buttons["gym.activate.g-nord"].waitForExistence(timeout: 5))
     }
 
-    private func save(_ app: XCUIApplication) {
-        let save = app.buttons["gym.save"]
-        XCTAssertTrue(save.waitForExistence(timeout: 5))
-        save.tap()
+    private func launch(style: String = "Light", seeded: Bool = true) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["MAKARRA_DEMO"] = "empty"
+        if seeded { app.launchEnvironment["MAKARRA_DEMO_GYMS"] = "two" }
+        app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-AppleInterfaceStyle", style]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Heute"].waitForExistence(timeout: 10))
+        navOpenProfilePage(app, "Studios und Ausrüstung")
+        tap(app, "settings.studio")
+        XCTAssertTrue(app.buttons["gym.add"].waitForExistence(timeout: 5))
+        return app
     }
 
-    private func openExercises(_ app: XCUIApplication) {
-        let link = app.buttons["gym.exercises"]
-        for _ in 0..<16 where !link.exists || !link.isHittable {
-            dragUp(app)
-        }
-        XCTAssertTrue(link.waitForExistence(timeout: 5))
-        link.tap()
-        let search = app.searchFields.firstMatch
-        if search.waitForExistence(timeout: 3) {
-            search.tap()
-            search.typeText("Bank")
-        }
+    private func switchToKeller(_ app: XCUIApplication) {
+        tap(app, "gym.activate.g-keller")
+        XCTAssertTrue(app.buttons["gym.activate.g-nord"].waitForExistence(timeout: 5))
     }
 
-    /// The software keyboard covers the lower half of a physical phone and swallows
-    /// `app.swipeUp()`; Return dismisses it, and dragging above it still scrolls if it stays.
-    private func dismissKeyboard(_ app: XCUIApplication) {
-        guard app.keyboards.firstMatch.exists else { return }
-        let returnKey = app.keyboards.buttons["Return"]
-        if returnKey.waitForExistence(timeout: 1) { returnKey.tap() }
-        if app.keyboards.firstMatch.exists {
-            app.staticTexts["Ausstattung"].tap()
-        }
-        _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 2)
+    private func tap(_ app: XCUIApplication, _ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        let button = app.buttons[id].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "Missing \(id)", file: file, line: line)
+        for _ in 0..<5 where !button.isHittable { app.swipeUp() }
+        button.tap()
     }
 
-    private func dragUp(_ app: XCUIApplication) {
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
-        start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)))
-    }
-
-    /// The weight section sits under the long equipment list. Stop when a bound field is on screen.
-    private func revealWeights(_ app: XCUIApplication) {
-        let bound = app.textFields["Von"].firstMatch
-        for _ in 0..<16 where !bound.isHittable {
-            dragUp(app)
-        }
-    }
-
-    private func saveShot(_ app: XCUIApplication, name: String) {
-        let folder = URL(filePath: "/Users/henrysachs/Pictures/dp-screenshots", directoryHint: .isDirectory)
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try? app.screenshot().pngRepresentation.write(to: folder.appending(path: "\(name).png"))
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(data: app.screenshot().pngRepresentation, uniformTypeIdentifier: "public.png")
+        attachment.name = "review-\(name).png"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }
