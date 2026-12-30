@@ -137,8 +137,23 @@ class LiveParityViewModelTest {
 
         model.swapExercise(model.draft().exercises[0].id, exercise("row"))
 
-        assertEquals(listOf(75.0), model.draft().exercises[0].sets.map { it.weightKg })
-        assertEquals(listOf(30.0), model.draft().exercises[1].sets.map { it.weightKg }.distinct())
+        assertEquals(
+            listOf(75.0),
+            model
+                .draft()
+                .exercises[0]
+                .sets
+                .map { it.weightKg },
+        )
+        assertEquals(
+            listOf(30.0),
+            model
+                .draft()
+                .exercises[1]
+                .sets
+                .map { it.weightKg }
+                .distinct(),
+        )
     }
 
     @Test
