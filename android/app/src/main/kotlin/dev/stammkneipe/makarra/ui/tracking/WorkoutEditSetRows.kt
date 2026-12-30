@@ -2,11 +2,12 @@ package dev.stammkneipe.makarra.ui.tracking
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
@@ -25,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -33,6 +35,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.SetEntry
@@ -40,6 +43,7 @@ import dev.stammkneipe.makarra.model.SetEntryInput
 import dev.stammkneipe.makarra.model.SetType
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.Stepper
+import dev.stammkneipe.makarra.ui.effortLabel
 import dev.stammkneipe.makarra.ui.effortValue
 import dev.stammkneipe.makarra.ui.kraftChipColors
 import dev.stammkneipe.makarra.ui.rpeText
@@ -57,22 +61,29 @@ internal fun RepRow(
     actions: WorkoutEditorActions,
 ) {
     var effort by rememberSaveable(set.id) { mutableStateOf(false) }
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Dash.row),
-        verticalArrangement = Arrangement.spacedBy(Dash.unit),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        val reps = stringResource(R.string.history_reps_value, set.reps)
-        Stepper(
-            reps,
-            stringResource(R.string.history_less, stringResource(R.string.history_reps_of, label)) to
-                stringResource(R.string.history_more_of, stringResource(R.string.history_reps_of, label)),
-            canDecrease = !saving && set.reps > 1,
-            canIncrease = !saving && set.reps < SetEntryInput.MAX_REPS,
-        ) { actions.stepReps(set.id, it) }
-        WeightField(set, label) { actions.setWeight(set.id, it) }
-        EffortToggle(set, label) { effort = !effort }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(
+            Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(Dash.row),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            SetHeading(label)
+            effortLabel(set)?.let { Muted(it) }
+        }
+        EffortToggle(set, label, effort) { effort = !effort }
     }
+    SetInputs(
+        first = {
+            Stepper(
+                stringResource(R.string.history_reps_value, set.reps),
+                stringResource(R.string.history_less, stringResource(R.string.history_reps_of, label)) to
+                    stringResource(R.string.history_more_of, stringResource(R.string.history_reps_of, label)),
+                canDecrease = !saving && set.reps > 1,
+                canIncrease = !saving && set.reps < SetEntryInput.MAX_REPS,
+            ) { actions.stepReps(set.id, it) }
+        },
+        second = { WeightField(set, label) { actions.setWeight(set.id, it) } },
+    )
     if (effort) EffortRow(set, label, saving, actions)
 }
 
@@ -84,21 +95,19 @@ internal fun HoldRow(
     saving: Boolean,
     actions: WorkoutEditorActions,
 ) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Dash.row),
-        verticalArrangement = Arrangement.spacedBy(Dash.unit),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        val seconds = set.durationS ?: 0
-        Stepper(
-            stringResource(R.string.history_seconds, seconds),
-            stringResource(R.string.history_less, stringResource(R.string.history_time_of, label)) to
-                stringResource(R.string.history_more_of, stringResource(R.string.history_time_of, label)),
-            canDecrease = !saving,
-            canIncrease = !saving,
-        ) { actions.stepHold(set.id, it) }
-        WeightField(set, label) { actions.setWeight(set.id, it) }
-    }
+    SetHeading(label)
+    SetInputs(
+        first = {
+            Stepper(
+                stringResource(R.string.history_seconds, set.durationS ?: 0),
+                stringResource(R.string.history_less, stringResource(R.string.history_time_of, label)) to
+                    stringResource(R.string.history_more_of, stringResource(R.string.history_time_of, label)),
+                canDecrease = !saving,
+                canIncrease = !saving,
+            ) { actions.stepHold(set.id, it) }
+        },
+        second = { WeightField(set, label) { actions.setWeight(set.id, it) } },
+    )
 }
 
 /** A cardio interval: duration in half minutes and level, each saved on every tap. */
@@ -109,26 +118,61 @@ internal fun CardioRow(
     saving: Boolean,
     actions: WorkoutEditorActions,
 ) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Dash.row),
-        verticalArrangement = Arrangement.spacedBy(Dash.unit),
-    ) {
-        Stepper(
-            clock(set.durationS ?: 0),
-            stringResource(R.string.history_less, stringResource(R.string.history_duration_of, label)) to
-                stringResource(R.string.history_more_of, stringResource(R.string.history_duration_of, label)),
-            canDecrease = !saving,
-            canIncrease = !saving,
-        ) { actions.stepCardioDuration(set.id, it) }
-        val level = set.level
-        Stepper(
-            level?.let { stringResource(R.string.training_cardio_level, it) }
-                ?: stringResource(R.string.history_level_none),
-            stringResource(R.string.history_less, stringResource(R.string.history_level_of, label)) to
-                stringResource(R.string.history_more_of, stringResource(R.string.history_level_of, label)),
-            canDecrease = !saving && level != null,
-            canIncrease = !saving,
-        ) { actions.stepCardioLevel(set.id, it) }
+    SetHeading(label)
+    SetInputs(
+        first = {
+            Stepper(
+                clock(set.durationS ?: 0),
+                stringResource(R.string.history_less, stringResource(R.string.history_duration_of, label)) to
+                    stringResource(R.string.history_more_of, stringResource(R.string.history_duration_of, label)),
+                canDecrease = !saving,
+                canIncrease = !saving,
+            ) { actions.stepCardioDuration(set.id, it) }
+        },
+        second = {
+            val level = set.level
+            Stepper(
+                level?.let { stringResource(R.string.training_cardio_level, it) }
+                    ?: stringResource(R.string.history_level_none),
+                stringResource(R.string.history_less, stringResource(R.string.history_level_of, label)) to
+                    stringResource(R.string.history_more_of, stringResource(R.string.history_level_of, label)),
+                canDecrease = !saving && level != null,
+                canIncrease = !saving,
+            ) { actions.stepCardioLevel(set.id, it) }
+        },
+    )
+}
+
+@Composable
+private fun SetHeading(label: String) {
+    Text(
+        label,
+        Modifier.padding(vertical = Dash.row),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun SetInputs(
+    first: @Composable () -> Unit,
+    second: @Composable () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < MIN_PAIR_WIDTH || LocalDensity.current.fontScale >= STACK_INPUTS) {
+            Column(verticalArrangement = Arrangement.spacedBy(Dash.row)) {
+                Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { first() }
+                Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { second() }
+            }
+        } else {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Dash.gap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f), propagateMinConstraints = true) { first() }
+                Box(Modifier.weight(1f), propagateMinConstraints = true) { second() }
+            }
+        }
     }
 }
 
@@ -148,14 +192,16 @@ private fun WeightField(
     OutlinedTextField(
         value = text,
         onValueChange = { text = SetEntryInput.weightText(it) },
-        suffix = { Text("kg") },
+        suffix = { Text(stringResource(R.string.gym_kg), Modifier.padding(start = Dash.unit)) },
+        textStyle = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum", textAlign = TextAlign.End),
+        shape = Dash.controlRadius,
         singleLine = true,
         isError = parsed == null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
         modifier =
             Modifier
-                .width(WEIGHT_WIDTH)
+                .fillMaxWidth()
                 .semantics { contentDescription = spoken }
                 .onFocusChanged { state ->
                     if (focused && !state.isFocused) {
@@ -171,10 +217,11 @@ private fun WeightField(
 private fun EffortToggle(
     set: SetEntry,
     label: String,
+    expanded: Boolean,
     onClick: () -> Unit,
 ) {
     val rated = set.setType != SetType.Normal || set.rpe != null || set.rir != null
-    IconButton(onClick = onClick) {
+    IconButton(onClick = onClick, modifier = Modifier.semantics { selected = expanded }) {
         Icon(
             painterResource(R.drawable.ic_more),
             contentDescription = stringResource(R.string.history_set_settings, label),
@@ -208,12 +255,8 @@ private fun EffortRow(
             }
         }
     }
-    // Two equal columns keep the row still when RPE takes a half step, as in the live set row.
-    Row(
-        Modifier.fillMaxWidth().padding(top = Dash.unit),
-        horizontalArrangement = Arrangement.spacedBy(Dash.row),
-    ) {
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+    SetInputs(
+        first = {
             Stepper(
                 effortValue(R.string.training_rpe_value, set.rpe?.let(::rpeText)),
                 "${stringResource(R.string.training_rpe_minus)}, $label" to
@@ -221,8 +264,8 @@ private fun EffortRow(
                 canDecrease = !saving && set.rpe != null,
                 canIncrease = !saving,
             ) { actions.stepRpe(set.id, it) }
-        }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+        },
+        second = {
             Stepper(
                 effortValue(R.string.training_rir_value, set.rir?.toString()),
                 "${stringResource(R.string.training_rir_minus)}, $label" to
@@ -230,8 +273,9 @@ private fun EffortRow(
                 canDecrease = !saving && set.rir != null,
                 canIncrease = !saving,
             ) { actions.stepRir(set.id, it) }
-        }
-    }
+        },
+    )
 }
 
-private val WEIGHT_WIDTH = 112.dp
+private val MIN_PAIR_WIDTH = 340.dp
+private const val STACK_INPUTS = 1.4f

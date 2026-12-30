@@ -271,9 +271,7 @@
     <string name="tracking_pool_25">25 م</string>
     <string name="tracking_pool_50">50 م</string>
     <string name="tracking_pool_open">مياه مفتوحة</string>
-    <string name="tracking_set_reps">المجموعة %1$d: %2$d × %3$s كغ</string>
     <string name="tracking_set_time">المجموعة %1$d: %2$d ث</string>
-    <string name="tracking_warmup_set">إحماء · %1$s</string>
     <string name="tracking_field_date">التاريخ</string>
     <string name="tracking_field_minutes">المدة بالدقائق</string>
     <string name="tracking_field_km">المسافة بالكيلومتر (اختياري)</string>

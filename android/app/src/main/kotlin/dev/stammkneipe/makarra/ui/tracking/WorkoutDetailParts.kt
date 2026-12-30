@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -133,22 +135,6 @@ data class DetailContext(
     val strava: StravaExportHandle? = null,
 )
 
-/** A read-only exercise: its name, the superset letter, and one line per set. */
-@Composable
-internal fun ExerciseCard(
-    entry: SessionExercise,
-    letter: String?,
-) {
-    DashCard {
-        Text(
-            listOfNotNull(letter, entry.exerciseDisplayName).joinToString(" · "),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        entry.warmupSets.forEach { set -> Muted(stringResource(R.string.tracking_warmup_set, setLine(set, entry))) }
-        entry.sets.forEach { set -> Text(setLine(set, entry), style = MaterialTheme.typography.bodyMedium) }
-    }
-}
-
 /** "Reihenfolge": the exercises with their move buttons; a superset moves as one (iOS `ExerciseOrderList`). */
 @OptIn(ExperimentalMaterial3Api::class) // ModalBottomSheet is still experimental in Material 3.
 @Composable
@@ -159,7 +145,12 @@ internal fun OrderSheet(
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(horizontal = Dash.edge).padding(bottom = Dash.section)) {
+        Column(
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Dash.edge)
+                .padding(bottom = Dash.section),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.history_order),

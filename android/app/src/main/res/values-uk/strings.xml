@@ -268,9 +268,7 @@
     <string name="tracking_pool_25">25 м</string>
     <string name="tracking_pool_50">50 м</string>
     <string name="tracking_pool_open">Відкрита вода</string>
-    <string name="tracking_set_reps">Підхід %1$d: %2$d × %3$s кг</string>
     <string name="tracking_set_time">Підхід %1$d: %2$d с</string>
-    <string name="tracking_warmup_set">Розминка · %1$s</string>
     <string name="tracking_field_date">Дата</string>
     <string name="tracking_field_minutes">Тривалість у хвилинах</string>
     <string name="tracking_field_km">Дистанція в км (необов’язково)</string>
