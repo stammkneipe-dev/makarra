@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import dev.stammkneipe.makarra.R
@@ -39,20 +40,19 @@ internal fun PlanExerciseRows(
     Column(modifier.fillMaxWidth()) {
         plan.exercises.sortedBy { it.position }.forEach { exercise ->
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            PlanExerciseRow(exercise, onInfo)
+            PlanExerciseLine(exercise.exerciseDisplayName, planSetsSummary(exercise)) { onInfo(exercise.exerciseId) }
         }
     }
 }
 
 @Composable
-private fun PlanExerciseRow(
-    exercise: PlanExercise,
-    onInfo: (String) -> Unit,
+internal fun PlanExerciseLine(
+    name: String,
+    summary: String,
+    onInfo: () -> Unit,
 ) {
-    val name = exercise.exerciseDisplayName
-    val summary = planSetsSummary(exercise)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
+        Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val type = MaterialTheme.typography
@@ -76,7 +76,7 @@ private fun PlanExerciseRow(
             }
         }
         IconButton(
-            onClick = { onInfo(exercise.exerciseId) },
+            onClick = onInfo,
             modifier = Modifier.size(Dash.touchTarget),
         ) {
             Icon(

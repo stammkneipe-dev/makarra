@@ -1,6 +1,12 @@
 package dev.stammkneipe.makarra.ui.planning
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -22,6 +28,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
+import java.util.Locale
 import kotlin.test.assertTrue
 
 /** The Plan tab's week strip: the displayed week is loaded, and a selected day narrows the list. */
@@ -67,6 +74,44 @@ class PlanWeekUiTest {
 
         assertTrue("plans 2026-12-14 2026-12-20" in api.calls, api.calls.toString())
         compose.onNodeWithText("Aktuelle Woche").assertExists()
+    }
+
+    @Test
+    fun dayAnnouncesBothDisciplinesAndClearingItRestoresTheWholeWeek() {
+        api.plansReply = { listOf(plan("a", "2026-12-08"), plan("b", "2026-12-09", title = "Pull")) }
+        api.enduranceReply = { listOf(endurancePlan("run", "2026-12-08")) }
+        show()
+
+        val tuesday = compose.onNodeWithText("8")
+        tuesday.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Heute, Push, Lauf"))
+        tuesday.performClick().assertIsSelected()
+        compose.onNodeWithText("Pull").assertDoesNotExist()
+        compose.onNodeWithText("Lauf").assertExists()
+        tuesday.performClick().assertIsNotSelected()
+        compose.onNodeWithText("Pull").assertExists()
+    }
+
+    @Test
+    fun anEmptyDayPrefillsTheDateAndKeepsSaveDisabledWithoutExercises() {
+        show()
+        compose.onNodeWithText("9").performClick()
+        compose.onNodeWithText("Keine Einheiten an diesem Tag.").assertExists()
+        compose.onNodeWithText("Training planen").performClick()
+        compose.onNodeWithText("Leer").performClick()
+
+        compose.onNodeWithText(dayTitle(CalendarDate("2026-12-09"), Locale.GERMAN)).assertExists()
+        compose.onNodeWithText("Sichern").assertIsNotEnabled()
+    }
+
+    @Test
+    fun anActiveRoutineKeepsTheProgramCatalogReachable() {
+        api.templatesReply = { listOf(template("routine", "Push", weekdays = listOf(1, 3))) }
+        api.programsReply = { listOf(program("a")) }
+        show()
+
+        compose.onNodeWithText("Routinen (1)").assertExists()
+        compose.onNodeWithText("Trainingspläne").performClick()
+        compose.onNodeWithText("GZCLP").assertExists()
     }
 
     @Test

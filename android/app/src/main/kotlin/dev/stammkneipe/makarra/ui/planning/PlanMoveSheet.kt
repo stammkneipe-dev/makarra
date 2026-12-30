@@ -2,12 +2,11 @@ package dev.stammkneipe.makarra.ui.planning
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,8 +19,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.CalendarDate
@@ -58,11 +55,7 @@ fun PlanMoveSheet(
                     .padding(horizontal = Dash.edge),
                 verticalArrangement = Arrangement.spacedBy(Dash.gap),
             ) {
-                Text(
-                    stringResource(R.string.plan_move_title),
-                    Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge,
-                )
+                PlanHeading(stringResource(R.string.plan_move_title))
                 Text(
                     stringResource(R.string.plan_move_current, move.plan.title, dayTitle(move.plan.plannedOn, locale)),
                     style = MaterialTheme.typography.bodyMedium,
@@ -104,8 +97,8 @@ private fun MoveDays(
     locale: Locale,
     onPick: (CalendarDate) -> Unit,
 ) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(Dash.unit)) {
-        items(move.targets) { day ->
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Dash.unit)) {
+        move.targets.forEach { day ->
             FilterChip(
                 selected = day == move.date,
                 onClick = { onPick(day) },

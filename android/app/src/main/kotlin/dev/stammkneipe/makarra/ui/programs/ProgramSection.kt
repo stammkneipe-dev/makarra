@@ -2,23 +2,25 @@ package dev.stammkneipe.makarra.ui.programs
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -36,6 +38,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -47,12 +50,15 @@ import dev.stammkneipe.makarra.model.ProgramRun
 import dev.stammkneipe.makarra.model.ProgramRunPatch
 import dev.stammkneipe.makarra.model.ProgramRunStatus
 import dev.stammkneipe.makarra.ui.Dash
-import dev.stammkneipe.makarra.ui.DashCard
-import dev.stammkneipe.makarra.ui.DashNavRow
 import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.JournalPanel
 import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.planning.FailureText
+import dev.stammkneipe.makarra.ui.planning.PlanCaption
+import dev.stammkneipe.makarra.ui.planning.PlanHeading
+import dev.stammkneipe.makarra.ui.planning.PlanLink
+import dev.stammkneipe.makarra.ui.planning.PlanMasthead
 import dev.stammkneipe.makarra.ui.planning.WeekdayChips
 import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.planning.dayTitle
@@ -80,7 +86,7 @@ fun ProgramSection(
         }
         val run = state.run
         when (run?.status) {
-            null -> DashCard { DashNavRow(stringResource(R.string.programs_choose), onClick = actions::choose) }
+            null -> PlanLink(stringResource(R.string.programs_choose), "", actions::choose)
             ProgramRunStatus.Active -> RunCard(run, state, actions)
             ProgramRunStatus.Completed, ProgramRunStatus.Ended -> CompletionCard(run, state, actions)
         }
@@ -115,13 +121,9 @@ private fun RunCard(
 ) {
     var editingDays by rememberSaveable { mutableStateOf(false) }
     var confirmingEnd by rememberSaveable { mutableStateOf(false) }
-    DashCard {
+    JournalPanel {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                run.title,
-                Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
+            PlanHeading(run.title, Modifier.weight(1f))
             RunMenu(run, state.updating, { editingDays = true }, { confirmingEnd = true }, actions)
         }
         RunProgress(run)
@@ -211,6 +213,7 @@ private fun RunProgress(run: ProgramRun) {
             progress = { run.sessionsDone.toFloat() / maxOf(run.sessionsTotal, 1) },
             modifier = Modifier.fillMaxWidth(),
             color = dashColors().kraftFill,
+            trackColor = dashColors().stepper,
         )
     }
 }
@@ -265,7 +268,10 @@ private fun DaysSheet(
     var form by remember(run.id) { mutableStateOf(ProgramDaysForm.of(run)) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
-            Modifier.padding(horizontal = Dash.edge).padding(bottom = Dash.section),
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Dash.edge)
+                .padding(bottom = Dash.section),
             verticalArrangement = Arrangement.spacedBy(Dash.gap),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -318,55 +324,53 @@ private fun CompletionCard(
     LaunchedEffect(run.id) { haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
     val locale = currentLocale()
     val program = state.program(run.programId)
-    DashCard {
-        Text(
-            stringResource(R.string.programs_completed),
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-        )
-        Text(run.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    JournalPanel {
+        PlanMasthead {
+            PlanCaption(stringResource(R.string.programs_completed))
+            PlanHeading(run.title)
+        }
         run.summary?.let { summary ->
-            val tnum = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum")
-            Text(stringResource(R.string.programs_sessions_done, summary.sessionsDone), style = tnum)
-            if (summary.volumeKg > 0) {
-                val tonnes = ProgramNumbers.tonnes(summary.volumeKg, locale)
-                Text(stringResource(R.string.programs_moved, tonnes), style = tnum)
+            Column(verticalArrangement = Arrangement.spacedBy(Dash.unit)) {
+                val style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum")
+                Text(stringResource(R.string.programs_sessions_done, summary.sessionsDone), style = style)
+                if (summary.volumeKg > 0) {
+                    val tonnes = ProgramNumbers.tonnes(summary.volumeKg, locale)
+                    Text(stringResource(R.string.programs_moved, tonnes), style = style)
+                }
             }
             summary.lifts.forEach { lift ->
                 ProgramNumbers.lift(lift, locale)?.let { line ->
-                    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-                        Text(lift.exerciseDisplayName, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    HorizontalDivider(color = dashColors().hairline)
+                    FlowRow(
+                        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
-                            line,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lift.exerciseDisplayName,
+                            Modifier.padding(end = Dash.row),
+                            style = MaterialTheme.typography.titleMedium,
                         )
+                        PlanCaption(line)
                     }
                 }
             }
-            if (program?.equipment.perDumbbell) {
-                Text(
-                    stringResource(R.string.programs_per_dumbbell),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            if (program?.equipment.perDumbbell) PlanCaption(stringResource(R.string.programs_per_dumbbell))
         }
         ProminentButton(
             onClick = actions::repeat,
             modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
         ) { Text(stringResource(R.string.programs_repeat)) }
         program?.nextProgramId?.let { next ->
-            OutlinedButton(
+            PlanLink(
+                title = stringResource(R.string.programs_next_program),
+                detail = state.program(next)?.displayTitle.orEmpty(),
                 onClick = { actions.openProgram(next) },
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
-            ) { Text(stringResource(R.string.programs_next_program)) }
+            )
         }
-        OutlinedButton(
+        TextButton(
             onClick = { actions.update(ProgramRunPatch.Dismiss) },
             enabled = !state.updating,
-            shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
         ) { Text(stringResource(R.string.programs_close)) }
     }
@@ -388,7 +392,7 @@ private fun RepeatSheet(
                 .padding(bottom = Dash.section),
             verticalArrangement = Arrangement.spacedBy(Dash.gap),
         ) {
-            Text(form.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            PlanHeading(form.title)
             repeat.failure?.let { FailureText(it) }
             DaysRows(form.days) { days -> actions.editRepeat { it.copy(days = days) } }
             SwitchRow(stringResource(R.string.programs_progressive), form.progressive) { on ->
@@ -439,9 +443,16 @@ internal fun SwitchRow(
     checked: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = Dash.touchTarget)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dash.row),
+    ) {
         Text(label, Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

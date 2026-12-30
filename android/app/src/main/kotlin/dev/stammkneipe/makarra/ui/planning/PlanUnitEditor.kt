@@ -1,4 +1,5 @@
 package dev.stammkneipe.makarra.ui.planning
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -18,8 +19,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,13 +32,13 @@ import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.JournalPanel
 import dev.stammkneipe.makarra.ui.ProminentButton
 
 /**
  * "Bearbeiten" before a unit starts: the exercise list, order, sets, reps or seconds, rest, and weights,
  * then the scope the save applies to. A unit that already started is not editable.
  */
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun PlanUnitEditorScreen(
     unit: UnitDraft,
@@ -53,17 +52,15 @@ fun PlanUnitEditorScreen(
     ) { padding ->
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(Dash.edge),
+            contentPadding = PaddingValues(horizontal = Dash.edge, vertical = Dash.row),
             verticalArrangement = Arrangement.spacedBy(Dash.gap),
         ) {
             item {
-                DashCard {
-                    Text(unit.plan.title, style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        dayTitle(unit.plan.plannedOn, currentLocale()),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                JournalPanel {
+                    PlanMasthead {
+                        PlanHeading(unit.plan.title)
+                        PlanCaption(dayTitle(unit.plan.plannedOn, currentLocale()))
+                    }
                 }
             }
             failure?.let { item { FailureText(it) } }
@@ -98,43 +95,34 @@ fun PlanUnitEditorScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 private fun UnitTopBar(
     canSave: Boolean,
     scope: EditScope,
     actions: UnitEditorActions,
 ) {
-    TopAppBar(
-        title = { Text(stringResource(R.string.plan_edit_title)) },
-        navigationIcon = {
+    PlanEditorBar(
+        title = stringResource(R.string.plan_edit_title),
+        navigation = {
             IconButton(onClick = actions.back) {
                 Icon(painterResource(R.drawable.ic_close), stringResource(R.string.programs_cancel))
             }
         },
-        actions = {
-            TextButton(
-                onClick = actions.save,
-                enabled = canSave,
-                modifier = Modifier.heightIn(min = Dash.touchTarget),
-            ) {
-                Text(
-                    stringResource(
-                        if (scope == EditScope.Unit) R.string.planning_save else R.string.plan_preview_button,
-                    ),
-                )
-            }
-        },
-    )
+    ) {
+        PlanSave(
+            canSave,
+            actions.save,
+            stringResource(if (scope == EditScope.Unit) R.string.planning_save else R.string.plan_preview_button),
+        )
+    }
 }
 
-/** "Wirkung": one choice per scope that means something for this unit, with a plain-words hint. */
 @Composable
 private fun ScopeCard(
     unit: UnitDraft,
     onChoose: (EditScope) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
         DashSectionTitle(stringResource(R.string.plan_edit_scope))
         DashCard {
             unit.scopes.forEach { scope ->

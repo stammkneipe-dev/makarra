@@ -18,6 +18,7 @@ import dev.stammkneipe.makarra.health.HealthAccess
 import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.programs.ProgramOverview
 
 /**
  * The primer before the Health Connect sheet: what Makarra writes and reads (exactly `HealthPermissions`),
@@ -84,14 +85,10 @@ internal fun PlanStep(
         suggestion == null -> Unit
         else -> {
             Paragraphs(R.string.onboarding_plan_intro)
-            DashCard {
-                Text(suggestion.displayTitle, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.onboarding_plan_meta, suggestion.sessionsPerWeek, suggestion.weeks),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                suggestion.displayDescription?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            }
+            ProgramOverview(
+                suggestion,
+                stringResource(R.string.onboarding_plan_meta, suggestion.sessionsPerWeek, suggestion.weeks),
+            )
             PrimaryButton(R.string.onboarding_plan_open) { onOpen(suggestion.id) }
         }
     }

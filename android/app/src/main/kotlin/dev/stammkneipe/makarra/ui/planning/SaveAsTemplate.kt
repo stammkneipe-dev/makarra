@@ -22,6 +22,7 @@ import dev.stammkneipe.makarra.model.ApiFailure
 import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.ProminentButton
 import kotlinx.coroutines.launch
 
 /** `POST /api/sessions/{id}/template` as the dialog needs it; the app graph signs out on a 401. */
@@ -115,10 +116,10 @@ private fun NameDialog(
 ) {
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text(stringResource(R.string.planning_save_as_template)) },
+        title = { PlanHeading(stringResource(R.string.planning_save_as_template)) },
         text = { SaveAsTemplateFields(title, saving, onTitle) },
         confirmButton = {
-            TextButton(onClick = onSave, enabled = !saving && title.isNotBlank()) {
+            ProminentButton(onClick = onSave, enabled = !saving && title.isNotBlank()) {
                 Text(stringResource(R.string.planning_save))
             }
         },
@@ -136,7 +137,7 @@ internal fun SaveAsTemplateFields(
     onTitle: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
-        Text(stringResource(R.string.planning_template_from_session_hint))
+        PlanCaption(stringResource(R.string.planning_template_from_session_hint))
         OutlinedTextField(
             value = title,
             onValueChange = onTitle,

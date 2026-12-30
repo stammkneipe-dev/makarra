@@ -1,7 +1,6 @@
 package dev.stammkneipe.makarra.ui.planning
-import androidx.compose.foundation.layout.Arrangement
+
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -12,10 +11,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.TemplateExercise
 import dev.stammkneipe.makarra.ui.DashCard
-import dev.stammkneipe.makarra.ui.Stepper
+import dev.stammkneipe.makarra.ui.EditableStepper
 import dev.stammkneipe.makarra.ui.training.kg
 
 /**
@@ -33,7 +35,7 @@ internal fun PlanExerciseEditRow(
     val first = exercise.sets.firstOrNull()
     DashCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text(name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             if (index > 0) {
                 IconButton(onClick = { onEdit { it.move(index, -1) } }) {
                     Icon(painterResource(R.drawable.ic_move_up), stringResource(R.string.training_move_up_label, name))
@@ -63,12 +65,13 @@ internal fun PlanExerciseEditRow(
         StepRow(target, name) { delta -> onEdit { it.target(index, delta) } }
         if (seconds == null) {
             val weight =
-                first?.weightKg?.let { "${kg(it, currentLocale())} kg" }
+                first?.weightKg?.let { stringResource(R.string.planning_kg, kg(it, currentLocale())) }
                     ?: stringResource(R.string.planning_bodyweight)
             StepRow(weight, name) { delta -> onEdit { it.weight(index, delta) } }
         }
         val rest = first?.restSeconds ?: 0
-        StepRow(stringResource(R.string.planning_rest, "$rest s"), name) { delta -> onEdit { it.rest(index, delta) } }
+        val pause = stringResource(R.string.planning_rest, stringResource(R.string.history_seconds, rest))
+        StepRow(pause, name) { delta -> onEdit { it.rest(index, delta) } }
     }
 }
 
@@ -78,12 +81,16 @@ internal fun StepRow(
     exercise: String,
     onStep: (Int) -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        Stepper(
-            value,
+    EditableStepper(
+        labels =
             stringResource(R.string.planning_less, value, exercise) to
                 stringResource(R.string.planning_more, value, exercise),
-            onStep = onStep,
+        onStep = onStep,
+    ) {
+        Text(
+            value,
+            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+            textAlign = TextAlign.Center,
         )
     }
 }

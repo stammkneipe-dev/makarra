@@ -23,8 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.ApiFailure
@@ -98,11 +96,7 @@ fun PlanAdjustSheet(
                     .padding(horizontal = Dash.edge),
                 verticalArrangement = Arrangement.spacedBy(Dash.gap),
             ) {
-                Text(
-                    stringResource(R.string.plan_adjust_title),
-                    Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge,
-                )
+                PlanHeading(stringResource(R.string.plan_adjust_title))
                 SeriesChoice(adjust, actions.choose)
                 Text(stringResource(R.string.plan_adjust_days), style = MaterialTheme.typography.titleMedium)
                 WeekdayChips(adjust.days, actions.toggleDay)

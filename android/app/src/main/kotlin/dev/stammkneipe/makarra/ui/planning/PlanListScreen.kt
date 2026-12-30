@@ -1,4 +1,5 @@
 package dev.stammkneipe.makarra.ui.planning
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -12,13 +13,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +47,6 @@ import dev.stammkneipe.makarra.ui.exercises.rememberExerciseInfoController
  * a program plan (`program_run_id`) is listed and started like any other.
  */
 @Suppress("LongParameterList") // The list, its actions, and the optional week header and day filter.
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun PlanListScreen(
     state: PlanListState,
@@ -66,11 +64,9 @@ fun PlanListScreen(
             if (onBack == null) {
                 JournalHeader(stringResource(R.string.destination_plan))
             } else {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.destination_plan)) },
-                    navigationIcon = { BackButton(onBack) },
-                    actions = { LocalProfileAccess.current?.invoke() },
-                )
+                PlanEditorBar(stringResource(R.string.destination_plan), { BackButton(onBack) }) {
+                    LocalProfileAccess.current?.invoke()
+                }
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -122,7 +118,15 @@ private fun LazyListScope.plans(
             val shown = flags.selectedDay?.let { day -> plans.value.filter { it.plannedOn == day } } ?: plans.value
             // An endurance unit on the same days is still a planned day, so the empty text waits.
             if (shown.isEmpty() && enduranceShown(state, flags).isEmpty()) {
-                item { Muted(if (flags.autoPlans) R.string.plan_auto_window else R.string.planning_no_plans) }
+                item {
+                    Muted(
+                        when {
+                            flags.selectedDay != null -> R.string.plan_day_empty
+                            flags.autoPlans -> R.string.plan_auto_window
+                            else -> R.string.planning_no_plans
+                        },
+                    )
+                }
             } else {
                 items(shown, key = { "plan-${it.id}" }) { plan ->
                     val startable = plan.plannedOn == state.today && plan.status == PlanStatus.Planned
@@ -138,11 +142,12 @@ private fun LazyListScope.templates(
     actions: PlanListActions,
 ) {
     item {
-        Row(
+        FlowRow(
             Modifier.fillMaxWidth().padding(top = Dash.gap),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.weight(1f)) { DashSectionTitle(stringResource(R.string.planning_templates)) }
+            DashSectionTitle(stringResource(R.string.planning_templates))
             // Inline and labelled: the old floating + overlapped the list and read like workout planning.
             TextButton(onClick = actions::newTemplate, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
                 Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
@@ -171,13 +176,20 @@ private fun PlanCard(
     unitActions: UnitActions,
 ) {
     DashCard {
-        Text(
-            dayTitle(plan.plannedOn, currentLocale()),
-            style = MaterialTheme.typography.labelLarge,
-            color = if (startable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            val colors = MaterialTheme.colorScheme
+            Text(
+                dayTitle(plan.plannedOn, currentLocale()),
+                style = MaterialTheme.typography.labelLarge,
+                color = if (startable) colors.primary else colors.onSurfaceVariant,
+            )
+            PlanOriginLine(plan)
+        }
         PlanSummary(plan)
-        PlanOriginLine(plan)
         PlanExerciseRows(plan, onInfo)
         if (startable) {
             ProminentButton(
@@ -235,10 +247,11 @@ internal fun PlanSummary(
     plan: Plan,
     featured: Boolean = false,
 ) {
-    Text(
-        plan.title,
-        style = if (featured) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
-    )
+    if (featured) {
+        Text(plan.title, style = MaterialTheme.typography.headlineMedium)
+    } else {
+        PlanHeading(plan.title)
+    }
     plan.createdByName?.let { Text(stringResource(R.string.planning_author, it)) }
     val count = plan.exerciseCountOrNull()
     val status = statusText(plan.status)
