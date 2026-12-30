@@ -5,31 +5,27 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,8 +34,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -49,10 +47,13 @@ import dev.stammkneipe.makarra.model.ExerciseMove
 import dev.stammkneipe.makarra.model.TemplateExercise
 import dev.stammkneipe.makarra.model.TemplateSet
 import dev.stammkneipe.makarra.model.TemplateWeights
-import dev.stammkneipe.makarra.ui.Stepper
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.SwipeAction
 import dev.stammkneipe.makarra.ui.SwipeRow
+import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.exercises.BackButton
+import dev.stammkneipe.makarra.ui.programs.SwitchRow
 import dev.stammkneipe.makarra.ui.training.clock
 import dev.stammkneipe.makarra.ui.training.kg
 
@@ -60,7 +61,6 @@ import dev.stammkneipe.makarra.ui.training.kg
  * #160: title, notes, weekday chips (empty is a plain template), weights, pause, exercises. A failed save,
  * a 409 `exercise_kind` included, shows the server's message under the form and keeps every field.
  */
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun TemplateEditorScreen(
     state: TemplateEditorState,
@@ -70,17 +70,9 @@ fun TemplateEditorScreen(
     Scaffold(
         topBar = {
             val title = if (state.editingId == null) R.string.planning_template_new else R.string.planning_template_edit
-            TopAppBar(
-                title = { Text(stringResource(title)) },
-                navigationIcon = { BackButton(onBack) },
-                actions = {
-                    TextButton(
-                        onClick = actions::save,
-                        enabled = state.canSave,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.planning_save)) }
-                },
-            )
+            PlanEditorBar(stringResource(title), { BackButton(onBack) }) {
+                PlanSave(state.canSave, actions::save)
+            }
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
@@ -88,8 +80,9 @@ fun TemplateEditorScreen(
             Modifier
                 .padding(padding)
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = Dash.edge, vertical = Dash.row),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val status = state.status
@@ -121,12 +114,9 @@ private fun Fields(
     state: TemplateEditorState,
     actions: TemplateEditorActions,
 ) {
-    OutlinedTextField(
-        value = state.title,
-        onValueChange = { text -> actions.change { it.copy(title = text.take(TemplateEditorState.TITLE_MAX)) } },
-        label = { Text(stringResource(R.string.planning_template_title)) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
+    PlanTitleField(
+        state.title,
+        { text -> actions.change { it.copy(title = text.take(TemplateEditorState.TITLE_MAX)) } },
     )
     OutlinedTextField(
         value = state.notes,
@@ -134,7 +124,7 @@ private fun Fields(
         label = { Text(stringResource(R.string.planning_template_notes)) },
         modifier = Modifier.fillMaxWidth(),
     )
-    Text(stringResource(R.string.planning_weekdays), style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(R.string.planning_weekdays), style = MaterialTheme.typography.titleMedium)
     WeekdayChips(state.weekdays, actions::toggleDay)
     Text(
         stringResource(
@@ -143,32 +133,20 @@ private fun Fields(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Text(stringResource(R.string.planning_weights), style = MaterialTheme.typography.labelLarge)
-    val options = listOf(TemplateWeights.Progressive, TemplateWeights.Fixed)
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = option == state.weights,
-                onClick = { actions.change { it.copy(weights = option) } },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                val label =
-                    when (option) {
-                        TemplateWeights.Progressive -> R.string.planning_weights_progressive
-                        TemplateWeights.Fixed -> R.string.planning_weights_fixed
-                    }
-                Text(stringResource(label))
+    Text(stringResource(R.string.planning_weights), style = MaterialTheme.typography.titleMedium)
+    PlanChoices(
+        options = listOf(TemplateWeights.Progressive, TemplateWeights.Fixed),
+        selected = state.weights,
+        label = {
+            when (it) {
+                TemplateWeights.Progressive -> R.string.planning_weights_progressive
+                TemplateWeights.Fixed -> R.string.planning_weights_fixed
             }
-        }
-    }
+        },
+    ) { option -> actions.change { it.copy(weights = option) } }
     if (state.weekdays.isNotEmpty()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.planning_paused), Modifier.weight(1f))
-            Switch(
-                checked = state.paused,
-                onCheckedChange = { paused -> actions.change { it.copy(paused = paused) } },
-            )
+        SwitchRow(stringResource(R.string.planning_paused), state.paused) { paused ->
+            actions.change { it.copy(paused = paused) }
         }
     }
 }
@@ -204,41 +182,43 @@ private fun ExerciseCard(
     val remove = SwipeAction(stringResource(R.string.planning_remove_exercise, name), { actions.remove(index) }, true)
     val moves = ExerciseMove.entries.filter { state.canMove(index, it) }
     SwipeRow(end = remove) {
-        OutlinedCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                CardHeader(name, CardMenu(index, link, moves), actions)
-                if (link.inSuperset) {
-                    Text(
-                        stringResource(R.string.planning_superset_member, name),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                val first = exercise.sets.firstOrNull()
-                val target =
-                    when {
-                        first == null -> ""
-                        first.durationS != null -> stringResource(R.string.planning_seconds, first.durationS ?: 0)
-                        else -> stringResource(R.string.planning_reps, first.reps)
-                    }
-                Stepper(stringResource(R.string.planning_sets, exercise.sets.size), name) { actions.sets(index, it) }
-                Stepper(target, name) { actions.target(index, it) }
-                val rest = first?.restSeconds ?: DEFAULT_REST_SECONDS
-                val restLabel = stringResource(R.string.planning_rest, clock(rest))
-                Stepper(restLabel, stringResource(R.string.planning_rest_of, name)) { actions.rest(index, it) }
-                if (!exercise.timed) {
-                    val weightKg = first?.weightKg
-                    val bodyweight = stringResource(R.string.planning_bodyweight)
-                    val weight = weightKg?.let { "${kg(it, currentLocale())} kg" } ?: bodyweight
-                    Stepper(weight, name) { actions.weight(index, it) }
-                }
-                exercise.warmupSets.forEachIndexed { setIndex, set ->
-                    SetRow(SetTarget(index, setIndex, warmup = true), set, exercise, actions)
-                }
-                exercise.sets.forEachIndexed { setIndex, set ->
-                    SetRow(SetTarget(index, setIndex, warmup = false), set, exercise, actions)
-                }
-                AddSetRow(index, exercise, actions)
+        DashCard {
+            CardHeader(name, CardMenu(index, link, moves), actions)
+            if (link.inSuperset) {
+                Text(
+                    stringResource(R.string.planning_superset_member, name),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
+            val first = exercise.sets.firstOrNull()
+            val target =
+                when {
+                    first == null -> ""
+                    first.durationS != null -> stringResource(R.string.planning_seconds, first.durationS ?: 0)
+                    else -> pluralStringResource(R.plurals.planning_plan_rep_count, first.reps, first.reps)
+                }
+            val count = exercise.sets.size
+            StepRow(pluralStringResource(R.plurals.planning_plan_set_count, count, count), name) {
+                actions.sets(index, it)
+            }
+            StepRow(target, name) { actions.target(index, it) }
+            val rest = first?.restSeconds ?: DEFAULT_REST_SECONDS
+            val restLabel = stringResource(R.string.planning_rest, clock(rest))
+            StepRow(restLabel, stringResource(R.string.planning_rest_of, name)) { actions.rest(index, it) }
+            if (!exercise.timed) {
+                val weightKg = first?.weightKg
+                val bodyweight = stringResource(R.string.planning_bodyweight)
+                val weight =
+                    weightKg?.let { stringResource(R.string.planning_kg, kg(it, currentLocale())) } ?: bodyweight
+                StepRow(weight, name) { actions.weight(index, it) }
+            }
+            exercise.warmupSets.forEachIndexed { setIndex, set ->
+                SetRow(SetTarget(index, setIndex, warmup = true), set, exercise, actions)
+            }
+            exercise.sets.forEachIndexed { setIndex, set ->
+                SetRow(SetTarget(index, setIndex, warmup = false), set, exercise, actions)
+            }
+            AddSetRow(index, exercise, actions)
         }
     }
 }
@@ -265,9 +245,10 @@ private fun CardHeader(
             Modifier
                 .weight(1f)
                 .heightIn(min = 48.dp)
+                .semantics { heading() }
                 .combinedClickable(onClick = {}, onLongClick = { open = true })
                 .padding(vertical = 12.dp),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
         )
         Box {
             IconButton(onClick = { open = true }) {
@@ -338,7 +319,7 @@ private fun AddSetRow(
     exercise: TemplateExercise,
     actions: TemplateEditorActions,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
         TextButton(onClick = { actions.addSet(index) }, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.planning_add_set))
         }
@@ -369,10 +350,11 @@ private fun SetRow(
         if (set.durationS != null) {
             stringResource(R.string.planning_seconds, set.durationS ?: 0)
         } else {
-            stringResource(R.string.planning_reps, set.reps)
+            pluralStringResource(R.plurals.planning_plan_rep_count, set.reps, set.reps)
         }
+    HorizontalDivider(color = dashColors().hairline)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(label, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         IconButton(
             onClick = { actions.removeSet(target.exerciseIndex, target.setIndex, target.warmup) },
             modifier = Modifier.heightIn(min = 48.dp),
@@ -383,33 +365,11 @@ private fun SetRow(
             )
         }
     }
-    Stepper(targetValue, spoken) { actions.setTarget(target.exerciseIndex, target.setIndex, it, target.warmup) }
+    StepRow(targetValue, spoken) { actions.setTarget(target.exerciseIndex, target.setIndex, it, target.warmup) }
     if (!exercise.timed) {
         val bodyweight = stringResource(R.string.planning_bodyweight)
-        val weight = set.weightKg?.let { "${kg(it, currentLocale())} kg" } ?: bodyweight
-        Stepper(weight, spoken) { actions.setWeight(target.exerciseIndex, target.setIndex, it, target.warmup) }
-    }
-}
-
-/** A value with − and + buttons. Each button says what it changes, for TalkBack. */
-@Composable
-private fun Stepper(
-    value: String,
-    exercise: String,
-    onStep: (Int) -> Unit,
-) {
-    val less = stringResource(R.string.planning_less, value, exercise)
-    val more = stringResource(R.string.planning_more, value, exercise)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(
-            onClick = { onStep(-1) },
-            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = less },
-        ) { Text("−") }
-        Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        TextButton(
-            onClick = { onStep(1) },
-            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = more },
-        ) { Text("+") }
+        val weight = set.weightKg?.let { stringResource(R.string.planning_kg, kg(it, currentLocale())) } ?: bodyweight
+        StepRow(weight, spoken) { actions.setWeight(target.exerciseIndex, target.setIndex, it, target.warmup) }
     }
 }
 

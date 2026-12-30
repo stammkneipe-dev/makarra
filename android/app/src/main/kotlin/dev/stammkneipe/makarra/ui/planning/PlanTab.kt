@@ -1,16 +1,17 @@
 package dev.stammkneipe.makarra.ui.planning
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -31,6 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -53,7 +57,6 @@ import dev.stammkneipe.makarra.ui.programs.programRoutes
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.util.Locale
 
 private const val DAYS_PER_WEEK = 7
@@ -191,6 +194,7 @@ private fun PlanRoot(
         week = {
             planWeekOverview(
                 weekStart = weekStart,
+                sessions = state.weekSessions(),
                 selected = selected,
                 today = today,
                 actions =
@@ -293,6 +297,12 @@ private fun PlanRoot(
     }
 }
 
+internal fun PlanListState.weekSessions(): Map<CalendarDate, List<String>> {
+    val strength = (plans as? Load.Ready)?.value.orEmpty().map { it.plannedOn to it.title }
+    val endurance = (endurancePlans as? Load.Ready)?.value.orEmpty().map { it.plannedOn to it.title }
+    return (strength + endurance).groupBy({ it.first }, { it.second })
+}
+
 /** What the week strip can do; the Plan root moves the week and the selection. */
 class WeekStripActions(
     val onPrevious: () -> Unit = {},
@@ -311,6 +321,7 @@ internal fun LazyListScope.planWeekOverview(
     selected: CalendarDate?,
     today: CalendarDate,
     actions: WeekStripActions,
+    sessions: Map<CalendarDate, List<String>> = emptyMap(),
 ) {
     val currentWeek = weekStart == DefaultCalendarRules.isoWeekStart(today)
     item(key = "week") {
@@ -322,7 +333,7 @@ internal fun LazyListScope.planWeekOverview(
                 Text(
                     weekRange(weekStart, currentLocale()),
                     Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                     textAlign = TextAlign.Center,
                 )
                 IconButton(actions.onNext) {
@@ -332,49 +343,66 @@ internal fun LazyListScope.planWeekOverview(
             if (!currentWeek) {
                 TextButton(actions.onToday) { Text(stringResource(R.string.plan_week_current)) }
             }
-            // Tight spacing fits all seven on a normal Pixel; a narrow screen or large type scrolls.
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(Dash.unit)) {
-                items((0 until DAYS_PER_WEEK).map { DefaultCalendarRules.addDays(weekStart, it) }) { day ->
-                    DayChip(day, selected = day == selected, today = day == today) { actions.onSelect(day) }
-                }
+            WeekdayGrid { weekday, label, cell ->
+                val date = DefaultCalendarRules.addDays(weekStart, weekday - Weekdays.MONDAY)
+                val day = WeekdayCell(date, label, today == date, sessions[date].orEmpty())
+                DayChip(day, selected == date, cell) { actions.onSelect(date) }
             }
         }
     }
 }
 
-/** One compact day: the weekday over the day number. Orange when selected, outlined when today. */
-@OptIn(ExperimentalMaterial3Api::class) // Surface with onClick is still experimental in Material 3.
+private data class WeekdayCell(
+    val date: CalendarDate,
+    val label: String,
+    val today: Boolean,
+    val sessions: List<String>,
+)
+
 @Composable
 private fun DayChip(
-    day: CalendarDate,
+    day: WeekdayCell,
     selected: Boolean,
-    today: Boolean,
+    modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val date = LocalDate.parse(day.iso)
-    val name = date.dayOfWeek.getDisplayName(TextStyle.SHORT, currentLocale()).take(2)
+    val title = dayTitle(day.date, currentLocale())
+    val todayLabel = if (day.today) stringResource(R.string.plan_week_today) else null
+    val details = (listOfNotNull(todayLabel) + day.sessions).joinToString(", ")
+    val ink = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
     Surface(
         onClick = onClick,
         selected = selected,
-        shape = Dash.chipRadius,
+        shape = Dash.controlRadius,
         color = if (selected) dashColors().kraftFill else MaterialTheme.colorScheme.surface,
-        contentColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
-        border =
-            BorderStroke(
-                1.dp,
-                if (today) dashColors().kraft else MaterialTheme.colorScheme.outlineVariant,
-            ),
-        modifier = Modifier.heightIn(min = Dash.touchTarget).widthIn(min = Dash.touchTarget),
+        contentColor = ink,
+        border = if (day.today && !selected) BorderStroke(1.dp, dashColors().kraft) else null,
+        modifier =
+            modifier.semantics {
+                contentDescription = title
+                if (details.isNotBlank()) stateDescription = details
+            },
     ) {
         Column(
-            Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+            Modifier.padding(vertical = Dash.row),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(name, style = MaterialTheme.typography.labelMedium)
             Text(
-                date.dayOfMonth.toString(),
-                style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
-                fontWeight = if (today || selected) FontWeight.Bold else FontWeight.Normal,
+                day.label,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) ink else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                LocalDate.parse(day.date.iso).dayOfMonth.toString(),
+                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                fontWeight = if (day.today || selected) FontWeight.ExtraBold else FontWeight.Medium,
+            )
+            val marker = if (selected) ink else dashColors().kraft
+            Spacer(
+                Modifier
+                    .padding(top = Dash.unit)
+                    .size(6.dp)
+                    .background(if (day.sessions.isEmpty()) Color.Transparent else marker, CircleShape),
             )
         }
     }

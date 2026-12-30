@@ -1,13 +1,18 @@
 package dev.stammkneipe.makarra.ui.planning
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -16,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.Weekday
+import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.dashColors
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -56,21 +62,46 @@ fun WeekdayChips(
     modifier: Modifier = Modifier,
 ) {
     val locale = currentLocale()
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Weekdays.all.forEach { day ->
-            val name = weekdayLong(day, locale)
-            FilterChip(
-                selected = day in selected,
-                onClick = { onToggle(day) },
-                label = { Text(weekdayShort(day, locale), maxLines = 1) },
-                // Brand fill with white text for a chosen day, as the onboarding chips (#392).
-                colors =
-                    FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = dashColors().kraftFill,
-                        selectedLabelColor = Color.White,
-                    ),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = name },
-            )
+    WeekdayGrid(modifier) { day, label, cell ->
+        val name = weekdayLong(day, locale)
+        val checked = day in selected
+        Surface(
+            checked = checked,
+            onCheckedChange = { onToggle(day) },
+            shape = Dash.controlRadius,
+            color = if (checked) dashColors().kraftFill else MaterialTheme.colorScheme.surface,
+            contentColor = if (checked) Color.White else MaterialTheme.colorScheme.onSurface,
+            border = if (checked) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = cell.semantics { contentDescription = name },
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(label, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+/** Some locales (e.g. Arabic) use full words even for SHORT. Keep whole labels and touch targets. */
+@Composable
+internal fun WeekdayGrid(
+    modifier: Modifier = Modifier,
+    cell: @Composable (Weekday, String, Modifier) -> Unit,
+) {
+    val locale = currentLocale()
+    val days = Weekdays.all.associateWith { weekdayShort(it, locale).removeSuffix(".") }
+    val minimum = maxOf(Dash.touchTarget, widestPlanLabel(days.values) + Dash.row)
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val capacity = ((maxWidth + Dash.unit) / (minimum + Dash.unit)).toInt().coerceAtLeast(1)
+        val rows = (days.size + capacity - 1) / capacity
+        val columns = (days.size + rows - 1) / rows
+        Column(verticalArrangement = Arrangement.spacedBy(Dash.unit)) {
+            days.entries.chunked(columns).forEach { line ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dash.unit)) {
+                    line.forEach { (day, label) ->
+                        cell(day, label, Modifier.weight(1f).heightIn(min = Dash.touchTarget))
+                    }
+                }
+            }
         }
     }
 }

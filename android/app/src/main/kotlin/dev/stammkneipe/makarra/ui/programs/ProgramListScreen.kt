@@ -1,9 +1,7 @@
 package dev.stammkneipe.makarra.ui.programs
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,15 +14,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import dev.stammkneipe.makarra.R
@@ -44,18 +38,21 @@ import dev.stammkneipe.makarra.model.HomeEquipment
 import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.ProminentButton
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.home.LocalHomeEquipment
 import dev.stammkneipe.makarra.ui.home.workoutBadge
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
+import dev.stammkneipe.makarra.ui.planning.PlanCaption
+import dev.stammkneipe.makarra.ui.planning.PlanEditorBar
+import dev.stammkneipe.makarra.ui.planning.PlanLink
 
 /**
  * iOS `ProgramListView` ("Trainingspläne"): Makarra's programs, then own ones. An own program is deleted by a
  * swipe (with a TalkBack action) and a confirm; "Aus Vorlagen zusammenstellen" sits under the own programs
  * when there are templates to compose from. The running program lives on the Kraft tab, as on iOS.
  */
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun ProgramListScreen(
     state: ProgramListState,
@@ -66,17 +63,14 @@ fun ProgramListScreen(
     val equipment = LocalHomeEquipment.current
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.programs_title)) },
-                navigationIcon = { BackButton(actions::back) },
-            )
+            PlanEditorBar(stringResource(R.string.programs_title), { BackButton(actions::back) })
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(Dash.edge),
-            verticalArrangement = Arrangement.spacedBy(Dash.row),
+            contentPadding = PaddingValues(horizontal = Dash.edge, vertical = Dash.row),
+            verticalArrangement = Arrangement.spacedBy(Dash.gap),
         ) {
             state.failure?.let { failure ->
                 item {
@@ -141,9 +135,8 @@ private fun LazyListScope.sections(
     // Without own templates there is nothing to compose from.
     if (hasTemplates) {
         item {
-            OutlinedButton(
+            ProminentButton(
                 onClick = actions::compose,
-                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
             ) { Text(stringResource(R.string.programs_compose)) }
         }
@@ -187,19 +180,11 @@ internal fun ProgramRow(
     onOpen: (Program) -> Unit,
 ) {
     val minutes = program.workouts.mapNotNull { it.estimatedMinutes }.maxOrNull()
-    ListItem(
-        headlineContent = { Text(program.displayTitle) },
-        supportingContent = {
-            Column {
-                Text(stringResource(R.string.programs_frequency, program.sessionsPerWeek, program.weeks))
-                // An older server sends no `requires`; then there is nothing honest to show.
-                program.requires?.let { Text(workoutBadge(minutes, it)) }
-            }
-        },
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = Dash.touchTarget)
-                .clickable(role = Role.Button) { onOpen(program) },
-    )
+    PlanLink(
+        title = program.displayTitle,
+        detail = stringResource(R.string.programs_frequency, program.sessionsPerWeek, program.weeks),
+        onClick = { onOpen(program) },
+    ) {
+        program.requires?.let { PlanCaption(workoutBadge(minutes, it)) }
+    }
 }

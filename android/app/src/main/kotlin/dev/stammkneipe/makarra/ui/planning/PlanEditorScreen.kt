@@ -1,11 +1,12 @@
 package dev.stammkneipe.makarra.ui.planning
-import androidx.compose.foundation.clickable
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -15,18 +16,12 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,21 +29,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.CalendarDate
 import dev.stammkneipe.makarra.model.ReadyWorkout
 import dev.stammkneipe.makarra.ui.Dash
-import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.DashSectionTitle
-import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.home.LocalHomeEquipment
 import dev.stammkneipe.makarra.ui.programs.SwitchRow
 import java.time.Instant
@@ -60,7 +50,6 @@ import java.time.ZoneOffset
  * step 2 the title, exercises, and "Wann" (Heute, Datum, Jede Woche). A plan saved for today asks whether
  * to start now. Offline a one-day plan is kept and sent later.
  */
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun PlanEditorScreen(
     state: PlanSheetState,
@@ -71,27 +60,20 @@ fun PlanEditorScreen(
     val step = state.step
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.planning_plan_title)) },
-                navigationIcon = {
+            PlanEditorBar(
+                title = stringResource(R.string.planning_plan_title),
+                navigation = {
                     IconButton(onClick = actions::close) {
                         Icon(painterResource(R.drawable.ic_close), stringResource(R.string.programs_cancel))
                     }
                 },
-                actions = {
-                    if (step is PlanSheetStep.Editing) {
-                        TextButton(
-                            onClick = actions::save,
-                            enabled = step.draft.canSave && !step.saving,
-                            modifier = Modifier.heightIn(min = Dash.touchTarget),
-                        ) { Text(stringResource(R.string.planning_save)) }
-                    }
-                },
-            )
+            ) {
+                if (step is PlanSheetStep.Editing) PlanSave(step.draft.canSave && !step.saving, actions::save)
+            }
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
-        val body = Modifier.padding(padding).fillMaxSize()
+        val body = Modifier.padding(padding).fillMaxSize().imePadding()
         when (step) {
             PlanSheetStep.Source -> SourceList(state, SourceActions(actions, onReady), body)
             is PlanSheetStep.Editing -> Editor(step, today, actions, body)
@@ -139,7 +121,7 @@ private fun SourceList(
     val equipment = LocalHomeEquipment.current
     LazyColumn(
         modifier,
-        contentPadding = PaddingValues(Dash.edge),
+        contentPadding = PaddingValues(horizontal = Dash.edge, vertical = Dash.row),
         verticalArrangement = Arrangement.spacedBy(Dash.gap),
     ) {
         state.lastWorkout?.let { last ->
@@ -197,18 +179,7 @@ internal fun SourceRow(
     detail: String,
     onClick: () -> Unit,
 ) {
-    DashCard(onClick = onClick) {
-        Text(title, style = MaterialTheme.typography.bodyLarge)
-        if (detail.isNotEmpty()) {
-            Text(
-                detail,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+    PlanLink(title, detail, onClick)
 }
 
 @Composable
@@ -221,18 +192,12 @@ private fun Editor(
     val draft = step.draft
     LazyColumn(
         modifier,
-        contentPadding = PaddingValues(Dash.edge),
+        contentPadding = PaddingValues(horizontal = Dash.edge, vertical = Dash.row),
         verticalArrangement = Arrangement.spacedBy(Dash.gap),
     ) {
         step.failure?.let { failure -> item { FailureText(failure) } }
         item {
-            OutlinedTextField(
-                value = draft.title,
-                onValueChange = { text -> actions.edit { it.copy(title = text.take(PlanDraft.TITLE_MAX)) } },
-                label = { Text(stringResource(R.string.planning_template_title)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            PlanTitleField(draft.title, { text -> actions.edit { it.copy(title = text.take(PlanDraft.TITLE_MAX)) } })
         }
         item { DashSectionTitle(stringResource(R.string.planning_plan_exercises)) }
         itemsIndexed(draft.exercises, key = { index, exercise -> "$index-${exercise.exerciseId}" }) { index, exercise ->
@@ -258,7 +223,6 @@ private fun Editor(
 }
 
 /** "Wann": Heute, Datum (from tomorrow, Berlin day), or Jede Woche with the weekday chips. */
-@OptIn(ExperimentalMaterial3Api::class) // DatePicker and SegmentedButton are still experimental.
 @Composable
 private fun Timing(
     draft: PlanDraft,
@@ -271,9 +235,9 @@ private fun Timing(
         Text(
             stringResource(R.string.planning_plan_when),
             Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
         )
-        TimingChoice(draft.timing) { option ->
+        PlanChoices(PlanTiming.entries, draft.timing, PlanTiming::label) { option ->
             actions.edit {
                 // A date starts on tomorrow, so "Datum" can be saved without touching the picker.
                 val date = it.date ?: CalendarDate(tomorrow.toString())
@@ -284,14 +248,10 @@ private fun Timing(
             PlanTiming.Today -> Unit
             PlanTiming.Date ->
                 draft.date?.let { date ->
-                    ListItem(
-                        headlineContent = { Text(dayTitle(date, currentLocale())) },
-                        supportingContent = { Text(stringResource(R.string.planning_plan_date)) },
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = Dash.touchTarget)
-                                .clickable(role = Role.Button) { picking = true },
+                    PlanLink(
+                        title = dayTitle(date, currentLocale()),
+                        detail = stringResource(R.string.planning_plan_date),
+                        onClick = { picking = true },
                     )
                 }
             PlanTiming.Weekly -> {
@@ -311,32 +271,6 @@ private fun Timing(
     }
     if (picking) {
         DayPicker(draft.date, tomorrow, { picking = false }) { day -> actions.edit { it.copy(date = day) } }
-    }
-}
-
-/** Heute, Datum, Jede Woche as one segmented row; the chosen segment carries the brand fill. */
-@OptIn(ExperimentalMaterial3Api::class) // SegmentedButton is still experimental in Material 3.
-@Composable
-private fun TimingChoice(
-    timing: PlanTiming,
-    onChoose: (PlanTiming) -> Unit,
-) {
-    val options = PlanTiming.entries
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = timing == option,
-                onClick = { onChoose(option) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                // Makarra marks a choice with the brand fill and white text, like the onboarding chips.
-                colors =
-                    SegmentedButtonDefaults.colors(
-                        activeContainerColor = dashColors().kraftFill,
-                        activeContentColor = Color.White,
-                    ),
-                modifier = Modifier.heightIn(min = Dash.touchTarget),
-            ) { Text(stringResource(option.label())) }
-        }
     }
 }
 

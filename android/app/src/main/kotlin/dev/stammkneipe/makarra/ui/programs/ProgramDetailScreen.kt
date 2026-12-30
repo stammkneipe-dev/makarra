@@ -3,32 +3,26 @@ package dev.stammkneipe.makarra.ui.programs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -42,12 +36,23 @@ import dev.stammkneipe.makarra.model.Program
 import dev.stammkneipe.makarra.model.ProgramEquipment
 import dev.stammkneipe.makarra.model.ProgramWorkout
 import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.DashCard
+import dev.stammkneipe.makarra.ui.DashSectionTitle
+import dev.stammkneipe.makarra.ui.JournalPanel
 import dev.stammkneipe.makarra.ui.ProminentButton
+import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.exercises.BackButton
 import dev.stammkneipe.makarra.ui.exercises.ExerciseInfoHost
 import dev.stammkneipe.makarra.ui.exercises.rememberExerciseInfoController
 import dev.stammkneipe.makarra.ui.planning.FailureText
 import dev.stammkneipe.makarra.ui.planning.Load
+import dev.stammkneipe.makarra.ui.planning.PlanCaption
+import dev.stammkneipe.makarra.ui.planning.PlanEditorBar
+import dev.stammkneipe.makarra.ui.planning.PlanExerciseLine
+import dev.stammkneipe.makarra.ui.planning.PlanHeading
+import dev.stammkneipe.makarra.ui.planning.PlanMasthead
+import dev.stammkneipe.makarra.ui.planning.PlanSave
+import dev.stammkneipe.makarra.ui.planning.PlanTitleField
 import dev.stammkneipe.makarra.ui.planning.WeekdayChips
 import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.planning.weekdayShort
@@ -56,7 +61,6 @@ import dev.stammkneipe.makarra.ui.planning.weekdayShort
  * #161: one program, its workouts, and "Plan starten". A built-in program has no save button. The replace
  * dialog shows only for [StartOutcome.NeedsReplace]; only its confirm button sends `replace: true`.
  */
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun ProgramDetailScreen(
     state: ProgramDetailState,
@@ -70,19 +74,11 @@ fun ProgramDetailScreen(
     val info = rememberExerciseInfoController(loadExercise)
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(if (program is Load.Ready) program.value.displayTitle else "") },
-                navigationIcon = { BackButton(onBack) },
-                actions = {
-                    if (state.editable) {
-                        TextButton(
-                            onClick = actions::save,
-                            enabled = state.canSave,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) { Text(stringResource(R.string.programs_save)) }
-                    }
-                },
-            )
+            PlanEditorBar(stringResource(R.string.programs_section), { BackButton(onBack) }) {
+                if (state.editable) {
+                    PlanSave(state.canSave, actions::save, stringResource(R.string.programs_save))
+                }
+            }
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
@@ -109,32 +105,27 @@ private fun Body(
     onInfo: (String) -> Unit,
 ) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier
+            .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Dash.edge, vertical = Dash.row),
+        verticalArrangement = Arrangement.spacedBy(Dash.pad),
     ) {
         state.failure?.let { FailureText(it) }
+        val frequency = stringResource(R.string.programs_frequency, program.sessionsPerWeek, program.weeks)
         if (state.editable) {
-            OutlinedTextField(
-                value = state.title,
-                onValueChange = actions::title,
-                label = { Text(stringResource(R.string.programs_field_title)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            PlanTitleField(state.title, actions::title, stringResource(R.string.programs_field_title))
             OutlinedTextField(
                 value = state.description,
                 onValueChange = actions::description,
                 label = { Text(stringResource(R.string.programs_field_description)) },
                 modifier = Modifier.fillMaxWidth(),
             )
+            PlanCaption(frequency)
         } else {
-            program.displayDescription?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+            ProgramOverview(program, frequency)
         }
-        Text(
-            stringResource(R.string.programs_frequency, program.sessionsPerWeek, program.weeks),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         program.deloadWeek?.let { week ->
             Text(
                 stringResource(R.string.programs_deload_week, week, program.deloadLoadPercent.toInt()),
@@ -148,38 +139,42 @@ private fun Body(
 }
 
 @Composable
-private fun WorkoutCard(
-    workout: ProgramWorkout,
-    onInfo: (String) -> Unit,
+internal fun ProgramOverview(
+    program: Program,
+    frequency: String,
 ) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(workout.displayTitle, style = MaterialTheme.typography.titleMedium)
-            workout.exercises.forEach { exercise ->
-                val name = exercise.exerciseDisplayName
-                val line = stringResource(R.string.programs_exercise_line, name, exercise.sets, exercise.reps)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        line,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(
-                        onClick = { onInfo(exercise.exerciseId) },
-                        modifier = Modifier.size(Dash.largeTarget),
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.ic_info),
-                            contentDescription = stringResource(R.string.training_info_label, name),
-                        )
-                    }
-                }
-            }
+    JournalPanel {
+        PlanMasthead {
+            PlanHeading(program.displayTitle)
+            PlanCaption(frequency)
+        }
+        program.displayDescription?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
 
-/** The start form, the routines it overlaps, and the last start outcome. */
+@Composable
+private fun WorkoutCard(
+    workout: ProgramWorkout,
+    onInfo: (String) -> Unit,
+) {
+    DashCard {
+        Text(
+            workout.displayTitle,
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+        )
+        workout.exercises.forEach { exercise ->
+            HorizontalDivider(color = dashColors().hairline)
+            PlanExerciseLine(
+                exercise.exerciseDisplayName,
+                stringResource(R.string.planning_times, exercise.sets.toString(), exercise.reps.toString()),
+            ) { onInfo(exercise.exerciseId) }
+        }
+    }
+}
+
 data class StartView(
     val form: StartForm,
     val overlaps: List<RoutineOverlap>,
@@ -194,19 +189,20 @@ private fun StartSection(
 ) {
     val form = view.form
     val start = view.start
-    Text(stringResource(R.string.programs_start_days), style = MaterialTheme.typography.labelLarge)
+    DashSectionTitle(stringResource(R.string.programs_start_days))
     WeekdayChips(form.weekdays, actions::toggleDay)
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.programs_progressive), Modifier.weight(1f))
-        Switch(checked = form.progressive, onCheckedChange = actions::progressive)
-    }
+    SwitchRow(stringResource(R.string.programs_progressive), form.progressive, actions::progressive)
     StartWeights(form.weights, program.equipment == ProgramEquipment.Dumbbells, actions)
     RoutineOverlaps(view.overlaps, form.pausesRoutines, actions)
     if (start is StartState.Done) {
         when (val outcome = start.outcome) {
             is StartOutcome.Failed -> FailureText(outcome.failure)
             is StartOutcome.Started -> {
-                Text(stringResource(R.string.programs_started, outcome.run.title))
+                Text(
+                    stringResource(R.string.programs_started, outcome.run.title),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 outcome.unpaused.forEach { routine ->
                     Text(
                         stringResource(R.string.programs_routine_not_paused, routine.title),
@@ -237,7 +233,7 @@ private fun StartWeights(
     Text(
         stringResource(R.string.programs_start_weights),
         Modifier.semantics { heading() },
-        style = MaterialTheme.typography.labelLarge,
+        style = MaterialTheme.typography.titleMedium,
     )
     Text(
         stringResource(
@@ -278,10 +274,7 @@ private fun RoutineOverlaps(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.programs_pause_routines), Modifier.weight(1f))
-        Switch(checked = pauses, onCheckedChange = actions::pausesRoutines)
-    }
+    SwitchRow(stringResource(R.string.programs_pause_routines), pauses, actions::pausesRoutines)
     Text(
         stringResource(R.string.programs_pause_routines_hint),
         style = MaterialTheme.typography.bodySmall,

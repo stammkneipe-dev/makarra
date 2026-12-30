@@ -1,13 +1,10 @@
 package dev.stammkneipe.makarra.ui.planning
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -17,17 +14,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.SwipeAction
 import dev.stammkneipe.makarra.ui.SwipeRow
 
@@ -73,31 +69,28 @@ private fun TemplateItem(
 ) {
     val locale = currentLocale()
     val days = template.weekdays.filter(Weekdays::isValid).joinToString(", ") { weekdayShort(it, locale) }
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-        headlineContent = { Text(template.title, style = MaterialTheme.typography.titleMedium) },
-        supportingContent = {
-            Text(if (days.isEmpty()) stringResource(R.string.planning_template_no_days) else days)
-        },
-        trailingContent =
-            if (template.weekdays.isEmpty()) {
-                null
-            } else {
-                {
-                    val label = stringResource(R.string.planning_routine_active, template.title)
-                    Switch(
-                        checked = !template.paused,
-                        onCheckedChange = { active -> actions.pause(template, !active) },
-                        modifier = Modifier.semantics { this.contentDescription = label },
-                    )
+    DashCard(onClick = { actions.editTemplate(template) }) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dash.row),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dash.unit)) {
+                Text(template.title, style = MaterialTheme.typography.titleLarge)
+                PlanCaption(if (days.isEmpty()) stringResource(R.string.planning_template_no_days) else days)
+                if (template.exercises.isNotEmpty()) {
+                    PlanCaption(template.exercises.joinToString(" · ") { it.exerciseDisplayName }, maxLines = 2)
                 }
-            },
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = Dash.touchTarget)
-                .clip(MaterialTheme.shapes.large)
-                .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), MaterialTheme.shapes.large)
-                .clickable(role = Role.Button) { actions.editTemplate(template) },
-    )
+            }
+            if (template.weekdays.isEmpty()) {
+                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+            } else {
+                val label = stringResource(R.string.planning_routine_active, template.title)
+                Switch(
+                    checked = !template.paused,
+                    onCheckedChange = { active -> actions.pause(template, !active) },
+                    modifier = Modifier.semantics { this.contentDescription = label },
+                )
+            }
+        }
+    }
 }

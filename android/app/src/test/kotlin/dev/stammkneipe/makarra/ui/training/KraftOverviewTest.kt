@@ -39,6 +39,7 @@ import dev.stammkneipe.makarra.ui.planning.endurancePlan
 import dev.stammkneipe.makarra.ui.planning.plan
 import dev.stammkneipe.makarra.ui.planning.planTab
 import dev.stammkneipe.makarra.ui.planning.planningQueue
+import dev.stammkneipe.makarra.ui.planning.program
 import dev.stammkneipe.makarra.ui.planning.run
 import dev.stammkneipe.makarra.ui.stats.MUSCLES_JSON
 import dev.stammkneipe.makarra.ui.stats.StatsDeps
@@ -247,6 +248,22 @@ class KraftOverviewTest {
         compose.onNodeWithText("Schließen").performClick()
         compose.waitForIdle()
         assertTrue(planning.runPatches.single().second == ProgramRunPatch.Dismiss, planning.runPatches.toString())
+    }
+
+    @Test
+    fun completionNamesTheSuggestedProgramAndOpensItsDetail() {
+        planning.currentRunReply = { run("r").copy(status = ProgramRunStatus.Completed, next = null) }
+        val next = program("next", title = "Kraft B")
+        planning.programsReply = { listOf(program("gzclp").copy(nextProgramId = next.id), next) }
+        planning.programReply = { next }
+        setOverview()
+
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Nächster Plan"))
+        compose.onNodeWithText("Kraft B").performClick()
+        compose.waitForIdle()
+
+        assertTrue("program next" in planning.calls, planning.calls.toString())
+        compose.onNodeWithText("Plan starten").assertExists()
     }
 
     @Test

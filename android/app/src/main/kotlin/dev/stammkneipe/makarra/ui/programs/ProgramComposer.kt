@@ -7,22 +7,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +44,9 @@ import dev.stammkneipe.makarra.ui.DashSectionTitle
 import dev.stammkneipe.makarra.ui.Stepper
 import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.FailureText
+import dev.stammkneipe.makarra.ui.planning.PlanEditorBar
+import dev.stammkneipe.makarra.ui.planning.PlanSave
+import dev.stammkneipe.makarra.ui.planning.PlanTitleField
 import dev.stammkneipe.makarra.ui.planning.PlanningMirror
 import dev.stammkneipe.makarra.ui.planning.signedIn
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -167,7 +166,6 @@ class ProgramComposerViewModel(
 }
 
 /** iOS `ProgramComposer` ("Eigener Plan"): title, frequency, lighter week, templates in rotation. */
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 fun ProgramComposerScreen(
     state: ComposerState,
@@ -178,37 +176,30 @@ fun ProgramComposerScreen(
     val draft = state.draft
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.programs_compose_title)) },
-                navigationIcon = {
+            PlanEditorBar(
+                title = stringResource(R.string.programs_compose_title),
+                navigation = {
                     IconButton(onClick = onClose) {
                         Icon(painterResource(R.drawable.ic_close), stringResource(R.string.programs_cancel))
                     }
                 },
-                actions = {
-                    TextButton(
-                        onClick = onSave,
-                        enabled = draft.canSave && !state.saving,
-                        modifier = Modifier.heightIn(min = Dash.touchTarget),
-                    ) { Text(stringResource(R.string.planning_save)) }
-                },
-            )
+            ) {
+                PlanSave(draft.canSave && !state.saving, onSave)
+            }
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         LazyColumn(
-            Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(Dash.edge),
+            Modifier.padding(padding).fillMaxSize().imePadding(),
+            contentPadding = PaddingValues(horizontal = Dash.edge, vertical = Dash.row),
             verticalArrangement = Arrangement.spacedBy(Dash.gap),
         ) {
             state.failure?.let { failure -> item { FailureText(failure) } }
             item {
-                OutlinedTextField(
-                    value = draft.title,
-                    onValueChange = { text -> onEdit { it.copy(title = text.take(ComposerDraft.TITLE_MAX)) } },
-                    label = { Text(stringResource(R.string.programs_field_title)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                PlanTitleField(
+                    draft.title,
+                    { text -> onEdit { it.copy(title = text.take(ComposerDraft.TITLE_MAX)) } },
+                    stringResource(R.string.programs_field_title),
                 )
             }
             item { Frequency(draft, onEdit) }
@@ -238,9 +229,8 @@ private fun Frequency(
         StepLine(sessions, draft.sessionsPerWeek.toString()) { delta -> onEdit { it.sessions(delta) } }
         val weeks = stringResource(R.string.programs_compose_weeks)
         StepLine(weeks, draft.weeks.toString()) { delta -> onEdit { it.weeks(delta) } }
-        Row(Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.programs_compose_deload), Modifier.weight(1f))
-            Switch(checked = draft.hasDeload, onCheckedChange = { on -> onEdit { it.copy(hasDeload = on) } })
+        SwitchRow(stringResource(R.string.programs_compose_deload), draft.hasDeload) { on ->
+            onEdit { it.copy(hasDeload = on) }
         }
         if (draft.hasDeload) {
             val week = stringResource(R.string.programs_compose_deload_week)
