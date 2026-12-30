@@ -89,6 +89,9 @@ private object SupersetLinking {
         }
 }
 
+/** The new exercise starts without the old exercise's carried weight; done sets keep theirs. */
+private fun DraftSet.withoutCarriedWeight(): DraftSet = if (done) this else copy(weightKg = null)
+
 /** The superset and warm-up edits of [DefaultWorkoutReducer] (issue #158). Pure. */
 internal object LiveEdits {
     fun linkWithNext(
@@ -193,6 +196,7 @@ internal object LiveEdits {
                 name = exercise.displayName,
                 kind = exercise.kind,
                 measure = exercise.measure,
+                sets = original.sets.map { it.withoutCarriedWeight() },
                 equipment = exercise.equipment,
                 replacesExerciseId = original.replacesExerciseId?.takeUnless { it == exercise.id },
             )
@@ -220,7 +224,7 @@ internal object LiveEdits {
         val done = draft.exercises[target]
         val merged =
             done.copy(
-                sets = done.sets + original.sets,
+                sets = done.sets + original.sets.map { it.withoutCarriedWeight() },
                 superset = original.superset ?: done.superset,
                 equipment = exercise.equipment,
                 roundOffset = done.roundOffset,
@@ -251,7 +255,7 @@ internal object LiveEdits {
         exercise: Exercise,
         newId: () -> LocalId,
     ): WorkoutDraft {
-        val open = original.sets.filterNot { it.done }
+        val open = original.sets.filterNot { it.done }.map { it.withoutCarriedWeight() }
         val moved =
             DraftExercise(
                 id = newId(),
