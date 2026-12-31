@@ -60,6 +60,10 @@
     <string name="login_error_storage">Die Anmeldung ließ sich nicht auf dem Gerät speichern.</string>
     <string name="offline_banner">Offline. Die App zeigt den letzten Stand.</string>
     <string name="catalog_title">Übungen</string>
+    <string name="catalog_tab_all">Alle · %1$d</string>
+    <string name="catalog_tab_own">Eigene · %1$d</string>
+    <string name="catalog_empty_own">Noch keine eigenen Übungen</string>
+    <string name="catalog_clear_search">Suche löschen</string>
     <string name="catalog_entry_summary">Katalog, eigene Übungen und Maschineneinstellungen</string>
     <string name="catalog_search">Suchen</string>
     <string name="catalog_empty">Keine Übung gefunden</string>

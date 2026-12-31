@@ -2,11 +2,8 @@ package dev.stammkneipe.makarra.ui.planning
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +30,7 @@ import dev.stammkneipe.makarra.model.StrengthSession
 import dev.stammkneipe.makarra.model.Template
 import dev.stammkneipe.makarra.model.TemplateExercise
 import dev.stammkneipe.makarra.ui.AppDestination
-import dev.stammkneipe.makarra.ui.exercises.BackButton
+import dev.stammkneipe.makarra.ui.JournalBar
 import dev.stammkneipe.makarra.ui.exercises.ExercisePicker
 import dev.stammkneipe.makarra.ui.training.LiveWorkoutViewModel
 
@@ -256,7 +253,6 @@ private fun PlanSheetRoute(
 }
 
 /** #154's picker without bike: the server refuses a bike exercise in a template (409 `exercise_kind`). */
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 internal fun PickScreen(
     load: suspend () -> List<Exercise>,
@@ -270,12 +266,7 @@ internal fun PickScreen(
         value = load().filter { it.kind != ExerciseKind.Bike }
     }
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.planning_add_exercise)) },
-                navigationIcon = { BackButton(onBack) },
-            )
-        },
+        topBar = { JournalBar(stringResource(R.string.planning_add_exercise), onBack) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding -> ExercisePicker(exercises, onPick, Modifier.padding(padding).fillMaxSize()) }
 }

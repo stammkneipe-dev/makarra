@@ -58,6 +58,10 @@
     <string name="login_error_storage">No se pudo guardar el inicio de sesión en este dispositivo.</string>
     <string name="offline_banner">Sin conexión. La app muestra el último estado.</string>
     <string name="catalog_title">Ejercicios</string>
+    <string name="catalog_tab_all">Todos · %1$d</string>
+    <string name="catalog_tab_own">Propios · %1$d</string>
+    <string name="catalog_empty_own">Aún no tienes ejercicios propios</string>
+    <string name="catalog_clear_search">Borrar búsqueda</string>
     <string name="catalog_entry_summary">Catálogo, ejercicios propios y ajustes de máquina</string>
     <string name="catalog_search">Buscar</string>
     <string name="catalog_empty">Ningún ejercicio encontrado</string>

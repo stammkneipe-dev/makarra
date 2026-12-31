@@ -12,7 +12,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.data.MirrorRepository
-import dev.stammkneipe.makarra.model.Exercise
 import dev.stammkneipe.makarra.model.MakarraApi
 import dev.stammkneipe.makarra.ui.JournalLink
 
@@ -43,8 +42,6 @@ object CatalogRoute {
     internal const val EDIT_PATTERN = "$EDIT/{$ID}"
     internal const val SETTINGS_PATTERN = "$SETTINGS/{$ID}"
 }
-
-private suspend fun MirrorRepository.exercise(id: String): Exercise? = exercises().firstOrNull { it.id == id }
 
 /** The row under Einstellungen that opens the catalog. */
 @Composable
@@ -119,8 +116,13 @@ private fun NavGraphBuilder.editorRoutes(
     }
     composable(CatalogRoute.EDIT_PATTERN) { entry ->
         val id = entry.arguments?.getString(CatalogRoute.ID).orEmpty()
-        val exercise by produceState<Exercise?>(null, id) { value = deps.mirror.exercise(id) }
-        exercise?.let { Editor(nav, deps, OwnExerciseEditorState.edit(it)) }
+        val model = viewModel { ExerciseDetailViewModel(id, deps.mirror) }
+        val state by model.state.collectAsStateWithLifecycle()
+        when (val detail = state) {
+            is ExerciseDetailState.Shown -> Editor(nav, deps, OwnExerciseEditorState.edit(detail.exercise))
+            ExerciseDetailState.Loading, ExerciseDetailState.Missing ->
+                ExerciseDetailScreen(detail, onBack = { nav.popBackStack() })
+        }
     }
 }
 

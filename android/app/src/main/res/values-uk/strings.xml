@@ -58,6 +58,10 @@
     <string name="login_error_storage">Вхід не вдалося зберегти на цьому пристрої.</string>
     <string name="offline_banner">Офлайн. Застосунок показує останній стан.</string>
     <string name="catalog_title">Вправи</string>
+    <string name="catalog_tab_all">Усі · %1$d</string>
+    <string name="catalog_tab_own">Власні · %1$d</string>
+    <string name="catalog_empty_own">Власних вправ ще немає</string>
+    <string name="catalog_clear_search">Очистити пошук</string>
     <string name="catalog_entry_summary">Каталог, власні вправи та налаштування тренажерів</string>
     <string name="catalog_search">Пошук</string>
     <string name="catalog_empty">Вправу не знайдено</string>

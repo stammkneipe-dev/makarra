@@ -1,40 +1,36 @@
 package dev.stammkneipe.makarra.ui.exercises
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.JournalPanel
+import dev.stammkneipe.makarra.ui.dashColors
 
-/**
- * #154 step 5: up to five label/value rows. At five rows the add button is gone and a hint says why, so a sixth
- * row never exists to send. Save sends the whole list.
- */
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
+/** Save sends the whole list. Keep the keys stable when a row above the focused field is removed. */
 @Composable
 fun MachineSettingsScreen(
     title: String,
@@ -42,47 +38,46 @@ fun MachineSettingsScreen(
     actions: SettingsActions,
     onBack: () -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(title.ifEmpty { stringResource(R.string.catalog_settings) }) },
-                navigationIcon = { BackButton(onBack) },
-                actions = {
-                    TextButton(onClick = actions.onSave, enabled = state.canSave) {
-                        Text(stringResource(R.string.catalog_save))
-                    }
-                },
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.background,
-    ) { padding ->
-        Column(
-            Modifier
-                .padding(padding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(stringResource(R.string.catalog_settings), style = MaterialTheme.typography.titleMedium)
-            state.rows.forEach { row ->
-                SettingRowFields(row, actions.onChange, actions.onRemove)
+    CatalogForm(stringResource(R.string.destination_settings), onBack, state.canSave, actions.onSave) {
+        JournalPanel {
+            val settings = stringResource(R.string.catalog_settings)
+            CatalogHeading(title.ifBlank { settings }) {
+                if (title.isNotBlank()) {
+                    Text(
+                        settings,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        when (val status = state.status) {
+            is SettingsStatus.Failed -> CatalogMessage(status.failure.text(), error = true)
+            SettingsStatus.Saved -> CatalogMessage(stringResource(R.string.catalog_settings_saved), error = false)
+            SettingsStatus.Loading -> CatalogLoading()
+            SettingsStatus.Editing, SettingsStatus.Saving -> Unit
+        }
+        if (state.status != SettingsStatus.Loading) {
+            state.rows.forEachIndexed { index, row ->
+                key(row.key) {
+                    SettingRowFields(row, index + 1, actions)
+                }
             }
             if (state.canAdd) {
-                OutlinedButton(onClick = actions.onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.catalog_settings_add))
+                TextButton(onClick = actions.onAdd, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+                    Text(stringResource(R.string.catalog_settings_add), Modifier.padding(start = Dash.row))
                 }
             } else {
-                Text(stringResource(R.string.catalog_settings_limit), style = MaterialTheme.typography.bodySmall)
-            }
-            if (state.rows.isNotEmpty() && state.settings == null) {
                 Text(
-                    stringResource(R.string.catalog_settings_invalid),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
+                    stringResource(R.string.catalog_settings_limit),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            StatusLine(state.status)
+            if (state.rows.isNotEmpty() && state.settings == null) {
+                CatalogMessage(stringResource(R.string.catalog_settings_invalid), error = true)
+            }
         }
     }
 }
@@ -90,41 +85,67 @@ fun MachineSettingsScreen(
 @Composable
 private fun SettingRowFields(
     row: SettingRow,
-    onChange: (key: Int, label: String, value: String) -> Unit,
-    onRemove: (key: Int) -> Unit,
+    number: Int,
+    actions: SettingsActions,
 ) {
-    val max = MachineSettingsState.TEXT_MAX
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = row.label,
-            onValueChange = { onChange(row.key, it.take(max), row.value) },
-            label = { Text(stringResource(R.string.catalog_settings_label)) },
-            singleLine = true,
-            modifier = Modifier.weight(1f),
-        )
-        OutlinedTextField(
-            value = row.value,
-            onValueChange = { onChange(row.key, row.label, it.take(max)) },
-            label = { Text(stringResource(R.string.catalog_settings_value)) },
-            singleLine = true,
-            modifier = Modifier.weight(1f),
-        )
-        IconButton(onClick = { onRemove(row.key) }) {
+    val label = @Composable { modifier: Modifier ->
+        SettingField(row.label, R.string.catalog_settings_label, modifier) {
+            actions.onChange(row.key, it, row.value)
+        }
+    }
+    val value = @Composable { modifier: Modifier ->
+        SettingField(row.value, R.string.catalog_settings_value, modifier) {
+            actions.onChange(row.key, row.label, it)
+        }
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dash.row),
+    ) {
+        BoxWithConstraints(Modifier.weight(1f)) {
+            if (maxWidth < MIN_PAIR_WIDTH || LocalDensity.current.fontScale >= LARGE_CATALOG_TEXT) {
+                Column(verticalArrangement = Arrangement.spacedBy(Dash.row)) {
+                    label(Modifier.fillMaxWidth())
+                    value(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(Dash.row)) {
+                    label(Modifier.weight(1f))
+                    value(Modifier.weight(1f))
+                }
+            }
+        }
+        IconButton(onClick = { actions.onRemove(row.key) }, modifier = Modifier.size(Dash.touchTarget)) {
+            val target = row.label.ifBlank { number.toString() }
             Icon(
                 painterResource(R.drawable.ic_close),
-                contentDescription = stringResource(R.string.catalog_settings_remove),
+                contentDescription = "${stringResource(R.string.catalog_settings_remove)} · $target",
             )
         }
     }
+    HorizontalDivider(color = dashColors().hairline)
 }
 
+private val MIN_PAIR_WIDTH = 264.dp
+
 @Composable
-private fun StatusLine(status: SettingsStatus) {
-    val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-    when (status) {
-        is SettingsStatus.Failed ->
-            Text(status.failure.text(), live, color = MaterialTheme.colorScheme.error)
-        SettingsStatus.Saved -> Text(stringResource(R.string.catalog_settings_saved), live)
-        SettingsStatus.Loading, SettingsStatus.Editing, SettingsStatus.Saving -> Unit
-    }
+private fun SettingField(
+    text: String,
+    @StringRes label: Int,
+    modifier: Modifier,
+    onChange: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = text,
+        onValueChange = { onChange(it.take(MachineSettingsState.TEXT_MAX)) },
+        label = { Text(stringResource(label)) },
+        singleLine = true,
+        shape = Dash.controlRadius,
+        textStyle =
+            MaterialTheme.typography.bodyLarge.copy(
+                fontFeatureSettings = "tnum",
+                textDirection = TextDirection.Content,
+            ),
+        modifier = modifier,
+    )
 }

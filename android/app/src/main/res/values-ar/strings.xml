@@ -61,6 +61,10 @@
     <string name="login_error_storage">تعذّر حفظ بيانات الدخول على الجهاز.</string>
     <string name="offline_banner">دون اتصال. يعرض التطبيق آخر حالة.</string>
     <string name="catalog_title">التمارين</string>
+    <string name="catalog_tab_all">الكل · %1$d</string>
+    <string name="catalog_tab_own">تماريني · %1$d</string>
+    <string name="catalog_empty_own">لا توجد تمارين خاصة بعد</string>
+    <string name="catalog_clear_search">مسح البحث</string>
     <string name="catalog_entry_summary">الكتالوج والتمارين الخاصة وإعدادات الآلات</string>
     <string name="catalog_search">بحث</string>
     <string name="catalog_empty">لم يُعثر على تمرين</string>

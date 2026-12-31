@@ -58,6 +58,10 @@
     <string name="login_error_storage">Não foi possível salvar o login neste aparelho.</string>
     <string name="offline_banner">Offline. O app mostra o último estado.</string>
     <string name="catalog_title">Exercícios</string>
+    <string name="catalog_tab_all">Todos · %1$d</string>
+    <string name="catalog_tab_own">Meus · %1$d</string>
+    <string name="catalog_empty_own">Ainda não há exercícios próprios</string>
+    <string name="catalog_clear_search">Limpar pesquisa</string>
     <string name="catalog_entry_summary">Catálogo, exercícios próprios e ajustes de máquina</string>
     <string name="catalog_search">Buscar</string>
     <string name="catalog_empty">Nenhum exercício encontrado</string>

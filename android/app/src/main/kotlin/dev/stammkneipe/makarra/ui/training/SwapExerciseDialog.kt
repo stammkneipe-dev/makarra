@@ -1,16 +1,18 @@
 package dev.stammkneipe.makarra.ui.training
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,8 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.model.DraftExercise
@@ -39,8 +39,11 @@ import dev.stammkneipe.makarra.model.canSwapWith
 import dev.stammkneipe.makarra.model.exerciseMode
 import dev.stammkneipe.makarra.model.hasEquipmentFreeData
 import dev.stammkneipe.makarra.model.isAvailableAt
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.dashColors
 import dev.stammkneipe.makarra.ui.exercises.ExerciseFilterBar
 import dev.stammkneipe.makarra.ui.exercises.ExerciseGymSelector
+import dev.stammkneipe.makarra.ui.exercises.ExerciseSearchField
 import dev.stammkneipe.makarra.ui.exercises.LocalGymEquipment
 import dev.stammkneipe.makarra.ui.exercises.LocalGymScope
 import dev.stammkneipe.makarra.ui.exercises.label
@@ -135,22 +138,22 @@ internal fun SwapExerciseContent(
         }
     val shown = swapCatalog.shown(query, filters, equipment, actions.addNew)
     val equipmentFreeAvailable = remember(catalog) { catalog.hasEquipmentFreeData }
-    Column {
-        ExerciseGymSelector()
-        SwapControls(query, { query = it }, filters, { filters = it }, equipmentFreeAvailable)
-        if (offline) {
-            Text(stringResource(R.string.swap_offline), style = MaterialTheme.typography.bodySmall)
-        }
-        if (shown.isEmpty()) {
-            SwapEmpty(query, filters) { filters = ExerciseFilters() }
-        }
-        LazyColumn(Modifier.heightIn(max = 360.dp)) {
-            items(shown, key = { it.id }) { candidate ->
-                if (candidate.canSwapWith(exercise)) {
-                    CandidateRow(candidate, equipment, actions.pick)
-                } else if (actions.addNew != null) {
-                    AddAsNewRow(candidate, equipment, actions.addNew)
+    LazyColumn(Modifier.heightIn(max = 540.dp)) {
+        item {
+            Column {
+                ExerciseGymSelector()
+                SwapControls(query, { query = it }, filters, { filters = it }, equipmentFreeAvailable)
+                if (offline) {
+                    Text(stringResource(R.string.swap_offline), style = MaterialTheme.typography.bodySmall)
                 }
+                if (shown.isEmpty()) SwapEmpty(query, filters)
+            }
+        }
+        items(shown, key = { it.id }) { candidate ->
+            if (candidate.canSwapWith(exercise)) {
+                CandidateRow(candidate, equipment, actions.pick)
+            } else if (actions.addNew != null) {
+                AddAsNewRow(candidate, equipment, actions.addNew)
             }
         }
     }
@@ -164,12 +167,7 @@ private fun SwapControls(
     onFiltersChange: (ExerciseFilters) -> Unit,
     equipmentFreeAvailable: Boolean,
 ) {
-    OutlinedTextField(
-        value = query,
-        onValueChange = onQuery,
-        label = { Text(stringResource(R.string.swap_search)) },
-        singleLine = true,
-    )
+    ExerciseSearchField(query, onQuery, R.string.swap_search)
     ExerciseFilterBar(filters, onFiltersChange, equipmentFreeAvailable)
 }
 
@@ -177,7 +175,6 @@ private fun SwapControls(
 private fun SwapEmpty(
     query: String,
     filters: ExerciseFilters,
-    onClearFilters: () -> Unit,
 ) {
     Text(
         stringResource(
@@ -189,9 +186,6 @@ private fun SwapEmpty(
         ),
         style = MaterialTheme.typography.bodyMedium,
     )
-    if (!filters.isEmpty) {
-        TextButton(onClick = onClearFilters) { Text(stringResource(R.string.catalog_filter_clear)) }
-    }
 }
 
 @Composable
@@ -203,15 +197,22 @@ private fun CandidateRow(
     val caption = candidate.caption()
     val unavailable = if (candidate.isAvailableAt(equipment)) null else stringResource(R.string.catalog_unavailable)
     val full = listOfNotNull(caption, unavailable).joinToString(" · ")
-    TextButton(
-        onClick = { onPick(candidate) },
-        modifier = Modifier.semantics { contentDescription = candidate.displayName + ", " + full },
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = Dash.largeTarget)
+            .clickable(role = Role.Button, onClick = { onPick(candidate) })
+            .padding(vertical = Dash.gap),
+        verticalArrangement = Arrangement.spacedBy(Dash.unit),
     ) {
-        Column {
-            Text(candidate.displayName, style = MaterialTheme.typography.bodyLarge)
-            Text(full, style = MaterialTheme.typography.bodySmall)
-        }
+        Text(
+            candidate.displayName,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(full, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+    HorizontalDivider(color = dashColors().hairline)
 }
 
 /**

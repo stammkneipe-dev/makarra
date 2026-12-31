@@ -18,7 +18,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -41,7 +40,7 @@ import dev.stammkneipe.makarra.model.SwimSession
 import dev.stammkneipe.makarra.model.WeekStat
 import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.DashCard
-import dev.stammkneipe.makarra.ui.exercises.BackButton
+import dev.stammkneipe.makarra.ui.JournalBar
 import dev.stammkneipe.makarra.ui.exercises.ExercisePicker
 import dev.stammkneipe.makarra.ui.planning.Call
 import dev.stammkneipe.makarra.ui.planning.currentLocale
@@ -198,7 +197,6 @@ internal val moves =
         Triple(ExerciseMove.Down, R.drawable.ic_move_down, R.string.training_menu_move_down),
     )
 
-@OptIn(ExperimentalMaterial3Api::class) // TopAppBar is still experimental in Material 3.
 @Composable
 internal fun ExercisePickScreen(
     load: suspend () -> List<Exercise>,
@@ -212,12 +210,7 @@ internal fun ExercisePickScreen(
         value = load().filter { it.kind != ExerciseKind.Bike }
     }
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.history_add_exercise)) },
-                navigationIcon = { BackButton(onBack) },
-            )
-        },
+        topBar = { JournalBar(stringResource(R.string.history_add_exercise), onBack) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding -> ExercisePicker(exercises, onPick, Modifier.padding(padding).fillMaxSize()) }
 }
