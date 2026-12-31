@@ -6,28 +6,36 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import dev.stammkneipe.makarra.R
+import dev.stammkneipe.makarra.ui.Dash
+import dev.stammkneipe.makarra.ui.JournalPanel
+import dev.stammkneipe.makarra.ui.JournalTitle
 import dev.stammkneipe.makarra.ui.MakarraTheme
+import dev.stammkneipe.makarra.ui.ProminentButton
 
 /** The privacy policy the Play listing and this page share (ADR-022, PLAN.md section 14). */
 const val PRIVACY_URL = "https://privacy.stammkneipe.dev/makarra/"
@@ -68,21 +76,34 @@ fun HealthRationale(
                 .padding(padding)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(Dash.edge),
+            verticalArrangement = Arrangement.spacedBy(Dash.pad),
         ) {
-            Text(
-                stringResource(R.string.health_rationale_title),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Text(stringResource(R.string.health_rationale_write), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(R.string.health_rationale_read), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(R.string.health_rationale_never), style = MaterialTheme.typography.bodyLarge)
-            Button(onClick = onPolicy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.health_rationale_policy))
+            JournalPanel {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dash.gap),
+                ) {
+                    JournalTitle(stringResource(R.string.health_rationale_title), Modifier.weight(1f))
+                    Image(
+                        painterResource(R.drawable.share_plate_mark),
+                        contentDescription = null,
+                        modifier = Modifier.size(44.dp),
+                    )
+                }
+                Text(stringResource(R.string.health_rationale_never), style = MaterialTheme.typography.bodyLarge)
             }
-            OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.health_rationale_write), style = MaterialTheme.typography.bodyLarge)
+            HorizontalDivider()
+            Text(stringResource(R.string.health_rationale_read), style = MaterialTheme.typography.bodyLarge)
+            ProminentButton(onClick = onPolicy, modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget)) {
+                Text(stringResource(R.string.health_rationale_policy), textAlign = TextAlign.Center)
+            }
+            OutlinedButton(
+                onClick = onClose,
+                modifier = Modifier.fillMaxWidth().heightIn(min = Dash.touchTarget),
+                shape = MaterialTheme.shapes.medium,
+            ) {
                 Text(stringResource(R.string.health_rationale_close))
             }
         }

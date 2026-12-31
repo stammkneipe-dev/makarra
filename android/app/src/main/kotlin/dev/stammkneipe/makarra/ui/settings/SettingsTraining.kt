@@ -1,25 +1,28 @@
 package dev.stammkneipe.makarra.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import dev.stammkneipe.makarra.R
 import dev.stammkneipe.makarra.health.HealthAccess
+import dev.stammkneipe.makarra.ui.Dash
 import dev.stammkneipe.makarra.ui.dashColors
 
 /**
- * The Training card in iOS order: warm-up sets, the exercise catalog (where iOS lists "Eigene Übungen"),
+ * Training settings in iOS order: warm-up sets, the exercise catalog (where iOS lists "Eigene Übungen"),
  * then keep-screen-on (#373).
  */
 @Composable
@@ -66,18 +69,24 @@ private fun SwitchRow(
     checked: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text(stringResource(title)) },
-        supportingContent = { Text(stringResource(hint)) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
-        // The whole row is the switch, so TalkBack reads title, hint and state together and a big
-        // font scale grows the row instead of squeezing the target.
-        modifier =
-            Modifier
-                .heightIn(min = 48.dp)
-                .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
-    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = Dash.touchTarget)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .padding(vertical = Dash.gap),
+        horizontalArrangement = Arrangement.spacedBy(Dash.gap),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dash.unit)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = null)
+    }
 }
 
 /** #166: one sentence when Health Connect is missing; otherwise the state and the permission sheet. */
@@ -99,18 +108,16 @@ internal fun HealthRow(
             is HealthAccess.Granted -> R.string.health_manage
             HealthAccess.Unavailable, null -> null
         }
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        // The section header already says "Health Connect"; the row says the state.
-        headlineContent = { Text(stringResource(hint ?: R.string.health_title)) },
-        trailingContent =
-            button?.let { label ->
-                {
-                    TextButton(onClick = onConnect, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(label))
-                    }
-                }
-            },
-        modifier = Modifier.heightIn(min = 48.dp),
+    if (hint == null) {
+        CircularProgressIndicator()
+        return
+    }
+    Text(
+        stringResource(hint),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    if (button != null) {
+        WideButton(button, onConnect, Modifier.padding(top = Dash.gap))
+    }
 }

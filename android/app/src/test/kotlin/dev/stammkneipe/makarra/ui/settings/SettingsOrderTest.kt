@@ -1,20 +1,34 @@
 package dev.stammkneipe.makarra.ui.settings
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
+import dev.stammkneipe.makarra.model.ApiTokenInfo
 import dev.stammkneipe.makarra.model.Profile
+import dev.stammkneipe.makarra.model.StravaConnection
 import dev.stammkneipe.makarra.model.Tier
 import dev.stammkneipe.makarra.ui.MakarraTheme
 import dev.stammkneipe.makarra.ui.planning.Load
+import dev.stammkneipe.makarra.ui.tracking.offline
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -147,6 +161,129 @@ class SettingsOrderTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Abmelden"))
         node("Abmelden").performClick()
 
+        assertEquals(1, signOuts)
+    }
+
+    @Test
+    @Config(qualifiers = "de-w360dp-h720dp")
+    fun updatingJointsKeepsTheUnsavedProfileFields() {
+        var profile by mutableStateOf(Profile("Alex", 182, 3, null, limitedJoints = listOf("future_joint")))
+        var submitted: Profile? = null
+        val editor =
+            object : SettingsActions by actions {
+                override fun saveProfile(
+                    original: Profile,
+                    displayName: String,
+                    heightText: String,
+                    target: Int,
+                ) {
+                    submitted =
+                        original.copy(
+                            displayName = displayName,
+                            heightCm = heightText.toInt(),
+                            weeklyStrengthTarget = target,
+                        )
+                }
+
+                override fun saveLimitations(joints: List<String>) {
+                    profile = profile.copy(limitedJoints = joints)
+                }
+            }
+        compose.setContent {
+            MakarraTheme {
+                SettingsScreen(SettingsState(profile = Load.Ready(profile), profileSaved = true), editor)
+            }
+        }
+        compose.onNodeWithText("Anzeigename").performTextReplacement("Mika")
+        compose.onNodeWithText("Größe (cm)").performTextReplacement("18a4")
+        compose.onNodeWithContentDescription("Mehr").performClick()
+        node("Knie").performScrollTo().performClick()
+        compose.onNodeWithText("Knie").assertIsOn()
+        compose.onNodeWithText("Speichern").performScrollTo().performClick()
+
+        assertEquals(Profile("Mika", 184, 4, null, limitedJoints = listOf("future_joint", "knee")), submitted)
+    }
+
+    @Test
+    @Config(qualifiers = "de-w360dp-h640dp")
+    fun jumpAccountsForOptionalSectionsAndTokenRows() {
+        val tokens = List(7) { ApiTokenInfo("id$it", "Device $it", "2026-12-01", null, null) }
+        val state = SettingsState(tokens = Load.Ready(tokens), diagnostics = diagnostics)
+        compose.setContent { MakarraTheme { SettingsScreen(state, actions) } }
+
+        compose.onNodeWithContentDescription("Zu Abschnitt springen").performClick()
+        compose.onNodeWithText("Hantelscheiben").assertDoesNotExist()
+        compose.onNodeWithText("Über & Diagnose").performScrollTo().performClick()
+        compose.onNodeWithTag("settings-diagnostics").assertIsDisplayed()
+        compose.onNodeWithText("1.0 (1)").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "de-w360dp-h640dp")
+    fun apiTokenActionsRemainDistinctAndRevocationUsesTheId() {
+        val calls = mutableListOf<String>()
+        val editor =
+            object : SettingsActions by actions {
+                override fun revoke(id: String) {
+                    calls += id
+                }
+
+                override fun createToken() {
+                    calls += "dashboard"
+                }
+            }
+        val token = ApiTokenInfo("id-1", "Journal", "2026-12-01", null, null)
+        val state = SettingsState(tokens = Load.Ready(listOf(token)))
+        compose.setContent { MakarraTheme { SettingsScreen(state, editor) } }
+
+        compose.onNodeWithContentDescription("Zu Abschnitt springen").performClick()
+        compose.onNodeWithText("API-Token").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Journal widerrufen").performClick()
+        compose.onNodeWithText("Token im Dashboard anlegen").performClick()
+        assertEquals(listOf("id-1", "dashboard"), calls)
+    }
+
+    @Test
+    fun unavailableStravaIsHiddenAndDisconnectNeverOpensTheBrowser() {
+        var connection by mutableStateOf(StravaConnection(enabled = false, connected = false))
+        val calls = mutableListOf<String>()
+        val editor =
+            object : SettingsActions by actions {
+                override fun connectStrava() {
+                    calls += "connect"
+                }
+
+                override fun disconnectStrava() {
+                    calls += "disconnect"
+                }
+
+                override fun export() {
+                    calls += "export"
+                }
+            }
+        compose.setContent {
+            MakarraTheme { Column { AccountSettings(SettingsState(strava = connection), editor) } }
+        }
+        compose.onNodeWithText("Strava").assertDoesNotExist()
+        compose.runOnIdle { connection = StravaConnection(enabled = true, connected = true) }
+        compose.onNodeWithText("Du wählst für jedes Training", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Es öffnet sich der Browser.", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Verbindung trennen").performClick()
+        assertEquals(listOf("disconnect"), calls)
+        compose.runOnIdle { connection = connection.copy(connected = false) }
+        compose.onNodeWithText("Makarra liest keine Strava-Daten.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Mit Strava verbinden").performClick()
+        compose.onNodeWithText("Daten exportieren").performClick()
+        assertEquals(listOf("disconnect", "connect", "export"), calls)
+    }
+
+    @Test
+    @Config(qualifiers = "de-w360dp-h640dp")
+    fun offlineAccountStillAllowsDeviceSignOut() {
+        val state = SettingsState(profile = Load.Failed(offline()), tokens = Load.Failed(offline()))
+        compose.setContent { MakarraTheme { SettingsScreen(state, actions) } }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Abmelden"))
+        compose.onNodeWithText("Abmelden").performClick()
         assertEquals(1, signOuts)
     }
 

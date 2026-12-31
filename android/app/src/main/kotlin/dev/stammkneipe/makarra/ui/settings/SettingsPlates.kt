@@ -5,6 +5,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -37,59 +38,47 @@ import dev.stammkneipe.makarra.model.PlateSettings
 import dev.stammkneipe.makarra.model.Plates
 import dev.stammkneipe.makarra.model.Profile
 import dev.stammkneipe.makarra.ui.Dash
-import dev.stammkneipe.makarra.ui.DashCard
 import dev.stammkneipe.makarra.ui.ProminentButton
+import dev.stammkneipe.makarra.ui.Stepper
 import dev.stammkneipe.makarra.ui.dashColors
-import dev.stammkneipe.makarra.ui.planning.Load
 import dev.stammkneipe.makarra.ui.planning.currentLocale
 import dev.stammkneipe.makarra.ui.training.PlateBar
 import dev.stammkneipe.makarra.ui.training.kg
 import dev.stammkneipe.makarra.ui.training.plateCanvasColor
 
-/** The "Hantelscheiben" section (ADR-029), only once the profile is loaded. */
+/** Bar weight, enabled plates and colors are saved as one profile patch (ADR-029). */
 @Composable
 internal fun PlatesSettingsItem(
-    state: SettingsState,
-    actions: SettingsActions,
-) {
-    val profile = state.profile
-    if (profile is Load.Ready) {
-        Column(verticalArrangement = Arrangement.spacedBy(Dash.gap)) {
-            Header(R.string.settings_plates_title)
-            DashCard { PlatesForm(profile.value, state.profileSaved, actions::savePlates) }
-        }
-    }
-}
-
-/** Bar weight, plates of this gym, and their colors (ADR-029); saved as one profile patch. */
-@Composable
-private fun PlatesForm(
     profile: Profile,
     saved: Boolean,
     onSave: (PlateSettings) -> Unit,
 ) {
-    var current by androidx.compose.runtime.remember(profile) { mutableStateOf(profile.plateSettings()) }
+    val savedPlates = profile.plateSettings()
+    var current by remember(savedPlates) { mutableStateOf(savedPlates) }
+    Header(R.string.settings_plates_title)
     val locale = currentLocale()
     val barValue = stringResource(R.string.training_kg, kg(current.barKg, locale))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PlateBar(current.enabledPlatesKg, current, height = 36.dp, maxWidth = 220.dp)
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(Dash.row),
+        ) {
             Text(
                 stringResource(R.string.settings_bar_weight),
-                Modifier.weight(1f).semantics { stateDescription = barValue },
-                style = MaterialTheme.typography.bodyLarge,
+                Modifier.semantics { stateDescription = barValue },
+                style = MaterialTheme.typography.titleMedium,
             )
-            TextButton(
-                onClick = { current = current.copy(barKg = PlateBarWeight.step(current.barKg, -1)) },
-                enabled = current.barKg > PlateBarWeight.RANGE.start,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.settings_target_less)) }
-            Text(kg(current.barKg, locale), style = MaterialTheme.typography.titleMedium)
-            TextButton(
-                onClick = { current = current.copy(barKg = PlateBarWeight.step(current.barKg, 1)) },
-                enabled = current.barKg < PlateBarWeight.RANGE.endInclusive,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(stringResource(R.string.settings_target_more)) }
+            Stepper(
+                kg(current.barKg, locale),
+                stringResource(R.string.settings_target_less) to stringResource(R.string.settings_target_more),
+                canDecrease = current.barKg > PlateBarWeight.RANGE.start,
+                canIncrease = current.barKg < PlateBarWeight.RANGE.endInclusive,
+            ) { step ->
+                current = current.copy(barKg = PlateBarWeight.step(current.barKg, step))
+            }
         }
         HorizontalDivider(color = dashColors().hairline)
         for (plate in Plates.ALL_PLATES) {
@@ -101,13 +90,16 @@ private fun PlatesForm(
         ) { Text(stringResource(R.string.settings_standard_colors)) }
         Text(
             stringResource(R.string.settings_plates_hint),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         ProminentButton(
             onClick = { onSave(current) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) { Text(stringResource(if (saved) R.string.settings_saved else R.string.settings_save)) }
+        ) {
+            val unchanged = saved && current == savedPlates
+            Text(stringResource(if (unchanged) R.string.settings_saved else R.string.settings_save))
+        }
     }
 }
 
@@ -119,12 +111,14 @@ private fun PlateRow(
 ) {
     val key = settings.colorKeyFor(plate)
     val colorLabel = stringResource(R.string.settings_plate_color_for, kg(plate, currentLocale()), plateColorName(key))
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text("${kg(plate, currentLocale())} kg", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+    val weight = stringResource(R.string.training_kg, kg(plate, currentLocale()))
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = Dash.touchTarget)) {
+        Text(weight, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         PlateColorChoice(key, colorLabel) { choice ->
             onChange(settings.withColor(plate, choice))
         }
         Switch(
+            modifier = Modifier.semantics { contentDescription = weight },
             checked = settings.enabledPlatesKg.contains(plate),
             onCheckedChange = { on ->
                 val enabled =

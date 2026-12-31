@@ -81,7 +81,8 @@ fun settingsTab(
                     catalog = { CatalogEntry { nav.navigate(CatalogRoute.LIST) } },
                     onboarding = { OnboardingEntry(onReplayOnboarding) },
                     onOpenStudio = { nav.navigate(StudioRoute.LIST) },
-                    equipment = { deps.extras.equipment?.let { EquipmentEntry(it) } },
+                    equipment = deps.extras.equipment?.let { store -> { EquipmentEntry(store) } },
+                    onBack = { nav.popBackStack() },
                 ),
             )
         },
